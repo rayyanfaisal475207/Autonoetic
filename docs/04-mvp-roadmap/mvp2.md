@@ -9,7 +9,7 @@
 - Contrastive "Why Not X" Explanations: the evidence layer also shows a near-miss alternative the system considered and rejected, and why.
 - Continuous Explainability Trust Calibration: one-tap "was this evidence convincing? yes/no/partial" on every suggestion, feeding a running trust metric (tracked longitudinally through MVP 5).
 - Permission management: per-source toggles (documents, calendar, email), enforced at the data-access layer, not just the UI.
-- Memory review/edit: users can view and correct stored facts.
+- Memory review/edit, extended: the baseline correct-a-stored-fact UI shipped in [MVP 1](mvp1.md) now also updates the corresponding knowledge-graph node/edges, since the graph exists from this MVP onward.
 - Memory Confidence & Decay Scoring (basic): every stored fact/edge gets an initial confidence score based on repetition count; the full time-decay model is built out in [MVP 5](mvp5.md).
 - Feedback-Driven Retrieval Reranking: a "not relevant" signal on a suggestion or retrieved memory actively reweights future retrieval ranking for similar queries, not just gets logged — this closes the gap where the personalization-improvement metric would otherwise have no mechanism actually producing personalization.
 - Entity resolution pass: canonicalize references to the user ("I" / "me" / a name / "the user") to a single graph node — built here rather than deferred, since it compounds if left unaddressed.
