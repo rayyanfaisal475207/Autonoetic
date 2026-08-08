@@ -61,5 +61,5 @@ As with [01-problem-solution.md §1.8](01-problem-solution.md#18-out-of-scope-fo
 - Voice cloning — standard synthetic TTS voice only.
 - Standalone Simulation Environment / spatial world model.
 - 5+ agent architecture — capped at 3 (Memory, Planning, Orchestrator) for now.
-- Multi-user / shared-model support.
+- Cross-user reasoning / multi-tenant SaaS support — see [01-problem-solution.md §1.8](01-problem-solution.md#18-out-of-scope-for-the-current-timeline) for the clarified distinction from ordinary per-account data isolation, which is expected, not excluded.
 - Open-ended, unrestricted autonomous actions on arbitrary external accounts (fine-tuning of Interview Mode's persona is also deprioritized to optional/stretch, not committed).

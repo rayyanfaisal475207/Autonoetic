@@ -99,16 +99,18 @@ This is a genuine build-cost increase over "basic RAG," but it's what makes the 
 
 Dates, deadlines, course codes, and similarly fixed-format fields get extracted with regex/rule-based parsing, not the LLM — cheaper, more reliable, and frees the LLM extraction step for genuinely open-ended facts (topics, interests, context). Directly improves the memory-accuracy evaluation criterion at no added architectural risk.
 
-### 4.3 Fact storage schema — event/entity-centric, append-only
+### 4.3 Fact storage schema — event/entity-centric, append-only, per-user isolated
 
 Per the Associa/Zep research above, facts should not be stored as flat key-value rows that get overwritten on update. Postgres schema for MVP 1:
 
-- `facts` table: `fact_id`, `subject`, `predicate`, `object` (or a flexible JSONB payload), `source_doc_id`, `extracted_at`, `confidence` (basic score, full decay model is MVP 5), `superseded_by` (nullable FK to a newer fact — append-only, never deleted/overwritten in place).
+- `facts` table: `fact_id`, **`user_id` (required FK, not nullable)**, `subject`, `predicate`, `object` (or a flexible JSONB payload), `source_doc_id`, `extracted_at`, `confidence` (basic score, full decay model is MVP 5), `superseded_by` (nullable FK to a newer fact — append-only, never deleted/overwritten in place).
 - This is a schema decision that costs nothing extra to make correctly now and a real migration if skipped — the same logic already applied to the pipeline-observability schema below.
+
+**Every user-scoped table gets a required `user_id` column — not optional, not "add later."** This is what makes "separate brains per account" actually true rather than assumed: `facts`, `documents`, `sessions`, `pipeline_runs`, `suggestions` all carry `user_id`, and every read query filters by it (`WHERE user_id = <current account>`). Two team members using the same running deployment during the pilot must never see each other's facts, documents, or suggestions — this is standard per-account data isolation, not the "shared-model" concept that's out of scope (see the clarified wording in `docs/01-problem-solution.md` §1.8 and `docs/02-moscow.md` §2.4 — those exclude the AI *merging or reasoning across* multiple people's data, not multiple people simply having separate accounts on the same app).
 
 ### 4.4 Pipeline observability — Postgres, not a separate SQLite store
 
-Both reference chatbots logged every pipeline step to SQLite. Given Autonoetic already commits to Postgres + ChromaDB + Redis + Neo4j (four storage systems by MVP 2), adding a fifth (SQLite) is unnecessary operational overhead for a 4-person team. Instead: three Postgres tables — `sessions`, `pipeline_runs` (query, routing decision, retry count, outcome, total latency), `pipeline_steps` (per-step name, status, duration, truncated input/output snapshot). This is what powers MVP 1's "internal metrics view" (already a Core System item in `mvp1.md`) and gives MVP 2's explainability layer a ready-made evidence trail instead of retrofitting one.
+Both reference chatbots logged every pipeline step to SQLite. Given Autonoetic already commits to Postgres + ChromaDB + Redis + Neo4j (four storage systems by MVP 2), adding a fifth (SQLite) is unnecessary operational overhead for a 4-person team. Instead: three Postgres tables — `sessions`, `pipeline_runs` (**`user_id`**, query, routing decision, retry count, outcome, total latency), `pipeline_steps` (per-step name, status, duration, truncated input/output snapshot). This is what powers MVP 1's "internal metrics view" (already a Core System item in `mvp1.md`) and gives MVP 2's explainability layer a ready-made evidence trail instead of retrofitting one.
 
 ### 4.5 What this does *not* include (explicitly out of MVP 1 architecture)
 - No knowledge graph (Neo4j) — MVP 2.
@@ -150,7 +152,7 @@ Ordered by dependency. Each module maps back to a category in `docs/04-mvp-roadm
 *Nothing downstream can start until this exists.*
 - **0.1 Repo & infra skeleton** — `docker-compose.yml` (Postgres, ChromaDB, Redis), FastAPI app skeleton, Next.js app skeleton (per `docs/03-architecture-pipeline.md` §3.2).
 - **0.2 Auth & OAuth** — email + Google OAuth signup/login (Onboarding). Blocking dependency for Calendar integration (0.4) and everything user-scoped.
-- **0.3 Postgres schema v1** — `users`, `facts` (§4.3 design), `sessions`, `pipeline_runs`, `pipeline_steps` (§4.4 design), `documents`, `suggestions` (with accept/reject/ignore tracking columns from day one).
+- **0.3 Postgres schema v1** — `users`, `facts` (§4.3 design), `sessions`, `pipeline_runs`, `pipeline_steps` (§4.4 design), `documents`, `suggestions` (with accept/reject/ignore tracking columns from day one). **Every table except `users` itself carries a required `user_id` FK** — each account's data is fully isolated, so multiple team members can safely use the same running deployment during the pilot without seeing each other's facts/documents/suggestions (see §4.3's isolation note).
 - **0.4 Synthetic test dataset** — build the persona + ground-truth Q&A set (§5.2) in parallel with 0.1–0.3, so it's ready the moment extraction (Phase 1) needs something to test against.
 
 ### Phase 1 — Extraction & Memory Core
