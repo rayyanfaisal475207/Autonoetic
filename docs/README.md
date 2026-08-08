@@ -1,6 +1,6 @@
 # Autonoetic — Documentation
 
-This `docs/` folder is the single, consolidated source of truth for the **Autonoetic** FYP — a personal AI assistant that uses a world-model-style architecture (a self-updating, queryable model of the user) as its underlying technique. It supersedes all earlier drafts (Blueprint, Proposal, Summary, and FINAL PROJECT SCOPE documents) and reflects the team's finalized problem statement, objectives, MoSCoW prioritization, MVP roadmap, technology stack, risk register, and data-ethics approach. Every feature discussed and approved by the team is folded into the global MoSCoW ([02-moscow.md](02-moscow.md)) and the per-MVP roadmap ([04-mvp-roadmap/](04-mvp-roadmap/)). Anything not listed as in-scope should be treated as excluded from the current plan (see [01-problem-solution.md](01-problem-solution.md#18-out-of-scope-for-the-current-timeline) and [02-moscow.md](02-moscow.md#24-out-of-scope-for-the-current-timeline) for what is out of scope and why).
+This `docs/` folder is the single, consolidated source of truth for the **Autonoetic** FYP — a personal AI assistant that uses a world-model-style architecture (a self-updating, queryable model of the user) as its underlying technique. It supersedes all earlier drafts (Blueprint, Proposal, Summary, and FINAL PROJECT SCOPE documents) and reflects the team's finalized problem statement, objectives, MoSCoW prioritization, MVP roadmap, technology stack, and risk register. Every feature discussed and approved by the team is folded into the global MoSCoW ([02-moscow.md](02-moscow.md)) and the per-MVP roadmap ([04-mvp-roadmap/](04-mvp-roadmap/)). Anything not listed as in-scope should be treated as excluded from the current plan (see [01-problem-solution.md](01-problem-solution.md#18-out-of-scope-for-the-current-timeline) and [02-moscow.md](02-moscow.md#24-out-of-scope-for-the-current-timeline) for what is out of scope and why).
 
 **Field:** Artificial Intelligence / Computer Science &nbsp;|&nbsp; **Type:** Research-Oriented FYP &nbsp;|&nbsp; **Delivery Window:** 8 months (build) + 2 months (evaluation & documentation)
 
@@ -12,8 +12,7 @@ This `docs/` folder is the single, consolidated source of truth for the **Autono
 | [02-moscow.md](02-moscow.md) | Global MoSCoW prioritization — **the single source of truth** for whether a feature is committed to the project and at what priority |
 | [03-architecture-pipeline.md](03-architecture-pipeline.md) | Layered architecture, pipeline diagram, repository/folder structure, technology stack |
 | [04-mvp-roadmap/](04-mvp-roadmap/) | One file per MVP (`mvp1.md` … `mvp5.md`): objective, included features, at-risk/Could-Have items, evaluation criteria |
-| [05-data-ethics.md](05-data-ethics.md) | Data ethics & consent approach |
-| [06-risks.md](06-risks.md) | Project risk register — calendar/task automation risks and general project risks |
+| [05-risks.md](05-risks.md) | Project risk register — calendar/task automation risks and general project risks |
 | [resources/](resources/) | Non-prose reference artifacts (spreadsheets, raw data). *(Not yet populated — placeholder only.)* |
 | [CHANGELOG.md](CHANGELOG.md) | Dated log of every scope, MoSCoW-tier, or dependency decision made after the initial draft |
 

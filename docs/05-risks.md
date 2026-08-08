@@ -1,6 +1,6 @@
-# 6. Project Risk Register
+# 5. Project Risk Register
 
-## 6.1 Calendar & Task Automation Risks
+## 5.1 Calendar & Task Automation Risks
 
 This feature was added at the team's request to make the assistant genuinely act ("schedule everything for me and do my tasks as well") rather than only advise. It sits deliberately between the excluded "open-ended autonomous actions" and a narrower "limited action set" (reminders/prep notes only). The guardrails below — strengthened by Source-Level Trust Weighting ([04-mvp-roadmap/mvp4.md](04-mvp-roadmap/mvp4.md)) — are what make this expansion safe to commit to without reopening the reliability risk a narrower scope would otherwise avoid.
 
@@ -11,7 +11,7 @@ This feature was added at the team's request to make the assistant genuinely act
 | Scope creep | Automation quietly expands toward open-ended autonomous actions on external accounts | Low | Medium | Hard-cap the action set to calendar + task manager only for MVP 4/5; any additional integration requires an explicit scope-change decision, not an incremental add |
 | Evaluation | "Does what I asked" is harder to quantify than the existing metrics | Medium | Medium | Track action-success rate (action matches user intent, sampled/audited) and 100%-logged-and-reversible as a hard evaluation bar, consistent with the MVP 4 evaluation section |
 
-## 6.2 General Project Risks
+## 5.2 General Project Risks
 
 | Category | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|

@@ -25,7 +25,7 @@ This section reflects the full, team-approved feature set for the project. Each 
 
 ## 2.2 Should Have
 
-- Assistant-initiated Calendar & Task Automation (MVP 4) — write-access scheduling — the assistant can create, reschedule, and manage calendar events and tasks on the user's behalf, gated by the confirm/undo rules and source-trust weighting in [04-mvp-roadmap/mvp4.md](04-mvp-roadmap/mvp4.md) / [06-risks.md](06-risks.md). Fully built by MVP 4; MVP 5 extends only its safety evaluation ([MVP 4](04-mvp-roadmap/mvp4.md) note).
+- Assistant-initiated Calendar & Task Automation (MVP 4) — write-access scheduling — the assistant can create, reschedule, and manage calendar events and tasks on the user's behalf, gated by the confirm/undo rules and source-trust weighting in [04-mvp-roadmap/mvp4.md](04-mvp-roadmap/mvp4.md) / [05-risks.md](05-risks.md). Fully built by MVP 4; MVP 5 extends only its safety evaluation ([MVP 4](04-mvp-roadmap/mvp4.md) note).
 - Personal AI Reflection Engine (MVP 4) — weekly auto-generated activity/productivity summary.
 - Learning/Working Style Modeling (MVP 4) — adapts output format to observed engagement patterns.
 - Behavioral Profile ("scoped digital twin") (MVP 4) — a checkable, logged-data-derived profile — not a full decision simulator.
