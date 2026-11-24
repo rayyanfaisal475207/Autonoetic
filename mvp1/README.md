@@ -228,8 +228,9 @@ datasets/worlds/dev-01/                 # rendered outputs are DVC-tracked
 ├── timeline/events.jsonl               # upload / replace / correct / delete / calendar-change steps at simulated times
 ├── documents/<doc_id>/v1.docx  v2.docx  meta.yaml
 ├── robustness/…                        # duplicate, injection, scan, corrupt, spoofed, empty
-├── calendar/calendar_list.json         # Google Calendar API v3 shapes
-├── calendar/<calendar_id>/initial/page-*.json  incremental/step-*.json  scenarios/410.json
+├── calendar/calendar_list.json         # Google Calendar API v3 calendarList response
+├── calendar/events/<calendar id>.json  # Google event resources (the mock provider's input format)
+├── calendar/changes.jsonl              # timeline changes applied through the mock's /_admin/changes
 ├── cases/cases.jsonl                   # evaluation cases (schema in §5.5)
 ├── gold/extraction.jsonl               # annotated extraction spans (DS2)
 ├── audit/audit-report.md
@@ -490,7 +491,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(eval): add RPWC scorecard tasks`
   - `docs(eval): record provisional model selection and registry`
 
-**F9 — Connector SDK and mock Calendar provider** *(added, A3)* · depends: F6, F7 · lane P · M
+**F9 — Connector SDK and mock Calendar provider** *(added, A3)* · depends: F6, F7 · lane P · M · **done** (evidence: [f9.md](docs/evidence/f9.md))
 
 - Build:
   - the `Connector` protocol (main plan, *Connector SDK interface*);
@@ -965,7 +966,7 @@ Update this table in every epic evidence commit.
 | F6 Shared contracts | P | | **Done** | [f6.md](docs/evidence/f6.md) |
 | F7 Security skeleton | P | | **Done** | [f7.md](docs/evidence/f7.md) |
 | F8 Provisional model selection | M | | Not started | |
-| F9 Connector SDK + mock Calendar | P | | Not started | |
+| F9 Connector SDK + mock Calendar | P | | **Done** | [f9.md](docs/evidence/f9.md) |
 | F10 Evaluation harness skeleton | D, I | | Not started | |
 | MVP1 0 UX design and web scaffold | E | | Not started | |
 | MVP1 1 Accounts, consent, sources | P, E | | Not started | |
