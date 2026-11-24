@@ -19,7 +19,7 @@ COPY packages/contracts-py/autonoetic_contracts packages/contracts-py/autonoetic
 COPY services/backend/autonoetic services/backend/autonoetic
 RUN uv sync --frozen --no-dev --package autonoetic-backend --no-editable
 
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app     && mkdir -p /data/objects && chown app:app /data/objects
 USER app
 
 EXPOSE 8000

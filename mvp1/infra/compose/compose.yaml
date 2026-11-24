@@ -55,6 +55,8 @@ services:
       AUTONOETIC_ALLOW_REAL_DATA: ${AUTONOETIC_ALLOW_REAL_DATA:-false}
       AUTONOETIC_DATABASE_URL: postgresql+psycopg://autonoetic_api:${AUTONOETIC_API_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
+      AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
+    volumes: ["objects:/data/objects"]  # uploaded documents (ADR 003: filesystem object store)
     ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -62,3 +64,4 @@ services:
 
 volumes:
   pgdata:
+  objects:

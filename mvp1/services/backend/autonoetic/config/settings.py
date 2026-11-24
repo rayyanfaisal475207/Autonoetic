@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     relay_db_password: SecretStr | None = None
     sync_db_password: SecretStr | None = None
 
+    # Object storage (ADR 003): filesystem backend in MVP 1.
+    object_store_root: str = ".local/objects"
+
+    # Document status SSE stream.
+    sse_poll_interval_s: float = 1.0
+    sse_max_duration_s: float = 60.0
+
     session_cookie_name: str = "autonoetic_session"
     session_ttl_hours: int = 168
     # Secure cookies everywhere except plain-HTTP local development.

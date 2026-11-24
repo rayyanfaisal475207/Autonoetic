@@ -18,6 +18,9 @@ node_modules/
 .next/
 dist/
 
+# Local object storage (uploaded documents) for development
+.local/
+
 # Data: datasets live in DVC, never in git
 datasets/**
 !datasets/README.md
