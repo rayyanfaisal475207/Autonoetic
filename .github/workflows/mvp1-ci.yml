@@ -50,6 +50,22 @@ jobs:
       - name: Generated JSON Schemas match the Pydantic contracts
         run: uv run --package autonoetic-contracts python -m autonoetic_contracts.schema_export --check packages/contracts-ts/schemas
 
+  # Blocking gate: migrations, RLS and the cross-user isolation suite against real PostgreSQL
+  # (testcontainers starts postgres:16-alpine on the runner's Docker).
+  isolation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mvp1/services/backend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - run: uv sync --frozen --all-packages
+      - name: Integration and cross-user isolation suite
+        run: uv run pytest -m integration
+
   docker-build:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,286 @@
+"""Cross-user isolation suite (implementation plan, "Cross-user isolation suite").
+
+Blocking gate: two synthetic tenants with identical data. Tenant A must never read, change or
+create B's rows, and a transaction with no tenant must see and write nothing.
+"""
+
+import re
+from datetime import timedelta
+from uuid import UUID
+
+import pytest
+from autonoetic_contracts.enums import DataClass
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, ProgrammingError
+
+from autonoetic.api.app import create_app
+from autonoetic.auth.service import login
+from autonoetic.clock import SimulatedClock
+from autonoetic.config import Settings
+from autonoetic.db.engine import anonymous_transaction, tenant_transaction
+from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
+
+pytestmark = pytest.mark.integration
+
+TENANT_TABLES = ("users", "user_profiles", "consents", "connected_accounts", "sources", "sessions")
+
+
+@pytest.fixture(scope="module")
+def tenants(database: Database) -> tuple[Tenant, Tenant]:
+    a = make_tenant(database.app, START, label="a")
+    b = make_tenant(database.app, START, label="b")
+    for tenant in (a, b):  # give both tenants a session row
+        assert login(database.app, tenant.email, PASSWORD, now=START, ttl=timedelta(hours=1))
+    return a, b
+
+
+def _owner_column(table: str) -> str:
+    return "id" if table == "users" else "user_id"
+
+
+# --- database roles ---------------------------------------------------------------------------
+
+
+def test_application_roles_cannot_bypass_rls(database: Database) -> None:
+    rows = owner_rows(
+        database,
+        "SELECT rolname, rolsuper, rolbypassrls FROM pg_roles "
+        "WHERE rolname IN ('app_rw', 'eval_ro', 'outbox_relay', "
+        "'autonoetic_api', 'autonoetic_eval', 'autonoetic_relay')",
+    )
+    assert len(rows) == 6
+    assert all(not r.rolsuper and not r.rolbypassrls for r in rows)
+
+
+def test_application_login_owns_no_tables(database: Database) -> None:
+    rows = owner_rows(
+        database,
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
+        "AND tableowner IN ('autonoetic_api', 'app_rw', 'autonoetic_eval', 'autonoetic_relay')",
+    )
+    assert rows == []
+
+
+def test_every_user_table_has_rls_enabled(database: Database) -> None:
+    rows = owner_rows(
+        database,
+        "SELECT c.relname, c.relrowsecurity FROM pg_class c "
+        "JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname <> 'alembic_version' "
+        "AND c.relname <> 'config_versions'",
+    )
+    assert rows, "no tables found"
+    assert [r.relname for r in rows if not r.relrowsecurity] == []
+
+
+# --- (d) missing tenant fails closed ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("table", TENANT_TABLES)
+def test_no_tenant_sees_nothing(
+    database: Database, tenants: tuple[Tenant, Tenant], table: str
+) -> None:
+    with anonymous_transaction(database.app) as session:
+        assert session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+
+
+def test_no_tenant_cannot_write(database: Database, tenants: tuple[Tenant, Tenant]) -> None:
+    a, _ = tenants
+    with pytest.raises(ProgrammingError, match="row-level security"):
+        with anonymous_transaction(database.app) as session:
+            session.execute(
+                text(
+                    "INSERT INTO consents (id, user_id, consent_type, version, text_hash, granted_at)"
+                    " VALUES (gen_random_uuid(), :uid, 'product', '1', :h, now())"
+                ),
+                {"uid": a.user_id, "h": "sha256:" + "0" * 64},
+            )
+
+
+def test_malformed_tenant_setting_errors(database: Database) -> None:
+    with pytest.raises(DBAPIError), anonymous_transaction(database.app) as session:
+        session.execute(text("SELECT set_config('app.user_id', 'not-a-uuid', true)"))
+        session.execute(text("SELECT count(*) FROM users")).scalar_one()
+
+
+# --- tenant A against tenant B ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("table", TENANT_TABLES)
+def test_tenant_reads_only_own_rows(
+    database: Database, tenants: tuple[Tenant, Tenant], table: str
+) -> None:
+    a, b = tenants
+    col = _owner_column(table)
+    with tenant_transaction(database.app, a.user_id) as session:
+        owners = {row[0] for row in session.execute(text(f"SELECT {col} FROM {table}"))}
+    assert owners == {a.user_id}
+    # The rows exist: the owner sees both tenants.
+    all_owners = {r[0] for r in owner_rows(database, f"SELECT {col} FROM {table}")}
+    assert {a.user_id, b.user_id} <= all_owners
+
+
+def test_tenant_cannot_read_other_tenant_by_id(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert (
+            session.execute(
+                text("SELECT 1 FROM sources WHERE id = :id"), {"id": b.source_id}
+            ).first()
+            is None
+        )
+        assert (
+            session.execute(text("SELECT 1 FROM users WHERE id = :id"), {"id": b.user_id}).first()
+            is None
+        )
+
+
+def test_tenant_cannot_update_other_tenant(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    with tenant_transaction(database.app, a.user_id) as session:
+        result = session.execute(
+            text("UPDATE sources SET display_name = 'hijacked' WHERE id = :id"), {"id": b.source_id}
+        )
+        assert result.rowcount == 0
+    assert owner_rows(database, "SELECT display_name FROM sources WHERE id = :id", id=b.source_id)[
+        0
+    ][0] == ("Primary calendar")
+
+
+def test_tenant_cannot_insert_for_other_tenant(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    with pytest.raises(ProgrammingError, match="row-level security"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(
+                text(
+                    "INSERT INTO sources (id, user_id, source_type, provider_container_id, display_name, created_at)"
+                    " VALUES (gen_random_uuid(), :uid, 'upload', 'x', 'x', now())"
+                ),
+                {"uid": b.user_id},
+            )
+
+
+def test_source_cannot_use_another_tenants_account(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text(
+                "INSERT INTO sources (id, user_id, connected_account_id, source_type,"
+                " provider_container_id, display_name, created_at)"
+                " VALUES (gen_random_uuid(), :uid, :acct, 'gcal_calendar', 'other', 'x', now())"
+            ),
+            {"uid": a.user_id, "acct": b.account_id},
+        )
+
+
+def test_auth_identities_are_unreadable(database: Database, tenants: tuple[Tenant, Tenant]) -> None:
+    a, _ = tenants
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(text("SELECT * FROM auth_identities")).all()
+
+
+def test_password_lookup_returns_only_the_requested_account(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, _ = tenants
+    with anonymous_transaction(database.app) as session:
+        rows = session.execute(
+            text("SELECT user_id FROM auth_password_lookup(:e)"), {"e": a.email.upper()}
+        ).all()
+    assert [r.user_id for r in rows] == [a.user_id]  # citext: case-insensitive email
+
+
+# --- evaluation role -----------------------------------------------------------------------
+
+
+def test_eval_role_sees_synthetic_users_only(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    real = make_tenant(database.app, START, label="real", data_class=DataClass.REAL)
+    with database.eval.connect() as conn:
+        user_ids = {r[0] for r in conn.execute(text("SELECT id FROM users"))}
+        source_owners = {r[0] for r in conn.execute(text("SELECT user_id FROM sources"))}
+    assert real.user_id not in user_ids
+    assert real.user_id not in source_owners
+    assert {t.user_id for t in tenants} <= user_ids
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with database.eval.connect() as conn:
+            conn.execute(text("SELECT * FROM sessions")).all()
+
+
+# --- (a) API: A's session requesting B's IDs returns 404 -------------------------------------
+
+
+def _client(database: Database) -> TestClient:
+    settings = Settings(environment="test", allow_real_data=False)
+    return TestClient(
+        create_app(settings=settings, engine=database.app, clock=SimulatedClock(START))
+    )
+
+
+def _signed_in(database: Database, tenant: Tenant) -> TestClient:
+    client = _client(database)
+    response = client.post("/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD})
+    assert response.status_code == 204, response.text
+    return client
+
+
+def _foreign_ids(database: Database, owner: Tenant) -> dict[str, UUID]:
+    consent_id = owner_rows(
+        database, "SELECT id FROM consents WHERE user_id = :u", u=owner.user_id
+    )[0][0]
+    return {"consent_id": consent_id, "source_id": owner.source_id, "user_id": owner.user_id}
+
+
+def test_every_route_with_an_id_returns_404_for_another_tenants_id(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    client = _signed_in(database, a)
+    foreign = _foreign_ids(database, b)
+    checked = 0
+    # Generated from the OpenAPI route list, so every new route with an ID is covered.
+    paths: dict[str, dict[str, object]] = client.app.openapi()["paths"]  # type: ignore[attr-defined]
+    for template, operations in paths.items():
+        params = re.findall(r"{(\w+)}", template)
+        if not params:
+            continue
+        missing = [p for p in params if p not in foreign]
+        assert not missing, f"isolation suite has no foreign ID for {template}: add one"
+        path = template
+        for p in params:
+            path = path.replace("{" + p + "}", str(foreign[p]))
+        for method in operations:
+            response = client.request(method.upper(), path, json={} if method != "get" else None)
+            assert response.status_code == 404, f"{method} {template} -> {response.status_code}"
+            checked += 1
+    assert checked >= 2
+    # B's consent is still active after A tried to withdraw it.
+    assert (
+        owner_rows(
+            database, "SELECT withdrawn_at FROM consents WHERE id = :id", id=foreign["consent_id"]
+        )[0][0]
+        is None
+    )
+
+
+def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, Tenant]) -> None:
+    a, b = tenants
+    client = _signed_in(database, a)
+    consents = client.get("/api/v1/consents").json()
+    b_consents = {
+        str(r[0])
+        for r in owner_rows(database, "SELECT id FROM consents WHERE user_id = :u", u=b.user_id)
+    }
+    assert consents and not ({c["id"] for c in consents} & b_consents)
+    assert client.get("/api/v1/me").json()["id"] == str(a.user_id)
