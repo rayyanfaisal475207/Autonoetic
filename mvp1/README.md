@@ -458,7 +458,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(contracts): add extraction and fact proposal schemas`
   - `ci(contracts): add contract drift check`
 
-**F7 — Security skeleton** · depends: F1, F6 · lane P · L
+**F7 — Security skeleton** · depends: F1, F6 · lane P · L · **done** (evidence: [f7.md](docs/evidence/f7.md); design: [ADR 002](docs/adr/002-database-access-and-roles.md))
 
 - Build:
   - SQLAlchemy 2 + psycopg 3 + Alembic;
@@ -963,7 +963,7 @@ Update this table in every epic evidence commit.
 | DS2 / DS3 Gold sets | D, M | | Not started | |
 | F5 Model gateway | M | | Not started | |
 | F6 Shared contracts | P | | **Done** | [f6.md](docs/evidence/f6.md) |
-| F7 Security skeleton | P | | Not started | |
+| F7 Security skeleton | P | | **Done** | [f7.md](docs/evidence/f7.md) |
 | F8 Provisional model selection | M | | Not started | |
 | F9 Connector SDK + mock Calendar | P | | Not started | |
 | F10 Evaluation harness skeleton | D, I | | Not started | |
@@ -1025,6 +1025,14 @@ uv run ruff format --check .
 uv run mypy autonoetic
 ```
 
+Integration and cross-user isolation tests (need Docker Desktop running; testcontainers starts a throwaway `postgres:16-alpine`):
+
+```powershell
+uv run pytest -m integration
+```
+
+To reuse the local Compose database instead, set `AUTONOETIC_TEST_OWNER_URL` to its owner URL first. Each run creates and drops its own test database.
+
 Run the API locally (then open `http://localhost:8000/api/v1/health`):
 
 ```powershell
@@ -1037,7 +1045,7 @@ Local services (from `mvp1`, after copying `.env.example` to `.env` and editing 
 docker compose --env-file .env -f infra/compose/compose.yaml --profile foundation up --build
 ```
 
-The stack uses Autonoetic-specific host ports so it doesn't clash with other local projects: PostgreSQL on `127.0.0.1:55432`, Redis on `127.0.0.1:56379` and the API on `127.0.0.1:8000`. Change them in `.env` if needed. The API image is built from the workspace root (`docker build -f services/backend/Dockerfile .`).
+The stack uses Autonoetic-specific host ports so it doesn't clash with other local projects: PostgreSQL on `127.0.0.1:55432`, Redis on `127.0.0.1:56379` and the API on `127.0.0.1:8000`. Change them in `.env` if needed. The API image is built from the workspace root (`docker build -f services/backend/Dockerfile .`). A one-shot `migrate` service runs the migrations as the database owner and creates the application login roles before the API starts. The API connects only as `autonoetic_api`, so row-level security applies to every query.
 
 **Working rules:**
 
