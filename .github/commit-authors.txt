@@ -1,0 +1,5 @@
+# Git author names allowed to commit to this repository (one per line, exact match).
+# Checked by .githooks/pre-commit and by the commit-policy CI job.
+# Add a teammate's name here (through a reviewed pull request) only if they commit
+# under their own account; see mvp1/README.md, section 10.1.
+rayyanfaisal475207

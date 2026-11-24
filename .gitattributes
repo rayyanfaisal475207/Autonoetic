@@ -1,0 +1,3 @@
+# Shell scripts and Git hooks must keep LF line endings so they run on Windows (Git Bash) and Linux CI.
+*.sh text eol=lf
+.githooks/* text eol=lf
