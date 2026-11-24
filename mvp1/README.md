@@ -579,7 +579,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(ingestion): detect scanned files and return ocr_not_enabled`
   - `feat(api): add per-item processing status and SSE stream`
 
-**MVP1 3 — Parse, chunk and project** · depends: MVP1 2 (+A2 embedding model) · lane P · L
+**MVP1 3 — Parse, chunk and project** · depends: MVP1 2 (+A2 embedding model) · lane P · L · **done, with the real embedding model pending lane M** (evidence: [mvp1-3.md](docs/evidence/mvp1-3.md))
 
 - Build:
   - `pypdf` + `pdfplumber`, `python-docx`, TXT with encoding detection;
@@ -972,7 +972,7 @@ Update this table in every epic evidence commit.
 | MVP1 0 UX design and web scaffold | E | | Not started | |
 | MVP1 1 Accounts, consent, sources | P, E | | **Backend done**; screens wait for MVP1 0 | [mvp1-1.md](docs/evidence/mvp1-1.md) |
 | MVP1 2 Document ingestion | P | | **Done** | [mvp1-2.md](docs/evidence/mvp1-2.md) |
-| MVP1 3 Parse, chunk, project | P | | Not started | |
+| MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
 | MVP1 4 Memory extraction | M, P | | Not started | |
 | MVP1 5 Temporal mutation and deletion | P | | Not started | |
 | MVP1 6 Grounded retrieval and answers | I, M | | Not started | |
@@ -1045,6 +1045,12 @@ Local services (from `mvp1`, after copying `.env.example` to `.env` and editing 
 
 ```powershell
 docker compose --env-file .env -f infra/compose/compose.yaml --profile foundation up --build
+```
+
+The `memory` profile adds Chroma, the Celery worker (parsing and projection) and the outbox relay:
+
+```powershell
+docker compose --env-file .env -f infra/compose/compose.yaml --profile memory up --build
 ```
 
 The stack uses Autonoetic-specific host ports so it doesn't clash with other local projects: PostgreSQL on `127.0.0.1:55432`, Redis on `127.0.0.1:56379` and the API on `127.0.0.1:8000`. Change them in `.env` if needed. The API image is built from the workspace root (`docker build -f services/backend/Dockerfile .`). A one-shot `migrate` service runs the migrations as the database owner and creates the application login roles before the API starts. The API connects only as `autonoetic_api`, so row-level security applies to every query.
