@@ -1,0 +1,114 @@
+"""Celery app, worker dependencies from settings, and the outbox relay process.
+
+* Worker (in Docker; Celery does not support Windows natively)::
+
+      celery -A autonoetic.workers.runtime worker --loglevel=info --concurrency=2
+
+* Relay::
+
+      python -m autonoetic.workers.runtime relay
+
+Durable state lives in PostgreSQL (outbox, offsets), so losing Redis loses no work: unpublished
+or unacknowledged events are published again.
+"""
+
+import argparse
+import signal
+import time
+from functools import cache
+from pathlib import Path
+from types import FrameType
+from typing import Any
+
+from autonoetic_contracts.events import EventEnvelope
+from celery import Celery
+
+from autonoetic.clock import system_clock
+from autonoetic.config import Settings, get_settings
+from autonoetic.db.engine import make_engine
+from autonoetic.ingestion.objects import FilesystemObjectStore
+from autonoetic.projection.embeddings import Embedder, HashingEmbedder, HttpEmbedder
+from autonoetic.projection.vector_store import ChromaVectorStore
+from autonoetic.projections.relay import relay_once
+from autonoetic.workers.dispatch import WorkerDeps, dispatch
+
+TASK = "autonoetic.handle_event"
+
+
+def make_embedder(settings: Settings) -> Embedder:
+    if settings.embedder == "http":
+        if not settings.embed_server_url or not settings.embed_model_version:
+            raise ValueError("set AUTONOETIC_EMBED_SERVER_URL and AUTONOETIC_EMBED_MODEL_VERSION")
+        return HttpEmbedder(
+            settings.embed_server_url, settings.embed_model_version, settings.embed_dimension
+        )
+    return HashingEmbedder()
+
+
+@cache
+def worker_deps() -> WorkerDeps:
+    settings = get_settings()
+    return WorkerDeps(
+        engine=make_engine(settings.sync_database_url),
+        objects=FilesystemObjectStore(Path(settings.object_store_root)),
+        vectors=ChromaVectorStore(settings.chroma_url),
+        embedder=make_embedder(settings),
+        clock=system_clock,
+    )
+
+
+celery_app = Celery("autonoetic", broker=get_settings().redis_url)
+celery_app.conf.update(
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    worker_prefetch_multiplier=1,
+    task_serializer="json",
+    accept_content=["json"],
+    broker_connection_retry_on_startup=True,
+)
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name=TASK,
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=64,
+    retry_jitter=True,
+    max_retries=5,
+)
+def handle_event(self: Any, envelope_json: str) -> list[str]:
+    return dispatch(worker_deps(), EventEnvelope.model_validate_json(envelope_json))
+
+
+def publish(event: EventEnvelope) -> None:
+    celery_app.send_task(TASK, args=[event.model_dump_json()])
+
+
+def run_relay(poll_s: float = 1.0) -> None:
+    settings = get_settings()
+    engine = make_engine(settings.relay_database_url)
+    stopping = False
+
+    def stop(_signum: int, _frame: FrameType | None) -> None:
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    while not stopping:
+        result = relay_once(engine, publish, now=system_clock.now())
+        if result.published == 0:
+            time.sleep(poll_s)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["relay"])
+    parser.parse_args()
+    run_relay()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,8 @@
 # Local development stack. Services are grouped by the plan's deployment profiles;
-# start only what the current task needs, e.g. `--profile foundation`.
-# Later profiles (memory, world-model, ...) add services here as their epics start.
+# start only what the current task needs:
+#   --profile foundation   PostgreSQL, Redis, migrations, API
+#   --profile memory       foundation + Chroma, Celery worker, outbox relay (MVP1 3)
+# Later profiles (world-model, ...) add services here as their epics start.
 # Host ports default to Autonoetic-specific values so other local projects on 5432/6379
 # keep working; change them in mvp1/.env if needed.
 
@@ -9,7 +11,7 @@ name: autonoetic
 services:
   postgres:
     image: postgres:16-alpine
-    profiles: ["foundation"]
+    profiles: ["foundation", "memory"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-autonoetic}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in mvp1/.env}
@@ -23,7 +25,7 @@ services:
 
   redis:
     image: redis:7
-    profiles: ["foundation"]
+    profiles: ["foundation", "memory"]
     command: ["redis-server", "--appendonly", "no"]
     ports: ["127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"]
 
@@ -32,7 +34,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["foundation"]
+    profiles: ["foundation", "memory"]
     command: ["/app/.venv/bin/python", "-m", "autonoetic.db.bootstrap"]
     environment:
       AUTONOETIC_OWNER_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autonoetic}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
@@ -49,7 +51,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["foundation"]
+    profiles: ["foundation", "memory"]
     environment:
       AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
       AUTONOETIC_ALLOW_REAL_DATA: ${AUTONOETIC_ALLOW_REAL_DATA:-false}
@@ -62,6 +64,54 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
 
+  # Derived vector index (rebuildable from PostgreSQL). Telemetry off.
+  chroma:
+    image: chromadb/chroma:1.5.9
+    profiles: ["memory"]
+    environment:
+      ANONYMIZED_TELEMETRY: "FALSE"
+      IS_PERSISTENT: "TRUE"
+    volumes: ["chroma:/data"]
+    ports: ["127.0.0.1:${CHROMA_HOST_PORT:-58000}:8000"]
+
+  # Celery worker: parses documents and projects chunks (consumers of outbox events).
+  # Connects as autonoetic_sync (app_rw + connector_rw); RLS uses each event's user.
+  worker:
+    build:
+      context: ../..
+      dockerfile: services/backend/Dockerfile
+    profiles: ["memory"]
+    command: ["/app/.venv/bin/celery", "-A", "autonoetic.workers.runtime", "worker", "--loglevel=info", "--concurrency=2"]
+    environment:
+      AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
+      AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_REDIS_URL: redis://redis:6379/0
+      AUTONOETIC_CHROMA_URL: http://chroma:8000
+      AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
+      AUTONOETIC_EMBEDDER: ${AUTONOETIC_EMBEDDER:-hash}
+      AUTONOETIC_EMBED_SERVER_URL: ${AUTONOETIC_EMBED_SERVER_URL:-}
+      AUTONOETIC_EMBED_MODEL_VERSION: ${AUTONOETIC_EMBED_MODEL_VERSION:-}
+    volumes: ["objects:/data/objects"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+      chroma: { condition: service_started }
+
+  # Outbox relay: publishes committed events to the worker queue (at-least-once).
+  relay:
+    build:
+      context: ../..
+      dockerfile: services/backend/Dockerfile
+    profiles: ["memory"]
+    command: ["/app/.venv/bin/python", "-m", "autonoetic.workers.runtime", "relay"]
+    environment:
+      AUTONOETIC_RELAY_DATABASE_URL: postgresql+psycopg://autonoetic_relay:${AUTONOETIC_RELAY_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
 volumes:
   pgdata:
   objects:
+  chroma:
