@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from autonoetic import __version__
-from autonoetic.api import routes_auth, routes_consents
+from autonoetic.api import routes_auth, routes_consents, routes_profile
 from autonoetic.api.errors import install_error_handlers
 from autonoetic.clock import Clock, system_clock
 from autonoetic.config import Settings, get_settings
@@ -46,6 +46,7 @@ def create_app(
     application.include_router(health_router)
     application.include_router(routes_auth.router)
     application.include_router(routes_consents.router)
+    application.include_router(routes_profile.router)
     install_error_handlers(application)
     return application
 
