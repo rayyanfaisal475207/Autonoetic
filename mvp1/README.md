@@ -61,7 +61,7 @@ The first MVP 1 epic (MVP1 1) needs **Foundations 6 and 7**, which both need **F
 | E-03: MVP 1 screens (wireframes) | MVP1 1 UI and MVP1 8 | Open — MVP1 0 below |
 | E-05: MatrAIx licence terms | Using MatrAIx persona seeds (F3) | Open — fallback: hand-written seeds |
 | E-06: locked-test custodian | Dataset Readiness (split sealing) | Open |
-| §4 adjustments A1–A11 | Schema and epic scope in this plan | Proposed — approve before F7 and MVP1 4 |
+| §4 adjustments A1–A12 | Schema and epic scope in this plan | Proposed — approve before F7 and MVP1 4 |
 | D-08: real-data dogfooding | Not needed for MVP 1 | Leave open |
 
 ### 2.2 Accounts and environment
@@ -122,6 +122,7 @@ A detailed review of the MVP 1 backlog against the data model, the evaluation pl
 | A9 | MVP 1 extracts goals and commitments, but the goal tables are MVP 3. | MVP 1 stores goals as `extraction_proposals` only (no goal tables). Commitments use the minimal table from A1. |
 | A10 | RPWC is easy to over-use. | RPWC = model selection plus a **development smoke fixture** only. It is never used for validation, the locked test or MVP 1 acceptance numbers. |
 | A11 | F8 depends on F4 (Autonoetic dev/validation worlds), which delays model selection. | F8 makes a **provisional** choice on RPWC plus an RPWC extraction gold set. Lane M re-runs the scorecards on DEV worlds once DS1 is ready, before MVP1 9. |
+| A12 | The plan selects MinIO for object storage, but its community images and Python client look unmaintained (found 2026-11-25). | Object storage sits behind an `ObjectStore` interface. MVP 1 uses a filesystem backend on a Docker volume; the team picks an S3-compatible backend (SeaweedFS, Garage or managed S3) before Pilot Readiness ([ADR 003](docs/adr/003-object-storage.md)). |
 
 ---
 
@@ -337,7 +338,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
 **G0 — Decisions and accounts** · depends: — · lane: all · S
 
 - Build: resolve the §2.1 items, create the §2.2 accounts, assign owners in §3 and §12.
-- Done when: the decision record rows for D-04, D-07, A1–A11, E-03, E-05 and E-06 are signed.
+- Done when: the decision record rows for D-04, D-07, A1–A12, E-03, E-05 and E-06 are signed.
 - Commit: `docs(mvp1): record Gate 1 decisions for MVP 1`
 
 ### Phase 1 — Foundations
@@ -556,7 +557,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(web): add sign-up, sign-in, consent and sources screens`
   - `test(security): add forbidden-source and consent-withdrawal tests`
 
-**MVP1 2 — Text document ingestion** · depends: MVP1 1 · lane P · M
+**MVP1 2 — Text document ingestion** · depends: MVP1 1 · lane P · M · **done** (evidence: [mvp1-2.md](docs/evidence/mvp1-2.md))
 
 - Build:
   - accept only `.pdf`, `.docx` and `.txt`, checked by extension and magic bytes;
@@ -970,7 +971,7 @@ Update this table in every epic evidence commit.
 | F10 Evaluation harness skeleton | D, I | | Not started | |
 | MVP1 0 UX design and web scaffold | E | | Not started | |
 | MVP1 1 Accounts, consent, sources | P, E | | **Backend done**; screens wait for MVP1 0 | [mvp1-1.md](docs/evidence/mvp1-1.md) |
-| MVP1 2 Document ingestion | P | | Not started | |
+| MVP1 2 Document ingestion | P | | **Done** | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | Not started | |
 | MVP1 4 Memory extraction | M, P | | Not started | |
 | MVP1 5 Temporal mutation and deletion | P | | Not started | |
@@ -997,7 +998,7 @@ Update this table in every epic evidence commit.
 | `config/` | Versioned configuration seeds, including `config/models/registry.yaml` | F6, F8 |
 | `fixtures/` | Provider fixtures rendered from **development** worlds only | F4, F9 |
 | `datasets/` | DVC pointers only. **No raw data in git, and never the locked test.** | F3, DS1–DS3 |
-| `infra/compose/` | Docker Compose stacks by deployment profile | F1, MVP1 3 |
+| `infra/compose/` | Docker Compose stacks by deployment profile (uploads live in the `objects` volume) | F1, MVP1 2, MVP1 3 |
 | `docs/` | ADRs, runbooks, design, dataset handbook, epic evidence | All |
 
 **Requirements:** [uv](https://docs.astral.sh/uv/), Python 3.12, Docker Desktop.
