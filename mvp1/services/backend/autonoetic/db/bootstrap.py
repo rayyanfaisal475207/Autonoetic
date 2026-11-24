@@ -4,7 +4,7 @@
 
 Reads ``AUTONOETIC_OWNER_DATABASE_URL`` and the login-role passwords
 (``AUTONOETIC_API_DB_PASSWORD``, ``AUTONOETIC_EVAL_DB_PASSWORD``,
-``AUTONOETIC_RELAY_DB_PASSWORD``). Safe to run repeatedly.
+``AUTONOETIC_RELAY_DB_PASSWORD``, ``AUTONOETIC_SYNC_DB_PASSWORD``). Safe to run repeatedly.
 """
 
 from pathlib import Path
@@ -32,7 +32,7 @@ def migrate(owner_url: str) -> None:
 
 
 def ensure_login_roles(owner_url: str, passwords: dict[LoginRole, str]) -> None:
-    """Create or update each login role as a member of exactly one group role."""
+    """Create or update each login role as a member of its group roles."""
     engine = create_engine(owner_url, poolclass=pool.NullPool)
     try:
         with engine.begin() as conn:
@@ -51,10 +51,11 @@ def ensure_login_roles(owner_url: str, passwords: dict[LoginRole, str]) -> None:
                     "{} ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD {}"
                 ).format(verb, sql.Identifier(role.login), sql.Literal(password))
                 conn.exec_driver_sql(statement.as_string(raw))
-                grant = sql.SQL("GRANT {} TO {}").format(
-                    sql.Identifier(role.group), sql.Identifier(role.login)
-                )
-                conn.exec_driver_sql(grant.as_string(raw))
+                for group in role.groups:
+                    grant = sql.SQL("GRANT {} TO {}").format(
+                        sql.Identifier(group), sql.Identifier(role.login)
+                    )
+                    conn.exec_driver_sql(grant.as_string(raw))
     finally:
         engine.dispose()
 

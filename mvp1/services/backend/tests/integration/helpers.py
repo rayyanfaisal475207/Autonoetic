@@ -24,6 +24,7 @@ class Database:
     app: Engine
     eval: Engine
     relay: Engine
+    sync: Engine
 
 
 def owner_rows(db: Database, sql: str, **params: Any) -> list[Any]:

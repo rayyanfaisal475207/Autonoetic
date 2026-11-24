@@ -28,12 +28,29 @@ class Settings(BaseSettings):
     relay_database_url: str = (
         "postgresql+psycopg://autonoetic_relay:autonoetic_relay@localhost:55432/autonoetic"
     )
+    sync_database_url: str = (
+        "postgresql+psycopg://autonoetic_sync:autonoetic_sync@localhost:55432/autonoetic"
+    )
     redis_url: str = "redis://localhost:56379/0"
+
+    # OAuth token encryption: "kid1:<base64url 32-byte key>,kid2:..." (AES-256-GCM).
+    token_keys: SecretStr | None = None
+    active_token_key_id: str = "k1"  # noqa: S105 - a key ID, not a secret
+
+    # Google OAuth client and endpoints (tests point these at the mock provider).
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    google_redirect_uri: str = "http://localhost:8000/api/v1/connectors/google/callback"
+    google_authorize_url: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    google_token_url: str = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL
+    google_revoke_url: str = "https://oauth2.googleapis.com/revoke"
+    google_calendar_api_base: str = "https://www.googleapis.com/calendar/v3"
 
     # Login-role passwords, used only by ``python -m autonoetic.db.bootstrap``.
     api_db_password: SecretStr | None = None
     eval_db_password: SecretStr | None = None
     relay_db_password: SecretStr | None = None
+    sync_db_password: SecretStr | None = None
 
     session_cookie_name: str = "autonoetic_session"
     session_ttl_hours: int = 168
@@ -47,12 +64,13 @@ class Settings(BaseSettings):
         return self.environment not in ("local", "test")
 
     def login_role_passwords(self) -> "dict[LoginRole, str]":
-        from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, RELAY_LOGIN
+        from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, RELAY_LOGIN, SYNC_LOGIN
 
         values = {
             API_LOGIN: self.api_db_password,
             EVAL_LOGIN: self.eval_db_password,
             RELAY_LOGIN: self.relay_db_password,
+            SYNC_LOGIN: self.sync_db_password,
         }
         missing = [role.login for role, secret in values.items() if secret is None]
         if missing:

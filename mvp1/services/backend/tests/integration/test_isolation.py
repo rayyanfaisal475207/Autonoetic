@@ -24,6 +24,8 @@ from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_te
 pytestmark = pytest.mark.integration
 
 TENANT_TABLES = ("users", "user_profiles", "consents", "connected_accounts", "sources", "sessions")
+# Tables with no rows for the fixture tenants yet; still checked for fail-closed reads.
+EMPTY_TENANT_TABLES = ("oauth_pending", "sync_cursors", "sync_jobs", "sync_failures")
 
 
 @pytest.fixture(scope="module")
@@ -77,7 +79,7 @@ def test_every_user_table_has_rls_enabled(database: Database) -> None:
 # --- (d) missing tenant fails closed ----------------------------------------------------------
 
 
-@pytest.mark.parametrize("table", TENANT_TABLES)
+@pytest.mark.parametrize("table", TENANT_TABLES + EMPTY_TENANT_TABLES)
 def test_no_tenant_sees_nothing(
     database: Database, tenants: tuple[Tenant, Tenant], table: str
 ) -> None:
@@ -180,6 +182,17 @@ def test_source_cannot_use_another_tenants_account(
             ),
             {"uid": a.user_id, "acct": b.account_id},
         )
+
+
+def test_secrets_schema_is_closed_to_the_api_role(database: Database) -> None:
+    rows = owner_rows(
+        database,
+        "SELECT has_schema_privilege('autonoetic_api', 'secrets', 'USAGE') AS api,"
+        " has_schema_privilege('autonoetic_sync', 'secrets', 'USAGE') AS sync,"
+        " c.relrowsecurity AS rls FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+        " WHERE n.nspname = 'secrets' AND c.relname = 'oauth_tokens'",
+    )
+    assert rows == [(False, True, True)]
 
 
 def test_auth_identities_are_unreadable(database: Database, tenants: tuple[Tenant, Tenant]) -> None:

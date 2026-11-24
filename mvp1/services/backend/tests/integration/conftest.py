@@ -15,7 +15,14 @@ from sqlalchemy import Engine, create_engine, make_url, pool, text
 
 from autonoetic.clock import SimulatedClock
 from autonoetic.db.bootstrap import bootstrap
-from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, LOGIN_ROLES, RELAY_LOGIN, LoginRole
+from autonoetic.db.roles import (
+    API_LOGIN,
+    EVAL_LOGIN,
+    LOGIN_ROLES,
+    RELAY_LOGIN,
+    SYNC_LOGIN,
+    LoginRole,
+)
 from tests.integration.helpers import START, Database
 
 
@@ -66,11 +73,12 @@ def database(server_owner_url: str) -> Iterator[Database]:
         app=login_engine(API_LOGIN),
         eval=login_engine(EVAL_LOGIN),
         relay=login_engine(RELAY_LOGIN),
+        sync=login_engine(SYNC_LOGIN),
     )
     try:
         yield db
     finally:
-        for engine in (db.owner, db.app, db.eval, db.relay):
+        for engine in (db.owner, db.app, db.eval, db.relay, db.sync):
             engine.dispose()
         with admin.connect() as conn:
             conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))

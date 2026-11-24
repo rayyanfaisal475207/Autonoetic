@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Integer, Text
+from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Integer, LargeBinary, Text
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -162,3 +162,79 @@ class OutboxEvent(Base):
     published_at: Mapped[datetime | None]
     publish_attempts: Mapped[int] = mapped_column(Integer)
     last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class OAuthPending(Base):
+    __tablename__ = "oauth_pending"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    provider: Mapped[str] = mapped_column(Text)
+    state_hash: Mapped[str] = mapped_column(Text)
+    key_id: Mapped[str] = mapped_column(Text)
+    enc_verifier: Mapped[bytes] = mapped_column(LargeBinary)
+    redirect_uri: Mapped[str] = mapped_column(Text)
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+    consumed_at: Mapped[datetime | None]
+
+
+class OAuthTokens(Base):
+    __tablename__ = "oauth_tokens"
+    __table_args__ = {"schema": "secrets"}
+
+    connected_account_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    key_id: Mapped[str] = mapped_column(Text)
+    enc_access: Mapped[bytes] = mapped_column(LargeBinary)
+    enc_refresh: Mapped[bytes | None] = mapped_column(LargeBinary)
+    access_expires_at: Mapped[datetime | None]
+    refresh_expiry_hint: Mapped[datetime | None]
+    rotated_at: Mapped[datetime | None]
+    updated_at: Mapped[datetime]
+
+
+class SyncCursor(Base):
+    __tablename__ = "sync_cursors"
+
+    source_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    cursor_type: Mapped[str] = mapped_column(Text)
+    value: Mapped[str | None] = mapped_column(Text)
+    obtained_at: Mapped[datetime | None]
+    full_sync_required: Mapped[bool] = mapped_column(Boolean)
+
+
+class SyncJob(Base):
+    __tablename__ = "sync_jobs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    items_seen: Mapped[int] = mapped_column(Integer)
+    items_changed: Mapped[int] = mapped_column(Integer)
+    items_deleted: Mapped[int] = mapped_column(Integer)
+    cursor_before: Mapped[str | None] = mapped_column(Text)
+    cursor_after: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime]
+    finished_at: Mapped[datetime | None]
+    error_code: Mapped[str | None] = mapped_column(Text)
+
+
+class SyncFailure(Base):
+    __tablename__ = "sync_failures"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    sync_job_id: Mapped[UUID]
+    provider_item_id: Mapped[str | None] = mapped_column(Text)
+    error_class: Mapped[str] = mapped_column(Text)
+    error_code: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer)
+    next_retry_at: Mapped[datetime | None]
+    dead_lettered_at: Mapped[datetime | None]
+    resolution: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]

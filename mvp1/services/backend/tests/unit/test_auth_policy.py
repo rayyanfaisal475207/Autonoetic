@@ -9,7 +9,7 @@ from autonoetic.auth.passwords import (
     verify_password,
 )
 from autonoetic.config import Settings
-from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, RELAY_LOGIN
+from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, RELAY_LOGIN, SYNC_LOGIN
 from autonoetic.policy.audit import _check_details
 from autonoetic.policy.consent import ConsentError, validate_consent_type
 
@@ -73,8 +73,15 @@ def test_audit_details_reject_content() -> None:
 def test_login_role_passwords_are_required() -> None:
     with pytest.raises(ValueError, match="autonoetic_api"):
         Settings(api_db_password=None).login_role_passwords()
-    settings = Settings(api_db_password="a", eval_db_password="b", relay_db_password="c")
-    assert settings.login_role_passwords() == {API_LOGIN: "a", EVAL_LOGIN: "b", RELAY_LOGIN: "c"}
+    settings = Settings(
+        api_db_password="a", eval_db_password="b", relay_db_password="c", sync_db_password="d"
+    )
+    assert settings.login_role_passwords() == {
+        API_LOGIN: "a",
+        EVAL_LOGIN: "b",
+        RELAY_LOGIN: "c",
+        SYNC_LOGIN: "d",
+    }
 
 
 def test_cookies_are_secure_outside_local_development() -> None:
