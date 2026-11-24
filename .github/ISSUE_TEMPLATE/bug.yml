@@ -1,0 +1,33 @@
+name: Bug
+description: Something does not work as specified
+title: "[Bug] "
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened and what was expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic data only. Never paste real personal data, tokens or secrets.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Low
+        - Medium
+        - High
+        - "Critical — possible cross-user exposure or data leak (treat as an incident)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or tag
+      placeholder: "35f96c7 / mvp1-rc1"

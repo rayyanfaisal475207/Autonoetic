@@ -1,0 +1,61 @@
+name: Epic
+description: A backlog epic from mvp1/README.md §7 (for example F7 or MVP1 4)
+title: "[Epic] "
+body:
+  - type: input
+    id: epic_id
+    attributes:
+      label: Epic ID
+      placeholder: "F7 / MVP1 4 / DS1"
+    validations:
+      required: true
+  - type: dropdown
+    id: lane
+    attributes:
+      label: Lane
+      options:
+        - P — Platform / backend
+        - M — Models and model evaluation
+        - D — Dataset
+        - E/I — Experience and intelligence
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Readiness milestone affected
+      options:
+        - Dataset Readiness
+        - Model and Foundation Readiness
+        - Grounded Memory Readiness (MVP 1)
+        - Primary Workflow Readiness (MVP 2)
+        - Proactivity Readiness (MVP 3)
+        - Pilot Readiness (MVP 4)
+        - Configuration Freeze / Final Evaluation (MVP 5)
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+    validations:
+      required: true
+  - type: textarea
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: "F6, F7"
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Done when (acceptance criteria)
+      description: Copy the epic's "done when" from the plan; every item must be verifiable.
+    validations:
+      required: true
+  - type: textarea
+    id: modules
+    attributes:
+      label: Modules and planned commits
+      description: One line per module; each becomes one squash commit on main.
+    validations:
+      required: true

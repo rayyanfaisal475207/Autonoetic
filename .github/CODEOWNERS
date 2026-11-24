@@ -1,0 +1,47 @@
+# Code owners by workstream (implementation plan, "Policies" → CODEOWNERS).
+# Every entry is owned by the repository owner until teammates' GitHub usernames are
+# added: replace or extend the owner on each line with the lane owner from
+# mvp1/README.md section 3. The last matching rule wins.
+
+# Default
+*                                                   @rayyanfaisal475207
+
+# Platform: connectors, webhooks, auth, policy, extension, infra, CI
+/.github/                                           @rayyanfaisal475207
+/.githooks/                                         @rayyanfaisal475207
+/mvp1/infra/                                        @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/connectors/       @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/api/webhooks/     @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/auth/             @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/policy/           @rayyanfaisal475207
+/mvp1/apps/extension/                               @rayyanfaisal475207
+/mvp1/tools/mock-providers/                         @rayyanfaisal475207
+
+# Data: ingestion, extraction, identity, world state, projections, deletion
+/mvp1/services/backend/autonoetic/ingestion/        @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/extraction/       @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/identity/         @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/world_state/      @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/projections/      @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/deletion/         @rayyanfaisal475207
+/mvp1/services/backend/migrations/                  @rayyanfaisal475207
+
+# Intelligence: agents, retrieval, evidence, planning, proactivity, actions, feedback, gateway
+/mvp1/services/backend/autonoetic/agents/           @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/retrieval/        @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/evidence/         @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/planning/         @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/proactivity/      @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/actions/          @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/feedback/         @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/llm_gateway/      @rayyanfaisal475207
+/mvp1/prompts/                                      @rayyanfaisal475207
+
+# Experience: web app, evaluation, world generator, datasets
+/mvp1/apps/web/                                     @rayyanfaisal475207
+/mvp1/eval/                                         @rayyanfaisal475207
+/mvp1/tools/world-generator/                        @rayyanfaisal475207
+/mvp1/datasets/                                     @rayyanfaisal475207
+
+# Shared contracts: Data + Intelligence + Platform
+/mvp1/packages/                                     @rayyanfaisal475207

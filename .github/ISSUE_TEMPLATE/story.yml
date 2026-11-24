@@ -1,0 +1,48 @@
+name: Story / task
+description: A unit of work inside an epic
+title: "[Story] "
+body:
+  - type: input
+    id: epic_id
+    attributes:
+      label: Parent epic ID
+      placeholder: "MVP1 2"
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Readiness milestone affected
+      options:
+        - Dataset Readiness
+        - Model and Foundation Readiness
+        - Grounded Memory Readiness (MVP 1)
+        - Primary Workflow Readiness (MVP 2)
+        - Proactivity Readiness (MVP 3)
+        - Pilot Readiness (MVP 4)
+        - Configuration Freeze / Final Evaluation (MVP 5)
+    validations:
+      required: true
+  - type: textarea
+    id: work
+    attributes:
+      label: What needs to be done
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Testable statements. Include the test or evaluation ID (for example E12) where one applies.
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Touches a safety invariant?
+      description: Isolation, unauthorized source use, unconfirmed writes or deletion residue.
+      options:
+        - "No"
+        - "Yes — needs a second reviewer"
+    validations:
+      required: true
