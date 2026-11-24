@@ -1,0 +1,143 @@
+"""Account and session endpoints (skeleton for MVP1 1)."""
+
+from datetime import timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.errors import ErrorCode
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+
+from autonoetic.api.deps import AuthDep, ClockDep, EngineDep, SettingsDep
+from autonoetic.api.errors import ProblemError
+from autonoetic.auth.passwords import WeakPasswordError
+from autonoetic.auth.service import (
+    EmailTakenError,
+    RealDataNotAllowedError,
+    Registration,
+    login,
+    logout,
+    register,
+)
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.db.models import User
+
+router = APIRouter(prefix="/api/v1")
+
+Email = Annotated[str, Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+
+
+class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Email
+    password: Annotated[str, Field(min_length=1, max_length=1024)]
+    display_name: Annotated[str, Field(min_length=1, max_length=200)]
+    timezone: Annotated[str, Field(min_length=1, max_length=64)] = "UTC"
+    accept_product_consent: Literal[True]
+    product_consent_version: Annotated[str, Field(min_length=1, max_length=32)]
+    product_consent_text: Annotated[str, Field(min_length=1, max_length=20000)]
+    data_class: DataClass = DataClass.SYNTHETIC
+
+
+class RegisterResponse(BaseModel):
+    user_id: UUID
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Email
+    password: Annotated[str, Field(min_length=1, max_length=1024)]
+
+
+class MeResponse(BaseModel):
+    id: UUID
+    email: str
+    display_name: str
+    timezone: str
+    data_class: DataClass
+
+
+@router.post("/auth/register", status_code=201)
+def register_account(
+    body: RegisterRequest, engine: EngineDep, clock: ClockDep, settings: SettingsDep
+) -> RegisterResponse:
+    try:
+        user_id = register(
+            engine,
+            Registration(
+                email=body.email,
+                password=body.password,
+                display_name=body.display_name,
+                timezone=body.timezone,
+                product_consent_version=body.product_consent_version,
+                product_consent_text=body.product_consent_text,
+                data_class=body.data_class,
+            ),
+            now=clock.now(),
+            allow_real_data=settings.allow_real_data,
+        )
+    except WeakPasswordError as exc:
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, str(exc)) from exc
+    except RealDataNotAllowedError as exc:
+        raise ProblemError(422, ErrorCode.REAL_DATA_BLOCKED, str(exc)) from exc
+    except EmailTakenError as exc:
+        raise ProblemError(409, ErrorCode.CONFLICT, str(exc)) from exc
+    return RegisterResponse(user_id=user_id)
+
+
+@router.post("/auth/login", status_code=204)
+def login_session(
+    body: LoginRequest,
+    request: Request,
+    response: Response,
+    engine: EngineDep,
+    clock: ClockDep,
+    settings: SettingsDep,
+) -> None:
+    issued = login(
+        engine,
+        body.email,
+        body.password,
+        now=clock.now(),
+        ttl=timedelta(hours=settings.session_ttl_hours),
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    if issued is None:
+        raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "email or password is incorrect")
+    response.set_cookie(
+        settings.session_cookie_name,
+        issued.token,
+        max_age=settings.session_ttl_hours * 3600,
+        httponly=True,
+        secure=settings.secure_cookies,
+        samesite="strict",
+        path="/",
+    )
+
+
+@router.post("/auth/logout", status_code=204)
+def logout_session(
+    ctx: AuthDep, response: Response, engine: EngineDep, clock: ClockDep, settings: SettingsDep
+) -> None:
+    logout(engine, ctx, now=clock.now())
+    response.delete_cookie(settings.session_cookie_name, path="/")
+
+
+@router.get("/me")
+def me(ctx: AuthDep, engine: EngineDep) -> MeResponse:
+    with tenant_transaction(engine, ctx.user_id) as session:
+        user = session.scalar(select(User))
+    if user is None:  # cannot happen with a valid session; fail closed
+        raise ProblemError(401, ErrorCode.UNAUTHENTICATED)
+    return MeResponse(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        timezone=user.timezone,
+        data_class=DataClass(user.data_class),
+    )

@@ -27,18 +27,36 @@ services:
     command: ["redis-server", "--appendonly", "no"]
     ports: ["127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"]
 
+  # One-shot: runs migrations as the database owner and creates the login roles.
+  migrate:
+    build:
+      context: ../..
+      dockerfile: services/backend/Dockerfile
+    profiles: ["foundation"]
+    command: ["/app/.venv/bin/python", "-m", "autonoetic.db.bootstrap"]
+    environment:
+      AUTONOETIC_OWNER_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autonoetic}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_API_DB_PASSWORD: ${AUTONOETIC_API_DB_PASSWORD:?set AUTONOETIC_API_DB_PASSWORD in mvp1/.env}
+      AUTONOETIC_EVAL_DB_PASSWORD: ${AUTONOETIC_EVAL_DB_PASSWORD:?set AUTONOETIC_EVAL_DB_PASSWORD in mvp1/.env}
+      AUTONOETIC_RELAY_DB_PASSWORD: ${AUTONOETIC_RELAY_DB_PASSWORD:?set AUTONOETIC_RELAY_DB_PASSWORD in mvp1/.env}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # The API connects as autonoetic_api (member of app_rw): RLS applies to every query.
+  # It never receives the owner password.
   api:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
     profiles: ["foundation"]
-    env_file: ../../.env
     environment:
-      AUTONOETIC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autonoetic}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
+      AUTONOETIC_ALLOW_REAL_DATA: ${AUTONOETIC_ALLOW_REAL_DATA:-false}
+      AUTONOETIC_DATABASE_URL: postgresql+psycopg://autonoetic_api:${AUTONOETIC_API_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
     ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
     depends_on:
-      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
 
 volumes:
