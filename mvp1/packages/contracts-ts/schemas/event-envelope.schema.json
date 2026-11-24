@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "EventType": {
+      "enum": [
+        "source_item.changed",
+        "source_item.deleted",
+        "document_version.parsed",
+        "chunks.created",
+        "chunks.removed",
+        "extraction.proposed",
+        "entity.created",
+        "entity.merged",
+        "entity.unmerged",
+        "fact.version_created",
+        "fact.superseded",
+        "fact.disputed",
+        "fact.deleted",
+        "relationship.version_created",
+        "activity_event.created",
+        "observation.changed",
+        "goal.status_changed",
+        "milestone.changed",
+        "checkpoint.reported",
+        "need.detected",
+        "suggestion.delivered",
+        "suggestion.outcome",
+        "feedback.accepted",
+        "action.succeeded",
+        "action.failed",
+        "action.reverted",
+        "source.connection_changed",
+        "deletion.requested",
+        "deletion.completed",
+        "config.frozen"
+      ],
+      "title": "EventType",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.0.0:event-envelope",
+  "additionalProperties": false,
+  "properties": {
+    "aggregate_id": {
+      "format": "uuid",
+      "title": "Aggregate Id",
+      "type": "string"
+    },
+    "aggregate_type": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Aggregate Type",
+      "type": "string"
+    },
+    "aggregate_version": {
+      "minimum": 0,
+      "title": "Aggregate Version",
+      "type": "integer"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_type": {
+      "$ref": "#/$defs/EventType"
+    },
+    "idempotency_key": {
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "payload": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Payload",
+      "type": "object"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "user_id": {
+      "format": "uuid",
+      "title": "User Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "event_type",
+    "user_id",
+    "aggregate_type",
+    "aggregate_id",
+    "aggregate_version",
+    "occurred_at",
+    "idempotency_key"
+  ],
+  "title": "EventEnvelope",
+  "type": "object"
+}

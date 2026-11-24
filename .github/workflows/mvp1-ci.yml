@@ -25,14 +25,30 @@ jobs:
         run: uv sync --frozen --all-packages
       - name: Lint
         run: |
-          uv run ruff check services/backend
-          uv run ruff format --check services/backend
+          uv run ruff check services/backend packages/contracts-py
+          uv run ruff format --check services/backend packages/contracts-py
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)
+          (cd packages/contracts-py && uv run mypy autonoetic_contracts)
       - name: Tests
         run: |
           (cd services/backend && uv run pytest)
+          (cd packages/contracts-py && uv run pytest)
+
+  contract-drift:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mvp1
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - run: uv sync --frozen --package autonoetic-contracts
+      - name: Generated JSON Schemas match the Pydantic contracts
+        run: uv run --package autonoetic-contracts python -m autonoetic_contracts.schema_export --check packages/contracts-ts/schemas
 
   docker-build:
     runs-on: ubuntu-latest

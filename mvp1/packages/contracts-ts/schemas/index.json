@@ -1,0 +1,11 @@
+{
+  "contracts_version": "1.0.0",
+  "schemas": [
+    "event-envelope.schema.json",
+    "extraction-result.schema.json",
+    "fact-proposal.schema.json",
+    "problem-details.schema.json",
+    "source-item-envelope.schema.json",
+    "sse-event.schema.json"
+  ]
+}

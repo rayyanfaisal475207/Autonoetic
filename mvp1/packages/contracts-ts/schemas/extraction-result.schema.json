@@ -1,0 +1,527 @@
+{
+  "$defs": {
+    "ClaimProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "info_type": {
+          "$ref": "#/$defs/InfoType",
+          "default": "asserted_fact"
+        },
+        "kind": {
+          "const": "claim",
+          "default": "claim",
+          "title": "Kind",
+          "type": "string"
+        },
+        "object_ref": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Ref"
+        },
+        "predicate": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "qualifier": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qualifier"
+        },
+        "subject_ref": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Subject Ref",
+          "type": "string"
+        },
+        "temporal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemporalValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value_text": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value Text"
+        }
+      },
+      "required": [
+        "confidence",
+        "evidence",
+        "subject_ref",
+        "predicate"
+      ],
+      "title": "ClaimProposal",
+      "type": "object"
+    },
+    "CommitmentProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "counterparty_ref": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Counterparty Ref"
+        },
+        "description": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "due": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemporalValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "const": "commitment",
+          "default": "commitment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "owner_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Owner Confidence",
+          "type": "number"
+        },
+        "owner_ref": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Ref"
+        }
+      },
+      "required": [
+        "confidence",
+        "evidence",
+        "description",
+        "owner_confidence"
+      ],
+      "title": "CommitmentProposal",
+      "type": "object"
+    },
+    "EntityMentionProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "maxLength": 320,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Email"
+        },
+        "entity_type": {
+          "$ref": "#/$defs/EntityType"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "is_self": {
+          "default": false,
+          "title": "Is Self",
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "entity_mention",
+          "default": "entity_mention",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mention_ref": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Mention Ref",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "confidence",
+        "evidence",
+        "mention_ref",
+        "text",
+        "entity_type"
+      ],
+      "title": "EntityMentionProposal",
+      "type": "object"
+    },
+    "EntityType": {
+      "description": "Subset of the specification's entity vocabulary used by extraction.\n\nA course is a ``project`` identified by the ``course_code`` predicate.",
+      "enum": [
+        "person",
+        "organization",
+        "project",
+        "goal",
+        "task",
+        "event",
+        "document",
+        "topic",
+        "resource"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "EvidenceSpan": {
+      "additionalProperties": false,
+      "description": "Exact text in a chunk: ``quote == chunk.text[char_start:char_end]``.\n\nThe contract checks the lengths; the backend checks the text against the stored chunk.",
+      "properties": {
+        "char_end": {
+          "exclusiveMinimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "chunk_id": {
+          "format": "uuid",
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "char_start",
+        "char_end",
+        "quote"
+      ],
+      "title": "EvidenceSpan",
+      "type": "object"
+    },
+    "ExtractionTask": {
+      "enum": [
+        "entities",
+        "claims",
+        "commitments",
+        "goals",
+        "preferences"
+      ],
+      "title": "ExtractionTask",
+      "type": "string"
+    },
+    "GoalProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "const": "goal",
+          "default": "goal",
+          "title": "Kind",
+          "type": "string"
+        },
+        "owner_ref": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Ref"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemporalValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "confidence",
+        "evidence",
+        "description"
+      ],
+      "title": "GoalProposal",
+      "type": "object"
+    },
+    "InfoType": {
+      "enum": [
+        "observation",
+        "asserted_fact",
+        "inference",
+        "preference",
+        "prediction"
+      ],
+      "title": "InfoType",
+      "type": "string"
+    },
+    "Predicate": {
+      "description": "Controlled predicate vocabulary (initial). Adding a predicate is a minor contract change.",
+      "enum": [
+        "has_deadline",
+        "event_time",
+        "event_location",
+        "due_date",
+        "assessment_weight",
+        "supervised_by",
+        "member_of",
+        "works_on",
+        "email_of",
+        "handle_of",
+        "project_status",
+        "milestone_status",
+        "prefers_format",
+        "prefers_notification_style",
+        "course_code",
+        "project_title",
+        "topic_of"
+      ],
+      "title": "Predicate",
+      "type": "string"
+    },
+    "TemporalPrecision": {
+      "enum": [
+        "date",
+        "datetime",
+        "none"
+      ],
+      "title": "TemporalPrecision",
+      "type": "string"
+    },
+    "TemporalValue": {
+      "additionalProperties": false,
+      "description": "A date or time mentioned in a source. Relative dates are resolved against ``anchor``.",
+      "properties": {
+        "anchor": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Anchor"
+        },
+        "original_text": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Original Text",
+          "type": "string"
+        },
+        "precision": {
+          "$ref": "#/$defs/TemporalPrecision"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "original_text",
+        "precision"
+      ],
+      "title": "TemporalValue",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.0.0:extraction-result",
+  "additionalProperties": false,
+  "description": "Model output for one extraction run over one document version.",
+  "properties": {
+    "document_version_id": {
+      "format": "uuid",
+      "title": "Document Version Id",
+      "type": "string"
+    },
+    "proposals": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "claim": "#/$defs/ClaimProposal",
+            "commitment": "#/$defs/CommitmentProposal",
+            "entity_mention": "#/$defs/EntityMentionProposal",
+            "goal": "#/$defs/GoalProposal"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/EntityMentionProposal"
+          },
+          {
+            "$ref": "#/$defs/ClaimProposal"
+          },
+          {
+            "$ref": "#/$defs/CommitmentProposal"
+          },
+          {
+            "$ref": "#/$defs/GoalProposal"
+          }
+        ]
+      },
+      "title": "Proposals",
+      "type": "array"
+    },
+    "task": {
+      "$ref": "#/$defs/ExtractionTask"
+    }
+  },
+  "required": [
+    "document_version_id",
+    "task"
+  ],
+  "title": "ExtractionResult",
+  "type": "object"
+}

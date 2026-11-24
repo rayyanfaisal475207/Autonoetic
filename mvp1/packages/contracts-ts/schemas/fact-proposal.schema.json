@@ -1,0 +1,203 @@
+{
+  "$defs": {
+    "ClaimStability": {
+      "enum": [
+        "behavioural",
+        "time_sensitive",
+        "stable"
+      ],
+      "title": "ClaimStability",
+      "type": "string"
+    },
+    "InfoType": {
+      "enum": [
+        "observation",
+        "asserted_fact",
+        "inference",
+        "preference",
+        "prediction"
+      ],
+      "title": "InfoType",
+      "type": "string"
+    },
+    "Predicate": {
+      "description": "Controlled predicate vocabulary (initial). Adding a predicate is a minor contract change.",
+      "enum": [
+        "has_deadline",
+        "event_time",
+        "event_location",
+        "due_date",
+        "assessment_weight",
+        "supervised_by",
+        "member_of",
+        "works_on",
+        "email_of",
+        "handle_of",
+        "project_status",
+        "milestone_status",
+        "prefers_format",
+        "prefers_notification_style",
+        "course_code",
+        "project_title",
+        "topic_of"
+      ],
+      "title": "Predicate",
+      "type": "string"
+    },
+    "SourceAuthority": {
+      "enum": [
+        "user_correction",
+        "user_explicit",
+        "authoritative_issuer",
+        "system_of_record",
+        "direct_participant",
+        "informal_third_party",
+        "derived_inference",
+        "unknown"
+      ],
+      "title": "SourceAuthority",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.0.0:fact-proposal",
+  "additionalProperties": false,
+  "properties": {
+    "claim_stability": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClaimStability"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "confidence_components": {
+      "additionalProperties": {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+      },
+      "title": "Confidence Components",
+      "type": "object"
+    },
+    "evidence_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "evidence_time": {
+      "format": "date-time",
+      "title": "Evidence Time",
+      "type": "string"
+    },
+    "extraction_run_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Extraction Run Id"
+    },
+    "info_type": {
+      "$ref": "#/$defs/InfoType"
+    },
+    "predicate": {
+      "$ref": "#/$defs/Predicate"
+    },
+    "qualifier_key": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Qualifier Key"
+    },
+    "source_authority": {
+      "$ref": "#/$defs/SourceAuthority"
+    },
+    "source_reliability": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Source Reliability",
+      "type": "number"
+    },
+    "subject_entity_id": {
+      "format": "uuid",
+      "title": "Subject Entity Id",
+      "type": "string"
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid From"
+    },
+    "valid_until": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid Until"
+    },
+    "value": {
+      "additionalProperties": true,
+      "title": "Value",
+      "type": "object"
+    },
+    "value_display": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Value Display",
+      "type": "string"
+    }
+  },
+  "required": [
+    "subject_entity_id",
+    "predicate",
+    "value",
+    "value_display",
+    "info_type",
+    "evidence_time",
+    "source_authority",
+    "source_reliability",
+    "confidence",
+    "evidence_ids"
+  ],
+  "title": "FactProposal",
+  "type": "object"
+}

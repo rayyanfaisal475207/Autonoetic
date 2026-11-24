@@ -1,0 +1,278 @@
+{
+  "$defs": {
+    "AnswerAbstained": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "answer.abstained",
+          "default": "answer.abstained",
+          "title": "Event",
+          "type": "string"
+        },
+        "missing_slots": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Slots",
+          "type": "array"
+        },
+        "reason_code": {
+          "title": "Reason Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason_code"
+      ],
+      "title": "AnswerAbstained",
+      "type": "object"
+    },
+    "AnswerCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "claim_index": {
+          "minimum": 0,
+          "title": "Claim Index",
+          "type": "integer"
+        },
+        "event": {
+          "const": "answer.citation",
+          "default": "answer.citation",
+          "title": "Event",
+          "type": "string"
+        },
+        "evidence_id": {
+          "format": "uuid",
+          "title": "Evidence Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim_index",
+        "evidence_id"
+      ],
+      "title": "AnswerCitation",
+      "type": "object"
+    },
+    "AnswerCompleted": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "answer.completed",
+          "default": "answer.completed",
+          "title": "Event",
+          "type": "string"
+        },
+        "grounding": {
+          "enum": [
+            "pass",
+            "partial"
+          ],
+          "title": "Grounding",
+          "type": "string"
+        },
+        "message_id": {
+          "format": "uuid",
+          "title": "Message Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "message_id",
+        "grounding"
+      ],
+      "title": "AnswerCompleted",
+      "type": "object"
+    },
+    "AnswerDelta": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "answer.delta",
+          "default": "answer.delta",
+          "title": "Event",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "AnswerDelta",
+      "type": "object"
+    },
+    "JobProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "format": "uuid",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "event": {
+          "const": "job.progress",
+          "default": "job.progress",
+          "title": "Event",
+          "type": "string"
+        },
+        "pct": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Pct",
+          "type": "integer"
+        },
+        "stage": {
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "stage",
+        "pct"
+      ],
+      "title": "JobProgress",
+      "type": "object"
+    },
+    "RunError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "event": {
+          "const": "run.error",
+          "default": "run.error",
+          "title": "Event",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "retryable"
+      ],
+      "title": "RunError",
+      "type": "object"
+    },
+    "RunStage": {
+      "enum": [
+        "retrieving",
+        "checking_evidence",
+        "generating",
+        "verifying"
+      ],
+      "title": "RunStage",
+      "type": "string"
+    },
+    "RunStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "run.started",
+          "default": "run.started",
+          "title": "Event",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "workflow": {
+          "$ref": "#/$defs/Workflow"
+        }
+      },
+      "required": [
+        "run_id",
+        "workflow"
+      ],
+      "title": "RunStarted",
+      "type": "object"
+    },
+    "RunStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "run.status",
+          "default": "run.status",
+          "title": "Event",
+          "type": "string"
+        },
+        "stage": {
+          "$ref": "#/$defs/RunStage"
+        }
+      },
+      "required": [
+        "stage"
+      ],
+      "title": "RunStatus",
+      "type": "object"
+    },
+    "Workflow": {
+      "enum": [
+        "cross_source_qa",
+        "meeting_prep",
+        "plan_sessions",
+        "goal_decompose",
+        "drift_checkin",
+        "daily_briefing",
+        "catch_up",
+        "contradiction_review",
+        "commitment_tracking",
+        "research_discovery",
+        "action_request",
+        "onboarding_interview"
+      ],
+      "title": "Workflow",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.0.0:sse-event",
+  "discriminator": {
+    "mapping": {
+      "answer.abstained": "#/$defs/AnswerAbstained",
+      "answer.citation": "#/$defs/AnswerCitation",
+      "answer.completed": "#/$defs/AnswerCompleted",
+      "answer.delta": "#/$defs/AnswerDelta",
+      "job.progress": "#/$defs/JobProgress",
+      "run.error": "#/$defs/RunError",
+      "run.started": "#/$defs/RunStarted",
+      "run.status": "#/$defs/RunStatus"
+    },
+    "propertyName": "event"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RunStarted"
+    },
+    {
+      "$ref": "#/$defs/RunStatus"
+    },
+    {
+      "$ref": "#/$defs/AnswerDelta"
+    },
+    {
+      "$ref": "#/$defs/AnswerCitation"
+    },
+    {
+      "$ref": "#/$defs/AnswerCompleted"
+    },
+    {
+      "$ref": "#/$defs/AnswerAbstained"
+    },
+    {
+      "$ref": "#/$defs/RunError"
+    },
+    {
+      "$ref": "#/$defs/JobProgress"
+    }
+  ]
+}

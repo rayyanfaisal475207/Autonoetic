@@ -1,0 +1,247 @@
+{
+  "$defs": {
+    "ItemKind": {
+      "enum": [
+        "file",
+        "upload",
+        "email_message",
+        "calendar_event",
+        "task",
+        "issue",
+        "pull_request",
+        "commit",
+        "contact",
+        "browser_visit"
+      ],
+      "title": "ItemKind",
+      "type": "string"
+    },
+    "ParticipantObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Display Name"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "maxLength": 320,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Email"
+        },
+        "handle": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Handle"
+        },
+        "is_self": {
+          "default": false,
+          "title": "Is Self",
+          "type": "boolean"
+        },
+        "response_status": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Response Status"
+        },
+        "role": {
+          "$ref": "#/$defs/ParticipantRole"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "ParticipantObservation",
+      "type": "object"
+    },
+    "ParticipantRole": {
+      "enum": [
+        "organizer",
+        "attendee",
+        "sender",
+        "recipient",
+        "author",
+        "assignee",
+        "owner",
+        "mentioned"
+      ],
+      "title": "ParticipantRole",
+      "type": "string"
+    },
+    "PrivacyLevel": {
+      "description": "``private`` never reaches the backend; it exists only in local extension rules.",
+      "enum": [
+        "private",
+        "metadata_only",
+        "full"
+      ],
+      "title": "PrivacyLevel",
+      "type": "string"
+    },
+    "Provider": {
+      "enum": [
+        "upload",
+        "google_calendar",
+        "gmail",
+        "google_drive",
+        "google_tasks",
+        "google_contacts",
+        "github",
+        "jira",
+        "browser_extension"
+      ],
+      "title": "Provider",
+      "type": "string"
+    },
+    "SourceAuthority": {
+      "enum": [
+        "user_correction",
+        "user_explicit",
+        "authoritative_issuer",
+        "system_of_record",
+        "direct_participant",
+        "informal_third_party",
+        "derived_inference",
+        "unknown"
+      ],
+      "title": "SourceAuthority",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.0.0:source-item-envelope",
+  "additionalProperties": false,
+  "description": "Provider record normalized for canonical ingestion.\n\nExactly one of ``content_ref`` (where to fetch the bytes or text, e.g. an object-store key)\nor ``structured`` (provider fields) is set, unless the item is a provider deletion.",
+  "properties": {
+    "content_ref": {
+      "anyOf": [
+        {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Content Ref"
+    },
+    "default_authority": {
+      "$ref": "#/$defs/SourceAuthority",
+      "default": "unknown"
+    },
+    "deleted": {
+      "default": false,
+      "title": "Deleted",
+      "type": "boolean"
+    },
+    "item_kind": {
+      "$ref": "#/$defs/ItemKind"
+    },
+    "origin_fingerprint": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Origin Fingerprint",
+      "type": "string"
+    },
+    "participants": {
+      "items": {
+        "$ref": "#/$defs/ParticipantObservation"
+      },
+      "title": "Participants",
+      "type": "array"
+    },
+    "privacy_level": {
+      "$ref": "#/$defs/PrivacyLevel",
+      "default": "full"
+    },
+    "provider": {
+      "$ref": "#/$defs/Provider"
+    },
+    "provider_item_id": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Provider Item Id",
+      "type": "string"
+    },
+    "provider_modified_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Provider Modified At"
+    },
+    "provider_version": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Provider Version"
+    },
+    "structured": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Structured"
+    }
+  },
+  "required": [
+    "provider",
+    "provider_item_id",
+    "item_kind",
+    "origin_fingerprint"
+  ],
+  "title": "SourceItemEnvelope",
+  "type": "object"
+}

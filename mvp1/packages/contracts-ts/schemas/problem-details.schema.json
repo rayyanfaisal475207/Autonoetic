@@ -1,0 +1,113 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "description": "Stable machine-readable codes. Add codes freely; never rename or reuse one.",
+      "enum": [
+        "validation_failed",
+        "unauthenticated",
+        "not_found",
+        "idempotency_key_required",
+        "precondition_failed",
+        "conflict",
+        "payload_too_large",
+        "unsupported_media_type",
+        "ocr_not_enabled",
+        "duplicate_upload",
+        "previously_deleted",
+        "rate_limited",
+        "reauth_required",
+        "permission_lost",
+        "real_data_blocked",
+        "service_unavailable",
+        "internal_error"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.0.0:problem-details",
+  "additionalProperties": false,
+  "description": "RFC 9457 problem document with Autonoetic extension members.\n\nForeign or unknown resource IDs return 404, never 403, so existence is not leaked.",
+  "properties": {
+    "code": {
+      "$ref": "#/$defs/ErrorCode"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "instance": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Instance"
+    },
+    "retry_after_s": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retry After S"
+    },
+    "retryable": {
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "status": {
+      "maximum": 599,
+      "minimum": 400,
+      "title": "Status",
+      "type": "integer"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    },
+    "type": {
+      "description": "URI reference identifying the problem type.",
+      "title": "Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "title",
+    "status",
+    "code",
+    "retryable"
+  ],
+  "title": "ProblemDetails",
+  "type": "object"
+}
