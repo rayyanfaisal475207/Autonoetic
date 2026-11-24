@@ -10,6 +10,7 @@ from autonoetic import __version__
 from autonoetic.api import (
     routes_auth,
     routes_consents,
+    routes_deletions,
     routes_documents,
     routes_profile,
     routes_sources,
@@ -63,6 +64,7 @@ def create_app(
     application.include_router(routes_profile.router)
     application.include_router(routes_sources.router)
     application.include_router(routes_documents.router)
+    application.include_router(routes_deletions.router)
     install_error_handlers(application)
     return application
 

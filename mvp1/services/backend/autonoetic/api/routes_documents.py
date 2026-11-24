@@ -236,7 +236,7 @@ def list_documents(ctx: ConsentedDep, engine: EngineDep) -> list[DocumentOut]:
 def get_document(item_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> DocumentOut:
     with tenant_transaction(engine, ctx.user_id) as session:
         item = session.get(SourceItem, item_id)
-        if item is None:
+        if item is None or item.status != "active":
             raise ProblemError(404, ErrorCode.NOT_FOUND)
         versions = _versions(session, item_id)
         return DocumentOut(
@@ -252,7 +252,8 @@ def _current_status(engine: EngineDep, user_id: UUID, item_id: UUID) -> str | No
     with tenant_transaction(engine, user_id) as session:
         return session.scalar(
             select(DocumentVersion.parse_status)
-            .where(DocumentVersion.source_item_id == item_id)
+            .join(SourceItem, SourceItem.id == DocumentVersion.source_item_id)
+            .where(DocumentVersion.source_item_id == item_id, SourceItem.status == "active")
             .order_by(DocumentVersion.version_no.desc())
             .limit(1)
         )
@@ -301,3 +302,27 @@ def filesystem_store(root: str) -> ObjectStore:
     from pathlib import Path
 
     return FilesystemObjectStore(Path(root))
+
+
+class DeletionAccepted(BaseModel):
+    deletion_request_id: UUID
+    status: str
+
+
+@router.delete("/documents/{item_id}", status_code=202)
+def delete_document(
+    item_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+) -> DeletionAccepted:
+    """Block the document immediately; cleanup and verification run in the background."""
+    from autonoetic.deletion.service import DeletionTargetNotFoundError, request_document_deletion
+
+    try:
+        request_id = request_document_deletion(engine, ctx, item_id, now=clock.now())
+    except DeletionTargetNotFoundError as exc:
+        raise ProblemError(404, ErrorCode.NOT_FOUND) from exc
+    with tenant_transaction(engine, ctx.user_id) as session:
+        from autonoetic.db.models import DeletionRequest
+
+        request = session.get(DeletionRequest, request_id)
+        status = request.status if request else "pending"
+    return DeletionAccepted(deletion_request_id=request_id, status=status)
