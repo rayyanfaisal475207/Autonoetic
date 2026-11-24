@@ -76,7 +76,7 @@ The first MVP 1 epic (MVP1 1) needs **Foundations 6 and 7**, which both need **F
 
 | Foundation | Why MVP 1 waits on it |
 |---|---|
-| F1 Repository and quality controls | Nothing else can merge without it (**started**) |
+| F1 Repository and quality controls | Nothing else can merge without it (**done**; second-machine check pending) |
 | F6 Shared contracts | MVP1 1 and MVP1 7; extraction proposal schemas for MVP1 4 |
 | F7 Security skeleton | MVP1 1: auth, RLS, consent, audit, outbox |
 | F5 Model gateway | Every model call in MVP1 3, 4 and 6 |
@@ -341,17 +341,17 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
 
 ### Phase 1 — Foundations
 
-**F1 — Repository and quality controls** · depends: — · lane P · S · **started**
+**F1 — Repository and quality controls** · depends: — · lane P · S · **done** (evidence: [f1.md](docs/evidence/f1.md))
 
-- **Done:** layout; backend skeleton; uv lock file; ruff, mypy and pytest; Dockerfile; Compose `foundation` profile; CI (backend checks + gitleaks); ADR and runbook templates.
-- **Remaining:**
-  - commit-policy enforcement (§10.2);
-  - CODEOWNERS;
-  - PR and issue templates (acceptance criteria and milestone fields);
-  - a ruff rule banning `datetime.now` outside the `Clock` module (the plan requires an injected clock);
-  - fix the Starlette `httpx` deprecation;
-  - bump GitHub Actions to Node 24 versions;
-  - a clean setup on a second machine.
+- **Done:**
+  - layout, backend skeleton, uv lock file, ruff, mypy and pytest, Dockerfile, Compose `foundation` profile, ADR and runbook templates;
+  - CI (backend checks and gitleaks) and the commit-policy job (§10.2);
+  - local hooks;
+  - CODEOWNERS and PR/issue templates;
+  - the `Clock` module with the `datetime.now` ban;
+  - the test-client deprecation fix;
+  - Node 24 GitHub Actions.
+- **Remaining:** a clean setup on a second machine, run by a teammate.
 - **Done when:** a second machine runs all checks green, and CI rejects a test commit containing an attribution line.
 - **Commits:**
   - `ci(repo): add commit-policy check for author and AI attribution`
@@ -955,7 +955,7 @@ Update this table in every epic evidence commit.
 | Epic | Lane | Owner | Status | Evidence |
 |---|---|---|---|---|
 | G0 Decisions and accounts | all | | Not started | |
-| F1 Repository and quality controls | P | | **In progress** (scaffold merged in `f896129`) | |
+| F1 Repository and quality controls | P | | **Done** (second-machine check pending) | [f1.md](docs/evidence/f1.md) |
 | F2 Evaluation and world schemas | D | | Not started | |
 | F3 Dataset governance | D | | Not started | |
 | F4 World generator | D | | Not started | |
