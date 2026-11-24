@@ -974,7 +974,7 @@ Update this table in every epic evidence commit.
 | MVP1 2 Document ingestion | P | | **Done** | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
 | MVP1 4 Memory extraction | M, P | | Not started | |
-| MVP1 5 Temporal mutation and deletion | P | | Not started | |
+| MVP1 5 Temporal mutation and deletion | P | | **Deletion done** (E12 = 0 residue); correction, supersession and conflicts wait for MVP1 4 | [mvp1-5.md](docs/evidence/mvp1-5.md) |
 | MVP1 6 Grounded retrieval and answers | I, M | | Not started | |
 | MVP1 7 Calendar read | P | | Not started | |
 | MVP1 8 Memory and feedback UI | E | | Not started | |
