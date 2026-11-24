@@ -4,6 +4,7 @@ from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel
 
 from autonoetic import __version__
+from autonoetic.api.errors import install_error_handlers
 from autonoetic.config import get_settings
 
 
@@ -24,6 +25,7 @@ def health() -> HealthResponse:
 def create_app() -> FastAPI:
     application = FastAPI(title="Autonoetic API", version=__version__)
     application.include_router(v1)
+    install_error_handlers(application)
     return application
 
 
