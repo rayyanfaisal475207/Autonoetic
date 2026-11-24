@@ -24,7 +24,7 @@
 /mvp1/services/backend/autonoetic/world_state/      @rayyanfaisal475207
 /mvp1/services/backend/autonoetic/projections/      @rayyanfaisal475207
 /mvp1/services/backend/autonoetic/deletion/         @rayyanfaisal475207
-/mvp1/services/backend/migrations/                  @rayyanfaisal475207
+/mvp1/services/backend/autonoetic/db/          @rayyanfaisal475207
 
 # Intelligence: agents, retrieval, evidence, planning, proactivity, actions, feedback, gateway
 /mvp1/services/backend/autonoetic/agents/           @rayyanfaisal475207

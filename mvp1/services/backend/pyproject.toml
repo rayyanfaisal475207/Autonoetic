@@ -10,6 +10,10 @@ dependencies = [
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
     "autonoetic-contracts",
+    "sqlalchemy>=2.1",
+    "psycopg[binary]>=3.3",
+    "alembic>=1.20",
+    "argon2-cffi>=25.1",
 ]
 
 [tool.uv.sources]
@@ -21,6 +25,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "httpx2>=2.16",
+    "testcontainers[postgres]>=4.15",
 ]
 
 [build-system]
@@ -47,8 +52,12 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "DTZ", "TID"]
 "time.time".msg = "Use autonoetic.clock.Clock for timestamps or time.perf_counter() for durations."
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# Tests: asserts, fixed test passwords, SQL over constant table names, pytest.raises around
+# transaction blocks, and long SQL lines.
+"tests/**" = ["S101", "S105", "S106", "S608", "SIM117", "E501"]
 "autonoetic/clock.py" = ["TID251"]
+# Migrations are SQL: long lines and table names from constants are expected.
+"autonoetic/db/migrations/**" = ["E501", "S608"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -57,5 +66,7 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: needs PostgreSQL (Docker or AUTONOETIC_TEST_OWNER_URL); run with -m integration"]
+addopts = "-m 'not integration'"
 # Warnings fail the test run so deprecations are fixed when they appear.
 filterwarnings = ["error"]
