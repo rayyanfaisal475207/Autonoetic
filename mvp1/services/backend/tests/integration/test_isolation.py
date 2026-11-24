@@ -18,6 +18,7 @@ from autonoetic.auth.service import login
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
 from autonoetic.db.engine import anonymous_transaction, tenant_transaction
+from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.ingestion.service import upload_document
 from autonoetic.policy.context import AuthContext
@@ -40,7 +41,13 @@ EMPTY_TENANT_TABLES = (
     "consumer_offsets",
     "reconciliation_runs",
 )
-DOCUMENT_TABLES = ("source_items", "artifacts", "document_versions")
+DOCUMENT_TABLES = (
+    "source_items",
+    "artifacts",
+    "document_versions",
+    "deletion_requests",
+    "deletion_tasks",
+)
 
 
 @pytest.fixture(scope="module")
@@ -53,6 +60,10 @@ def tenants(database: Database, tmp_path_factory: pytest.TempPathFactory) -> tup
         assert login(database.app, tenant.email, PASSWORD, now=START, ttl=timedelta(hours=1))
         ctx = AuthContext(tenant.user_id, tenant.user_id, DataClass.SYNTHETIC)
         upload_document(database.app, store, ctx, text_pdf(), "same.pdf", now=START)
+        doomed = upload_document(
+            database.app, store, ctx, text_pdf("To delete."), "x.pdf", now=START
+        )
+        request_document_deletion(database.app, ctx, doomed.item_id, now=START)
     return a, b
 
 
@@ -280,7 +291,12 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "session_id": session_id,
         "user_id": owner.user_id,
         "item_id": owner_rows(
-            database, "SELECT id FROM source_items WHERE user_id = :u", u=owner.user_id
+            database,
+            "SELECT id FROM source_items WHERE user_id = :u AND status = 'active'",
+            u=owner.user_id,
+        )[0][0],
+        "request_id": owner_rows(
+            database, "SELECT id FROM deletion_requests WHERE user_id = :u", u=owner.user_id
         )[0][0],
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
     }
