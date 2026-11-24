@@ -248,3 +248,72 @@ class SourcePermission(Base):
     user_id: Mapped[UUID]
     allowed: Mapped[bool] = mapped_column(Boolean)
     updated_at: Mapped[datetime]
+
+
+class SourceItem(Base):
+    __tablename__ = "source_items"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_id: Mapped[UUID]
+    provider_item_id: Mapped[str] = mapped_column(Text)
+    item_kind: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    provider_version: Mapped[str | None] = mapped_column(Text)
+    content_hash: Mapped[str | None] = mapped_column(Text)
+    provider_modified_at: Mapped[datetime | None]
+    first_seen_at: Mapped[datetime]
+    last_seen_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text)
+    privacy_level: Mapped[str] = mapped_column(Text)
+    sensitivity: Mapped[str] = mapped_column(Text)
+    origin_fingerprint: Mapped[str] = mapped_column(Text)
+    data_class: Mapped[str] = mapped_column(Text)
+    row_version: Mapped[int] = mapped_column(Integer)
+
+
+class Artifact(Base):
+    __tablename__ = "artifacts"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    object_key: Mapped[str] = mapped_column(Text)
+    mime: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[str] = mapped_column(Text)
+    original_filename: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class DocumentVersion(Base):
+    __tablename__ = "document_versions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    version_no: Mapped[int] = mapped_column(Integer)
+    artifact_id: Mapped[UUID | None]
+    provider_revision_id: Mapped[str | None] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(Text)
+    parse_status: Mapped[str] = mapped_column(Text)
+    error_code: Mapped[str | None] = mapped_column(Text)
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    ocr_used: Mapped[bool] = mapped_column(Boolean)
+    ocr_mean_conf: Mapped[float | None] = mapped_column(Float)
+    language: Mapped[str | None] = mapped_column(Text)
+    searchable: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+
+
+class Tombstone(Base):
+    __tablename__ = "tombstones"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    key_hash: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    expires_at: Mapped[datetime | None]
