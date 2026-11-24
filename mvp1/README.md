@@ -439,7 +439,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(gateway): add structured output with bounded repair`
   - `feat(eval): add scorecard runner with token and latency accounting`
 
-**F6 — Shared contracts** · depends: F1, F2 · lane P (+D, I) · M
+**F6 — Shared contracts** · depends: F1, F2 · lane P (+D, I) · M · **done** (evidence: [f6.md](docs/evidence/f6.md); F2 schemas will be added to the same package)
 
 - Build, in `packages/contracts-py`:
   - API error envelope;
@@ -962,7 +962,7 @@ Update this table in every epic evidence commit.
 | DS1 MVP 1 worlds | D | | Not started | |
 | DS2 / DS3 Gold sets | D, M | | Not started | |
 | F5 Model gateway | M | | Not started | |
-| F6 Shared contracts | P | | Not started | |
+| F6 Shared contracts | P | | **Done** | [f6.md](docs/evidence/f6.md) |
 | F7 Security skeleton | P | | Not started | |
 | F8 Provisional model selection | M | | Not started | |
 | F9 Connector SDK + mock Calendar | P | | Not started | |
