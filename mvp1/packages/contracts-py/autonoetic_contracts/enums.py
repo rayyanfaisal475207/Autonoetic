@@ -100,3 +100,13 @@ class PrivacyLevel(StrEnum):
 class DataClass(StrEnum):
     SYNTHETIC = "synthetic"
     REAL = "real"
+
+
+class SourcePurpose(StrEnum):
+    """Backend-enforced purposes a source's data may be used for (``source_permissions``)."""
+
+    CHAT = "chat"
+    PROACTIVE = "proactive"
+    PLANNING = "planning"
+    ACTIONS = "actions"
+    RESEARCH_EXPORT = "research_export"

@@ -1,17 +1,24 @@
 """Consent endpoints. Foreign or unknown consent IDs return 404."""
 
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
 from autonoetic_contracts.errors import ErrorCode
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from autonoetic.api.deps import AuthDep, ClockDep, EngineDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import Consent
-from autonoetic.policy.consent import active_consents, withdraw_consent
+from autonoetic.db.models import Consent, Source
+from autonoetic.policy.consent import (
+    ConsentError,
+    active_consents,
+    grant_consent,
+    validate_consent_type,
+    withdraw_consent,
+)
 
 router = APIRouter(prefix="/api/v1")
 
@@ -32,6 +39,38 @@ class ConsentOut(BaseModel):
             granted_at=consent.granted_at,
             withdrawn_at=consent.withdrawn_at,
         )
+
+
+class ConsentGrant(BaseModel):
+    """Grant a consent for the exact text shown to the user (its hash is stored)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    consent_type: Annotated[str, Field(min_length=1, max_length=64)]
+    version: Annotated[str, Field(min_length=1, max_length=32)]
+    consent_text: Annotated[str, Field(min_length=1, max_length=20000)]
+
+
+@router.post("/consents", status_code=201)
+def grant(body: ConsentGrant, ctx: AuthDep, engine: EngineDep, clock: ClockDep) -> ConsentOut:
+    try:
+        consent_type = validate_consent_type(body.consent_type)
+    except ConsentError as exc:
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, str(exc)) from exc
+    with tenant_transaction(engine, ctx.user_id) as session:
+        # A source consent must name one of the user's own sources (RLS hides others).
+        is_source = consent_type.startswith("source:")
+        if is_source and session.get(Source, UUID(consent_type.removeprefix("source:"))) is None:
+            raise ProblemError(404, ErrorCode.NOT_FOUND)
+        consent = grant_consent(
+            session,
+            ctx,
+            consent_type=consent_type,
+            version=body.version,
+            consent_text=body.consent_text,
+            at=clock.now(),
+        )
+        return ConsentOut.of(consent)
 
 
 @router.get("/consents")

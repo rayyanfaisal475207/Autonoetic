@@ -238,3 +238,13 @@ class SyncFailure(Base):
     dead_lettered_at: Mapped[datetime | None]
     resolution: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime]
+
+
+class SourcePermission(Base):
+    __tablename__ = "source_permissions"
+
+    source_id: Mapped[UUID] = mapped_column(primary_key=True)
+    purpose: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[UUID]
+    allowed: Mapped[bool] = mapped_column(Boolean)
+    updated_at: Mapped[datetime]

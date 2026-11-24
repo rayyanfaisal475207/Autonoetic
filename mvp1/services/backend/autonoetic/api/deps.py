@@ -10,7 +10,9 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.auth.service import resolve_session
 from autonoetic.clock import Clock
 from autonoetic.config import Settings
+from autonoetic.db.engine import tenant_transaction
 from autonoetic.policy.context import AuthContext
+from autonoetic.policy.enforcer import PolicyEnforcer
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -44,3 +46,20 @@ def require_auth(
 
 
 AuthDep = Annotated[AuthContext, Depends(require_auth)]
+
+
+def require_product_consent(ctx: AuthDep, engine: EngineDep) -> AuthContext:
+    """For data endpoints: refuse while product-use consent is withdrawn.
+
+    Account, session, profile and consent endpoints use ``AuthDep`` instead, so a user can
+    always manage their account and give consent again.
+    """
+    with tenant_transaction(engine, ctx.user_id) as session:
+        if not PolicyEnforcer(session, ctx).product_consent_active():
+            raise ProblemError(
+                403, ErrorCode.CONSENT_REQUIRED, "accept the product-use terms to continue"
+            )
+    return ctx
+
+
+ConsentedDep = Annotated[AuthContext, Depends(require_product_consent)]

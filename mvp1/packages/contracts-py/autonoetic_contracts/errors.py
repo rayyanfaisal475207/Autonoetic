@@ -42,6 +42,7 @@ class ErrorCode(StrEnum):
     REAUTH_REQUIRED = "reauth_required"
     PERMISSION_LOST = "permission_lost"
     REAL_DATA_BLOCKED = "real_data_blocked"
+    CONSENT_REQUIRED = "consent_required"
     SERVICE_UNAVAILABLE = "service_unavailable"
     INTERNAL_ERROR = "internal_error"
 

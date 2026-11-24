@@ -25,6 +25,7 @@ from autonoetic.db.models import AppSession
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
+from autonoetic.policy.sources import register_upload_source
 
 
 class EmailTakenError(Exception):
@@ -91,6 +92,7 @@ def register(
                 target_id=str(user_id),
                 details={"data_class": registration.data_class.value},
             )
+            register_upload_source(session, user_id, now=now)
             grant_consent(
                 session,
                 ctx,

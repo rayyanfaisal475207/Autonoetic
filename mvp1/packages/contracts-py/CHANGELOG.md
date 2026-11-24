@@ -2,6 +2,11 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.1.0 — 2026-11-25 (MVP1 1) — minor, additive
+
+- `errors.ErrorCode.CONSENT_REQUIRED`: data endpoints return 403 `consent_required` while product-use consent is withdrawn.
+- `enums.SourcePurpose`: chat, proactive, planning, actions, research_export (`source_permissions`).
+
 ## 1.0.0 — 2026-11-24 (Foundation 6)
 
 First frozen version.
