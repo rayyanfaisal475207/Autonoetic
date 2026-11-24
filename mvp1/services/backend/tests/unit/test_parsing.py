@@ -1,0 +1,164 @@
+"""Parsers, chunker, E01 quality and the deterministic embedder (no database)."""
+
+import math
+import re
+import statistics
+from uuid import UUID
+
+import pytest
+
+from autonoetic.ingestion.inspect import FileKind, inspect_upload
+from autonoetic.parsing.chunker import MAX_TOKENS, chunk_document, count_tokens, detect_language
+from autonoetic.parsing.model import Block, BlockKind, ParsedDocument
+from autonoetic.parsing.parsers import ParseError, decode_text, parse
+from autonoetic.parsing.quality import E01_TARGET, char_f1
+from autonoetic.projection.embeddings import HashingEmbedder
+from autonoetic.projection.vector_store import chunk_collection
+from tests import docs_fixtures as f
+
+VERSION = UUID("0190f5c9-0000-7000-8000-0000000000d1")
+OTHER_VERSION = UUID("0190f5c9-0000-7000-8000-0000000000d2")
+
+
+# --- E01 parsing quality ---------------------------------------------------------------------
+
+
+def test_e01_char_f1_on_the_generated_corpus() -> None:
+    scores = {}
+    for name, data, gold in f.e01_corpus():
+        parsed = parse(inspect_upload(data, name).kind, data)
+        scores[name] = char_f1(parsed.text, gold)
+    assert statistics.fmean(scores.values()) >= E01_TARGET, scores
+    assert min(scores.values()) >= 0.95, scores
+
+
+def test_char_f1_penalises_lost_and_garbled_text() -> None:
+    gold = "Final exam: 12 May 2026 in Hall B."
+    assert char_f1(gold, gold) == 1.0
+    assert char_f1(gold.replace("\n", " "), "  Final exam:\n12 May 2026 in Hall B.") == 1.0
+    assert char_f1("Final exam: 12 May", gold) < 0.8
+    assert char_f1("", gold) == 0.0
+
+
+# --- parsers ---------------------------------------------------------------------------------
+
+
+def test_docx_structure_is_kept() -> None:
+    data = next(d for n, d, _ in f.e01_corpus() if n == "charter.docx")
+    blocks = parse(FileKind.DOCX, data).blocks
+    kinds = [b.kind for b in blocks]
+    assert kinds[:3] == [BlockKind.HEADING, BlockKind.HEADING, BlockKind.PARAGRAPH]
+    assert BlockKind.LIST_ITEM in kinds and BlockKind.TABLE_ROW in kinds
+    assert "Supervisor | Dr. Ayesha Malik" in [b.text for b in blocks]
+
+
+def test_minimal_docx_without_styles_falls_back_to_xml_text() -> None:
+    parsed = parse(FileKind.DOCX, f.docx("Deadline 30 June 2026."))
+    assert "Deadline 30 June 2026." in parsed.text
+
+
+def test_partial_pdf_counts_pages_without_text() -> None:
+    import io
+
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter()
+    for source in (f.text_pdf("Readable text page with enough words to count."), f.scanned_pdf(1)):
+        writer.add_page(PdfReader(io.BytesIO(source)).pages[0])
+    out = io.BytesIO()
+    writer.write(out)
+    parsed = parse(FileKind.PDF, out.getvalue())
+    assert parsed.page_count == 2 and parsed.pages_without_text == 1 and parsed.partial
+
+
+@pytest.mark.parametrize(
+    ("data", "encoding"),
+    [
+        (b"plain", "utf-8"),
+        ("﻿bom".encode(), "utf-8-sig"),
+        ("wide".encode("utf-16"), "utf-16"),
+        ("café résumé naïve".encode("cp1252"), None),
+    ],
+)
+def test_text_decoding(data: bytes, encoding: str | None) -> None:
+    detected, text = decode_text(data)
+    if encoding:
+        assert detected == encoding
+    assert "�" not in text
+
+
+def test_corrupt_pdf_raises_parse_error() -> None:
+    with pytest.raises(ParseError):
+        parse(FileKind.PDF, f.corrupt_pdf())
+
+
+# --- chunker ---------------------------------------------------------------------------------
+
+
+def _long_document() -> ParsedDocument:
+    sentence = "The supervisor asked for the revised charter before the review meeting. "
+    blocks = [
+        Block(BlockKind.HEADING, "PROJECT PLAN", 1),
+        Block(BlockKind.PARAGRAPH, "Overview of the plan and its milestones."),
+        Block(BlockKind.HEADING, "Milestones", 2),
+        Block(BlockKind.PARAGRAPH, (sentence * 90).strip()),  # longer than MAX_TOKENS
+        Block(BlockKind.HEADING, "Risks", 2),
+        Block(BlockKind.PARAGRAPH, "Vendor keys may arrive late."),
+    ]
+    return ParsedDocument(tuple(blocks))
+
+
+def test_chunks_are_exact_substrings_within_limits() -> None:
+    document = _long_document()
+    canonical = document.text
+    chunks = chunk_document(document, VERSION)
+    assert len(chunks) >= 4
+    for chunk in chunks:
+        assert canonical[chunk.char_start : chunk.char_end] == chunk.text
+        assert chunk.token_count == count_tokens(chunk.text) <= MAX_TOKENS
+    assert [c.ordinal for c in chunks] == list(range(len(chunks)))
+
+
+def test_chunking_is_deterministic_and_version_scoped() -> None:
+    document = _long_document()
+    first, second = chunk_document(document, VERSION), chunk_document(document, VERSION)
+    assert [c.id for c in first] == [c.id for c in second]
+    assert {c.id for c in first}.isdisjoint({c.id for c in chunk_document(document, OTHER_VERSION)})
+
+
+def test_headings_start_chunks_and_are_tracked() -> None:
+    chunks = chunk_document(_long_document(), VERSION)
+    assert chunks[0].text.startswith("PROJECT PLAN")
+    assert any(
+        c.text.startswith("Risks") and c.heading_path == ("PROJECT PLAN", "Risks") for c in chunks
+    )
+    assert all(c.heading_path[:1] == ("PROJECT PLAN",) for c in chunks)
+
+
+def test_language_detection_for_keyword_dictionaries() -> None:
+    assert detect_language("Kal FYP demo hai aur Ali se baat karni hai.") == "ur-Latn"
+    assert detect_language("The final exam is on 12 May in Hall B.") == "en"
+    assert detect_language("") == "en"
+
+
+# --- deterministic embedder and collections -----------------------------------------------------
+
+
+def test_hashing_embedder_is_deterministic_and_normalised() -> None:
+    embedder = HashingEmbedder()
+    a, b, c = embedder.embed(["final exam date", "final exam date", "vendor keys late"])
+    assert a == b and a != c and len(a) == embedder.dimension
+    assert math.isclose(math.sqrt(sum(x * x for x in a)), 1.0, rel_tol=1e-9)
+    similar = sum(
+        x * y for x, y in zip(a, embedder.embed(["the final exam date moved"])[0], strict=True)
+    )
+    unrelated = sum(x * y for x, y in zip(a, c, strict=True))
+    assert similar > unrelated
+
+
+def test_collection_names_are_per_user_and_valid() -> None:
+    a = chunk_collection(VERSION, "hash-v1-256")
+    b = chunk_collection(OTHER_VERSION, "hash-v1-256")
+    assert a != b and a.startswith(f"u{VERSION.hex}")
+    assert re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{1,510}[a-zA-Z0-9]", a)
+    assert chunk_collection(VERSION, "BAAI/bge-base-en-v1.5").endswith("baai-bge-base-en-v1-5")

@@ -88,3 +88,42 @@ def database(server_owner_url: str) -> Iterator[Database]:
 @pytest.fixture
 def clock() -> SimulatedClock:
     return SimulatedClock(START)
+
+
+CHROMA_IMAGE = "chromadb/chroma:1.5.9"
+
+
+@pytest.fixture(scope="session")
+def chroma_url() -> Iterator[str]:
+    """A Chroma server: ``AUTONOETIC_TEST_CHROMA_URL`` or a throwaway container."""
+    configured = os.environ.get("AUTONOETIC_TEST_CHROMA_URL")
+    if configured:
+        yield configured
+        return
+    os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
+    import time
+
+    import httpx
+    from testcontainers.core.container import DockerContainer
+
+    container = (
+        DockerContainer(CHROMA_IMAGE)
+        .with_env("ANONYMIZED_TELEMETRY", "FALSE")
+        .with_exposed_ports(8000)
+    )
+    container.start()
+    try:
+        url = f"http://{container.get_container_host_ip()}:{container.get_exposed_port(8000)}"
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                if httpx.get(f"{url}/api/v2/heartbeat", timeout=2).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            if time.monotonic() > deadline:
+                raise RuntimeError("Chroma did not start")
+            time.sleep(0.5)
+        yield url
+    finally:
+        container.stop()

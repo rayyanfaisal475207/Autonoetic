@@ -35,6 +35,10 @@ EMPTY_TENANT_TABLES = (
     "sync_failures",
     "source_permissions",
     "tombstones",
+    "chunks",
+    "embedding_refs",
+    "consumer_offsets",
+    "reconciliation_runs",
 )
 DOCUMENT_TABLES = ("source_items", "artifacts", "document_versions")
 
