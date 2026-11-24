@@ -2,6 +2,8 @@
 
 These datasets are rebuilt for the **final** Autonoetic plan: Updated Implementation Plan (27 Sep 2026), Project Specification v1.0, and the Browser Extension Scope Specification and Plan. The v1 files (`../RPWC.zip`, `../RPWC_Golden_Evaluation_Dataset.json`) are unchanged and kept for reference.
 
+A short summary of how the datasets were prepared is in [DATASET_PREPARATION.md](DATASET_PREPARATION.md).
+
 They follow the team's model-evaluation method: define requirements, shortlist 5-10 models from leaderboards, then run a custom eval. In the custom eval, each golden question is asked to every shortlisted model and each answer scores 1 (correct) or 0 (wrong).
 
 ## Folder layout
