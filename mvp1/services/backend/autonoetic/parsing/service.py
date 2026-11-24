@@ -1,0 +1,171 @@
+"""Parse one document version into chunks (consumer of ``source_item.changed``).
+
+* Idempotent: a version that is no longer ``queued`` or ``parsing`` is skipped, and chunk IDs
+  and ``unique(document_version_id, ordinal)`` prevent duplicates on redelivery.
+* ``parsed`` + ``searchable`` when chunks exist. ``partial`` when some PDF pages had no text
+  layer. ``parsed`` with ``searchable = false`` and ``error_code = no_text`` for a document
+  without text. ``failed`` (``parse_error``) when the parser cannot read the content.
+* Writes ``chunks.created`` (for the Chroma projector) and ``document_version.parsed`` in the
+  same transaction as the chunks.
+"""
+
+from collections import Counter
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
+
+from autonoetic_contracts.events import EventEnvelope, EventType
+from autonoetic_contracts.ids import uuid7
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
+
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.db.models import Artifact, ChunkRow, DocumentVersion
+from autonoetic.db.outbox import add_event
+from autonoetic.ingestion.inspect import DOCX_MIME, PDF_MIME, TXT_MIME, FileKind
+from autonoetic.ingestion.objects import ObjectStore
+from autonoetic.parsing.chunker import Chunk, chunk_document
+from autonoetic.parsing.parsers import ParseError, parse
+
+KIND_BY_MIME = {PDF_MIME: FileKind.PDF, DOCX_MIME: FileKind.DOCX, TXT_MIME: FileKind.TXT}
+
+
+@dataclass(frozen=True)
+class ParseOutcome:
+    status: str  # parsed | partial | failed | skipped
+    chunk_count: int
+    error_code: str | None = None
+
+
+def _event(
+    event_type: EventType,
+    user_id: UUID,
+    version_id: UUID,
+    now: datetime,
+    payload: dict[str, object],
+) -> EventEnvelope:
+    return EventEnvelope.create(
+        event_id=uuid7(now),
+        event_type=event_type,
+        user_id=user_id,
+        aggregate_type="document_version",
+        aggregate_id=version_id,
+        aggregate_version=1,
+        occurred_at=now,
+        payload=payload,  # type: ignore[arg-type]
+    )
+
+
+def _finish(
+    session: Session,
+    version: DocumentVersion,
+    *,
+    status: str,
+    chunks: list[Chunk],
+    error_code: str | None,
+    page_count: int | None,
+    now: datetime,
+) -> None:
+    for chunk in chunks:
+        session.add(
+            ChunkRow(
+                id=chunk.id,
+                user_id=version.user_id,
+                document_version_id=version.id,
+                ordinal=chunk.ordinal,
+                text=chunk.text,
+                char_start=chunk.char_start,
+                char_end=chunk.char_end,
+                page=chunk.page,
+                heading_path=list(chunk.heading_path),
+                token_count=chunk.token_count,
+                text_hash=chunk.text_hash,
+                language=chunk.language,
+            )
+        )
+    version.parse_status = status
+    version.error_code = error_code
+    version.searchable = bool(chunks)
+    if page_count is not None:
+        version.page_count = page_count
+    if chunks:
+        version.language = Counter(c.language for c in chunks).most_common(1)[0][0]
+    version.updated_at = now
+    session.flush()
+    if chunks:
+        add_event(
+            session,
+            _event(
+                EventType.CHUNKS_CREATED,
+                version.user_id,
+                version.id,
+                now,
+                {"document_version_id": str(version.id), "chunk_count": len(chunks)},
+            ),
+            created_at=now,
+        )
+    add_event(
+        session,
+        _event(
+            EventType.DOCUMENT_VERSION_PARSED,
+            version.user_id,
+            version.id,
+            now,
+            {
+                "document_version_id": str(version.id),
+                "parse_status": status,
+                "chunk_count": len(chunks),
+            },
+        ),
+        created_at=now,
+    )
+
+
+def parse_document_version(
+    engine: Engine, store: ObjectStore, *, user_id: UUID, document_version_id: UUID, now: datetime
+) -> ParseOutcome:
+    with tenant_transaction(engine, user_id) as session:
+        version = session.get(DocumentVersion, document_version_id, with_for_update=True)
+        if version is None or version.parse_status not in ("queued", "parsing"):
+            return ParseOutcome("skipped", 0)
+        artifact = session.get(Artifact, version.artifact_id) if version.artifact_id else None
+        if artifact is None:
+            _finish(
+                session,
+                version,
+                status="failed",
+                chunks=[],
+                error_code="missing_artifact",
+                page_count=None,
+                now=now,
+            )
+            return ParseOutcome("failed", 0, "missing_artifact")
+        version.parse_status, version.updated_at = "parsing", now
+        object_key, mime = artifact.object_key, artifact.mime
+
+    kind = KIND_BY_MIME.get(mime)
+    try:
+        if kind is None:
+            raise ParseError(f"unsupported MIME type {mime}")
+        parsed = parse(kind, store.get(object_key))
+        chunks = chunk_document(parsed, document_version_id)
+        error: str | None = None if chunks else "no_text"
+        status = "partial" if parsed.partial and chunks else "parsed"
+        page_count = parsed.page_count
+    except (ParseError, OSError):
+        chunks, error, status, page_count = [], "parse_error", "failed", None
+
+    with tenant_transaction(engine, user_id) as session:
+        version = session.get(DocumentVersion, document_version_id, with_for_update=True)
+        if version is None or version.parse_status != "parsing":
+            return ParseOutcome("skipped", 0)  # a concurrent delivery finished first
+        _finish(
+            session,
+            version,
+            status=status,
+            chunks=chunks,
+            error_code=error,
+            page_count=page_count,
+            now=now,
+        )
+    return ParseOutcome(status, len(chunks), error)

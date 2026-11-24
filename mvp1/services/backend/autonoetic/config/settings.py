@@ -55,6 +55,13 @@ class Settings(BaseSettings):
     # Object storage (ADR 003): filesystem backend in MVP 1.
     object_store_root: str = ".local/objects"
 
+    # Derived stores (MVP1 3). The hashing embedder is for development and CI only.
+    chroma_url: str = "http://localhost:58000"
+    embedder: Literal["hash", "http"] = "hash"
+    embed_server_url: str | None = None
+    embed_model_version: str | None = None
+    embed_dimension: int = 768
+
     # Document status SSE stream.
     sse_poll_interval_s: float = 1.0
     sse_max_duration_s: float = 60.0
