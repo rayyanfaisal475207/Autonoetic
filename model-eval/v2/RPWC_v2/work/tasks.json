@@ -1,0 +1,35 @@
+{
+  "source": "google_tasks (read-only) plus Autonoetic internal tasks; estimates are user-entered",
+  "as_of": "2026-11-23T08:30:00+05:00",
+  "tasks": [
+    {"task_id": "t_prop_slides", "list": "FYP", "title": "Proposal defense slides", "due": "2026-09-21", "status": "completed", "completed_at": "2026-09-21", "goal_id": null, "estimate_hours": 6},
+    {"task_id": "t_nex_onboard", "list": "Nexora", "title": "Nexora onboarding form", "due": "2026-09-18", "status": "completed", "completed_at": "2026-09-20", "estimate_hours": 1},
+    {"task_id": "t_cloud_a1", "list": "Uni", "title": "Cloud Assignment 1", "due": "2026-09-30", "status": "completed", "completed_at": "2026-09-30", "estimate_hours": 5},
+    {"task_id": "t_pp_quiz_prep", "list": "Uni", "title": "Professional Practices quiz 1 revision", "due": "2026-10-08", "status": "completed", "completed_at": "2026-10-08", "estimate_hours": 2},
+    {"task_id": "t_lit_review", "list": "FYP", "title": "Finish literature review section", "due": "2026-10-10", "status": "completed", "completed_at": "2026-10-12", "estimate_hours": 8},
+    {"task_id": "t_db_p1", "list": "Uni", "title": "DB project phase 1", "due": "2026-10-15", "status": "completed", "completed_at": "2026-10-14", "estimate_hours": 10},
+    {"task_id": "t_dataset_v1", "list": "FYP", "title": "Dataset v1 (labelled patches)", "due": "2026-10-28", "status": "completed", "completed_at": "2026-10-30", "estimate_hours": 14},
+    {"task_id": "t_cloud_a2", "list": "Uni", "title": "Cloud Assignment 2 - autoscaling lab", "due": null, "status": "completed", "completed_at": "2026-11-08",
+     "history": [
+       {"at": "2026-10-31", "event": "completed"},
+       {"at": "2026-11-05", "event": "reopened", "reason": "instructor asked for a revised load-test table"},
+       {"at": "2026-11-08", "event": "completed"}
+     ], "note": "No due date on this task; the assignment due date was 2026-11-02."},
+    {"task_id": "t_ch3_31_32", "list": "FYP", "title": "Chapter 3 sections 3.1 and 3.2", "due": "2026-11-18", "status": "completed", "completed_at": "2026-11-20", "goal_id": "g_ch3", "estimate_hours": 7},
+    {"task_id": "t_cohort", "list": "Nexora", "title": "Retention cohort chart for the churn dashboard", "due": "2026-11-24", "status": "completed", "completed_at": "2026-11-22", "goal_id": "g_nexora_review", "estimate_hours": 6, "provider_evidence": "Google Tasks status=completed at 2026-11-22T19:40:00+05:00"},
+
+    {"task_id": "t_ch3_33", "list": "FYP", "title": "Chapter 3 section 3.3 Preprocessing", "due": "2026-11-25", "status": "needsAction", "goal_id": "g_ch3", "estimate_hours": 5, "remaining_hours": 3, "depends_on": []},
+    {"task_id": "t_ch3_34", "list": "FYP", "title": "Chapter 3 section 3.4 Model architecture", "due": "2026-11-26", "status": "needsAction", "goal_id": "g_ch3", "estimate_hours": 6, "remaining_hours": 6, "depends_on": ["t_ch3_33"]},
+    {"task_id": "t_ch3_35", "list": "FYP", "title": "Chapter 3 section 3.5 Evaluation protocol", "due": "2026-11-27", "status": "needsAction", "goal_id": "g_ch3", "estimate_hours": 2, "remaining_hours": 2, "depends_on": ["t_noor_eval"], "notes": "Needs Noor's evaluation plan"},
+    {"task_id": "t_ch3_proof", "list": "FYP", "title": "Proofread Chapter 3 and e-mail it to Dr. Qadir", "due": "2026-11-27", "status": "needsAction", "goal_id": "g_ch3", "estimate_hours": 1, "remaining_hours": 1, "depends_on": ["t_ch3_34", "t_ch3_35"]},
+    {"task_id": "t_noor_eval", "list": "FYP", "title": "AWAITING NOOR: evaluation plan outline", "due": "2026-11-24", "status": "needsAction", "owner": "Noor Fatima", "tracking": "awaiting_others", "notes": "Tracked only. The assistant never contacts third parties."},
+    {"task_id": "t_hassan_cloudy", "list": "FYP", "title": "AWAITING HASSAN (RIT): re-run NDVI for 40-60% cloud-cover tiles", "due": "2026-11-26", "status": "needsAction", "owner": "Hassan Raza (RIT)", "tracking": "awaiting_others"},
+    {"task_id": "t_slides", "list": "FYP", "title": "Mid-evaluation slides (15-minute deck)", "due": "2026-12-09", "status": "needsAction", "goal_id": "g_fyp_mid", "estimate_hours": 8, "remaining_hours": 8, "depends_on": ["t_ch3_proof"]},
+    {"task_id": "t_db_p2", "list": "Uni", "title": "DB project phase 2 - query optimisation report", "due": "2026-11-30", "status": "needsAction", "goal_id": "g_db_p2", "estimate_hours": 14, "remaining_hours": 10},
+    {"task_id": "t_cloud_a3", "list": "Uni", "title": "Cloud Assignment 3 - container orchestration", "due": "2026-12-02", "status": "needsAction", "estimate_hours": 6, "remaining_hours": 6},
+    {"task_id": "t_pp_reflect", "list": "Uni", "title": "Professional ethics reflection report", "due": "2026-12-04", "status": "needsAction", "estimate_hours": 3, "remaining_hours": 3},
+    {"task_id": "t_dash_polish", "list": "Nexora", "title": "Dashboard polish and load test", "due": "2026-11-25", "status": "needsAction", "goal_id": "g_nexora_review", "estimate_hours": 4, "remaining_hours": 4},
+    {"task_id": "t_lab_form", "list": "Uni", "title": "Submit GPU lab access form", "due": "2026-11-20", "status": "needsAction", "estimate_hours": 0.5, "remaining_hours": 0.5, "note": "Past due and not completed, so it is overdue."},
+    {"task_id": "t_ielts_reg", "list": "Personal", "title": "Register for IELTS Academic", "due": "2026-12-15", "status": "needsAction", "goal_id": "g_ielts", "estimate_hours": 0.5, "remaining_hours": 0.5}
+  ]
+}

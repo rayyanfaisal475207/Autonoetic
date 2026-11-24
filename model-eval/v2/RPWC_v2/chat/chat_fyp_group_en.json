@@ -1,0 +1,15 @@
+{
+  "export_id": "chat_fyp_group_en",
+  "source": "user upload (WhatsApp group export, 'AgriSense FYP', filtered to relevant days)",
+  "participants": ["Maryam Aslam", "Hassan Raza (RIT)", "Noor Fatima"],
+  "turns": [
+    {"date": "2026-11-12", "time": "13:45", "speaker": "Hassan Raza (RIT)", "text": "mid eval is on the 10th right? I want to book the lab for a rehearsal on the 9th"},
+    {"date": "2026-11-12", "time": "13:48", "speaker": "Noor Fatima", "text": "no, the notice says Friday the 11th. slides have to be mailed by the 9th, 5 pm"},
+    {"date": "2026-11-12", "time": "13:50", "speaker": "Hassan Raza (RIT)", "text": "oh ok good catch, so rehearsal on the 10th then"},
+    {"date": "2026-11-12", "time": "13:52", "speaker": "Maryam Aslam", "text": "And sir wants Chapter 3 by the 27th. Syncs are on Thursdays now."},
+    {"date": "2026-11-13", "time": "17:20", "speaker": "Noor Fatima", "text": "Maybe Dr. Karim could co-supervise us for the database part? I will ask sir"},
+    {"date": "2026-11-13", "time": "17:24", "speaker": "Noor Fatima", "text": "my internship supervisor Ms. Hina Asif at Digitrend keeps changing my schedule, so I will be slow this week"},
+    {"date": "2026-11-13", "time": "17:30", "speaker": "Maryam Aslam", "text": "No problem. Please do not forget the eval plan outline."},
+    {"date": "2026-11-21", "time": "20:10", "speaker": "Noor Fatima", "text": "Hassan said the cloudy tile re-run would be done Tuesday the 25th, I think"}
+  ]
+}

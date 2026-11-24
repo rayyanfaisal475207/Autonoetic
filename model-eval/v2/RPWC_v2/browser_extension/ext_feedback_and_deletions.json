@@ -1,0 +1,18 @@
+{
+  "source": "extension feedback events (POST /ext/v1/feedback) and deletion requests (POST /ext/v1/deletions)",
+  "feedback_events": [
+    {"event_id": "fb_001", "action": "Save", "at": "2026-11-12T10:34:00+05:00", "target_url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/", "page_privacy_before": "metadata_only",
+     "permission_prompt": "page-specific permission requested and granted for this page only", "effect": "importance F=100; durable-memory eligibility; content processed"},
+    {"event_id": "fb_002", "action": "Ignore", "at": "2026-11-19T12:10:00+05:00", "target_url": "https://www.linkedin.com/jobs/view/3912345678", "effect": "item suppressed: never processed or promoted; the raw record is not deleted before retention expiry"},
+    {"event_id": "fb_003", "action": "Delete", "at": "2026-11-15T16:00:00+05:00", "target_url": "https://arxiv.org/abs/2411.12345", "effect": "local purge at once, cascading backend deletion, local tombstone added"}
+  ],
+  "deletion_requests": [
+    {"deletion_request_id": "dr_ext_001", "scope": "item", "target": "https://arxiv.org/abs/2411.12345", "requested_at": "2026-11-15T16:00:00+05:00", "status": "completed", "completed_at": "2026-11-15T16:03:00+05:00"},
+    {"deletion_request_id": "dr_ext_002", "scope": "period", "target": "2026-10-05T10:15 to 2026-10-10T23:59", "requested_at": "2026-11-15T16:30:00+05:00", "status": "partially_failed",
+     "detail": {"postgresql": "done", "neo4j": "done", "chroma": "cleanup failed, retry scheduled", "object_storage": "done"},
+     "effect_now": "The records are already blocked from every answer and suggestion through the canonical PostgreSQL path; the user sees partially failed with a retry option."}
+  ],
+  "local_tombstones": [
+    {"url_id_prefix": "see sha256 of https://arxiv.org/abs/2411.12345", "reason": "user Delete on 2026-11-15", "effect": "blocks automatic re-extraction of this page's content"}
+  ]
+}

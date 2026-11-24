@@ -1,0 +1,69 @@
+[
+  {
+    "project_id": "p_agrisense_fyp",
+    "name": "AgriSense: Field-Level Irrigation Advisory from Satellite NDVI and Weather Data",
+    "type": "FYP (major)",
+    "status": "active",
+    "start_date": "2026-09-07",
+    "team_members": ["Maryam Aslam (modelling and report)", "Hassan Raza (RIT) (data pipeline)", "Noor Fatima (dashboard and evaluation)"],
+    "supervisor_history": [
+      {"supervisor": "Dr. Farhana Javed", "from": "2026-09-07", "to": "2026-10-11", "status": "former", "reason": "On sabbatical from 2026-10-12"},
+      {"supervisor": "Dr. Imran Qadir", "from": "2026-10-12", "to": null, "status": "current"}
+    ],
+    "description": "Predicts 7-day-ahead soil-moisture index for field patches from Sentinel-2 NDVI time series and weather data, to advise irrigation timing. Study area: three districts of Punjab (Sahiwal, Okara, Pakpattan).",
+    "technologies": ["Python", "PyTorch", "rasterio", "Sentinel-2 L2A", "Streamlit"],
+    "milestones": [
+      {"name": "Proposal defense", "date": "2026-09-24", "status": "done", "note": "Passed with one condition: add a baseline comparison"},
+      {"name": "Dataset v1 (labelled field patches)", "date": "2026-10-28", "status": "done", "completed": "2026-10-30"},
+      {"name": "Chapter 3 (Methodology) draft to supervisor", "date": "2026-11-27", "status": "in_progress"},
+      {"name": "Mid-evaluation presentation", "date": "2026-12-11", "status": "not_started", "note": "Current date per FYP handbook v2 and committee notice of 2026-11-09 (handbook v1 said 2026-12-09)."},
+      {"name": "Final report and defense", "date": "2027-06-10", "status": "not_started"}
+    ],
+    "decisions": [
+      {"date": "2026-11-19", "decision": "Use 10-fold spatial cross-validation grouped by district tile"},
+      {"date": "2026-11-19", "decision": "Exclude patches with more than 60% cloud cover; re-process patches with 40-60% cloud cover using SCL-band masking"}
+    ],
+    "open_questions": ["Whether to include the 2023 growing season (supervisor to decide after seeing the final patch count)"]
+  },
+  {
+    "project_id": "p_nexora_churn",
+    "name": "Churn Dashboard v1 (Nexora Analytics internship)",
+    "type": "professional",
+    "status": "active",
+    "start_date": "2026-09-14",
+    "organization": "Nexora Analytics",
+    "manager": "Bilal Nadeem (Team Lead, Data Science)",
+    "team_members": ["Maryam Aslam", "Hassan Raza (Nexora)", "Bilal Nadeem"],
+    "description": "Streamlit dashboard showing churn rate, retention cohorts and ARPU segments for a telecom client.",
+    "technologies": ["Python", "Streamlit", "Pandas", "PostgreSQL"],
+    "milestones": [
+      {"name": "Requirements v1", "date": "2026-10-01", "status": "done"},
+      {"name": "Churn KPI view", "date": "2026-11-06", "status": "done"},
+      {"name": "Retention cohort chart", "date": "2026-11-24", "status": "done", "completed": "2026-11-22"},
+      {"name": "ARPU segmentation view (Hassan Raza, Nexora)", "date": "2026-11-24", "status": "in_progress"},
+      {"name": "Sprint review", "date": "2026-11-25", "status": "scheduled"}
+    ]
+  },
+  {
+    "project_id": "p_db_project",
+    "name": "Advanced Databases course project (query optimisation)",
+    "type": "coursework",
+    "status": "active",
+    "start_date": "2026-09-21",
+    "course_id": "c_cs471",
+    "team_members": ["Maryam Aslam"],
+    "milestones": [
+      {"name": "Phase 1: ER model and schema", "date": "2026-10-15", "status": "done"},
+      {"name": "Phase 2: query optimisation report", "date": "2026-11-30", "status": "in_progress"}
+    ]
+  },
+  {
+    "project_id": "p_kaggle_course",
+    "name": "Kaggle crop-yield micro-course certificate",
+    "type": "personal learning",
+    "status": "abandoned",
+    "start_date": "2026-09-10",
+    "abandoned_date": "2026-10-26",
+    "note": "Dropped in assistant chat on 2026-10-26: 'no time with FYP and the internship'."
+  }
+]

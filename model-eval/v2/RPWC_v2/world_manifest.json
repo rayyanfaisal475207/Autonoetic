@@ -1,0 +1,20 @@
+{
+  "world_id": "rpwc_v2_maryam",
+  "dataset_name": "Realistic Personal World Corpus v2 (RPWC v2)",
+  "version": "2.0.0",
+  "partition": "model_selection",
+  "partition_note": "Model-selection and development use only. Never use as the locked final test (Implementation Plan, Dataset and asset inventory).",
+  "persona": "Maryam Aslam (fully fictional)",
+  "user_id": "u_maryam001",
+  "timezone": "Asia/Karachi",
+  "timezone_utc_offset": "+05:00",
+  "world_start": "2026-09-01",
+  "as_of": "2026-11-23T08:30:00+05:00",
+  "as_of_note": "All 'current', 'today', 'now', 'this week' and 'tomorrow' wording refers to this instant (Monday 23 November 2026, 08:30) unless a question states another time. Gmail, Drive, Calendar, Tasks and GitHub fixtures contain nothing dated after this instant, except calendar events that lie in the future.",
+  "languages": ["en", "roman_ur"],
+  "language_note": "English is primary. Roman Urdu appears in two uploaded chat exports and is scored separately. Urdu script is outside the evaluated scope and is not used.",
+  "synthetic": true,
+  "real_personal_data": false,
+  "domains_note": "All e-mail addresses use reserved .example domains. All people, organizations, courses and the university are fictional. Public sites (e.g. arxiv.org) appear only as visited-page metadata.",
+  "supersedes": "RPWC v1 (model-eval/RPWC.zip, persona 'Hamza Iqbal'), which is kept unchanged for reference."
+}
