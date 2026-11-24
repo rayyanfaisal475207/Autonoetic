@@ -6,7 +6,6 @@ create B's rows, and a transaction with no tenant must see and write nothing.
 
 import re
 from datetime import timedelta
-from uuid import UUID
 
 import pytest
 from autonoetic_contracts.enums import DataClass
@@ -248,11 +247,20 @@ def _signed_in(database: Database, tenant: Tenant) -> TestClient:
     return client
 
 
-def _foreign_ids(database: Database, owner: Tenant) -> dict[str, UUID]:
+def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
     consent_id = owner_rows(
         database, "SELECT id FROM consents WHERE user_id = :u", u=owner.user_id
     )[0][0]
-    return {"consent_id": consent_id, "source_id": owner.source_id, "user_id": owner.user_id}
+    session_id = owner_rows(
+        database, "SELECT id FROM sessions WHERE user_id = :u", u=owner.user_id
+    )[0][0]
+    return {
+        "consent_id": consent_id,
+        "source_id": owner.source_id,
+        "session_id": session_id,
+        "user_id": owner.user_id,
+        "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
+    }
 
 
 def test_every_route_with_an_id_returns_404_for_another_tenants_id(

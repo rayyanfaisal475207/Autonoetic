@@ -79,7 +79,7 @@ def test_register_creates_user_profile_identity_consent_and_audit(database: Data
             database, "SELECT action FROM audit_log WHERE user_id = :u ORDER BY seq", u=user_id
         )
     ]
-    assert actions == ["account.registered", "consent.granted"]
+    assert actions == ["account.registered", "source.registered", "consent.granted"]
 
 
 def test_duplicate_email_is_rejected_case_insensitively(database: Database) -> None:
