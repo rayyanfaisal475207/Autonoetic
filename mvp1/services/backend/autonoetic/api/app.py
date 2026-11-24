@@ -7,11 +7,18 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from autonoetic import __version__
-from autonoetic.api import routes_auth, routes_consents, routes_profile, routes_sources
+from autonoetic.api import (
+    routes_auth,
+    routes_consents,
+    routes_documents,
+    routes_profile,
+    routes_sources,
+)
 from autonoetic.api.errors import install_error_handlers
 from autonoetic.clock import Clock, system_clock
 from autonoetic.config import Settings, get_settings
 from autonoetic.db.engine import make_engine
+from autonoetic.ingestion.objects import ObjectStore
 
 
 class HealthResponse(BaseModel):
@@ -24,6 +31,7 @@ def create_app(
     settings: Settings | None = None,
     engine: Engine | None = None,
     clock: Clock | None = None,
+    object_store: ObjectStore | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -37,6 +45,12 @@ def create_app(
 
     application.state.engine = lazy_engine
 
+    @cache
+    def lazy_store() -> ObjectStore:
+        return object_store or routes_documents.filesystem_store(resolved.object_store_root)
+
+    application.state.object_store = lazy_store
+
     health_router = APIRouter(prefix="/api/v1")
 
     @health_router.get("/health", response_model=HealthResponse)
@@ -48,6 +62,7 @@ def create_app(
     application.include_router(routes_consents.router)
     application.include_router(routes_profile.router)
     application.include_router(routes_sources.router)
+    application.include_router(routes_documents.router)
     install_error_handlers(application)
     return application
 

@@ -18,21 +18,37 @@ from autonoetic.auth.service import login
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
 from autonoetic.db.engine import anonymous_transaction, tenant_transaction
+from autonoetic.ingestion.objects import FilesystemObjectStore
+from autonoetic.ingestion.service import upload_document
+from autonoetic.policy.context import AuthContext
+from tests.docs_fixtures import text_pdf
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
 
 pytestmark = pytest.mark.integration
 
 TENANT_TABLES = ("users", "user_profiles", "consents", "connected_accounts", "sources", "sessions")
 # Tables with no rows for the fixture tenants yet; still checked for fail-closed reads.
-EMPTY_TENANT_TABLES = ("oauth_pending", "sync_cursors", "sync_jobs", "sync_failures")
+EMPTY_TENANT_TABLES = (
+    "oauth_pending",
+    "sync_cursors",
+    "sync_jobs",
+    "sync_failures",
+    "source_permissions",
+    "tombstones",
+)
+DOCUMENT_TABLES = ("source_items", "artifacts", "document_versions")
 
 
 @pytest.fixture(scope="module")
-def tenants(database: Database) -> tuple[Tenant, Tenant]:
+def tenants(database: Database, tmp_path_factory: pytest.TempPathFactory) -> tuple[Tenant, Tenant]:
     a = make_tenant(database.app, START, label="a")
     b = make_tenant(database.app, START, label="b")
-    for tenant in (a, b):  # give both tenants a session row
+    store = FilesystemObjectStore(tmp_path_factory.mktemp("objects"))
+    for tenant in (a, b):
+        # A session row and an identical uploaded document for both tenants.
         assert login(database.app, tenant.email, PASSWORD, now=START, ttl=timedelta(hours=1))
+        ctx = AuthContext(tenant.user_id, tenant.user_id, DataClass.SYNTHETIC)
+        upload_document(database.app, store, ctx, text_pdf(), "same.pdf", now=START)
     return a, b
 
 
@@ -78,7 +94,7 @@ def test_every_user_table_has_rls_enabled(database: Database) -> None:
 # --- (d) missing tenant fails closed ----------------------------------------------------------
 
 
-@pytest.mark.parametrize("table", TENANT_TABLES + EMPTY_TENANT_TABLES)
+@pytest.mark.parametrize("table", TENANT_TABLES + DOCUMENT_TABLES + EMPTY_TENANT_TABLES)
 def test_no_tenant_sees_nothing(
     database: Database, tenants: tuple[Tenant, Tenant], table: str
 ) -> None:
@@ -108,7 +124,7 @@ def test_malformed_tenant_setting_errors(database: Database) -> None:
 # --- tenant A against tenant B ----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("table", TENANT_TABLES)
+@pytest.mark.parametrize("table", TENANT_TABLES + DOCUMENT_TABLES)
 def test_tenant_reads_only_own_rows(
     database: Database, tenants: tuple[Tenant, Tenant], table: str
 ) -> None:
@@ -259,6 +275,9 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "source_id": owner.source_id,
         "session_id": session_id,
         "user_id": owner.user_id,
+        "item_id": owner_rows(
+            database, "SELECT id FROM source_items WHERE user_id = :u", u=owner.user_id
+        )[0][0],
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
     }
 

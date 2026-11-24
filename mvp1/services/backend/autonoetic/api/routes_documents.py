@@ -1,0 +1,303 @@
+"""Document upload, replacement, status and the status SSE stream (MVP1 2).
+
+Upload routes read the multipart body themselves (after authentication, consent and, for
+replacement, the item lookup), so a foreign or unknown item ID gets 404 before any upload is
+parsed, and oversized bodies are refused before they are processed.
+"""
+
+import time
+from collections.abc import Iterator
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from autonoetic_contracts.errors import ErrorCode
+from autonoetic_contracts.sse import JobProgress
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+
+from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
+from autonoetic.api.errors import ProblemError
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.db.models import Artifact, DocumentVersion, SourceItem
+from autonoetic.ingestion.inspect import MAX_UPLOAD_BYTES, UploadRejectedError
+from autonoetic.ingestion.objects import FilesystemObjectStore, ObjectStore
+from autonoetic.ingestion.service import (
+    DuplicateUploadError,
+    ItemNotFoundError,
+    PreviouslyDeletedError,
+    UploadResult,
+    UploadSourceUnavailableError,
+    add_version,
+    item_exists,
+    upload_document,
+)
+
+router = APIRouter(prefix="/api/v1")
+
+TERMINAL = frozenset({"parsed", "partial", "failed", "too_large"})
+PROGRESS = {"queued": 0, "parsing": 50}
+MULTIPART_OVERHEAD = 1024 * 1024
+
+
+def get_object_store(request: Request) -> ObjectStore:
+    store: ObjectStore = request.app.state.object_store()
+    return store
+
+
+StoreDep = Annotated[ObjectStore, Depends(get_object_store)]
+
+
+class UploadOut(BaseModel):
+    item_id: UUID
+    version_id: UUID
+    version_no: int
+    sha256: str
+    size_bytes: int
+    mime: str
+    page_count: int | None
+    parse_status: str
+    reupload_after_delete: bool
+
+    @classmethod
+    def of(cls, r: UploadResult) -> "UploadOut":
+        return cls(
+            item_id=r.item_id,
+            version_id=r.version_id,
+            version_no=r.version_no,
+            sha256=r.sha256,
+            size_bytes=r.size_bytes,
+            mime=r.mime,
+            page_count=r.page_count,
+            parse_status=r.parse_status,
+            reupload_after_delete=r.reupload_after_delete,
+        )
+
+
+class VersionOut(BaseModel):
+    id: UUID
+    version_no: int
+    parse_status: str
+    error_code: str | None
+    page_count: int | None
+    searchable: bool
+    mime: str | None
+    original_filename: str | None
+    size_bytes: int | None
+    created_at: datetime
+
+
+class DocumentOut(BaseModel):
+    id: UUID
+    title: str
+    status: str
+    current_version: VersionOut
+    versions: list[VersionOut] | None = None
+
+
+async def _read_upload(request: Request) -> tuple[bytes, str | None, bool]:
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD:
+        raise ProblemError(413, ErrorCode.PAYLOAD_TOO_LARGE, "files must be 50 MB or smaller")
+    form = await request.form(max_files=1, max_fields=4)
+    upload = form.get("file")
+    if not isinstance(upload, UploadFile):
+        raise ProblemError(
+            422, ErrorCode.VALIDATION_FAILED, "send the document as form field 'file'"
+        )
+    data = await upload.read(MAX_UPLOAD_BYTES + 1)
+    await form.close()
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise ProblemError(413, ErrorCode.PAYLOAD_TOO_LARGE, "files must be 50 MB or smaller")
+    confirm = str(form.get("confirm_reupload", "")).lower() in ("true", "1", "yes")
+    return data, upload.filename, confirm
+
+
+def _problem_from(exc: Exception) -> ProblemError:
+    if isinstance(exc, UploadRejectedError):
+        return ProblemError(exc.status, exc.code, exc.detail)
+    if isinstance(exc, DuplicateUploadError):
+        return ProblemError(
+            409, ErrorCode.DUPLICATE_UPLOAD, f"already uploaded as document {exc.existing_item_id}"
+        )
+    if isinstance(exc, PreviouslyDeletedError):
+        return ProblemError(409, ErrorCode.PREVIOUSLY_DELETED, str(exc))
+    if isinstance(exc, UploadSourceUnavailableError):
+        return ProblemError(409, ErrorCode.CONFLICT, str(exc))
+    if isinstance(exc, ItemNotFoundError):
+        return ProblemError(404, ErrorCode.NOT_FOUND)
+    raise exc
+
+
+UPLOAD_ERRORS = (
+    UploadRejectedError,
+    DuplicateUploadError,
+    PreviouslyDeletedError,
+    UploadSourceUnavailableError,
+    ItemNotFoundError,
+)
+
+
+@router.post("/documents", status_code=201)
+async def upload(
+    request: Request, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, store: StoreDep
+) -> UploadOut:
+    data, filename, confirm = await _read_upload(request)
+    try:
+        result = await run_in_threadpool(
+            upload_document,
+            engine,
+            store,
+            ctx,
+            data,
+            filename,
+            now=clock.now(),
+            confirm_reupload=confirm,
+        )
+    except UPLOAD_ERRORS as exc:
+        raise _problem_from(exc) from exc
+    return UploadOut.of(result)
+
+
+@router.post("/documents/{item_id}/versions", status_code=201)
+async def replace(
+    item_id: UUID,
+    request: Request,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    store: StoreDep,
+) -> UploadOut:
+    if not await run_in_threadpool(item_exists, engine, ctx, item_id):
+        raise ProblemError(404, ErrorCode.NOT_FOUND)
+    data, filename, confirm = await _read_upload(request)
+    try:
+        result = await run_in_threadpool(
+            add_version,
+            engine,
+            store,
+            ctx,
+            item_id,
+            data,
+            filename,
+            now=clock.now(),
+            confirm_reupload=confirm,
+        )
+    except UPLOAD_ERRORS as exc:
+        raise _problem_from(exc) from exc
+    return UploadOut.of(result)
+
+
+def _versions(session: object, item_id: UUID) -> list[VersionOut]:
+    rows = session.execute(  # type: ignore[attr-defined]
+        select(DocumentVersion, Artifact)
+        .outerjoin(Artifact, Artifact.id == DocumentVersion.artifact_id)
+        .where(DocumentVersion.source_item_id == item_id)
+        .order_by(DocumentVersion.version_no.desc())
+    ).all()
+    return [
+        VersionOut(
+            id=v.id,
+            version_no=v.version_no,
+            parse_status=v.parse_status,
+            error_code=v.error_code,
+            page_count=v.page_count,
+            searchable=v.searchable,
+            mime=a.mime if a else None,
+            original_filename=a.original_filename if a else None,
+            size_bytes=a.size_bytes if a else None,
+            created_at=v.created_at,
+        )
+        for v, a in rows
+    ]
+
+
+@router.get("/documents")
+def list_documents(ctx: ConsentedDep, engine: EngineDep) -> list[DocumentOut]:
+    with tenant_transaction(engine, ctx.user_id) as session:
+        items = session.scalars(
+            select(SourceItem)
+            .where(SourceItem.item_kind == "upload", SourceItem.status == "active")
+            .order_by(SourceItem.first_seen_at.desc(), SourceItem.id)
+        ).all()
+        return [
+            DocumentOut(
+                id=i.id, title=i.title, status=i.status, current_version=_versions(session, i.id)[0]
+            )
+            for i in items
+        ]
+
+
+@router.get("/documents/{item_id}")
+def get_document(item_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> DocumentOut:
+    with tenant_transaction(engine, ctx.user_id) as session:
+        item = session.get(SourceItem, item_id)
+        if item is None:
+            raise ProblemError(404, ErrorCode.NOT_FOUND)
+        versions = _versions(session, item_id)
+        return DocumentOut(
+            id=item.id,
+            title=item.title,
+            status=item.status,
+            current_version=versions[0],
+            versions=versions,
+        )
+
+
+def _current_status(engine: EngineDep, user_id: UUID, item_id: UUID) -> str | None:
+    with tenant_transaction(engine, user_id) as session:
+        return session.scalar(
+            select(DocumentVersion.parse_status)
+            .where(DocumentVersion.source_item_id == item_id)
+            .order_by(DocumentVersion.version_no.desc())
+            .limit(1)
+        )
+
+
+@router.get("/documents/{item_id}/status")
+def document_status(item_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> JobProgress:
+    status = _current_status(engine, ctx.user_id, item_id)
+    if status is None:
+        raise ProblemError(404, ErrorCode.NOT_FOUND)
+    return JobProgress(document_id=item_id, stage=status, pct=PROGRESS.get(status, 100))
+
+
+@router.get("/documents/{item_id}/events")
+def document_events(
+    item_id: UUID, ctx: ConsentedDep, engine: EngineDep, settings: SettingsDep
+) -> StreamingResponse:
+    """SSE: a ``job.progress`` event now and on every change, until processing finishes."""
+    first = _current_status(engine, ctx.user_id, item_id)
+    if first is None:
+        raise ProblemError(404, ErrorCode.NOT_FOUND)
+
+    def stream() -> Iterator[str]:
+        status: str | None = first
+        last: str | None = None
+        deadline = time.monotonic() + settings.sse_max_duration_s
+        while status is not None:
+            if status != last:
+                event = JobProgress(
+                    document_id=item_id, stage=status, pct=PROGRESS.get(status, 100)
+                )
+                yield f"event: {event.event}\ndata: {event.model_dump_json()}\n\n"
+                last = status
+            if status in TERMINAL or time.monotonic() >= deadline:
+                return
+            yield ": keep-alive\n\n"
+            time.sleep(settings.sse_poll_interval_s)
+            status = _current_status(engine, ctx.user_id, item_id)
+
+    return StreamingResponse(
+        stream(), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
+    )
+
+
+def filesystem_store(root: str) -> ObjectStore:
+    from pathlib import Path
+
+    return FilesystemObjectStore(Path(root))
