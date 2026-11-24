@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import insert
 from autonoetic.clock import Clock
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConsumerOffset
+from autonoetic.deletion.service import DeletionIncompleteError, run_deletion
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.parsing.service import parse_document_version
 from autonoetic.projection.chunks import project_version
@@ -61,9 +62,25 @@ def _project(deps: WorkerDeps, event: EventEnvelope) -> None:
     )
 
 
+def _delete(deps: WorkerDeps, event: EventEnvelope) -> None:
+    outcome = run_deletion(
+        deps.engine,
+        deps.objects,
+        deps.vectors,
+        user_id=event.user_id,
+        request_id=event.aggregate_id,
+        model_versions=[deps.embedder.model_version],
+        now=deps.clock.now(),
+    )
+    if outcome.status not in ("completed", "missing"):
+        # Not recorded as processed: the delivery is retried until verification passes.
+        raise DeletionIncompleteError(f"residue after deletion: {outcome.residue}")
+
+
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     EventType.SOURCE_ITEM_CHANGED: [("parser", _parse)],
     EventType.CHUNKS_CREATED: [("chroma_projector", _project)],
+    EventType.DELETION_REQUESTED: [("deletion_coordinator", _delete)],
 }
 
 

@@ -289,4 +289,5 @@ def add_version(
 
 def item_exists(engine: Engine, ctx: AuthContext, item_id: UUID) -> bool:
     with tenant_transaction(engine, ctx.user_id) as session:
-        return session.get(SourceItem, item_id) is not None
+        item = session.get(SourceItem, item_id)
+        return item is not None and item.status == "active"

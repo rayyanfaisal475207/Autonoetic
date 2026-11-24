@@ -42,6 +42,9 @@ def load_items(
         select(ChunkRow, DocumentVersion, SourceItem)
         .join(DocumentVersion, DocumentVersion.id == ChunkRow.document_version_id)
         .join(SourceItem, SourceItem.id == DocumentVersion.source_item_id)
+        # Deleted or excluded items are never projected; reconciliation treats their vectors
+        # as orphans and removes them.
+        .where(SourceItem.status == "active")
         .order_by(ChunkRow.document_version_id, ChunkRow.ordinal)
     )
     if version_ids is not None:

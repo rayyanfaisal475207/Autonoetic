@@ -20,7 +20,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import Artifact, ChunkRow, DocumentVersion
+from autonoetic.db.models import Artifact, ChunkRow, DocumentVersion, SourceItem
 from autonoetic.db.outbox import add_event
 from autonoetic.ingestion.inspect import DOCX_MIME, PDF_MIME, TXT_MIME, FileKind
 from autonoetic.ingestion.objects import ObjectStore
@@ -128,6 +128,9 @@ def parse_document_version(
         version = session.get(DocumentVersion, document_version_id, with_for_update=True)
         if version is None or version.parse_status not in ("queued", "parsing"):
             return ParseOutcome("skipped", 0)
+        item = session.get(SourceItem, version.source_item_id)
+        if item is None or item.status != "active":
+            return ParseOutcome("skipped", 0)  # deleted (or excluded) while queued
         artifact = session.get(Artifact, version.artifact_id) if version.artifact_id else None
         if artifact is None:
             _finish(
