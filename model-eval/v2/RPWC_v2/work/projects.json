@@ -17,7 +17,7 @@
       {"name": "Dataset v1 (labelled field patches)", "date": "2026-10-28", "status": "done", "completed": "2026-10-30"},
       {"name": "Chapter 3 (Methodology) draft to supervisor", "date": "2026-11-27", "status": "in_progress"},
       {"name": "Mid-evaluation presentation", "date": "2026-12-11", "status": "not_started", "note": "Current date per FYP handbook v2 and committee notice of 2026-11-09 (handbook v1 said 2026-12-09)."},
-      {"name": "Final report and defense", "date": "2027-06-10", "status": "not_started"}
+      {"name": "Final report and defense", "date": null, "date_note": "June 2027; exact dates are announced in the Spring term", "status": "not_started"}
     ],
     "decisions": [
       {"date": "2026-11-19", "decision": "Use 10-fold spatial cross-validation grouped by district tile"},
