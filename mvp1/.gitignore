@@ -1,0 +1,24 @@
+# Secrets and local config
+.env
+*.env
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+dist/
+
+# Data: datasets live in DVC, never in git
+datasets/**
+!datasets/README.md
+*.sqlite3
