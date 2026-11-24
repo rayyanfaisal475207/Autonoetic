@@ -1,0 +1,98 @@
+"""Route outbox events to consumers, exactly-once in effect.
+
+Delivery is at-least-once (relay and Celery may redeliver). Each consumer records the event ID
+in ``consumer_offsets`` after it succeeds, and skips events it has already processed. Consumers
+are also idempotent on their own, so a crash between work and offset is harmless.
+
+Consumers run as the sync worker role with the event's user as RLS tenant: an event can only
+ever touch its own user's rows.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from uuid import UUID
+
+from autonoetic_contracts.events import EventEnvelope, EventType
+from sqlalchemy import Engine
+from sqlalchemy.dialects.postgresql import insert
+
+from autonoetic.clock import Clock
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.db.models import ConsumerOffset
+from autonoetic.ingestion.objects import ObjectStore
+from autonoetic.parsing.service import parse_document_version
+from autonoetic.projection.chunks import project_version
+from autonoetic.projection.embeddings import Embedder
+from autonoetic.projection.vector_store import VectorStore
+
+
+@dataclass(frozen=True)
+class WorkerDeps:
+    engine: Engine
+    objects: ObjectStore
+    vectors: VectorStore
+    embedder: Embedder
+    clock: Clock
+
+
+Consumer = Callable[[WorkerDeps, EventEnvelope], None]
+
+
+def _parse(deps: WorkerDeps, event: EventEnvelope) -> None:
+    version = event.payload.get("document_version_id")
+    if isinstance(version, str):
+        parse_document_version(
+            deps.engine,
+            deps.objects,
+            user_id=event.user_id,
+            document_version_id=UUID(version),
+            now=deps.clock.now(),
+        )
+
+
+def _project(deps: WorkerDeps, event: EventEnvelope) -> None:
+    project_version(
+        deps.engine,
+        deps.vectors,
+        deps.embedder,
+        user_id=event.user_id,
+        document_version_id=event.aggregate_id,
+        now=deps.clock.now(),
+    )
+
+
+CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
+    EventType.SOURCE_ITEM_CHANGED: [("parser", _parse)],
+    EventType.CHUNKS_CREATED: [("chroma_projector", _project)],
+}
+
+
+def _processed(deps: WorkerDeps, consumer: str, event: EventEnvelope) -> bool:
+    with tenant_transaction(deps.engine, event.user_id) as session:
+        return session.get(ConsumerOffset, (consumer, event.event_id)) is not None
+
+
+def _mark(deps: WorkerDeps, consumer: str, event: EventEnvelope) -> None:
+    with tenant_transaction(deps.engine, event.user_id) as session:
+        session.execute(
+            insert(ConsumerOffset)
+            .values(
+                consumer=consumer,
+                event_id=event.event_id,
+                user_id=event.user_id,
+                processed_at=deps.clock.now(),
+            )
+            .on_conflict_do_nothing()
+        )
+
+
+def dispatch(deps: WorkerDeps, event: EventEnvelope) -> list[str]:
+    """Run every consumer of ``event`` that hasn't processed it. Returns the consumers run."""
+    ran = []
+    for name, consumer in CONSUMERS.get(event.event_type, []):
+        if _processed(deps, name, event):
+            continue
+        consumer(deps, event)
+        _mark(deps, name, event)
+        ran.append(name)
+    return ran
