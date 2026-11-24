@@ -374,3 +374,31 @@ class ReconciliationRun(Base):
     repaired: Mapped[int] = mapped_column(Integer)
     started_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
+
+
+class DeletionRequest(Base):
+    __tablename__ = "deletion_requests"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    scope: Mapped[str] = mapped_column(Text)
+    target: Mapped[str] = mapped_column(Text)
+    requested_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text)
+    verified_at: Mapped[datetime | None]
+    report: Mapped[dict[str, Any]]
+
+
+class DeletionTask(Base):
+    __tablename__ = "deletion_tasks"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    request_id: Mapped[UUID]
+    store: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    removed: Mapped[int] = mapped_column(Integer)
+    attempts: Mapped[int] = mapped_column(Integer)
+    verified: Mapped[bool] = mapped_column(Boolean)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime]
