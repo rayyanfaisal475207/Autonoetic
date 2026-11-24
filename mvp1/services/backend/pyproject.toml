@@ -9,7 +9,11 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "autonoetic-contracts",
 ]
+
+[tool.uv.sources]
+autonoetic-contracts = { workspace = true }
 
 [dependency-groups]
 dev = [

@@ -1,3 +1,5 @@
+# Build context is mvp1/ (the uv workspace root), so shared packages are available:
+#   docker build -f services/backend/Dockerfile .
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.11.24 /uv /usr/local/bin/uv
@@ -5,11 +7,15 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.24 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 
-COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+# Dependencies first, for layer caching.
+COPY pyproject.toml uv.lock ./
+COPY services/backend/pyproject.toml services/backend/README.md services/backend/
+COPY packages/contracts-py/pyproject.toml packages/contracts-py/README.md packages/contracts-py/
+RUN uv sync --frozen --no-dev --package autonoetic-backend --no-install-workspace
 
-COPY autonoetic ./autonoetic
-RUN uv sync --frozen --no-dev
+COPY packages/contracts-py/autonoetic_contracts packages/contracts-py/autonoetic_contracts
+COPY services/backend/autonoetic services/backend/autonoetic
+RUN uv sync --frozen --no-dev --package autonoetic-backend --no-editable
 
 RUN useradd --create-home --uid 10001 app
 USER app

@@ -1,0 +1,9 @@
+# uv workspace for every Python package in mvp1/. One lock file (mvp1/uv.lock) keeps the
+# backend, shared contracts and later tools (world generator, eval, mock providers) on the
+# same dependency versions.
+
+[tool.uv.workspace]
+members = [
+    "services/backend",
+    "packages/contracts-py",
+]

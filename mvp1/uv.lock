@@ -2,6 +2,12 @@ version = 1
 revision = 3
 requires-python = "==3.12.*"
 
+[manifest]
+members = [
+    "autonoetic-backend",
+    "autonoetic-contracts",
+]
+
 [[package]]
 name = "annotated-doc"
 version = "0.0.7"
@@ -80,8 +86,9 @@ wheels = [
 [[package]]
 name = "autonoetic-backend"
 version = "0.1.0"
-source = { editable = "." }
+source = { editable = "services/backend" }
 dependencies = [
+    { name = "autonoetic-contracts" },
     { name = "fastapi" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -98,6 +105,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "autonoetic-contracts", editable = "packages/contracts-py" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
@@ -107,6 +115,31 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx2", specifier = ">=2.16" },
+    { name = "mypy", specifier = ">=1.13" },
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
+name = "autonoetic-contracts"
+version = "1.0.0"
+source = { editable = "packages/contracts-py" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2.9" }]
+
+[package.metadata.requires-dev]
+dev = [
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },

@@ -11,25 +11,35 @@ permissions:
   contents: read
 
 jobs:
-  backend:
+  python:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mvp1/services/backend
+        working-directory: mvp1
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.11.24"
-      - run: uv sync --frozen
+      - name: Install workspace (locked)
+        run: uv sync --frozen --all-packages
       - name: Lint
-        run: uv run ruff check .
-      - name: Format
-        run: uv run ruff format --check .
+        run: |
+          uv run ruff check services/backend
+          uv run ruff format --check services/backend
       - name: Type check
-        run: uv run mypy autonoetic
-      - name: Unit tests
-        run: uv run pytest
+        run: |
+          (cd services/backend && uv run mypy autonoetic)
+      - name: Tests
+        run: |
+          (cd services/backend && uv run pytest)
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build the API image from the workspace root
+        run: docker build -f mvp1/services/backend/Dockerfile mvp1
 
   secret-scan:
     runs-on: ubuntu-latest

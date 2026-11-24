@@ -1,18 +1,20 @@
 # Local development stack. Services are grouped by the plan's deployment profiles;
 # start only what the current task needs, e.g. `--profile foundation`.
 # Later profiles (memory, world-model, ...) add services here as their epics start.
+# Host ports default to Autonoetic-specific values so other local projects on 5432/6379
+# keep working; change them in mvp1/.env if needed.
 
 name: autonoetic
 
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16-alpine
     profiles: ["foundation"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-autonoetic}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in mvp1/.env}
       POSTGRES_DB: ${POSTGRES_DB:-autonoetic}
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-autonoetic}"]
@@ -23,16 +25,18 @@ services:
     image: redis:7
     profiles: ["foundation"]
     command: ["redis-server", "--appendonly", "no"]
-    ports: ["127.0.0.1:6379:6379"]
+    ports: ["127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"]
 
   api:
-    build: ../../services/backend
+    build:
+      context: ../..
+      dockerfile: services/backend/Dockerfile
     profiles: ["foundation"]
     env_file: ../../.env
     environment:
       AUTONOETIC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autonoetic}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }

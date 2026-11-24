@@ -1001,11 +1001,13 @@ Update this table in every epic evidence commit.
 
 **Requirements:** [uv](https://docs.astral.sh/uv/), Python 3.12, Docker Desktop.
 
-Backend checks (run from `mvp1/services/backend`):
+`mvp1/` is a **uv workspace**: one lock file (`mvp1/uv.lock`) covers the backend and the shared `packages/contracts-py`. Install everything from `mvp1/`:
 
 ```powershell
-uv sync
+uv sync --all-packages
 ```
+
+Backend checks (run from `mvp1/services/backend`; the contracts package has the same commands in `mvp1/packages/contracts-py`):
 
 ```powershell
 uv run pytest
@@ -1034,6 +1036,8 @@ Local services (from `mvp1`, after copying `.env.example` to `.env` and editing 
 ```powershell
 docker compose --env-file .env -f infra/compose/compose.yaml --profile foundation up --build
 ```
+
+The stack uses Autonoetic-specific host ports so it doesn't clash with other local projects: PostgreSQL on `127.0.0.1:55432`, Redis on `127.0.0.1:56379` and the API on `127.0.0.1:8000`. Change them in `.env` if needed. The API image is built from the workspace root (`docker build -f services/backend/Dockerfile .`).
 
 **Working rules:**
 
