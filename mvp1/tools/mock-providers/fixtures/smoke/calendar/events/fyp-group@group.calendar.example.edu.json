@@ -1,0 +1,15 @@
+[
+  {
+    "kind": "calendar#event",
+    "id": "fyp-standup",
+    "summary": "FYP group stand-up",
+    "start": {"dateTime": "2026-01-06T18:00:00+05:00", "timeZone": "Asia/Karachi"},
+    "end": {"dateTime": "2026-01-06T18:20:00+05:00", "timeZone": "Asia/Karachi"},
+    "recurrence": ["RRULE:FREQ=WEEKLY;BYDAY=TU"],
+    "organizer": {"email": "fyp-group@group.calendar.example.edu", "displayName": "FYP group"},
+    "attendees": [
+      {"email": "student@example.edu", "responseStatus": "accepted", "self": true},
+      {"email": "ali.khan@example.org", "displayName": "Ali Khan", "responseStatus": "accepted"}
+    ]
+  }
+]

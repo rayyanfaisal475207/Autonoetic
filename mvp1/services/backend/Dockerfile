@@ -11,6 +11,8 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 COPY pyproject.toml uv.lock ./
 COPY services/backend/pyproject.toml services/backend/README.md services/backend/
 COPY packages/contracts-py/pyproject.toml packages/contracts-py/README.md packages/contracts-py/
+# Every workspace member's metadata must be present for uv to resolve the workspace.
+COPY tools/mock-providers/pyproject.toml tools/mock-providers/README.md tools/mock-providers/
 RUN uv sync --frozen --no-dev --package autonoetic-backend --no-install-workspace
 
 COPY packages/contracts-py/autonoetic_contracts packages/contracts-py/autonoetic_contracts

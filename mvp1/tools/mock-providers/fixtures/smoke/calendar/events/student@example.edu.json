@@ -1,0 +1,55 @@
+[
+  {
+    "kind": "calendar#event",
+    "id": "lecture-ml",
+    "summary": "CS-401 Machine Learning lecture",
+    "location": "Room 2.14",
+    "start": {"dateTime": "2026-01-05T09:00:00+05:00", "timeZone": "Asia/Karachi"},
+    "end": {"dateTime": "2026-01-05T10:30:00+05:00", "timeZone": "Asia/Karachi"},
+    "recurrence": ["RRULE:FREQ=WEEKLY;COUNT=14;BYDAY=MO"],
+    "organizer": {"email": "student@example.edu", "self": true}
+  },
+  {
+    "kind": "calendar#event",
+    "id": "lecture-ml_20260119T040000Z",
+    "summary": "CS-401 Machine Learning lecture (moved)",
+    "location": "Room 3.02",
+    "recurringEventId": "lecture-ml",
+    "originalStartTime": {"dateTime": "2026-01-19T09:00:00+05:00", "timeZone": "Asia/Karachi"},
+    "start": {"dateTime": "2026-01-19T11:00:00+05:00", "timeZone": "Asia/Karachi"},
+    "end": {"dateTime": "2026-01-19T12:30:00+05:00", "timeZone": "Asia/Karachi"},
+    "organizer": {"email": "student@example.edu", "self": true}
+  },
+  {
+    "kind": "calendar#event",
+    "id": "supervisor-meeting-1",
+    "summary": "FYP supervisor meeting",
+    "description": "Bring the revised project charter.",
+    "start": {"dateTime": "2026-01-08T14:00:00+05:00", "timeZone": "Asia/Karachi"},
+    "end": {"dateTime": "2026-01-08T14:45:00+05:00", "timeZone": "Asia/Karachi"},
+    "hangoutLink": "https://meet.example.com/should-be-dropped",
+    "organizer": {"email": "supervisor@example.edu", "displayName": "Dr. Ayesha Malik"},
+    "attendees": [
+      {"email": "supervisor@example.edu", "displayName": "Dr. Ayesha Malik", "responseStatus": "accepted", "organizer": true},
+      {"email": "student@example.edu", "responseStatus": "accepted", "self": true},
+      {"email": "ali.khan@example.edu", "displayName": "Ali Khan", "responseStatus": "needsAction"}
+    ]
+  },
+  {
+    "kind": "calendar#event",
+    "id": "assignment-2-due",
+    "summary": "CS-401 Assignment 2 due",
+    "start": {"date": "2026-01-23"},
+    "end": {"date": "2026-01-24"},
+    "transparency": "transparent",
+    "organizer": {"email": "student@example.edu", "self": true}
+  },
+  {
+    "kind": "calendar#event",
+    "id": "society-meetup",
+    "summary": "Coding society meetup",
+    "start": {"dateTime": "2026-01-10T17:00:00+05:00", "timeZone": "Asia/Karachi"},
+    "end": {"dateTime": "2026-01-10T18:30:00+05:00", "timeZone": "Asia/Karachi"},
+    "organizer": {"email": "student@example.edu", "self": true}
+  }
+]

@@ -25,16 +25,18 @@ jobs:
         run: uv sync --frozen --all-packages
       - name: Lint
         run: |
-          uv run ruff check services/backend packages/contracts-py
-          uv run ruff format --check services/backend packages/contracts-py
+          uv run ruff check services/backend packages/contracts-py tools/mock-providers
+          uv run ruff format --check services/backend packages/contracts-py tools/mock-providers
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)
           (cd packages/contracts-py && uv run mypy autonoetic_contracts)
+          (cd tools/mock-providers && uv run mypy autonoetic_mock_providers)
       - name: Tests
         run: |
           (cd services/backend && uv run pytest)
           (cd packages/contracts-py && uv run pytest)
+          (cd tools/mock-providers && uv run pytest)
 
   contract-drift:
     runs-on: ubuntu-latest
@@ -63,7 +65,7 @@ jobs:
         with:
           version: "0.11.24"
       - run: uv sync --frozen --all-packages
-      - name: Integration and cross-user isolation suite
+      - name: Integration, cross-user isolation and connector contract suites
         run: uv run pytest -m integration
 
   docker-build:

@@ -1,0 +1,170 @@
+"""In-memory provider state for one synthetic world.
+
+Deterministic: event versions come from a change sequence number, not the wall clock, so the
+same fixture and the same steps always produce the same responses.
+"""
+
+import copy
+import json
+import re
+import secrets
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+BASE_TIME = datetime(2026, 1, 1, tzinfo=UTC)
+
+FAULT_KINDS = frozenset(
+    {
+        "rate_limit_429",  # 429 with Retry-After
+        "rate_limit_403",  # 403 usageLimits/rateLimitExceeded (retryable)
+        "server_error",  # 503
+        "unauthorized",  # 401
+        "forbidden",  # 403 that is not a rate limit (permission loss)
+        "not_found",  # 404
+        "gone",  # 410 (sync token invalid)
+        "timeout",  # respond only after delay_s
+        "malformed_body",  # 200 with a non-JSON body
+        "malformed_item",  # an event without an id inside an otherwise valid page
+        "duplicate",  # the first event of the page appears twice
+        "invalid_grant",  # token endpoint refuses the grant
+    }
+)
+
+
+@dataclass
+class Fault:
+    kind: str
+    path: str = ".*"  # regex matched against the request path
+    method: str = "GET"
+    times: int = 1
+    retry_after_s: int | None = None
+    delay_s: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.kind not in FAULT_KINDS:
+            raise ValueError(f"unknown fault kind {self.kind!r}")
+        self._pattern = re.compile(self.path)
+
+    def matches(self, method: str, path: str) -> bool:
+        return self.times > 0 and self.method == method and bool(self._pattern.search(path))
+
+
+@dataclass
+class OAuthClient:
+    client_id: str = "mock-client-id"
+    client_secret: str = "mock-client-secret"
+    access_token_ttl_s: int = 3600
+
+
+@dataclass
+class MockState:
+    oauth: OAuthClient = field(default_factory=OAuthClient)
+    calendars: list[dict[str, Any]] = field(default_factory=list)
+    events: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
+    change_seq: dict[tuple[str, str], int] = field(default_factory=dict)
+    seq: int = 0
+    sync_epoch: int = 0  # bumped to invalidate every sync token issued so far
+    deleted_calendars: set[str] = field(default_factory=set)
+    codes: dict[str, dict[str, Any]] = field(default_factory=dict)
+    access_tokens: dict[str, datetime] = field(default_factory=dict)
+    refresh_tokens: set[str] = field(default_factory=set)
+    faults: list[Fault] = field(default_factory=list)
+    requests: list[tuple[str, str]] = field(default_factory=list)
+    now: datetime = BASE_TIME
+    _fixture: tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]] | None = None
+
+    # --- fixtures -----------------------------------------------------------------------
+
+    @classmethod
+    def from_world(cls, world_dir: Path) -> "MockState":
+        """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``."""
+        calendar_dir = world_dir / "calendar"
+        listing = json.loads((calendar_dir / "calendar_list.json").read_text(encoding="utf-8"))
+        events: dict[str, list[dict[str, Any]]] = {}
+        for path in sorted((calendar_dir / "events").glob("*.json")):
+            events[path.stem] = json.loads(path.read_text(encoding="utf-8"))
+        state = cls()
+        state._fixture = (listing["items"], events)
+        state.reset()
+        return state
+
+    def reset(self) -> None:
+        """Back to the fixture's initial state, with no tokens, faults or request log."""
+        calendars, events = self._fixture or ([], {})
+        self.calendars = copy.deepcopy(calendars)
+        self.events, self.change_seq = {}, {}
+        self.seq = self.sync_epoch = 0
+        self.deleted_calendars = set()
+        self.codes, self.access_tokens, self.refresh_tokens = {}, {}, set()
+        self.faults, self.requests = [], []
+        for calendar_id, items in events.items():
+            self.events[calendar_id] = {}
+            for event in items:
+                self._store(calendar_id, copy.deepcopy(event))
+
+    # --- changes ------------------------------------------------------------------------
+
+    def _store(self, calendar_id: str, event: dict[str, Any]) -> None:
+        self.seq += 1
+        event["etag"] = f'"{self.seq}"'
+        event["updated"] = (
+            (BASE_TIME + timedelta(minutes=self.seq)).isoformat().replace("+00:00", "Z")
+        )
+        event.setdefault("status", "confirmed")
+        self.events.setdefault(calendar_id, {})[event["id"]] = event
+        self.change_seq[(calendar_id, event["id"])] = self.seq
+
+    def apply_change(self, calendar_id: str, event: dict[str, Any]) -> None:
+        """Create, update or cancel (``status: cancelled``) one event."""
+        current = self.events.get(calendar_id, {}).get(event["id"], {})
+        self._store(calendar_id, {**copy.deepcopy(current), **copy.deepcopy(event)})
+
+    def invalidate_sync_tokens(self) -> None:
+        self.sync_epoch += 1
+
+    # --- tokens -------------------------------------------------------------------------
+
+    def issue_tokens(self, scopes: str) -> dict[str, Any]:
+        access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+        self.access_tokens[access] = self.now + timedelta(seconds=self.oauth.access_token_ttl_s)
+        self.refresh_tokens.add(refresh)
+        return {
+            "access_token": access,
+            "refresh_token": refresh,
+            "expires_in": self.oauth.access_token_ttl_s,
+            "scope": scopes,
+            "token_type": "Bearer",
+        }
+
+    def refresh(self, refresh_token: str) -> dict[str, Any] | None:
+        if refresh_token not in self.refresh_tokens:
+            return None
+        access = secrets.token_urlsafe(24)
+        self.access_tokens[access] = self.now + timedelta(seconds=self.oauth.access_token_ttl_s)
+        return {
+            "access_token": access,
+            "expires_in": self.oauth.access_token_ttl_s,
+            "token_type": "Bearer",
+        }
+
+    def token_valid(self, token: str) -> bool:
+        expiry = self.access_tokens.get(token)
+        return expiry is not None and expiry > self.now
+
+    def expire_access_tokens(self) -> None:
+        self.access_tokens = {}
+
+    def revoke_refresh_tokens(self) -> None:
+        self.refresh_tokens = set()
+
+    # --- faults -------------------------------------------------------------------------
+
+    def take_fault(self, method: str, path: str, kinds: frozenset[str]) -> Fault | None:
+        """Consume the first matching fault of one of ``kinds`` (in the order they were added)."""
+        for fault in self.faults:
+            if fault.kind in kinds and fault.matches(method, path):
+                fault.times -= 1
+                return fault
+        return None

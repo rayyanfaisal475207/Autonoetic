@@ -20,6 +20,7 @@ dependencies = [
 
 [tool.uv.sources]
 autonoetic-contracts = { workspace = true }
+autonoetic-mock-providers = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -28,6 +29,7 @@ dev = [
     "mypy>=1.13",
     "httpx2>=2.16",
     "testcontainers[postgres]>=4.15",
+    "autonoetic-mock-providers",
 ]
 
 [build-system]

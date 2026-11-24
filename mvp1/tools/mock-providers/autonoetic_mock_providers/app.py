@@ -1,0 +1,276 @@
+"""Mock Google OAuth 2.0 and Calendar v3 (the subset the connectors use).
+
+Endpoints:
+
+* ``GET  /o/oauth2/v2/auth``: auto-consent; redirects with ``code`` and ``state``.
+* ``POST /token``: ``authorization_code`` (PKCE S256 checked) and ``refresh_token`` grants.
+* ``POST /revoke``.
+* ``GET  /calendar/v3/users/me/calendarList``.
+* ``GET  /calendar/v3/calendars/{calendarId}/events``: full sync (page tokens, ``showDeleted``) and
+  incremental sync (``syncToken``; 410 when invalidated).
+* ``/_admin/*``: reset, faults, timeline changes, token expiry, request log (tests only).
+
+Errors use Google's JSON shape: ``{"error": {"code", "message", "errors": [{"reason"}]}}``.
+"""
+
+import asyncio
+import base64
+import hashlib
+import secrets
+from typing import Any
+from urllib.parse import urlencode
+
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
+
+from autonoetic_mock_providers.state import Fault, MockState
+
+TRANSPORT_FAULTS = frozenset(
+    {
+        "rate_limit_429",
+        "rate_limit_403",
+        "server_error",
+        "unauthorized",
+        "forbidden",
+        "not_found",
+        "gone",
+        "timeout",
+        "malformed_body",
+    }
+)
+CONTENT_FAULTS = frozenset({"malformed_item", "duplicate"})
+
+
+def google_error(
+    code: int, reason: str, message: str, headers: dict[str, str] | None = None
+) -> JSONResponse:
+    body = {
+        "error": {
+            "code": code,
+            "message": message,
+            "errors": [{"reason": reason, "message": message}],
+        }
+    }
+    return JSONResponse(body, status_code=code, headers=headers)
+
+
+def _fault_response(fault: Fault) -> Response | None:
+    if fault.kind == "rate_limit_429":
+        headers = (
+            {"Retry-After": str(fault.retry_after_s)} if fault.retry_after_s is not None else None
+        )
+        return google_error(429, "rateLimitExceeded", "Rate Limit Exceeded", headers)
+    if fault.kind == "rate_limit_403":
+        return google_error(403, "rateLimitExceeded", "Rate Limit Exceeded")
+    if fault.kind == "server_error":
+        return google_error(503, "backendError", "Backend Error")
+    if fault.kind == "unauthorized":
+        return google_error(401, "authError", "Invalid Credentials")
+    if fault.kind == "forbidden":
+        return google_error(403, "forbidden", "Forbidden")
+    if fault.kind == "not_found":
+        return google_error(404, "notFound", "Not Found")
+    if fault.kind == "gone":
+        return google_error(410, "fullSyncRequired", "Sync token is no longer valid")
+    if fault.kind == "malformed_body":
+        return PlainTextResponse("<html>not json</html>", status_code=200)
+    return None  # timeout: delay, then continue normally
+
+
+def create_app(state: MockState) -> FastAPI:
+    app = FastAPI(title="Autonoetic mock Google providers")
+    app.state.mock = state
+
+    @app.middleware("http")
+    async def faults_and_log(request: Request, call_next: Any) -> Response:
+        path = request.url.path
+        if not path.startswith("/_admin"):
+            state.requests.append((request.method, path))
+            fault = state.take_fault(request.method, path, TRANSPORT_FAULTS)
+            if fault is not None:
+                if fault.delay_s:
+                    await asyncio.sleep(fault.delay_s)
+                response = _fault_response(fault)
+                if response is not None:
+                    return response
+        result: Response = await call_next(request)
+        return result
+
+    # --- OAuth ----------------------------------------------------------------------------
+
+    @app.get("/o/oauth2/v2/auth")
+    def authorize(request: Request) -> Response:
+        q = request.query_params
+        if q.get("client_id") != state.oauth.client_id or q.get("response_type") != "code":
+            return JSONResponse({"error": "invalid_request"}, status_code=400)
+        if q.get("code_challenge_method") != "S256" or not q.get("code_challenge"):
+            return JSONResponse(
+                {"error": "invalid_request", "error_description": "PKCE S256 required"},
+                status_code=400,
+            )
+        code = secrets.token_urlsafe(16)
+        state.codes[code] = {
+            "challenge": q["code_challenge"],
+            "redirect_uri": q.get("redirect_uri"),
+            "scope": q.get("scope", ""),
+        }
+        query = urlencode({"code": code, "state": q.get("state", "")})
+        return RedirectResponse(f"{q.get('redirect_uri')}?{query}", status_code=302)
+
+    @app.post("/token")
+    def token(
+        grant_type: str = Form(),
+        client_id: str = Form(),
+        client_secret: str | None = Form(None),
+        code: str | None = Form(None),
+        redirect_uri: str | None = Form(None),
+        code_verifier: str | None = Form(None),
+        refresh_token: str | None = Form(None),
+    ) -> JSONResponse:
+        if client_id != state.oauth.client_id or client_secret != state.oauth.client_secret:
+            return JSONResponse({"error": "invalid_client"}, status_code=401)
+        if state.take_fault("POST", "/token", frozenset({"invalid_grant"})) is not None:
+            return JSONResponse({"error": "invalid_grant"}, status_code=400)
+        if grant_type == "authorization_code":
+            issued = state.codes.pop(code or "", None)  # codes are single use
+            if issued is None or issued["redirect_uri"] != redirect_uri or not code_verifier:
+                return JSONResponse({"error": "invalid_grant"}, status_code=400)
+            digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+            if base64.urlsafe_b64encode(digest).decode().rstrip("=") != issued["challenge"]:
+                return JSONResponse(
+                    {"error": "invalid_grant", "error_description": "PKCE mismatch"},
+                    status_code=400,
+                )
+            return JSONResponse(state.issue_tokens(issued["scope"]))
+        if grant_type == "refresh_token":
+            refreshed = state.refresh(refresh_token or "")
+            if refreshed is None:
+                return JSONResponse({"error": "invalid_grant"}, status_code=400)
+            return JSONResponse(refreshed)
+        return JSONResponse({"error": "unsupported_grant_type"}, status_code=400)
+
+    @app.post("/revoke")
+    def revoke(token: str = Form()) -> Response:
+        state.refresh_tokens.discard(token)
+        state.access_tokens.pop(token, None)
+        return Response(status_code=200)
+
+    # --- Calendar -------------------------------------------------------------------------
+
+    def _authorized(request: Request) -> bool:
+        header = request.headers.get("authorization", "")
+        return header.startswith("Bearer ") and state.token_valid(header[7:])
+
+    @app.get("/calendar/v3/users/me/calendarList")
+    def calendar_list(
+        request: Request, maxResults: int = 250, pageToken: str | None = None
+    ) -> Response:
+        if not _authorized(request):
+            return google_error(401, "authError", "Invalid Credentials")
+        visible = [c for c in state.calendars if c["id"] not in state.deleted_calendars]
+        offset = int(pageToken or 0)
+        page = visible[offset : offset + maxResults]
+        body: dict[str, Any] = {"kind": "calendar#calendarList", "items": page}
+        if offset + maxResults < len(visible):
+            body["nextPageToken"] = str(offset + maxResults)
+        return JSONResponse(body)
+
+    @app.get("/calendar/v3/calendars/{calendar_id}/events")
+    def events(
+        request: Request,
+        calendar_id: str,
+        maxResults: int = 250,
+        pageToken: str | None = None,
+        syncToken: str | None = None,
+        showDeleted: bool = False,
+    ) -> Response:
+        if not _authorized(request):
+            return google_error(401, "authError", "Invalid Credentials")
+        if calendar_id in state.deleted_calendars or calendar_id not in state.events:
+            return google_error(404, "notFound", "Not Found")
+        # Page tokens carry the listing mode so pages of one listing stay consistent.
+        if pageToken:
+            mode, offset_s, since_s, snapshot_s = pageToken.split(":")
+            offset, since, snapshot = int(offset_s), int(since_s), int(snapshot_s)
+        elif syncToken:
+            parts = syncToken.split(":")
+            valid = (
+                len(parts) == 4
+                and parts[0] == "st"
+                and parts[1] == calendar_id
+                and parts[3] == str(state.sync_epoch)
+            )
+            if not valid:
+                return google_error(410, "fullSyncRequired", "Sync token is no longer valid")
+            since = int(parts[2])
+            mode, offset, snapshot = "inc", 0, state.seq
+        else:
+            mode, offset, since, snapshot = (
+                ("full-deleted" if showDeleted else "full"),
+                0,
+                0,
+                state.seq,
+            )
+        calendar_events = state.events[calendar_id]
+        ids = sorted(calendar_events)
+        if mode == "inc":
+            ids = [i for i in ids if since < state.change_seq[(calendar_id, i)] <= snapshot]
+        elif mode == "full":
+            ids = [i for i in ids if calendar_events[i].get("status") != "cancelled"]
+        page_ids = ids[offset : offset + maxResults]
+        items: list[dict[str, Any]] = [calendar_events[i] for i in page_ids]
+        if items and state.take_fault("GET", request.url.path, frozenset({"duplicate"})):
+            items = [items[0], *items]
+        if state.take_fault("GET", request.url.path, frozenset({"malformed_item"})):
+            items = [{"kind": "calendar#event", "status": "confirmed", "summary": "no id"}, *items]
+        body: dict[str, Any] = {"kind": "calendar#events", "items": items}
+        if offset + maxResults < len(ids):
+            body["nextPageToken"] = f"{mode}:{offset + maxResults}:{since}:{snapshot}"
+        else:
+            body["nextSyncToken"] = f"st:{calendar_id}:{snapshot}:{state.sync_epoch}"
+        return JSONResponse(body)
+
+    # --- admin (tests only) -----------------------------------------------------------------
+
+    @app.post("/_admin/reset")
+    def admin_reset() -> dict[str, str]:
+        state.reset()
+        return {"status": "reset"}
+
+    @app.post("/_admin/faults")
+    async def admin_faults(request: Request) -> dict[str, int]:
+        for spec in await request.json():
+            state.faults.append(Fault(**spec))
+        return {"faults": len(state.faults)}
+
+    @app.post("/_admin/changes")
+    async def admin_changes(request: Request) -> dict[str, int]:
+        for change in await request.json():
+            state.apply_change(change["calendar_id"], change["event"])
+        return {"seq": state.seq}
+
+    @app.post("/_admin/invalidate-sync-tokens")
+    def admin_invalidate() -> dict[str, int]:
+        state.invalidate_sync_tokens()
+        return {"epoch": state.sync_epoch}
+
+    @app.post("/_admin/expire-access-tokens")
+    def admin_expire() -> dict[str, str]:
+        state.expire_access_tokens()
+        return {"status": "expired"}
+
+    @app.post("/_admin/revoke-refresh-tokens")
+    def admin_revoke_refresh() -> dict[str, str]:
+        state.revoke_refresh_tokens()
+        return {"status": "revoked"}
+
+    @app.post("/_admin/delete-calendar/{calendar_id}")
+    def admin_delete_calendar(calendar_id: str) -> dict[str, str]:
+        state.deleted_calendars.add(calendar_id)
+        return {"status": "deleted"}
+
+    @app.get("/_admin/requests")
+    def admin_requests() -> list[list[str]]:
+        return [list(r) for r in state.requests]
+
+    return app

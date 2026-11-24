@@ -1,0 +1,27 @@
+{
+  "kind": "calendar#calendarList",
+  "items": [
+    {
+      "kind": "calendar#calendarListEntry",
+      "id": "student@example.edu",
+      "summary": "student@example.edu",
+      "timeZone": "Asia/Karachi",
+      "accessRole": "owner",
+      "primary": true
+    },
+    {
+      "kind": "calendar#calendarListEntry",
+      "id": "fyp-group@group.calendar.example.edu",
+      "summary": "FYP group",
+      "timeZone": "Asia/Karachi",
+      "accessRole": "writer"
+    },
+    {
+      "kind": "calendar#calendarListEntry",
+      "id": "family@group.calendar.example.com",
+      "summary": "Family (not selected)",
+      "timeZone": "Asia/Karachi",
+      "accessRole": "reader"
+    }
+  ]
+}

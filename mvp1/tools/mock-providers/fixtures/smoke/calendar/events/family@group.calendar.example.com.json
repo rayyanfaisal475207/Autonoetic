@@ -1,0 +1,10 @@
+[
+  {
+    "kind": "calendar#event",
+    "id": "family-dinner",
+    "summary": "Family dinner (must never be synced: calendar not selected)",
+    "start": {"dateTime": "2026-01-09T20:00:00+05:00", "timeZone": "Asia/Karachi"},
+    "end": {"dateTime": "2026-01-09T21:30:00+05:00", "timeZone": "Asia/Karachi"},
+    "organizer": {"email": "family@group.calendar.example.com", "displayName": "Family"}
+  }
+]
