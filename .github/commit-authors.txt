@@ -3,3 +3,7 @@
 # Add a teammate's name here (through a reviewed pull request) only if they commit
 # under their own account; see mvp1/README.md, section 10.1.
 rayyanfaisal475207
+# Zarsham Waleed (GitHub: zarshamwaleed). Both spellings, because the allow-list
+# matches the Git author name, which may be the username or the display name.
+zarshamwaleed
+Zarsham Waleed
