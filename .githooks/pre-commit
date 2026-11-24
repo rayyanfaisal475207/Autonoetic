@@ -1,0 +1,5 @@
+#!/bin/sh
+# Reject commits whose author is not in .github/commit-authors.txt.
+# GIT_AUTHOR_IDENT respects --author and GIT_AUTHOR_NAME, not only user.name.
+author=$(git var GIT_AUTHOR_IDENT | sed 's/ <.*//')
+exec sh "$(git rev-parse --show-toplevel)/.github/scripts/commit-policy.sh" --author "$author"

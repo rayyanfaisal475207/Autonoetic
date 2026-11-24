@@ -1,0 +1,3 @@
+#!/bin/sh
+# Reject Claude/Anthropic co-author lines and AI attribution in commit messages.
+exec sh "$(git rev-parse --show-toplevel)/.github/scripts/commit-policy.sh" --message-file "$1"

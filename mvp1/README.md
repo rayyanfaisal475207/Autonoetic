@@ -827,7 +827,7 @@ These are the main plan's MVP 1 acceptance items, each mapped to how it's measur
 
 - **Commits are authored and committed as `rayyanfaisal475207`.**
 - **No Claude/Anthropic co-author line, no "Generated with" line, and no AI attribution of any kind.** This applies to commit messages, squash-merge messages, tag messages and pull-request descriptions.
-- If teammates commit from their own GitHub accounts, add those usernames to the CI author allow-list (§10.2). Don't weaken the attribution rule.
+- If teammates commit from their own GitHub accounts, add their Git author names to `.github/commit-authors.txt` (§10.2) through a reviewed pull request. Don't weaken the attribution rule.
 
 Check your identity once per clone:
 
@@ -839,7 +839,9 @@ The command must print `rayyanfaisal475207`.
 
 ### 10.2 Enforcement (part of F1)
 
-- `.githooks/commit-msg` rejects lines matching `co-authored-by:.*(claude|anthropic)`, `noreply@anthropic.com` or `generated with [claude`. Enable it once per clone:
+- `.githooks/commit-msg` rejects lines matching `co-authored-by:.*(claude|anthropic)`, `noreply@anthropic.com` or `generated with [claude`.
+- `.githooks/pre-commit` rejects an author name that isn't in `.github/commit-authors.txt`.
+- Both hooks and CI use the same rules, in `.github/scripts/commit-policy.sh`. Enable the hooks once per clone:
 
 ```powershell
 git config core.hooksPath .githooks
