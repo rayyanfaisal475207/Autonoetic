@@ -37,7 +37,7 @@
        {"email": "hraza@nexora-analytics.example", "displayName": "Hassan Raza", "responseStatus": "accepted"}],
      "status": "confirmed", "created": "2026-11-17T12:00:00+05:00", "updated": "2026-11-21T10:12:00+05:00",
      "description": "Demo of churn KPI view, retention cohorts and ARPU segments to the client. Moved from 15:00 to 16:00 because of client availability."},
-    {"id": "ev_ch3_due", "summary": "Chapter 3 draft due to Dr. Qadir", "start": {"date": "2026-11-27"}, "end": {"date": "2026-11-28"}, "type": "deadline",
+    {"id": "ev_ch3_due", "summary": "Chapter 3 draft due to Dr. Qadir", "start": {"date": "2026-11-27"}, "end": {"date": "2026-11-28"}, "type": "deadline", "transparency": "transparent", "note": "All-day deadline marker; shows as free, does not block time.",
      "organizer": {"email": "maryam.aslam@std.ravitech.example", "displayName": "Maryam Aslam"}, "attendees": [], "status": "confirmed", "created": "2026-11-12T12:30:00+05:00"},
     {"id": "ev_db_consult", "summary": "DB Phase 2 consultation - Dr. Karim", "start": {"dateTime": "2026-11-30T08:30:00+05:00"}, "end": {"dateTime": "2026-11-30T09:00:00+05:00"}, "location": "Dr. Karim's office, CS block, room 8",
      "organizer": {"email": "sadia.karim@ravitech.example", "displayName": "Dr. Sadia Karim"},
