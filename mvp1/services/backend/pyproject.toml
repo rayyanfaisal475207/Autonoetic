@@ -31,10 +31,20 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "DTZ", "TID"]
+
+# Domain code gets the time from an injected autonoetic.clock.Clock, so world timelines
+# can be replayed deterministically (implementation plan, "Deterministic fixtures and replay").
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "Inject autonoetic.clock.Clock and call clock.now() instead."
+"datetime.datetime.utcnow".msg = "Inject autonoetic.clock.Clock and call clock.now() instead."
+"datetime.datetime.today".msg = "Inject autonoetic.clock.Clock and call clock.now() instead."
+"datetime.date.today".msg = "Inject autonoetic.clock.Clock and use clock.now().date() instead."
+"time.time".msg = "Use autonoetic.clock.Clock for timestamps or time.perf_counter() for durations."
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+"autonoetic/clock.py" = ["TID251"]
 
 [tool.mypy]
 python_version = "3.12"
