@@ -40,6 +40,10 @@ EMPTY_TENANT_TABLES = (
     "embedding_refs",
     "consumer_offsets",
     "reconciliation_runs",
+    "calendar_candidates",
+    "calendar_events",
+    "identity_observations",
+    "sync_schedule",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -298,6 +302,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "request_id": owner_rows(
             database, "SELECT id FROM deletion_requests WHERE user_id = :u", u=owner.user_id
         )[0][0],
+        "account_id": owner.account_id,
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
     }
 
