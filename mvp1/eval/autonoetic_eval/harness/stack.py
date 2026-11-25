@@ -1,0 +1,106 @@
+"""The system under evaluation: API, workers and a mock Google provider on one simulated clock.
+
+Everything runs in-process and synchronously: the API through FastAPI's test client, the outbox
+relay and worker dispatcher called directly (no Celery), and the mock Google provider on a
+local port loaded with the world's calendars. The database and Chroma are real.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+import httpx
+from autonoetic.api.app import create_app
+from autonoetic.calendar.service import CalendarRuntime
+from autonoetic.clock import SimulatedClock
+from autonoetic.config import Settings
+from autonoetic.connectors.sdk.crypto import Keyring, new_key
+from autonoetic.connectors.sdk.oauth import OAuthClientConfig
+from autonoetic.ingestion.objects import FilesystemObjectStore
+from autonoetic.llm_gateway import LlmGateway
+from autonoetic.projection.embeddings import Embedder
+from autonoetic.projection.vector_store import VectorStore
+from autonoetic.projections.relay import relay_once
+from autonoetic.workers.dispatch import WorkerDeps, dispatch
+from autonoetic_mock_providers import MockServer
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import Engine
+
+
+@dataclass
+class Engines:
+    app: Engine  # the API's role (RLS applies)
+    sync: Engine  # the worker role
+    relay: Engine  # the outbox relay role
+    eval: Engine | None = None  # the evaluation role; None: runs are not recorded
+
+
+@dataclass
+class Stack:
+    engines: Engines
+    objects_root: Path
+    vectors: VectorStore
+    embedder: Embedder
+    gateway: LlmGateway
+    clock: SimulatedClock
+    mock: MockServer
+    settings: Settings = field(default_factory=lambda: Settings(environment="test"))
+
+    def __post_init__(self) -> None:
+        self.objects = FilesystemObjectStore(self.objects_root)
+        self.http = httpx.Client(timeout=5.0)
+        self.runtime = CalendarRuntime(
+            keyring=Keyring.from_spec(f"k1:{new_key()}", "k1"),
+            oauth=OAuthClientConfig(
+                provider="google",
+                client_id="mock-client-id",
+                client_secret=SecretStr("mock-client-secret"),
+                authorize_url=f"{self.mock.base_url}/o/oauth2/v2/auth",
+                token_url=f"{self.mock.base_url}/token",
+                revoke_url=f"{self.mock.base_url}/revoke",
+                redirect_uri="http://testserver/api/v1/connections/google/callback",
+            ),
+            http=self.http,
+            api_base=f"{self.mock.base_url}/calendar/v3",
+            sleep=lambda _seconds: None,
+        )
+        self.deps = WorkerDeps(
+            self.engines.sync,
+            self.objects,
+            self.vectors,
+            self.embedder,
+            self.clock,
+            calendar=self.runtime,
+            gateway=self.gateway,
+        )
+        self.consumers_run: list[str] = []
+
+    def client(self) -> TestClient:
+        app = create_app(
+            settings=self.settings,
+            engine=self.engines.app,
+            clock=self.clock,
+            object_store=self.objects,
+            calendar=self.runtime,
+        )
+        return TestClient(app)
+
+    def drain(self, max_rounds: int = 50) -> None:
+        """Deliver outbox events to the workers until nothing is left."""
+        for _ in range(max_rounds):
+            result = relay_once(
+                self.engines.relay,
+                lambda event: self.consumers_run.extend(dispatch(self.deps, event)),
+                now=self.clock.now(),
+            )
+            if result.published == 0:
+                return
+        raise RuntimeError("the outbox did not drain")
+
+    def move_to(self, moment: datetime) -> None:
+        if moment > self.clock.now():
+            self.clock.set(moment)
+
+    def close(self) -> None:
+        self.http.close()

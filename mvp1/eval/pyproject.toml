@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "autonoetic-backend",
+    # The harness serves the world's calendars from the mock Google provider.
+    "autonoetic-mock-providers",
     "autonoetic-contracts",
     "pyyaml==6.0.4",
 ]
@@ -18,6 +20,8 @@ dev = [
     "types-pyyaml==6.0.12.20261103",
     # Tests build a world to score extraction against its gold.
     "autonoetic-worldgen",
+    # The harness tests replay worlds against real PostgreSQL and Chroma.
+    "testcontainers[postgres]>=4.15",
 ]
 
 [project.scripts]
@@ -27,6 +31,7 @@ autonoetic-scorecard = "autonoetic_eval.scorecards.__main__:main"
 autonoetic-backend = { workspace = true }
 autonoetic-contracts = { workspace = true }
 autonoetic-worldgen = { workspace = true }
+autonoetic-mock-providers = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
@@ -56,4 +61,6 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: needs Docker (PostgreSQL and Chroma); run with -m integration"]
+addopts = "-m 'not integration'"
 filterwarnings = ["error"]

@@ -9,6 +9,7 @@
 -e ./services/backend
     # via autonoetic-eval
 -e ./tools/mock-providers
+    # via autonoetic-eval
 -e ./tools/world-generator
 alembic==1.20.1
     # via autonoetic-backend

@@ -280,6 +280,7 @@ source = { editable = "eval" }
 dependencies = [
     { name = "autonoetic-backend" },
     { name = "autonoetic-contracts" },
+    { name = "autonoetic-mock-providers" },
     { name = "pyyaml" },
 ]
 
@@ -289,6 +290,7 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "testcontainers" },
     { name = "types-pyyaml" },
 ]
 
@@ -296,6 +298,7 @@ dev = [
 requires-dist = [
     { name = "autonoetic-backend", editable = "services/backend" },
     { name = "autonoetic-contracts", editable = "packages/contracts-py" },
+    { name = "autonoetic-mock-providers", editable = "tools/mock-providers" },
     { name = "pyyaml", specifier = "==6.0.4" },
 ]
 
@@ -305,6 +308,7 @@ dev = [
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
+    { name = "testcontainers", extras = ["postgres"], specifier = ">=4.15" },
     { name = "types-pyyaml", specifier = "==6.0.12.20261103" },
 ]
 
