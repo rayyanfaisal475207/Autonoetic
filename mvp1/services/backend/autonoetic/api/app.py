@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 from autonoetic import __version__
 from autonoetic.api import (
     routes_auth,
+    routes_connections,
     routes_consents,
     routes_deletions,
     routes_documents,
@@ -16,6 +17,7 @@ from autonoetic.api import (
     routes_sources,
 )
 from autonoetic.api.errors import install_error_handlers
+from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import Clock, system_clock
 from autonoetic.config import Settings, get_settings
 from autonoetic.db.engine import make_engine
@@ -33,6 +35,7 @@ def create_app(
     engine: Engine | None = None,
     clock: Clock | None = None,
     object_store: ObjectStore | None = None,
+    calendar: CalendarRuntime | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -52,6 +55,16 @@ def create_app(
 
     application.state.object_store = lazy_store
 
+    @cache
+    def lazy_calendar() -> CalendarRuntime | None:
+        if calendar is not None:
+            return calendar
+        from autonoetic.connectors.config import calendar_runtime_from
+
+        return calendar_runtime_from(resolved)
+
+    application.state.calendar = lazy_calendar
+
     health_router = APIRouter(prefix="/api/v1")
 
     @health_router.get("/health", response_model=HealthResponse)
@@ -65,6 +78,7 @@ def create_app(
     application.include_router(routes_sources.router)
     application.include_router(routes_documents.router)
     application.include_router(routes_deletions.router)
+    application.include_router(routes_connections.router)
     install_error_handlers(application)
     return application
 
