@@ -37,9 +37,10 @@ describe("PanelError", () => {
     expect(screen.getByRole("alert")).not.toHaveTextContent("Traceback");
   });
 
-  it("names withdrawn consent", () => {
-    render(<PanelError error={new ApiError(403, { status: 403, code: "consent_required" })} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Accept the product terms");
+  it("treats withdrawn consent as a state, not a failure", () => {
+    render(<PanelError error={new ApiError(403, { status: 403, code: "consent_required" })} onRetry={() => {}} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Not available while the product terms are withdrawn");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 });
 

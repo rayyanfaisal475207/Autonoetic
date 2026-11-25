@@ -14,6 +14,9 @@ async function mockApi(page: Page, state: { signedIn: boolean }) {
         : json(401, { status: 401, code: "unauthenticated", title: "Unauthorized" });
     }
     if (path === "/api/v1/health") return json(200, { status: "ok", version: "0.1.0", environment: "test" });
+    if (path === "/api/v1/consents") {
+      return json(200, [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }]);
+    }
     if (path === "/api/v1/auth/login" && request.method() === "POST") {
       const body = request.postDataJSON() as { password?: string };
       if (body.password !== "correct horse battery staple") {
@@ -53,7 +56,7 @@ test("a signed-out visitor is sent to sign in, then back to the page they wanted
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/documents$/);
   await expect(page.getByRole("heading", { level: 1, name: "Documents" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Documents" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Documents" })).toHaveAttribute("aria-current", "page");
 });
 
 test("home shows the account, the synthetic badge and every section", async ({ page }) => {

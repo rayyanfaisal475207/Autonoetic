@@ -1,0 +1,162 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/** MVP1 1 screens against a small stateful API mock that follows the backend's rules. */
+
+const UPLOAD = "11111111-1111-4111-8111-111111111111";
+const PURPOSES = ["chat", "proactive", "planning", "actions", "research_export"] as const;
+const DEFAULT_ALLOWED = new Set(["chat", "proactive", "planning"]);
+
+function makeState() {
+  return {
+    permissions: Object.fromEntries(PURPOSES.map((p) => [p, DEFAULT_ALLOWED.has(p)])) as Record<string, boolean>,
+    consents: [
+      { id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null as string | null },
+    ],
+    profile: {
+      id: "u1",
+      email: "ayesha@example.edu",
+      display_name: "Ayesha",
+      timezone: "Asia/Karachi",
+      locale: "en",
+      data_class: "synthetic",
+      preferred_format: null as string | null,
+      notification_mode: "balanced",
+      quiet_hours: null as { start: string; end: string } | null,
+      critical_opt_in: false,
+      language_prefs: ["en"],
+    },
+    sessions: [
+      { id: "s1", created_at: "2026-11-25T08:00:00Z", last_seen_at: "2026-11-25T09:00:00Z", expires_at: "2026-12-02T08:00:00Z", current: true },
+      { id: "s2", created_at: "2026-11-20T08:00:00Z", last_seen_at: "2026-11-21T09:00:00Z", expires_at: "2026-11-27T08:00:00Z", current: false },
+    ],
+  };
+}
+type State = ReturnType<typeof makeState>;
+
+const productActive = (s: State) => s.consents.some((c) => c.consent_type === "product" && !c.withdrawn_at);
+
+function source(s: State) {
+  const active = productActive(s);
+  return {
+    id: UPLOAD,
+    source_type: "upload",
+    display_name: "Uploaded documents",
+    connection_status: "connected",
+    retained_data_policy: "usable",
+    retrieval_blocked_reason: "none",
+    collection_started_at: "2026-11-20T08:00:00Z",
+    permissions: s.permissions,
+    eligible: Object.fromEntries(PURPOSES.map((p) => [p, active && s.permissions[p]])),
+  };
+}
+
+async function mockApi(page: Page, s: State) {
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const method = request.method();
+    const path = new URL(request.url()).pathname;
+    const json = (status: number, body?: unknown) =>
+      route.fulfill({ status, contentType: "application/json", body: body === undefined ? "" : JSON.stringify(body) });
+    const consentRequired = () => json(403, { status: 403, code: "consent_required", detail: "accept the product-use terms to continue" });
+
+    if (path === "/api/v1/me") {
+      return json(200, { id: "u1", email: s.profile.email, display_name: s.profile.display_name, timezone: s.profile.timezone, data_class: "synthetic" });
+    }
+    if (path === "/api/v1/health") return json(200, { status: "ok", version: "0.1.0", environment: "test" });
+    if (path === "/api/v1/sources" && method === "GET") return productActive(s) ? json(200, [source(s)]) : consentRequired();
+    const permission = path.match(/^\/api\/v1\/sources\/([^/]+)\/permissions\/([^/]+)\/(allow|deny)$/);
+    if (permission && method === "POST") {
+      if (!productActive(s)) return consentRequired();
+      s.permissions[permission[2] ?? ""] = permission[3] === "allow";
+      return json(200, source(s));
+    }
+    if (path === "/api/v1/profile" && method === "GET") return json(200, s.profile);
+    if (path === "/api/v1/profile" && method === "PATCH") {
+      Object.assign(s.profile, request.postDataJSON());
+      return json(200, s.profile);
+    }
+    if (path === "/api/v1/sessions") return json(200, s.sessions);
+    if (path === "/api/v1/sessions/revoke-others") {
+      const count = s.sessions.filter((x) => !x.current).length;
+      s.sessions = s.sessions.filter((x) => x.current);
+      return json(200, { revoked: count });
+    }
+    if (path === "/api/v1/consents" && method === "GET") return json(200, s.consents);
+    if (path === "/api/v1/consents" && method === "POST") {
+      const body = request.postDataJSON() as { consent_type: string; version: string };
+      const consent = { id: `c${s.consents.length + 1}`, consent_type: body.consent_type, version: body.version, granted_at: "2026-11-25T11:00:00Z", withdrawn_at: null };
+      s.consents.push(consent);
+      return json(201, consent);
+    }
+    const withdraw = path.match(/^\/api\/v1\/consents\/([^/]+)\/withdraw$/);
+    if (withdraw) {
+      const consent = s.consents.find((c) => c.id === withdraw[1]);
+      if (consent) consent.withdrawn_at = "2026-11-25T10:00:00Z";
+      return json(204);
+    }
+    return json(404, { status: 404, code: "not_found" });
+  });
+}
+
+async function expectAccessible(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`)).toEqual([]);
+}
+
+test("sources: deny a purpose and see what the server now uses", async ({ page }) => {
+  const state = makeState();
+  await mockApi(page, state);
+  await page.goto("/sources");
+  await expect(page.getByRole("heading", { name: "Uploaded documents" })).toBeVisible();
+  await expectAccessible(page);
+  const chat = page.getByRole("row", { name: /^Chat/ });
+  await expect(chat.getByText("In use")).toBeVisible();
+  await chat.getByRole("switch").click();
+  await expect(chat.getByText(/Not used: you haven't allowed it/)).toBeVisible();
+  expect(state.permissions.chat).toBe(false);
+  await chat.getByRole("switch").click();
+  await expect(chat.getByText("In use")).toBeVisible();
+});
+
+test("settings: profile, sessions and consents are accessible and save", async ({ page }) => {
+  const state = makeState();
+  await mockApi(page, state);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+  await expect(page.getByText("This device")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByLabel("Display name").fill("Ayesha Malik");
+  await page.getByLabel("Roman Urdu").check();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  expect(state.profile.display_name).toBe("Ayesha Malik");
+  expect(state.profile.language_prefs).toEqual(["en", "ur-Latn"]);
+
+  await page.getByRole("button", { name: "Sign out all other sessions" }).click();
+  await expect(page.getByText(/No other sessions\./)).toBeVisible();
+});
+
+test("withdrawing the product terms blocks data pages until they are accepted again", async ({ page }) => {
+  const state = makeState();
+  await mockApi(page, state);
+  await page.goto("/settings#consents");
+  await page.getByRole("button", { name: "Withdraw Product terms" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("stops using all of your data");
+  await expectAccessible(page);
+  await dialog.getByRole("button", { name: "Withdraw" }).click();
+
+  await expect(page.getByText("You withdrew the product terms.")).toBeVisible(); // banner on every page
+  await page.getByRole("link", { name: "Sources" }).first().click();
+  await expect(page.getByText("Not available while the product terms are withdrawn")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Review and accept the terms" }).click();
+  await expect(page.getByRole("region", { name: "Product terms v1.0" })).toBeVisible();
+  await page.getByRole("button", { name: "Accept terms v1.0" }).click();
+  await expect(page.getByText("You withdrew the product terms.")).toHaveCount(0);
+  await page.getByRole("link", { name: "Sources" }).first().click();
+  await expect(page.getByRole("row", { name: /^Chat/ }).getByText("In use")).toBeVisible();
+});
