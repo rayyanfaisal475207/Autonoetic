@@ -140,7 +140,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.2.0:source-item-envelope",
+  "$id": "urn:autonoetic:contracts:1.3.0:source-item-envelope",
   "additionalProperties": false,
   "description": "Provider record normalized for canonical ingestion.\n\nExactly one of ``content_ref`` (where to fetch the bytes or text, e.g. an object-store key)\nor ``structured`` (provider fields) is set, unless the item is a provider deletion.",
   "properties": {

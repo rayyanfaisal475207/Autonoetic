@@ -22,6 +22,9 @@ Ref = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]
 
 
 class ExtractionTask(StrEnum):
+    # MVP 1 extracts entity mentions, claims, commitments and goals in one pass per chunk
+    # batch, so a run records ``combined``. The single-kind tasks remain for later passes.
+    COMBINED = "combined"
     ENTITIES = "entities"
     CLAIMS = "claims"
     COMMITMENTS = "commitments"

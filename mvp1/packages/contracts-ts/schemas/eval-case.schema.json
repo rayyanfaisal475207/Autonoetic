@@ -135,7 +135,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.2.0:eval-case",
+  "$id": "urn:autonoetic:contracts:1.3.0:eval-case",
   "additionalProperties": false,
   "properties": {
     "acceptable_variants": {

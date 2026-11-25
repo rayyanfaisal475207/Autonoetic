@@ -165,7 +165,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.2.0:persona",
+  "$id": "urn:autonoetic:contracts:1.3.0:persona",
   "additionalProperties": false,
   "properties": {
     "goals": {

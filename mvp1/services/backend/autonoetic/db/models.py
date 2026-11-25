@@ -470,3 +470,184 @@ class SyncSchedule(Base):
     next_poll_at: Mapped[datetime]
     next_reconcile_at: Mapped[datetime]
     last_claimed_at: Mapped[datetime | None]
+
+
+# --- Evidence-backed memory (migration 0009, MVP1 4) ---------------------------------------------
+
+
+class Entity(Base):
+    __tablename__ = "entities"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    entity_type: Mapped[str] = mapped_column(Text)
+    display_name: Mapped[str] = mapped_column(Text)
+    name_key: Mapped[str] = mapped_column(Text)
+    email_key: Mapped[str | None] = mapped_column(Text)
+    is_self: Mapped[bool] = mapped_column(Boolean)
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer)
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    document_version_id: Mapped[UUID]
+    chunk_id: Mapped[UUID]
+    span_start: Mapped[int] = mapped_column(Integer)
+    span_end: Mapped[int] = mapped_column(Integer)
+    doc_start: Mapped[int] = mapped_column(Integer)
+    doc_end: Mapped[int] = mapped_column(Integer)
+    excerpt_hash: Mapped[str] = mapped_column(Text)
+    evidence_time: Mapped[datetime]
+    observed_at: Mapped[datetime]
+    source_authority: Mapped[str] = mapped_column(Text)
+    source_reliability: Mapped[float] = mapped_column(Float)
+    origin_fingerprint: Mapped[str] = mapped_column(Text)
+    sensitivity: Mapped[str] = mapped_column(Text)
+    data_class: Mapped[str] = mapped_column(Text)
+
+
+class ExtractionRun(Base):
+    __tablename__ = "extraction_runs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    document_version_id: Mapped[UUID]
+    task: Mapped[str] = mapped_column(Text)
+    route: Mapped[str] = mapped_column(Text)
+    adapter: Mapped[str] = mapped_column(Text)
+    model_key: Mapped[str] = mapped_column(Text)
+    model_revision: Mapped[str | None] = mapped_column(Text)
+    prompt_id: Mapped[str] = mapped_column(Text)
+    prompt_version: Mapped[str] = mapped_column(Text)
+    config_version: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    batches: Mapped[int] = mapped_column(Integer, default=0)
+    batches_failed: Mapped[int] = mapped_column(Integer, default=0)
+    proposals_total: Mapped[int] = mapped_column(Integer, default=0)
+    proposals_accepted: Mapped[int] = mapped_column(Integer, default=0)
+    proposals_rejected: Mapped[int] = mapped_column(Integer, default=0)
+    proposals_pending: Mapped[int] = mapped_column(Integer, default=0)
+    repaired_calls: Mapped[int] = mapped_column(Integer, default=0)
+    invalid_calls: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    error_code: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime]
+    finished_at: Mapped[datetime | None]
+
+
+class ExtractionProposalRow(Base):
+    __tablename__ = "extraction_proposals"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    extraction_run_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict[str, Any]]
+    evidence_id: Mapped[UUID | None]
+    confidence: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(Text)
+    needs_confirmation: Mapped[bool] = mapped_column(Boolean, default=False)
+    decided_by: Mapped[str | None] = mapped_column(Text)
+    reject_reason: Mapped[str | None] = mapped_column(Text)
+    entity_id: Mapped[UUID | None]
+    fact_version_id: Mapped[UUID | None]
+    commitment_id: Mapped[UUID | None]
+    created_at: Mapped[datetime]
+    decided_at: Mapped[datetime | None]
+
+
+class Fact(Base):
+    __tablename__ = "facts"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    subject_entity_id: Mapped[UUID]
+    predicate: Mapped[str] = mapped_column(Text)
+    qualifier_key: Mapped[str | None] = mapped_column(Text)
+    claim_key: Mapped[str] = mapped_column(Text)
+    group_status: Mapped[str] = mapped_column(Text)
+    current_version_id: Mapped[UUID | None]
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class FactVersion(Base):
+    __tablename__ = "fact_versions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    fact_id: Mapped[UUID]
+    value: Mapped[dict[str, Any] | None]
+    value_display: Mapped[str | None] = mapped_column(Text)
+    value_hash: Mapped[str] = mapped_column(Text)
+    info_type: Mapped[str] = mapped_column(Text)
+    valid_from: Mapped[datetime | None]
+    valid_until: Mapped[datetime | None]
+    evidence_time: Mapped[datetime]
+    claim_status: Mapped[str] = mapped_column(Text)
+    claim_stability: Mapped[str] = mapped_column(Text)
+    verification: Mapped[str] = mapped_column(Text)
+    retention_tier: Mapped[str] = mapped_column(Text)
+    source_authority: Mapped[str] = mapped_column(Text)
+    source_reliability: Mapped[float] = mapped_column(Float)
+    confidence: Mapped[float] = mapped_column(Float)
+    confidence_components: Mapped[dict[str, Any]]
+    independent_support_count: Mapped[int] = mapped_column(Integer, default=1)
+    supersedes_version_id: Mapped[UUID | None]
+    superseded_by_version_id: Mapped[UUID | None]
+    selection_reason_code: Mapped[str] = mapped_column(Text)
+    selection_reason_detail: Mapped[str | None] = mapped_column(Text)
+    stale_after: Mapped[datetime | None]
+    sensitivity: Mapped[str] = mapped_column(Text, default="normal")
+    extraction_run_id: Mapped[UUID | None]
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class FactVersionEvidence(Base):
+    __tablename__ = "fact_version_evidence"
+
+    fact_version_id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text)
+
+
+class Commitment(Base):
+    __tablename__ = "commitments"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    description: Mapped[str] = mapped_column(Text)
+    description_key: Mapped[str] = mapped_column(Text)
+    owner_entity_id: Mapped[UUID | None]
+    counterparty_entity_id: Mapped[UUID | None]
+    due_at: Mapped[datetime | None]
+    due_date: Mapped[date | None] = mapped_column(Date)
+    due_precision: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    confirmation: Mapped[str] = mapped_column(Text)
+    confidence: Mapped[float] = mapped_column(Float)
+    owner_confidence: Mapped[float] = mapped_column(Float)
+    extraction_run_id: Mapped[UUID | None]
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class CommitmentEvidence(Base):
+    __tablename__ = "commitment_evidence"
+
+    commitment_id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
