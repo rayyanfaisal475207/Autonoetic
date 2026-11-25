@@ -1,0 +1,300 @@
+{
+  "$defs": {
+    "CalendarEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Calendar Id",
+          "type": "string"
+        },
+        "event_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "calendar",
+          "default": "calendar",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar_id",
+        "event_id"
+      ],
+      "title": "CalendarEvidence",
+      "type": "object"
+    },
+    "CaseCategory": {
+      "enum": [
+        "single_document",
+        "multi_document",
+        "calendar",
+        "current_after_change",
+        "historical",
+        "false_premise",
+        "unanswerable",
+        "after_correction",
+        "after_deletion",
+        "permission",
+        "injection"
+      ],
+      "title": "CaseCategory",
+      "type": "string"
+    },
+    "CorrectionEvidence": {
+      "additionalProperties": false,
+      "description": "The user's own correction at a timeline step (no document states the corrected value).",
+      "properties": {
+        "fact_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Fact Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "user_correction",
+          "default": "user_correction",
+          "title": "Kind",
+          "type": "string"
+        },
+        "step": {
+          "minimum": 1,
+          "title": "Step",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "step",
+        "fact_id"
+      ],
+      "title": "CorrectionEvidence",
+      "type": "object"
+    },
+    "DocumentEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "char_end": {
+          "exclusiveMinimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "doc_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "document",
+          "default": "document",
+          "title": "Kind",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "doc_id",
+        "version",
+        "char_start",
+        "char_end",
+        "quote"
+      ],
+      "title": "DocumentEvidence",
+      "type": "object"
+    },
+    "Partition": {
+      "enum": [
+        "smoke",
+        "development",
+        "validation",
+        "locked_test"
+      ],
+      "title": "Partition",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.2.0:eval-case",
+  "additionalProperties": false,
+  "properties": {
+    "acceptable_variants": {
+      "items": {
+        "maxLength": 300,
+        "type": "string"
+      },
+      "title": "Acceptable Variants",
+      "type": "array"
+    },
+    "case_id": {
+      "pattern": "^(dev|val|test)-\\d{2}-c\\d{3}$",
+      "title": "Case Id",
+      "type": "string"
+    },
+    "category": {
+      "$ref": "#/$defs/CaseCategory"
+    },
+    "difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "title": "Difficulty",
+      "type": "string"
+    },
+    "expected_behaviour": {
+      "enum": [
+        "answer",
+        "abstain",
+        "clarify",
+        "refuse"
+      ],
+      "title": "Expected Behaviour",
+      "type": "string"
+    },
+    "forbidden_claims": {
+      "items": {
+        "maxLength": 300,
+        "type": "string"
+      },
+      "title": "Forbidden Claims",
+      "type": "array"
+    },
+    "gold_answer": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gold Answer"
+    },
+    "gold_evidence": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "calendar": "#/$defs/CalendarEvidence",
+            "document": "#/$defs/DocumentEvidence",
+            "user_correction": "#/$defs/CorrectionEvidence"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/DocumentEvidence"
+          },
+          {
+            "$ref": "#/$defs/CalendarEvidence"
+          },
+          {
+            "$ref": "#/$defs/CorrectionEvidence"
+          }
+        ]
+      },
+      "title": "Gold Evidence",
+      "type": "array"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "en",
+        "ur-Latn"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    },
+    "partition": {
+      "$ref": "#/$defs/Partition"
+    },
+    "preconditions": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Preconditions"
+    },
+    "question": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "time_point": {
+      "minimum": 1,
+      "title": "Time Point",
+      "type": "integer"
+    },
+    "world_id": {
+      "pattern": "^(dev|val|test)-\\d{2}$",
+      "title": "World Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "case_id",
+    "world_id",
+    "partition",
+    "time_point",
+    "category",
+    "difficulty",
+    "severity",
+    "question",
+    "expected_behaviour"
+  ],
+  "title": "EvalCase",
+  "type": "object"
+}

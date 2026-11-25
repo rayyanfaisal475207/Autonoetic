@@ -2,6 +2,10 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.2.0 — 2026-11-25 (F2) — minor, additive
+
+- `worlds`: synthetic world schemas for the dataset lane: `WorldSpec`, `Persona` (people with an intentional name collision and a role mailbox), `LedgerFact` with `FactStatement`s (value, display text, stating document versions, authority), `TimelineStep`, `EvalCase` (§5.5 fields; gold evidence is a document span, a calendar event or a user correction), `ExtractionGoldSpan` (DS2) and `SplitManifest`. Locked-test worlds can only be recorded as `custodian_only`.
+
 ## 1.1.0 — 2026-11-25 (MVP1 1) — minor, additive
 
 - `errors.ErrorCode.CONSENT_REQUIRED`: data endpoints return 403 `consent_required` while product-use consent is withdrawn.

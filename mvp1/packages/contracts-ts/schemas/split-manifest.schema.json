@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "Partition": {
+      "enum": [
+        "smoke",
+        "development",
+        "validation",
+        "locked_test"
+      ],
+      "title": "Partition",
+      "type": "string"
+    },
+    "SplitEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "built_for": {
+          "maxLength": 50,
+          "title": "Built For",
+          "type": "string"
+        },
+        "partition": {
+          "$ref": "#/$defs/Partition"
+        },
+        "persona_archetype": {
+          "maxLength": 300,
+          "title": "Persona Archetype",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "planned",
+            "generated",
+            "audited",
+            "custodian_only"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timezone"
+        },
+        "world_id": {
+          "pattern": "^(dev|val|test)-\\d{2}$",
+          "title": "World Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "world_id",
+        "partition",
+        "persona_archetype",
+        "built_for",
+        "status"
+      ],
+      "title": "SplitEntry",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.2.0:split-manifest",
+  "additionalProperties": false,
+  "description": "Assignment of every world to its partition, fixed before any model tuning.",
+  "properties": {
+    "assigned_on": {
+      "format": "date",
+      "title": "Assigned On",
+      "type": "string"
+    },
+    "manifest_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Manifest Version",
+      "type": "string"
+    },
+    "worlds": {
+      "items": {
+        "$ref": "#/$defs/SplitEntry"
+      },
+      "minItems": 1,
+      "title": "Worlds",
+      "type": "array"
+    }
+  },
+  "required": [
+    "manifest_version",
+    "assigned_on",
+    "worlds"
+  ],
+  "title": "SplitManifest",
+  "type": "object"
+}

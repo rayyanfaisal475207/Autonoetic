@@ -19,6 +19,15 @@ from autonoetic_contracts.events import EventEnvelope
 from autonoetic_contracts.extraction import ExtractionResult
 from autonoetic_contracts.facts import FactProposal
 from autonoetic_contracts.sse import SseEvent
+from autonoetic_contracts.worlds import (
+    EvalCase,
+    ExtractionGoldSpan,
+    LedgerFact,
+    Persona,
+    SplitManifest,
+    TimelineStep,
+    WorldSpec,
+)
 
 PUBLIC_CONTRACTS: dict[str, Any] = {
     "problem-details": ProblemDetails,
@@ -27,6 +36,13 @@ PUBLIC_CONTRACTS: dict[str, Any] = {
     "source-item-envelope": SourceItemEnvelope,
     "extraction-result": ExtractionResult,
     "fact-proposal": FactProposal,
+    "world-spec": WorldSpec,
+    "persona": Persona,
+    "ledger-fact": LedgerFact,
+    "timeline-step": TimelineStep,
+    "eval-case": EvalCase,
+    "extraction-gold-span": ExtractionGoldSpan,
+    "split-manifest": SplitManifest,
 }
 
 

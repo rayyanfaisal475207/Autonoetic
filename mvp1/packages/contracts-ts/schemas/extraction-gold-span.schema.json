@@ -1,0 +1,192 @@
+{
+  "$defs": {
+    "EntityType": {
+      "description": "Subset of the specification's entity vocabulary used by extraction.\n\nA course is a ``project`` identified by the ``course_code`` predicate.",
+      "enum": [
+        "person",
+        "organization",
+        "project",
+        "goal",
+        "task",
+        "event",
+        "document",
+        "topic",
+        "resource"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "GoldSpanKind": {
+      "enum": [
+        "entity",
+        "claim",
+        "date",
+        "commitment"
+      ],
+      "title": "GoldSpanKind",
+      "type": "string"
+    },
+    "Predicate": {
+      "description": "Controlled predicate vocabulary (initial). Adding a predicate is a minor contract change.",
+      "enum": [
+        "has_deadline",
+        "event_time",
+        "event_location",
+        "due_date",
+        "assessment_weight",
+        "supervised_by",
+        "member_of",
+        "works_on",
+        "email_of",
+        "handle_of",
+        "project_status",
+        "milestone_status",
+        "prefers_format",
+        "prefers_notification_style",
+        "course_code",
+        "project_title",
+        "topic_of"
+      ],
+      "title": "Predicate",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.2.0:extraction-gold-span",
+  "additionalProperties": false,
+  "description": "One annotated span of the extraction gold set (DS2, scored by E02).",
+  "properties": {
+    "adjudicated": {
+      "default": false,
+      "title": "Adjudicated",
+      "type": "boolean"
+    },
+    "annotator": {
+      "default": "generator",
+      "enum": [
+        "generator",
+        "human"
+      ],
+      "title": "Annotator",
+      "type": "string"
+    },
+    "char_end": {
+      "exclusiveMinimum": 0,
+      "title": "Char End",
+      "type": "integer"
+    },
+    "char_start": {
+      "minimum": 0,
+      "title": "Char Start",
+      "type": "integer"
+    },
+    "doc_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Doc Id",
+      "type": "string"
+    },
+    "entity_ref": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entity Ref"
+    },
+    "entity_type": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EntityType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "fact_id": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fact Id"
+    },
+    "kind": {
+      "$ref": "#/$defs/GoldSpanKind"
+    },
+    "predicate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Predicate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "quote": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Quote",
+      "type": "string"
+    },
+    "span_id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Span Id",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Value"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "world_id": {
+      "pattern": "^(dev|val|test)-\\d{2}$",
+      "title": "World Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "span_id",
+    "world_id",
+    "doc_id",
+    "version",
+    "kind",
+    "char_start",
+    "char_end",
+    "quote"
+  ],
+  "title": "ExtractionGoldSpan",
+  "type": "object"
+}

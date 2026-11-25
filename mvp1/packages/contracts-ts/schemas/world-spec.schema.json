@@ -1,0 +1,119 @@
+{
+  "$defs": {
+    "Partition": {
+      "enum": [
+        "smoke",
+        "development",
+        "validation",
+        "locked_test"
+      ],
+      "title": "Partition",
+      "type": "string"
+    },
+    "PersonaSeed": {
+      "additionalProperties": false,
+      "description": "Where the persona came from. Public seed attributes are never used as test answers.",
+      "properties": {
+        "licence": {
+          "maxLength": 200,
+          "title": "Licence",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference"
+        },
+        "source": {
+          "enum": [
+            "matraix",
+            "hand_written"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "licence"
+      ],
+      "title": "PersonaSeed",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.2.0:world-spec",
+  "additionalProperties": false,
+  "properties": {
+    "fictional_domains": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Fictional Domains",
+      "type": "array"
+    },
+    "partition": {
+      "$ref": "#/$defs/Partition"
+    },
+    "persona_archetype": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Persona Archetype",
+      "type": "string"
+    },
+    "persona_seed": {
+      "$ref": "#/$defs/PersonaSeed"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "timezone": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Timezone",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "window_end": {
+      "format": "date",
+      "title": "Window End",
+      "type": "string"
+    },
+    "window_start": {
+      "format": "date",
+      "title": "Window Start",
+      "type": "string"
+    },
+    "world_id": {
+      "pattern": "^(dev|val|test)-\\d{2}$",
+      "title": "World Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "world_id",
+    "partition",
+    "title",
+    "persona_archetype",
+    "timezone",
+    "window_start",
+    "window_end",
+    "seed",
+    "persona_seed"
+  ],
+  "title": "WorldSpec",
+  "type": "object"
+}

@@ -1,0 +1,227 @@
+{
+  "$defs": {
+    "Goal": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "goal_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Goal Id",
+          "type": "string"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "changed",
+            "abandoned",
+            "completed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "goal_id",
+        "description"
+      ],
+      "title": "Goal",
+      "type": "object"
+    },
+    "Person": {
+      "additionalProperties": false,
+      "properties": {
+        "collision_group": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collision Group"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "maxLength": 320,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Email"
+        },
+        "is_self": {
+          "default": false,
+          "title": "Is Self",
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "organization": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Organization"
+        },
+        "person_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Person Id",
+          "type": "string"
+        },
+        "role": {
+          "maxLength": 200,
+          "title": "Role",
+          "type": "string"
+        },
+        "role_mailbox": {
+          "default": false,
+          "title": "Role Mailbox",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "person_id",
+        "name",
+        "role"
+      ],
+      "title": "Person",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "description": "A course or project. A course is a ``project`` identified by its ``course_code``.",
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
+        "kind": {
+          "enum": [
+            "course",
+            "project",
+            "society"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "kind",
+        "title"
+      ],
+      "title": "Project",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.2.0:persona",
+  "additionalProperties": false,
+  "properties": {
+    "goals": {
+      "items": {
+        "$ref": "#/$defs/Goal"
+      },
+      "maxItems": 5,
+      "minItems": 2,
+      "title": "Goals",
+      "type": "array"
+    },
+    "people": {
+      "items": {
+        "$ref": "#/$defs/Person"
+      },
+      "maxItems": 25,
+      "minItems": 10,
+      "title": "People",
+      "type": "array"
+    },
+    "preferences": {
+      "items": {
+        "maxLength": 200,
+        "type": "string"
+      },
+      "title": "Preferences",
+      "type": "array"
+    },
+    "projects": {
+      "items": {
+        "$ref": "#/$defs/Project"
+      },
+      "minItems": 3,
+      "title": "Projects",
+      "type": "array"
+    },
+    "self_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Self Id",
+      "type": "string"
+    },
+    "working_pattern": {
+      "maxLength": 300,
+      "title": "Working Pattern",
+      "type": "string"
+    }
+  },
+  "required": [
+    "self_id",
+    "working_pattern",
+    "goals",
+    "projects",
+    "people"
+  ],
+  "title": "Persona",
+  "type": "object"
+}

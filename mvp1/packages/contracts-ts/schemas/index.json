@@ -1,11 +1,18 @@
 {
-  "contracts_version": "1.1.0",
+  "contracts_version": "1.2.0",
   "schemas": [
+    "eval-case.schema.json",
     "event-envelope.schema.json",
+    "extraction-gold-span.schema.json",
     "extraction-result.schema.json",
     "fact-proposal.schema.json",
+    "ledger-fact.schema.json",
+    "persona.schema.json",
     "problem-details.schema.json",
     "source-item-envelope.schema.json",
-    "sse-event.schema.json"
+    "split-manifest.schema.json",
+    "sse-event.schema.json",
+    "timeline-step.schema.json",
+    "world-spec.schema.json"
   ]
 }

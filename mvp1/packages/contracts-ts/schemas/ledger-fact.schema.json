@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "FactStatement": {
+      "additionalProperties": false,
+      "description": "One source stating one value for a fact.",
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/SourceAuthority"
+        },
+        "display": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Display",
+          "type": "string"
+        },
+        "stated_in": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Stated In",
+          "type": "array"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "format": "date-time",
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "value",
+        "display",
+        "stated_in",
+        "authority"
+      ],
+      "title": "FactStatement",
+      "type": "object"
+    },
+    "Predicate": {
+      "description": "Controlled predicate vocabulary (initial). Adding a predicate is a minor contract change.",
+      "enum": [
+        "has_deadline",
+        "event_time",
+        "event_location",
+        "due_date",
+        "assessment_weight",
+        "supervised_by",
+        "member_of",
+        "works_on",
+        "email_of",
+        "handle_of",
+        "project_status",
+        "milestone_status",
+        "prefers_format",
+        "prefers_notification_style",
+        "course_code",
+        "project_title",
+        "topic_of"
+      ],
+      "title": "Predicate",
+      "type": "string"
+    },
+    "SourceAuthority": {
+      "enum": [
+        "user_correction",
+        "user_explicit",
+        "authoritative_issuer",
+        "system_of_record",
+        "direct_participant",
+        "informal_third_party",
+        "derived_inference",
+        "unknown"
+      ],
+      "title": "SourceAuthority",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.2.0:ledger-fact",
+  "additionalProperties": false,
+  "properties": {
+    "fact_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Fact Id",
+      "type": "string"
+    },
+    "material": {
+      "default": false,
+      "title": "Material",
+      "type": "boolean"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    },
+    "predicate": {
+      "$ref": "#/$defs/Predicate"
+    },
+    "qualifier": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Qualifier"
+    },
+    "statements": {
+      "items": {
+        "$ref": "#/$defs/FactStatement"
+      },
+      "minItems": 1,
+      "title": "Statements",
+      "type": "array"
+    },
+    "subject": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Subject",
+      "type": "string"
+    }
+  },
+  "required": [
+    "fact_id",
+    "subject",
+    "predicate",
+    "statements"
+  ],
+  "title": "LedgerFact",
+  "type": "object"
+}

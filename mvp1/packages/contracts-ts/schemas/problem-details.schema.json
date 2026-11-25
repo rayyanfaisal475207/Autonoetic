@@ -26,7 +26,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.1.0:problem-details",
+  "$id": "urn:autonoetic:contracts:1.2.0:problem-details",
   "additionalProperties": false,
   "description": "RFC 9457 problem document with Autonoetic extension members.\n\nForeign or unknown resource IDs return 404, never 403, so existence is not leaked.",
   "properties": {
