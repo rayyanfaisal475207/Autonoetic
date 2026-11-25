@@ -1,0 +1,138 @@
+"""E02/E03 harness on DEV-01: an oracle that proposes exactly the gold spans scores 1.0 through
+the real extraction code (span location, date resolution, matching), and the plain stub zero."""
+
+import json
+import re
+import shutil
+from collections import defaultdict
+from collections.abc import Iterator, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from autonoetic.clock import SimulatedClock
+from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message
+from autonoetic.llm_gateway.adapters.stub import StubAdapter
+from autonoetic_contracts.worlds import ExtractionGoldSpan
+from autonoetic_worldgen.build import build_world
+
+from autonoetic_eval.extraction_eval import chunks_for, evaluate, world_documents
+
+DATASETS = Path(__file__).resolve().parents[2] / "datasets"
+LABEL = re.compile(r"^\[(C\d+)\]$", re.M)
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    path = tmp_path_factory.mktemp("world") / "dev-01"
+    shutil.copytree(DATASETS / "worlds" / "dev-01" / "spec", path / "spec")
+    build_world(path)
+    yield path
+
+
+def oracle_for(world: Path) -> StubAdapter:
+    """Answers each batch with the gold spans that fall inside its chunks."""
+    gold = [
+        ExtractionGoldSpan.model_validate(json.loads(line))
+        for line in (world / "gold" / "extraction.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    by_chunk: dict[str, dict[str, Any]] = {}
+    for document in world_documents(world):
+        spans = [g for g in gold if (g.doc_id, g.version) == (document.doc_id, document.version)]
+        for chunk in chunks_for(document, "dev-01"):
+            inside = [
+                g
+                for g in spans
+                if chunk.doc_start <= g.char_start
+                and g.char_end <= chunk.doc_start + len(chunk.text)
+            ]
+            by_chunk[chunk.text] = {"label": chunk.label, "spans": inside}
+
+    def respond(model: str, messages: Sequence[Message], schema: Any) -> str:
+        document = messages[-1].content
+        entities: list[dict[str, Any]] = []
+        claims: list[dict[str, Any]] = []
+        commitments: list[dict[str, Any]] = []
+        first_ref: dict[str, str] = {}
+        for text, info in by_chunk.items():
+            if f"[{info['label']}]\n{text}" not in document:
+                continue
+            counter: dict[str, int] = defaultdict(int)
+            for g in info["spans"]:
+                if g.kind.value == "entity":
+                    counter[g.entity_ref or ""] += 1
+                    ref = f"{g.entity_ref}-{counter[g.entity_ref or '']}"
+                    first_ref.setdefault(g.entity_ref or "", ref)
+                    entities.append(
+                        {
+                            "ref": ref,
+                            "name": g.quote,
+                            "type": g.entity_type.value if g.entity_type else "topic",
+                            "chunk": info["label"],
+                            "quote": g.quote,
+                        }
+                    )
+            for g in info["spans"]:
+                # E02 does not score the subject: any entity of the batch stands in when the
+                # gold subject is not mentioned in it.
+                subject = first_ref.get(g.entity_ref or "") or next(iter(first_ref.values()), None)
+                if g.kind.value in ("claim", "date") and subject:
+                    item: dict[str, Any] = {
+                        "subject": subject,
+                        "predicate": g.predicate.value if g.predicate else "topic_of",
+                        "qualifier": g.fact_id,
+                        "chunk": info["label"],
+                        "quote": g.quote,
+                        "confidence": 0.95,
+                    }
+                    if g.kind.value == "date":
+                        item |= {"date_text": g.quote, "date_iso": g.value}
+                    else:
+                        item["value"] = g.quote
+                    claims.append(item)
+                elif g.kind.value == "commitment":
+                    commitments.append(
+                        {
+                            "description": g.quote,
+                            "chunk": info["label"],
+                            "quote": g.quote,
+                            "confidence": 0.9,
+                            "owner_confidence": 0.5,
+                        }
+                    )
+        return json.dumps(
+            {
+                "document_kind": "official",
+                "entities": entities,
+                "claims": claims,
+                "commitments": commitments,
+            }
+        )
+
+    return StubAdapter(responder=respond)
+
+
+def _gateway(adapter: StubAdapter) -> LlmGateway:
+    return LlmGateway(
+        adapters={"stub": adapter},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+    )
+
+
+def test_the_oracle_scores_through_the_real_extraction_code(world: Path) -> None:
+    report = evaluate(world, _gateway(oracle_for(world)))
+    e02 = report["e02"]
+    assert e02["entity"]["f1"] == 1.0, e02["entity"]
+    assert e02["claim"]["f1"] == 1.0, e02["claim"]
+    assert e02["date"]["f1"] == 1.0, e02["date"]
+    assert e02["commitment"]["f1"] == 1.0, e02["commitment"]
+    assert report["e03"]["rate"] == 1.0
+    assert report["targets"] == {"claim_f1": True, "date_f1": True, "schema_validity": True}
+
+
+def test_the_plain_stub_extracts_nothing(world: Path) -> None:
+    report = evaluate(world, _gateway(StubAdapter()), only={"class-timetable", "cs401-syllabus"})
+    assert all(report["e02"][k]["tp"] == 0 for k in ("entity", "claim", "date", "commitment"))
+    assert report["e03"]["rate"] == 1.0 and report["usage"]["cost_usd"] == 0.0

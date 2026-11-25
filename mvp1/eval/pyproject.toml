@@ -16,6 +16,8 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-pyyaml==6.0.12.20261103",
+    # Tests build a world to score extraction against its gold.
+    "autonoetic-worldgen",
 ]
 
 [project.scripts]
@@ -24,6 +26,7 @@ autonoetic-scorecard = "autonoetic_eval.scorecards.__main__:main"
 [tool.uv.sources]
 autonoetic-backend = { workspace = true }
 autonoetic-contracts = { workspace = true }
+autonoetic-worldgen = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
