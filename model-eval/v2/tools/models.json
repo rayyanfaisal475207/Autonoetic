@@ -1,0 +1,17 @@
+{
+  "note": "Models for the RPWC v2 local-model evaluation, listed in the order they should be run (all fully-on-GPU models first on an 8 GB card, then the bigger ones that spill into system RAM). 'rank' is the predicted ranking for the FYP. 'think' is passed to Ollama only if the model supports thinking: false = thinking off, \"low\" = lowest level for models that cannot turn it off.",
+  "models": [
+    {"rank": 1,  "tag": "qwen3.5:9b",      "name": "Qwen3.5-9B",       "vram_class": "8GB",  "think": false},
+    {"rank": 8,  "tag": "qwen3.5:4b",      "name": "Qwen3.5-4B",       "vram_class": "4GB",  "think": false},
+    {"rank": 6,  "tag": "ministral-3:8b",  "name": "Ministral 3 8B",   "vram_class": "8GB",  "think": false},
+    {"rank": 7,  "tag": "gemma4:e4b",      "name": "Gemma 4 E4B",      "vram_class": "8GB",  "think": false},
+    {"rank": 10, "tag": "llama3.1:8b",     "name": "Llama 3.1 8B",     "vram_class": "8GB",  "think": false},
+    {"rank": 11, "tag": "phi4-mini:3.8b",  "name": "Phi-4-mini",       "vram_class": "4GB",  "think": false},
+    {"rank": 12, "tag": "ministral-3:3b",  "name": "Ministral 3 3B",   "vram_class": "4GB",  "think": false},
+    {"rank": 2,  "tag": "ministral-3:14b", "name": "Ministral 3 14B",  "vram_class": "12GB", "think": false},
+    {"rank": 4,  "tag": "qwen3:14b",       "name": "Qwen3-14B",        "vram_class": "12GB", "think": false},
+    {"rank": 9,  "tag": "phi4:14b",        "name": "Phi-4 14B",        "vram_class": "12GB", "think": false},
+    {"rank": 5,  "tag": "gpt-oss:20b",     "name": "gpt-oss-20b",      "vram_class": "12GB+ (MoE)", "think": "low"},
+    {"rank": 3,  "tag": "gemma4:26b",      "name": "Gemma 4 26B-A4B",  "vram_class": "12GB+ (MoE)", "think": false}
+  ]
+}
