@@ -1,0 +1,53 @@
+# Partition assignment for every synthetic world (mvp1/README.md §5.1; main plan "Pre-MVP dataset
+# work" item 6). Fixed before any model tuning. Changing a world's partition is a dataset major
+# version and needs a CHANGELOG entry. Validated against autonoetic_contracts.worlds.SplitManifest.
+manifest_version: 1.0.0
+assigned_on: 2026-11-25
+worlds:
+  - world_id: dev-01
+    partition: development
+    persona_archetype: Final-year undergraduate software-engineering student (FYP with a supervisor, 4 courses, a society role)
+    built_for: MVP 1
+    timezone: Asia/Karachi
+    status: generated
+  - world_id: dev-02
+    partition: development
+    persona_archetype: Product/project manager at a small software company (client projects, sprints, a vendor contract)
+    built_for: MVP 1
+    timezone: Europe/London
+    status: planned
+  - world_id: val-01
+    partition: validation
+    persona_archetype: Graduate researcher and teaching assistant (thesis milestones, paper deadline, lab meetings, TA duties)
+    built_for: MVP 1
+    timezone: Asia/Karachi
+    status: planned
+  - world_id: dev-03
+    partition: development
+    persona_archetype: Working professional doing a part-time master's
+    built_for: MVP 2-3
+    timezone: Asia/Dubai
+    status: planned
+  - world_id: val-02
+    partition: validation
+    persona_archetype: Freelance consultant with several clients
+    built_for: MVP 2-3
+    timezone: America/New_York
+    status: planned
+  # Locked test: chosen, generated and held by the custodian only (Gate 1 decision record E-06).
+  # Nothing about these worlds beyond their IDs is ever stored in this repository.
+  - world_id: test-01
+    partition: locked_test
+    persona_archetype: custodian
+    built_for: configuration freeze
+    status: custodian_only
+  - world_id: test-02
+    partition: locked_test
+    persona_archetype: custodian
+    built_for: configuration freeze
+    status: custodian_only
+  - world_id: test-03
+    partition: locked_test
+    persona_archetype: custodian
+    built_for: configuration freeze
+    status: custodian_only

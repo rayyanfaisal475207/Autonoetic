@@ -21,7 +21,13 @@ dist/
 # Local object storage (uploaded documents) for development
 .local/
 
-# Data: datasets live in DVC, never in git
+# Data: rendered datasets live in DVC, never in git. Git keeps the rules, the split manifest and
+# each world's hand-written specification (generator input); everything generated is ignored.
 datasets/**
+!datasets/**/
 !datasets/README.md
+!datasets/CHANGELOG.md
+!datasets/split-manifest.yaml
+!datasets/worlds/*/spec/**
+!datasets/**/*.dvc
 *.sqlite3

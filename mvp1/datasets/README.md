@@ -1,7 +1,93 @@
 # datasets
 
-DVC pointer files only. Raw data is never committed to git.
+Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic only**: fictional people and organisations on reserved domains (`example.edu`, `example.com`). No real personal data, and never the locked test.
 
-- Development worlds may be pulled locally by implementers.
-- Validation worlds are used for calibration, with every change versioned.
-- **The locked test set is not stored here** and is held only by its custodian (Gate 1 decision record E-06).
+## What lives where
+
+| Item | Where | In git? |
+|---|---|---|
+| Rules, [split manifest](split-manifest.yaml), [CHANGELOG](CHANGELOG.md) | here | yes |
+| Each world's hand-written **specification** (generator input) | `worlds/<id>/spec/*.yaml` | yes |
+| Everything the generator writes (documents, transcripts, calendar JSON, cases, gold, manifest) | `worlds/<id>/…` | **no**: ignored by git, tracked by DVC once the team's remote exists (see below) |
+| Locked test (TEST-01 to TEST-03) | the custodian's encrypted remote only | **never** |
+
+## Worlds
+
+[split-manifest.yaml](split-manifest.yaml) assigns all eight worlds to their partitions. The assignment was fixed before any model tuning and is validated by `autonoetic_contracts.worlds.SplitManifest`.
+
+| World | Partition | For | Status |
+|---|---|---|---|
+| DEV-01 (final-year SE student, Asia/Karachi) | development | MVP 1 | **generated**, awaiting human audit |
+| DEV-02 (project manager, Europe/London) | development | MVP 1 | planned |
+| VAL-01 (graduate researcher and TA, Asia/Karachi) | validation | MVP 1 | planned |
+| DEV-03, VAL-02 | development / validation | MVP 2–3 | planned |
+| TEST-01 to TEST-03 | locked test | configuration freeze | custodian only |
+
+## Building a world
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen check datasets/worlds/dev-01
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen build datasets/worlds/dev-01
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify datasets/worlds/dev-01
+```
+
+`check` validates the specification only. `build` writes the world package: it refuses to write anything if a consistency check fails. `verify` compares every file with `manifest.json`, for example after `dvc pull`.
+
+**Generation is deterministic.** The same specification and generator version produce byte-identical files, because DOCX timestamps are fixed and ReportLab runs in invariant mode. `manifest.json` records:
+- each file's SHA-256;
+- the generator version and git commit;
+- the seed and the specification hash;
+- library versions;
+- persona provenance and licence.
+
+## How a world is specified
+
+The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents.yaml`, `calendar.yaml`, `timeline.yaml` and `cases.yaml`. The schemas are in `tools/world-generator/autonoetic_worldgen/spec.py` and `autonoetic_contracts.worlds`.
+
+- **Ledger:** the hidden ground truth. Each fact lists its *statements*: a value, the exact display text, the document versions that state it, and the source's authority.
+- **Documents:** block templates. Every date, time, person, course code, email and commitment is a placeholder resolved from the ledger:
+  - `{{fact_id}}`, `{{@person_or_project}}`, `{{@project:title}}`, `{{email:person}}`, `{{commit:id}}`.
+
+  So the position of every value is known exactly. That gives the extraction gold spans (DS2), and the checks catch any value written by hand.
+- **Timeline:** the persona's actions in order: upload, replace, correct, delete, connect calendar, calendar change, goal change. Cases are asked after a given step.
+- **Cases:** gold answers and evidence are derived by resolving the ledger at the case's step, using the MVP 1 rules:
+  1. a user correction wins;
+  2. otherwise the current version of documents that still exist;
+  3. the highest authority;
+  4. at equal authority, the newest statement for time-sensitive claims, or a dispute (expect *clarify*) for stable ones.
+
+  Stale values become forbidden claims automatically.
+
+**Automated checks run before anything is written:**
+- every ledger statement appears in its planned version, and every stated value is planned;
+- versions differ only in the facts they declare;
+- no unplanned dates, times, names or course codes;
+- weekday names match their dates;
+- every version is uploaded exactly once, in order, inside the window;
+- cases resolve.
+
+## Outputs per world
+
+| Path | Contents |
+|---|---|
+| `documents/<doc>/v<n>.<pdf\|docx\|txt>` + `meta.json` | rendered files; upload file names; per-version SHA-256 |
+| `transcripts/<doc>/v<n>.txt` | the parser's canonical text of each file (DS3 parsing gold, E01) |
+| `ledger/ledger.jsonl`, `timeline/events.jsonl` | ground truth and steps |
+| `calendar/` | `calendar_list.json`, `events/<id>.json` (the mock provider loads these), `changes.jsonl`, `selection.json` |
+| `cases/cases.jsonl` | evaluation cases (`EvalCase`) |
+| `gold/extraction.jsonl` | extraction gold (`ExtractionGoldSpan`, DS2, E02) |
+| `robustness/` | duplicate, near-duplicate, scanned, corrupt, spoofed and empty files, plus an index of expected outcomes |
+| `audit/audit-report.md` | counts and the **human audit checklist** |
+| `manifest.json` | provenance and hashes |
+
+## Versioning and DVC
+
+- **Dataset versions** use semantic tags: `datasets-mvp1-vMAJOR.MINOR.PATCH`. `v0.1.0` is tagged after DS1 (DEV-01, DEV-02, VAL-01) passes its human audit.
+- **Corrections:** every correction to a frozen world creates a new version and a [CHANGELOG](CHANGELOG.md) entry.
+- **DVC:** the rendered outputs are reproducible from git (specification + generator + seed), so a rebuild plus `verify` restores them exactly. Tracking them with DVC needs a team storage remote. Once chosen, run `dvc init`, then `dvc add datasets/worlds/<id>` for each world, then `dvc push`. Only the `.dvc` pointer files go into git (the ignore rules already allow them).
