@@ -511,7 +511,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(mockprov): add mock Google Calendar provider with fault injection`
   - `test(connectors): add SDK contract suite`
 
-**F10 — Evaluation harness skeleton** *(added, A3)* · depends: F2, F5, F7 · lanes D + I · M
+**F10 — Evaluation harness skeleton** *(added, A3)* · depends: F2, F5, F7 · lanes D + I · M · **done** (evidence: [f10.md](docs/evidence/f10.md))
 
 - Build, in `eval/`:
   - case loader;
@@ -968,7 +968,7 @@ Update this table in every epic evidence commit.
 | F7 Security skeleton | P | | **Done** | [f7.md](docs/evidence/f7.md) |
 | F8 Provisional model selection | M | | Not started | |
 | F9 Connector SDK + mock Calendar | P | | **Done** | [f9.md](docs/evidence/f9.md) |
-| F10 Evaluation harness skeleton | D, I | | Not started | |
+| F10 Evaluation harness skeleton | D, I | | **Done** (DEV-01 replay; A, B, B′, C recorded in `eval_runs`) | [f10.md](docs/evidence/f10.md) |
 | MVP1 0 UX design and web scaffold | E | | **Scaffold done**, CI green; wireframes drafted and awaiting team review | [mvp1-0.md](docs/evidence/mvp1-0.md) |
 | MVP1 1 Accounts, consent, sources | P, E | | **Done** (backend and screens) | [mvp1-1.md](docs/evidence/mvp1-1.md) |
 | MVP1 2 Document ingestion | P, E | | **Done** (backend and screens) | [mvp1-2.md](docs/evidence/mvp1-2.md) |

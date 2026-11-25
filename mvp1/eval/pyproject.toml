@@ -1,7 +1,7 @@
 [project]
 name = "autonoetic-eval"
 version = "0.1.0"
-description = "Autonoetic evaluation: model scorecards (F5) and, later, the world replay harness (F10)"
+description = "Autonoetic evaluation: model scorecards (F5), extraction scoring (E02/E03) and the world replay harness (F10)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
