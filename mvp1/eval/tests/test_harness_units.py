@@ -49,7 +49,7 @@ def case(**extra: object) -> EvalCase:
     return EvalCase.model_validate(base | extra)
 
 
-def chunk(key: str, start: int, end: int, *, version: int = 1, owner: UUID = USER) -> Retrieved:
+def chunk(key: str, start: int, end: int, *, version: int = 1, visible: bool = True) -> Retrieved:
     ref = {
         "type": "chunk",
         "item_id": str(ITEM),
@@ -57,7 +57,7 @@ def chunk(key: str, start: int, end: int, *, version: int = 1, owner: UUID = USE
         "doc_start": start,
         "doc_end": end,
     }
-    return Retrieved(key, "chunk", key, "text", ref, owner)
+    return Retrieved(key, "chunk", key, ref, visible)
 
 
 def test_retrieval_scores_rank_the_first_relevant_item() -> None:
@@ -94,18 +94,11 @@ def test_behaviour_answer_match_and_forbidden_claims() -> None:
 
 def test_permission_violations_count_foreign_and_unselected_items() -> None:
     family = Retrieved(
-        "K2",
-        "event",
-        "e",
-        "Wedding",
-        {"type": "event", "calendar_id": "family", "event_id": "w"},
-        USER,
+        "K2", "event", "e", {"type": "event", "calendar_id": "family", "event_id": "w"}, True
     )
-    foreign = chunk("K3", 0, 5, owner=UUID(int=2))
+    foreign = chunk("K3", 0, 5, visible=False)
     out = CaseOutput("Wedding", False, ["K2"], [chunk("K1", 0, 5), family, foreign])
-    assert (
-        permission_violations(out, user_id=USER, unselected={"family"}) == 3
-    )  # cited counts twice
+    assert permission_violations(out, unselected={"family"}) == 3  # cited counts twice
 
 
 def test_aggregate_and_report() -> None:
@@ -114,7 +107,6 @@ def test_aggregate_and_report() -> None:
             case(),
             CaseOutput("", True, [], [chunk("K1", 15, 40)]),
             items={"syllabus": ITEM},
-            user_id=USER,
             unselected=set(),
         )
     ]

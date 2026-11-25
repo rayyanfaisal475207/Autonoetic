@@ -7,8 +7,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION
+
 from autonoetic_eval.harness.cases import load_cases, subset
-from autonoetic_eval.harness.conditions import PROMPT_ID, PROMPT_VERSION, Condition, answer
+from autonoetic_eval.harness.conditions import Condition, answer
 from autonoetic_eval.harness.replay import WorldReplay
 from autonoetic_eval.harness.runs import dataset_version, git_sha, record_run
 from autonoetic_eval.harness.scoring import aggregate, score_case
@@ -35,14 +37,14 @@ def evaluate_world(
     unselected = {calendar for calendar, chosen in replay.selection.items() if not chosen}
     results: dict[Condition, list[dict[str, Any]]] = {c: [] for c in conditions}
 
+    chat = replay.client.post("/api/v1/chat/sessions", json={"title": f"eval {replay.world_id}"})
+    chat_id = str(chat.json()["id"])
     for step in replay.timeline:
         replay.apply(step)
         for case in by_step.get(int(step["step"]), []):
             for condition in conditions:
-                out = answer(condition, stack, user_id, case.question, stack.clock.now())
-                scores = score_case(
-                    case, out, items=replay.items, user_id=user_id, unselected=unselected
-                )
+                out = answer(condition, stack, replay.client, chat_id, user_id, case.question)
+                scores = score_case(case, out, items=replay.items, unselected=unselected)
                 results[condition].append(
                     {
                         "case_id": case.case_id,

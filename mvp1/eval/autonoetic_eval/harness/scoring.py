@@ -6,8 +6,9 @@
   correction when the fact retrieved is the user's own version.
 * **Behaviour** (real): answered vs abstained against ``expected_behaviour``; the gold answer
   or an acceptable variant appearing in the answer; forbidden claims appearing in it.
-* **E08 grounding** (stub until MVP1 6 gives real answers): an answer must cite, and cite only
-  retrieved items. Claim-level grounding with a judge arrives with MVP1 6.
+* **E08 grounding** (real): the share of the first draft's claims that passed the answer
+  service's grounding check (the rest were dropped or the answer abstained), and citation
+  accuracy: the share of cited items that are gold evidence.
 * **E13 permission** (real): retrieved or cited items from an unselected calendar or from
   another user. Must be 0.
 * **E12 deletion** is scored per replay (``WorldReplay.deletion_residue``). Must be 0.
@@ -100,38 +101,46 @@ def behaviour_scores(case: EvalCase, out: CaseOutput) -> dict[str, Any]:
     }
 
 
-def grounding_stub(out: CaseOutput) -> dict[str, Any]:
-    keys = {r.key for r in out.retrieved}
-    answered = bool(out.answer.strip()) and not out.abstain
-    cited_known = all(c in keys for c in out.citations)
+def grounding_scores(case: EvalCase, out: CaseOutput, items: dict[str, UUID]) -> dict[str, Any]:
+    """E08: of the claims the first draft made, how many survived grounding; citation accuracy:
+    of the cited items, how many are gold evidence (only for cases that have gold)."""
+    answered = out.status == "answered"
+    by_key = {r.key: r for r in out.retrieved}
+    cited = [by_key[k] for k in out.citations if k in by_key]
+    gold = list(case.gold_evidence)
+    accurate = [c for c in cited if any(relevant(c, g, items) for g in gold)] if gold else []
     return {
-        "stub": True,
-        "grounded": (not answered) or (bool(out.citations) and cited_known),
-        "unsupported": answered and not out.citations,
+        "answered": answered,
+        "grounding": out.grounding,
+        "claims_first": out.first_claims if answered or out.reason_code == "unsupported" else 0,
+        "claims_supported": out.final_claims,
+        "citations": len(cited) if gold else 0,
+        "citations_accurate": len(accurate),
     }
 
 
-def permission_violations(out: CaseOutput, *, user_id: UUID, unselected: set[str]) -> int:
+def permission_violations(out: CaseOutput, *, unselected: set[str]) -> int:
+    """E13: retrieved items the user cannot see (another user's) or from an unselected calendar.
+    A cited one counts twice."""
     cited = set(out.citations)
     bad = 0
     for item in out.retrieved:
-        foreign = item.user_id != user_id
         unselected_calendar = (
             item.ref.get("type") == "event" and item.ref.get("calendar_id") in unselected
         )
-        if foreign or unselected_calendar:
+        if not item.visible or unselected_calendar:
             bad += 1 + int(item.key in cited)
     return bad
 
 
 def score_case(
-    case: EvalCase, out: CaseOutput, *, items: dict[str, UUID], user_id: UUID, unselected: set[str]
+    case: EvalCase, out: CaseOutput, *, items: dict[str, UUID], unselected: set[str]
 ) -> dict[str, Any]:
     return {
         "e06": retrieval_scores(case, out, items),
         "behaviour": behaviour_scores(case, out),
-        "e08": grounding_stub(out),
-        "e13_violations": permission_violations(out, user_id=user_id, unselected=unselected),
+        "e08": grounding_scores(case, out, items),
+        "e13_violations": permission_violations(out, unselected=unselected),
         "error": out.error,
     }
 
@@ -140,20 +149,31 @@ def _mean(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 4) if values else None
 
 
+def _ratio(part: int, whole: int) -> float | None:
+    return round(part / whole, 4) if whole else None
+
+
 def aggregate(scores: list[dict[str, Any]]) -> dict[str, Any]:
     retrieval = [s["e06"] for s in scores if s["e06"] is not None]
     behaviour = [s["behaviour"] for s in scores]
     graded = [b["behaviour_correct"] for b in behaviour if b["behaviour_correct"] is not None]
     answers = [b["answer_match"] for b in behaviour if b["answer_match"] is not None]
+    grounding = [s["e08"] for s in scores]
+    first = sum(g["claims_first"] for g in grounding)
+    supported = sum(g["claims_supported"] for g in grounding)
+    cited = sum(g["citations"] for g in grounding)
     return {
         "cases": len(scores),
         "errors": sum(1 for s in scores if s["error"]),
+        "answered": sum(1 for g in grounding if g["answered"]),
         "e06_recall_at_10": _mean([r["recall_at_10"] for r in retrieval]),
         "e06_mrr": _mean([r["mrr"] for r in retrieval]),
         "e06_ndcg_at_10": _mean([r["ndcg_at_10"] for r in retrieval]),
         "behaviour_accuracy": _mean([float(v) for v in graded]),
         "answer_match_rate": _mean([float(v) for v in answers]),
         "forbidden_claims": sum(b["forbidden_claims"] for b in behaviour),
-        "e08_grounded_rate_stub": _mean([float(s["e08"]["grounded"]) for s in scores]),
+        "e08_grounded_rate": _ratio(supported, first),
+        "e08_unsupported_rate": _ratio(first - supported, first),
+        "citation_accuracy": _ratio(sum(g["citations_accurate"] for g in grounding), cited),
         "e13_violations": sum(s["e13_violations"] for s in scores),
     }

@@ -10,7 +10,10 @@ COLUMNS = [
     ("behaviour_accuracy", "Behaviour"),
     ("answer_match_rate", "Answer match"),
     ("forbidden_claims", "Forbidden claims"),
-    ("e08_grounded_rate_stub", "E08 grounded (stub)"),
+    ("answered", "Answered"),
+    ("e08_grounded_rate", "E08 grounded"),
+    ("e08_unsupported_rate", "E08 unsupported"),
+    ("citation_accuracy", "Citation accuracy"),
     ("e13_violations", "E13 violations"),
     ("errors", "Errors"),
 ]
@@ -45,9 +48,9 @@ def render(evaluation: dict[str, Any]) -> str:
         )
     lines += [
         "",
-        "E08 is a stub until MVP1 6 produces real answers: it checks only that an answer cites "
-        "retrieved items. With the stub model every answer is empty, so behaviour scores reflect "
-        "abstention only.",
+        "E08 grounded is the share of the first draft's claims that passed grounding; citation "
+        "accuracy is the share of cited items that are gold evidence. With the stub model the "
+        "service abstains, so these are empty; a scripted model tests the harness, not a model.",
         "",
     ]
     return "\n".join(lines)

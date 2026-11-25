@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
+from autonoetic.answers.service import AnswerDeps
 from autonoetic.api.app import create_app
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
@@ -83,6 +84,12 @@ class Stack:
             clock=self.clock,
             object_store=self.objects,
             calendar=self.runtime,
+            answers=AnswerDeps(
+                engine=self.engines.app,
+                gateway=self.gateway,
+                vectors=self.vectors,
+                embedder=self.embedder,
+            ),
         )
         return TestClient(app)
 
