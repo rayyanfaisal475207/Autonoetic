@@ -1,0 +1,149 @@
+"""Query understanding (deterministic): terms, time point, history intent and date hints.
+
+MVP 1 uses rules only, so the same question always gets the same plan. A model rewrite can be
+added behind the same ``QueryPlan`` later; nothing downstream depends on how it was made.
+"""
+
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from dateparser.search import search_dates
+
+_WORD = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)?")
+_DATE_SPAN = re.compile(r"\d|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", re.I)
+STOPWORDS = frozenset(
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "before",
+        "by",
+        "can",
+        "could",
+        "did",
+        "do",
+        "does",
+        "for",
+        "from",
+        "had",
+        "has",
+        "have",
+        "how",
+        "i",
+        "in",
+        "is",
+        "it",
+        "its",
+        "me",
+        "my",
+        "of",
+        "on",
+        "or",
+        "our",
+        "right",
+        "should",
+        "so",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "this",
+        "to",
+        "was",
+        "we",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "whom",
+        "why",
+        "will",
+        "with",
+        "would",
+        "you",
+        "your",
+        "about",
+        "any",
+        "still",
+        "now",
+        "isn't",
+        "is",
+        "it's",
+        "tell",
+        "please",
+        "kab",
+        "hai",
+        "ki",
+        "ka",
+        "ke",
+        "mein",
+        "ko",
+        "se",
+        "kis",
+        "kya",
+    ]
+)
+# Asking about the past: "originally", "before it was revised", "used to", "the old date".
+HISTORY = re.compile(
+    r"\b(originally|original|initially|previous(ly)?|used to|before (it|the|they|that) "
+    r"(was|were|moved|changed|got)|old (date|value|room|time)|first (planned|scheduled)|"
+    r"before (the )?(change|revision|update))\b",
+    re.I,
+)
+
+
+@dataclass(frozen=True)
+class QueryPlan:
+    question: str
+    terms: list[str]
+    time_point: datetime  # answer as of this moment (the simulated or real now)
+    include_history: bool  # superseded versions may answer ("what was it originally?")
+    dates: list[date] = field(default_factory=list)  # dates the question mentions
+    language: str = "en"
+
+
+def terms_of(text: str) -> list[str]:
+    seen: list[str] = []
+    for word in _WORD.findall(text.lower()):
+        keep = (len(word) > 2 or any(c.isdigit() for c in word)) and word not in STOPWORDS
+        if keep and word not in seen:
+            seen.append(word)
+    return seen
+
+
+def plan_query(question: str, *, now: datetime, timezone: str, language: str = "en") -> QueryPlan:
+    zone = ZoneInfo(timezone)
+    found = (
+        search_dates(
+            question,
+            languages=["en"],
+            settings={
+                "RELATIVE_BASE": now.astimezone(zone).replace(tzinfo=None),
+                "PREFER_DATES_FROM": "future",
+                "DATE_ORDER": "DMY",
+                "REQUIRE_PARTS": ["day", "month"],
+            },
+        )
+        or []
+    )
+    # Only spans that name a date ("7 April", "23 March"), not words like "now" or "today".
+    dates = sorted({moment.date() for span, moment in found if _DATE_SPAN.search(span)})
+    return QueryPlan(
+        question=question,
+        terms=terms_of(question),
+        time_point=now,
+        include_history=bool(HISTORY.search(question)),
+        dates=dates,
+        language=language,
+    )
