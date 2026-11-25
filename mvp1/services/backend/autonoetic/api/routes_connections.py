@@ -108,6 +108,11 @@ class CalendarOut(BaseModel):
     sync: SyncStatusOut | None
 
 
+class ConsentTextOut(BaseModel):
+    version: str
+    text: str
+
+
 class ConnectionOut(BaseModel):
     id: UUID
     provider: str
@@ -117,6 +122,8 @@ class ConnectionOut(BaseModel):
     reauth_by: datetime | None
     scopes: list[str]
     calendars: list[CalendarOut]
+    # The consent recorded for each calendar the user selects: show exactly this text.
+    selection_consent: ConsentTextOut
 
 
 class StartOut(BaseModel):
@@ -256,6 +263,9 @@ def _connection_out(session: Session, account: ConnectedAccount) -> ConnectionOu
         reauth_by=account.reauth_by,
         scopes=list(account.scopes_granted),
         calendars=calendars,
+        selection_consent=ConsentTextOut(
+            version=CALENDAR_CONSENT_VERSION, text=CALENDAR_CONSENT_TEXT
+        ),
     )
 
 
@@ -369,6 +379,33 @@ def google_callback(
     state: Annotated[str | None, Query(max_length=512)] = None,
     error: Annotated[str | None, Query(max_length=128)] = None,
 ) -> ConnectionOut | Response:
+    """Completes the flow. With ``connections_return_url`` set, the browser always goes back
+    to the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise."""
+    try:
+        out = _complete_callback(ctx, engine, clock, settings, runtime, code, state, error)
+    except ProblemError as exc:
+        if not settings.connections_return_url:
+            raise
+        return RedirectResponse(
+            f"{settings.connections_return_url}?error={exc.code.value}", status_code=303
+        )
+    if settings.connections_return_url:
+        return RedirectResponse(
+            f"{settings.connections_return_url}?account_id={out.id}", status_code=303
+        )
+    return out
+
+
+def _complete_callback(
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    settings: SettingsDep,
+    runtime: RuntimeDep,
+    code: str | None,
+    state: str | None,
+    error: str | None,
+) -> ConnectionOut:
     if error is not None:
         raise ProblemError(400, ErrorCode.VALIDATION_FAILED, f"authorization not granted: {error}")
     if not code or not state:
@@ -414,12 +451,7 @@ def google_callback(
                 "calendars": len(calendars),
             },
         )
-        out = _connection_out(session, account)
-    if settings.connections_return_url:
-        return RedirectResponse(
-            f"{settings.connections_return_url}?account_id={out.id}", status_code=303
-        )
-    return out
+        return _connection_out(session, account)
 
 
 def _upsert_account(

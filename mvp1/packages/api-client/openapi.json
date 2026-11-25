@@ -129,6 +129,9 @@
             "title": "Scopes",
             "type": "array"
           },
+          "selection_consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -142,7 +145,8 @@
           "oauth_mode",
           "reauth_by",
           "scopes",
-          "calendars"
+          "calendars",
+          "selection_consent"
         ],
         "title": "ConnectionOut",
         "type": "object"
@@ -219,6 +223,24 @@
           "withdrawn_at"
         ],
         "title": "ConsentOut",
+        "type": "object"
+      },
+      "ConsentTextOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "text"
+        ],
+        "title": "ConsentTextOut",
         "type": "object"
       },
       "DataClass": {
@@ -1615,6 +1637,7 @@
     },
     "/api/v1/connections/google/callback": {
       "get": {
+        "description": "Completes the flow. With ``connections_return_url`` set, the browser always goes back\nto the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.",
         "operationId": "google_callback_api_v1_connections_google_callback_get",
         "parameters": [
           {

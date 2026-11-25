@@ -103,7 +103,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Google Callback */
+        /**
+         * Google Callback
+         * @description Completes the flow. With ``connections_return_url`` set, the browser always goes back
+         *     to the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.
+         */
         get: operations["google_callback_api_v1_connections_google_callback_get"];
         put?: never;
         post?: never;
@@ -606,6 +610,7 @@ export interface components {
             reauth_by: string | null;
             /** Scopes */
             scopes: string[];
+            selection_consent: components["schemas"]["ConsentTextOut"];
             /** Status */
             status: string;
         };
@@ -639,6 +644,13 @@ export interface components {
             version: string;
             /** Withdrawn At */
             withdrawn_at: string | null;
+        };
+        /** ConsentTextOut */
+        ConsentTextOut: {
+            /** Text */
+            text: string;
+            /** Version */
+            version: string;
         };
         /**
          * DataClass

@@ -96,9 +96,9 @@ class Calendar:
         )
         self.ran: list[str] = []
 
-    def client(self, tenant: Tenant) -> TestClient:
+    def client(self, tenant: Tenant, settings: Settings | None = None) -> TestClient:
         app = create_app(
-            settings=Settings(environment="test"),
+            settings=settings or Settings(environment="test"),
             engine=self.db.app,
             clock=self.clock,
             calendar=self.runtime,
@@ -693,3 +693,40 @@ def test_rate_limits_are_retried(cal: Calendar, client: TestClient, tenant: Tena
     cal.drain()
     assert len(cal.events(tenant)) == 5
     assert len(cal.sleeps) == 2
+
+
+# --- returning to the web app ----------------------------------------------------------------
+
+
+def test_callback_returns_to_the_web_app_on_success_and_failure(
+    cal: Calendar, tenant: Tenant
+) -> None:
+    web = Settings(environment="test", connections_return_url="http://web.test/calendar")
+    with cal.client(tenant, web) as client:
+        start = client.post("/api/v1/connections/google/start").json()["authorization_url"]
+        consent = cal.http.get(start, follow_redirects=False)
+        query = parse_qs(urlparse(consent.headers["location"]).query)
+        ok = client.get(
+            "/api/v1/connections/google/callback",
+            params={"code": query["code"][0], "state": query["state"][0]},
+            follow_redirects=False,
+        )
+        assert ok.status_code == 303
+        assert ok.headers["location"].startswith("http://web.test/calendar?account_id=")
+        account = ok.headers["location"].split("=", 1)[1]
+        body = client.get(f"/api/v1/connections/{account}").json()
+        assert body["selection_consent"]["version"] == "1.0"
+        assert body["selection_consent"]["text"].startswith("Autonoetic may read the events")
+        denied = client.get(
+            "/api/v1/connections/google/callback",
+            params={"error": "access_denied"},
+            follow_redirects=False,
+        )
+        assert denied.status_code == 303
+        assert denied.headers["location"] == "http://web.test/calendar?error=validation_failed"
+        reused = client.get(
+            "/api/v1/connections/google/callback",
+            params={"code": "x", "state": query["state"][0]},
+            follow_redirects=False,
+        )
+        assert reused.headers["location"] == "http://web.test/calendar?error=validation_failed"
