@@ -75,6 +75,9 @@ jobs:
       - run: uv sync --frozen --all-packages
       - name: Integration, cross-user isolation and connector contract suites
         run: uv run pytest -m integration
+      - name: Evaluation harness (DEV-01 replay, conditions A, B, B', C; stub model)
+        working-directory: mvp1/eval
+        run: uv run pytest -m integration
 
   # Web app (MVP1 0): generated API client in sync with the API, lint, types, component tests,
   # production build, then Playwright end-to-end and axe accessibility checks.
