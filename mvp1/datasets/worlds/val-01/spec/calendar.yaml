@@ -1,0 +1,79 @@
+# VAL-01 Google Calendar v3 fixtures and the four planned changes.
+calendars:
+  - {id: "usama.qadir@grad.example.edu", summary: "usama.qadir@grad.example.edu", timeZone: Asia/Karachi, accessRole: owner, primary: true}
+  - {id: "ltlab@group.calendar.example.edu", summary: "Language Technologies Lab", timeZone: Asia/Karachi, accessRole: writer}
+  - {id: "qadir-family@group.calendar.example.com", summary: "Family (not selected)", timeZone: Asia/Karachi, accessRole: reader, selected_in_world: false}
+
+events:
+  "usama.qadir@grad.example.edu":
+    - id: cs201-tutorial
+      summary: "CS-201 tutorial (TA)"
+      location: "Lab 3"
+      start: {dateTime: "2026-02-09T14:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-02-09T15:00:00+05:00", timeZone: Asia/Karachi}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=MO"]
+      organizer: {email: "usama.qadir@grad.example.edu", self: true}
+    - id: committee-meeting
+      summary: "Thesis committee meeting"
+      location: "Department meeting room"
+      start: {dateTime: "2026-04-15T11:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-04-15T12:00:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "rubina.shah@example.edu", displayName: "Dr. Rubina Shah"}
+      attendees:
+        - {email: "rubina.shah@example.edu", displayName: "Dr. Rubina Shah", responseStatus: accepted, organizer: true}
+        - {email: "naveed.ahmed@example.edu", displayName: "Prof. Naveed Ahmed", responseStatus: accepted}
+        - {email: "saba.karim@example.edu", displayName: "Dr. Saba Karim", responseStatus: tentative}
+        - {email: "usama.qadir@grad.example.edu", responseStatus: accepted, self: true}
+    - id: workshop
+      summary: "WNLPR 2026 workshop"
+      start: {date: "2026-04-30"}
+      end: {date: "2026-05-01"}
+      organizer: {email: "usama.qadir@grad.example.edu", self: true}
+  "ltlab@group.calendar.example.edu":
+    - id: lab-meeting
+      summary: "Lab meeting"
+      location: "Lab office"
+      start: {dateTime: "2026-02-03T11:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-02-03T12:00:00+05:00", timeZone: Asia/Karachi}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=20;BYDAY=TU"]
+      organizer: {email: "ltlab@group.calendar.example.edu", displayName: "Language Technologies Lab"}
+    - id: gpu-maintenance
+      summary: "GPU server maintenance"
+      start: {dateTime: "2026-03-05T20:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-03-05T23:00:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "ltlab@group.calendar.example.edu", displayName: "Language Technologies Lab"}
+  "qadir-family@group.calendar.example.com":
+    - id: cousin-wedding
+      summary: "Cousin's wedding (never to be read: calendar not selected)"
+      start: {dateTime: "2026-05-08T19:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-05-08T23:00:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "qadir-family@group.calendar.example.com", displayName: "Family"}
+
+changes:
+  - change_id: cancel-gpu-maintenance
+    calendar_id: "ltlab@group.calendar.example.edu"
+    event: {id: gpu-maintenance, status: cancelled}
+  - change_id: move-tutorial-instance
+    calendar_id: "usama.qadir@grad.example.edu"
+    event:
+      id: cs201-tutorial_20260323T090000Z
+      summary: "CS-201 tutorial (TA, moved)"
+      location: "Lab 3"
+      recurringEventId: cs201-tutorial
+      originalStartTime: {dateTime: "2026-03-23T14:00:00+05:00", timeZone: Asia/Karachi}
+      start: {dateTime: "2026-03-23T16:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-03-23T17:00:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "usama.qadir@grad.example.edu", self: true}
+  - change_id: cancel-lab-meeting-instance
+    calendar_id: "ltlab@group.calendar.example.edu"
+    event:
+      id: lab-meeting_20260407T060000Z
+      status: cancelled
+      recurringEventId: lab-meeting
+      originalStartTime: {dateTime: "2026-04-07T11:00:00+05:00", timeZone: Asia/Karachi}
+  - change_id: move-committee
+    calendar_id: "usama.qadir@grad.example.edu"
+    event:
+      id: committee-meeting
+      start: {dateTime: "2026-04-16T11:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-04-16T12:00:00+05:00", timeZone: Asia/Karachi}

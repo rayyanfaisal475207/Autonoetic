@@ -15,13 +15,13 @@ worlds:
     persona_archetype: Product/project manager at a small software company (client projects, sprints, a vendor contract)
     built_for: MVP 1
     timezone: Europe/London
-    status: planned
+    status: generated
   - world_id: val-01
     partition: validation
     persona_archetype: Graduate researcher and teaching assistant (thesis milestones, paper deadline, lab meetings, TA duties)
     built_for: MVP 1
     timezone: Asia/Karachi
-    status: planned
+    status: generated
   - world_id: dev-03
     partition: development
     persona_archetype: Working professional doing a part-time master's

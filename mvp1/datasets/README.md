@@ -18,8 +18,8 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 | World | Partition | For | Status |
 |---|---|---|---|
 | DEV-01 (final-year SE student, Asia/Karachi) | development | MVP 1 | **generated**, awaiting human audit |
-| DEV-02 (project manager, Europe/London) | development | MVP 1 | planned |
-| VAL-01 (graduate researcher and TA, Asia/Karachi) | validation | MVP 1 | planned |
+| DEV-02 (project manager, Europe/London) | development | MVP 1 | **generated**, awaiting human audit |
+| VAL-01 (graduate researcher and TA, Asia/Karachi) | validation | MVP 1 | **generated**, awaiting human audit |
 | DEV-03, VAL-02 | development / validation | MVP 2–3 | planned |
 | TEST-01 to TEST-03 | locked test | configuration freeze | custodian only |
 

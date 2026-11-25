@@ -1,0 +1,15 @@
+# VAL-01 — validation world for MVP 1 (mvp1/README.md §5.1). Used for calibration, never for
+# tuning prompts or retrieval. Fictional only; no people or names shared with the dev worlds.
+world_id: val-01
+partition: validation
+title: "Graduate researcher and teaching assistant (spring semester)"
+persona_archetype: "Graduate researcher who also teaches as a TA: thesis milestones, a paper deadline, lab meetings, TA duties"
+timezone: Asia/Karachi
+window_start: 2026-02-01
+window_end: 2026-07-31
+seed: 301
+persona_seed:
+  source: hand_written
+  reference: "Autonoetic VAL-01 persona, authored for this project"
+  licence: "CC0-1.0 (authored for this project; no third-party persona data)"
+fictional_domains: [example.edu, grad.example.edu, wnlpr.example.org]

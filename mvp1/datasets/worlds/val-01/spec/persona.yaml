@@ -1,0 +1,31 @@
+self_id: usama
+working_pattern: "Research in the lab in the mornings, TA duties on Mondays and Wednesdays, writing at night"
+preferences:
+  - "Prefers answers that quote the source"
+  - "Keeps Fridays free for writing"
+goals:
+  - {goal_id: thesis-defence, description: "Submit and defend the MS thesis by July"}
+  - {goal_id: paper, description: "Get the workshop paper accepted"}
+  - {goal_id: ta-grading, description: "Finish all CS-201 grading on time"}
+  - {goal_id: phd-apps, description: "Apply to PhD programmes this spring"}
+projects:
+  - {project_id: thesis, kind: project, title: "MS thesis: question answering in Roman Urdu"}
+  - {project_id: cs201, kind: course, code: "CS-201", title: "Data Structures"}
+  - {project_id: paper, kind: project, title: "WNLPR 2026 workshop paper"}
+  - {project_id: lab, kind: project, title: "Language Technologies Lab"}
+people:
+  - {person_id: usama, name: "Usama Qadir", email: "usama.qadir@grad.example.edu", role: "MS researcher and CS-201 teaching assistant", organization: "Language Technologies Lab", is_self: true}
+  - {person_id: dr-rubina, name: "Dr. Rubina Shah", email: "rubina.shah@example.edu", role: "thesis supervisor", organization: "Language Technologies Lab"}
+  - {person_id: dr-tariq, name: "Dr. Tariq Mehmood", email: "tariq.mehmood@example.edu", role: "CS-201 instructor", organization: "Department of Computer Science"}
+  - {person_id: hamza-lab, name: "Hamza Siddiq", email: "hamza.siddiq@grad.example.edu", role: "lab mate", organization: "Language Technologies Lab", collision_group: hamza-siddiq}
+  - {person_id: hamza-student, name: "Hamza Siddiq", email: "hamza.siddiq@student.example.edu", role: "CS-201 student", organization: "Department of Computer Science", collision_group: hamza-siddiq}
+  - {person_id: mehwish, name: "Mehwish Anjum", email: "mehwish.anjum@grad.example.edu", role: "lab mate and co-author", organization: "Language Technologies Lab"}
+  - {person_id: dr-lin, name: "Dr. Lin Zhou", email: "lin.zhou@example.org", role: "external collaborator", organization: "Partner university"}
+  - {person_id: farah, name: "Farah Baig", email: "farah.baig@grad.example.edu", role: "fellow CS-201 teaching assistant", organization: "Department of Computer Science"}
+  - {person_id: grad-office, name: "Graduate Office", email: "grad-office@example.edu", role: "graduate office (shared inbox)", organization: "Graduate School", role_mailbox: true}
+  - {person_id: prof-naveed, name: "Prof. Naveed Ahmed", email: "naveed.ahmed@example.edu", role: "thesis committee member", organization: "Department of Computer Science"}
+  - {person_id: dr-saba, name: "Dr. Saba Karim", email: "saba.karim@example.edu", role: "thesis committee member", organization: "Department of Computer Science"}
+  - {person_id: dr-imtiaz, name: "Dr. Imtiaz Ali", email: "imtiaz.ali@example.edu", role: "ethics committee chair", organization: "Graduate School"}
+  - {person_id: dr-elif, name: "Dr. Elif Kaya", email: "elif.kaya@wnlpr.example.org", role: "workshop programme chair", organization: "WNLPR 2026"}
+  - {person_id: zain, name: "Zain Abbas", email: "zain.abbas@student.example.edu", role: "undergraduate research assistant", organization: "Language Technologies Lab"}
+  - {person_id: noor, name: "Noor Fatima", email: "noor.fatima@grad.example.edu", role: "reading group organiser", organization: "Language Technologies Lab"}

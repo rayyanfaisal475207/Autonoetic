@@ -1,0 +1,255 @@
+# VAL-01 ledger: the hidden ground truth (Asia/Karachi, +05:00).
+facts:
+  # --- Thesis plan v1 -> v2 -> v3 ----------------------------------------------------------------
+  - fact_id: proposal-defence
+    subject: thesis
+    predicate: has_deadline
+    qualifier: proposal defence
+    statements:
+      - {value: 2026-02-16T10:00:00+05:00, display: "Monday 16 February 2026, 10:00", stated_in: [thesis-plan@1, thesis-plan@2, thesis-plan@3], authority: authoritative_issuer}
+  - fact_id: data-collection-done
+    subject: thesis
+    predicate: has_deadline
+    qualifier: data collection complete
+    material: true
+    statements:
+      - {value: 2026-03-13, display: "Friday 13 March 2026", stated_in: [thesis-plan@1], authority: authoritative_issuer}
+      - {value: 2026-03-27, display: "Friday 27 March 2026", stated_in: [thesis-plan@2, thesis-plan@3], authority: authoritative_issuer}
+  - fact_id: thesis-submission
+    subject: thesis
+    predicate: due_date
+    qualifier: thesis submission
+    material: true
+    statements:
+      - {value: 2026-06-19T17:00:00+05:00, display: "Friday 19 June 2026, 17:00", stated_in: [thesis-plan@1, thesis-plan@2], authority: authoritative_issuer}
+      - {value: 2026-07-03T17:00:00+05:00, display: "Friday 3 July 2026, 17:00", stated_in: [thesis-plan@3], authority: authoritative_issuer}
+  - fact_id: thesis-supervisor
+    subject: thesis
+    predicate: supervised_by
+    statements:
+      - {value: dr-rubina, display: "Dr. Rubina Shah", stated_in: [thesis-plan@1, thesis-plan@2, thesis-plan@3, progress-report@1], authority: authoritative_issuer}
+  - fact_id: external-examiner
+    subject: thesis
+    predicate: supervised_by
+    qualifier: external examiner
+    notes: "equal-authority contradiction between two lab meeting notes: must become a dispute (clarify)"
+    statements:
+      - {value: prof-naveed, display: "Prof. Naveed Ahmed", stated_in: [lab-notes-1@1], authority: direct_participant}
+      - {value: dr-saba, display: "Dr. Saba Karim", stated_in: [lab-notes-2@1], authority: direct_participant}
+
+  # --- CS-201 (TA) ------------------------------------------------------------------------------
+  - fact_id: cs201-midterm
+    subject: cs201
+    predicate: has_deadline
+    qualifier: midterm exam
+    material: true
+    statements:
+      - {value: 2026-03-18T09:00:00+05:00, display: "Wednesday 18 March 2026, 09:00", stated_in: [cs201-outline@1], authority: authoritative_issuer}
+      - {value: 2026-03-25T09:00:00+05:00, display: "Wednesday 25 March 2026, 09:00", stated_in: [cs201-outline@2, cs201-outline@3], authority: authoritative_issuer}
+  - fact_id: cs201-final
+    subject: cs201
+    predicate: has_deadline
+    qualifier: final exam
+    statements:
+      - {value: 2026-05-29T09:00:00+05:00, display: "Friday 29 May 2026, 09:00", stated_in: [cs201-outline@1, cs201-outline@2], authority: authoritative_issuer}
+      - {value: 2026-06-05T09:00:00+05:00, display: "Friday 5 June 2026, 09:00", stated_in: [cs201-outline@3], authority: authoritative_issuer}
+  - fact_id: office-hours
+    subject: cs201
+    predicate: event_time
+    qualifier: TA office hours
+    statements:
+      - {value: "Wednesday 15:00-16:00", display: "Wednesday 15:00-16:00", stated_in: [cs201-outline@1, cs201-outline@2, cs201-outline@3], authority: authoritative_issuer}
+  - fact_id: a2-grading-due
+    subject: cs201
+    predicate: due_date
+    qualifier: assignment 2 grading
+    material: true
+    statements:
+      - {value: 2026-03-06T17:00:00+05:00, display: "Friday 6 March 2026, 17:00", stated_in: [ta-brief-1@1], authority: authoritative_issuer}
+      - {value: 2026-03-09T17:00:00+05:00, display: "Monday 9 March 2026, 17:00", stated_in: [ta-brief-1@2], authority: authoritative_issuer}
+  - fact_id: midterm-grading-due
+    subject: cs201
+    predicate: due_date
+    qualifier: midterm grading
+    statements:
+      - {value: 2026-04-03T17:00:00+05:00, display: "Friday 3 April 2026, 17:00", stated_in: [ta-brief-2@1], authority: authoritative_issuer}
+
+  # --- Paper (outline v2 removes the human evaluation) -------------------------------------------
+  - fact_id: paper-title
+    subject: paper
+    predicate: project_title
+    statements:
+      - {value: "Answering Questions in Roman Urdu with Retrieval", display: "Answering Questions in Roman Urdu with Retrieval", stated_in: [paper-outline@1, paper-outline@2], authority: user_explicit}
+  - fact_id: human-eval-scope
+    subject: paper
+    predicate: topic_of
+    qualifier: human evaluation
+    notes: "exists only in outline v1; the v2 scope change removes it"
+    statements:
+      - {value: "a human evaluation with 30 annotators", display: "a human evaluation with 30 annotators", stated_in: [paper-outline@1], authority: user_explicit}
+  - fact_id: camera-ready
+    subject: paper
+    predicate: has_deadline
+    qualifier: camera-ready
+    material: true
+    notes: "also in the reading-group notes, which are deleted later: the fact survives from the notice"
+    statements:
+      - {value: 2026-04-24T23:59:00+05:00, display: "Friday 24 April 2026, 23:59", stated_in: [acceptance-notice@1], authority: authoritative_issuer}
+      - {value: 2026-04-24, display: "Friday 24 April", stated_in: [reading-group-notes@1], authority: informal_third_party}
+  - fact_id: workshop-date
+    subject: paper
+    predicate: event_time
+    qualifier: workshop presentation
+    statements:
+      - {value: 2026-04-30, display: "Thursday 30 April 2026", stated_in: [acceptance-notice@1], authority: authoritative_issuer}
+  - fact_id: presentation-format
+    subject: paper
+    predicate: topic_of
+    qualifier: presentation format
+    statements:
+      - {value: "a 12-minute oral presentation", display: "a 12-minute oral presentation", stated_in: [acceptance-notice@1], authority: authoritative_issuer}
+
+  # --- Research notes ------------------------------------------------------------------------------
+  - fact_id: dataset-size
+    subject: thesis
+    predicate: topic_of
+    qualifier: dataset size
+    notes: "the user corrects this in the app (timeline step 29) after cleaning the data"
+    statements:
+      - {value: "12,000 question-answer pairs", display: "12,000 question-answer pairs", stated_in: [research-note-data@1], authority: user_explicit}
+  - fact_id: baseline
+    subject: thesis
+    predicate: topic_of
+    qualifier: baseline
+    statements:
+      - {value: "a multilingual encoder with BM25 retrieval", display: "a multilingual encoder with BM25 retrieval", stated_in: [research-note-model@1], authority: user_explicit}
+  - fact_id: dataset-licence
+    subject: thesis
+    predicate: topic_of
+    qualifier: dataset licence
+    statements:
+      - {value: "CC BY 4.0", display: "CC BY 4.0", stated_in: [dataset-readme@1], authority: user_explicit}
+
+  # --- Planning, ethics, money -------------------------------------------------------------------
+  - fact_id: phd-deadline
+    subject: usama
+    predicate: has_deadline
+    qualifier: PhD application
+    notes: "the user corrects this in the app (timeline step 20)"
+    statements:
+      - {value: 2026-05-15, display: "Friday 15 May 2026", stated_in: [planning-note@1], authority: user_explicit}
+  - fact_id: ethics-ref
+    subject: thesis
+    predicate: topic_of
+    qualifier: ethics approval reference
+    statements:
+      - {value: "ERC-2026-041", display: "ERC-2026-041", stated_in: [ethics-approval@1], authority: authoritative_issuer}
+  - fact_id: ethics-expiry
+    subject: thesis
+    predicate: has_deadline
+    qualifier: ethics approval expiry
+    statements:
+      - {value: 2026-09-30, display: "Wednesday 30 September 2026", stated_in: [ethics-approval@1], authority: authoritative_issuer}
+  - fact_id: stipend-amount
+    subject: usama
+    predicate: topic_of
+    qualifier: monthly stipend
+    statements:
+      - {value: "PKR 50,000 a month", display: "PKR 50,000 a month", stated_in: [stipend-notice@1], authority: authoritative_issuer}
+  - fact_id: stipend-day
+    subject: usama
+    predicate: event_time
+    qualifier: stipend payment
+    statements:
+      - {value: "the 5th of each month", display: "the 5th of each month", stated_in: [stipend-notice@1], authority: authoritative_issuer}
+  - fact_id: travel-grant
+    subject: paper
+    predicate: topic_of
+    qualifier: travel grant
+    statements:
+      - {value: "PKR 120,000", display: "PKR 120,000", stated_in: [travel-grant@1], authority: authoritative_issuer}
+      - {value: "PKR 150,000", display: "PKR 150,000", stated_in: [travel-grant@2], authority: authoritative_issuer}
+
+  # --- Lab schedule (layout-hard table), rooms and GPUs ------------------------------------------
+  - fact_id: lab-meeting-slot
+    subject: lab
+    predicate: event_time
+    qualifier: lab meeting
+    statements:
+      - {value: "Tuesday 11:00-12:00", display: "Tuesday 11:00-12:00", stated_in: [lab-schedule@1], authority: system_of_record}
+  - fact_id: gpu-slot
+    subject: lab
+    predicate: event_time
+    qualifier: GPU booking
+    statements:
+      - {value: "Thursday 20:00 to Friday 08:00", display: "Thursday 20:00 to Friday 08:00", stated_in: [lab-schedule@1], authority: system_of_record}
+  - fact_id: tutorial-slot
+    subject: cs201
+    predicate: event_time
+    qualifier: tutorial
+    statements:
+      - {value: "Monday 14:00-15:00", display: "Monday 14:00-15:00", stated_in: [lab-schedule@1], authority: system_of_record}
+  - fact_id: tutorial-room
+    subject: cs201
+    predicate: event_location
+    qualifier: tutorial
+    statements:
+      - {value: "Lab 3", display: "Lab 3", stated_in: [lab-schedule@1], authority: system_of_record}
+  - fact_id: reading-group-room
+    subject: lab
+    predicate: event_location
+    qualifier: reading group
+    notes: "two lab notes of equal authority; time-sensitive, so the newer note wins"
+    statements:
+      - {value: "Room 4.12", display: "Room 4.12", stated_in: [lab-notes-2@1], authority: direct_participant}
+      - {value: "the library seminar room", display: "the library seminar room", stated_in: [lab-notes-3@1], authority: direct_participant}
+  - fact_id: gpu-quota
+    subject: lab
+    predicate: topic_of
+    qualifier: GPU quota
+    statements:
+      - {value: "200 GPU hours per month", display: "200 GPU hours per month", stated_in: [gpu-quota@1], authority: authoritative_issuer}
+  - fact_id: guest-talk
+    subject: lab
+    predicate: event_time
+    qualifier: guest talk
+    notes: "only in the seminar flyer, which is deleted: must disappear"
+    statements:
+      - {value: 2026-04-08T15:00:00+05:00, display: "Wednesday 8 April 2026, 15:00", stated_in: [seminar-flyer@1], authority: informal_third_party}
+  - fact_id: annotation-sprint
+    subject: thesis
+    predicate: event_time
+    qualifier: annotation sprint
+    notes: "Roman Urdu source"
+    statements:
+      - {value: 2026-03-14T10:00:00+05:00, display: "Hafta 14 March, subah 10 baje", stated_in: [roman-urdu-note@1], authority: direct_participant}
+
+commitments:
+  - commitment_id: send-chapter
+    description: "Send Dr. Rubina Shah the revised chapter 3 by Friday 20 March"
+    owner: usama
+    counterparty: dr-rubina
+    due: "2026-03-20"
+    stated_in: [todo-list@1]
+  - commitment_id: book-gpu
+    description: "Book the GPU server for the final experiments"
+    owner: usama
+    stated_in: [todo-list@1]
+  - commitment_id: share-split
+    description: "Hamza will share the cleaned dataset split with the lab"
+    owner: hamza-lab
+    owner_uncertain: true
+    stated_in: [lab-notes-3@1]
+  - commitment_id: format-template
+    description: "Ask the Graduate Office for the thesis format template"
+    owner: usama
+    counterparty: grad-office
+    stated_in: [planning-note@1]
+  - commitment_id: guidelines
+    description: "Zain annotation guidelines Itwaar tak update karega"
+    owner: zain
+    stated_in: [roman-urdu-note@1]
+  - commitment_id: ablations
+    description: "Mehwish will run the ablation study before the camera-ready deadline"
+    owner: mehwish
+    stated_in: [coauthor-email@1]
