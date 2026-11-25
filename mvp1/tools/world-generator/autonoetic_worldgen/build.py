@@ -300,8 +300,9 @@ def build_world(world_dir: Path, *, git_sha: str | None = None) -> BuildReport:
         shutil.rmtree(world_dir / name, ignore_errors=True)
     for name in ("manifest.json", "world.yaml", "persona.yaml"):
         (world_dir / name).unlink(missing_ok=True)
-    shutil.copyfile(world_dir / "spec" / "world.yaml", world_dir / "world.yaml")
-    shutil.copyfile(world_dir / "spec" / "persona.yaml", world_dir / "persona.yaml")
+    for name in ("world.yaml", "persona.yaml"):  # LF copies: same bytes on every checkout
+        spec_copy = (world_dir / "spec" / name).read_bytes().replace(b"\r\n", b"\n")
+        _write(world_dir / name, spec_copy)
     _jsonl(
         world_dir / "ledger" / "ledger.jsonl",
         [{"type": "fact", **f.model_dump(mode="json")} for f in bundle.ledger.facts]
