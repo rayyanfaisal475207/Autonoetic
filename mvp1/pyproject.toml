@@ -7,4 +7,5 @@ members = [
     "services/backend",
     "packages/contracts-py",
     "tools/mock-providers",
+    "tools/world-generator",
 ]

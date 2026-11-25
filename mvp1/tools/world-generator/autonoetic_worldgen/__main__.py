@@ -1,0 +1,63 @@
+"""Command line: build, check or verify a world.
+
+python -m autonoetic_worldgen check  datasets/worlds/dev-01     # specification only
+python -m autonoetic_worldgen build  datasets/worlds/dev-01     # write the package
+python -m autonoetic_worldgen verify datasets/worlds/dev-01     # files match manifest.json
+"""
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
+
+
+def _git_sha(path: Path) -> str | None:
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed arguments
+            ["git", "rev-parse", "HEAD"],  # noqa: S607
+            cwd=path,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return result.stdout.strip() or None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("command", choices=["check", "build", "verify"])
+    parser.add_argument("world_dir", type=Path)
+    args = parser.parse_args(argv)
+    if args.command == "check":
+        problems = check_world(args.world_dir / "spec")
+    elif args.command == "verify":
+        problems = verify_world(args.world_dir)
+    else:
+        try:
+            report = build_world(args.world_dir, git_sha=_git_sha(args.world_dir))
+        except BuildError as exc:
+            problems = exc.problems
+        else:
+            print(
+                f"{report.world_id}: {report.documents} documents, {report.versions} versions, "
+                f"{report.facts} facts, {report.cases} cases, {report.gold_spans} gold spans, "
+                f"{report.files} files (manifest {report.manifest_sha256[:12]})"
+            )
+            return 0
+    for problem in problems:
+        print(f"- {problem}", file=sys.stderr)
+    print(
+        f"{len(problems)} problem(s)" if problems else "ok",
+        file=sys.stderr if problems else sys.stdout,
+    )
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
