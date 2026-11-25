@@ -56,7 +56,7 @@ def _event(
     )
 
 
-def _finish(
+def record_parse_result(
     session: Session,
     version: DocumentVersion,
     *,
@@ -133,7 +133,7 @@ def parse_document_version(
             return ParseOutcome("skipped", 0)  # deleted (or excluded) while queued
         artifact = session.get(Artifact, version.artifact_id) if version.artifact_id else None
         if artifact is None:
-            _finish(
+            record_parse_result(
                 session,
                 version,
                 status="failed",
@@ -162,7 +162,7 @@ def parse_document_version(
         version = session.get(DocumentVersion, document_version_id, with_for_update=True)
         if version is None or version.parse_status != "parsing":
             return ParseOutcome("skipped", 0)  # a concurrent delivery finished first
-        _finish(
+        record_parse_result(
             session,
             version,
             status=status,

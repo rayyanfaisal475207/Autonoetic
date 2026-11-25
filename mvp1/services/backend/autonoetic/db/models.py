@@ -4,11 +4,11 @@ The migration is the source of truth for constraints, grants and RLS policies; t
 describe the columns the application reads and writes.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Integer, LargeBinary, Text
+from sqlalchemy import BigInteger, Boolean, Date, Float, ForeignKey, Integer, LargeBinary, Text
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -85,6 +85,7 @@ class ConnectedAccount(Base):
     status: Mapped[str] = mapped_column(Text)
     oauth_mode: Mapped[str] = mapped_column(Text)
     last_error_code: Mapped[str | None] = mapped_column(Text)
+    reauth_by: Mapped[datetime | None]
     created_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer)
 
@@ -402,3 +403,70 @@ class DeletionTask(Base):
     verified: Mapped[bool] = mapped_column(Boolean)
     last_error: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime]
+
+
+class CalendarCandidate(Base):
+    __tablename__ = "calendar_candidates"
+
+    connected_account_id: Mapped[UUID] = mapped_column(primary_key=True)
+    provider_container_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[UUID]
+    display_name: Mapped[str] = mapped_column(Text)
+    is_primary: Mapped[bool] = mapped_column(Boolean)
+    access_role: Mapped[str | None] = mapped_column(Text)
+    time_zone: Mapped[str | None] = mapped_column(Text)
+    listed_at: Mapped[datetime]
+
+
+class CalendarEvent(Base):
+    __tablename__ = "calendar_events"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    provider_event_id: Mapped[str] = mapped_column(Text)
+    ical_uid: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(Text)
+    all_day: Mapped[bool] = mapped_column(Boolean)
+    start_at: Mapped[datetime | None]
+    end_at: Mapped[datetime | None]
+    start_date: Mapped[date | None] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    time_zone: Mapped[str | None] = mapped_column(Text)
+    recurrence: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    recurring_event_id: Mapped[str | None] = mapped_column(Text)
+    original_start_at: Mapped[datetime | None]
+    original_start_date: Mapped[date | None] = mapped_column(Date)
+    transparency: Mapped[str | None] = mapped_column(Text)
+    visibility: Mapped[str | None] = mapped_column(Text)
+    etag: Mapped[str | None] = mapped_column(Text)
+    provider_updated_at: Mapped[datetime | None]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer)
+
+
+class IdentityObservation(Base):
+    __tablename__ = "identity_observations"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(Text)
+    display_name: Mapped[str | None] = mapped_column(Text)
+    response_status: Mapped[str | None] = mapped_column(Text)
+    is_self: Mapped[bool] = mapped_column(Boolean)
+    observed_at: Mapped[datetime]
+
+
+class SyncSchedule(Base):
+    __tablename__ = "sync_schedule"
+
+    source_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    next_poll_at: Mapped[datetime]
+    next_reconcile_at: Mapped[datetime]
+    last_claimed_at: Mapped[datetime | None]
