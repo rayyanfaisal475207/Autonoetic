@@ -60,6 +60,6 @@
 
 ## Still open
 
-- **DEV-02** (project manager, Europe/London, DST) and **VAL-01** (researcher and TA): their specifications, in the same format.
+- ~~DEV-02 and VAL-01~~: generated; see [ds1.md](ds1.md).
 - **DEV-01 human audit:** the checklist in `audit/audit-report.md`, including the Roman Urdu wording.
 - **Before tagging `datasets-mvp1-v0.1.0`:** the DVC remote and the layout-hard DS3 files.

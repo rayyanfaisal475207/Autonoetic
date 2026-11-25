@@ -961,8 +961,8 @@ Update this table in every epic evidence commit.
 | F2 Evaluation and world schemas | D | | **Done** (contracts 1.2.0) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | F3 Dataset governance | D | | **Done**; DVC remote waits for team storage | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | F4 World generator | D | | **Done** (templates; LLM drafting after F5) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
-| DS1 MVP 1 worlds | D | | **In progress**: DEV-01 generated, awaiting audit; DEV-02, VAL-01 to do | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
-| DS2 / DS3 Gold sets | D, M | | **In progress**: DEV-01 177 spans and 33 transcripts generated; human double annotation and layout-hard files to do | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
+| DS1 MVP 1 worlds | D | | **Generated**: DEV-01, DEV-02, VAL-01 built and checked; human audits and DVC push to do | [ds1.md](docs/evidence/ds1.md) |
+| DS2 / DS3 Gold sets | D, M | | **In progress**: 434 spans and 96 transcripts generated across the three worlds; human double annotation and layout-hard files to do | [ds1.md](docs/evidence/ds1.md) |
 | F5 Model gateway | M | | Not started | |
 | F6 Shared contracts | P | | **Done** | [f6.md](docs/evidence/f6.md) |
 | F7 Security skeleton | P | | **Done** | [f7.md](docs/evidence/f7.md) |
