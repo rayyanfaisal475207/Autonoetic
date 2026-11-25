@@ -31,3 +31,6 @@ datasets/**
 !datasets/worlds/*/spec/**
 !datasets/**/*.dvc
 *.sqlite3
+
+# Scorecard run reports (regenerate with the scorecard CLI; keep chosen ones in eval/reports/).
+eval/scorecards/runs/

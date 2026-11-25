@@ -8,4 +8,5 @@ members = [
     "packages/contracts-py",
     "tools/mock-providers",
     "tools/world-generator",
+    "eval",
 ]

@@ -6,6 +6,7 @@ requires-python = "==3.12.*"
 members = [
     "autonoetic-backend",
     "autonoetic-contracts",
+    "autonoetic-eval",
     "autonoetic-mock-providers",
     "autonoetic-worldgen",
 ]
@@ -268,6 +269,39 @@ dev = [
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
+name = "autonoetic-eval"
+version = "0.1.0"
+source = { editable = "eval" }
+dependencies = [
+    { name = "autonoetic-backend" },
+    { name = "autonoetic-contracts" },
+    { name = "pyyaml" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "ruff" },
+    { name = "types-pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "autonoetic-backend", editable = "services/backend" },
+    { name = "autonoetic-contracts", editable = "packages/contracts-py" },
+    { name = "pyyaml", specifier = "==6.0.4" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.13" },
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "ruff", specifier = ">=0.8" },
+    { name = "types-pyyaml", specifier = "==6.0.12.20261103" },
 ]
 
 [[package]]

@@ -25,20 +25,22 @@ jobs:
         run: uv sync --frozen --all-packages
       - name: Lint
         run: |
-          uv run ruff check services/backend packages/contracts-py tools/mock-providers tools/world-generator
-          uv run ruff format --check services/backend packages/contracts-py tools/mock-providers tools/world-generator
+          uv run ruff check services/backend packages/contracts-py tools/mock-providers tools/world-generator eval
+          uv run ruff format --check services/backend packages/contracts-py tools/mock-providers tools/world-generator eval
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)
           (cd packages/contracts-py && uv run mypy autonoetic_contracts)
           (cd tools/mock-providers && uv run mypy autonoetic_mock_providers)
           (cd tools/world-generator && uv run mypy autonoetic_worldgen)
+          (cd eval && uv run mypy autonoetic_eval)
       - name: Tests
         run: |
           (cd services/backend && uv run pytest)
           (cd packages/contracts-py && uv run pytest)
           (cd tools/mock-providers && uv run pytest)
           (cd tools/world-generator && uv run pytest)
+          (cd eval && uv run pytest)
 
   contract-drift:
     runs-on: ubuntu-latest

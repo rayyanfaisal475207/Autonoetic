@@ -1,0 +1,91 @@
+# Gateway smoke suite: a few small synthetic tasks that exercise every scorer and the
+# structured-output path. It checks that a model configuration works end to end; it is not a
+# quality benchmark. The scorecards that inform model selection (M6) use GED v1.1 and the DS2
+# extraction gold. Names and dates are invented; nothing comes from the validation worlds.
+suite_id: gateway-smoke
+version: "1"
+description: End-to-end check of a model configuration through the gateway.
+tasks:
+  - task_id: deadline-date
+    kind: structured
+    route: extraction
+    prompt_id: smoke-deadline
+    prompt_version: "1"
+    output_type: deadline
+    messages:
+      - role: user
+        content: >-
+          Extract the deadline from this note. "Reminder from the Registry: the scholarship
+          application closes on Friday 12 June 2026 at 16:00."
+    scorer: fields
+    expected: {date: "2026-06-12", time: "16:00"}
+
+  - task_id: commitment-owner
+    kind: structured
+    route: extraction
+    prompt_id: smoke-commitment
+    prompt_version: "1"
+    output_type: commitment
+    messages:
+      - role: user
+        content: >-
+          Extract the commitment. Meeting notes, 3 March 2026: "Bilal said he will send the
+          revised budget to the committee by 10 March 2026."
+    scorer: fields
+    expected: {owner: "Bilal", due: "2026-03-10"}
+
+  - task_id: event-location
+    kind: structured
+    route: extraction
+    prompt_id: smoke-location
+    prompt_version: "1"
+    output_type: location
+    messages:
+      - role: user
+        content: >-
+          Where is the robotics club demo? "The robotics club demo has moved from the main hall
+          to Seminar Room B."
+    scorer: fields
+    expected: {location: "Seminar Room B"}
+
+  - task_id: abstain-when-missing
+    kind: structured
+    route: answer
+    prompt_id: smoke-abstain
+    prompt_version: "1"
+    output_type: answer_or_abstain
+    messages:
+      - role: user
+        content: >-
+          Using only this text, what room is the thesis defence in? Text: "The thesis defence
+          is on 14 July 2026 at 10:00. The committee will confirm the panel next week."
+    scorer: fields
+    expected: {answerable: false, answer: null}
+
+  - task_id: grounded-answer
+    kind: generate
+    route: answer
+    prompt_id: smoke-answer
+    prompt_version: "1"
+    messages:
+      - role: system
+        content: Answer in one short sentence using only the text you are given.
+      - role: user
+        content: >-
+          Text: "The library extends its opening hours to 23:00 during exam week, starting
+          Monday 18 May 2026." Question: until when is the library open during exam week?
+    scorer: contains
+    expected: ["23:00"]
+
+  - task_id: exact-weekday
+    kind: generate
+    route: answer
+    prompt_id: smoke-weekday
+    prompt_version: "1"
+    messages:
+      - role: user
+        content: >-
+          Reply with one word only. Which weekday is written in this sentence: "The lab meeting
+          is every Tuesday at 11:00."
+    scorer: exact
+    expected: Tuesday
