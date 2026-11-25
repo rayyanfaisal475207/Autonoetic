@@ -55,6 +55,19 @@ The plan's done-when is: type-spoofing, oversize, corrupt, duplicate, replacemen
 | GitHub CI on `8c7d4cc` | `mvp1-ci` pass (run 45483403860), `commit-policy` pass (run 45483403917) |
 | Compose stack in Docker | Migrate applied `0005_documents`. Upload → 201 and the object is in the `objects` volume. Duplicate → 409. Scan → 422 `ocr_not_enabled`. Spoof → 415 `unsupported_media_type`. |
 
+## Screens (after MVP1 0)
+
+| Commit | Module |
+|---|---|
+| `cebd2d9` | **Documents screen.** It covers: upload by drop or picker; live processing over SSE (`/documents/{id}/events`), with list polling as a fallback; plain-language states (ready, no text and OCR in MVP 4, partly readable, unreadable); version history; replace with a new version; duplicate ("Already uploaded as …") and previously-deleted ("Upload again" only on request); delete after a confirmation that says it can't be undone, followed until the server verifies zero residue (MVP1 5). `partially_failed` is never shown as done. |
+| `38695a1` | Component and Playwright tests |
+
+| Check | Result |
+|---|---|
+| Playwright with axe (mocked API) | 11 flows pass across the app. Documents: upload, follow processing over SSE to Ready, delete with confirmation, then "Deleted and verified" with every store ticked. Calendar: return from Google, status, events, save a choice, disconnect dialog. **0 WCAG 2.2 AA violations** on both screens and their dialogs. |
+| Real stack in Docker (`memory` profile, mock Google on the host, no API mocks) | **Documents:** upload a TXT → the worker parses it → Ready; the same bytes again → "Already uploaded as …"; version history; delete → "Deleted and verified" (chroma ✓ object ✓ postgres ✓); upload again → "You deleted this file before". **Calendar:** Connect → mock Google consent → callback through `localhost:3000/api` → back on `/calendar?account_id=…`; the recorded consent text is shown; select two calendars → both "Up to date"; the family calendar got **0 requests**; a future event appears in "Next 7 days" with its location and series under "Repeating"; Sync now; Disconnect → 1 revocation at the provider and the user's token row deleted. |
+| GitHub CI on `38695a1` | `mvp1-ci` passes, `web` job included (run 45626698906) |
+
 ## Decisions and differences from the plan
 
 - **Object storage (A12, ADR 003).** MinIO wasn't adopted: a Docker Hub tag query returned none, and the Python client's last release was November 2025. A filesystem backend behind `ObjectStore` serves MVP 1. **The team needs to choose** an S3-compatible backend before Pilot Readiness.

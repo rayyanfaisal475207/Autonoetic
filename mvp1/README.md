@@ -673,7 +673,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(answers): add condition flags A, B, B-prime and C`
   - `test(eval): add retrieval E06, grounding E08 and permission E13 evaluations`
 
-**MVP1 7 — Google Calendar read** · depends: F9, MVP1 1 · lane P · M · **backend done** (evidence: [mvp1-7.md](docs/evidence/mvp1-7.md); checklist: [google-calendar-checklist.md](docs/connectors/google-calendar-checklist.md))
+**MVP1 7 — Google Calendar read** · depends: F9, MVP1 1 · lane P · M · **done; staging proof open** (evidence: [mvp1-7.md](docs/evidence/mvp1-7.md); checklist: [google-calendar-checklist.md](docs/connectors/google-calendar-checklist.md))
 
 - Build:
   - provider checklist (compare `calendar.readonly` with a narrower combination and record the exact scopes);
@@ -971,12 +971,12 @@ Update this table in every epic evidence commit.
 | F10 Evaluation harness skeleton | D, I | | Not started | |
 | MVP1 0 UX design and web scaffold | E | | **Scaffold done**, CI green; wireframes drafted and awaiting team review | [mvp1-0.md](docs/evidence/mvp1-0.md) |
 | MVP1 1 Accounts, consent, sources | P, E | | **Done** (backend and screens) | [mvp1-1.md](docs/evidence/mvp1-1.md) |
-| MVP1 2 Document ingestion | P | | **Done** | [mvp1-2.md](docs/evidence/mvp1-2.md) |
+| MVP1 2 Document ingestion | P, E | | **Done** (backend and screens) | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
 | MVP1 4 Memory extraction | M, P | | Not started | |
 | MVP1 5 Temporal mutation and deletion | P | | **Deletion done** (E12 = 0 residue); correction, supersession and conflicts wait for MVP1 4 | [mvp1-5.md](docs/evidence/mvp1-5.md) |
 | MVP1 6 Grounded retrieval and answers | I, M | | Not started | |
-| MVP1 7 Calendar read | P | | **Backend done**; status screens wait for MVP1 0; staging proof needs the Google Cloud project and a synthetic account | [mvp1-7.md](docs/evidence/mvp1-7.md) |
+| MVP1 7 Calendar read | P, E | | **Done** (backend and screens); staging proof needs the Google Cloud project and a synthetic account | [mvp1-7.md](docs/evidence/mvp1-7.md) |
 | MVP1 8 Memory and feedback UI | E | | Not started | |
 | MVP1 10 Suggestion v0 | I | | Not started | |
 | MVP1 11 Demo mode and evaluation view | E | | Not started | |

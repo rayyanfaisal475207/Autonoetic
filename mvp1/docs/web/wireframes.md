@@ -98,7 +98,7 @@ Permissions drawer:  purpose   allowed   effective (from API)
 
 ```
 ┌ Documents ────────────────────────────────── [Upload file] ──┐
-│ Drop PDF, DOCX or TXT here (max 25 MB)                       │
+│ Drop PDF, DOCX or TXT here (max 50 MB)                       │
 ├──────────────────────────────────────────────────────────────┤
 │ CS-401 syllabus.pdf   v2   parsed ✓   14 pages   [⋯]         │
 │ Group notes.docx      v1   parsing…   ▓▓▓▓▓░░░ 60%           │

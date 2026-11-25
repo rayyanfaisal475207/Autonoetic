@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP1 7 — Google Calendar read (mvp1/README.md §7) |
 | Lane | P — Platform / backend (screens: lane E) |
-| Status | **Backend done.** Open: the status screens (wait for MVP1 0) and the staging proof (needs the team's Google Cloud project and a synthetic test account) |
+| Status | **Done: backend and screens.** Open: the staging proof, which needs the team's Google Cloud project and a synthetic test account |
 | Recorded | 2026-11-25 |
 | Final commit verified | `2bcf6fa` |
 
@@ -70,9 +70,27 @@ Also covered:
 - **Calendar sources default to `personal` sensitivity** and `system_of_record` authority (event times). The plan's "informal" authority for description text isn't modelled on chunks yet; MVP1 4 and 6 can use `item_kind = calendar_event` to tell the two apart.
 - **Callback host.** The session cookie must reach the callback, so the registered redirect URI has to use the same host as the web app. Mixing `localhost` and `127.0.0.1` breaks it, as seen in the Docker check.
 
+## Screens (after MVP1 0)
+
+| Commit | Module |
+|---|---|
+| `3ff2c0d` | The callback always returns to the web app when `connections_return_url` is set (Compose: `http://localhost:3000/calendar`): `?account_id=` on success, `?error=<code>` on refusal, expired or reused state, missing scopes or an unreachable provider. `ConnectionOut.selection_consent` exposes the consent text recorded per selected calendar. New test: `test_callback_returns_to_the_web_app_on_success_and_failure`, 21 calendar tests in total. |
+| `fdf34ee` | **Calendar screen.** It covers: connect and reconnect through Google, with plain-language return notices; the Testing-mode "reconnect by" date; per-calendar selection showing the exact consent text; live sync status, polled while a sync runs (up to date, first sync, delayed, permission lost, access expired); Sync now; disconnect (stop collection or stop and exclude); the next 7 days in the user's time zone. Repeating series are listed by rule, moved and cancelled occurrences on their day. |
+| `38695a1` | Component and Playwright tests |
+
+| Check | Result |
+|---|---|
+| Playwright with axe (mocked API) | 11 flows pass across the app. Documents: upload, follow processing over SSE to Ready, delete with confirmation, then "Deleted and verified" with every store ticked. Calendar: return from Google, status, events, save a choice, disconnect dialog. **0 WCAG 2.2 AA violations** on both screens and their dialogs. |
+| Real stack in Docker (`memory` profile, mock Google on the host, no API mocks) | **Documents:** upload a TXT → the worker parses it → Ready; the same bytes again → "Already uploaded as …"; version history; delete → "Deleted and verified" (chroma ✓ object ✓ postgres ✓); upload again → "You deleted this file before". **Calendar:** Connect → mock Google consent → callback through `localhost:3000/api` → back on `/calendar?account_id=…`; the recorded consent text is shown; select two calendars → both "Up to date"; the family calendar got **0 requests**; a future event appears in "Next 7 days" with its location and series under "Repeating"; Sync now; Disconnect → 1 revocation at the provider and the user's token row deleted. |
+| GitHub CI on `38695a1` | `mvp1-ci` passes, `web` job included (run 45626698906) |
+
+Screen decisions:
+- **Series are listed by rule ("Weekly on Mon · 9:00–10:30"),** not under the date the series started. Occurrences aren't expanded until MVP1 6, and dating a master by its first instance put January lectures into a November week.
+- **The events list reloads when a sync completes.** The newest `last_success_at` is part of its query key; otherwise it showed the empty list captured before the first sync.
+- The Google redirect goes through `lib/navigation.ts`, so component tests can follow it without a real navigation.
+
 ## Still open
 
-- **Lane E (after MVP1 0):** connection and sync-status screens, using `GET /connections`, which already returns the state, last success, next sync and the reconnect deadline.
 - **Staging proof:** steps 1–10 in the checklist, run by the team with a synthetic Google test account. Record the scope classifications and the real error shapes for a deleted calendar and an expired Testing token.
 - **Later epics:**
   - MVP 2: push channels;
