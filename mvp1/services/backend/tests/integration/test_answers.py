@@ -1,0 +1,347 @@
+"""MVP1 6: grounded answers end to end (upload → extraction → retrieval → answer with citations).
+
+The model is the gateway's stub with scripted responders: one for extraction (as in the memory
+tests) and one that answers by citing the evidence label whose text contains a given value.
+"""
+
+import dataclasses
+import json
+import re
+from collections.abc import Iterator, Sequence
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from autonoetic.answers.service import AnswerDeps
+from autonoetic.api.app import create_app
+from autonoetic.config import Settings
+from autonoetic.deletion.service import request_document_deletion
+from autonoetic.ingestion.service import add_version
+from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message
+from autonoetic.llm_gateway.adapters.stub import StubAdapter
+from tests.integration.helpers import PASSWORD, Tenant, owner_rows
+from tests.integration.test_memory import (  # noqa: F401 - fixtures
+    MIDTERM,
+    OUTLINE,
+    OUTLINE_V2,
+    Script,
+    outline_draft,
+    pipe,
+    script,
+    tenant,
+    upload,
+)
+from tests.integration.test_pipeline import Pipeline
+
+pytestmark = pytest.mark.integration
+LABEL = re.compile(r"^\[(E\d+)\] (.*)$", re.M)
+
+
+class Answers:
+    """Answers questions by citing the evidence that contains the scripted value."""
+
+    def __init__(self) -> None:
+        self.rules: list[tuple[str, list[dict[str, Any]]]] = []
+        self.calls: list[list[Message]] = []
+
+    def on(self, question_part: str, *drafts: dict[str, Any]) -> None:
+        self.rules.insert(0, (question_part, list(drafts)))
+
+    @staticmethod
+    def question_message(messages: Sequence[Message]) -> str:
+        return next(m.content for m in messages if m.role == "user")
+
+    def evidence(self, messages: Sequence[Message]) -> dict[str, str]:
+        body = self.question_message(messages)
+        blocks = re.split(
+            r"\n\n(?=\[E\d+\])", body.split("<evidence>\n", 1)[1].rsplit("\n</evidence>", 1)[0]
+        )
+        out = {}
+        for block in blocks:
+            match = re.match(r"\[(E\d+)\]", block)
+            if match:
+                out[match.group(1)] = block
+        return out
+
+    def __call__(self, model: str, messages: Sequence[Message], schema: Any) -> str | None:
+        self.calls.append(list(messages))
+        question = self.question_message(messages).split("\n", 1)[0]
+        for part, drafts in self.rules:
+            if part in question:
+                asked = [self.question_message(m).split("\n", 1)[0] for m in self.calls]
+                attempt = asked.count(question) - 1
+                draft = drafts[min(attempt, len(drafts) - 1)]
+                items = self.evidence(messages)
+                claims = []
+                for claim in draft.get("claims", []):
+                    labels = [lab for lab, body in items.items() if claim["cite"] in body][:1]
+                    claims.append({"text": claim["text"], "evidence": labels or ["E99"]})
+                return json.dumps({"abstain": draft.get("abstain", False), "claims": claims})
+        return json.dumps({"abstain": True, "abstain_reason": "not_stated"})
+
+
+def both(extraction: Script, answers: Answers) -> Any:
+    def respond(model: str, messages: Sequence[Message], schema: Any) -> str | None:
+        if any(m.content.startswith("You answer a user's question") for m in messages):
+            return answers(model, messages, schema)
+        return extraction(model, messages, schema)
+
+    return respond
+
+
+@pytest.fixture
+def answers() -> Answers:
+    return Answers()
+
+
+@pytest.fixture
+def chat(pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers) -> Iterator[TestClient]:
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter(responder=both(script, answers))},
+        routes=DEFAULT_ROUTES,
+        clock=pipe.clock,
+    )
+    pipe.deps = dataclasses.replace(pipe.deps, gateway=gateway)
+    deps = AnswerDeps(
+        engine=pipe.db.app, gateway=gateway, vectors=pipe.vectors, embedder=pipe.embedder
+    )
+    app = create_app(
+        settings=Settings(environment="test"),
+        engine=pipe.db.app,
+        clock=pipe.clock,
+        object_store=pipe.objects,
+        answers=deps,
+    )
+    with TestClient(app) as client:
+        assert (
+            client.post(
+                "/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD}
+            ).status_code
+            == 204
+        )
+        yield client
+
+
+def ask(
+    client: TestClient, question: str, condition: str | None = None
+) -> tuple[list[tuple[str, dict[str, Any]]], dict[str, Any]]:
+    session = client.post("/api/v1/chat/sessions", json={}).json()["id"]
+    body: dict[str, Any] = {"content": question}
+    if condition:
+        body["condition"] = condition
+    response = client.post(f"/api/v1/chat/sessions/{session}/messages", json=body)
+    assert response.status_code == 200, response.text
+    events = [
+        (block.split("\n")[0].removeprefix("event: "), json.loads(block.split("\ndata: ", 1)[1]))
+        for block in response.text.strip().split("\n\n")
+    ]
+    messages = client.get(f"/api/v1/chat/sessions/{session}/messages").json()
+    answer = client.get(f"/api/v1/chat/messages/{messages[-1]['id']}").json()
+    return events, answer
+
+
+def test_a_question_is_answered_from_cited_evidence(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "When is the CS-401 midterm",
+        {
+            "claims": [
+                {
+                    "text": "The CS-401 midterm is on Saturday 14 March 2026 at 09:00.",
+                    "cite": "14 March",
+                },
+                {"text": "It is in Hall B.", "cite": "Hall B"},
+            ]
+        },
+    )
+    events, answer = ask(chat, "When is the CS-401 midterm exam?")
+    names = [e[0] for e in events]
+    assert names[0] == "run.started" and names[-1] == "answer.completed"
+    assert [e[1]["stage"] for e in events if e[0] == "run.status"] == [
+        "retrieving",
+        "checking_evidence",
+        "generating",
+        "verifying",
+    ]
+    assert names.count("answer.delta") == 2 and names.count("answer.citation") >= 2
+    assert events[-1][1]["grounding"] == "pass"
+
+    assert answer["status"] == "answered" and answer["condition"] == "C"
+    assert (
+        answer["content"]
+        == "The CS-401 midterm is on Saturday 14 March 2026 at 09:00. It is in Hall B."
+    )
+    kinds = {c["evidence_kind"] for c in answer["citations"]}
+    assert kinds <= {"chunk", "fact_version"} and kinds
+    retrieved = answer["trace"]["retrieved"]
+    assert {r["kind"] for r in retrieved} >= {"chunk", "fact_version"}
+    assert {r["retriever"] for r in retrieved} <= {"keyword", "semantic", "structured"}
+    assert answer["trace"]["plan"]["include_history"] is False
+
+
+def test_an_unsupported_claim_is_regenerated_then_dropped_or_abstained(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    wrong = {"claims": [{"text": "The midterm is on 21 March.", "cite": "14 March"}]}
+    right = {"claims": [{"text": "The midterm is on Saturday 14 March 2026.", "cite": "14 March"}]}
+    answers.on("midterm date", wrong, right)
+    events, answer = ask(chat, "What is the CS-401 midterm date?")
+    assert answer["status"] == "answered" and "14 March" in answer["content"]
+    assert answer["trace"]["grounding_first"] == ["number_not_in_evidence"]
+    assert answer["trace"]["grounding_retry"] == ["supported"]
+
+    answers.on("midterm day", wrong, wrong)
+    events, answer = ask(chat, "Which CS-401 midterm day?")
+    assert answer["status"] == "abstained" and answer["reason_code"] == "unsupported"
+    assert events[-1] == (
+        "answer.abstained",
+        {"event": "answer.abstained", "reason_code": "unsupported", "missing_slots": []},
+    )
+
+
+def test_unanswerable_questions_abstain_without_calling_the_model(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    before = len(answers.calls)
+    events, answer = ask(chat, "What is the weather forecast?")
+    assert answer["status"] == "abstained"
+    assert answer["reason_code"] in ("no_evidence", "no_relevant_evidence")
+    assert len(answers.calls) == before  # nothing reaches the model without evidence
+
+
+def test_current_and_historical_questions_after_a_new_version(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
+    script.on(
+        "21 March",
+        outline_draft(MIDTERM.replace("14 March", "21 March"), "Saturday 21 March 2026, 09:00"),
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item_id,
+        OUTLINE_V2.encode(),
+        "outline.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+
+    _, current = ask(chat, "When is the CS-401 midterm exam?")
+    plans = current["trace"]["retrieved"]
+    facts = [r for r in plans if r["kind"] == "fact_version"]
+    status = owner_rows(
+        pipe.db,
+        "SELECT claim_status FROM fact_versions WHERE id::text = ANY(:i)",
+        i=[f["id"] for f in facts],
+    )
+    assert {s[0] for s in status} <= {"current"}  # no superseded fact for a current question
+
+    _, past = ask(chat, "When was the CS-401 midterm originally?")
+    assert past["trace"]["plan"]["include_history"] is True
+    history = owner_rows(
+        pipe.db,
+        "SELECT claim_status FROM fact_versions WHERE id::text = ANY(:i)",
+        i=[r["id"] for r in past["trace"]["retrieved"] if r["kind"] == "fact_version"],
+    )
+    assert "superseded" in {s[0] for s in history}
+
+    # Conventional RAG (B) has no currency filter: it can see the replaced version's chunks.
+    _, rag = ask(chat, "When is the CS-401 midterm exam?", condition="B")
+    chunk_versions = owner_rows(
+        pipe.db,
+        "SELECT DISTINCT v.version_no FROM chunks c JOIN document_versions v ON v.id = c.document_version_id"
+        " WHERE c.id::text = ANY(:i)",
+        i=[r["id"] for r in rag["trace"]["retrieved"]],
+    )
+    assert {r["retriever"] for r in rag["trace"]["retrieved"]} == {"semantic"}
+    assert {v[0] for v in chunk_versions} == {1, 2}
+
+
+def test_conditions_and_their_guard(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "instructor", {"claims": [{"text": "Dr. Ayesha Malik teaches it.", "cite": "Ayesha"}]}
+    )
+    _, stateless = ask(chat, "Who is the CS-401 instructor?", condition="A")
+    assert stateless["trace"]["retrieved"] == [] and stateless["grounding"] == "not_checked"
+    _, recent = ask(chat, "Who is the CS-401 instructor?", condition="B_prime")
+    assert {r["retriever"] for r in recent["trace"]["retrieved"]} == {"recency"}
+
+    pilot = create_app(
+        settings=Settings(environment="pilot", cookie_secure=False),
+        engine=pipe.db.app,
+        clock=pipe.clock,
+        object_store=pipe.objects,
+    )
+    with TestClient(pilot) as client:
+        client.post("/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD})
+        session = client.post("/api/v1/chat/sessions", json={}).json()["id"]
+        refused = client.post(
+            f"/api/v1/chat/sessions/{session}/messages",
+            json={"content": "Who is the instructor?", "condition": "A"},
+        )
+        assert refused.status_code == 422
+
+
+def test_a_denied_source_is_never_used(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    sources = owner_rows(
+        pipe.db,
+        "SELECT DISTINCT i.source_id FROM source_items i WHERE i.user_id = :u",
+        u=tenant.user_id,
+    )
+    for (source_id,) in sources:
+        assert chat.post(f"/api/v1/sources/{source_id}/permissions/chat/deny").status_code == 200
+    for condition in ("B", "B_prime", "C"):
+        _, answer = ask(chat, "When is the CS-401 midterm exam?", condition=condition)
+        assert answer["trace"]["retrieved"] == [], condition  # E13: nothing from a denied source
+        assert answer["status"] == "abstained"
+
+
+def test_answers_citing_a_deleted_document_are_redacted(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "When is the CS-401 midterm",
+        {"claims": [{"text": "It is on Saturday 14 March 2026.", "cite": "14 March"}]},
+    )
+    _, answer = ask(chat, "When is the CS-401 midterm exam?")
+    assert answer["status"] == "answered"
+
+    request_document_deletion(pipe.db.app, pipe.ctx(tenant), item_id, now=pipe.clock.now())
+    pipe.drain()
+    after = chat.get(f"/api/v1/chat/messages/{answer['id']}").json()
+    assert (
+        after["status"] == "redacted"
+        and after["citations"] == []
+        and "14 March" not in after["content"]
+    )
+    report = owner_rows(
+        pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(item_id)
+    )[0]
+    assert report[0] == "completed" and report[1]["residue"]["postgres"] == 0
+    with pipe.db.owner.connect() as conn:
+        left = conn.execute(
+            text("SELECT count(*) FROM message_citations WHERE source_item_id = :i"), {"i": item_id}
+        ).scalar_one()
+    assert left == 0

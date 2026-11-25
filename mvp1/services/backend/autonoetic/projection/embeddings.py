@@ -14,9 +14,12 @@ import math
 import re
 from collections import Counter
 from collections.abc import Sequence
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import httpx
+
+if TYPE_CHECKING:
+    from autonoetic.config import Settings
 
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -71,3 +74,14 @@ class HttpEmbedder:
         if len(vectors) != len(texts) or any(len(v) != self.dimension for v in vectors):
             raise ValueError("embedding server returned an unexpected shape")
         return vectors
+
+
+def embedder_from(settings: "Settings") -> Embedder:
+    """The configured embedder: the HTTP model server, or the hashing embedder (dev and CI)."""
+    if settings.embedder == "http":
+        if not settings.embed_server_url or not settings.embed_model_version:
+            raise ValueError("set AUTONOETIC_EMBED_SERVER_URL and AUTONOETIC_EMBED_MODEL_VERSION")
+        return HttpEmbedder(
+            settings.embed_server_url, settings.embed_model_version, settings.embed_dimension
+        )
+    return HashingEmbedder()

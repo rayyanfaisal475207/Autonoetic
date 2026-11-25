@@ -7,8 +7,10 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from autonoetic import __version__
+from autonoetic.answers.service import AnswerDeps
 from autonoetic.api import (
     routes_auth,
+    routes_chat,
     routes_connections,
     routes_consents,
     routes_deletions,
@@ -37,6 +39,7 @@ def create_app(
     clock: Clock | None = None,
     object_store: ObjectStore | None = None,
     calendar: CalendarRuntime | None = None,
+    answers: AnswerDeps | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -66,6 +69,23 @@ def create_app(
 
     application.state.calendar = lazy_calendar
 
+    @cache
+    def lazy_answers() -> AnswerDeps:
+        if answers is not None:
+            return answers
+        from autonoetic.llm_gateway import build_gateway
+        from autonoetic.projection.embeddings import embedder_from
+        from autonoetic.projection.vector_store import ChromaVectorStore
+
+        return AnswerDeps(
+            engine=lazy_engine(),
+            gateway=build_gateway(resolved, clock=application.state.clock, engine=lazy_engine()),
+            vectors=ChromaVectorStore(resolved.chroma_url),
+            embedder=embedder_from(resolved),
+        )
+
+    application.state.answers = lazy_answers
+
     health_router = APIRouter(prefix="/api/v1")
 
     @health_router.get("/health", response_model=HealthResponse)
@@ -81,6 +101,7 @@ def create_app(
     application.include_router(routes_deletions.router)
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
+    application.include_router(routes_chat.router)
     install_error_handlers(application)
     return application
 

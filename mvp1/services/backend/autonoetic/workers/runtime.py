@@ -34,7 +34,7 @@ from autonoetic.connectors.config import calendar_runtime_from
 from autonoetic.db.engine import make_engine
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.llm_gateway import build_gateway
-from autonoetic.projection.embeddings import Embedder, HashingEmbedder, HttpEmbedder
+from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
 from autonoetic.workers.dispatch import WorkerDeps, dispatch
@@ -43,13 +43,7 @@ TASK = "autonoetic.handle_event"
 
 
 def make_embedder(settings: Settings) -> Embedder:
-    if settings.embedder == "http":
-        if not settings.embed_server_url or not settings.embed_model_version:
-            raise ValueError("set AUTONOETIC_EMBED_SERVER_URL and AUTONOETIC_EMBED_MODEL_VERSION")
-        return HttpEmbedder(
-            settings.embed_server_url, settings.embed_model_version, settings.embed_dimension
-        )
-    return HashingEmbedder()
+    return embedder_from(settings)
 
 
 @cache

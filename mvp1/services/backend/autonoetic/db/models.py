@@ -657,3 +657,43 @@ class CommitmentEvidence(Base):
     commitment_id: Mapped[UUID] = mapped_column(primary_key=True)
     evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID]
+
+
+# --- Grounded chat (migration 0012, MVP1 6) ------------------------------------------------------
+
+
+class ChatSession(Base):
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    title: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    archived_at: Mapped[datetime | None]
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    session_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(Text)
+    condition: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str | None] = mapped_column(Text)
+    grounding: Mapped[str | None] = mapped_column(Text)
+    reason_code: Mapped[str | None] = mapped_column(Text)
+    trace: Mapped[dict[str, Any]]
+    created_at: Mapped[datetime]
+
+
+class MessageCitation(Base):
+    __tablename__ = "message_citations"
+
+    message_id: Mapped[UUID] = mapped_column(primary_key=True)
+    claim_index: Mapped[int] = mapped_column(Integer, primary_key=True)
+    evidence_kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    evidence_ref: Mapped[UUID] = mapped_column(primary_key=True)
+    source_item_id: Mapped[UUID | None]
+    user_id: Mapped[UUID]

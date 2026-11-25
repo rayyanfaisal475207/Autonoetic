@@ -28,6 +28,7 @@ from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from autonoetic.answers.cleanup import citation_residue, redact_item_answers
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
     Artifact,
@@ -218,6 +219,7 @@ def residue(
         )
         postgres = (
             memory_residue(session, item_id)
+            + citation_residue(session, item_id)
             + int(
                 session.scalar(
                     select(func.count()).select_from(SourceItem).where(SourceItem.id == item_id)
@@ -384,8 +386,10 @@ def _delete_rows(
                 select(DocumentVersion.id).where(DocumentVersion.source_item_id == item_id)
             )
         )
-        # Memory first: evidence points at chunks, and facts may survive from other evidence.
-        count = remove_item_memory(
+        # Answers that cited the item are redacted; then memory: evidence points at chunks,
+        # and facts may survive from other evidence.
+        count = redact_item_answers(session, item_id=item_id)
+        count += remove_item_memory(
             session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
         )
         if ids:

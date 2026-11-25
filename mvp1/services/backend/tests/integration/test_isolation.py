@@ -44,6 +44,9 @@ EMPTY_TENANT_TABLES = (
     "calendar_events",
     "identity_observations",
     "sync_schedule",
+    "chat_sessions",
+    "chat_messages",
+    "message_citations",
     "entities",
     "evidence",
     "extraction_runs",
@@ -314,8 +317,29 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "account_id": owner.account_id,
         "proposal_id": _pending_proposal(database, owner),
         "fact_id": _fact(database, owner),
+        **_chat(database, owner),
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
     }
+
+
+def _chat(database: Database, owner: Tenant) -> dict[str, object]:
+    """A conversation of the owner's with one answer, written directly."""
+    with database.owner.begin() as conn:
+        chat_id = conn.execute(
+            text(
+                "INSERT INTO chat_sessions (id, user_id, title, created_at)"
+                " VALUES (gen_random_uuid(), :u, 'Private', now()) RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+        message_id = conn.execute(
+            text(
+                "INSERT INTO chat_messages (id, user_id, session_id, role, content, created_at)"
+                " VALUES (gen_random_uuid(), :u, :s, 'assistant', 'secret', now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "s": chat_id},
+        ).scalar_one()
+    return {"chat_session_id": chat_id, "message_id": message_id}
 
 
 def _fact(database: Database, owner: Tenant) -> object:
