@@ -1,6 +1,9 @@
 """The confirmation path: the user confirms or rejects what extraction was unsure about.
 
-Pending items are low-confidence claims, every commitment and every goal. Confirming a claim
+Pending items are low-confidence claims, every commitment, every goal, and clarifications: a
+newer authoritative statement that contradicts one of the user's corrections. Confirming a
+clarification makes that statement the current, user-confirmed value; rejecting it keeps the
+correction. Confirming a claim
 creates its fact version as ``user_confirmed`` through the world-state service; confirming a
 commitment marks it confirmed; a goal stays a proposal (A9: goals are proposals only in MVP 1).
 Rejecting records the decision. Nothing is confirmed whose evidence is no longer usable.
@@ -14,7 +17,14 @@ from autonoetic_contracts.extraction import Predicate
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from autonoetic.db.models import Commitment, Evidence, ExtractionProposalRow, SourceItem
+from autonoetic.db.models import (
+    Commitment,
+    Evidence,
+    ExtractionProposalRow,
+    Fact,
+    FactVersion,
+    SourceItem,
+)
 from autonoetic.memory.world_state import ClaimInput, apply_claim
 
 
@@ -79,8 +89,17 @@ def decide(
             raise EvidenceUnavailableError("the source document is no longer available")
     proposal.decided_by, proposal.decided_at = "user", now
     commitment = session.get(Commitment, proposal.commitment_id) if proposal.commitment_id else None
+    challenged = (
+        session.get(FactVersion, proposal.fact_version_id)
+        if proposal.payload.get("clarification") and proposal.fact_version_id
+        else None
+    )
     if not confirm:
         proposal.status, proposal.reject_reason = "rejected", "user_rejected"
+        if challenged is not None:  # the user keeps the correction
+            challenged.claim_status = "disputed"
+            challenged.selection_reason_code = "REJECTED_BY_USER"
+            _settle(session, challenged.fact_id, now)
         if commitment is not None and commitment.confirmation == "proposed":
             commitment.confirmation, commitment.updated_at = "rejected", now
             commitment.row_version += 1
@@ -94,6 +113,11 @@ def decide(
             now,
         )
         proposal.fact_version_id = applied.version.id
+        if challenged is not None and challenged.id != applied.version.id:
+            challenged.claim_status = "superseded"
+            challenged.superseded_by_version_id = applied.version.id
+            challenged.selection_reason_code = "CONFIRMED_AS_NEW_VERSION"
+            _settle(session, challenged.fact_id, now)
         return Decision(
             proposal.id, "accepted", fact_version_id=applied.version.id, reason=applied.reason
         )
@@ -101,6 +125,22 @@ def decide(
         commitment.confirmation, commitment.updated_at = "confirmed", now
         commitment.row_version += 1
     return Decision(proposal.id, "accepted", commitment_id=proposal.commitment_id)
+
+
+def _settle(session: Session, fact_id: UUID, now: datetime) -> None:
+    """A fact with a current version and nothing left to ask about is resolved again."""
+    fact = session.get(Fact, fact_id)
+    if fact is None or fact.current_version_id is None:
+        return
+    open_question = session.scalar(
+        select(FactVersion.id).where(
+            FactVersion.fact_id == fact_id, FactVersion.claim_status == "pending_verification"
+        )
+    )
+    if open_question is None:
+        fact.group_status = "resolved"
+        fact.updated_at = now
+        fact.row_version += 1
 
 
 def pending(session: Session, user_id: UUID) -> list[ExtractionProposalRow]:

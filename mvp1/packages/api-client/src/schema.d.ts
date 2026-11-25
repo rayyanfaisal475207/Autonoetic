@@ -520,6 +520,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memory/facts/{fact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fact
+         * @description One fact with its whole history: current, superseded and disputed versions.
+         */
+        get: operations["get_fact_api_v1_memory_facts__fact_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Fact Route
+         * @description Forget a fact: its content is removed from every version at once and the same claim is
+         *     not learned again from later documents (a claim-key tombstone).
+         */
+        delete: operations["delete_fact_route_api_v1_memory_facts__fact_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/facts/{fact_id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct Fact
+         * @description The user's value becomes current (``user_correction``); every earlier version stays in
+         *     the history as superseded. Send ``If-Match`` with the fact's ETag to avoid overwriting a
+         *     change you have not seen (412 on a mismatch).
+         */
+        post: operations["correct_fact_api_v1_memory_facts__fact_id__corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile": {
         parameters: {
             query?: never;
@@ -783,6 +830,13 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** CorrectionIn */
+        CorrectionIn: {
+            /** Note */
+            note?: string | null;
+            /** Value */
+            value?: string | null;
+        };
         /**
          * DataClass
          * @enum {string}
@@ -968,6 +1022,8 @@ export interface components {
             predicate: string;
             /** Qualifier */
             qualifier: string | null;
+            /** Row Version */
+            row_version: number;
             subject: components["schemas"]["EntityOut"];
             /** Versions */
             versions: components["schemas"]["FactVersionOut"][];
@@ -980,6 +1036,8 @@ export interface components {
             claim_status: string;
             /** Confidence */
             confidence: number;
+            /** Created By */
+            created_by: string;
             /** Evidence */
             evidence: components["schemas"]["EvidenceOut"][];
             /**
@@ -994,6 +1052,8 @@ export interface components {
             id: string;
             /** Selection Reason Code */
             selection_reason_code: string;
+            /** Selection Reason Detail */
+            selection_reason_detail: string | null;
             /** Source Authority */
             source_authority: string;
             /** Stale After */
@@ -2190,6 +2250,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fact_api_v1_memory_facts__fact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_fact_route_api_v1_memory_facts__fact_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_fact_api_v1_memory_facts__fact_id__corrections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
                 };
             };
             /** @description Validation Error */

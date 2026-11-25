@@ -313,8 +313,46 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         )[0][0],
         "account_id": owner.account_id,
         "proposal_id": _pending_proposal(database, owner),
+        "fact_id": _fact(database, owner),
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
     }
+
+
+def _fact(database: Database, owner: Tenant) -> object:
+    """A fact of the owner's with one current version, written directly."""
+    with database.owner.begin() as conn:
+        entity = conn.execute(
+            text(
+                "INSERT INTO entities (id, user_id, entity_type, display_name, name_key, created_at)"
+                " VALUES (gen_random_uuid(), :u, 'project', 'CS-401', 'cs-401', now()) RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+        fact = conn.execute(
+            text(
+                "INSERT INTO facts (id, user_id, subject_entity_id, predicate, claim_key, group_status,"
+                " created_at, updated_at) VALUES (gen_random_uuid(), :u, :e, 'course_code',"
+                " md5(random()::text), 'resolved', now(), now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "e": entity},
+        ).scalar_one()
+        version = conn.execute(
+            text(
+                "INSERT INTO fact_versions (id, user_id, fact_id, value, value_display, value_hash,"
+                " info_type, evidence_time, claim_status, claim_stability, verification,"
+                " retention_tier, source_authority, source_reliability, confidence,"
+                " selection_reason_code, created_by, created_at) VALUES (gen_random_uuid(), :u, :f,"
+                ' \'{"type": "text", "text": "CS-401"}\', \'CS-401\', \'sha256:x\','
+                " 'asserted_fact', now(), 'current', 'stable', 'user_confirmed', 'durable',"
+                " 'user_correction', 1, 1, 'USER_CORRECTION', 'user', now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "f": fact},
+        ).scalar_one()
+        conn.execute(
+            text("UPDATE facts SET current_version_id = :v WHERE id = :f"),
+            {"v": version, "f": fact},
+        )
+    return fact
 
 
 def _pending_proposal(database: Database, owner: Tenant) -> object:
@@ -372,6 +410,12 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         )[0][0]
         is None
     )
+    # ...and B's fact was neither corrected nor deleted.
+    assert owner_rows(
+        database,
+        "SELECT claim_status, value_display FROM fact_versions WHERE fact_id = :f",
+        f=foreign["fact_id"],
+    ) == [("current", "CS-401")]
 
 
 def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, Tenant]) -> None:

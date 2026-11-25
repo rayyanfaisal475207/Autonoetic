@@ -374,6 +374,37 @@
         "title": "ConsentTextOut",
         "type": "object"
       },
+      "CorrectionIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "CorrectionIn",
+        "type": "object"
+      },
       "DataClass": {
         "enum": [
           "synthetic",
@@ -881,6 +912,10 @@
             ],
             "title": "Qualifier"
           },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
           "subject": {
             "$ref": "#/components/schemas/EntityOut"
           },
@@ -898,6 +933,7 @@
           "predicate",
           "qualifier",
           "group_status",
+          "row_version",
           "versions"
         ],
         "title": "FactOut",
@@ -916,6 +952,10 @@
           "confidence": {
             "title": "Confidence",
             "type": "number"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
           },
           "evidence": {
             "items": {
@@ -937,6 +977,17 @@
           "selection_reason_code": {
             "title": "Selection Reason Code",
             "type": "string"
+          },
+          "selection_reason_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Reason Detail"
           },
           "source_authority": {
             "title": "Source Authority",
@@ -1004,6 +1055,8 @@
           "confidence",
           "source_authority",
           "selection_reason_code",
+          "selection_reason_detail",
+          "created_by",
           "evidence_time",
           "valid_until",
           "stale_after",
@@ -3006,6 +3059,146 @@
           }
         },
         "summary": "List Facts"
+      }
+    },
+    "/api/v1/memory/facts/{fact_id}": {
+      "delete": {
+        "description": "Forget a fact: its content is removed from every version at once and the same claim is\nnot learned again from later documents (a claim-key tombstone).",
+        "operationId": "delete_fact_route_api_v1_memory_facts__fact_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Fact Route"
+      },
+      "get": {
+        "description": "One fact with its whole history: current, superseded and disputed versions.",
+        "operationId": "get_fact_api_v1_memory_facts__fact_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Fact"
+      }
+    },
+    "/api/v1/memory/facts/{fact_id}/corrections": {
+      "post": {
+        "description": "The user's value becomes current (``user_correction``); every earlier version stays in\nthe history as superseded. Send ``If-Match`` with the fact's ETag to avoid overwriting a\nchange you have not seen (412 on a mismatch).",
+        "operationId": "correct_fact_api_v1_memory_facts__fact_id__corrections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Correct Fact"
       }
     },
     "/api/v1/profile": {

@@ -8,8 +8,12 @@ The MVP 1 subset of the conflict algorithm (implementation plan, "Global conflic
 1. Same value as the current (or a disputed) version → attach the evidence (``REINFORCED``).
    A value restated after being superseded, or newly confirmed by the user, is a new version.
 2. Against the incumbent (the current version, or the disputed versions when there is none):
-   * incumbent confirmed by the user, new one not → new is ``disputed`` (``BELOW_USER_CONFIRMED``);
-   * new one confirmed by the user → it wins (``USER_CONFIRMED``);
+   * new one confirmed by the user → it wins (``USER_CONFIRMED``), also over an older decision;
+   * incumbent confirmed by the user (a correction), new one not: newer authoritative evidence
+     (rank ≤ system of record) reopens the question: the new version is ``pending_verification``,
+     the fact ``disputed``, the correction stays current and the user is asked
+     (``CORRECTION_CHALLENGED_BY_AUTHORITY``); anything else is ``disputed``
+     (``BELOW_USER_CONFIRMED``);
    * all of the incumbent's evidence is an older version of the same document → the newer
      version wins (``SAME_SOURCE_NEWER_VERSION``), and the reverse is ``OLDER_SOURCE_VERSION``;
    * higher authority wins (``HIGHER_AUTHORITY``), lower is ``disputed`` (``LOWER_AUTHORITY``);
@@ -18,8 +22,11 @@ The MVP 1 subset of the conflict algorithm (implementation plan, "Global conflic
      claims both become ``disputed`` and the fact has no current version
      (``UNRESOLVED_CONFLICT``: ask the user).
 
-Corrections, supersession of facts missing from a new document version, and the remaining
-rules belong to MVP1 5.
+Transitions (MVP1 5): ``apply_correction`` (the user's value, ``USER_CORRECTION``),
+``supersede_missing`` (a fact not restated in a document's new version stops being current,
+``MISSING_FROM_NEW_VERSION``), ``reselect_current`` (after a deletion or retirement, the best
+version still stated becomes current) and ``delete_fact`` (content removed, claim-key
+tombstone so the claim is not learned again).
 """
 
 import hashlib
@@ -35,7 +42,7 @@ from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.extraction import PREDICATE_STABILITY, Predicate, TemporalPrecision
 from autonoetic_contracts.facts import claim_key
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -45,6 +52,7 @@ from autonoetic.db.models import (
     Fact,
     FactVersion,
     FactVersionEvidence,
+    Tombstone,
 )
 from autonoetic.db.outbox import add_event
 
@@ -204,10 +212,13 @@ def _compare(
     """The reason code for how ``new`` relates to ``incumbent``."""
     new_confirmed = new.verification == "user_confirmed"
     old_confirmed = incumbent.verification == "user_confirmed"
-    if old_confirmed and not new_confirmed:
-        return "BELOW_USER_CONFIRMED"
-    if new_confirmed and not old_confirmed:
-        return "USER_CONFIRMED"
+    if new_confirmed:
+        return "USER_CONFIRMED"  # the user's newest decision wins, also over an older one
+    if old_confirmed:
+        # A user correction outranks the evidence available when it was made. Later evidence
+        # from an authoritative source reopens the question instead of overriding the user.
+        challenged = _rank(new) <= CHALLENGE_RANK and new.evidence_time > incumbent.created_at
+        return "CORRECTION_CHALLENGED_BY_AUTHORITY" if challenged else "BELOW_USER_CONFIRMED"
     sources = _sources(session, incumbent.id)
     if sources and all(item == new_source[0] for item, _ in sources):
         if all(number < new_source[1] for _, number in sources):
@@ -227,6 +238,13 @@ def _compare(
     return "UNRESOLVED_CONFLICT"
 
 
+CHALLENGE_RANK = AUTHORITY_RANK[SourceAuthority.SYSTEM_OF_RECORD.value]
+
+
+class ClaimSuppressedError(Exception):
+    """The user deleted this fact: the same claim is not learned again (claim-key tombstone)."""
+
+
 WINS = {"USER_CONFIRMED", "SAME_SOURCE_NEWER_VERSION", "HIGHER_AUTHORITY", "NEWER_EQUAL_AUTHORITY"}
 LOSES_SUPERSEDED = {"OLDER_SOURCE_VERSION", "OLDER_EQUAL_AUTHORITY"}
 LOSES_DISPUTED = {"BELOW_USER_CONFIRMED", "LOWER_AUTHORITY"}
@@ -234,6 +252,8 @@ LOSES_DISPUTED = {"BELOW_USER_CONFIRMED", "LOWER_AUTHORITY"}
 
 def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
     key = claim_key(claim.subject_entity_id, claim.predicate, claim.qualifier_key)
+    if claim.created_by == "system" and _suppressed(session, claim.user_id, key):
+        raise ClaimSuppressedError(key)
     fact = session.scalar(
         select(Fact).where(Fact.user_id == claim.user_id, Fact.claim_key == key).with_for_update()
     )
@@ -266,7 +286,7 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
         # unconfirmed value becomes its own confirmed version.
         if (
             existing.value_hash == digest
-            and existing.claim_status in ("current", "disputed")
+            and existing.claim_status in ("current", "disputed", "pending_verification")
             and not (
                 claim.verification == "user_confirmed" and existing.verification != "user_confirmed"
             )
@@ -327,6 +347,11 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
             version.supersedes_version_id = incumbents[0].id
             fact.current_version_id = version.id
             fact.group_status = "resolved"
+        elif "CORRECTION_CHALLENGED_BY_AUTHORITY" in reasons and current is not None:
+            # The correction stays current; the challenger waits for the user's decision.
+            reason = "CORRECTION_CHALLENGED_BY_AUTHORITY"
+            version.claim_status = "pending_verification"
+            fact.group_status = "disputed"
         elif any(r in LOSES_SUPERSEDED for r in reasons) and current is not None:
             reason = reasons[0]
             version.claim_status = "superseded"
@@ -353,7 +378,7 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
     session.add(version)
     session.flush()
     _attach(session, version, claim.evidence_ids, "supports")
-    if current is not None and version.claim_status == "disputed":
+    if current is not None and version.claim_status in ("disputed", "pending_verification"):
         _attach(session, current, claim.evidence_ids, "contradicts")
     fact.updated_at = now
     fact.row_version += 1
@@ -369,28 +394,54 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
     return Applied(fact, version, reason, changed)
 
 
-def recompute_after_removal(session: Session, fact: Fact, now: datetime) -> str:
-    """Choose the fact's current version again after versions lost all their evidence.
+def _live(session: Session, version: FactVersion) -> bool:
+    """Still stated somewhere usable: by the user, or in the current version of an active item."""
+    if version.created_by == "user":
+        return True
+    return bool(
+        session.execute(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM fact_version_evidence fe"
+                " JOIN evidence e ON e.id = fe.evidence_id"
+                " JOIN source_items i ON i.id = e.source_item_id"
+                " WHERE fe.fact_version_id = :v AND fe.role = 'supports' AND i.status = 'active'"
+                " AND document_version_is_current(e.document_version_id))"
+            ),
+            {"v": version.id},
+        ).scalar_one()
+    )
 
-    The remaining versions compete under the same order: user-confirmed first, then
-    authority, then (for time-sensitive claims) the newest evidence. Equal stable claims with
-    different values leave the fact disputed. A fact with no versions left is deleted.
+
+def reselect_current(session: Session, fact: Fact, now: datetime, reason: str) -> str:
+    """Choose the fact's current version again from the versions that are still stated.
+
+    The candidates compete under the same order as new claims: user-confirmed first, then
+    authority, then the newest evidence. Equal stable claims with different values leave the
+    fact disputed. A version no longer stated anywhere stops being current (``reason``). A fact
+    with no versions left is deleted; one whose versions are all historical has no current one.
     """
-    remaining = session.scalars(
-        select(FactVersion).where(
-            FactVersion.fact_id == fact.id, FactVersion.claim_status != "deleted"
-        )
-    ).all()
-    if not remaining:
+    versions = session.scalars(select(FactVersion).where(FactVersion.fact_id == fact.id)).all()
+    if not versions:
         session.delete(fact)
         return "FACT_REMOVED"
+    remaining = [v for v in versions if v.claim_status not in ("deleted", "pending_verification")]
+    live = [v for v in remaining if _live(session, v)]
+    for version in remaining:
+        if version not in live and version.claim_status in ("current", "disputed"):
+            version.claim_status = "superseded"
+            version.selection_reason_code = reason
+            add_event(
+                session, _event(EventType.FACT_SUPERSEDED, fact, version, now), created_at=now
+            )
+    fact.updated_at = now
+    fact.row_version += 1
+    if not live:
+        fact.current_version_id = None
+        fact.group_status = "unresolved"
+        return "NO_CURRENT_EVIDENCE"
     ordered = sorted(
-        remaining,
-        key=lambda v: (
-            v.verification != "user_confirmed",
-            _rank(v),
-            -v.evidence_time.timestamp(),
-        ),
+        live,
+        key=lambda v: (v.verification != "user_confirmed", _rank(v), -v.evidence_time.timestamp()),
     )
     best = ordered[0]
     ties = [
@@ -400,22 +451,178 @@ def recompute_after_removal(session: Session, fact: Fact, now: datetime) -> str:
         and _rank(v) == _rank(best)
         and v.value_hash != best.value_hash
     ]
-    stable = best.claim_stability == ClaimStability.STABLE.value
-    if ties and stable:
+    if ties and best.claim_stability == ClaimStability.STABLE.value:
         for version in [best, *ties]:
             version.claim_status = "disputed"
             version.selection_reason_code = "UNRESOLVED_CONFLICT"
         fact.current_version_id = None
         fact.group_status = "disputed"
-        reason = "UNRESOLVED_CONFLICT"
-    else:
-        if best.claim_status != "current":
-            best.claim_status = "current"
-            best.superseded_by_version_id = None
-            best.selection_reason_code = "RECOMPUTED_AFTER_DELETION"
-        fact.current_version_id = best.id
-        fact.group_status = "resolved"
-        reason = "RECOMPUTED_AFTER_DELETION"
+        return "UNRESOLVED_CONFLICT"
+    if best.claim_status != "current":
+        best.claim_status = "current"
+        best.superseded_by_version_id = None
+        best.selection_reason_code = "RESELECTED"
+    for version in live:
+        if version is not best and version.claim_status == "current":
+            version.claim_status = "superseded"
+            version.superseded_by_version_id = best.id
+    fact.current_version_id = best.id
+    fact.group_status = "resolved"
+    return "RESELECTED"
+
+
+def recompute_after_removal(session: Session, fact: Fact, now: datetime) -> str:
+    """After versions lost all their evidence (a document was deleted)."""
+    return reselect_current(session, fact, now, "NO_CURRENT_EVIDENCE")
+
+
+def supersede_missing(
+    session: Session, *, item_id: UUID, version_no: int, now: datetime
+) -> list[FactVersion]:
+    """After version ``version_no`` of an item was fully extracted: facts stated only in its
+    older versions, and not again in this one, stop being current
+    (``MISSING_FROM_NEW_VERSION``). A fact also stated elsewhere is re-decided from that."""
+    candidates = session.scalars(
+        select(FactVersion)
+        .join(FactVersionEvidence, FactVersionEvidence.fact_version_id == FactVersion.id)
+        .join(Evidence, Evidence.id == FactVersionEvidence.evidence_id)
+        .where(
+            Evidence.source_item_id == item_id,
+            FactVersionEvidence.role == "supports",
+            FactVersion.claim_status.in_(("current", "disputed")),
+            FactVersion.created_by == "system",
+        )
+        .distinct()
+    ).all()
+    retired = []
+    for version in candidates:
+        sources = _sources(session, version.id)
+        if sources and all(item == item_id and number < version_no for item, number in sources):
+            retired.append(version)
+    for fact_id in {v.fact_id for v in retired}:
+        fact = session.get(Fact, fact_id)
+        if fact is not None:
+            reselect_current(session, fact, now, "MISSING_FROM_NEW_VERSION")
+    return retired
+
+
+def _tombstone_hash(key: str) -> str:
+    return "sha256:" + hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def _suppressed(session: Session, user_id: UUID, key: str) -> bool:
+    found = session.scalar(
+        select(Tombstone.id).where(
+            Tombstone.user_id == user_id,
+            Tombstone.kind == "claim_key",
+            Tombstone.key_hash == _tombstone_hash(key),
+        )
+    )
+    return found is not None
+
+
+def apply_correction(
+    session: Session,
+    fact: Fact,
+    *,
+    value: dict[str, Any],
+    value_display: str,
+    note: str | None,
+    timezone: str,
+    now: datetime,
+) -> Applied:
+    """The user states the right value: a new ``user_confirmed`` version with
+    ``user_correction`` authority becomes current, every other live version is superseded
+    (``USER_CORRECTION``), and the history stays."""
+    predicate = Predicate(fact.predicate)
+    valid_until, stale_after = validity(predicate, value, now, timezone)
+    version = FactVersion(
+        id=uuid7(now),
+        user_id=fact.user_id,
+        fact_id=fact.id,
+        value=value,
+        value_display=value_display[:500],
+        value_hash=value_hash(value),
+        info_type="asserted_fact",
+        valid_from=None,
+        valid_until=valid_until,
+        evidence_time=now,
+        claim_status="current",
+        claim_stability=PREDICATE_STABILITY[predicate].value,
+        verification="user_confirmed",
+        retention_tier="durable",
+        source_authority=SourceAuthority.USER_CORRECTION.value,
+        source_reliability=1.0,
+        confidence=1.0,
+        confidence_components={"user": 1.0},
+        independent_support_count=0,
+        supersedes_version_id=fact.current_version_id,
+        superseded_by_version_id=None,
+        selection_reason_code="USER_CORRECTION",
+        selection_reason_detail=note[:300] if note else None,
+        stale_after=stale_after,
+        sensitivity="normal",
+        extraction_run_id=None,
+        created_by="user",
+        created_at=now,
+    )
+    session.add(version)
+    session.flush()
+    changed = []
+    for old in session.scalars(
+        select(FactVersion).where(
+            FactVersion.fact_id == fact.id,
+            FactVersion.id != version.id,
+            FactVersion.claim_status.in_(("current", "disputed", "pending_verification")),
+        )
+    ):
+        old.claim_status = "superseded"
+        old.superseded_by_version_id = version.id
+        old.selection_reason_code = "USER_CORRECTION"
+        changed.append(old)
+    fact.current_version_id = version.id
+    fact.group_status = "resolved"
     fact.updated_at = now
     fact.row_version += 1
-    return reason
+    session.flush()
+    add_event(session, _event(EventType.FACT_VERSION_CREATED, fact, version, now), created_at=now)
+    for old in changed:
+        add_event(session, _event(EventType.FACT_SUPERSEDED, fact, old, now), created_at=now)
+    return Applied(fact, version, "USER_CORRECTION", changed)
+
+
+def delete_fact(session: Session, fact: Fact, now: datetime) -> int:
+    """The user deletes what the assistant knows: every version's content is removed, the
+    evidence links go, and a claim-key tombstone stops the same claim being learned again."""
+    versions = session.scalars(select(FactVersion).where(FactVersion.fact_id == fact.id)).all()
+    if versions:
+        session.execute(
+            delete(FactVersionEvidence).where(
+                FactVersionEvidence.fact_version_id.in_([v.id for v in versions])
+            )
+        )
+    for version in versions:
+        version.claim_status = "deleted"
+        version.value = None
+        version.value_display = None
+        version.superseded_by_version_id = None
+    fact.current_version_id = None
+    fact.group_status = "unresolved"
+    fact.updated_at = now
+    fact.row_version += 1
+    session.execute(
+        insert(Tombstone)
+        .values(
+            id=uuid7(now),
+            user_id=fact.user_id,
+            kind="claim_key",
+            key_hash=_tombstone_hash(fact.claim_key),
+            reason="user_delete",
+            created_at=now,
+        )
+        .on_conflict_do_nothing(index_elements=["user_id", "kind", "key_hash"])
+    )
+    session.flush()
+    if versions:
+        add_event(session, _event(EventType.FACT_DELETED, fact, versions[-1], now), created_at=now)
+    return len(versions)

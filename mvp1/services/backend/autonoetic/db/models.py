@@ -17,7 +17,13 @@ TZ = TIMESTAMP(timezone=True)
 
 
 class Base(DeclarativeBase):
-    type_annotation_map = {UUID: PG_UUID(as_uuid=True), datetime: TZ, dict[str, Any]: JSONB}
+    # none_as_null: Python None is SQL NULL, never the JSON value null (deleting content must
+    # leave no value at all; the fact_versions trigger checks for SQL NULL).
+    type_annotation_map = {
+        UUID: PG_UUID(as_uuid=True),
+        datetime: TZ,
+        dict[str, Any]: JSONB(none_as_null=True),
+    }
 
 
 class User(Base):

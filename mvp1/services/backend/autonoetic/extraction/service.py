@@ -49,7 +49,12 @@ from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
 from autonoetic.memory.entities import resolve_entity
-from autonoetic.memory.world_state import ClaimInput, apply_claim
+from autonoetic.memory.world_state import (
+    ClaimInput,
+    ClaimSuppressedError,
+    apply_claim,
+    supersede_missing,
+)
 
 CONFIG_VERSION = "mvp1-4.1"
 CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user
@@ -301,7 +306,41 @@ def _persist_batch(
             )
             pending += 1
             continue
-        applied = apply_claim(session, claim_input, now)
+        try:
+            applied = apply_claim(session, claim_input, now)
+        except ClaimSuppressedError:
+            _proposal(
+                session,
+                ctx,
+                run.id,
+                "claim",
+                payload,
+                now,
+                status="rejected",
+                evidence_id=evidence_id,
+                confidence=claim.confidence,
+                decided_by="rule",
+                reject_reason="previously_deleted",
+            )
+            rejected += 1
+            continue
+        if applied.reason == "CORRECTION_CHALLENGED_BY_AUTHORITY":
+            # Later authoritative evidence against the user's correction: ask the user.
+            _proposal(
+                session,
+                ctx,
+                run.id,
+                "claim",
+                {**payload, "reason": applied.reason, "clarification": True},
+                now,
+                status="pending",
+                evidence_id=evidence_id,
+                confidence=claim.confidence,
+                needs_confirmation=True,
+                fact_version_id=applied.version.id,
+            )
+            pending += 1
+            continue
         _proposal(
             session,
             ctx,
@@ -551,6 +590,9 @@ def extract_document_version(
                 accepted, pending, rejected = accepted + a, pending + p, rejected + r
         run.status = outcome.status
         run.error_code = outcome.error_code
+        if outcome.status == "succeeded" and ctx.version_no > 1:
+            # Only a complete extraction may retire what the new version no longer states.
+            supersede_missing(session, item_id=ctx.item_id, version_no=ctx.version_no, now=now)
         run.proposals_accepted, run.proposals_pending, run.proposals_rejected = (
             accepted,
             pending,

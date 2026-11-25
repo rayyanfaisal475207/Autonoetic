@@ -130,7 +130,7 @@ class Script:
         self.rules.insert(0, (marker, draft))
 
     def __call__(self, model: str, messages: Sequence[Message], schema: Any) -> str | None:
-        document = messages[-1].content
+        document = "\n".join(m.content for m in messages)  # a repair turn carries the document too
         for marker, draft in self.rules:
             if marker in document:
                 return json.dumps(draft)
