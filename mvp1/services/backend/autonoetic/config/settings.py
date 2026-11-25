@@ -3,11 +3,19 @@
 from functools import lru_cache
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import SecretStr
+from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 if TYPE_CHECKING:
     from autonoetic.db.roles import LoginRole
+
+
+class LlmRouteSetting(BaseModel):
+    """One entry of ``AUTONOETIC_LLM_ROUTES`` (JSON): which adapter and model serve a route."""
+
+    adapter: str  # "stub", "local" or "anthropic"
+    model: str
+    max_tokens: int = Field(default=1024, ge=1, le=128_000)
 
 
 class Settings(BaseSettings):
@@ -68,6 +76,19 @@ class Settings(BaseSettings):
     embed_server_url: str | None = None
     embed_model_version: str | None = None
     embed_dimension: int = 768
+
+    # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
+    # machine and nothing costs money.
+    llm_routes: dict[str, LlmRouteSetting] = Field(default_factory=dict)
+    llm_local_base_url: str | None = None  # an OpenAI-compatible server (Ollama, llama.cpp, vLLM)
+    llm_local_api_key: SecretStr | None = None
+    llm_timeout_s: float = 120.0
+    # Hosted models (synthetic data only, D-04) are off unless this is true. The key is read
+    # from llm_anthropic_api_key, or by the SDK from ANTHROPIC_API_KEY.
+    llm_hosted_enabled: bool = False
+    llm_anthropic_api_key: SecretStr | None = None
+    # Hosted spending allowed per gateway (one process or one evaluation run), in US dollars.
+    llm_hosted_spend_cap_usd: float = Field(default=2.0, ge=0.0)
 
     # Document status SSE stream.
     sse_poll_interval_s: float = 1.0

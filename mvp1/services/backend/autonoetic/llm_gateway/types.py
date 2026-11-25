@@ -1,0 +1,165 @@
+"""Values passed through the model gateway.
+
+Nothing here holds prompt or answer text beyond the call itself: usage records and audit rows
+carry IDs, counts and short codes only, so they can be kept and exported without content.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+from uuid import UUID
+
+from autonoetic_contracts.enums import DataClass
+
+from autonoetic.policy.context import AuthContext
+
+
+class ProviderKind(StrEnum):
+    """Where a model runs. Decides which data may reach it (D-04)."""
+
+    STUB = "stub"  # deterministic, in-process; tests and CI
+    LOCAL = "local"  # a model server on our own machines (Ollama, llama.cpp, vLLM)
+    HOSTED = "hosted"  # a third-party API; synthetic data only
+
+
+class Outcome(StrEnum):
+    OK = "ok"
+    REPAIRED = "repaired"  # structured output valid after the one repair attempt
+    INVALID = "invalid"  # structured output still invalid after the repair attempt
+    BLOCKED = "blocked"  # refused by the data-class policy or the hosted opt-in
+    OVER_BUDGET = "over_budget"  # refused by the spend cap
+    ERROR = "error"  # the provider failed
+
+
+Role = Literal["system", "user", "assistant"]
+
+
+@dataclass(frozen=True, slots=True)
+class Message:
+    role: Role
+    content: str
+
+
+@dataclass(frozen=True, slots=True)
+class CallContext:
+    """Who a call is for and why. ``data_class`` decides which providers may receive it."""
+
+    data_class: DataClass
+    purpose: str  # for example "extraction", "answer", "judge", "scorecard"
+    prompt_id: str
+    prompt_version: str
+    user_id: UUID | None = None
+
+    @classmethod
+    def for_user(
+        cls, auth: AuthContext, *, purpose: str, prompt_id: str, prompt_version: str
+    ) -> "CallContext":
+        return cls(
+            data_class=auth.data_class,
+            purpose=purpose,
+            prompt_id=prompt_id,
+            prompt_version=prompt_version,
+            user_id=auth.user_id,
+        )
+
+    @classmethod
+    def synthetic(cls, *, purpose: str, prompt_id: str, prompt_version: str) -> "CallContext":
+        """A call about synthetic data with no user behind it (scorecards, dataset tools)."""
+        return cls(
+            data_class=DataClass.SYNTHETIC,
+            purpose=purpose,
+            prompt_id=prompt_id,
+            prompt_version=prompt_version,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GenerationParams:
+    max_tokens: int = 1024
+    # Sampling settings are sent only to adapters that accept them; current Claude models
+    # reject them, so the hosted adapter leaves them out.
+    temperature: float | None = None
+    seed: int | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"max_tokens": self.max_tokens, "temperature": self.temperature, "seed": self.seed}
+
+
+@dataclass(frozen=True, slots=True)
+class Completion:
+    """What an adapter returns for one request."""
+
+    text: str
+    input_tokens: int
+    output_tokens: int
+    model_revision: str | None = None  # the exact model the provider reports, when it does
+    stop_reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingBatch:
+    vectors: list[list[float]]
+    input_tokens: int
+    model_revision: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Provenance:
+    """Everything needed to say which model, prompt and settings produced an output."""
+
+    route: str
+    adapter: str
+    provider_kind: ProviderKind
+    model: str
+    model_revision: str | None
+    prompt_id: str
+    prompt_version: str
+    params: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class CallRecord:
+    """One gateway call for token, latency and cost accounting (E26, E28). No content."""
+
+    at: datetime
+    operation: Literal["generate", "generate_structured", "embed"]
+    route: str
+    adapter: str
+    provider_kind: ProviderKind
+    model: str
+    purpose: str
+    prompt_id: str
+    prompt_version: str
+    data_class: DataClass
+    user_id: UUID | None
+    outcome: Outcome
+    attempts: int
+    input_tokens: int
+    output_tokens: int
+    latency_ms: float
+    cost_usd: float
+    reason: str | None = None  # short code for blocked, over-budget and failed calls
+
+
+@dataclass(frozen=True, slots=True)
+class GenerateResult:
+    text: str
+    provenance: Provenance
+    usage: CallRecord
+
+
+@dataclass(frozen=True, slots=True)
+class StructuredResult[T]:
+    value: T
+    raw_text: str
+    repaired: bool
+    provenance: Provenance
+    usage: CallRecord
+
+
+@dataclass(frozen=True, slots=True)
+class EmbedResult:
+    vectors: list[list[float]]
+    provenance: Provenance
+    usage: CallRecord

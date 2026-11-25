@@ -15,8 +15,11 @@ annotated-doc==0.0.7
     # via fastapi
 annotated-types==0.8.0
     # via pydantic
+anthropic==2.7.0
+    # via autonoetic-backend
 anyio==4.16.0
     # via
+    #   anthropic
     #   fastapi
     #   httpx
     #   httpx2
@@ -71,6 +74,8 @@ cryptography==50.0.2
     # via autonoetic-backend
 docker==7.2.0
     # via testcontainers
+docstring-parser==0.18.0
+    # via anthropic
 fastapi==0.165.0
     # via
     #   autonoetic-backend
@@ -95,6 +100,7 @@ httpx==0.28.1
     #   autonoetic-backend
     #   chromadb-client
 httpx2==2.16.0
+    # via anthropic
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
 idna==3.20
@@ -105,6 +111,8 @@ idna==3.20
     #   requests
 iniconfig==2.3.1
     # via pytest
+jiter==0.19.0
+    # via anthropic
 jsonschema==4.26.0
     # via chromadb-client
 jsonschema-specifications==2025.9.1
@@ -128,6 +136,7 @@ numpy==2.5.4
     # via chromadb-client
 opentelemetry-api==1.45.2
     # via
+    #   anthropic
     #   chromadb-client
     #   fastapi
     #   opentelemetry-exporter-otlp-proto-grpc
@@ -180,6 +189,7 @@ pycparser==3.12 ; implementation_name != 'PyPy'
     # via cffi
 pydantic==2.14.4
     # via
+    #   anthropic
     #   autonoetic-backend
     #   autonoetic-contracts
     #   chromadb-client
@@ -235,6 +245,8 @@ rpds-py==2026.9.1
 ruff==0.17.6
 six==1.17.0
     # via python-dateutil
+sniffio==1.3.1
+    # via anthropic
 sqlalchemy==2.1.8
     # via
     #   alembic
@@ -252,6 +264,7 @@ types-pyyaml==6.0.12.20261103
 typing-extensions==4.16.0
     # via
     #   alembic
+    #   anthropic
     #   anyio
     #   chromadb-client
     #   click-repl

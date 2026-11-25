@@ -25,6 +25,7 @@ dependencies = [
     "redis==8.1.0",
     "chromadb-client==1.5.9",
     "packaging>=24",
+    "anthropic==2.7.0",
 ]
 
 [tool.uv.sources]
