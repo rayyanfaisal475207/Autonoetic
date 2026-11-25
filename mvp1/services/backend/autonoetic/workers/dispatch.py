@@ -16,6 +16,7 @@ from autonoetic_contracts.events import EventEnvelope, EventType
 from sqlalchemy import Engine
 from sqlalchemy.dialects.postgresql import insert
 
+from autonoetic.calendar.service import CalendarRuntime, revoke_account, sync_source
 from autonoetic.clock import Clock
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConsumerOffset
@@ -34,6 +35,7 @@ class WorkerDeps:
     vectors: VectorStore
     embedder: Embedder
     clock: Clock
+    calendar: CalendarRuntime | None = None  # None where Google isn't configured
 
 
 Consumer = Callable[[WorkerDeps, EventEnvelope], None]
@@ -77,10 +79,39 @@ def _delete(deps: WorkerDeps, event: EventEnvelope) -> None:
         raise DeletionIncompleteError(f"residue after deletion: {outcome.residue}")
 
 
+class ConnectorNotConfiguredError(Exception):
+    """A connector request arrived but this worker has no Google configuration."""
+
+
+def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
+    """Sync requests (schedule, selection, manual refresh) and disconnect revocations."""
+    if deps.calendar is None:
+        raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
+    action = event.payload.get("action")
+    if action == "sync":
+        source_id, kind = event.payload.get("source_id"), event.payload.get("kind", "poll")
+        if isinstance(source_id, str) and isinstance(kind, str):
+            sync_source(
+                deps.engine,
+                deps.calendar,
+                deps.clock,
+                user_id=event.user_id,
+                source_id=UUID(source_id),
+                kind=kind,
+            )
+    elif action == "revoke":
+        account_id = event.payload.get("account_id")
+        if isinstance(account_id, str):
+            revoke_account(
+                deps.engine, deps.calendar, user_id=event.user_id, account_id=UUID(account_id)
+            )
+
+
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     EventType.SOURCE_ITEM_CHANGED: [("parser", _parse)],
     EventType.CHUNKS_CREATED: [("chroma_projector", _project)],
     EventType.DELETION_REQUESTED: [("deletion_coordinator", _delete)],
+    EventType.SOURCE_CONNECTION_CHANGED: [("calendar_connector", _calendar)],
 }
 
 

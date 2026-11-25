@@ -1,5 +1,8 @@
 """Build connector configuration from settings."""
 
+import httpx
+
+from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.config import Settings
 from autonoetic.connectors.sdk.crypto import Keyring, KeyringError
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
@@ -22,4 +25,21 @@ def google_oauth_from(settings: Settings) -> OAuthClientConfig:
         token_url=settings.google_token_url,
         revoke_url=settings.google_revoke_url,
         redirect_uri=settings.google_redirect_uri,
+    )
+
+
+def calendar_runtime_from(
+    settings: Settings, http: httpx.Client | None = None
+) -> CalendarRuntime | None:
+    """The worker's Google Calendar runtime, or None when Google isn't configured."""
+    if not settings.google_client_id:
+        return None
+    if settings.token_keys is None or not settings.token_keys.get_secret_value():
+        return None
+    return CalendarRuntime(
+        keyring=keyring_from(settings),
+        oauth=google_oauth_from(settings),
+        http=http or httpx.Client(timeout=settings.provider_timeout_s),
+        api_base=settings.google_calendar_api_base,
+        window_days=settings.calendar_window_days,
     )

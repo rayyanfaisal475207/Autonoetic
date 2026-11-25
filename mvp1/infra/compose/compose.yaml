@@ -1,12 +1,29 @@
 # Local development stack. Services are grouped by the plan's deployment profiles;
 # start only what the current task needs:
 #   --profile foundation   PostgreSQL, Redis, migrations, API
-#   --profile memory       foundation + Chroma, Celery worker, outbox relay (MVP1 3)
+#   --profile memory       foundation + Chroma, Celery worker, outbox relay (MVP1 3),
+#                          calendar sync scheduler (MVP1 7)
 # Later profiles (world-model, ...) add services here as their epics start.
 # Host ports default to Autonoetic-specific values so other local projects on 5432/6379
 # keep working; change them in mvp1/.env if needed.
 
 name: autonoetic
+
+# Google OAuth and Calendar settings shared by the API (connect flow) and the worker (sync).
+# Unset AUTONOETIC_GOOGLE_CLIENT_ID: Calendar is simply not configured (routes answer 503).
+# The *_URL overrides point at the mock provider for local end-to-end runs.
+x-google-env: &google-env
+  AUTONOETIC_TOKEN_KEYS: ${AUTONOETIC_TOKEN_KEYS:-}
+  AUTONOETIC_ACTIVE_TOKEN_KEY_ID: ${AUTONOETIC_ACTIVE_TOKEN_KEY_ID:-k1}
+  AUTONOETIC_GOOGLE_CLIENT_ID: ${AUTONOETIC_GOOGLE_CLIENT_ID:-}
+  AUTONOETIC_GOOGLE_CLIENT_SECRET: ${AUTONOETIC_GOOGLE_CLIENT_SECRET:-}
+  AUTONOETIC_GOOGLE_OAUTH_MODE: ${AUTONOETIC_GOOGLE_OAUTH_MODE:-testing}
+  AUTONOETIC_GOOGLE_REDIRECT_URI: ${AUTONOETIC_GOOGLE_REDIRECT_URI:-http://localhost:8000/api/v1/connections/google/callback}
+  AUTONOETIC_GOOGLE_AUTHORIZE_URL: ${AUTONOETIC_GOOGLE_AUTHORIZE_URL:-https://accounts.google.com/o/oauth2/v2/auth}
+  AUTONOETIC_GOOGLE_TOKEN_URL: ${AUTONOETIC_GOOGLE_TOKEN_URL:-https://oauth2.googleapis.com/token}
+  AUTONOETIC_GOOGLE_REVOKE_URL: ${AUTONOETIC_GOOGLE_REVOKE_URL:-https://oauth2.googleapis.com/revoke}
+  AUTONOETIC_GOOGLE_CALENDAR_API_BASE: ${AUTONOETIC_GOOGLE_CALENDAR_API_BASE:-https://www.googleapis.com/calendar/v3}
+  AUTONOETIC_CALENDAR_WINDOW_DAYS: ${AUTONOETIC_CALENDAR_WINDOW_DAYS:-90}
 
 services:
   postgres:
@@ -58,6 +75,8 @@ services:
       AUTONOETIC_DATABASE_URL: postgresql+psycopg://autonoetic_api:${AUTONOETIC_API_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
+      <<: *google-env
+    extra_hosts: ["host.docker.internal:host-gateway"]  # reach a mock provider on the host
     volumes: ["objects:/data/objects"]  # uploaded documents (ADR 003: filesystem object store)
     ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
     depends_on:
@@ -74,7 +93,8 @@ services:
     volumes: ["chroma:/data"]
     ports: ["127.0.0.1:${CHROMA_HOST_PORT:-58000}:8000"]
 
-  # Celery worker: parses documents and projects chunks (consumers of outbox events).
+  # Celery worker: parses documents, projects chunks, deletes, and syncs Google Calendar
+  # (consumers of outbox events).
   # Connects as autonoetic_sync (app_rw + connector_rw); RLS uses each event's user.
   worker:
     build:
@@ -91,6 +111,8 @@ services:
       AUTONOETIC_EMBEDDER: ${AUTONOETIC_EMBEDDER:-hash}
       AUTONOETIC_EMBED_SERVER_URL: ${AUTONOETIC_EMBED_SERVER_URL:-}
       AUTONOETIC_EMBED_MODEL_VERSION: ${AUTONOETIC_EMBED_MODEL_VERSION:-}
+      <<: *google-env
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -110,6 +132,20 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
+
+  # Calendar sync scheduler (A5): every 30 s claims due 15-minute polls and hourly
+  # reconciliations (claim_due_syncs, sync role only) and requests them through the outbox.
+  scheduler:
+    build:
+      context: ../..
+      dockerfile: services/backend/Dockerfile
+    profiles: ["memory"]
+    command: ["/app/.venv/bin/python", "-m", "autonoetic.workers.runtime", "scheduler"]
+    environment:
+      AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      migrate: { condition: service_completed_successfully }
 
 volumes:
   pgdata:

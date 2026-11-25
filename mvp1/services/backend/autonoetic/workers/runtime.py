@@ -8,6 +8,10 @@
 
       python -m autonoetic.workers.runtime relay
 
+* Scheduler (claims due calendar polls and reconciliations, A5)::
+
+      python -m autonoetic.workers.runtime scheduler
+
 Durable state lives in PostgreSQL (outbox, offsets), so losing Redis loses no work: unpublished
 or unacknowledged events are published again.
 """
@@ -23,8 +27,10 @@ from typing import Any
 from autonoetic_contracts.events import EventEnvelope
 from celery import Celery
 
+from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.clock import system_clock
 from autonoetic.config import Settings, get_settings
+from autonoetic.connectors.config import calendar_runtime_from
 from autonoetic.db.engine import make_engine
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.projection.embeddings import Embedder, HashingEmbedder, HttpEmbedder
@@ -54,6 +60,7 @@ def worker_deps() -> WorkerDeps:
         vectors=ChromaVectorStore(settings.chroma_url),
         embedder=make_embedder(settings),
         clock=system_clock,
+        calendar=calendar_runtime_from(settings),
     )
 
 
@@ -102,11 +109,30 @@ def run_relay(poll_s: float = 1.0) -> None:
             time.sleep(poll_s)
 
 
+def run_scheduler(poll_s: float = 30.0) -> None:
+    settings = get_settings()
+    engine = make_engine(settings.sync_database_url)
+    stopping = False
+
+    def stop(_signum: int, _frame: FrameType | None) -> None:
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    while not stopping:
+        claim_and_request(engine, now=system_clock.now())
+        time.sleep(poll_s)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["relay"])
-    parser.parse_args()
-    run_relay()
+    parser.add_argument("command", choices=["relay", "scheduler"])
+    args = parser.parse_args()
+    if args.command == "scheduler":
+        run_scheduler()
+    else:
+        run_relay()
     return 0
 
 
