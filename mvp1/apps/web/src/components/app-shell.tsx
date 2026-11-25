@@ -1,0 +1,89 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Menu } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import { api, type Me, unwrap } from "@/lib/api";
+import { SECTIONS } from "@/lib/sections";
+import { cn } from "@/lib/utils";
+
+export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const signOut = useMutation({
+    mutationFn: () => unwrap(api().POST("/api/v1/auth/logout")),
+    onSettled: () => {
+      queryClient.clear(); // no other user's data may survive a sign-out in this tab
+      router.replace("/sign-in");
+    },
+  });
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-3">
+          <Link href="/" className="text-lg font-semibold tracking-tight">
+            Autonoetic
+          </Link>
+          {me.data_class === "synthetic" ? (
+            <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+              Synthetic account
+            </span>
+          ) : null}
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-sm text-muted-foreground sm:inline">{me.display_name}</span>
+            <Button variant="outline" size="sm" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+              Sign out
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="md:hidden"
+              aria-expanded={menuOpen}
+              aria-controls="main-nav"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <Menu aria-hidden className="size-4" />
+              <span className="sr-only">Menu</span>
+            </Button>
+          </div>
+        </div>
+        <nav
+          id="main-nav"
+          aria-label="Main"
+          className={cn("mx-auto w-full max-w-6xl px-4 pb-2 md:block", menuOpen ? "block" : "hidden")}
+        >
+          <ul className="flex flex-col gap-1 md:flex-row md:gap-2">
+            {SECTIONS.map((section) => {
+              const current = pathname === section.href || pathname.startsWith(`${section.href}/`);
+              return (
+                <li key={section.href}>
+                  <Link
+                    href={section.href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      "block rounded-md px-3 py-1.5 text-sm hover:bg-accent",
+                      current ? "bg-accent font-medium" : "text-muted-foreground",
+                    )}
+                  >
+                    {section.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </header>
+      <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+        {children}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,19 @@
+{
+  "name": "autonoetic-mvp1",
+  "private": true,
+  "description": "npm workspace for the MVP 1 web app and its generated API client (Python lives in the uv workspace).",
+  "workspaces": [
+    "packages/api-client",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "generate:api": "npm run generate --workspace @autonoetic/api-client",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace @autonoetic/web"
+  }
+}

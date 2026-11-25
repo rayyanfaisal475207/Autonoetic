@@ -1,0 +1,66 @@
+/** Top-level sections of the app shell, with the epic that builds each screen. */
+export interface Section {
+  href: string;
+  label: string;
+  summary: string;
+  epic: string;
+  wireframe: string; // section of mvp1/docs/web/wireframes.md
+  backend: "ready" | "planned";
+}
+
+export const SECTIONS: readonly Section[] = [
+  {
+    href: "/chat",
+    label: "Chat",
+    summary: "Ask about your documents and calendar. Answers cite their evidence or say what is missing.",
+    epic: "MVP1 6",
+    wireframe: "§4 Chat with citations and abstention",
+    backend: "planned",
+  },
+  {
+    href: "/documents",
+    label: "Documents",
+    summary: "Upload PDF, DOCX and TXT files, follow processing, replace versions and delete with verification.",
+    epic: "MVP1 2 (screens)",
+    wireframe: "§2 Upload and processing status",
+    backend: "ready",
+  },
+  {
+    href: "/memory",
+    label: "Memory",
+    summary: "What Autonoetic knows, how it knows it, its history, and how to correct or delete it.",
+    epic: "MVP1 8",
+    wireframe: "§6 Memory list and detail",
+    backend: "planned",
+  },
+  {
+    href: "/calendar",
+    label: "Calendar",
+    summary: "Connect Google Calendar read-only, choose calendars and see sync status.",
+    epic: "MVP1 7 (screens)",
+    wireframe: "§3 Calendar connection",
+    backend: "ready",
+  },
+  {
+    href: "/sources",
+    label: "Sources",
+    summary: "Every source, what each may be used for, and what is actually eligible.",
+    epic: "MVP1 1 (screens)",
+    wireframe: "§1c Sources",
+    backend: "ready",
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    summary: "Profile, sessions, consents and verified deletions.",
+    epic: "MVP1 1 (screens)",
+    wireframe: "§8 Settings and privacy",
+    backend: "ready",
+  },
+];
+
+export function sectionFor(href: string): Section {
+  const section = SECTIONS.find((s) => s.href === href);
+  if (!section) throw new Error(`unknown section ${href}`);
+  return section;
+}

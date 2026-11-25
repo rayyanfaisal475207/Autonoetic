@@ -68,12 +68,59 @@ jobs:
       - name: Integration, cross-user isolation and connector contract suites
         run: uv run pytest -m integration
 
+  # Web app (MVP1 0): generated API client in sync with the API, lint, types, component tests,
+  # production build, then Playwright end-to-end and axe accessibility checks.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mvp1
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mvp1/package-lock.json
+      - run: uv sync --frozen --all-packages
+      - run: npm ci
+      - name: OpenAPI document and generated client match the API
+        run: |
+          (cd services/backend && uv run python -m autonoetic.api.openapi_export --check ../../packages/api-client/openapi.json)
+          npm run check --workspace @autonoetic/api-client
+          git diff --exit-code -- packages/api-client
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Component and client tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Playwright (Chromium) end-to-end and accessibility
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e --workspace @autonoetic/web
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: mvp1/apps/web/playwright-report
+          retention-days: 7
+
   docker-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Build the API image from the workspace root
         run: docker build -f mvp1/services/backend/Dockerfile mvp1
+      - name: Build the web image from the workspace root
+        run: docker build -f mvp1/apps/web/Dockerfile mvp1
 
   secret-scan:
     runs-on: ubuntu-latest
