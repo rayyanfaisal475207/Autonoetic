@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { SectionPlaceholder } from "@/components/section-placeholder";
-import { sectionFor } from "@/lib/sections";
+import { SourcesView } from "@/components/sources/sources-view";
 
 export const metadata: Metadata = { title: "Sources" };
 
 export default function SourcesPage() {
-  return <SectionPlaceholder section={sectionFor("/sources")} />;
+  return <SourcesView />;
 }

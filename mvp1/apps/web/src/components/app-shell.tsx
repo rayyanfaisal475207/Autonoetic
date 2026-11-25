@@ -1,13 +1,14 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { ConsentBanner } from "@/components/consent/accept-terms";
 import { Button } from "@/components/ui/button";
-import { api, type Me, unwrap } from "@/lib/api";
+import { api, fetchConsents, hasActiveProductConsent, type Me, queryKeys, unwrap } from "@/lib/api";
 import { SECTIONS } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,8 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const consents = useQuery({ queryKey: queryKeys.consents, queryFn: fetchConsents });
+  const withdrawn = consents.isSuccess && !hasActiveProductConsent(consents.data);
   const signOut = useMutation({
     mutationFn: () => unwrap(api().POST("/api/v1/auth/logout")),
     onSettled: () => {
@@ -81,6 +84,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
           </ul>
         </nav>
       </header>
+      {withdrawn ? <ConsentBanner /> : null}
       <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {children}
       </main>

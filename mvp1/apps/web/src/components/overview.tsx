@@ -40,7 +40,9 @@ export function Overview() {
                 <CardHeader>
                   <CardTitle>{section.label}</CardTitle>
                   <CardDescription>{section.summary}</CardDescription>
-                  <p className="text-xs text-muted-foreground">Screens: {section.epic}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {section.built ? "Available" : `Screens: ${section.epic}`}
+                  </p>
                 </CardHeader>
               </Card>
             </Link>

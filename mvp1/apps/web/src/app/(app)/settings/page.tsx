@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { SectionPlaceholder } from "@/components/section-placeholder";
-import { sectionFor } from "@/lib/sections";
+import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
-  return <SectionPlaceholder section={sectionFor("/settings")} />;
+  return <SettingsView />;
 }

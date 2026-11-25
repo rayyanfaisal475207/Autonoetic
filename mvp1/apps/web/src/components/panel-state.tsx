@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { describeError } from "@/lib/api";
+import { describeError, isConsentRequired } from "@/lib/api";
 
 export const SLOW_AFTER_MS = 10_000;
 
@@ -45,6 +45,15 @@ export function PanelError({
   onRetry?: () => void;
   title?: string;
 }) {
+  if (isConsentRequired(error)) {
+    // Not a failure: the user withdrew the product terms. The banner explains how to return.
+    return (
+      <Alert variant="warning" className="m-6 w-auto">
+        <AlertTitle>Not available while the product terms are withdrawn</AlertTitle>
+        <AlertDescription>Your data isn&apos;t used until you accept the terms again.</AlertDescription>
+      </Alert>
+    );
+  }
   return (
     <Alert variant="destructive" className="m-6 w-auto">
       <AlertTitle>{title}</AlertTitle>

@@ -8,6 +8,12 @@ import {
 } from "@autonoetic/api-client";
 
 export type Me = components["schemas"]["MeResponse"];
+export type Source = components["schemas"]["SourceOut"];
+export type SourcePurpose = components["schemas"]["SourcePurpose"];
+export type Profile = components["schemas"]["ProfileOut"];
+export type ProfileUpdate = components["schemas"]["ProfileUpdate"];
+export type UserSession = components["schemas"]["SessionOut"];
+export type Consent = components["schemas"]["ConsentOut"];
 
 let client: ApiClient | undefined;
 
@@ -27,10 +33,27 @@ export function setApiClient(next: ApiClient | undefined): void {
 export const queryKeys = {
   me: ["me"] as const,
   health: ["health"] as const,
+  sources: ["sources"] as const,
+  profile: ["profile"] as const,
+  sessions: ["sessions"] as const,
+  consents: ["consents"] as const,
 };
 
 export async function fetchMe(): Promise<Me> {
   return unwrap(api().GET("/api/v1/me"));
+}
+
+export async function fetchConsents(): Promise<Consent[]> {
+  return unwrap(api().GET("/api/v1/consents"));
+}
+
+/** Product-use consent is active when a product consent exists that was not withdrawn. */
+export function hasActiveProductConsent(consents: Consent[]): boolean {
+  return consents.some((c) => c.consent_type === "product" && c.withdrawn_at == null);
+}
+
+export function isConsentRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "consent_required";
 }
 
 /** A short, user-facing sentence for any error a panel shows. */

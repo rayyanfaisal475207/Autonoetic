@@ -6,6 +6,8 @@ export interface Section {
   epic: string;
   wireframe: string; // section of mvp1/docs/web/wireframes.md
   backend: "ready" | "planned";
+  /** The screens are built (the overview says so instead of naming a future epic). */
+  built?: boolean;
 }
 
 export const SECTIONS: readonly Section[] = [
@@ -48,6 +50,7 @@ export const SECTIONS: readonly Section[] = [
     epic: "MVP1 1 (screens)",
     wireframe: "§1c Sources",
     backend: "ready",
+    built: true,
   },
   {
     href: "/settings",
@@ -56,6 +59,7 @@ export const SECTIONS: readonly Section[] = [
     epic: "MVP1 1 (screens)",
     wireframe: "§8 Settings and privacy",
     backend: "ready",
+    built: true,
   },
 ];
 
