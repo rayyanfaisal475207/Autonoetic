@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { SectionPlaceholder } from "@/components/section-placeholder";
-import { sectionFor } from "@/lib/sections";
+import { DocumentsView } from "@/components/documents/documents-view";
 
 export const metadata: Metadata = { title: "Documents" };
 
 export default function DocumentsPage() {
-  return <SectionPlaceholder section={sectionFor("/documents")} />;
+  return <DocumentsView />;
 }

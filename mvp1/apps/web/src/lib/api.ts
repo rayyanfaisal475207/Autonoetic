@@ -2,6 +2,7 @@ import {
   ApiError,
   NetworkError,
   createApiClient,
+  toApiError,
   unwrap,
   type ApiClient,
   type components,
@@ -14,6 +15,13 @@ export type Profile = components["schemas"]["ProfileOut"];
 export type ProfileUpdate = components["schemas"]["ProfileUpdate"];
 export type UserSession = components["schemas"]["SessionOut"];
 export type Consent = components["schemas"]["ConsentOut"];
+export type DocumentSummary = components["schemas"]["DocumentOut"];
+export type DocumentVersion = components["schemas"]["VersionOut"];
+export type Upload = components["schemas"]["UploadOut"];
+export type Deletion = components["schemas"]["DeletionOut"];
+export type Connection = components["schemas"]["ConnectionOut"];
+export type ConnectedCalendar = components["schemas"]["CalendarOut"];
+export type CalendarEvent = components["schemas"]["EventOut"];
 
 let client: ApiClient | undefined;
 
@@ -37,6 +45,12 @@ export const queryKeys = {
   profile: ["profile"] as const,
   sessions: ["sessions"] as const,
   consents: ["consents"] as const,
+  documents: ["documents"] as const,
+  document: (id: string) => ["documents", id] as const,
+  deletions: ["deletions"] as const,
+  deletion: (id: string) => ["deletions", id] as const,
+  connections: ["connections"] as const,
+  events: (start: string, end: string) => ["calendar-events", start, end] as const,
 };
 
 export async function fetchMe(): Promise<Me> {
@@ -81,4 +95,4 @@ export function isUnauthenticated(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
 }
 
-export { ApiError, NetworkError, unwrap };
+export { ApiError, NetworkError, toApiError, unwrap };

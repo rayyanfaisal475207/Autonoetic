@@ -26,6 +26,7 @@ export const SECTIONS: readonly Section[] = [
     epic: "MVP1 2 (screens)",
     wireframe: "§2 Upload and processing status",
     backend: "ready",
+    built: true,
   },
   {
     href: "/memory",
@@ -42,6 +43,7 @@ export const SECTIONS: readonly Section[] = [
     epic: "MVP1 7 (screens)",
     wireframe: "§3 Calendar connection",
     backend: "ready",
+    built: true,
   },
   {
     href: "/sources",
