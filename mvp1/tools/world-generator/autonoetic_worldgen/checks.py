@@ -13,6 +13,7 @@ Each check returns human-readable problems; a world builds only when there are n
 import re
 from collections import Counter
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from autonoetic_contracts.worlds import StepKind
 
@@ -190,6 +191,7 @@ def check_timeline(bundle: WorldSpecBundle) -> list[str]:
 
 def check_ledger(bundle: WorldSpecBundle) -> list[str]:
     problems: list[str] = []
+    zone = ZoneInfo(bundle.world.timezone)
     subjects = (
         {"self"}
         | {p.person_id for p in bundle.persona.people}
@@ -212,6 +214,15 @@ def check_ledger(bundle: WorldSpecBundle) -> list[str]:
                 )
                 if not in_range:
                     problems.append(f"{fact.fact_id}: date {value} is far outside the window")
+        for statement in fact.statements:  # time zones: offsets match the world's zone (DST)
+            value = statement.value
+            if isinstance(value, datetime) and value.tzinfo is not None:
+                local = value.astimezone(zone)
+                if local.utcoffset() != value.utcoffset():
+                    problems.append(
+                        f"{fact.fact_id}: {value.isoformat()} has offset {value:%z} but "
+                        f"{bundle.world.timezone} is {local:%z} on that date"
+                    )
         for statement in fact.statements:  # date arithmetic: weekday names match the value
             value = statement.value
             if isinstance(value, date):
