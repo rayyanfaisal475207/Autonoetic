@@ -626,7 +626,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(memory): add commitment and goal proposals`
   - `test(eval): add extraction evaluation E02 and schema validity E03`
 
-**MVP1 5 — Temporal mutation and deletion** · depends: MVP1 4 · lane P · L
+**MVP1 5 — Temporal mutation and deletion** · depends: MVP1 4 · lane P · L · **done** (evidence: [mvp1-5.md](docs/evidence/mvp1-5.md))
 
 - Build:
   - user correction → `user_confirmed` version;
@@ -974,7 +974,7 @@ Update this table in every epic evidence commit.
 | MVP1 2 Document ingestion | P, E | | **Done** (backend and screens) | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
 | MVP1 4 Memory extraction | M, P | | **Built on the stub model**; E02/E03 numbers wait for F8's model | [mvp1-4.md](docs/evidence/mvp1-4.md) |
-| MVP1 5 Temporal mutation and deletion | P | | **Deletion done** (E12 = 0 residue, now including memory); corrections and missing-fact supersession next | [mvp1-5.md](docs/evidence/mvp1-5.md) |
+| MVP1 5 Temporal mutation and deletion | P | | **Done**: corrections with history, supersession on replacement, conflict subset, `retrieval_eligible`, deletion with E12 = 0 | [mvp1-5.md](docs/evidence/mvp1-5.md) |
 | MVP1 6 Grounded retrieval and answers | I, M | | Not started | |
 | MVP1 7 Calendar read | P, E | | **Done** (backend and screens); staging proof needs the Google Cloud project and a synthetic account | [mvp1-7.md](docs/evidence/mvp1-7.md) |
 | MVP1 8 Memory and feedback UI | E | | Not started | |
