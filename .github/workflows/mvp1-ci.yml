@@ -51,6 +51,10 @@ jobs:
       - run: uv sync --frozen --package autonoetic-contracts
       - name: Generated JSON Schemas match the Pydantic contracts
         run: uv run --package autonoetic-contracts python -m autonoetic_contracts.schema_export --check packages/contracts-ts/schemas
+      - name: requirements.txt matches uv.lock (pip setup route for the team)
+        run: |
+          uv export --frozen --all-packages --no-hashes --format requirements-txt -o requirements.txt
+          git diff --exit-code -- requirements.txt
 
   # Blocking gate: migrations, RLS and the cross-user isolation suite against real PostgreSQL
   # (testcontainers starts postgres:16-alpine on the runner's Docker).

@@ -990,6 +990,7 @@ Update this table in every epic evidence commit.
 |---|---|---|
 | `services/backend/` | FastAPI backend (Python 3.12) | F1, F5–F7, F9; MVP1 1–7, 10 |
 | `apps/web/` | Next.js frontend (scaffolded in MVP1 0) | MVP1 0, 1, 8, 10, 11 |
+| `packages/api-client/` | TypeScript client generated from the API's OpenAPI document | MVP1 0 |
 | `packages/contracts-py/` | Shared Pydantic contracts and evaluation schemas | F2, F6 |
 | `eval/` | Evaluation harness, scorecards, scorers and reports | F5, F8, F10; MVP1 9 |
 | `tools/world-generator/` | Synthetic world pipeline | F4 |
@@ -1001,7 +1002,9 @@ Update this table in every epic evidence commit.
 | `infra/compose/` | Docker Compose stacks by deployment profile (uploads live in the `objects` volume) | F1, MVP1 2, MVP1 3 |
 | `docs/` | ADRs, runbooks, design, dataset handbook, epic evidence | All |
 
-**Requirements:** [uv](https://docs.astral.sh/uv/), Python 3.12, Docker Desktop.
+**New machine? Follow [SETUP.md](SETUP.md).** It covers both Python routes, uv or plain pip with `requirements.txt`, plus Node, Docker and the checks.
+
+**Requirements:** Python 3.12, Node.js 22 (22.12+), Docker Desktop, and [uv](https://docs.astral.sh/uv/) (recommended). Python packages are pinned in `uv.lock`. `requirements.txt` is generated from it for pip users, and CI fails if the two differ.
 
 `mvp1/` is a **uv workspace**: one lock file (`mvp1/uv.lock`) covers the backend and the shared `packages/contracts-py`. Install everything from `mvp1/`:
 
