@@ -542,7 +542,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(web): scaffold Next.js app with lint, type check and tests`
   - `feat(web): add generated API client`
 
-**MVP1 1 — Account, consent and source foundation** · depends: F6, F7, MVP1 0 · lanes P + E · M · **backend done; screens pending MVP1 0** (evidence: [mvp1-1.md](docs/evidence/mvp1-1.md))
+**MVP1 1 — Account, consent and source foundation** · depends: F6, F7, MVP1 0 · lanes P + E · M · **done** (evidence: [mvp1-1.md](docs/evidence/mvp1-1.md))
 
 - Build:
   - register, login, logout and profile (timezone) screens and APIs;
@@ -970,7 +970,7 @@ Update this table in every epic evidence commit.
 | F9 Connector SDK + mock Calendar | P | | **Done** | [f9.md](docs/evidence/f9.md) |
 | F10 Evaluation harness skeleton | D, I | | Not started | |
 | MVP1 0 UX design and web scaffold | E | | **Scaffold done**, CI green; wireframes drafted and awaiting team review | [mvp1-0.md](docs/evidence/mvp1-0.md) |
-| MVP1 1 Accounts, consent, sources | P, E | | **Backend done**; screens wait for MVP1 0 | [mvp1-1.md](docs/evidence/mvp1-1.md) |
+| MVP1 1 Accounts, consent, sources | P, E | | **Done** (backend and screens) | [mvp1-1.md](docs/evidence/mvp1-1.md) |
 | MVP1 2 Document ingestion | P | | **Done** | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
 | MVP1 4 Memory extraction | M, P | | Not started | |

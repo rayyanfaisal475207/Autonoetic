@@ -4,9 +4,9 @@
 |---|---|
 | Epic | MVP1 1 — Account, consent and source foundation (mvp1/README.md §7) |
 | Lanes | P (backend), E (screens) |
-| Status | **Backend done. Screens pending**: they depend on MVP1 0 (wireframes and the Next.js app), which hasn't started |
+| Status | **Done**: backend and screens. The screens were added after MVP1 0 (see "Screens" below) |
 | Recorded | 2026-11-25 |
-| Final commit verified | `236f968` |
+| Final commit verified | `236f968` (backend), `429ea0a` (screens) |
 
 ## What was delivered
 
@@ -46,8 +46,27 @@ Already in place from F7: register, login, logout, `/me`, consent records and wi
 - **Default purposes:** chat, proactive and planning are allowed; actions and research export need an explicit opt-in.
 - **Permission toggles** are body-less `POST …/permissions/{purpose}/allow|deny` routes, so the generated isolation check can call every route with a foreign ID.
 
+## Screens (lane E, after MVP1 0)
+
+| Commit | Module |
+|---|---|
+| `612e420` (MVP1 0) | Sign-in and registration (the exact product-terms text is sent and its hash stored) |
+| `5a4e5cc` | **Sources:** every source with a per-purpose switch (`allow`/`deny`) next to "Effective now" from the API's `eligible` map, with a reason when not in use. **Settings:** profile (only changed fields are sent), sessions (this device, sign out one or all others) and consents (history; withdraw after a dialog that states the impact). **Withdrawn product terms:** a banner on every signed-in page, a "withdrawn" state instead of errors in data panels, and re-acceptance of the full terms in Settings → Consents. |
+| `429ea0a` | Component tests and Playwright flows with axe |
+
+| Check | Result |
+|---|---|
+| Component tests (Vitest) | 20 web tests and 6 client tests pass. Covered: deny updates to the server's recomputed eligibility; "allowed but blocked" stays *not used* with the reason (the UI never overrides the server); a failed toggle reports next to the switch and reverts; changed-fields-only `PATCH`; at least one language required; session sign-out; withdraw only after confirming; re-acceptance sends exactly the displayed terms; source consents named after their source. |
+| Playwright with axe (stateful mock API) | 9 flows pass. **0 WCAG 2.2 AA violations** on Sources, Settings, the open withdraw dialog and the withdrawn state. |
+| Against the real API in Docker (no mocks) | Register → Sources: deny chat, then reload, and the choice persists; allow again → Settings: time zone and Roman Urdu saved and kept after reload → withdraw the product terms → banner, and Sources shows the withdrawn state → accept again → Sources in use again. The audit log for that user: `account.registered`, `source.registered`, `session.created`, `source.permission_changed` ×2, `profile.updated`, `consent.granted` ×2, `consent.withdrawn`. Consent rows: v1.0 withdrawn, then v1.0 active. |
+| GitHub CI on `429ea0a` | `mvp1-ci` passes, `web` job included (run 45621639869) |
+
+Screen decisions:
+- **Consent is accepted only where the full text is shown** (Settings → Consents), not from the banner, which links there.
+- **The screens show eligibility; they never compute it.** The "Not used: …" reason only explains the API's decision using fields it returned.
+- Permission switches are native checkboxes with `role="switch"`. The confirmation dialog is Radix `AlertDialog` 1.2.1.
+
 ## Still open
 
-- **Screens** (planned commit `feat(web): add sign-up, sign-in, consent and sources screens`) after MVP1 0.
 - **Not in this epic:** `Idempotency-Key` storage on mutating POSTs, password change and reset, and the account delete/export flows (MVP4 6).
 - **Backfill:** users created before migration 0004 have no upload source. Only local test data is affected, and the next registration creates it automatically.
