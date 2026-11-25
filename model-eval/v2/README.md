@@ -97,6 +97,8 @@ By difficulty: Easy 22, Medium 73, Difficult 61, Most Difficult 14. By language:
 
 To test the retrieval pipeline rather than long-context reading, give the model top-k retrieved chunks instead of the full folder.
 
+For local models served by Ollama, `tools/model_eval.py` runs both tracks (full folder and RAG), saves answers and latency, and builds a blinded scoring sheet and a summary. It does not give the model `00_RPWC_v2_Design_and_Usage.md`, because that file is evaluator documentation that names the planted traps. Step-by-step instructions: [MODEL_EVAL_RUNBOOK.md](MODEL_EVAL_RUNBOOK.md).
+
 ## Validation and tokens
 ```
 python -I tools/validate_v2.py                                   # checks + validation_report.md
