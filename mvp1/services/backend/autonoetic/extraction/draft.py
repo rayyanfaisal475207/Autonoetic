@@ -1,0 +1,87 @@
+"""What the model returns for one chunk batch (the gateway validates it against this schema).
+
+The model never gives character offsets. It copies a ``quote`` from a named chunk, and the
+backend finds the quote in the chunk text (``verify.py``). Values and dates are copied exactly
+as written, so they can be checked against the quote too. There is no free-form instruction or
+action field: the output can only describe the document.
+"""
+
+from enum import StrEnum
+from typing import Annotated
+
+from autonoetic_contracts.extraction import EntityType, Predicate
+from pydantic import BaseModel, ConfigDict, Field
+
+Ref = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")]
+ChunkLabel = Annotated[str, Field(pattern=r"^C[0-9]{1,5}$")]
+Quote = Annotated[str, Field(min_length=1, max_length=1000)]
+Short = Annotated[str, Field(min_length=1, max_length=300)]
+Confidence = Annotated[float, Field(ge=0.0, le=1.0)]
+
+
+class DocumentKind(StrEnum):
+    """How the document speaks, which decides its default authority."""
+
+    OFFICIAL = "official"  # issued by an institution, instructor, client or employer
+    RECORD = "record"  # a timetable, register or system export
+    PARTICIPANT = "participant"  # notes or messages by people taking part
+    PERSONAL = "personal"  # the user's own notes, plans or to-do lists
+    HEARSAY = "hearsay"  # second-hand reports, flyers, rumours
+
+
+class _Item(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class DraftEntity(_Item):
+    ref: Ref
+    name: Short
+    type: EntityType
+    email: Annotated[str, Field(max_length=320)] | None = None
+    is_self: bool = False
+    chunk: ChunkLabel
+    quote: Quote
+
+
+class DraftClaim(_Item):
+    subject: Ref
+    predicate: Predicate
+    qualifier: Annotated[str, Field(max_length=100)] | None = None
+    value: Short | None = None
+    object: Ref | None = None
+    date_text: Short | None = None
+    date_iso: Annotated[str, Field(max_length=40)] | None = None
+    hearsay: bool = False
+    chunk: ChunkLabel
+    quote: Quote
+    confidence: Confidence
+
+
+class DraftCommitment(_Item):
+    description: Annotated[str, Field(min_length=1, max_length=500)]
+    owner: Ref | None = None
+    counterparty: Ref | None = None
+    due_text: Short | None = None
+    due_iso: Annotated[str, Field(max_length=40)] | None = None
+    chunk: ChunkLabel
+    quote: Quote
+    confidence: Confidence
+    owner_confidence: Confidence
+
+
+class DraftGoal(_Item):
+    description: Annotated[str, Field(min_length=1, max_length=500)]
+    owner: Ref | None = None
+    target_text: Short | None = None
+    target_iso: Annotated[str, Field(max_length=40)] | None = None
+    chunk: ChunkLabel
+    quote: Quote
+    confidence: Confidence
+
+
+class DraftExtraction(_Item):
+    document_kind: DocumentKind
+    entities: list[DraftEntity] = Field(default_factory=list, max_length=200)
+    claims: list[DraftClaim] = Field(default_factory=list, max_length=200)
+    commitments: list[DraftCommitment] = Field(default_factory=list, max_length=100)
+    goals: list[DraftGoal] = Field(default_factory=list, max_length=50)

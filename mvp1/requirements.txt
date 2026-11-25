@@ -75,6 +75,8 @@ colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
 cryptography==50.0.2
     # via autonoetic-backend
+dateparser==1.5.0
+    # via autonoetic-backend
 docker==7.2.0
     # via testcontainers
 docstring-parser==0.18.0
@@ -210,7 +212,9 @@ pypdf==7.0.1
     # via autonoetic-backend
 pytest==9.2.0
 python-dateutil==2.9.0.post0
-    # via celery
+    # via
+    #   celery
+    #   dateparser
 python-docx==1.2.0
     # via
     #   autonoetic-backend
@@ -224,6 +228,8 @@ python-multipart==0.0.33
     # via
     #   autonoetic-backend
     #   autonoetic-mock-providers
+pytz==2026.6
+    # via dateparser
 pywin32==312 ; sys_platform == 'win32'
     # via docker
 pyyaml==6.0.4
@@ -238,6 +244,8 @@ referencing==0.37.0
     # via
     #   jsonschema
     #   jsonschema-specifications
+regex==2026.11.24
+    # via dateparser
 reportlab==5.1.0
     # via autonoetic-worldgen
 requests==2.34.2
@@ -302,7 +310,9 @@ tzdata==2026.6
     #   psycopg
     #   tzlocal
 tzlocal==5.4.5
-    # via celery
+    # via
+    #   celery
+    #   dateparser
 urllib3==2.8.0
     # via
     #   docker
