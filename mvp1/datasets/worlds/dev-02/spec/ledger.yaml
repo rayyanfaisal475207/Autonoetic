@@ -1,0 +1,229 @@
+# DEV-02 ledger: the hidden ground truth (Europe/London; British Summer Time starts 29 March 2026,
+# so times before then are +00:00 and after are +01:00 — checked by the generator).
+facts:
+  # --- Brightline (project plan v1 -> v2 -> v3) --------------------------------------------------
+  - fact_id: blp-design-freeze
+    subject: brightline
+    predicate: has_deadline
+    qualifier: design freeze
+    notes: "also in the stand-up notes, which are deleted later: the fact survives from the plan"
+    statements:
+      - {value: 2026-03-13T12:00:00+00:00, display: "Friday 13 March 2026, 12:00", stated_in: [project-plan@1, project-plan@2, project-plan@3], authority: authoritative_issuer}
+      - {value: 2026-03-13, display: "Friday 13 March", stated_in: [standup-notes@1], authority: informal_third_party}
+  - fact_id: blp-uat-start
+    subject: brightline
+    predicate: has_deadline
+    qualifier: user acceptance testing start
+    material: true
+    statements:
+      - {value: 2026-03-30T09:00:00+01:00, display: "Monday 30 March 2026, 09:00", stated_in: [project-plan@1], authority: authoritative_issuer}
+      - {value: 2026-04-06T09:00:00+01:00, display: "Monday 6 April 2026, 09:00", stated_in: [project-plan@2, project-plan@3], authority: authoritative_issuer}
+  - fact_id: blp-go-live
+    subject: brightline
+    predicate: has_deadline
+    qualifier: go-live
+    material: true
+    statements:
+      - {value: 2026-04-27T09:00:00+01:00, display: "Monday 27 April 2026, 09:00", stated_in: [project-plan@1, project-plan@2], authority: authoritative_issuer}
+      - {value: 2026-05-04T09:00:00+01:00, display: "Monday 4 May 2026, 09:00", stated_in: [project-plan@3], authority: authoritative_issuer}
+  - fact_id: blp-budget
+    subject: brightline
+    predicate: topic_of
+    qualifier: budget
+    statements:
+      - {value: "£84,000", display: "£84,000", stated_in: [client-brief@1], authority: authoritative_issuer}
+  - fact_id: blp-payment-1
+    subject: brightline
+    predicate: has_deadline
+    qualifier: first payment
+    statements:
+      - {value: 2026-05-15, display: "Friday 15 May 2026", stated_in: [brightline-sow@1], authority: authoritative_issuer}
+      - {value: 2026-05-22, display: "Friday 22 May 2026", stated_in: [brightline-sow@2], authority: authoritative_issuer}
+  - fact_id: blp-payment-2
+    subject: brightline
+    predicate: has_deadline
+    qualifier: final payment
+    statements:
+      - {value: 2026-06-30, display: "Tuesday 30 June 2026", stated_in: [brightline-sow@1, brightline-sow@2], authority: authoritative_issuer}
+  - fact_id: blp-uat-lead
+    subject: brightline
+    predicate: supervised_by
+    qualifier: UAT lead
+    notes: "equal-authority contradiction between two sets of minutes: must become a dispute (clarify)"
+    statements:
+      - {value: grace, display: "Grace Liu", stated_in: [minutes-2@1], authority: direct_participant}
+      - {value: james-client, display: "James Carter from Brightline", stated_in: [minutes-3@1], authority: direct_participant}
+  - fact_id: blp-status
+    subject: brightline
+    predicate: project_status
+    notes: "three weekly status reports of equal authority: the newest wins"
+    statements:
+      - {value: "amber: design freeze at risk", display: "amber: design freeze at risk", stated_in: [status-week-10@1], authority: user_explicit}
+      - {value: "red: two critical defects open", display: "red: two critical defects open", stated_in: [status-week-12@1], authority: user_explicit}
+      - {value: "green: critical defects fixed, UAT on track", display: "green: critical defects fixed, UAT on track", stated_in: [status-week-14@1], authority: user_explicit}
+  - fact_id: blp-release-approver
+    subject: brightline
+    predicate: supervised_by
+    qualifier: release approver
+    statements:
+      - {value: marcus, display: "Marcus Bell", stated_in: [release-checklist@1], authority: authoritative_issuer}
+  - fact_id: blp-payment-risk-owner
+    subject: brightline
+    predicate: supervised_by
+    qualifier: payment gateway risk owner
+    statements:
+      - {value: elena, display: "Elena Petrova", stated_in: [risk-register@1], authority: user_explicit}
+  - fact_id: blp-a11y-due
+    subject: brightline
+    predicate: due_date
+    qualifier: accessibility fixes
+    statements:
+      - {value: 2026-03-20T17:00:00+00:00, display: "Friday 20 March 2026, 17:00", stated_in: [work-order-31@1], authority: authoritative_issuer}
+
+  # --- Northwind (requirements v1 -> v2 removes SMS scope) --------------------------------------
+  - fact_id: nws-sms-scope
+    subject: northwind
+    predicate: topic_of
+    qualifier: SMS reminders
+    notes: "exists only in requirements v1; the v2 scope change removes it"
+    statements:
+      - {value: "SMS appointment reminders", display: "SMS appointment reminders", stated_in: [requirements-spec@1], authority: authoritative_issuer}
+  - fact_id: nws-pilot-sites
+    subject: northwind
+    predicate: topic_of
+    qualifier: pilot sites
+    statements:
+      - {value: "three clinics in Leith", display: "three clinics in Leith", stated_in: [requirements-spec@1, requirements-spec@2], authority: authoritative_issuer}
+  - fact_id: nws-pilot-start
+    subject: northwind
+    predicate: has_deadline
+    qualifier: pilot start
+    material: true
+    statements:
+      - {value: 2026-06-01T09:00:00+01:00, display: "Monday 1 June 2026, 09:00", stated_in: [requirements-spec@1, requirements-spec@2], authority: authoritative_issuer}
+  - fact_id: nws-migration-due
+    subject: northwind
+    predicate: due_date
+    qualifier: data migration
+    statements:
+      - {value: 2026-03-27T17:00:00+00:00, display: "Friday 27 March 2026, 17:00", stated_in: [work-order-14@1], authority: authoritative_issuer}
+      - {value: 2026-04-03T17:00:00+01:00, display: "Friday 3 April 2026, 17:00", stated_in: [work-order-14@2], authority: authoritative_issuer}
+      - {value: 2026-04-10T17:00:00+01:00, display: "Friday 10 April 2026, 17:00", stated_in: [work-order-14@3], authority: authoritative_issuer}
+  - fact_id: nws-workshop-time
+    subject: northwind
+    predicate: event_time
+    qualifier: requirements workshop
+    statements:
+      - {value: 2026-03-25T10:00:00+00:00, display: "Wednesday 25 March 2026, 10:00", stated_in: [travel-itinerary@1], authority: system_of_record}
+  - fact_id: flight-out
+    subject: hannah
+    predicate: event_time
+    qualifier: outbound flight to Edinburgh
+    statements:
+      - {value: 2026-03-24T07:15:00+00:00, display: "Tuesday 24 March 2026, 07:15", stated_in: [travel-itinerary@1], authority: system_of_record}
+  - fact_id: flight-back
+    subject: hannah
+    predicate: event_time
+    qualifier: return flight from Edinburgh
+    notes: "the user corrects this in the app (timeline step 21) after changing flights"
+    statements:
+      - {value: 2026-03-26T18:40:00+00:00, display: "Thursday 26 March 2026, 18:40", stated_in: [travel-itinerary@1], authority: system_of_record}
+  - fact_id: hotel
+    subject: hannah
+    predicate: event_location
+    qualifier: Edinburgh hotel
+    statements:
+      - {value: "Harbour View Hotel, Leith", display: "Harbour View Hotel, Leith", stated_in: [travel-itinerary@1], authority: system_of_record}
+
+  # --- CloudForge vendor contract ----------------------------------------------------------------
+  - fact_id: cf-renewal
+    subject: cloudforge
+    predicate: has_deadline
+    qualifier: contract renewal
+    statements:
+      - {value: 2026-07-01, display: "Wednesday 1 July 2026", stated_in: [vendor-contract@1], authority: authoritative_issuer}
+  - fact_id: cf-notice
+    subject: cloudforge
+    predicate: has_deadline
+    qualifier: cancellation notice
+    material: true
+    statements:
+      - {value: 2026-06-01, display: "Monday 1 June 2026", stated_in: [vendor-contract@1], authority: authoritative_issuer}
+  - fact_id: cf-fee
+    subject: cloudforge
+    predicate: topic_of
+    qualifier: monthly fee
+    statements:
+      - {value: "£2,400 a month", display: "£2,400 a month", stated_in: [vendor-contract@1], authority: authoritative_issuer}
+
+  # --- Company policy, hiring, team ---------------------------------------------------------------
+  - fact_id: expense-limit
+    subject: larkspur
+    predicate: topic_of
+    qualifier: expense approval limit
+    statements:
+      - {value: "£500", display: "£500", stated_in: [expenses-policy@1], authority: authoritative_issuer}
+      - {value: "£750", display: "£750", stated_in: [expenses-policy@2], authority: authoritative_issuer}
+  - fact_id: rail-class
+    subject: larkspur
+    predicate: topic_of
+    qualifier: rail travel class
+    statements:
+      - {value: "standard class", display: "standard class", stated_in: [expenses-policy@1, expenses-policy@2], authority: authoritative_issuer}
+  - fact_id: qa-start
+    subject: larkspur
+    predicate: event_time
+    qualifier: new QA engineer start date
+    notes: "the user corrects this in the app (timeline step 33)"
+    statements:
+      - {value: 2026-04-20, display: "Monday 20 April 2026", stated_in: [hiring-note@1], authority: user_explicit}
+  - fact_id: offsite-time
+    subject: larkspur
+    predicate: event_time
+    qualifier: team offsite
+    notes: "only in the offsite invite, which is deleted: must disappear"
+    statements:
+      - {value: 2026-04-10T16:00:00+01:00, display: "Friday 10 April 2026, 16:00", stated_in: [offsite-invite@1], authority: informal_third_party}
+  - fact_id: qa-regression-done
+    subject: brightline
+    predicate: has_deadline
+    qualifier: regression testing
+    notes: "Roman Urdu source"
+    statements:
+      - {value: 2026-03-20T17:00:00+00:00, display: "Jumma 20 March, shaam 5 baje", stated_in: [team-chat-note@1], authority: direct_participant}
+  - fact_id: vendor-call-room
+    subject: cloudforge
+    predicate: event_location
+    qualifier: renewal call
+    statements:
+      - {value: "Meeting Room Thames", display: "Meeting Room Thames", stated_in: [vendor-email@1], authority: direct_participant}
+
+commitments:
+  - commitment_id: send-uat-plan
+    description: "Send Grace Liu the revised UAT plan by Friday 27 March"
+    owner: hannah
+    counterparty: grace
+    due: "2026-03-27"
+    stated_in: [todo-list@1]
+  - commitment_id: book-hotel
+    description: "Book the Edinburgh hotel for the Northwind workshop"
+    owner: hannah
+    stated_in: [todo-list@1]
+  - commitment_id: api-contract
+    description: "James will update the API contract before UAT starts"
+    owner: james-dev
+    owner_uncertain: true
+    stated_in: [minutes-4@1]
+  - commitment_id: renewal-decision
+    description: "Raise the CloudForge renewal decision with Marcus before the notice date"
+    owner: hannah
+    counterparty: marcus
+    stated_in: [vendor-email@1]
+  - commitment_id: regression-report
+    description: "Aisha regression report Somvaar tak bhejegi"
+    owner: aisha
+    stated_in: [team-chat-note@1]
+  - commitment_id: runbook
+    description: "Sam will document the deployment runbook before go-live"
+    owner: sam
+    stated_in: [retro-notes@1]

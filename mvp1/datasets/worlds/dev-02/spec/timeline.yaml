@@ -1,0 +1,45 @@
+# DEV-02 timeline (Europe/London; +00:00 until 29 March 2026, +01:00 after).
+steps:
+  - {step: 1, at: "2026-02-03T09:30:00+00:00", kind: upload, doc_id: client-brief, version: 1}
+  - {step: 2, at: "2026-02-03T09:40:00+00:00", kind: upload, doc_id: project-plan, version: 1}
+  - {step: 3, at: "2026-02-04T11:00:00+00:00", kind: upload, doc_id: requirements-spec, version: 1}
+  - {step: 4, at: "2026-02-05T08:50:00+00:00", kind: connect_calendar, note: "selects the primary and Brightline project calendars, not Personal"}
+  - {step: 5, at: "2026-02-06T15:00:00+00:00", kind: upload, doc_id: expenses-policy, version: 1}
+  - {step: 6, at: "2026-02-09T10:00:00+00:00", kind: upload, doc_id: brightline-sow, version: 1}
+  - {step: 7, at: "2026-02-10T14:20:00+00:00", kind: upload, doc_id: vendor-contract, version: 1}
+  - {step: 8, at: "2026-02-12T17:00:00+00:00", kind: upload, doc_id: minutes-1, version: 1}
+  - {step: 9, at: "2026-02-16T08:45:00+00:00", kind: upload, doc_id: todo-list, version: 1}
+  - {step: 10, at: "2026-02-18T16:30:00+00:00", kind: upload, doc_id: status-week-10, version: 1}
+  - {step: 11, at: "2026-02-20T10:15:00+00:00", kind: upload, doc_id: standup-notes, version: 1}
+  - {step: 12, at: "2026-02-23T11:00:00+00:00", kind: upload, doc_id: work-order-14, version: 1}
+  - {step: 13, at: "2026-02-24T11:30:00+00:00", kind: upload, doc_id: work-order-31, version: 1}
+  - {step: 14, at: "2026-02-26T16:00:00+00:00", kind: upload, doc_id: minutes-2, version: 1}
+  - {step: 15, at: "2026-03-02T08:00:00+00:00", kind: calendar_change, calendar_change: move-steering}
+  - {step: 16, at: "2026-03-03T12:00:00+00:00", kind: upload, doc_id: travel-itinerary, version: 1}
+  - {step: 17, at: "2026-03-04T09:00:00+00:00", kind: upload, doc_id: hiring-note, version: 1}
+  - {step: 18, at: "2026-03-05T10:00:00+00:00", kind: replace, doc_id: project-plan, version: 2}
+  - {step: 19, at: "2026-03-06T13:00:00+00:00", kind: upload, doc_id: offsite-invite, version: 1}
+  - {step: 20, at: "2026-03-09T18:00:00+00:00", kind: upload, doc_id: team-chat-note, version: 1}
+  - {step: 21, at: "2026-03-10T09:15:00+00:00", kind: correct, fact_id: flight-back, corrected_value: "Thursday 26 March 2026, 19:55", note: "moved to a later flight"}
+  - {step: 22, at: "2026-03-11T14:00:00+00:00", kind: replace, doc_id: requirements-spec, version: 2}
+  - {step: 23, at: "2026-03-12T16:30:00+00:00", kind: upload, doc_id: minutes-3, version: 1}
+  - {step: 24, at: "2026-03-16T16:30:00+00:00", kind: upload, doc_id: status-week-12, version: 1}
+  - {step: 25, at: "2026-03-17T09:00:00+00:00", kind: delete, doc_id: standup-notes, note: "the design freeze is also in the project plan, so the fact remains"}
+  - {step: 26, at: "2026-03-18T11:00:00+00:00", kind: replace, doc_id: work-order-14, version: 2}
+  - {step: 27, at: "2026-03-19T15:00:00+00:00", kind: upload, doc_id: vendor-email, version: 1}
+  - {step: 28, at: "2026-03-20T17:30:00+00:00", kind: upload, doc_id: retro-notes, version: 1}
+  - {step: 29, at: "2026-03-23T08:00:00+00:00", kind: calendar_change, calendar_change: cancel-vendor-prep}
+  - {step: 30, at: "2026-03-27T12:00:00+00:00", kind: calendar_change, calendar_change: move-standup-instance}
+  - {step: 31, at: "2026-04-01T09:00:00+01:00", kind: delete, doc_id: offsite-invite, note: "its facts exist only in this document"}
+  - {step: 32, at: "2026-04-01T09:05:00+01:00", kind: goal_change, goal_id: pm-cert, note: "abandoned this quarter"}
+  - {step: 33, at: "2026-04-02T10:00:00+01:00", kind: correct, fact_id: qa-start, corrected_value: "Monday 27 April 2026", note: "the start date slipped a week"}
+  - {step: 34, at: "2026-04-03T09:30:00+01:00", kind: replace, doc_id: work-order-14, version: 3}
+  - {step: 35, at: "2026-04-06T10:00:00+01:00", kind: upload, doc_id: release-checklist, version: 1}
+  - {step: 36, at: "2026-04-07T16:00:00+01:00", kind: upload, doc_id: minutes-4, version: 1}
+  - {step: 37, at: "2026-04-08T09:00:00+01:00", kind: calendar_change, calendar_change: cancel-sync-instance}
+  - {step: 38, at: "2026-04-13T11:00:00+01:00", kind: upload, doc_id: risk-register, version: 1}
+  - {step: 39, at: "2026-04-14T15:00:00+01:00", kind: replace, doc_id: expenses-policy, version: 2}
+  - {step: 40, at: "2026-04-15T16:30:00+01:00", kind: upload, doc_id: status-week-14, version: 1}
+  - {step: 41, at: "2026-04-20T10:00:00+01:00", kind: replace, doc_id: project-plan, version: 3}
+  - {step: 42, at: "2026-04-21T12:00:00+01:00", kind: replace, doc_id: brightline-sow, version: 2}
+  - {step: 43, at: "2026-04-27T09:00:00+01:00", kind: goal_change, goal_id: qa-hire, note: "the new QA engineer started: goal completed"}

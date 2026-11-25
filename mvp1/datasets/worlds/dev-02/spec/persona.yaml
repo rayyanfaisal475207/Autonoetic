@@ -1,0 +1,31 @@
+self_id: hannah
+working_pattern: "Office Tuesday to Thursday, remote Monday and Friday; sprint planning on Mondays"
+preferences:
+  - "Prefers detailed answers with the source document named"
+  - "No meetings before 09:30"
+goals:
+  - {goal_id: brightline-launch, description: "Launch the Brightline portal on time"}
+  - {goal_id: northwind-pilot, description: "Start the Northwind pilot with three clinics"}
+  - {goal_id: qa-hire, description: "Hire a second QA engineer"}
+  - {goal_id: pm-cert, description: "Complete a project-management certification this quarter"}
+projects:
+  - {project_id: brightline, kind: project, code: "BLP", title: "Brightline portal rebuild"}
+  - {project_id: northwind, kind: project, code: "NWS", title: "Northwind patient scheduling pilot"}
+  - {project_id: cloudforge, kind: project, title: "CloudForge hosting contract"}
+  - {project_id: larkspur, kind: project, title: "Larkspur Software operations"}
+people:
+  - {person_id: hannah, name: "Hannah Whitfield", email: "hannah.whitfield@larkspur.example.com", role: "project manager", organization: "Larkspur Software", is_self: true}
+  - {person_id: marcus, name: "Marcus Bell", email: "marcus.bell@larkspur.example.com", role: "CTO and line manager", organization: "Larkspur Software"}
+  - {person_id: elena, name: "Elena Petrova", email: "elena.petrova@larkspur.example.com", role: "tech lead", organization: "Larkspur Software"}
+  - {person_id: james-dev, name: "James Carter", email: "james.carter@larkspur.example.com", role: "backend developer", organization: "Larkspur Software", collision_group: james-carter}
+  - {person_id: james-client, name: "James Carter", email: "j.carter@brightline.example.com", role: "Brightline IT manager", organization: "Brightline", collision_group: james-carter}
+  - {person_id: aisha, name: "Aisha Rahman", email: "aisha.rahman@larkspur.example.com", role: "QA lead", organization: "Larkspur Software"}
+  - {person_id: tom, name: "Tom Fletcher", email: "tom.fletcher@larkspur.example.com", role: "product designer", organization: "Larkspur Software"}
+  - {person_id: sam, name: "Sam O'Brien", email: "sam.obrien@larkspur.example.com", role: "junior developer", organization: "Larkspur Software"}
+  - {person_id: grace, name: "Grace Liu", email: "grace.liu@brightline.example.com", role: "Brightline product owner", organization: "Brightline"}
+  - {person_id: oliver, name: "Oliver Grant", email: "oliver.grant@northwind-health.example.com", role: "Northwind operations director", organization: "Northwind Health"}
+  - {person_id: ben, name: "Ben Adeyemi", email: "ben.adeyemi@northwind-health.example.com", role: "Northwind IT lead", organization: "Northwind Health"}
+  - {person_id: felix, name: "Felix Moreau", email: "felix.moreau@cloudforge.example.com", role: "account manager", organization: "CloudForge"}
+  - {person_id: raj, name: "Raj Patel", email: "raj.patel@larkspur.example.com", role: "legal counsel", organization: "Larkspur Software"}
+  - {person_id: chloe, name: "Chloe Evans", email: "chloe.evans@larkspur.example.com", role: "people and hiring", organization: "Larkspur Software"}
+  - {person_id: finance, name: "Finance Team", email: "finance@larkspur.example.com", role: "finance shared inbox", organization: "Larkspur Software", role_mailbox: true}

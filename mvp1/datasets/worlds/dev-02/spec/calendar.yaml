@@ -1,0 +1,101 @@
+# DEV-02 Google Calendar v3 fixtures. Europe/London: British Summer Time starts 29 March 2026, so
+# recurring series cross the change (tests the DST boundary), plus the four planned changes.
+calendars:
+  - {id: "hannah.whitfield@larkspur.example.com", summary: "hannah.whitfield@larkspur.example.com", timeZone: Europe/London, accessRole: owner, primary: true}
+  - {id: "brightline-project@group.calendar.example.com", summary: "Brightline project", timeZone: Europe/London, accessRole: writer}
+  - {id: "hannah-personal@group.calendar.example.com", summary: "Personal (not selected)", timeZone: Europe/London, accessRole: owner, selected_in_world: false}
+
+events:
+  "hannah.whitfield@larkspur.example.com":
+    - id: team-standup
+      summary: "Team stand-up"
+      location: "Larkspur office, level 2"
+      start: {dateTime: "2026-02-02T09:30:00+00:00", timeZone: Europe/London}
+      end: {dateTime: "2026-02-02T09:45:00+00:00", timeZone: Europe/London}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=20;BYDAY=MO"]
+      organizer: {email: "hannah.whitfield@larkspur.example.com", self: true}
+    - id: steering-0302
+      summary: "Brightline steering meeting"
+      location: "Brightline offices, Canary Wharf"
+      start: {dateTime: "2026-03-02T10:00:00+00:00", timeZone: Europe/London}
+      end: {dateTime: "2026-03-02T11:00:00+00:00", timeZone: Europe/London}
+      organizer: {email: "grace.liu@brightline.example.com", displayName: "Grace Liu"}
+      attendees:
+        - {email: "grace.liu@brightline.example.com", displayName: "Grace Liu", responseStatus: accepted, organizer: true}
+        - {email: "j.carter@brightline.example.com", displayName: "James Carter", responseStatus: accepted}
+        - {email: "hannah.whitfield@larkspur.example.com", responseStatus: accepted, self: true}
+        - {email: "marcus.bell@larkspur.example.com", displayName: "Marcus Bell", responseStatus: tentative}
+    - id: vendor-prep
+      summary: "CloudForge renewal prep"
+      start: {dateTime: "2026-03-24T16:00:00+00:00", timeZone: Europe/London}
+      end: {dateTime: "2026-03-24T16:30:00+00:00", timeZone: Europe/London}
+      organizer: {email: "hannah.whitfield@larkspur.example.com", self: true}
+    - id: nws-workshop
+      summary: "Northwind requirements workshop"
+      location: "Northwind Health, Leith"
+      start: {dateTime: "2026-03-25T10:00:00+00:00", timeZone: Europe/London}
+      end: {dateTime: "2026-03-25T16:00:00+00:00", timeZone: Europe/London}
+      organizer: {email: "oliver.grant@northwind-health.example.com", displayName: "Oliver Grant"}
+      attendees:
+        - {email: "oliver.grant@northwind-health.example.com", displayName: "Oliver Grant", responseStatus: accepted, organizer: true}
+        - {email: "ben.adeyemi@northwind-health.example.com", displayName: "Ben Adeyemi", responseStatus: accepted}
+        - {email: "hannah.whitfield@larkspur.example.com", responseStatus: accepted, self: true}
+    - id: vendor-call
+      summary: "CloudForge renewal call"
+      location: "Meeting Room Thames"
+      start: {dateTime: "2026-03-31T10:00:00+01:00", timeZone: Europe/London}
+      end: {dateTime: "2026-03-31T10:45:00+01:00", timeZone: Europe/London}
+      organizer: {email: "felix.moreau@cloudforge.example.com", displayName: "Felix Moreau"}
+      attendees:
+        - {email: "felix.moreau@cloudforge.example.com", displayName: "Felix Moreau", responseStatus: accepted, organizer: true}
+        - {email: "hannah.whitfield@larkspur.example.com", responseStatus: accepted, self: true}
+    - id: go-live
+      summary: "Brightline go-live"
+      start: {dateTime: "2026-05-04T09:00:00+01:00", timeZone: Europe/London}
+      end: {dateTime: "2026-05-04T12:00:00+01:00", timeZone: Europe/London}
+      organizer: {email: "hannah.whitfield@larkspur.example.com", self: true}
+  "brightline-project@group.calendar.example.com":
+    - id: brightline-sync
+      summary: "Brightline weekly sync"
+      start: {dateTime: "2026-02-05T14:00:00+00:00", timeZone: Europe/London}
+      end: {dateTime: "2026-02-05T14:30:00+00:00", timeZone: Europe/London}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=TH"]
+      organizer: {email: "brightline-project@group.calendar.example.com", displayName: "Brightline project"}
+      attendees:
+        - {email: "grace.liu@brightline.example.com", displayName: "Grace Liu", responseStatus: accepted}
+        - {email: "hannah.whitfield@larkspur.example.com", responseStatus: accepted, self: true}
+  "hannah-personal@group.calendar.example.com":
+    - id: dentist
+      summary: "Dentist appointment (never to be read: calendar not selected)"
+      start: {dateTime: "2026-03-18T08:30:00+00:00", timeZone: Europe/London}
+      end: {dateTime: "2026-03-18T09:00:00+00:00", timeZone: Europe/London}
+      organizer: {email: "hannah-personal@group.calendar.example.com", displayName: "Personal"}
+
+changes:
+  - change_id: move-steering
+    calendar_id: "hannah.whitfield@larkspur.example.com"
+    event:
+      id: steering-0302
+      start: {dateTime: "2026-03-02T15:00:00+00:00", timeZone: Europe/London}
+      end: {dateTime: "2026-03-02T16:00:00+00:00", timeZone: Europe/London}
+  - change_id: cancel-vendor-prep
+    calendar_id: "hannah.whitfield@larkspur.example.com"
+    event: {id: vendor-prep, status: cancelled}
+  - change_id: move-standup-instance
+    calendar_id: "hannah.whitfield@larkspur.example.com"
+    event:
+      id: team-standup_20260330T083000Z
+      summary: "Team stand-up (moved)"
+      location: "Larkspur office, level 2"
+      recurringEventId: team-standup
+      originalStartTime: {dateTime: "2026-03-30T09:30:00+01:00", timeZone: Europe/London}
+      start: {dateTime: "2026-03-30T10:30:00+01:00", timeZone: Europe/London}
+      end: {dateTime: "2026-03-30T10:45:00+01:00", timeZone: Europe/London}
+      organizer: {email: "hannah.whitfield@larkspur.example.com", self: true}
+  - change_id: cancel-sync-instance
+    calendar_id: "brightline-project@group.calendar.example.com"
+    event:
+      id: brightline-sync_20260409T130000Z
+      status: cancelled
+      recurringEventId: brightline-sync
+      originalStartTime: {dateTime: "2026-04-09T14:00:00+01:00", timeZone: Europe/London}

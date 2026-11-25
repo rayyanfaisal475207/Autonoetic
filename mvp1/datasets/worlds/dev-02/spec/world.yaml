@@ -1,0 +1,14 @@
+# DEV-02 — development world for MVP 1 (mvp1/README.md §5.1). Fictional only.
+world_id: dev-02
+partition: development
+title: "Project manager at a small London software company (spring quarter)"
+persona_archetype: "Product/project manager at a small software company: 2-3 client projects, sprint cadence, a vendor contract"
+timezone: Europe/London
+window_start: 2026-02-02
+window_end: 2026-07-31
+seed: 202
+persona_seed:
+  source: hand_written
+  reference: "Autonoetic DEV-02 persona, authored for this project"
+  licence: "CC0-1.0 (authored for this project; no third-party persona data)"
+fictional_domains: [larkspur.example.com, brightline.example.com, northwind-health.example.com, cloudforge.example.com]
