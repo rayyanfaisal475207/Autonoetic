@@ -1,0 +1,117 @@
+"""The confirmation path: the user confirms or rejects what extraction was unsure about.
+
+Pending items are low-confidence claims, every commitment and every goal. Confirming a claim
+creates its fact version as ``user_confirmed`` through the world-state service; confirming a
+commitment marks it confirmed; a goal stays a proposal (A9: goals are proposals only in MVP 1).
+Rejecting records the decision. Nothing is confirmed whose evidence is no longer usable.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
+
+from autonoetic_contracts.extraction import Predicate
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from autonoetic.db.models import Commitment, Evidence, ExtractionProposalRow, SourceItem
+from autonoetic.memory.world_state import ClaimInput, apply_claim
+
+
+class ProposalNotFoundError(Exception):
+    pass
+
+
+class ProposalNotPendingError(Exception):
+    pass
+
+
+class EvidenceUnavailableError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Decision:
+    proposal_id: UUID
+    status: str
+    fact_version_id: UUID | None = None
+    commitment_id: UUID | None = None
+    reason: str | None = None
+
+
+def _claim_input(user_id: UUID, data: dict[str, object], evidence_id: UUID) -> ClaimInput:
+    run = data.get("extraction_run_id")
+    return ClaimInput(
+        user_id=user_id,
+        subject_entity_id=UUID(str(data["subject_entity_id"])),
+        predicate=Predicate(str(data["predicate"])),
+        qualifier_key=str(data["qualifier_key"]) if data.get("qualifier_key") else None,
+        value=dict(data["value"]),  # type: ignore[call-overload]
+        value_display=str(data["value_display"]),
+        info_type=str(data["info_type"]),
+        evidence_ids=[evidence_id],
+        evidence_time=datetime.fromisoformat(str(data["evidence_time"])),
+        source_item_id=UUID(str(data["source_item_id"])),
+        version_no=int(str(data["version_no"])),
+        source_authority=str(data["source_authority"]),
+        source_reliability=float(str(data["source_reliability"])),
+        confidence=float(str(data["confidence"])),
+        confidence_components=dict(data["confidence_components"]),  # type: ignore[call-overload]
+        sensitivity=str(data["sensitivity"]),
+        timezone=str(data["timezone"]),
+        extraction_run_id=UUID(str(run)) if run else None,
+        verification="user_confirmed",
+    )
+
+
+def decide(
+    session: Session, user_id: UUID, proposal_id: UUID, *, confirm: bool, now: datetime
+) -> Decision:
+    proposal = session.get(ExtractionProposalRow, proposal_id, with_for_update=True)
+    if proposal is None or proposal.user_id != user_id:
+        raise ProposalNotFoundError(str(proposal_id))
+    if proposal.status != "pending" or not proposal.needs_confirmation:
+        raise ProposalNotPendingError(proposal.status)
+    if confirm and proposal.evidence_id is not None:
+        evidence = session.get(Evidence, proposal.evidence_id)
+        item = session.get(SourceItem, evidence.source_item_id) if evidence else None
+        if item is None or item.status != "active":
+            raise EvidenceUnavailableError("the source document is no longer available")
+    proposal.decided_by, proposal.decided_at = "user", now
+    commitment = session.get(Commitment, proposal.commitment_id) if proposal.commitment_id else None
+    if not confirm:
+        proposal.status, proposal.reject_reason = "rejected", "user_rejected"
+        if commitment is not None and commitment.confirmation == "proposed":
+            commitment.confirmation, commitment.updated_at = "rejected", now
+            commitment.row_version += 1
+        return Decision(proposal.id, "rejected", commitment_id=proposal.commitment_id)
+
+    proposal.status = "accepted"
+    if proposal.kind == "claim" and proposal.evidence_id is not None:
+        applied = apply_claim(
+            session,
+            _claim_input(user_id, dict(proposal.payload["claim_input"]), proposal.evidence_id),
+            now,
+        )
+        proposal.fact_version_id = applied.version.id
+        return Decision(
+            proposal.id, "accepted", fact_version_id=applied.version.id, reason=applied.reason
+        )
+    if commitment is not None:
+        commitment.confirmation, commitment.updated_at = "confirmed", now
+        commitment.row_version += 1
+    return Decision(proposal.id, "accepted", commitment_id=proposal.commitment_id)
+
+
+def pending(session: Session, user_id: UUID) -> list[ExtractionProposalRow]:
+    return list(
+        session.scalars(
+            select(ExtractionProposalRow)
+            .where(
+                ExtractionProposalRow.user_id == user_id,
+                ExtractionProposalRow.status == "pending",
+                ExtractionProposalRow.needs_confirmation.is_(True),
+            )
+            .order_by(ExtractionProposalRow.created_at)
+        )
+    )

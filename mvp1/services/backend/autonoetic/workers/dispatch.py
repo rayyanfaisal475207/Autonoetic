@@ -21,7 +21,10 @@ from autonoetic.clock import Clock
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConsumerOffset
 from autonoetic.deletion.service import DeletionIncompleteError, run_deletion
+from autonoetic.extraction.service import extract_document_version
 from autonoetic.ingestion.objects import ObjectStore
+from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
+from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from autonoetic.parsing.service import parse_document_version
 from autonoetic.projection.chunks import project_version
 from autonoetic.projection.embeddings import Embedder
@@ -36,6 +39,7 @@ class WorkerDeps:
     embedder: Embedder
     clock: Clock
     calendar: CalendarRuntime | None = None  # None where Google isn't configured
+    gateway: LlmGateway | None = None  # None: extraction runs on the deterministic stub
 
 
 Consumer = Callable[[WorkerDeps, EventEnvelope], None]
@@ -58,6 +62,21 @@ def _project(deps: WorkerDeps, event: EventEnvelope) -> None:
         deps.engine,
         deps.vectors,
         deps.embedder,
+        user_id=event.user_id,
+        document_version_id=event.aggregate_id,
+        now=deps.clock.now(),
+    )
+
+
+def _extract(deps: WorkerDeps, event: EventEnvelope) -> None:
+    gateway = deps.gateway or LlmGateway(
+        adapters={"stub": StubAdapter()}, routes=DEFAULT_ROUTES, clock=deps.clock
+    )
+    if event.payload.get("chunk_count") == 0:
+        return  # nothing to read: failed parse or no text
+    extract_document_version(
+        deps.engine,
+        gateway,
         user_id=event.user_id,
         document_version_id=event.aggregate_id,
         now=deps.clock.now(),
@@ -110,6 +129,7 @@ def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     EventType.SOURCE_ITEM_CHANGED: [("parser", _parse)],
     EventType.CHUNKS_CREATED: [("chroma_projector", _project)],
+    EventType.DOCUMENT_VERSION_PARSED: [("extractor", _extract)],
     EventType.DELETION_REQUESTED: [("deletion_coordinator", _delete)],
     EventType.SOURCE_CONNECTION_CHANGED: [("calendar_connector", _calendar)],
 }

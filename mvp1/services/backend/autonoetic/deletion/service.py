@@ -41,6 +41,7 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.ingestion.objects import ObjectStore
+from autonoetic.memory.cleanup import memory_residue, remove_item_memory
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.context import AuthContext
 from autonoetic.projection.vector_store import VectorStore, chunk_collection
@@ -216,7 +217,8 @@ def residue(
             )
         )
         postgres = (
-            int(
+            memory_residue(session, item_id)
+            + int(
                 session.scalar(
                     select(func.count()).select_from(SourceItem).where(SourceItem.id == item_id)
                 )
@@ -299,7 +301,7 @@ def run_deletion(
     steps = {
         "chroma": lambda: _delete_vectors(vectors, collections, chunk_ids),
         "object": lambda: _delete_objects(objects, object_keys),
-        "postgres": lambda: _delete_rows(engine, user_id, item_id, chunk_ids),
+        "postgres": lambda: _delete_rows(engine, user_id, item_id, chunk_ids, now),
     }
     for store in STORES:  # derived stores first, canonical rows last
         try:
@@ -372,7 +374,9 @@ def _delete_objects(objects: ObjectStore, keys: list[str]) -> int:
     return len(present)
 
 
-def _delete_rows(engine: Engine, user_id: UUID, item_id: UUID, chunk_ids: list[str]) -> int:
+def _delete_rows(
+    engine: Engine, user_id: UUID, item_id: UUID, chunk_ids: list[str], now: datetime
+) -> int:
     with tenant_transaction(engine, user_id) as session:
         ids = [UUID(c) for c in chunk_ids]
         versions = list(
@@ -380,7 +384,10 @@ def _delete_rows(engine: Engine, user_id: UUID, item_id: UUID, chunk_ids: list[s
                 select(DocumentVersion.id).where(DocumentVersion.source_item_id == item_id)
             )
         )
-        count = 0
+        # Memory first: evidence points at chunks, and facts may survive from other evidence.
+        count = remove_item_memory(
+            session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
+        )
         if ids:
             count += session.execute(
                 delete(EmbeddingRef).where(EmbeddingRef.owner_id.in_(ids))

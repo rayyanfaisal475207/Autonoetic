@@ -114,7 +114,7 @@ def test_upload_is_parsed_chunked_indexed_and_projected(pipe: Pipeline, tenant: 
         now=START,
     )
     pipe.drain()
-    assert pipe.ran == ["parser", "chroma_projector"]
+    assert sorted(pipe.ran) == ["chroma_projector", "extractor", "parser"]
     status, searchable, error, chunk_count = _version(pipe, item.item_id)
     assert (status, searchable, error) == ("parsed", True, None) and chunk_count >= 1
 

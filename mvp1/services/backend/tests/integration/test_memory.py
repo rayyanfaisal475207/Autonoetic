@@ -1,0 +1,556 @@
+"""MVP1 4: upload → parse → extraction → evidence-checked facts, versions and commitments.
+
+The model is the gateway's stub with a scripted responder, so every test knows exactly what the
+"model" proposed and can check what the backend accepted, rejected or held for confirmation.
+"""
+
+import dataclasses
+import json
+from collections.abc import Iterator, Sequence
+from pathlib import Path
+from typing import Any
+from uuid import UUID
+
+import pytest
+from autonoetic_contracts.enums import DataClass
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+
+from autonoetic.api.app import create_app
+from autonoetic.config import Settings
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.deletion.service import request_document_deletion
+from autonoetic.extraction.service import extract_document_version
+from autonoetic.ingestion.service import add_version, upload_document
+from autonoetic.llm_gateway import (
+    DEFAULT_ROUTES,
+    DatabaseAuditSink,
+    GenerationParams,
+    LlmGateway,
+    Message,
+    ModelRoute,
+    ProviderKind,
+    ProviderPolicy,
+    SpendCap,
+)
+from autonoetic.llm_gateway.adapters.stub import StubAdapter
+from autonoetic.llm_gateway.types import Completion, EmbeddingBatch
+from autonoetic.policy.context import AuthContext
+from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
+from tests.integration.test_pipeline import Pipeline
+
+pytestmark = pytest.mark.integration
+
+OUTLINE = (
+    "CS-401 Machine Learning\n\n"
+    "The midterm exam is on Saturday 14 March 2026, 09:00 in Hall B.\n\n"
+    "Instructor: Dr. Ayesha Malik.\n\n"
+    "Bilal will share the lab notes by Friday 13 March 2026."
+)
+OUTLINE_V2 = OUTLINE.replace("Saturday 14 March 2026, 09:00", "Saturday 21 March 2026, 09:00")
+MIDTERM = "The midterm exam is on Saturday 14 March 2026, 09:00 in Hall B."
+
+
+def entity(ref: str, name: str, kind: str, quote: str, **extra: Any) -> dict[str, Any]:
+    return {"ref": ref, "name": name, "type": kind, "chunk": "C1", "quote": quote, **extra}
+
+
+def claim(
+    subject: str, predicate: str, quote: str, confidence: float = 0.9, **extra: Any
+) -> dict[str, Any]:
+    return {
+        "subject": subject,
+        "predicate": predicate,
+        "chunk": "C1",
+        "quote": quote,
+        "confidence": confidence,
+        **extra,
+    }
+
+
+def outline_draft(
+    midterm: str = MIDTERM, date: str = "Saturday 14 March 2026, 09:00"
+) -> dict[str, Any]:
+    return {
+        "document_kind": "official",
+        "entities": [
+            entity("e1", "CS-401", "project", "CS-401 Machine Learning"),
+            entity("e2", "Dr. Ayesha Malik", "person", "Instructor: Dr. Ayesha Malik."),
+            entity(
+                "e3", "Bilal", "person", "Bilal will share the lab notes by Friday 13 March 2026."
+            ),
+        ],
+        "claims": [
+            claim(
+                "e1",
+                "event_time",
+                midterm,
+                qualifier="midterm",
+                date_text=date,
+                date_iso="2026-03-14T09:00",
+            ),
+            claim("e1", "event_location", midterm, 0.85, qualifier="midterm", value="Hall B"),
+            claim("e1", "supervised_by", "Instructor: Dr. Ayesha Malik.", object="e2"),
+            # Not in its quote: a hallucinated weight must be rejected.
+            claim("e1", "assessment_weight", midterm, qualifier="midterm", value="40%"),
+            # A quote that is not in the document.
+            claim(
+                "e1",
+                "topic_of",
+                "Office hours are on Wednesday.",
+                qualifier="office hours",
+                value="Wednesday",
+            ),
+            # Low confidence: held for the user.
+            claim("e1", "project_title", "CS-401 Machine Learning", 0.4, value="Machine Learning"),
+        ],
+        "commitments": [
+            {
+                "description": "Share the lab notes",
+                "owner": "e3",
+                "due_text": "Friday 13 March 2026",
+                "chunk": "C1",
+                "quote": "Bilal will share the lab notes by Friday 13 March 2026.",
+                "confidence": 0.8,
+                "owner_confidence": 0.9,
+            }
+        ],
+        "goals": [],
+    }
+
+
+class Script:
+    """A stub responder: the first rule whose marker is in the document answers."""
+
+    def __init__(self) -> None:
+        self.rules: list[tuple[str, dict[str, Any]]] = []
+
+    def on(self, marker: str, draft: dict[str, Any]) -> None:
+        self.rules.insert(0, (marker, draft))
+
+    def __call__(self, model: str, messages: Sequence[Message], schema: Any) -> str | None:
+        document = messages[-1].content
+        for marker, draft in self.rules:
+            if marker in document:
+                return json.dumps(draft)
+        return json.dumps({"document_kind": "personal"})
+
+
+@pytest.fixture
+def script() -> Script:
+    return Script()
+
+
+@pytest.fixture
+def pipe(database: Database, chroma_url: str, tmp_path: Path, script: Script) -> Pipeline:
+    with database.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE outbox_events SET published_at = now() WHERE published_at IS NULL")
+        )
+    pipeline = Pipeline(database, chroma_url, tmp_path / "objects")
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter(responder=script)},
+        routes=DEFAULT_ROUTES,
+        clock=pipeline.clock,
+    )
+    pipeline.deps = dataclasses.replace(pipeline.deps, gateway=gateway)
+    return pipeline
+
+
+@pytest.fixture
+def tenant(database: Database) -> Tenant:
+    return make_tenant(database.app, START, label="mem")
+
+
+@pytest.fixture
+def client(pipe: Pipeline, tenant: Tenant) -> Iterator[TestClient]:
+    app = create_app(
+        settings=Settings(environment="test"),
+        engine=pipe.db.app,
+        clock=pipe.clock,
+        object_store=pipe.objects,
+    )
+    with TestClient(app) as c:
+        assert (
+            c.post(
+                "/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD}
+            ).status_code
+            == 204
+        )
+        yield c
+
+
+def upload(pipe: Pipeline, tenant: Tenant, body: str, name: str) -> UUID:
+    result = upload_document(
+        pipe.db.app, pipe.objects, pipe.ctx(tenant), body.encode(), name, now=pipe.clock.now()
+    )
+    pipe.drain()
+    return result.item_id
+
+
+def facts(pipe: Pipeline, tenant: Tenant) -> dict[tuple[str, str | None], list[Any]]:
+    rows = owner_rows(
+        pipe.db,
+        "SELECT f.predicate, f.qualifier_key, v.value_display, v.claim_status, v.selection_reason_code,"
+        " v.verification, f.group_status FROM facts f JOIN fact_versions v ON v.fact_id = f.id"
+        " WHERE f.user_id = :u ORDER BY v.created_at",
+        u=tenant.user_id,
+    )
+    out: dict[tuple[str, str | None], list[Any]] = {}
+    for row in rows:
+        out.setdefault((row[0], row[1]), []).append(tuple(row[2:]))
+    return out
+
+
+def test_extraction_keeps_only_claims_supported_by_their_evidence(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
+    assert sorted(pipe.ran) == ["chroma_projector", "extractor", "parser"]
+
+    found = facts(pipe, tenant)
+    assert found[("event_time", "midterm")] == [
+        ("Saturday 14 March 2026, 09:00", "current", "FIRST_EVIDENCE", "unverified", "resolved")
+    ]
+    assert found[("event_location", "midterm")][0][:2] == ("Hall B", "current")
+    assert found[("supervised_by", None)][0][:2] == ("Dr. Ayesha Malik", "current")
+    assert ("assessment_weight", "midterm") not in found and ("project_title", None) not in found
+
+    value = owner_rows(
+        pipe.db,
+        "SELECT v.value FROM fact_versions v JOIN facts f ON f.id = v.fact_id"
+        " WHERE f.user_id = :u AND f.predicate = 'event_time'",
+        u=tenant.user_id,
+    )[0][0]
+    assert value["value"] == "2026-03-14T09:00:00+05:00" and value["method"] == "parser"
+
+    # Every evidence span is exact chunk text; nothing stores a copy of it.
+    spans = owner_rows(
+        pipe.db,
+        "SELECT substr(c.text, e.span_start + 1, e.span_end - e.span_start), e.source_authority"
+        " FROM evidence e JOIN chunks c ON c.id = e.chunk_id WHERE e.source_item_id = :i",
+        i=item_id,
+    )
+    assert MIDTERM in {s[0] for s in spans} and {s[1] for s in spans} == {"authoritative_issuer"}
+
+    proposals = owner_rows(
+        pipe.db,
+        "SELECT kind, status, reject_reason FROM extraction_proposals WHERE user_id = :u",
+        u=tenant.user_id,
+    )
+    rejected = sorted(r[2] for r in proposals if r[1] == "rejected")
+    assert rejected == ["quote_not_found", "value_not_in_evidence"]
+    assert sorted(r[0] for r in proposals if r[1] == "pending") == ["claim", "commitment"]
+
+    run = owner_rows(
+        pipe.db,
+        "SELECT status, prompt_version, model_key, proposals_accepted, proposals_pending,"
+        " proposals_rejected, tokens_in > 0 FROM extraction_runs WHERE user_id = :u",
+        u=tenant.user_id,
+    )
+    assert run == [("succeeded", "1", "stub/stub-v1", 6, 2, 2, True)]
+
+    commitment = owner_rows(
+        pipe.db,
+        "SELECT c.description, c.due_date::text, c.confirmation, e.display_name FROM commitments c"
+        " JOIN entities e ON e.id = c.owner_entity_id WHERE c.user_id = :u",
+        u=tenant.user_id,
+    )
+    assert commitment == [("Share the lab notes", "2026-03-13", "proposed", "Bilal")]
+
+
+def test_extraction_is_idempotent(pipe: Pipeline, tenant: Tenant, script: Script) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
+    version_id = owner_rows(
+        pipe.db, "SELECT id FROM document_versions WHERE source_item_id = :i", i=item_id
+    )[0][0]
+    assert pipe.deps.gateway is not None
+    again = extract_document_version(
+        pipe.db.sync,
+        pipe.deps.gateway,
+        user_id=tenant.user_id,
+        document_version_id=version_id,
+        now=pipe.clock.now(),
+    )
+    assert again.status == "skipped"
+    assert (
+        len(
+            owner_rows(
+                pipe.db, "SELECT 1 FROM extraction_runs WHERE user_id = :u", u=tenant.user_id
+            )
+        )
+        == 1
+    )
+
+
+def test_a_new_document_version_supersedes_and_history_is_kept(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
+    script.on(
+        "21 March",
+        outline_draft(MIDTERM.replace("14 March", "21 March"), "Saturday 21 March 2026, 09:00"),
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item_id,
+        OUTLINE_V2.encode(),
+        "outline.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+
+    versions = facts(pipe, tenant)[("event_time", "midterm")]
+    assert [v[:3] for v in versions] == [
+        ("Saturday 14 March 2026, 09:00", "superseded", "FIRST_EVIDENCE"),
+        ("Saturday 21 March 2026, 09:00", "current", "SAME_SOURCE_NEWER_VERSION"),
+    ]
+    # The unchanged location is reinforced, not duplicated.
+    assert len(facts(pipe, tenant)[("event_location", "midterm")]) == 1
+
+    current = client.get("/api/v1/memory/facts").json()
+    midterm = next(f for f in current if f["predicate"] == "event_time")
+    assert [v["value_display"] for v in midterm["versions"]] == ["Saturday 21 March 2026, 09:00"]
+    assert midterm["versions"][0]["evidence"][0]["version_no"] == 2
+    assert midterm["subject"]["name"] == "CS-401"
+    history = client.get("/api/v1/memory/facts", params={"include_history": True}).json()
+    midterm = next(f for f in history if f["predicate"] == "event_time")
+    assert [v["claim_status"] for v in midterm["versions"]] == ["superseded", "current"]
+
+
+def test_a_value_restated_after_being_superseded_becomes_current_again(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
+    script.on(
+        "21 March",
+        outline_draft(MIDTERM.replace("14 March", "21 March"), "Saturday 21 March 2026, 09:00"),
+    )
+    for body in (OUTLINE_V2, OUTLINE + "\n\nRevised again."):
+        add_version(
+            pipe.db.app,
+            pipe.objects,
+            pipe.ctx(tenant),
+            item_id,
+            body.encode(),
+            "outline.txt",
+            now=pipe.clock.now(),
+        )
+        pipe.drain()
+    versions = facts(pipe, tenant)[("event_time", "midterm")]
+    assert [(v[0], v[1]) for v in versions] == [
+        ("Saturday 14 March 2026, 09:00", "superseded"),
+        ("Saturday 21 March 2026, 09:00", "superseded"),
+        ("Saturday 14 March 2026, 09:00", "current"),
+    ]
+
+
+def test_authority_and_equal_authority_conflicts(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    rumour = "Someone said the CS-401 midterm moved to Hall C."
+    script.on(
+        "Someone said",
+        {
+            "document_kind": "hearsay",
+            "entities": [entity("e1", "CS-401", "project", rumour)],
+            "claims": [
+                claim(
+                    "e1",
+                    "event_location",
+                    rumour,
+                    qualifier="midterm",
+                    value="Hall C",
+                    hearsay=True,
+                )
+            ],
+        },
+    )
+    upload(pipe, tenant, rumour, "rumour.txt")
+    location = facts(pipe, tenant)[("event_location", "midterm")]
+    assert [v[:3] for v in location] == [
+        ("Hall B", "current", "FIRST_EVIDENCE"),
+        ("Hall C", "disputed", "LOWER_AUTHORITY"),
+    ]
+
+    for marker, examiner in (("Notes one", "Prof. Naveed Ahmed"), ("Notes two", "Dr. Saba Karim")):
+        line = f"{marker}: the external examiner for CS-401 is {examiner}."
+        script.on(
+            marker,
+            {
+                "document_kind": "participant",
+                "entities": [
+                    entity("e1", "CS-401", "project", line),
+                    entity("e2", examiner, "person", line),
+                ],
+                "claims": [
+                    claim("e1", "supervised_by", line, qualifier="external examiner", object="e2")
+                ],
+            },
+        )
+        upload(pipe, tenant, line, f"{marker}.txt")
+    examiner = facts(pipe, tenant)[("supervised_by", "external examiner")]
+    assert [(v[0], v[1], v[4]) for v in examiner] == [
+        ("Prof. Naveed Ahmed", "disputed", "disputed"),
+        ("Dr. Saba Karim", "disputed", "disputed"),
+    ]
+    assert examiner[1][2] == "UNRESOLVED_CONFLICT"
+
+
+def test_low_confidence_items_wait_for_confirmation(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    queue = client.get("/api/v1/memory/confirmations").json()
+    assert sorted(q["kind"] for q in queue) == ["claim", "commitment"]
+    title = next(q for q in queue if q["kind"] == "claim")
+    assert title["summary"] == "project_title: Machine Learning"
+    assert title["evidence"]["quote"] == "CS-401 Machine Learning"
+
+    decided = client.post(f"/api/v1/memory/confirmations/{title['proposal_id']}/confirm")
+    assert decided.status_code == 200 and decided.json()["status"] == "accepted"
+    assert facts(pipe, tenant)[("project_title", None)][0][:2] == ("Machine Learning", "current")
+    assert facts(pipe, tenant)[("project_title", None)][0][3] == "user_confirmed"
+    again = client.post(f"/api/v1/memory/confirmations/{title['proposal_id']}/confirm")
+    assert again.status_code == 409
+
+    task = next(q for q in queue if q["kind"] == "commitment")
+    assert (
+        client.post(f"/api/v1/memory/confirmations/{task['proposal_id']}/reject").json()["status"]
+        == "rejected"
+    )
+    assert client.get("/api/v1/memory/commitments").json() == []
+    assert client.post(f"/api/v1/memory/confirmations/{UUID(int=7)}/confirm").status_code == 404
+
+
+def test_deleting_a_document_removes_its_memory_and_keeps_facts_stated_elsewhere(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    outline = upload(pipe, tenant, OUTLINE, "outline.txt")
+    notice = "Exam notice: the CS-401 midterm is in Hall B."
+    script.on(
+        "Exam notice",
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "CS-401", "project", notice)],
+            "claims": [claim("e1", "event_location", notice, qualifier="midterm", value="Hall B")],
+        },
+    )
+    notice_id = upload(pipe, tenant, notice, "notice.txt")
+    supporting = owner_rows(
+        pipe.db,
+        "SELECT DISTINCT e.source_item_id FROM fact_version_evidence fe JOIN evidence e"
+        " ON e.id = fe.evidence_id JOIN fact_versions v ON v.id = fe.fact_version_id"
+        " JOIN facts f ON f.id = v.fact_id WHERE f.user_id = :u AND f.predicate = 'event_location'",
+        u=tenant.user_id,
+    )
+    assert {r[0] for r in supporting} == {outline, notice_id}  # reinforced by the notice
+
+    request_document_deletion(pipe.db.app, pipe.ctx(tenant), outline, now=pipe.clock.now())
+    pipe.drain()
+
+    request = owner_rows(
+        pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(outline)
+    )[0]
+    assert request[0] == "completed" and request[1]["residue"] == {
+        "postgres": 0,
+        "chroma": 0,
+        "object": 0,
+    }
+    left = facts(pipe, tenant)
+    assert ("event_time", "midterm") not in left and ("supervised_by", None) not in left
+    assert left[("event_location", "midterm")][0][:2] == ("Hall B", "current")
+    items = owner_rows(
+        pipe.db, "SELECT DISTINCT source_item_id FROM evidence WHERE user_id = :u", u=tenant.user_id
+    )
+    assert items == [(notice_id,)]
+    assert owner_rows(
+        pipe.db, "SELECT count(*) FROM extraction_runs WHERE user_id = :u", u=tenant.user_id
+    ) == [(1,)]
+    assert owner_rows(
+        pipe.db, "SELECT count(*) FROM commitments WHERE user_id = :u", u=tenant.user_id
+    ) == [(0,)]
+    names = {
+        r[0]
+        for r in owner_rows(
+            pipe.db, "SELECT display_name FROM entities WHERE user_id = :u", u=tenant.user_id
+        )
+    }
+    assert "Dr. Ayesha Malik" not in names and "Bilal" not in names and "CS-401" in names
+
+
+def test_fact_versions_are_append_only(pipe: Pipeline, tenant: Tenant, script: Script) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    with pytest.raises(DBAPIError, match="append-only"):
+        with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+            session.execute(text("UPDATE fact_versions SET confidence = 0.1"))
+    with pytest.raises(DBAPIError, match="only be removed by deletion"):
+        with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+            session.execute(text("UPDATE fact_versions SET value_display = 'changed'"))
+
+
+class HostedNeverCalled:
+    kind = ProviderKind.HOSTED
+    name = "anthropic"
+
+    def complete(
+        self,
+        model: str,
+        messages: Sequence[Message],
+        params: GenerationParams,
+        json_schema: dict[str, Any] | None = None,
+    ) -> Completion:
+        raise AssertionError("real data reached a hosted model")
+
+    def embed(self, model: str, texts: Sequence[str]) -> EmbeddingBatch:
+        raise AssertionError("unused")
+
+
+def test_real_data_is_never_extracted_by_a_hosted_model(database: Database, pipe: Pipeline) -> None:
+    real = make_tenant(database.app, START, label="real", data_class=DataClass.REAL)
+    pipe.deps = dataclasses.replace(
+        pipe.deps,
+        gateway=LlmGateway(
+            adapters={"stub": StubAdapter(), "anthropic": HostedNeverCalled()},
+            routes={**DEFAULT_ROUTES, "extraction": ModelRoute("anthropic", "claude-opus-5-5")},
+            clock=pipe.clock,
+            policy=ProviderPolicy(hosted_enabled=True),
+            spend_cap=SpendCap(10.0),
+            audit=DatabaseAuditSink(database.app),
+        ),
+    )
+    ctx = AuthContext(real.user_id, real.user_id, DataClass.REAL)
+    upload_document(
+        database.app,
+        pipe.objects,
+        ctx,
+        b"Private note: dentist on Friday.",
+        "n.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    assert owner_rows(
+        pipe.db, "SELECT status, error_code FROM extraction_runs WHERE user_id = :u", u=real.user_id
+    ) == [("failed", "policy_blocked")]
+    audit = owner_rows(
+        pipe.db,
+        "SELECT details->>'reason' FROM audit_log WHERE user_id = :u"
+        " AND action = 'llm.call_blocked'",
+        u=real.user_id,
+    )
+    assert audit == [("real_data_to_unapproved_provider",)]
+    assert owner_rows(pipe.db, "SELECT count(*) FROM facts WHERE user_id = :u", u=real.user_id) == [
+        (0,)
+    ]

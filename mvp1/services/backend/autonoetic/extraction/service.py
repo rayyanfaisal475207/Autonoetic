@@ -1,0 +1,583 @@
+"""Extraction consumer of ``document_version.parsed`` (MVP1 4).
+
+1. Read the version's chunks and the user's identity (one transaction), and open a run.
+2. Call the model through the gateway, outside any transaction (``engine.extract``).
+3. In one transaction: store evidence, entity mentions, proposals (accepted, pending or
+   rejected, with reasons), facts through the world-state service, commitments, run statistics
+   and an ``extraction.proposed`` event. A document deleted meanwhile gets nothing.
+
+Idempotent: a version already extracted by the same model and prompt version is skipped.
+Low-confidence claims, every commitment and every goal wait for the user's confirmation.
+"""
+
+import hashlib
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from uuid import UUID
+
+from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.events import EventEnvelope, EventType
+from autonoetic_contracts.extraction import (
+    ClaimProposal,
+    CommitmentProposal,
+    EntityMentionProposal,
+    EvidenceSpan,
+    ExtractionTask,
+    GoalProposal,
+)
+from autonoetic_contracts.ids import uuid7
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session
+
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.db.models import (
+    ChunkRow,
+    DocumentVersion,
+    Evidence,
+    ExtractionProposalRow,
+    ExtractionRun,
+    Source,
+    SourceItem,
+    User,
+)
+from autonoetic.db.outbox import add_event
+from autonoetic.extraction.draft import DocumentKind
+from autonoetic.extraction.engine import ROUTE, ExtractionInput, ExtractionOutcome, extract
+from autonoetic.extraction.prompt import PROMPT_ID, PROMPT_VERSION
+from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
+from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
+from autonoetic.memory.commitments import upsert_commitment
+from autonoetic.memory.entities import resolve_entity
+from autonoetic.memory.world_state import ClaimInput, apply_claim
+
+CONFIG_VERSION = "mvp1-4.1"
+CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user
+AUTHORITY_BY_KIND: dict[DocumentKind, tuple[str, float]] = {
+    DocumentKind.OFFICIAL: ("authoritative_issuer", 0.95),
+    DocumentKind.RECORD: ("system_of_record", 0.95),
+    DocumentKind.PARTICIPANT: ("direct_participant", 0.8),
+    DocumentKind.PERSONAL: ("user_explicit", 0.9),
+    DocumentKind.HEARSAY: ("informal_third_party", 0.5),
+}
+HEARSAY = ("informal_third_party", 0.5)
+
+
+class ExtractionRetryError(Exception):
+    """Every batch failed at the provider: raised so the delivery is retried."""
+
+
+@dataclass(frozen=True)
+class ExtractOutcome:
+    status: str  # succeeded | partial | failed | skipped
+    run_id: UUID | None = None
+    accepted: int = 0
+    pending: int = 0
+    rejected: int = 0
+    error_code: str | None = None
+
+
+@dataclass(frozen=True)
+class _Context:
+    user_id: UUID
+    item_id: UUID
+    version_id: UUID
+    version_no: int
+    anchor: datetime
+    timezone: str
+    origin_fingerprint: str
+    sensitivity: str
+    data_class: str
+    default_authority: str
+    default_reliability: float
+
+
+def _model_key(gateway: LlmGateway) -> str:
+    route = gateway.routes[ROUTE]
+    return f"{route.adapter}/{route.model}"
+
+
+def _excerpt_hash(text: str) -> str:
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _evidence(
+    session: Session, ctx: _Context, span: Span, authority: str, reliability: float, now: datetime
+) -> UUID:
+    found = session.scalar(
+        select(Evidence.id).where(
+            Evidence.chunk_id == span.chunk_id,
+            Evidence.span_start == span.start,
+            Evidence.span_end == span.end,
+        )
+    )
+    if found is not None:
+        return found
+    evidence = Evidence(
+        id=uuid7(now),
+        user_id=ctx.user_id,
+        source_item_id=ctx.item_id,
+        document_version_id=ctx.version_id,
+        chunk_id=span.chunk_id,
+        span_start=span.start,
+        span_end=span.end,
+        doc_start=span.doc_start,
+        doc_end=span.doc_end,
+        excerpt_hash=_excerpt_hash(span.text),
+        evidence_time=ctx.anchor,
+        observed_at=now,
+        source_authority=authority,
+        source_reliability=reliability,
+        origin_fingerprint=ctx.origin_fingerprint,
+        sensitivity=ctx.sensitivity,
+        data_class=ctx.data_class,
+    )
+    session.add(evidence)
+    session.flush()
+    return evidence.id
+
+
+def _contract_span(span: Span) -> EvidenceSpan:
+    return EvidenceSpan(
+        chunk_id=span.chunk_id, char_start=span.start, char_end=span.end, quote=span.text
+    )
+
+
+def _span_json(span: Span) -> dict[str, Any]:
+    return {
+        "chunk_id": str(span.chunk_id),
+        "start": span.start,
+        "end": span.end,
+        "doc_start": span.doc_start,
+        "doc_end": span.doc_end,
+    }
+
+
+def _proposal(
+    session: Session,
+    ctx: _Context,
+    run_id: UUID,
+    kind: str,
+    payload: dict[str, Any],
+    now: datetime,
+    *,
+    status: str,
+    evidence_id: UUID | None = None,
+    confidence: float | None = None,
+    needs_confirmation: bool = False,
+    decided_by: str | None = None,
+    reject_reason: str | None = None,
+    entity_id: UUID | None = None,
+    fact_version_id: UUID | None = None,
+    commitment_id: UUID | None = None,
+) -> None:
+    session.add(
+        ExtractionProposalRow(
+            id=uuid7(now),
+            user_id=ctx.user_id,
+            extraction_run_id=run_id,
+            kind=kind,
+            payload=payload,
+            evidence_id=evidence_id,
+            confidence=confidence,
+            status=status,
+            needs_confirmation=needs_confirmation,
+            decided_by=decided_by,
+            reject_reason=reject_reason,
+            entity_id=entity_id,
+            fact_version_id=fact_version_id,
+            commitment_id=commitment_id,
+            created_at=now,
+            decided_at=now if status in ("accepted", "rejected") else None,
+        )
+    )
+
+
+def _persist_batch(
+    session: Session, ctx: _Context, run: ExtractionRun, batch: BatchVerification, now: datetime
+) -> tuple[int, int, int]:
+    accepted = pending = rejected = 0
+    authority, reliability = AUTHORITY_BY_KIND.get(
+        batch.document_kind, (ctx.default_authority, ctx.default_reliability)
+    )
+    entities: dict[str, UUID] = {}
+    for mention in batch.entities:
+        evidence_id = _evidence(session, ctx, mention.span, authority, reliability, now)
+        entity = resolve_entity(
+            session,
+            ctx.user_id,
+            name=mention.name,
+            entity_type=mention.entity_type.value,
+            email=mention.email,
+            is_self=mention.is_self,
+            now=now,
+        )
+        entities[mention.ref] = entity.id
+        mention_contract = EntityMentionProposal(
+            mention_ref=mention.ref,
+            text=mention.name,
+            entity_type=mention.entity_type,
+            email=mention.email,
+            is_self=mention.is_self,
+            confidence=mention.confidence,
+            evidence=[_contract_span(mention.span)],
+        )
+        _proposal(
+            session,
+            ctx,
+            run.id,
+            "entity_mention",
+            {
+                "proposal": mention_contract.model_dump(mode="json"),
+                "span": _span_json(mention.span),
+            },
+            now,
+            status="accepted",
+            evidence_id=evidence_id,
+            confidence=mention.confidence,
+            decided_by="rule",
+            entity_id=entity.id,
+        )
+        accepted += 1
+
+    for claim in batch.claims:
+        claim_authority, claim_reliability = HEARSAY if claim.hearsay else (authority, reliability)
+        evidence_id = _evidence(
+            session, ctx, claim.evidence, claim_authority, claim_reliability, now
+        )
+        value = dict(claim.value)
+        if value.get("type") == "entity" and claim.object_ref:
+            value["entity_id"] = str(entities[claim.object_ref])
+            value.pop("ref", None)
+        claim_contract = ClaimProposal(
+            subject_ref=claim.subject_ref,
+            predicate=claim.predicate,
+            object_ref=claim.object_ref,
+            value_text=claim.value_display
+            if claim.temporal is None and claim.object_ref is None
+            else None,
+            temporal=claim.temporal,
+            qualifier=claim.qualifier_key,
+            confidence=claim.confidence,
+            evidence=[_contract_span(claim.evidence)],
+        )
+        claim_input = ClaimInput(
+            user_id=ctx.user_id,
+            subject_entity_id=entities[claim.subject_ref],
+            predicate=claim.predicate,
+            qualifier_key=claim.qualifier_key,
+            value=value,
+            value_display=claim.value_display,
+            info_type="asserted_fact",
+            evidence_ids=[evidence_id],
+            evidence_time=ctx.anchor,
+            source_item_id=ctx.item_id,
+            version_no=ctx.version_no,
+            source_authority=claim_authority,
+            source_reliability=claim_reliability,
+            confidence=claim.confidence,
+            confidence_components=claim.components,
+            sensitivity=ctx.sensitivity,
+            timezone=ctx.timezone,
+            extraction_run_id=run.id,
+        )
+        payload = {
+            "proposal": claim_contract.model_dump(mode="json"),
+            "claim_input": _claim_input_json(claim_input),
+            "value_span": _span_json(claim.value_span),
+        }
+        if claim.confidence < CONFIRM_BELOW:
+            _proposal(
+                session,
+                ctx,
+                run.id,
+                "claim",
+                payload,
+                now,
+                status="pending",
+                evidence_id=evidence_id,
+                confidence=claim.confidence,
+                needs_confirmation=True,
+            )
+            pending += 1
+            continue
+        applied = apply_claim(session, claim_input, now)
+        _proposal(
+            session,
+            ctx,
+            run.id,
+            "claim",
+            {**payload, "reason": applied.reason},
+            now,
+            status="accepted",
+            evidence_id=evidence_id,
+            confidence=claim.confidence,
+            decided_by="world_state",
+            fact_version_id=applied.version.id,
+        )
+        accepted += 1
+
+    for commitment in batch.commitments:
+        evidence_id = _evidence(session, ctx, commitment.evidence, authority, reliability, now)
+        row = upsert_commitment(
+            session,
+            user_id=ctx.user_id,
+            description=commitment.description,
+            owner_entity_id=entities.get(commitment.owner_ref) if commitment.owner_ref else None,
+            counterparty_entity_id=entities.get(commitment.counterparty_ref)
+            if commitment.counterparty_ref
+            else None,
+            due=commitment.due,
+            confidence=commitment.confidence,
+            owner_confidence=commitment.owner_confidence,
+            evidence_id=evidence_id,
+            extraction_run_id=run.id,
+            now=now,
+        )
+        contract_c = CommitmentProposal(
+            description=commitment.description,
+            owner_ref=commitment.owner_ref,
+            counterparty_ref=commitment.counterparty_ref,
+            due=commitment.due,
+            owner_confidence=commitment.owner_confidence,
+            confidence=commitment.confidence,
+            evidence=[_contract_span(commitment.evidence)],
+        )
+        confirmed = row.confirmation != "proposed"
+        _proposal(
+            session,
+            ctx,
+            run.id,
+            "commitment",
+            {
+                "proposal": contract_c.model_dump(mode="json"),
+                "span": _span_json(commitment.evidence),
+            },
+            now,
+            status="accepted" if confirmed else "pending",
+            evidence_id=evidence_id,
+            confidence=commitment.confidence,
+            needs_confirmation=not confirmed,
+            decided_by="rule" if confirmed else None,
+            commitment_id=row.id,
+        )
+        accepted += int(confirmed)
+        pending += int(not confirmed)
+
+    for goal in batch.goals:
+        evidence_id = _evidence(session, ctx, goal.evidence, authority, reliability, now)
+        contract_g = GoalProposal(
+            description=goal.description,
+            owner_ref=goal.owner_ref,
+            target=goal.target,
+            confidence=goal.confidence,
+            evidence=[_contract_span(goal.evidence)],
+        )
+        goal_payload: dict[str, Any] = {
+            "proposal": contract_g.model_dump(mode="json"),
+            "span": _span_json(goal.evidence),
+        }
+        if goal.owner_ref:
+            goal_payload["owner_entity_id"] = str(entities[goal.owner_ref])
+        _proposal(
+            session,
+            ctx,
+            run.id,
+            "goal",
+            goal_payload,
+            now,
+            status="pending",
+            evidence_id=evidence_id,
+            confidence=goal.confidence,
+            needs_confirmation=True,
+        )
+        pending += 1
+
+    for rejection in batch.rejections:
+        _proposal(
+            session,
+            ctx,
+            run.id,
+            rejection.kind,
+            {"draft": rejection.payload},
+            now,
+            status="rejected",
+            decided_by="rule",
+            reject_reason=rejection.reason,
+        )
+        rejected += 1
+    return accepted, pending, rejected
+
+
+def _claim_input_json(claim: ClaimInput) -> dict[str, Any]:
+    return {
+        "subject_entity_id": str(claim.subject_entity_id),
+        "predicate": claim.predicate.value,
+        "qualifier_key": claim.qualifier_key,
+        "value": claim.value,
+        "value_display": claim.value_display,
+        "info_type": claim.info_type,
+        "evidence_time": claim.evidence_time.isoformat(),
+        "source_item_id": str(claim.source_item_id),
+        "version_no": claim.version_no,
+        "source_authority": claim.source_authority,
+        "source_reliability": claim.source_reliability,
+        "confidence": claim.confidence,
+        "confidence_components": claim.confidence_components,
+        "sensitivity": claim.sensitivity,
+        "timezone": claim.timezone,
+        "extraction_run_id": str(claim.extraction_run_id) if claim.extraction_run_id else None,
+    }
+
+
+def _record_usage(run: ExtractionRun, outcome: ExtractionOutcome) -> None:
+    run.batches = len(outcome.batches)
+    run.batches_failed = outcome.failed
+    run.tokens_in = sum(r.input_tokens for r in outcome.usage)
+    run.tokens_out = sum(r.output_tokens for r in outcome.usage)
+    run.latency_ms = round(sum(r.latency_ms for r in outcome.usage), 3)
+    run.cost_usd = sum(r.cost_usd for r in outcome.usage)
+    run.repaired_calls = sum(1 for r in outcome.usage if r.outcome is Outcome.REPAIRED)
+    run.invalid_calls = sum(1 for r in outcome.usage if r.outcome is Outcome.INVALID)
+    run.model_revision = outcome.model_revision
+
+
+def extract_document_version(
+    engine: Engine,
+    gateway: LlmGateway,
+    *,
+    user_id: UUID,
+    document_version_id: UUID,
+    now: datetime,
+) -> ExtractOutcome:
+    model_key = _model_key(gateway)
+    route = gateway.routes[ROUTE]
+    with tenant_transaction(engine, user_id) as session:
+        version = session.get(DocumentVersion, document_version_id)
+        if (
+            version is None
+            or version.parse_status not in ("parsed", "partial")
+            or not version.searchable
+        ):
+            return ExtractOutcome("skipped")
+        item = session.get(SourceItem, version.source_item_id)
+        if item is None or item.status != "active":
+            return ExtractOutcome("skipped")
+        done = session.scalar(
+            select(ExtractionRun.id).where(
+                ExtractionRun.document_version_id == version.id,
+                ExtractionRun.task == ExtractionTask.COMBINED.value,
+                ExtractionRun.prompt_version == PROMPT_VERSION,
+                ExtractionRun.model_key == model_key,
+                ExtractionRun.status.in_(("succeeded", "partial")),
+            )
+        )
+        if done is not None:
+            return ExtractOutcome("skipped", done)
+        user = session.get(User, user_id)
+        source = session.get(Source, item.source_id)
+        if user is None or source is None:
+            return ExtractOutcome("skipped")
+        chunks = session.scalars(
+            select(ChunkRow)
+            .where(ChunkRow.document_version_id == version.id)
+            .order_by(ChunkRow.ordinal)
+        ).all()
+        document = ExtractionInput(
+            title=item.title,
+            chunks=[
+                ChunkText(c.id, f"C{c.ordinal + 1}", c.text, c.char_start, c.token_count)
+                for c in chunks
+            ],
+            anchor=version.created_at,
+            timezone=user.timezone,
+            user_name=user.display_name,
+            user_email=str(user.email),
+        )
+        ctx = _Context(
+            user_id=user_id,
+            item_id=item.id,
+            version_id=version.id,
+            version_no=version.version_no,
+            anchor=version.created_at,
+            timezone=user.timezone,
+            origin_fingerprint=item.origin_fingerprint,
+            sensitivity=item.sensitivity,
+            data_class=item.data_class,
+            default_authority=source.default_authority,
+            default_reliability=source.default_reliability,
+        )
+        call = CallContext(
+            data_class=DataClass(user.data_class),
+            purpose="extraction",
+            prompt_id=PROMPT_ID,
+            prompt_version=PROMPT_VERSION,
+            user_id=user_id,
+        )
+        run_id = uuid7(now)
+        session.add(
+            ExtractionRun(
+                id=run_id,
+                user_id=user_id,
+                document_version_id=version.id,
+                task=ExtractionTask.COMBINED.value,
+                route=ROUTE,
+                adapter=route.adapter,
+                model_key=model_key,
+                prompt_id=PROMPT_ID,
+                prompt_version=PROMPT_VERSION,
+                config_version=CONFIG_VERSION,
+                status="running",
+                started_at=now,
+            )
+        )
+
+    outcome = extract(gateway, call, document)
+
+    with tenant_transaction(engine, user_id) as session:
+        run = session.get(ExtractionRun, run_id)
+        item = session.get(SourceItem, ctx.item_id)
+        if run is None:
+            return ExtractOutcome("skipped")
+        _record_usage(run, outcome)
+        run.finished_at = now
+        if item is None or item.status != "active":
+            run.status, run.error_code = "failed", "item_deleted"
+            return ExtractOutcome("failed", run_id, error_code="item_deleted")
+        accepted = pending = rejected = 0
+        for batch in outcome.batches:
+            if batch.verification is not None:
+                a, p, r = _persist_batch(session, ctx, run, batch.verification, now)
+                accepted, pending, rejected = accepted + a, pending + p, rejected + r
+        run.status = outcome.status
+        run.error_code = outcome.error_code
+        run.proposals_accepted, run.proposals_pending, run.proposals_rejected = (
+            accepted,
+            pending,
+            rejected,
+        )
+        run.proposals_total = accepted + pending + rejected
+        session.flush()
+        add_event(
+            session,
+            EventEnvelope.create(
+                event_id=uuid7(now),
+                event_type=EventType.EXTRACTION_PROPOSED,
+                user_id=user_id,
+                aggregate_type="extraction_run",
+                aggregate_id=run_id,
+                aggregate_version=1,
+                occurred_at=now,
+                payload={
+                    "document_version_id": str(ctx.version_id),
+                    "status": run.status,
+                    "accepted": accepted,
+                    "pending": pending,
+                    "rejected": rejected,
+                },
+            ),
+            created_at=now,
+        )
+    if outcome.status == "failed" and outcome.error_code == "provider_error":
+        raise ExtractionRetryError("every extraction batch failed at the provider")
+    return ExtractOutcome(run.status, run_id, accepted, pending, rejected, outcome.error_code)

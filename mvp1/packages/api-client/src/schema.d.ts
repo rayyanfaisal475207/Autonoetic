@@ -432,6 +432,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memory/commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Commitments */
+        get: operations["list_commitments_api_v1_memory_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/confirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Confirmations */
+        get: operations["list_confirmations_api_v1_memory_confirmations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/confirmations/{proposal_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Proposal
+         * @description The user confirms an item: a claim becomes a ``user_confirmed`` fact version.
+         */
+        post: operations["confirm_proposal_api_v1_memory_confirmations__proposal_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/confirmations/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Proposal */
+        post: operations["reject_proposal_api_v1_memory_confirmations__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Facts */
+        get: operations["list_facts_api_v1_memory_facts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile": {
         parameters: {
             query?: never;
@@ -591,6 +679,49 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /** CommitmentOut */
+        CommitmentOut: {
+            /** Confidence */
+            confidence: number;
+            /** Confirmation */
+            confirmation: string;
+            /** Description */
+            description: string;
+            /** Due At */
+            due_at: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            owner: components["schemas"]["EntityOut"] | null;
+            /** Status */
+            status: string;
+        };
+        /** ConfirmationOut */
+        ConfirmationOut: {
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            evidence: components["schemas"]["EvidenceOut"] | null;
+            /** Kind */
+            kind: string;
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
+            /** Summary */
+            summary: string;
+        };
         /** ConnectionOut */
         ConnectionOut: {
             /** Calendars */
@@ -657,6 +788,22 @@ export interface components {
          * @enum {string}
          */
         DataClass: "synthetic" | "real";
+        /** DecisionOut */
+        DecisionOut: {
+            /** Commitment Id */
+            commitment_id: string | null;
+            /** Fact Version Id */
+            fact_version_id: string | null;
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
+            /** Reason */
+            reason: string | null;
+            /** Status */
+            status: string;
+        };
         /** DeletionAccepted */
         DeletionAccepted: {
             /**
@@ -732,6 +879,20 @@ export interface components {
             /** Versions */
             versions?: components["schemas"]["VersionOut"][] | null;
         };
+        /** EntityOut */
+        EntityOut: {
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Self */
+            is_self: boolean;
+            /** Name */
+            name: string;
+        };
         /** EventOut */
         EventOut: {
             /** All Day */
@@ -772,6 +933,81 @@ export interface components {
             time_zone: string | null;
             /** Title */
             title: string | null;
+        };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Quote */
+            quote: string;
+            /** Role */
+            role: string;
+            /** Version No */
+            version_no: number;
+        };
+        /** FactOut */
+        FactOut: {
+            /** Group Status */
+            group_status: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Predicate */
+            predicate: string;
+            /** Qualifier */
+            qualifier: string | null;
+            subject: components["schemas"]["EntityOut"];
+            /** Versions */
+            versions: components["schemas"]["FactVersionOut"][];
+        };
+        /** FactVersionOut */
+        FactVersionOut: {
+            /** Claim Stability */
+            claim_stability: string;
+            /** Claim Status */
+            claim_status: string;
+            /** Confidence */
+            confidence: number;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /**
+             * Evidence Time
+             * Format: date-time
+             */
+            evidence_time: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Selection Reason Code */
+            selection_reason_code: string;
+            /** Source Authority */
+            source_authority: string;
+            /** Stale After */
+            stale_after: string | null;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Value */
+            value: {
+                [key: string]: unknown;
+            } | null;
+            /** Value Display */
+            value_display: string | null;
+            /** Verification */
+            verification: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1830,6 +2066,139 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    list_commitments_api_v1_memory_commitments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentOut"][];
+                };
+            };
+        };
+    };
+    list_confirmations_api_v1_memory_confirmations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmationOut"][];
+                };
+            };
+        };
+    };
+    confirm_proposal_api_v1_memory_confirmations__proposal_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_v1_memory_confirmations__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_facts_api_v1_memory_facts_get: {
+        parameters: {
+            query?: {
+                include_history?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -44,6 +44,15 @@ EMPTY_TENANT_TABLES = (
     "calendar_events",
     "identity_observations",
     "sync_schedule",
+    "entities",
+    "evidence",
+    "extraction_runs",
+    "extraction_proposals",
+    "facts",
+    "fact_versions",
+    "fact_version_evidence",
+    "commitments",
+    "commitment_evidence",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -303,8 +312,34 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
             database, "SELECT id FROM deletion_requests WHERE user_id = :u", u=owner.user_id
         )[0][0],
         "account_id": owner.account_id,
+        "proposal_id": _pending_proposal(database, owner),
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
     }
+
+
+def _pending_proposal(database: Database, owner: Tenant) -> object:
+    """A pending confirmation of the owner's, written directly (no worker runs here)."""
+    version_id = owner_rows(
+        database, "SELECT id FROM document_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
+    )[0][0]
+    with database.owner.begin() as conn:
+        run_id = conn.execute(
+            text(
+                "INSERT INTO extraction_runs (id, user_id, document_version_id, task, route, adapter,"
+                " model_key, prompt_id, prompt_version, config_version, status, started_at)"
+                " VALUES (gen_random_uuid(), :u, :v, 'combined', 'extraction', 'stub', 'stub/stub-v1',"
+                " 'memory-extraction', '1', 'test', 'succeeded', now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "v": version_id},
+        ).scalar_one()
+        return conn.execute(
+            text(
+                "INSERT INTO extraction_proposals (id, user_id, extraction_run_id, kind, payload,"
+                " status, needs_confirmation, created_at) VALUES (gen_random_uuid(), :u, :r, 'goal',"
+                " '{}'::jsonb, 'pending', true, now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "r": run_id},
+        ).scalar_one()
 
 
 def test_every_route_with_an_id_returns_404_for_another_tenants_id(

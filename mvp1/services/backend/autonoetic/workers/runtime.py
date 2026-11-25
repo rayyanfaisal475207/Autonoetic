@@ -33,6 +33,7 @@ from autonoetic.config import Settings, get_settings
 from autonoetic.connectors.config import calendar_runtime_from
 from autonoetic.db.engine import make_engine
 from autonoetic.ingestion.objects import FilesystemObjectStore
+from autonoetic.llm_gateway import build_gateway
 from autonoetic.projection.embeddings import Embedder, HashingEmbedder, HttpEmbedder
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
@@ -54,13 +55,15 @@ def make_embedder(settings: Settings) -> Embedder:
 @cache
 def worker_deps() -> WorkerDeps:
     settings = get_settings()
+    engine = make_engine(settings.sync_database_url)
     return WorkerDeps(
-        engine=make_engine(settings.sync_database_url),
+        engine=engine,
         objects=FilesystemObjectStore(Path(settings.object_store_root)),
         vectors=ChromaVectorStore(settings.chroma_url),
         embedder=make_embedder(settings),
         clock=system_clock,
         calendar=calendar_runtime_from(settings),
+        gateway=build_gateway(settings, clock=system_clock, engine=engine),
     )
 
 
