@@ -46,6 +46,7 @@ class SelectableSource:
     source_type: str
     primary: bool = False
     access_role: str | None = None
+    time_zone: str | None = None
 
 
 @dataclass(frozen=True)

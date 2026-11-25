@@ -414,8 +414,14 @@ def test_initial_then_incremental_sync(harness: Harness) -> None:
         PRIMARY, {"id": "lecture-ml_20260119T040000Z", "status": "cancelled"}
     )
     second = harness.sync()
-    assert (second.status, second.items_seen, second.items_deleted) == ("succeeded", 3, 2)
+    assert (second.status, second.items_seen, second.items_deleted) == ("succeeded", 3, 1)
     assert harness.sink.items[f"{PRIMARY}:society-meetup"].deleted
+    # A cancelled recurring instance is a record of the cancellation, not a deletion.
+    exception = harness.sink.items[f"{PRIMARY}:lecture-ml_20260119T040000Z"]
+    assert not exception.deleted and exception.structured is not None
+    assert exception.structured["status"] == "cancelled"
+    assert exception.structured["recurringEventId"] == "lecture-ml"
+    assert "summary" not in exception.structured
     assert harness.cursor()[0] != cursor
     jobs = owner_rows(
         harness.db,

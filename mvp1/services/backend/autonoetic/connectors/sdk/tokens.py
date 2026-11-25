@@ -145,6 +145,24 @@ class StoredTokenSource:
             )
 
 
+@dataclass(frozen=True)
+class PlainTokens:
+    access_token: str
+    refresh_token: str | None
+
+
+def load_tokens(
+    engine: Engine, user_id: UUID, account_id: UUID, keyring: Keyring
+) -> PlainTokens | None:
+    """Decrypt one account's tokens (sync worker role only), e.g. to revoke them."""
+    with tenant_transaction(engine, user_id) as session:
+        row = session.get(OAuthTokens, account_id)
+        if row is None:
+            return None
+        plain = _decrypt(row, keyring)
+    return PlainTokens(plain.access_token, plain.refresh_token)
+
+
 def rotate_token_keys(engine: Engine, user_id: UUID, keyring: Keyring, *, now: datetime) -> int:
     """Re-encrypt every token of one user that still uses a non-active key."""
     rotated = 0

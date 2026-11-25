@@ -38,7 +38,7 @@ from autonoetic.connectors.sdk.status import (
     SyncState,
     transition,
 )
-from autonoetic.connectors.sdk.types import SourceRef, TokenSet
+from autonoetic.connectors.sdk.types import Capability, SourceRef, TokenSet
 
 NOW = datetime(2026, 1, 5, 9, 0, tzinfo=UTC)
 ACCOUNT = UUID("0190f5c9-0000-7000-8000-0000000000a1")
@@ -192,5 +192,20 @@ def test_normalize_event() -> None:
     assert [p.role.value for p in item.participants] == ["organizer", "attendee"]
     cancelled = connector.normalize({"id": "evt1", "status": "cancelled"}, source)
     assert cancelled.deleted and cancelled.structured is None
+    instance = connector.normalize(
+        {
+            "id": "evt2_20260119T040000Z",
+            "status": "cancelled",
+            "recurringEventId": "evt2",
+            "originalStartTime": {"dateTime": "2026-01-19T09:00:00+05:00"},
+        },
+        source,
+    )
+    assert not instance.deleted and instance.structured is not None
+    assert instance.structured["recurringEventId"] == "evt2" and not instance.participants
+    assert connector.required_scopes(Capability.READ) == [
+        "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+        "https://www.googleapis.com/auth/calendar.events.readonly",
+    ]
     with pytest.raises(MalformedResponseError):
         connector.normalize({"summary": "no id"}, source)

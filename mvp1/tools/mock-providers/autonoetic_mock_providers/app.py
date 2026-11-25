@@ -17,6 +17,7 @@ import asyncio
 import base64
 import hashlib
 import secrets
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
@@ -75,6 +76,22 @@ def _fault_response(fault: Fault) -> Response | None:
     if fault.kind == "malformed_body":
         return PlainTextResponse("<html>not json</html>", status_code=200)
     return None  # timeout: delay, then continue normally
+
+
+def _ended_before(event: dict[str, Any], time_min: str) -> bool:
+    """One-off events that ended before ``timeMin`` (series are kept, as Google does)."""
+    if event.get("recurrence"):
+        return False
+    end = event.get("end") or {}
+    bound = datetime.fromisoformat(time_min.replace("Z", "+00:00"))
+    if "dateTime" in end:
+        moment = datetime.fromisoformat(end["dateTime"].replace("Z", "+00:00"))
+        if moment.tzinfo is None:  # local time in the event's zone; UTC is close enough here
+            moment = moment.replace(tzinfo=UTC)
+        return moment <= bound
+    if "date" in end:
+        return datetime.fromisoformat(end["date"]).replace(tzinfo=UTC) <= bound
+    return False
 
 
 def create_app(state: MockState) -> FastAPI:
@@ -183,11 +200,14 @@ def create_app(state: MockState) -> FastAPI:
         pageToken: str | None = None,
         syncToken: str | None = None,
         showDeleted: bool = False,
+        timeMin: str | None = None,
     ) -> Response:
         if not _authorized(request):
             return google_error(401, "authError", "Invalid Credentials")
         if calendar_id in state.deleted_calendars or calendar_id not in state.events:
             return google_error(404, "notFound", "Not Found")
+        if syncToken and timeMin:  # Google: timeMin can't be combined with a sync token
+            return google_error(400, "invalid", "timeMin is not allowed with syncToken")
         # Page tokens carry the listing mode so pages of one listing stay consistent.
         if pageToken:
             mode, offset_s, since_s, snapshot_s = pageToken.split(":")
@@ -217,6 +237,8 @@ def create_app(state: MockState) -> FastAPI:
             ids = [i for i in ids if since < state.change_seq[(calendar_id, i)] <= snapshot]
         elif mode == "full":
             ids = [i for i in ids if calendar_events[i].get("status") != "cancelled"]
+        if mode != "inc" and timeMin:
+            ids = [i for i in ids if not _ended_before(calendar_events[i], timeMin)]
         page_ids = ids[offset : offset + maxResults]
         items: list[dict[str, Any]] = [calendar_events[i] for i in page_ids]
         if items and state.take_fault("GET", request.url.path, frozenset({"duplicate"})):

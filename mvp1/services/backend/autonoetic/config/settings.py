@@ -40,11 +40,18 @@ class Settings(BaseSettings):
     # Google OAuth client and endpoints (tests point these at the mock provider).
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
-    google_redirect_uri: str = "http://localhost:8000/api/v1/connectors/google/callback"
+    google_redirect_uri: str = "http://localhost:8000/api/v1/connections/google/callback"
     google_authorize_url: str = "https://accounts.google.com/o/oauth2/v2/auth"
     google_token_url: str = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL
     google_revoke_url: str = "https://oauth2.googleapis.com/revoke"
     google_calendar_api_base: str = "https://www.googleapis.com/calendar/v3"
+    # OAuth consent screen publishing status. Testing: refresh tokens expire after 7 days.
+    google_oauth_mode: Literal["testing", "internal", "production"] = "testing"
+    provider_timeout_s: float = 20.0
+    calendar_window_days: int = 90  # provisional minimization window (days of history)
+    # Where the browser goes after the OAuth callback (the web app's connections page).
+    # Unset: the callback answers with JSON (no web app yet, MVP1 0).
+    connections_return_url: str | None = None
 
     # Login-role passwords, used only by ``python -m autonoetic.db.bootstrap``.
     api_db_password: SecretStr | None = None

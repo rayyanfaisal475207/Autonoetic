@@ -56,6 +56,8 @@ class OAuthClient:
     client_id: str = "mock-client-id"
     client_secret: str = "mock-client-secret"
     access_token_ttl_s: int = 3600
+    # Granular consent: the scopes the "user" ticks. None grants everything requested.
+    granted_scopes: str | None = None
 
 
 @dataclass
@@ -99,6 +101,7 @@ class MockState:
         self.deleted_calendars = set()
         self.codes, self.access_tokens, self.refresh_tokens = {}, {}, set()
         self.faults, self.requests = [], []
+        self.oauth.granted_scopes = None
         for calendar_id, items in events.items():
             self.events[calendar_id] = {}
             for event in items:
@@ -134,7 +137,7 @@ class MockState:
             "access_token": access,
             "refresh_token": refresh,
             "expires_in": self.oauth.access_token_ttl_s,
-            "scope": scopes,
+            "scope": self.oauth.granted_scopes if self.oauth.granted_scopes is not None else scopes,
             "token_type": "Bearer",
         }
 

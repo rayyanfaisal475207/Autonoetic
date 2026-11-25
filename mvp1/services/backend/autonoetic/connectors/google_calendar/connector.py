@@ -6,7 +6,9 @@ MVP1 7 completes it: the provider-verification checklist, calendar selection UI,
 ``calendar_events``, the minimization window and reconciliation.
 
 Recurring events are kept as masters plus exceptions (``singleEvents=false``); occurrences are
-never invented. Conference links are dropped.
+never invented. A cancelled exception of a recurring event stays a record (its ID, master and
+original start), because "this week's lecture is cancelled" is information; any other
+cancellation is a provider deletion. Conference links are dropped.
 """
 
 from collections.abc import Mapping
@@ -45,7 +47,13 @@ from autonoetic.connectors.sdk.types import (
     WebhookVerification,
 )
 
-READ_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
+# Narrowest verified read combination (docs/connectors/google-calendar-checklist.md):
+# calendarList.list accepts calendar.calendarlist.readonly; events.list accepts
+# calendar.events.readonly, which covers every calendar the user can see (shared included).
+CALENDAR_LIST_SCOPE = "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
+EVENTS_READ_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly"
+READ_SCOPES = (CALENDAR_LIST_SCOPE, EVENTS_READ_SCOPE)
+BROAD_READ_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"  # fallback, not requested
 CURSOR_TYPE = "calendar_sync_token"
 RATE_LIMIT_REASONS = frozenset({"rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"})
 KEPT_FIELDS = (
@@ -65,6 +73,9 @@ KEPT_FIELDS = (
     "transparency",
     "visibility",
 )
+
+# Google guarantees only these on a cancelled exception of a recurring event.
+CANCELLED_EXCEPTION_FIELDS = ("id", "status", "recurringEventId", "originalStartTime", "updated")
 
 
 @dataclass(frozen=True)
@@ -97,7 +108,7 @@ class GoogleCalendarConnector:
     def required_scopes(self, capability: Capability) -> list[str]:
         if capability is Capability.WRITE:
             raise NotImplementedError("Calendar writes are MVP 4 (safe actions)")
-        return [READ_SCOPE]
+        return list(READ_SCOPES)
 
     def list_selectable_sources(self) -> list[SelectableSource]:
         sources: list[SelectableSource] = []
@@ -119,6 +130,9 @@ class GoogleCalendarConnector:
                         source_type="gcal_calendar",
                         primary=bool(entry.get("primary")),
                         access_role=entry.get("accessRole"),
+                        time_zone=entry.get("timeZone")
+                        if isinstance(entry.get("timeZone"), str)
+                        else None,
                     )
                 )
             page_token = body.get("nextPageToken")
@@ -175,6 +189,12 @@ class GoogleCalendarConnector:
         if not isinstance(event_id, str) or not event_id:
             raise MalformedResponseError("event_without_id")
         cancelled = raw.get("status") == "cancelled"
+        exception = cancelled and isinstance(raw.get("recurringEventId"), str)
+        structured: dict[str, Any] | None
+        if exception:
+            structured = {k: raw[k] for k in CANCELLED_EXCEPTION_FIELDS if k in raw}
+        else:
+            structured = None if cancelled else {k: raw[k] for k in KEPT_FIELDS if k in raw}
         try:
             return SourceItemEnvelope(
                 provider=Provider.GOOGLE_CALENDAR,
@@ -182,9 +202,9 @@ class GoogleCalendarConnector:
                 item_kind=ItemKind.CALENDAR_EVENT,
                 provider_version=raw.get("etag"),
                 provider_modified_at=_parse_time(raw.get("updated")),
-                structured=None if cancelled else {k: raw[k] for k in KEPT_FIELDS if k in raw},
+                structured=structured,
                 participants=[] if cancelled else _participants(raw),
-                deleted=cancelled,
+                deleted=cancelled and not exception,
                 default_authority=SourceAuthority.SYSTEM_OF_RECORD,
                 origin_fingerprint=f"google_calendar:{source.provider_container_id}:{event_id}",
             )
