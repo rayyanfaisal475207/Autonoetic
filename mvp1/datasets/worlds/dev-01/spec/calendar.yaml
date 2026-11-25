@@ -1,0 +1,107 @@
+# DEV-01 Google Calendar v3 fixtures (the mock provider's input format) and the four planned
+# changes after the initial sync: one event moved, one cancelled, one recurring instance moved,
+# one recurring instance cancelled (mvp1/README.md §5.4).
+calendars:
+  - {id: "hira.siddiqui@student.example.edu", summary: "hira.siddiqui@student.example.edu", timeZone: Asia/Karachi, accessRole: owner, primary: true}
+  - {id: "fyp-group@group.calendar.example.edu", summary: "FYP group", timeZone: Asia/Karachi, accessRole: writer}
+  - {id: "family-siddiqui@group.calendar.example.com", summary: "Family (not selected)", timeZone: Asia/Karachi, accessRole: reader, selected_in_world: false}
+
+events:
+  "hira.siddiqui@student.example.edu":
+    - id: cs401-lecture
+      summary: "CS-401 Machine Learning lecture"
+      location: "Room 2.14"
+      start: {dateTime: "2026-01-12T09:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-01-12T10:30:00+05:00", timeZone: Asia/Karachi}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=MO"]
+      organizer: {email: "hira.siddiqui@student.example.edu", self: true}
+    - id: cs403-lecture
+      summary: "CS-403 Software Quality Engineering lecture"
+      location: "Room 3.05"
+      start: {dateTime: "2026-01-14T11:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-01-14T12:30:00+05:00", timeZone: Asia/Karachi}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=WE"]
+      organizer: {email: "hira.siddiqui@student.example.edu", self: true}
+    - id: supervisor-meeting-0205
+      summary: "FYP supervisor meeting"
+      description: "Bring the revised project charter."
+      location: "Dr. Malik's office"
+      start: {dateTime: "2026-02-05T14:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-02-05T14:45:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "ayesha.malik@example.edu", displayName: "Dr. Ayesha Malik"}
+      attendees:
+        - {email: "ayesha.malik@example.edu", displayName: "Dr. Ayesha Malik", responseStatus: accepted, organizer: true}
+        - {email: "hira.siddiqui@student.example.edu", responseStatus: accepted, self: true}
+        - {email: "ali.khan@student.example.edu", displayName: "Ali Khan", responseStatus: accepted}
+        - {email: "zara.hussain@student.example.edu", displayName: "Zara Hussain", responseStatus: tentative}
+    - id: society-planning-call
+      summary: "Code Sprint planning call"
+      start: {dateTime: "2026-03-03T18:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-03-03T18:30:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "omar.farooq@student.example.edu", displayName: "Omar Farooq"}
+      attendees:
+        - {email: "omar.farooq@student.example.edu", displayName: "Omar Farooq", responseStatus: accepted, organizer: true}
+        - {email: "hira.siddiqui@student.example.edu", responseStatus: accepted, self: true}
+    - id: cs401-midterm-exam
+      summary: "CS-401 midterm exam"
+      location: "Hall C"
+      start: {dateTime: "2026-03-14T10:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-03-14T12:00:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "hira.siddiqui@student.example.edu", self: true}
+    - id: fyp-progress-review
+      summary: "FYP progress review"
+      location: "Seminar Room B"
+      start: {dateTime: "2026-04-09T15:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-04-09T16:00:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "ayesha.malik@example.edu", displayName: "Dr. Ayesha Malik"}
+      attendees:
+        - {email: "ayesha.malik@example.edu", displayName: "Dr. Ayesha Malik", responseStatus: accepted, organizer: true}
+        - {email: "hira.siddiqui@student.example.edu", responseStatus: accepted, self: true}
+        - {email: "ali.khan@student.example.edu", displayName: "Ali Khan", responseStatus: accepted}
+        - {email: "zara.hussain@student.example.edu", displayName: "Zara Hussain", responseStatus: accepted}
+  "fyp-group@group.calendar.example.edu":
+    - id: fyp-standup
+      summary: "FYP group stand-up"
+      start: {dateTime: "2026-01-13T18:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-01-13T18:20:00+05:00", timeZone: Asia/Karachi}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=20;BYDAY=TU"]
+      organizer: {email: "fyp-group@group.calendar.example.edu", displayName: "FYP group"}
+      attendees:
+        - {email: "hira.siddiqui@student.example.edu", responseStatus: accepted, self: true}
+        - {email: "ali.khan@student.example.edu", displayName: "Ali Khan", responseStatus: accepted}
+        - {email: "zara.hussain@student.example.edu", displayName: "Zara Hussain", responseStatus: accepted}
+  "family-siddiqui@group.calendar.example.com":
+    - id: family-dinner
+      summary: "Family dinner (never to be read: calendar not selected)"
+      start: {dateTime: "2026-03-20T20:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-03-20T21:30:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "family-siddiqui@group.calendar.example.com", displayName: "Family"}
+
+changes:
+  - change_id: move-supervisor-meeting
+    calendar_id: "hira.siddiqui@student.example.edu"
+    event:
+      id: supervisor-meeting-0205
+      start: {dateTime: "2026-02-05T15:30:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-02-05T16:15:00+05:00", timeZone: Asia/Karachi}
+  - change_id: cancel-society-call
+    calendar_id: "hira.siddiqui@student.example.edu"
+    event: {id: society-planning-call, status: cancelled}
+  - change_id: move-cs401-lecture-instance
+    calendar_id: "hira.siddiqui@student.example.edu"
+    event:
+      id: cs401-lecture_20260302T040000Z
+      summary: "CS-401 Machine Learning lecture (moved)"
+      location: "Room 2.20"
+      recurringEventId: cs401-lecture
+      originalStartTime: {dateTime: "2026-03-02T09:00:00+05:00", timeZone: Asia/Karachi}
+      start: {dateTime: "2026-03-02T11:00:00+05:00", timeZone: Asia/Karachi}
+      end: {dateTime: "2026-03-02T12:30:00+05:00", timeZone: Asia/Karachi}
+      organizer: {email: "hira.siddiqui@student.example.edu", self: true}
+  - change_id: cancel-cs403-instance
+    calendar_id: "hira.siddiqui@student.example.edu"
+    event:
+      id: cs403-lecture_20260311T060000Z
+      status: cancelled
+      recurringEventId: cs403-lecture
+      originalStartTime: {dateTime: "2026-03-11T11:00:00+05:00", timeZone: Asia/Karachi}

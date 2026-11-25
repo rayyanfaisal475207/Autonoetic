@@ -1,0 +1,308 @@
+# DEV-01 ledger: the hidden ground truth. Every value a document states is a statement here,
+# with the exact display text the document uses and the versions that state it.
+# Planted behaviour (mvp1/README.md §5.4) is noted per fact.
+facts:
+  # --- CS-401 (authoritative syllabus v1 -> v2 -> v3; informal lecture-note hearsay) ---------
+  - fact_id: cs401-midterm
+    subject: cs401
+    predicate: has_deadline
+    qualifier: midterm exam
+    material: true
+    notes: "v2 moves the midterm by a week; the lecture note's '10 March' is informal hearsay the syllabus beats"
+    statements:
+      - {value: 2026-03-07T10:00:00+05:00, display: "Saturday 7 March 2026, 10:00", stated_in: [cs401-syllabus@1], authority: authoritative_issuer}
+      - {value: 2026-03-14T10:00:00+05:00, display: "Saturday 14 March 2026, 10:00", stated_in: [cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+      - {value: 2026-03-10, display: "Tuesday 10 March", stated_in: [lecture-notes-ml@1], authority: informal_third_party}
+  - fact_id: cs401-final
+    subject: cs401
+    predicate: has_deadline
+    qualifier: final exam
+    statements:
+      - {value: 2026-05-18T09:00:00+05:00, display: "Monday 18 May 2026, 09:00", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-quiz2
+    subject: cs401
+    predicate: has_deadline
+    qualifier: quiz 2
+    notes: "also in the study-group notes, which are deleted later: the fact must survive from the syllabus"
+    statements:
+      - {value: 2026-02-19, display: "Thursday 19 February 2026", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+      - {value: 2026-02-19, display: "Thursday 19 February", stated_in: [study-group-notes@1], authority: informal_third_party}
+  - fact_id: cs401-a1-weight
+    subject: cs401
+    predicate: assessment_weight
+    qualifier: assignment 1
+    statements:
+      - {value: "10%", display: "10%", stated_in: [cs401-syllabus@1, cs401-syllabus@2], authority: authoritative_issuer}
+      - {value: "15%", display: "15%", stated_in: [cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-midterm-weight
+    subject: cs401
+    predicate: assessment_weight
+    qualifier: midterm exam
+    statements:
+      - {value: "25%", display: "25%", stated_in: [cs401-syllabus@1, cs401-syllabus@2], authority: authoritative_issuer}
+      - {value: "20%", display: "20%", stated_in: [cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-a1-due
+    subject: cs401
+    predicate: due_date
+    qualifier: assignment 1
+    material: true
+    statements:
+      - {value: 2026-02-13T23:59:00+05:00, display: "Friday 13 February 2026, 23:59", stated_in: [cs401-a1-brief@1], authority: authoritative_issuer}
+      - {value: 2026-02-20T23:59:00+05:00, display: "Friday 20 February 2026, 23:59", stated_in: [cs401-a1-brief@2], authority: authoritative_issuer}
+  - fact_id: cs401-exam-hall
+    subject: cs401
+    predicate: event_location
+    qualifier: midterm exam
+    statements:
+      - {value: "Hall B", display: "Hall B", stated_in: [exam-hall-notice@1], authority: authoritative_issuer}
+      - {value: "Hall C", display: "Hall C", stated_in: [exam-hall-notice@2], authority: authoritative_issuer}
+  - fact_id: cs401-reader
+    subject: cs401
+    predicate: topic_of
+    qualifier: course reader
+    statements:
+      - {value: "Foundations of Learning Systems (course reader)", display: "Foundations of Learning Systems (course reader)", stated_in: [reading-list@1], authority: authoritative_issuer}
+
+  # --- CS-403, CS-405, HU-210 ---------------------------------------------------------------
+  - fact_id: cs403-final
+    subject: cs403
+    predicate: has_deadline
+    qualifier: final exam
+    statements:
+      - {value: 2026-05-21T14:00:00+05:00, display: "Thursday 21 May 2026, 14:00", stated_in: [cs403-syllabus@1], authority: authoritative_issuer}
+      - {value: 2026-05-26T14:00:00+05:00, display: "Tuesday 26 May 2026, 14:00", stated_in: [cs403-syllabus@2], authority: authoritative_issuer}
+  - fact_id: cs403-project-weight
+    subject: cs403
+    predicate: assessment_weight
+    qualifier: group project
+    statements:
+      - {value: "30%", display: "30%", stated_in: [cs403-syllabus@1, cs403-syllabus@2], authority: authoritative_issuer}
+  - fact_id: cs403-a2-due
+    subject: cs403
+    predicate: due_date
+    qualifier: assignment 2
+    material: true
+    statements:
+      - {value: 2026-03-01T23:59:00+05:00, display: "Sunday 1 March 2026, 23:59", stated_in: [cs403-a2-brief@1], authority: authoritative_issuer}
+      - {value: 2026-03-08T23:59:00+05:00, display: "Sunday 8 March 2026, 23:59", stated_in: [cs403-a2-brief@2], authority: authoritative_issuer}
+  - fact_id: cs405-lab3-due
+    subject: cs405
+    predicate: due_date
+    qualifier: lab report 3
+    statements:
+      - {value: 2026-02-25T17:00:00+05:00, display: "Wednesday 25 February 2026, 17:00", stated_in: [cs405-lab-brief@1], authority: authoritative_issuer}
+  - fact_id: hu210-essay-due
+    subject: hu210
+    predicate: due_date
+    qualifier: reflective essay
+    notes: "the user corrects this in the app (timeline step 24)"
+    statements:
+      - {value: 2026-03-10, display: "Tuesday 10 March", stated_in: [planning-note@1], authority: user_explicit}
+
+  # --- Timetable (layout-hard table) --------------------------------------------------------
+  - fact_id: cs401-lecture-slot
+    subject: cs401
+    predicate: event_time
+    qualifier: weekly lecture
+    statements:
+      - {value: "Monday 09:00-10:30", display: "Monday 09:00-10:30", stated_in: [class-timetable@1], authority: system_of_record}
+  - fact_id: cs401-lecture-room
+    subject: cs401
+    predicate: event_location
+    qualifier: weekly lecture
+    statements:
+      - {value: "Room 2.14", display: "Room 2.14", stated_in: [class-timetable@1], authority: system_of_record}
+  - fact_id: cs403-lecture-slot
+    subject: cs403
+    predicate: event_time
+    qualifier: weekly lecture
+    statements:
+      - {value: "Wednesday 11:00-12:30", display: "Wednesday 11:00-12:30", stated_in: [class-timetable@1], authority: system_of_record}
+  - fact_id: cs403-lecture-room
+    subject: cs403
+    predicate: event_location
+    qualifier: weekly lecture
+    statements:
+      - {value: "Room 3.05", display: "Room 3.05", stated_in: [class-timetable@1], authority: system_of_record}
+  - fact_id: cs405-lab-slot
+    subject: cs405
+    predicate: event_time
+    qualifier: weekly lab
+    statements:
+      - {value: "Tuesday 14:00-17:00", display: "Tuesday 14:00-17:00", stated_in: [class-timetable@1], authority: system_of_record}
+  - fact_id: cs405-lab-room
+    subject: cs405
+    predicate: event_location
+    qualifier: weekly lab
+    statements:
+      - {value: "Security Lab", display: "Security Lab", stated_in: [class-timetable@1], authority: system_of_record}
+  - fact_id: hu210-slot
+    subject: hu210
+    predicate: event_time
+    qualifier: weekly class
+    statements:
+      - {value: "Thursday 08:30-10:00", display: "Thursday 08:30-10:00", stated_in: [class-timetable@1], authority: system_of_record}
+  - fact_id: hu210-room
+    subject: hu210
+    predicate: event_location
+    qualifier: weekly class
+    statements:
+      - {value: "Room 1.02", display: "Room 1.02", stated_in: [class-timetable@1], authority: system_of_record}
+
+  # --- FYP ------------------------------------------------------------------------------------
+  - fact_id: fyp-title
+    subject: fyp
+    predicate: project_title
+    statements:
+      - {value: "StudySync: a shared study planner for university groups", display: "StudySync: a shared study planner for university groups", stated_in: [fyp-proposal@1, fyp-proposal@2], authority: user_explicit}
+  - fact_id: fyp-supervisor
+    subject: fyp
+    predicate: supervised_by
+    statements:
+      - {value: dr-ayesha, display: "Dr. Ayesha Malik", stated_in: [fyp-proposal@1, fyp-proposal@2, fyp-schedule@1, fyp-schedule@2, fyp-schedule@3], authority: authoritative_issuer}
+  - fact_id: fyp-cosupervisor
+    subject: fyp
+    predicate: supervised_by
+    qualifier: co-supervisor
+    notes: "equal-authority contradiction between two meeting notes: must become a dispute (clarify)"
+    statements:
+      - {value: dr-kamran, display: "Dr. Kamran Aslam", stated_in: [meeting-notes-1@1], authority: direct_participant}
+      - {value: dr-nadia, display: "Dr. Nadia Rauf", stated_in: [meeting-notes-2@1], authority: direct_participant}
+  - fact_id: fyp-mobile-scope
+    subject: ali-groupmate
+    predicate: works_on
+    qualifier: mobile client
+    notes: "exists only in proposal v1; the v2 scope change removes it, so it must no longer be current"
+    statements:
+      - {value: "the Android mobile client", display: "the Android mobile client", stated_in: [fyp-proposal@1], authority: user_explicit}
+  - fact_id: fyp-web-scope
+    subject: zara
+    predicate: works_on
+    qualifier: web client
+    statements:
+      - {value: "the web client", display: "the web client", stated_in: [fyp-proposal@1, fyp-proposal@2], authority: user_explicit}
+  - fact_id: fyp-proposal-defence
+    subject: fyp
+    predicate: has_deadline
+    qualifier: proposal defence
+    statements:
+      - {value: 2026-02-04T11:00:00+05:00, display: "Wednesday 4 February 2026, 11:00", stated_in: [fyp-schedule@1, fyp-schedule@2, fyp-schedule@3], authority: authoritative_issuer}
+  - fact_id: fyp-midterm-eval
+    subject: fyp
+    predicate: has_deadline
+    qualifier: midterm evaluation
+    material: true
+    notes: "moved twice (v2 and v3)"
+    statements:
+      - {value: 2026-04-13, display: "Monday 13 April 2026", stated_in: [fyp-schedule@1], authority: authoritative_issuer}
+      - {value: 2026-04-20, display: "Monday 20 April 2026", stated_in: [fyp-schedule@2], authority: authoritative_issuer}
+      - {value: 2026-04-23, display: "Thursday 23 April 2026", stated_in: [fyp-schedule@3], authority: authoritative_issuer}
+  - fact_id: fyp-final-report-due
+    subject: fyp
+    predicate: due_date
+    qualifier: final report
+    statements:
+      - {value: 2026-06-12T17:00:00+05:00, display: "Friday 12 June 2026, 17:00", stated_in: [fyp-schedule@1, fyp-schedule@2, fyp-schedule@3], authority: authoritative_issuer}
+  - fact_id: fyp-demo-location
+    subject: fyp
+    predicate: event_location
+    qualifier: midterm demo
+    notes: "two meeting notes of equal authority; time-sensitive, so the newer note wins"
+    statements:
+      - {value: "Lab 4", display: "Lab 4", stated_in: [meeting-notes-2@1], authority: direct_participant}
+      - {value: "Seminar Room B", display: "Seminar Room B", stated_in: [meeting-notes-3@1], authority: direct_participant}
+  - fact_id: fyp-status
+    subject: fyp
+    predicate: project_status
+    statements:
+      - {value: "backend API complete; web client about 60% complete", display: "backend API complete; web client about 60% complete", stated_in: [progress-report@1], authority: user_explicit}
+  - fact_id: fyp-group-meeting
+    subject: fyp
+    predicate: event_time
+    qualifier: group meeting
+    notes: "Roman Urdu source"
+    statements:
+      - {value: 2026-03-12T16:00:00+05:00, display: "Jumeraat 12 March, shaam 4 baje", stated_in: [group-chat-summary@1], authority: direct_participant}
+
+  # --- Internship, society, hackathon, study group --------------------------------------------
+  - fact_id: internship-start
+    subject: internship
+    predicate: event_time
+    qualifier: start date
+    statements:
+      - {value: 2026-06-15, display: "Monday 15 June 2026", stated_in: [internship-offer@1], authority: authoritative_issuer}
+  - fact_id: internship-reply-by
+    subject: internship
+    predicate: has_deadline
+    qualifier: offer reply
+    statements:
+      - {value: 2026-02-27, display: "Friday 27 February 2026", stated_in: [internship-offer@1], authority: authoritative_issuer}
+  - fact_id: internship-team
+    subject: internship
+    predicate: topic_of
+    qualifier: team
+    statements:
+      - {value: "Data Platform team", display: "Data Platform team", stated_in: [internship-offer@1], authority: authoritative_issuer}
+  - fact_id: society-role
+    subject: hira
+    predicate: member_of
+    qualifier: Coding Society role
+    statements:
+      - {value: "events secretary", display: "events secretary", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: code-sprint-time
+    subject: society
+    predicate: event_time
+    qualifier: Code Sprint
+    statements:
+      - {value: 2026-03-28T15:00:00+05:00, display: "Saturday 28 March 2026, 15:00", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: code-sprint-location
+    subject: society
+    predicate: event_location
+    qualifier: Code Sprint
+    notes: "the user corrects this in the app (timeline step 33)"
+    statements:
+      - {value: "Auditorium 2", display: "Auditorium 2", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: hackathon-time
+    subject: society
+    predicate: event_time
+    qualifier: hackathon
+    notes: "only in the hackathon flyer, which is deleted: must disappear"
+    statements:
+      - {value: 2026-03-21T09:00:00+05:00, display: "Saturday 21 March 2026, 09:00", stated_in: [hackathon-flyer@1], authority: informal_third_party}
+  - fact_id: study-session-location
+    subject: cs401
+    predicate: event_location
+    qualifier: study group session
+    statements:
+      - {value: "Library Room 3", display: "Library Room 3", stated_in: [group-minutes@1], authority: direct_participant}
+
+commitments:
+  - commitment_id: send-charter
+    description: "Send the revised project charter to Dr. Ayesha Malik by Friday 6 February"
+    owner: hira
+    counterparty: dr-ayesha
+    due: "2026-02-06"
+    stated_in: [todo-list@1]
+  - commitment_id: book-demo-room
+    description: "Book Seminar Room B for the midterm demo"
+    owner: hira
+    stated_in: [todo-list@1]
+  - commitment_id: api-tests
+    description: "Ali will finish the API integration tests before the demo"
+    owner: ali-groupmate
+    owner_uncertain: true
+    stated_in: [meeting-notes-3@1]
+  - commitment_id: reply-offer
+    description: "Reply to Nexa Labs about the internship offer before 27 February"
+    owner: hira
+    counterparty: fatima
+    due: "2026-02-27"
+    stated_in: [planning-note@1]
+  - commitment_id: demo-script
+    description: "Hira demo script Jumma tak likhegi"
+    owner: hira
+    stated_in: [group-chat-summary@1]
+  - commitment_id: revision-schedule
+    description: "Maryam will share the revision schedule with the study group"
+    owner: maryam
+    stated_in: [group-minutes@1]

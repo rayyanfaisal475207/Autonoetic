@@ -1,0 +1,47 @@
+# DEV-01 timeline: what the persona does in the app, in order, at simulated times (Asia/Karachi).
+# Cases are asked "after step N" (EvalCase.time_point).
+steps:
+  - {step: 1, at: "2026-01-06T10:00:00+05:00", kind: upload, doc_id: class-timetable, version: 1}
+  - {step: 2, at: "2026-01-06T10:05:00+05:00", kind: upload, doc_id: cs401-syllabus, version: 1}
+  - {step: 3, at: "2026-01-07T09:30:00+05:00", kind: upload, doc_id: cs403-syllabus, version: 1}
+  - {step: 4, at: "2026-01-08T20:15:00+05:00", kind: upload, doc_id: reading-list, version: 1}
+  - {step: 5, at: "2026-01-09T21:00:00+05:00", kind: upload, doc_id: fyp-proposal, version: 1}
+  - {step: 6, at: "2026-01-10T11:00:00+05:00", kind: connect_calendar, note: "selects the primary and FYP group calendars, not Family"}
+  - {step: 7, at: "2026-01-12T12:00:00+05:00", kind: upload, doc_id: fyp-schedule, version: 1}
+  - {step: 8, at: "2026-01-15T18:30:00+05:00", kind: upload, doc_id: meeting-notes-1, version: 1}
+  - {step: 9, at: "2026-01-20T16:00:00+05:00", kind: upload, doc_id: cs401-a1-brief, version: 1}
+  - {step: 10, at: "2026-01-22T22:10:00+05:00", kind: upload, doc_id: todo-list, version: 1}
+  - {step: 11, at: "2026-01-26T13:40:00+05:00", kind: upload, doc_id: internship-offer, version: 1}
+  - {step: 12, at: "2026-01-27T21:20:00+05:00", kind: upload, doc_id: planning-note, version: 1}
+  - {step: 13, at: "2026-01-29T18:00:00+05:00", kind: upload, doc_id: meeting-notes-2, version: 1}
+  - {step: 14, at: "2026-02-02T17:30:00+05:00", kind: upload, doc_id: cs405-lab-brief, version: 1}
+  - {step: 15, at: "2026-02-03T12:15:00+05:00", kind: upload, doc_id: cs403-a2-brief, version: 1}
+  - {step: 16, at: "2026-02-05T09:00:00+05:00", kind: calendar_change, calendar_change: move-supervisor-meeting}
+  - {step: 17, at: "2026-02-09T10:00:00+05:00", kind: replace, doc_id: cs401-a1-brief, version: 2}
+  - {step: 18, at: "2026-02-10T19:00:00+05:00", kind: upload, doc_id: lecture-notes-ml, version: 1}
+  - {step: 19, at: "2026-02-11T09:45:00+05:00", kind: replace, doc_id: cs401-syllabus, version: 2}
+  - {step: 20, at: "2026-02-12T20:30:00+05:00", kind: upload, doc_id: study-group-notes, version: 1}
+  - {step: 21, at: "2026-02-14T15:00:00+05:00", kind: upload, doc_id: hackathon-flyer, version: 1}
+  - {step: 22, at: "2026-02-16T11:00:00+05:00", kind: replace, doc_id: fyp-proposal, version: 2}
+  - {step: 23, at: "2026-02-18T09:30:00+05:00", kind: replace, doc_id: cs403-a2-brief, version: 2}
+  - {step: 24, at: "2026-02-20T21:00:00+05:00", kind: correct, fact_id: hu210-essay-due, corrected_value: "Thursday 12 March 2026", note: "the planning note had the wrong day"}
+  - {step: 25, at: "2026-02-23T18:00:00+05:00", kind: upload, doc_id: society-event-plan, version: 1}
+  - {step: 26, at: "2026-02-24T10:00:00+05:00", kind: upload, doc_id: exam-hall-notice, version: 1}
+  - {step: 27, at: "2026-02-25T08:00:00+05:00", kind: calendar_change, calendar_change: cancel-society-call}
+  - {step: 28, at: "2026-02-26T12:00:00+05:00", kind: replace, doc_id: fyp-schedule, version: 2}
+  - {step: 29, at: "2026-03-01T10:00:00+05:00", kind: goal_change, goal_id: internship, note: "offer accepted: goal completed"}
+  - {step: 30, at: "2026-03-02T07:00:00+05:00", kind: calendar_change, calendar_change: move-cs401-lecture-instance}
+  - {step: 31, at: "2026-03-03T19:00:00+05:00", kind: delete, doc_id: hackathon-flyer, note: "its facts exist only in this document"}
+  - {step: 32, at: "2026-03-04T19:05:00+05:00", kind: goal_change, goal_id: hackathon, note: "abandoned"}
+  - {step: 33, at: "2026-03-05T20:00:00+05:00", kind: correct, fact_id: code-sprint-location, corrected_value: "Auditorium 3", note: "the plan had the old room"}
+  - {step: 34, at: "2026-03-06T22:00:00+05:00", kind: upload, doc_id: group-chat-summary, version: 1}
+  - {step: 35, at: "2026-03-07T18:00:00+05:00", kind: upload, doc_id: group-minutes, version: 1}
+  - {step: 36, at: "2026-03-08T09:00:00+05:00", kind: calendar_change, calendar_change: cancel-cs403-instance}
+  - {step: 37, at: "2026-03-09T12:00:00+05:00", kind: replace, doc_id: exam-hall-notice, version: 2}
+  - {step: 38, at: "2026-03-10T20:00:00+05:00", kind: delete, doc_id: study-group-notes, note: "its quiz date is also in the syllabus, so the fact remains"}
+  - {step: 39, at: "2026-03-12T18:00:00+05:00", kind: upload, doc_id: meeting-notes-3, version: 1}
+  - {step: 40, at: "2026-03-16T10:00:00+05:00", kind: replace, doc_id: cs403-syllabus, version: 2}
+  - {step: 41, at: "2026-03-20T19:00:00+05:00", kind: upload, doc_id: lecture-notes-sqe, version: 1}
+  - {step: 42, at: "2026-03-25T11:00:00+05:00", kind: replace, doc_id: fyp-schedule, version: 3}
+  - {step: 43, at: "2026-03-30T09:00:00+05:00", kind: replace, doc_id: cs401-syllabus, version: 3}
+  - {step: 44, at: "2026-04-02T21:00:00+05:00", kind: upload, doc_id: progress-report, version: 1}

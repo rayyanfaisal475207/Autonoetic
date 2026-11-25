@@ -1,0 +1,34 @@
+self_id: hira
+working_pattern: "Studies mornings and late evenings; lectures most weekdays; prefers meetings after 14:00"
+preferences:
+  - "Prefers brief answers with bullet points"
+  - "Prefers supervisor meetings on Thursday afternoons"
+goals:
+  - {goal_id: fyp-defence, description: "Complete the FYP and pass the final defence"}
+  - {goal_id: cgpa, description: "Keep the CGPA above 3.5 this semester"}
+  - {goal_id: internship, description: "Secure a summer internship"}
+  - {goal_id: hackathon, description: "Win the society hackathon"}
+projects:
+  - {project_id: cs401, kind: course, code: "CS-401", title: "Machine Learning"}
+  - {project_id: cs403, kind: course, code: "CS-403", title: "Software Quality Engineering"}
+  - {project_id: cs405, kind: course, code: "CS-405", title: "Information Security"}
+  - {project_id: hu210, kind: course, code: "HU-210", title: "Technical and Business Writing"}
+  - {project_id: fyp, kind: project, title: "StudySync final-year project"}
+  - {project_id: society, kind: society, title: "Coding Society"}
+  - {project_id: internship, kind: project, title: "Nexa Labs summer internship"}
+people:
+  - {person_id: hira, name: "Hira Siddiqui", email: "hira.siddiqui@student.example.edu", role: "final-year BSSE student", organization: "School of Computing", is_self: true}
+  - {person_id: dr-ayesha, name: "Dr. Ayesha Malik", email: "ayesha.malik@example.edu", role: "FYP supervisor", organization: "School of Computing"}
+  - {person_id: dr-imran, name: "Dr. Imran Qureshi", email: "imran.qureshi@example.edu", role: "CS-401 instructor", organization: "School of Computing"}
+  - {person_id: dr-sana, name: "Dr. Sana Javed", email: "sana.javed@example.edu", role: "CS-403 instructor", organization: "School of Computing"}
+  - {person_id: bilal, name: "Bilal Ahmed", email: "bilal.ahmed@example.edu", role: "CS-405 lab engineer", organization: "School of Computing"}
+  - {person_id: ali-groupmate, name: "Ali Khan", email: "ali.khan@student.example.edu", role: "FYP groupmate", organization: "School of Computing", collision_group: ali-khan}
+  - {person_id: ali-ta, name: "Ali Khan", email: "ali.khan.ta@example.edu", role: "CS-401 teaching assistant", organization: "School of Computing", collision_group: ali-khan}
+  - {person_id: zara, name: "Zara Hussain", email: "zara.hussain@student.example.edu", role: "FYP groupmate", organization: "School of Computing"}
+  - {person_id: omar, name: "Omar Farooq", email: "omar.farooq@student.example.edu", role: "Coding Society president", organization: "Coding Society"}
+  - {person_id: maryam, name: "Maryam Sheikh", email: "maryam.sheikh@student.example.edu", role: "study-group friend", organization: "School of Computing"}
+  - {person_id: fatima, name: "Fatima Noor", email: "fatima.noor@nexalabs.example.com", role: "HR partner", organization: "Nexa Labs"}
+  - {person_id: se-office, name: "SE Office", email: "se-office@example.edu", role: "department office (shared inbox)", organization: "School of Computing", role_mailbox: true}
+  - {person_id: dr-kamran, name: "Dr. Kamran Aslam", email: "kamran.aslam@example.edu", role: "faculty member", organization: "School of Computing"}
+  - {person_id: dr-nadia, name: "Dr. Nadia Rauf", email: "nadia.rauf@example.edu", role: "faculty member", organization: "School of Computing"}
+  - {person_id: usman, name: "Usman Tariq", email: "usman.tariq@student.example.edu", role: "hackathon organiser", organization: "Coding Society"}

@@ -1,0 +1,14 @@
+# DEV-01 — development world for MVP 1 (mvp1/README.md §5.1). Fictional only.
+world_id: dev-01
+partition: development
+title: "Final-year software-engineering student (spring semester)"
+persona_archetype: "Final-year undergraduate software-engineering student: FYP with a supervisor, 4 courses, a society role"
+timezone: Asia/Karachi
+window_start: 2026-01-05
+window_end: 2026-06-30
+seed: 101
+persona_seed:
+  source: hand_written
+  reference: "Autonoetic DEV-01 persona, authored for this project"
+  licence: "CC0-1.0 (authored for this project; no third-party persona data)"
+fictional_domains: [example.edu, student.example.edu, nexalabs.example.com]
