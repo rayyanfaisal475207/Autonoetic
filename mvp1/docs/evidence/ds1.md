@@ -42,7 +42,7 @@ F2–F4 and DEV-01's own details are in [datasets-f2-f4-dev01.md](datasets-f2-f4
 | Cases | 30, exact §5.5 family counts | 30, exact | 30, exact |
 | Extraction gold spans (DS2) | 177 | 128 | 129 |
 | Files in the package | 110 | 109 | 106 |
-| Manifest | `a7cf23b1e076` | `88fd7182c04d` | `4462b0f48c74` |
+| Spec SHA-256 (first 12) | `09fe546a46bd` | `4dbd72a3b9b6` | `dfe895345618` |
 
 Across the three worlds: **73 documents, 96 files, 90 cases, 434 extraction spans** (DS2 target is about 400).
 
@@ -57,7 +57,7 @@ VAL-01 shares no person names with the two development worlds, so validation res
 | Gold spans | Every span quotes its transcript exactly and is found in the parsed text, in every world |
 | Mock Google provider | Loads each world's 3 calendars and every fixture event; all 12 changes apply as written; exactly one calendar per world is unselected |
 | Robustness | In every world: spoofed PDF rejected, scanned PDF has a page without text, corrupt PDF fails, empty TXT has no text, duplicate equals an original, and the one injection document is listed |
-| Reproducibility | Builds are byte-identical, including from CRLF specifications. **All 325 files match** between the worktree and the `D:\Autonoetic` checkout. |
+| Reproducibility | Builds are byte-identical, including from CRLF specifications. **All 325 files match** between the worktree and the `D:\Autonoetic` checkout at `8f4ad86`. The manifest's own hash also records the generator's git commit, so it changes with every commit; the spec hash does not. |
 | Derived-case spot checks (VAL-01) | Thesis submission after plan v3 is 3 July with 19 June forbidden; the historical data-collection case returns 13 March; the reading-group room is the library seminar room with "Room 4.12" forbidden; the corrected dataset size forbids 12,000; the guest talk abstains after its flyer is deleted |
 | Generator tests | **32 passed** (were 16); ruff and mypy clean |
 | GitHub CI | `mvp1-ci` all 6 jobs green on `83b2a98` (run 45636820418), generator tests included; `commit-policy` green; rerun on the later commits |
