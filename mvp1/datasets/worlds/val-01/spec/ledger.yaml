@@ -100,8 +100,10 @@ facts:
     subject: paper
     predicate: event_time
     qualifier: workshop presentation
+    notes: "the co-author email passes on a wrong date heard second-hand: the acceptance notice outranks it"
     statements:
       - {value: 2026-04-30, display: "Thursday 30 April 2026", stated_in: [acceptance-notice@1], authority: authoritative_issuer}
+      - {value: 2026-05-01, display: "Friday 1 May", stated_in: [coauthor-email@1], authority: informal_third_party}
   - fact_id: presentation-format
     subject: paper
     predicate: topic_of

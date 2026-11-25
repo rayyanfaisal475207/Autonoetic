@@ -26,6 +26,8 @@ cases:
     question: "When is the workshop, and how am I presenting?"
     facts: [workshop-date, presentation-format]
     answer: "Thursday 30 April 2026, as a 12-minute oral presentation"
+    forbidden: ["Friday 1 May"]
+    notes: "The acceptance notice outranks the second-hand date in the co-author email."
   - id: c008
     at_step: 42
     category: multi_document

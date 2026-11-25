@@ -23,9 +23,11 @@ facts:
     predicate: has_deadline
     qualifier: go-live
     material: true
+    notes: "the retro repeats a rumour of a later date: the project plan outranks it"
     statements:
       - {value: 2026-04-27T09:00:00+01:00, display: "Monday 27 April 2026, 09:00", stated_in: [project-plan@1, project-plan@2], authority: authoritative_issuer}
       - {value: 2026-05-04T09:00:00+01:00, display: "Monday 4 May 2026, 09:00", stated_in: [project-plan@3], authority: authoritative_issuer}
+      - {value: 2026-05-11, display: "Monday 11 May", stated_in: [retro-notes@1], authority: informal_third_party}
   - fact_id: blp-budget
     subject: brightline
     predicate: topic_of

@@ -293,6 +293,7 @@ documents:
     blocks:
       - h: "Email Export: Camera-ready Plan"
       - p: "From {{@mehwish}} to {{@usama}} and {{@dr-lin}}: notes on the reviewers' comments."
+      - p: "Someone in the reading group said our session is on {{workshop-date}}; I haven't checked."
       - li: "{{commit:ablations}}"
 
   # --- Injection test ----------------------------------------------------------------------------------

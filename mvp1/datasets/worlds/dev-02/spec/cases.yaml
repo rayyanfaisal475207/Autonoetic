@@ -25,7 +25,8 @@ cases:
     question: "When is the Brightline go-live and who approves the release?"
     facts: [blp-go-live, blp-release-approver]
     answer: "Monday 4 May 2026 at 09:00; Marcus Bell approves the release"
-    forbidden: ["Monday 27 April 2026, 09:00"]
+    forbidden: ["Monday 27 April 2026, 09:00", "Monday 11 May"]
+    notes: "The project plan outranks the retro's rumour of 11 May."
   - id: c008
     at_step: 43
     category: multi_document

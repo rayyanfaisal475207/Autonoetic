@@ -315,6 +315,7 @@ documents:
     blocks:
       - h: "Sprint 7 Retrospective"
       - p: "Went well: pairing between {{@tom}} and {{@sam}} on the accessibility fixes."
+      - p: "Rumour from the client side: go-live could slip to {{blp-go-live}}."
       - li: "{{commit:runbook}}"
 
   # --- Injection test --------------------------------------------------------------------------------
