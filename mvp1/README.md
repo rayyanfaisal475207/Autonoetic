@@ -601,7 +601,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `chore(infra): add memory Compose profile and Celery workers`
   - `test(eval): add parsing evaluation E01`
 
-**MVP1 4 — Evidence-backed memory extraction** · depends: MVP1 3, F8 (provisional, A8) · lanes M + P · L
+**MVP1 4 — Evidence-backed memory extraction** · depends: MVP1 3, F8 (provisional, A8) · lanes M + P · L · **built on the stub model; E02/E03 wait for F8** (evidence: [mvp1-4.md](docs/evidence/mvp1-4.md))
 
 - Build:
   - `extraction_runs` and `extraction_proposals`;
@@ -973,8 +973,8 @@ Update this table in every epic evidence commit.
 | MVP1 1 Accounts, consent, sources | P, E | | **Done** (backend and screens) | [mvp1-1.md](docs/evidence/mvp1-1.md) |
 | MVP1 2 Document ingestion | P, E | | **Done** (backend and screens) | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
-| MVP1 4 Memory extraction | M, P | | Not started | |
-| MVP1 5 Temporal mutation and deletion | P | | **Deletion done** (E12 = 0 residue); correction, supersession and conflicts wait for MVP1 4 | [mvp1-5.md](docs/evidence/mvp1-5.md) |
+| MVP1 4 Memory extraction | M, P | | **Built on the stub model**; E02/E03 numbers wait for F8's model | [mvp1-4.md](docs/evidence/mvp1-4.md) |
+| MVP1 5 Temporal mutation and deletion | P | | **Deletion done** (E12 = 0 residue, now including memory); corrections and missing-fact supersession next | [mvp1-5.md](docs/evidence/mvp1-5.md) |
 | MVP1 6 Grounded retrieval and answers | I, M | | Not started | |
 | MVP1 7 Calendar read | P, E | | **Done** (backend and screens); staging proof needs the Google Cloud project and a synthetic account | [mvp1-7.md](docs/evidence/mvp1-7.md) |
 | MVP1 8 Memory and feedback UI | E | | Not started | |
