@@ -425,7 +425,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `data(datasets): add MVP 1 extraction gold set`
   - `data(datasets): add parsing gold set`
 
-**F5 — Model gateway and scorecard harness** · depends: F1, F2 · lane M (interface reviewed by P) · M
+**F5 — Model gateway and scorecard harness** · depends: F1, F2 · lane M (interface reviewed by P) · M · **done** (evidence: [f5.md](docs/evidence/f5.md))
 
 - Build, in `autonoetic/llm_gateway/`:
   - `generate`, `generate_structured` (JSON schema plus one repair) and `embed`;
@@ -963,7 +963,7 @@ Update this table in every epic evidence commit.
 | F4 World generator | D | | **Done** (templates; LLM drafting after F5) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | DS1 MVP 1 worlds | D | | **Generated**: DEV-01, DEV-02, VAL-01 built and checked; human audits and DVC push to do | [ds1.md](docs/evidence/ds1.md) |
 | DS2 / DS3 Gold sets | D, M | | **In progress**: 434 spans and 96 transcripts generated across the three worlds; human double annotation and layout-hard files to do | [ds1.md](docs/evidence/ds1.md) |
-| F5 Model gateway | M | | Not started | |
+| F5 Model gateway | M | | **Done** (stub, local and hosted adapters; no real model run yet) | [f5.md](docs/evidence/f5.md) |
 | F6 Shared contracts | P | | **Done** | [f6.md](docs/evidence/f6.md) |
 | F7 Security skeleton | P | | **Done** | [f7.md](docs/evidence/f7.md) |
 | F8 Provisional model selection | M | | Not started | |
