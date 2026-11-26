@@ -94,36 +94,36 @@ Each test page carries a unique canary string. The suite inspects everything the
 
 ## 5. Contract fixtures (M02) — backend expectations
 
-The mock backend (M03) must give exactly these answers, and so must the real backend (B2–B7). The *Mock* and *Real* columns are ticked when each backend passes the fixture.
+The mock backend (M03) must give exactly these answers, and so must the real backend (B2–B7). The *Mock* and *Real* columns are ticked when each backend passes the fixture. Mock: all pass in `mvp1/tools/mock-ext-backend/tests/test_fixtures.py` (M03).
 
 | Fixture | Endpoint | Schema | Expected answer | Mock | Real |
 |---|---|---|---|---|---|
-| `metadata-only-visit` | events:batch | valid | 200, event accepted | ☐ | ☐ |
-| `full-processing-visit` | events:batch | valid | 200, event accepted | ☐ | ☐ |
-| `private-level-event` | events:batch | invalid | 422 `validation_failed` | ☐ | ☐ |
-| `metadata-with-readable-text` | events:batch | invalid | 422 `privacy_violation` + audit | ☐ | ☐ |
-| `metadata-only-with-content-id` | events:batch | invalid (cross-field) | 422 `privacy_violation` + audit | ☐ | ☐ |
-| `forbidden-password-field` | events:batch | invalid | 422 `validation_failed` | ☐ | ☐ |
-| `stale-consent-epoch` | events:batch | valid | 200, event rejected `consent_epoch_stale` | ☐ | ☐ |
-| `revoked-device` | events:batch | valid | 403 `device_revoked` | ☐ | ☐ |
-| `withdrawn-consent` | events:batch | valid | 403 `consent_withdrawn` | ☐ | ☐ |
-| `duplicate-batch` | events:batch | valid | 200 accepted, then duplicate on replay | ☐ | ☐ |
-| `batch-too-large` | events:batch | invalid | 422 `validation_failed` | ☐ | ☐ |
-| `content-for-accepted-visit` | content | valid | 202 | ☐ | ☐ |
-| `content-without-metadata` | content | valid | 409 `metadata_missing` | ☐ | ☐ |
-| `content-tombstoned` | content | valid | 409 `tombstoned` | ☐ | ☐ |
-| `content-oversized` | content | invalid | 413 `payload_too_large` | ☐ | ☐ |
-| `content-hash-mismatch` | content | invalid (cross-field) | 422 `validation_failed` | ☐ | ☐ |
-| `content-metadata-only-level` | content | invalid | 422 `privacy_violation` + audit | ☐ | ☐ |
-| `feedback-save` | feedback | valid | 200, applied once on replay | ☐ | ☐ |
-| `feedback-without-target` | feedback | invalid (cross-field) | 422 `validation_failed` | ☐ | ☐ |
-| `disconnect-stop-collection` | disconnect | valid | 200, policy `usable` | ☐ | ☐ |
-| `disconnect-stop-and-exclude` | disconnect | valid | 200, policy `excluded` | ☐ | ☐ |
-| `disconnect-stop-and-delete` | disconnect | valid | 200, policy `delete_requested` | ☐ | ☐ |
-| `deletion-item` / `-site` / `-period` / `-all` | deletions | valid | 202, deletion tracked | ☐ | ☐ |
-| `deletion-site-with-url` | deletions | invalid (cross-field) | 422 `validation_failed` | ☐ | ☐ |
-| `token-unsupported-contract` | oauth/token | valid | 409 `contract_unsupported` | ☐ | ☐ |
-| `token-password-grant` | oauth/token | invalid | 422 `validation_failed` | ☐ | ☐ |
+| `metadata-only-visit` | events:batch | valid | 200, event accepted | ☑ | ☐ |
+| `full-processing-visit` | events:batch | valid | 200, event accepted | ☑ | ☐ |
+| `private-level-event` | events:batch | invalid | 422 `validation_failed` | ☑ | ☐ |
+| `metadata-with-readable-text` | events:batch | invalid | 422 `privacy_violation` + audit | ☑ | ☐ |
+| `metadata-only-with-content-id` | events:batch | invalid (cross-field) | 422 `privacy_violation` + audit | ☑ | ☐ |
+| `forbidden-password-field` | events:batch | invalid | 422 `validation_failed` | ☑ | ☐ |
+| `stale-consent-epoch` | events:batch | valid | 200, event rejected `consent_epoch_stale` | ☑ | ☐ |
+| `revoked-device` | events:batch | valid | 403 `device_revoked` | ☑ | ☐ |
+| `withdrawn-consent` | events:batch | valid | 403 `consent_withdrawn` | ☑ | ☐ |
+| `duplicate-batch` | events:batch | valid | 200 accepted, then duplicate on replay | ☑ | ☐ |
+| `batch-too-large` | events:batch | invalid | 422 `validation_failed` | ☑ | ☐ |
+| `content-for-accepted-visit` | content | valid | 202 | ☑ | ☐ |
+| `content-without-metadata` | content | valid | 409 `metadata_missing` | ☑ | ☐ |
+| `content-tombstoned` | content | valid | 409 `tombstoned` | ☑ | ☐ |
+| `content-oversized` | content | invalid | 413 `payload_too_large` | ☑ | ☐ |
+| `content-hash-mismatch` | content | invalid (cross-field) | 422 `validation_failed` | ☑ | ☐ |
+| `content-metadata-only-level` | content | invalid | 422 `privacy_violation` + audit | ☑ | ☐ |
+| `feedback-save` | feedback | valid | 200, applied once on replay | ☑ | ☐ |
+| `feedback-without-target` | feedback | invalid (cross-field) | 422 `validation_failed` | ☑ | ☐ |
+| `disconnect-stop-collection` | disconnect | valid | 200, policy `usable` | ☑ | ☐ |
+| `disconnect-stop-and-exclude` | disconnect | valid | 200, policy `excluded` | ☑ | ☐ |
+| `disconnect-stop-and-delete` | disconnect | valid | 200, policy `delete_requested` | ☑ | ☐ |
+| `deletion-item` / `-site` / `-period` / `-all` | deletions | valid | 202, deletion tracked | ☑ | ☐ |
+| `deletion-site-with-url` | deletions | invalid (cross-field) | 422 `validation_failed` | ☑ | ☐ |
+| `token-unsupported-contract` | oauth/token | valid | 409 `contract_unsupported` | ☑ | ☐ |
+| `token-password-grant` | oauth/token | invalid | 422 `validation_failed` | ☑ | ☐ |
 
 ## 6. Phase gates
 

@@ -25,16 +25,18 @@ jobs:
         run: uv sync --frozen --all-packages
       - name: Lint
         run: |
-          uv run ruff check services/backend packages/contracts-py
-          uv run ruff format --check services/backend packages/contracts-py
+          uv run ruff check services/backend packages/contracts-py tools/mock-ext-backend
+          uv run ruff format --check services/backend packages/contracts-py tools/mock-ext-backend
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)
           (cd packages/contracts-py && uv run mypy autonoetic_contracts)
+          (cd tools/mock-ext-backend && uv run mypy mock_ext_backend)
       - name: Tests
         run: |
           (cd services/backend && uv run pytest)
           (cd packages/contracts-py && uv run pytest)
+          (cd tools/mock-ext-backend && uv run pytest)
 
   contract-drift:
     runs-on: ubuntu-latest
