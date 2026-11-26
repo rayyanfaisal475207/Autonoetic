@@ -1,8 +1,8 @@
 /**
  * Navigation observer in real Chromium (plan module M09): nothing is observed before consent;
  * once enabled, navigations (including SPA pushState routes), activations and closed tabs are
- * observed. Nothing is sent yet: events are built from M18 on. (Since M16 allowed pages leave
- * local activity records; see sessions.spec.ts.)
+ * observed. Allowed pages leave activity records (M16) and queue session events that are not
+ * sent before their window closes (M18; sending is covered by events.spec.ts).
  */
 import { expect, siteUrl, test } from './support/fixtures';
 
@@ -40,6 +40,7 @@ test('once enabled, navigations, SPA routes and closed tabs are observed and not
 
   const sent = await mock.sent();
   expect(sent.filter((r) => r.path.startsWith('/ext/v1/events') || r.path === '/ext/v1/content')).toEqual([]);
+  // Session events are queued but wait for their window to close (M18), so nothing is sent yet.
   const db = (await extension.readIndexedDb()).autonoetic ?? {};
-  expect(db.queue ?? []).toEqual([]);
+  expect((db.queue ?? []).length).toBeGreaterThan(0);
 });

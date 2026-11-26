@@ -26,7 +26,8 @@ import { ApiProblem } from '../api/http';
 import { AuthError, type AuthService } from '../auth';
 import type { Clock } from '../core/clock';
 import { atLeastAsRestrictive, type PrivacyLevel } from '../core/privacy/engine';
-import { getDb, local, purgeBefore, type QueueRecord } from '../storage';
+import { addTombstone } from '../dedupe/tombstones';
+import { local, purgeBefore, type QueueRecord } from '../storage';
 import { MAX_ATTEMPTS, nextAttemptAt } from './backoff';
 import { dueItems, emptyTransportRecord, removeItems, updateItems } from './queue';
 
@@ -133,12 +134,18 @@ export class Transport {
 
   private async sendBatch(items: QueueRecord[], report: FlushReport): Promise<void> {
     if (items.length === 0) return;
+    const key = await batchKey(items);
+    // Mark the items as on the wire before they leave: if the worker stops mid-request, the
+    // payloads are frozen, so the retry sends the same bytes under the same key.
+    const marked = items.map((i): QueueRecord => ({ ...i, batch_id: key }));
+    await updateItems(marked);
+    items = marked;
     try {
       const { data } = await this.deps.auth.authorized({
         method: 'POST',
         path: '/ext/v1/events:batch',
         body: { events: items.map((i) => i.payload as MetadataEvent) },
-        idempotencyKey: await batchKey(items),
+        idempotencyKey: key,
         validate: validators.validateBatchResult,
       });
       await this.applyResults(items, data as BatchResult, report);
@@ -163,6 +170,8 @@ export class Transport {
       } else {
         done.push(item.event_id);
         report.dropped += 1;
+        // The page was deleted on the server: never collect or send it again.
+        if (outcome.code === 'tombstoned' && item.url_id) await addTombstone(item.url_id, 'url', this.deps.clock);
         await this.recordFailure(outcome.code ?? 'rejected');
       }
     }
@@ -173,6 +182,7 @@ export class Transport {
 
   private async sendSingle(item: QueueRecord, report: FlushReport): Promise<void> {
     const path = item.kind === 'content' ? '/ext/v1/content' : '/ext/v1/feedback';
+    await updateItems([{ ...item, batch_id: `${item.kind}-${item.event_id}` }]);
     try {
       await this.deps.auth.authorized({
         method: 'POST',
@@ -186,13 +196,8 @@ export class Transport {
       await this.recordSuccess();
     } catch (error) {
       if (error instanceof ApiProblem && error.code === 'tombstoned' && item.url_id) {
-        const db = await getDb();
-        await db.put('tombstones', {
-          key: (item.payload as { content_version_id?: string }).content_version_id ?? item.url_id,
-          kind: 'content',
-          created_at: this.deps.clock.now(),
-          expires_at: this.deps.clock.now() + 2 * 365 * 24 * 3600 * 1000,
-        });
+        const version = (item.payload as { content_version_id?: string }).content_version_id;
+        await addTombstone(version ?? item.url_id, version ? 'content' : 'url', this.deps.clock);
         await removeItems([item.event_id]);
         report.dropped += 1;
         return;

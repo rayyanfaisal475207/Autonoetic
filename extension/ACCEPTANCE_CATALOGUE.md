@@ -28,12 +28,12 @@ uv run python scripts/build_ext_fixtures.py
 | | ID | Invariant | Modules | Evidence |
 |---|---|---|---|---|
 | ☐ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Fresh install, not enabled: zero requests, no canary in IndexedDB or storage (`tests/e2e/smoke.spec.ts`) ✔; signed in but not enabled: no events after "Not now" (`onboarding.spec.ts`) ✔; still to add: paused (M12) and with observation active (M09–M10) |
-| ☐ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Gate stops private pages before any next stage (`src/privacy/privacy.test.ts`) ✔; E2E: bank, mail, localhost and login pages leave no canary in requests, IndexedDB or chrome.storage, and no URL in counts (`tests/e2e/privacy.spec.ts`) ✔; contract: no `private` wire level ✔; M16: private pages create no activity record and leave no private canary in IndexedDB or chrome.storage (`tests/e2e/sessions.spec.ts`) ✔; to re-run once events are sent (M18) |
+| ☑ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Gate stops private pages before any next stage (`src/privacy/privacy.test.ts`) ✔; E2E: bank, mail, localhost and login pages leave no canary in requests, IndexedDB or chrome.storage, and no URL in counts (`tests/e2e/privacy.spec.ts`) ✔; contract: no `private` wire level ✔; M16: private pages create no activity record and leave no private canary in IndexedDB or chrome.storage (`tests/e2e/sessions.spec.ts`) ✔; M18: with real events sent to the mock, nothing of the bank, mail or login pages is in any request or in IndexedDB (`tests/e2e/events.spec.ts`) ✔ |
 | ☐ | INV-3 | A metadata-only page never sends readable text | M12, M21 | Canary suite; fixtures `metadata-with-readable-text`, `content-metadata-only-level` ✔ |
 | ☐ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Eligibility tests; canary suite |
 | ☐ | INV-5 | No password, form value, cookie, token, credential or keystroke is ever read | M01, M21 | Contract forbidden-field test ✔; login-form canary |
 | ☑ | INV-6 | Backend or relevance signals never loosen a privacy decision | M12, M15 | Engine takes no relevance or backend input; property tests: private or metadata-only rules never loosen, full rules change only default decisions (`src/core/privacy/engine.test.ts`) ✔; remote rules tighten automatically and anything looser (including removing a stricter rule) waits for the user (`src/sync/sync.test.ts`, `tests/e2e/sync.spec.ts`) ✔ |
-| ☐ | INV-7 | Retries never create duplicate visits, content or memories | M10, M18, B2 | Fixture `duplicate-batch` (mock ✔ M03); content-derived idempotency key reused on retry, and an answer lost after the backend kept the batch stores each event once (`src/transport/transport.test.ts`) ✔; still to add: kill-mid-flush E2E with real events (M18), real backend (B2) |
+| ☐ | INV-7 | Retries never create duplicate visits, content or memories | M10, M18, B2 | Fixture `duplicate-batch` (mock ✔ M03); content-derived idempotency key reused on retry, and an answer lost after the backend kept the batch stores each event once (`src/transport/transport.test.ts`) ✔; M18: session events keep one UUIDv7 from local commit; payloads freeze once on the wire, so a retry (also after a 503) sends the same IDs and bytes under the same key, and a replay is all `duplicate` (`src/measure/events.test.ts`) ✔; E2E: worker stopped mid-flush retries with the same key and body, two events stored once (`tests/e2e/events.spec.ts`) ✔; still to add: real backend (B2) |
 | ☐ | INV-8 | The extension talks only to `/ext/v1` and never depends on Neo4j | M00, B2 | Manifest host check ✔ (M00); Neo4j-disabled ingestion (B2) |
 
 A ✔ inside the Evidence column marks a part that is already proven. The row's box stays empty until every part is proven.
@@ -55,9 +55,9 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 | ☐ | AC-11 | Ambiguous people are never automatically merged | B6, M24 | Identity fixtures; "Not sure" test; contract review band 50–90% ✔ |
 | ☐ | AC-12 | Conflicting evidence is preserved with current or outdated state | B6 | Supersession tests |
 | ☐ | AC-13 | Delete removes exclusively derived data and active suggestions | M22, M26, B7 | Local purge; residue tests; fixtures `deletion-*` |
-| ☐ | AC-14 | Deleted content is not automatically re-ingested | M18, M26, B4, B7 | Fixture `content-tombstoned`; tombstone tests |
+| ☐ | AC-14 | Deleted content is not automatically re-ingested | M18, M26, B4, B7 | Fixture `content-tombstoned`; M18: a tombstoned `url_id` or `content_version_id` blocks events, a `tombstoned` reply (batch result or 409) adds a tombstone, unchanged content is never re-sent (`src/measure/events.test.ts`, `src/core/identity/identity.test.ts`, `transport.test.ts`) ✔; still to add: deletion flows (M26), backend (B4, B7) |
 | ☐ | AC-15 | The three disconnect choices work exactly as described | M27, B7 | Fixtures `disconnect-*`; contract choice → policy mapping ✔ |
-| ☐ | AC-16 | Retries are bounded, idempotent and visible | M10, M18, M25 | Backoff 30 s → 60 min with full jitter and a Retry-After floor, failed after 5 attempts, failures counted by code (`transport.test.ts`) ✔; still to add: the failure shown to the user (M25), kill-mid-flush E2E (M18) |
+| ☐ | AC-16 | Retries are bounded, idempotent and visible | M10, M18, M25 | Backoff 30 s → 60 min with full jitter and a Retry-After floor, failed after 5 attempts, failures counted by code (`transport.test.ts`) ✔; kill-mid-flush E2E (`tests/e2e/events.spec.ts`) ✔; still to add: the failure shown to the user (M25) |
 | ☐ | AC-17 | Every stored memory is traceable to authorized evidence | B2, B4, B5 | Evidence-link tests; contract: memory needs evidence ✔ |
 
 ## 3. Extension spec §23 evaluation areas
@@ -67,7 +67,7 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 | ☐ | Privacy | Canary suite report (plan §10.3) |
 | ☑ | Measurement | M16–M17 replay reports: deterministic FakeClock replay scripts for sessions and engagement (`visit-session.test.ts`, `intervals.test.ts`) ✔ |
 | ☐ | Scoring | M20 golden vectors |
-| ☐ | Deduplication | M18 + B2/B4 replay |
+| ☐ | Deduplication | M18 + B2/B4 replay: M18 replay is all `duplicate` and the kill-mid-flush E2E stores each event once ✔; B2/B4 to come |
 | ☐ | Memory lifecycle | B5 timelines |
 | ☐ | Identity | B6 fixtures |
 | ☐ | Temporal evidence | B6 supersession |
@@ -130,9 +130,9 @@ The mock backend (M03) must give exactly these answers, and so must the real bac
 | | Phase | Gate (extension spec §25) | Modules |
 |---|---|---|---|
 | ☑ | 0 Contract and test fixtures | Private, metadata and full-processing scenarios can be replayed before browser integration | M00–M04: 29 fixtures replay with their declared answers in Pydantic, AJV and the mock; the E2E harness runs in Chromium |
-| ☑ | 1 Basic extension | Activity begins only after consent; no history imported | M05–M10: the observer drops every event before Enable (`observer.spec.ts`), Enable sets the consent epoch (`onboarding.spec.ts`), no `history` permission (`check:manifest`), and nothing is contacted before sign-in (`auth.spec.ts`). Events carrying the epoch are shown once they are produced (M16–M18) |
+| ☑ | 1 Basic extension | Activity begins only after consent; no history imported | M05–M10: the observer drops every event before Enable (`observer.spec.ts`), Enable sets the consent epoch (`onboarding.spec.ts`), no `history` permission (`check:manifest`), and nothing is contacted before sign-in (`auth.spec.ts`). M18: every event carries the consent epoch, and sessions from before it are never sent (`src/measure/events.test.ts`) ✔ |
 | ☑ | 2 Privacy controls | Private and paused transmit nothing; metadata-only transmits no content | M11–M15: private pages and pause stop at the local gate with no trace (`privacy.spec.ts`, `observer.test.ts`); content can only exist for privacy `full` (contract, queue and transport purge); remote rules can never loosen privacy (`sync.spec.ts`). The canary suite is re-run with real events and extraction in M18 and M21 |
-| ☐ | 3 Measurement and dedupe | Recorded signals match deterministic fixtures | M16–M18 |
+| ☑ | 3 Measurement and dedupe | Recorded signals match deterministic fixtures | M16–M18: FakeClock replay of sessions and engagement, one event per session with a stable UUIDv7, retries and replays deduplicated, kill-mid-flush E2E (`visit-session.test.ts`, `intervals.test.ts`, `events.test.ts`, `events.spec.ts`) |
 | ☐ | 4 Importance scoring | Scores reproduce exactly; low-value pages avoid deep processing | M19–M20 |
 | ☐ | 5 Selective processing | Only authorized important content reaches the pipeline | M21–M22 (+B4) |
 | ☐ | 6–7 Memory, identity, evidence | Lifecycle tests pass; memories inspectable; no unsafe merges | M23–M25 (+B5, B6) |

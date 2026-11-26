@@ -28,6 +28,7 @@ import { Observer, type ObserverEvents } from '../observe/observer';
 import { PrivacyGate } from '../privacy/gate';
 import { SessionTracker } from '../measure/sessions';
 import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
+import { EventBuilder } from '../measure/events';
 import type { Snapshot } from '../core/engagement/intervals';
 import { IDLE_DETECTION_SECONDS } from '../observe/observer';
 import { pagePattern, sitePattern } from '../privacy/patterns';
@@ -108,6 +109,7 @@ export interface Services {
   observer: Observer;
   sessions: SessionTracker;
   engagement: EngagementTracker;
+  events: EventBuilder;
   transport: Transport;
   sync: SyncService;
 }
@@ -146,17 +148,32 @@ export function createServices(deps: BackgroundDeps): Services {
     installId: () => installId(deps.clock),
     onSignedOut: (reason) => onSignedOut(reason, deps, consent),
   });
-  // observer -> local privacy gate -> visit sessions (activity records) -> engagement.
-  // Event building (M18) hangs off the sessions stage.
+  // observer -> local privacy gate -> visit sessions (activity records) -> engagement and
+  // metadata events (one per session, sent when its window closes).
   const engagement: EngagementTracker = new EngagementTracker({
     clock: deps.clock,
     snapshot: deps.attentionSnapshot,
     isCollecting: async () => (await consent.get()).collecting,
-    isAllowed: async (url) => (await gate.decideUrl(url, { ignorePause: true })).decision.level !== 'private',
+    isAllowed: (url) => allowedByRules(url),
     onError: (error) => deps.log('engagement failed', error),
     ...(deps.testHooks ? { idleOverride: () => session.get('testIdle') } : {}),
   });
-  const sessions = new SessionTracker({ clock: deps.clock, next: engagement.sessionSink, onOther: engagement.otherSink });
+  // Time already spent, and events authorized before a pause, are judged by the rules only.
+  const allowedByRules = async (url: string): Promise<boolean> =>
+    (await gate.decideUrl(url, { ignorePause: true })).decision.level !== 'private';
+  const events = new EventBuilder({
+    clock: deps.clock,
+    consentEpoch: async () => (await consent.get()).consentEpoch,
+    isAllowed: allowedByRules,
+  });
+  const sessions = new SessionTracker({
+    clock: deps.clock,
+    next: async (update) => {
+      await engagement.sessionSink(update);
+      await events.sessionSink(update);
+    },
+    onOther: engagement.otherSink,
+  });
   const gate: PrivacyGate = new PrivacyGate(consent, sessions.sink);
   const observer = new Observer({
     events: deps.observerEvents,
@@ -178,7 +195,7 @@ export function createServices(deps: BackgroundDeps): Services {
     log: deps.log,
   });
   const sync = new SyncService({ auth, consent, gate, clock: deps.clock, log: deps.log });
-  return { auth, consent, gate, observer, sessions, engagement, transport, sync };
+  return { auth, consent, gate, observer, sessions, engagement, events, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -445,6 +462,8 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   deps.alarms.register('compat', { periodInMinutes: COMPAT_PERIOD_MINUTES, delayInMinutes: COMPAT_PERIOD_MINUTES }, compat);
   const flush = async (): Promise<void> => {
     try {
+      // Bring waiting session events up to date (engagement, visits) before anything leaves.
+      await services.events.checkpoint();
       await services.transport.flush();
     } catch (error) {
       deps.log('flush failed', error);
@@ -490,6 +509,18 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     handlers['test/heartbeat'] = async () => {
       await services.engagement.heartbeat();
       return {};
+    };
+    handlers['test/releaseEvents'] = async () => {
+      // Make waiting session events due now instead of when their 30-minute window closes.
+      const db = await getDb();
+      const now = deps.clock.now();
+      let released = 0;
+      for (const item of await db.getAll('queue')) {
+        if (item.kind !== 'metadata' || item.attempts > 0 || item.next_attempt_at <= now) continue;
+        await db.put('queue', { ...item, next_attempt_at: now });
+        released += 1;
+      }
+      return { released };
     };
   }
   const statusGet = handlers['status/get'];

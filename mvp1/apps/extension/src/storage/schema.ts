@@ -112,6 +112,8 @@ export type ProcessingStateStored = 'metadata_only' | 'eligible' | 'queued' | 'p
 export interface ActivityRecord {
   url_id: string;
   visit_session_id: string;
+  /** UUIDv7 of this session's metadata event, minted when the session opened (M18). */
+  event_id?: string;
   domain: string;
   normalized_url: string | null;
   title: string | null;

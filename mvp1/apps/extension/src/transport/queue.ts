@@ -38,9 +38,14 @@ export interface EnqueueRequest {
   urlId: string | null;
   /** Normalized URL, kept locally only, so the privacy decision can be re-checked before sending. */
   pageUrl: string | null;
+  /** Not sent before this time (a session's event waits until its window closes, M18). */
+  notBefore?: number;
 }
 
-/** Validate and queue (or replace, for the same event_id: checkpointed sessions). */
+/**
+ * Validate and queue, or replace the payload of the item with the same event_id (checkpointed
+ * sessions). A replaced item keeps its schedule and attempts.
+ */
 export async function enqueue(request: EnqueueRequest, clock: Clock): Promise<QueueRecord> {
   if (request.privacyLevel === 'private') throw new Error('private pages are never queued');
   assertValid(VALIDATORS[request.kind] as never, request.payload, `${request.kind} payload`);
@@ -57,7 +62,7 @@ export async function enqueue(request: EnqueueRequest, clock: Clock): Promise<Qu
     created_at: existing?.created_at ?? now,
     expires_at: (existing?.created_at ?? now) + RETENTION_MS[request.kind],
     attempts: existing?.attempts ?? 0,
-    next_attempt_at: existing?.next_attempt_at ?? now,
+    next_attempt_at: existing?.next_attempt_at ?? Math.max(now, request.notBefore ?? now),
     batch_id: null,
     state: 'pending',
     last_error: null,

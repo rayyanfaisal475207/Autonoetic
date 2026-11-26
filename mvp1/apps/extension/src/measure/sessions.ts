@@ -10,6 +10,7 @@
  * unlinks the tab from its previous page.
  */
 import type { Clock } from '../core/clock';
+import { uuidv7 } from '../core/identity/event-id';
 import { urlId as computeUrlId } from '../core/normalize';
 import { meaningfulTitle, recordVisit, type SessionState } from '../core/sessions/visit-session';
 import type { GatedCandidate, GatedSink } from '../privacy/gate';
@@ -74,6 +75,8 @@ function toState(record: ActivityRecord): SessionState {
 export interface SessionTrackerDeps {
   clock: Clock;
   newId?: () => string;
+  /** Mints the session's event ID (UUIDv7) when the session opens. */
+  newEventId?: (at: number) => string;
   /** Next stages (engagement, event building). */
   next?: SessionSink;
   /** For URL-less candidates (activation, removal, focus, idle, blocked) after the tab links are updated. */
@@ -82,6 +85,7 @@ export interface SessionTrackerDeps {
 
 export class SessionTracker {
   private readonly newId: () => string;
+  private readonly newEventId: (at: number) => string;
   /**
    * Candidates are handled one at a time. Chrome fires several events for one page load, and each
    * one reads the page's latest session before writing it: run concurrently, two would both find
@@ -91,6 +95,7 @@ export class SessionTracker {
 
   constructor(private readonly deps: SessionTrackerDeps) {
     this.newId = deps.newId ?? (() => crypto.randomUUID());
+    this.newEventId = deps.newEventId ?? ((at) => uuidv7(at, crypto.getRandomValues(new Uint8Array(10))));
   }
 
   /** Gated sink. */
@@ -125,6 +130,8 @@ export class SessionTracker {
     const record: ActivityRecord = {
       url_id: id,
       visit_session_id: outcome.state.visitSessionId,
+      // Minted once, when the session is committed locally; reused by every checkpoint and retry.
+      event_id: base?.event_id ?? this.newEventId(outcome.state.startedAt),
       domain: page.host,
       normalized_url: page.normalizedUrl,
       title: outcome.state.title,

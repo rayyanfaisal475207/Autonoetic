@@ -66,10 +66,13 @@ export interface RequestMap {
   'transport/retry': { request: Empty; response: { retried: number } };
   /**
    * Test hooks, registered only in local builds (the E2E and development build; never staging
-   * or pilot): simulate chrome.idle and fire the heartbeat now instead of waiting a minute.
+   * or pilot): simulate chrome.idle, fire the heartbeat now instead of waiting a minute, and
+   * release waiting session events.
    */
   'test/idle': { request: { state: 'active' | 'idle' | 'locked' }; response: Empty };
   'test/heartbeat': { request: Empty; response: Empty };
+  /** Make waiting session events due now (instead of when their window closes). */
+  'test/releaseEvents': { request: Empty; response: { released: number } };
 }
 
 export interface TransportStatusView {
