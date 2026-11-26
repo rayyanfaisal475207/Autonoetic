@@ -731,7 +731,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(web): add suggestion card, history and controls`
   - `test(suggestions): add silence, gate and withdrawal tests`
 
-**MVP1 11 — Demo-data mode and evaluation view** *(added, A3)* · depends: F10, MVP1 8 · lane E · S
+**MVP1 11 — Demo-data mode and evaluation view** *(added, A3)* · depends: F10, MVP1 8 · lane E · S · **done** (evidence: [mvp1-11.md](docs/evidence/mvp1-11.md))
 
 - Build:
   - load a world into a demo user, plus a reset;
@@ -979,7 +979,7 @@ Update this table in every epic evidence commit.
 | MVP1 7 Calendar read | P, E | | **Done** (backend and screens); staging proof needs the Google Cloud project and a synthetic account | [mvp1-7.md](docs/evidence/mvp1-7.md) |
 | MVP1 8 Memory and feedback UI | E | | **Done**: chat with citations and abstention, evidence inspector, memory list and detail, correct and delete, typed feedback | [mvp1-8.md](docs/evidence/mvp1-8.md) |
 | MVP1 10 Suggestion v0 | I | | **Done**: three need rules, the six gates, the §8.3 score, one card per session, Suggest now, Fewer suggestions, history, withdrawal on deletion | [mvp1-10.md](docs/evidence/mvp1-10.md) |
-| MVP1 11 Demo mode and evaluation view | E | | Not started | |
+| MVP1 11 Demo mode and evaluation view | E | | **Done**: offline load and reset of a world into a demo account, Demo data banner, evaluator-only evaluation view of the latest run | [mvp1-11.md](docs/evidence/mvp1-11.md) |
 | MVP1 9 Grounded Memory Readiness | all | | Not started | |
 
 ---
