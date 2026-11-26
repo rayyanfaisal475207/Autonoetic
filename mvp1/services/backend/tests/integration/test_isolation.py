@@ -47,6 +47,8 @@ EMPTY_TENANT_TABLES = (
     "chat_sessions",
     "chat_messages",
     "feedback_events",
+    "suggestions",
+    "suggestion_evidence",
     "message_citations",
     "entities",
     "evidence",
