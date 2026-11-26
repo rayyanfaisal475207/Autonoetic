@@ -1,0 +1,234 @@
+{
+  "$defs": {
+    "ActivityItem": {
+      "additionalProperties": false,
+      "properties": {
+        "deletion_state": {
+          "$ref": "#/$defs/ItemDeletionState"
+        },
+        "domain": {
+          "maxLength": 253,
+          "minLength": 1,
+          "title": "Domain",
+          "type": "string"
+        },
+        "importance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Importance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "last_observed_at": {
+          "format": "date-time",
+          "title": "Last Observed At",
+          "type": "string"
+        },
+        "normalized_url": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Normalized Url"
+        },
+        "privacy_level": {
+          "$ref": "#/$defs/WirePrivacyLevel"
+        },
+        "processing_state": {
+          "$ref": "#/$defs/ActivityProcessingState"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "url_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Url Id",
+          "type": "string"
+        },
+        "visit_count": {
+          "minimum": 1,
+          "title": "Visit Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "url_id",
+        "domain",
+        "last_observed_at",
+        "visit_count",
+        "privacy_level",
+        "processing_state",
+        "deletion_state"
+      ],
+      "title": "ActivityItem",
+      "type": "object"
+    },
+    "ActivityProcessingState": {
+      "enum": [
+        "metadata_only",
+        "eligible",
+        "queued",
+        "processed",
+        "failed"
+      ],
+      "title": "ActivityProcessingState",
+      "type": "string"
+    },
+    "Importance": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "$ref": "#/$defs/ScoreComponents"
+        },
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "weights_version": {
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+          "title": "Weights Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "components",
+        "weights_version"
+      ],
+      "title": "Importance",
+      "type": "object"
+    },
+    "ItemDeletionState": {
+      "description": "Deletion state of a collected item (extension spec §20.1, decision D07).",
+      "enum": [
+        "active",
+        "delete_requested",
+        "deleted"
+      ],
+      "title": "ItemDeletionState",
+      "type": "string"
+    },
+    "ScoreComponents": {
+      "additionalProperties": false,
+      "description": "Normalized 0-100 components of the importance score (extension spec §10).",
+      "properties": {
+        "E": {
+          "description": "Capped active engagement",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "E",
+          "type": "integer"
+        },
+        "F": {
+          "description": "Explicit feedback (100 when saved)",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "F",
+          "type": "integer"
+        },
+        "G": {
+          "description": "Goal relevance",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "G",
+          "type": "integer"
+        },
+        "I": {
+          "description": "Interest relevance",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "I",
+          "type": "integer"
+        },
+        "P": {
+          "description": "Project relevance",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "P",
+          "type": "integer"
+        },
+        "V": {
+          "description": "Visit frequency with the single recency decay",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "G",
+        "P",
+        "I",
+        "V",
+        "E",
+        "F"
+      ],
+      "title": "ScoreComponents",
+      "type": "object"
+    },
+    "WirePrivacyLevel": {
+      "description": "Privacy levels that may appear on the wire. ``private`` never leaves the browser.",
+      "enum": [
+        "metadata_only",
+        "full"
+      ],
+      "title": "WirePrivacyLevel",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-activity-page",
+  "additionalProperties": false,
+  "description": "``GET /ext/v1/activity?cursor=&limit=`` (limit at most 100).",
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ActivityItem"
+      },
+      "maxItems": 100,
+      "title": "Items",
+      "type": "array"
+    },
+    "next_cursor": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Next Cursor"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "ActivityPage",
+  "type": "object"
+}

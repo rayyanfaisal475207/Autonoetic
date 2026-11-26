@@ -1,0 +1,58 @@
+{
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-token-response",
+  "additionalProperties": false,
+  "description": "Access tokens live 15 minutes; refresh tokens 30 days and rotate on every use. Reusing a\nrotated refresh token revokes the whole token family.",
+  "properties": {
+    "access_token": {
+      "maxLength": 4096,
+      "minLength": 16,
+      "title": "Access Token",
+      "type": "string"
+    },
+    "account_email": {
+      "maxLength": 320,
+      "minLength": 3,
+      "title": "Account Email",
+      "type": "string"
+    },
+    "device_id": {
+      "format": "uuid",
+      "title": "Device Id",
+      "type": "string"
+    },
+    "expires_in": {
+      "maximum": 900,
+      "minimum": 1,
+      "title": "Expires In",
+      "type": "integer"
+    },
+    "refresh_expires_in": {
+      "maximum": 2592000,
+      "minimum": 1,
+      "title": "Refresh Expires In",
+      "type": "integer"
+    },
+    "refresh_token": {
+      "maxLength": 4096,
+      "minLength": 16,
+      "title": "Refresh Token",
+      "type": "string"
+    },
+    "token_type": {
+      "const": "Bearer",
+      "title": "Token Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "access_token",
+    "token_type",
+    "expires_in",
+    "refresh_token",
+    "refresh_expires_in",
+    "device_id",
+    "account_email"
+  ],
+  "title": "TokenResponse",
+  "type": "object"
+}

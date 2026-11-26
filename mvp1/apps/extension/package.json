@@ -20,9 +20,13 @@
     "test:watch": "node scripts/run-vitest.mjs",
     "check:manifest": "node scripts/check-manifest.mjs",
     "scan:bundle": "node scripts/scan-bundle.mjs",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:manifest && npm run scan:bundle"
+    "verify": "npm run check:contract && npm run lint && npm run typecheck && npm test && npm run build && npm run check:manifest && npm run scan:bundle",
+    "gen:contract": "node scripts/gen-contract.mjs",
+    "check:contract": "node scripts/gen-contract.mjs --check"
   },
   "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -36,6 +40,7 @@
     "eslint": "10.15.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
+    "json-schema-to-typescript": "16.0.0",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

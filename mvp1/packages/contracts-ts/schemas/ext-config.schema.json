@@ -1,0 +1,134 @@
+{
+  "$defs": {
+    "ExtLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_batch_events": {
+          "default": 50,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Max Batch Events",
+          "type": "integer"
+        },
+        "max_readable_text_bytes": {
+          "default": 102400,
+          "maximum": 102400,
+          "minimum": 1,
+          "title": "Max Readable Text Bytes",
+          "type": "integer"
+        }
+      },
+      "title": "ExtLimits",
+      "type": "object"
+    },
+    "ScoreBands": {
+      "additionalProperties": false,
+      "description": "Upper bounds of the low, medium and important bands; very important is the rest.\nPages above ``medium_max`` are eligible for content processing.",
+      "properties": {
+        "important_max": {
+          "default": 80,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Important Max",
+          "type": "integer"
+        },
+        "low_max": {
+          "default": 30,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Low Max",
+          "type": "integer"
+        },
+        "medium_max": {
+          "default": 60,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Medium Max",
+          "type": "integer"
+        }
+      },
+      "title": "ScoreBands",
+      "type": "object"
+    },
+    "ScoreWeights": {
+      "additionalProperties": false,
+      "description": "Weights of the importance formula. The initial values are the extension spec's.",
+      "properties": {
+        "E": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "E",
+          "type": "number"
+        },
+        "F": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "F",
+          "type": "number"
+        },
+        "G": {
+          "default": 0.3,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "G",
+          "type": "number"
+        },
+        "I": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "I",
+          "type": "number"
+        },
+        "P": {
+          "default": 0.2,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "P",
+          "type": "number"
+        },
+        "V": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "V",
+          "type": "number"
+        }
+      },
+      "title": "ScoreWeights",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-config",
+  "additionalProperties": false,
+  "description": "``GET /ext/v1/config``. Central, versioned values so they can be tuned and frozen.",
+  "properties": {
+    "bands": {
+      "$ref": "#/$defs/ScoreBands"
+    },
+    "config_version": {
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "title": "Config Version",
+      "type": "string"
+    },
+    "limits": {
+      "$ref": "#/$defs/ExtLimits"
+    },
+    "weights": {
+      "$ref": "#/$defs/ScoreWeights"
+    },
+    "weights_version": {
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "title": "Weights Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "config_version",
+    "weights_version"
+  ],
+  "title": "ExtConfig",
+  "type": "object"
+}

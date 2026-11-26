@@ -1,0 +1,29 @@
+{
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-register-check-response",
+  "additionalProperties": false,
+  "description": "``POST /ext/v1/devices/register-check``: the connection test shown in onboarding.",
+  "properties": {
+    "device_id": {
+      "format": "uuid",
+      "title": "Device Id",
+      "type": "string"
+    },
+    "server_time": {
+      "format": "date-time",
+      "title": "Server Time",
+      "type": "string"
+    },
+    "status": {
+      "const": "active",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "device_id",
+    "status",
+    "server_time"
+  ],
+  "title": "RegisterCheckResponse",
+  "type": "object"
+}

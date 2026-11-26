@@ -13,6 +13,7 @@ Shared Pydantic contracts for every Autonoetic service, tool and test (Foundatio
 | `extraction` | `ExtractionResult` (structured model output), proposals for entity mentions, claims, commitments and goals, evidence spans, the controlled predicate vocabulary |
 | `facts` | `FactProposal` and the `claim_key` rule |
 | `compat` | `MAJOR.MINOR` schema versions and the N / N−1 rule |
+| `ext` | Browser-extension contract `ext-contract 1.0.0`: events, content, feedback, scoring context, config, privacy rules, commands, deletion, disconnect, status, activity, memory and identity review, auth. Versioned with three-part semver; `/ext/v1` must raise its 403 codes with `ProblemError`. The extension generates its TypeScript types and validators from the exported `ext-*` schemas (`npm run gen:contract` in `apps/extension`). |
 
 ## Rules
 

@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "description": "Stable machine-readable codes. Add codes freely; never rename or reuse one.",
+      "enum": [
+        "validation_failed",
+        "unauthenticated",
+        "not_found",
+        "idempotency_key_required",
+        "precondition_failed",
+        "conflict",
+        "payload_too_large",
+        "unsupported_media_type",
+        "ocr_not_enabled",
+        "duplicate_upload",
+        "previously_deleted",
+        "rate_limited",
+        "reauth_required",
+        "permission_lost",
+        "real_data_blocked",
+        "service_unavailable",
+        "internal_error",
+        "device_revoked",
+        "consent_withdrawn",
+        "contract_unsupported",
+        "metadata_missing",
+        "privacy_violation",
+        "tombstoned",
+        "consent_epoch_stale"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "StatusFailure": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "last_at": {
+          "format": "date-time",
+          "title": "Last At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "count",
+        "last_at"
+      ],
+      "title": "StatusFailure",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-sync-status",
+  "additionalProperties": false,
+  "description": "``GET /ext/v1/status``: counts and states only, never URLs, titles or text.",
+  "properties": {
+    "accepted_last_24h": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Accepted Last 24H",
+      "type": "integer"
+    },
+    "content_failed": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Content Failed",
+      "type": "integer"
+    },
+    "content_processing": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Content Processing",
+      "type": "integer"
+    },
+    "failures": {
+      "items": {
+        "$ref": "#/$defs/StatusFailure"
+      },
+      "maxItems": 20,
+      "title": "Failures",
+      "type": "array"
+    },
+    "last_success_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Success At"
+    },
+    "open_deletions": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Open Deletions",
+      "type": "integer"
+    },
+    "rejected_last_24h": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Rejected Last 24H",
+      "type": "integer"
+    },
+    "server_time": {
+      "format": "date-time",
+      "title": "Server Time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "server_time"
+  ],
+  "title": "SyncStatus",
+  "type": "object"
+}

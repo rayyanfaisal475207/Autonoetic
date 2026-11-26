@@ -1,0 +1,24 @@
+{
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-revoke-request",
+  "additionalProperties": false,
+  "description": "``POST /ext/v1/oauth/revoke``: sign-out and disconnect revoke the token family.",
+  "properties": {
+    "install_id": {
+      "format": "uuid",
+      "title": "Install Id",
+      "type": "string"
+    },
+    "refresh_token": {
+      "maxLength": 4096,
+      "minLength": 16,
+      "title": "Refresh Token",
+      "type": "string"
+    }
+  },
+  "required": [
+    "refresh_token",
+    "install_id"
+  ],
+  "title": "RevokeRequest",
+  "type": "object"
+}

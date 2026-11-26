@@ -1,0 +1,39 @@
+{
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-command-ack",
+  "additionalProperties": false,
+  "description": "``POST /ext/v1/commands/{id}/ack``.",
+  "properties": {
+    "command_id": {
+      "format": "uuid",
+      "title": "Command Id",
+      "type": "string"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "command_id",
+    "status"
+  ],
+  "title": "CommandAck",
+  "type": "object"
+}

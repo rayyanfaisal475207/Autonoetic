@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "PrivacyLevel": {
+      "description": "``private`` never reaches the backend; it exists only in local extension rules.",
+      "enum": [
+        "private",
+        "metadata_only",
+        "full"
+      ],
+      "title": "PrivacyLevel",
+      "type": "string"
+    },
+    "PrivacyRule": {
+      "additionalProperties": false,
+      "description": "A user privacy rule. Rules may be ``private``: they are settings, not activity.",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/PrivacyRuleAuthor"
+        },
+        "level": {
+          "$ref": "#/$defs/PrivacyLevel"
+        },
+        "origin": {
+          "$ref": "#/$defs/PrivacyRuleOrigin"
+        },
+        "pattern_normalized": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Pattern Normalized",
+          "type": "string"
+        },
+        "rule_id": {
+          "format": "uuid",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/PrivacyRuleScope"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "scope",
+        "pattern_normalized",
+        "level",
+        "origin",
+        "author",
+        "updated_at"
+      ],
+      "title": "PrivacyRule",
+      "type": "object"
+    },
+    "PrivacyRuleAuthor": {
+      "description": "Where a rule was written.",
+      "enum": [
+        "extension",
+        "web_app"
+      ],
+      "title": "PrivacyRuleAuthor",
+      "type": "string"
+    },
+    "PrivacyRuleOrigin": {
+      "description": "Why a rule exists (canonical ``privacy_rules.origin``).",
+      "enum": [
+        "user",
+        "sensitive_default"
+      ],
+      "title": "PrivacyRuleOrigin",
+      "type": "string"
+    },
+    "PrivacyRuleScope": {
+      "enum": [
+        "site",
+        "page"
+      ],
+      "title": "PrivacyRuleScope",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-privacy-rule-set",
+  "additionalProperties": false,
+  "description": "``PUT /ext/v1/privacy-rules`` body and the payload of an ``update_rules`` command.\n\nThe extension stays the enforcement point: a rule set received from the backend may only\nadd restriction automatically; anything looser waits for the user's confirmation.",
+  "properties": {
+    "rule_version": {
+      "minimum": 0,
+      "title": "Rule Version",
+      "type": "integer"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/PrivacyRule"
+      },
+      "maxItems": 5000,
+      "title": "Rules",
+      "type": "array"
+    }
+  },
+  "required": [
+    "rule_version",
+    "rules"
+  ],
+  "title": "PrivacyRuleSet",
+  "type": "object"
+}

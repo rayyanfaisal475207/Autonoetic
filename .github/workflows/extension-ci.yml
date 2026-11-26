@@ -3,9 +3,17 @@ name: extension-ci
 on:
   push:
     branches: [main, browser-extension]
-    paths: ["mvp1/apps/extension/**", ".github/workflows/extension-ci.yml"]
+    paths:
+      - "mvp1/apps/extension/**"
+      - "mvp1/packages/contracts-ts/schemas/**"
+      - "mvp1/packages/contracts-py/autonoetic_contracts/ext/**"
+      - ".github/workflows/extension-ci.yml"
   pull_request:
-    paths: ["mvp1/apps/extension/**", ".github/workflows/extension-ci.yml"]
+    paths:
+      - "mvp1/apps/extension/**"
+      - "mvp1/packages/contracts-ts/schemas/**"
+      - "mvp1/packages/contracts-py/autonoetic_contracts/ext/**"
+      - ".github/workflows/extension-ci.yml"
 
 permissions:
   contents: read
@@ -25,6 +33,8 @@ jobs:
           cache-dependency-path: mvp1/apps/extension/package-lock.json
       - name: Install (locked)
         run: npm ci
+      - name: Generated contract types and validators match the shared schemas
+        run: npm run check:contract
       - name: Lint
         run: npm run lint
       - name: Type check

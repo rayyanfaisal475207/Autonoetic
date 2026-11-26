@@ -44,6 +44,15 @@ class ErrorCode(StrEnum):
     REAL_DATA_BLOCKED = "real_data_blocked"
     SERVICE_UNAVAILABLE = "service_unavailable"
     INTERNAL_ERROR = "internal_error"
+    # Browser extension (ext-contract 1.0.0). /ext/v1 routes must raise these with
+    # ProblemError(403, ...) so the status is kept; a plain HTTPException(403) is reported as 404.
+    DEVICE_REVOKED = "device_revoked"
+    CONSENT_WITHDRAWN = "consent_withdrawn"
+    CONTRACT_UNSUPPORTED = "contract_unsupported"
+    METADATA_MISSING = "metadata_missing"
+    PRIVACY_VIOLATION = "privacy_violation"
+    TOMBSTONED = "tombstoned"
+    CONSENT_EPOCH_STALE = "consent_epoch_stale"
 
 
 class ProblemDetails(BaseModel):

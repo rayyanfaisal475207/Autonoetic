@@ -1,0 +1,53 @@
+{
+  "$defs": {
+    "DisconnectChoice": {
+      "description": "The three approved disconnect choices (extension spec §17). ``stop_collection`` is the\nleast destructive default.",
+      "enum": [
+        "stop_collection",
+        "stop_and_exclude",
+        "stop_and_delete"
+      ],
+      "title": "DisconnectChoice",
+      "type": "string"
+    },
+    "RetainedDataPolicy": {
+      "enum": [
+        "usable",
+        "excluded",
+        "delete_requested",
+        "deleted"
+      ],
+      "title": "RetainedDataPolicy",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-disconnect-result",
+  "additionalProperties": false,
+  "properties": {
+    "choice": {
+      "$ref": "#/$defs/DisconnectChoice"
+    },
+    "deletion_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deletion Id"
+    },
+    "retained_data_policy": {
+      "$ref": "#/$defs/RetainedDataPolicy"
+    }
+  },
+  "required": [
+    "choice",
+    "retained_data_policy"
+  ],
+  "title": "DisconnectResult",
+  "type": "object"
+}

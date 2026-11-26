@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['.output/**', '.wxt/**', 'node_modules/**', 'coverage/**'],
+    ignores: ['.output/**', '.wxt/**', 'node_modules/**', 'coverage/**', 'src/contract/*.gen.*'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

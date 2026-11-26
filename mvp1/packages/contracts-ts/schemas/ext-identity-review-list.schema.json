@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "IdentityCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_id": {
+          "format": "uuid",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "context": {
+          "maxLength": 200,
+          "title": "Context",
+          "type": "string"
+        },
+        "display_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "display_name",
+        "context",
+        "source"
+      ],
+      "title": "IdentityCandidate",
+      "type": "object"
+    },
+    "IdentityReview": {
+      "additionalProperties": false,
+      "description": "A possible duplicate person. Only the ask-the-user band (50-90% confidence) is reviewed:\nhigher merges automatically, lower stays separate without prompting (extension spec §13).",
+      "properties": {
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/IdentityCandidate"
+          },
+          "maxItems": 5,
+          "minItems": 2,
+          "title": "Candidates",
+          "type": "array"
+        },
+        "confidence": {
+          "maximum": 0.9,
+          "minimum": 0.5,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "review_id": {
+          "format": "uuid",
+          "title": "Review Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "review_id",
+        "candidates",
+        "confidence",
+        "created_at"
+      ],
+      "title": "IdentityReview",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-identity-review-list",
+  "additionalProperties": false,
+  "description": "``GET /ext/v1/identity-reviews``.",
+  "properties": {
+    "reviews": {
+      "items": {
+        "$ref": "#/$defs/IdentityReview"
+      },
+      "maxItems": 100,
+      "title": "Reviews",
+      "type": "array"
+    }
+  },
+  "required": [
+    "reviews"
+  ],
+  "title": "IdentityReviewList",
+  "type": "object"
+}

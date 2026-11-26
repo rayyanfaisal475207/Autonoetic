@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "description": "Stable machine-readable codes. Add codes freely; never rename or reuse one.",
+      "enum": [
+        "validation_failed",
+        "unauthenticated",
+        "not_found",
+        "idempotency_key_required",
+        "precondition_failed",
+        "conflict",
+        "payload_too_large",
+        "unsupported_media_type",
+        "ocr_not_enabled",
+        "duplicate_upload",
+        "previously_deleted",
+        "rate_limited",
+        "reauth_required",
+        "permission_lost",
+        "real_data_blocked",
+        "service_unavailable",
+        "internal_error",
+        "device_revoked",
+        "consent_withdrawn",
+        "contract_unsupported",
+        "metadata_missing",
+        "privacy_violation",
+        "tombstoned",
+        "consent_epoch_stale"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "EventResult": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "status": {
+          "$ref": "#/$defs/EventStatus"
+        }
+      },
+      "required": [
+        "event_id",
+        "status"
+      ],
+      "title": "EventResult",
+      "type": "object"
+    },
+    "EventStatus": {
+      "enum": [
+        "accepted",
+        "duplicate",
+        "rejected"
+      ],
+      "title": "EventStatus",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-batch-result",
+  "additionalProperties": false,
+  "properties": {
+    "results": {
+      "items": {
+        "$ref": "#/$defs/EventResult"
+      },
+      "maxItems": 50,
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "results"
+  ],
+  "title": "BatchResult",
+  "type": "object"
+}

@@ -1,0 +1,47 @@
+{
+  "$defs": {
+    "MemoryActionType": {
+      "enum": [
+        "save",
+        "ignore",
+        "delete",
+        "correct"
+      ],
+      "title": "MemoryActionType",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-memory-action",
+  "additionalProperties": false,
+  "description": "``POST /ext/v1/memory/{id}/actions``. ``request_id`` is the idempotency key.",
+  "properties": {
+    "action": {
+      "$ref": "#/$defs/MemoryActionType"
+    },
+    "corrected_label": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Corrected Label"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "action"
+  ],
+  "title": "MemoryAction",
+  "type": "object"
+}

@@ -1,0 +1,32 @@
+{
+  "$defs": {
+    "IdentityDecisionType": {
+      "enum": [
+        "same",
+        "different",
+        "not_sure"
+      ],
+      "title": "IdentityDecisionType",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-identity-decision",
+  "additionalProperties": false,
+  "description": "``POST /ext/v1/identity-reviews/{id}``. ``not_sure`` never merges.",
+  "properties": {
+    "decision": {
+      "$ref": "#/$defs/IdentityDecisionType"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "decision"
+  ],
+  "title": "IdentityDecision",
+  "type": "object"
+}

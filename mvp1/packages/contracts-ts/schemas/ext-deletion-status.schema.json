@@ -1,0 +1,73 @@
+{
+  "$defs": {
+    "DeletionScope": {
+      "enum": [
+        "item",
+        "site",
+        "period",
+        "all"
+      ],
+      "title": "DeletionScope",
+      "type": "string"
+    },
+    "DeletionState": {
+      "enum": [
+        "in_progress",
+        "completed",
+        "partially_failed"
+      ],
+      "title": "DeletionState",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-deletion-status",
+  "additionalProperties": false,
+  "description": "``GET /ext/v1/deletions/{id}``. ``failed_stores`` names stores whose cleanup must retry.",
+  "properties": {
+    "completed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "deletion_id": {
+      "format": "uuid",
+      "title": "Deletion Id",
+      "type": "string"
+    },
+    "failed_stores": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Failed Stores",
+      "type": "array"
+    },
+    "requested_at": {
+      "format": "date-time",
+      "title": "Requested At",
+      "type": "string"
+    },
+    "scope": {
+      "$ref": "#/$defs/DeletionScope"
+    },
+    "state": {
+      "$ref": "#/$defs/DeletionState"
+    }
+  },
+  "required": [
+    "deletion_id",
+    "scope",
+    "state",
+    "requested_at"
+  ],
+  "title": "DeletionStatus",
+  "type": "object"
+}

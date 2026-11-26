@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "CorrectionState": {
+      "enum": [
+        "none",
+        "corrected",
+        "disputed"
+      ],
+      "title": "CorrectionState",
+      "type": "string"
+    },
+    "MemoryEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "url_id": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Url Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url_id",
+        "observed_at"
+      ],
+      "title": "MemoryEvidence",
+      "type": "object"
+    },
+    "MemoryItem": {
+      "additionalProperties": false,
+      "description": "A browser-derived memory in the temporary, possible-interest or durable tier.",
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "correction_state": {
+          "$ref": "#/$defs/CorrectionState"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/MemoryEvidence"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "memory_id": {
+          "format": "uuid",
+          "title": "Memory Id",
+          "type": "string"
+        },
+        "saved": {
+          "title": "Saved",
+          "type": "boolean"
+        },
+        "tier": {
+          "$ref": "#/$defs/RetentionTier"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "memory_id",
+        "tier",
+        "label",
+        "confidence",
+        "correction_state",
+        "saved",
+        "evidence",
+        "updated_at"
+      ],
+      "title": "MemoryItem",
+      "type": "object"
+    },
+    "RetentionTier": {
+      "enum": [
+        "temporary",
+        "possible_interest",
+        "durable"
+      ],
+      "title": "RetentionTier",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-memory-page",
+  "additionalProperties": false,
+  "description": "``GET /ext/v1/memory?tier=&cursor=``.",
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/MemoryItem"
+      },
+      "maxItems": 100,
+      "title": "Items",
+      "type": "array"
+    },
+    "next_cursor": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Next Cursor"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "MemoryPage",
+  "type": "object"
+}

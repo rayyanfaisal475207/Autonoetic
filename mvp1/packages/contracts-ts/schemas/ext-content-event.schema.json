@@ -1,0 +1,91 @@
+{
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-content-event",
+  "additionalProperties": false,
+  "description": "Readable text of one full-processing page (main plan, ``content-event``).\n\nAccepted only for an accepted metadata event of the same ``url_id`` with privacy ``full``.",
+  "properties": {
+    "content_version_id": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Content Version Id",
+      "type": "string"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_version": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "title": "Event Version",
+      "type": "string"
+    },
+    "extraction_method": {
+      "pattern": "^[a-z0-9_.-]{1,32}@[0-9A-Za-z.+-]{1,32}$",
+      "title": "Extraction Method",
+      "type": "string"
+    },
+    "install_id": {
+      "format": "uuid",
+      "title": "Install Id",
+      "type": "string"
+    },
+    "language": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Language"
+    },
+    "metadata_event_id": {
+      "format": "uuid",
+      "title": "Metadata Event Id",
+      "type": "string"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "privacy_level": {
+      "const": "full",
+      "title": "Privacy Level",
+      "type": "string"
+    },
+    "readable_text": {
+      "maxLength": 102400,
+      "minLength": 1,
+      "title": "Readable Text",
+      "type": "string"
+    },
+    "truncated": {
+      "title": "Truncated",
+      "type": "boolean"
+    },
+    "url_id": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Url Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "event_version",
+    "install_id",
+    "metadata_event_id",
+    "observed_at",
+    "privacy_level",
+    "url_id",
+    "content_version_id",
+    "readable_text",
+    "truncated",
+    "extraction_method"
+  ],
+  "title": "ContentEvent",
+  "type": "object"
+}

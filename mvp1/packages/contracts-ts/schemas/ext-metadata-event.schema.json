@@ -1,0 +1,276 @@
+{
+  "$defs": {
+    "Importance": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "$ref": "#/$defs/ScoreComponents"
+        },
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "weights_version": {
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+          "title": "Weights Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "components",
+        "weights_version"
+      ],
+      "title": "Importance",
+      "type": "object"
+    },
+    "PrivacyRuleRef": {
+      "additionalProperties": false,
+      "description": "The local rule that produced the privacy level (extension spec §20.1).",
+      "properties": {
+        "rule_version": {
+          "minimum": 0,
+          "title": "Rule Version",
+          "type": "integer"
+        },
+        "scope": {
+          "$ref": "#/$defs/RuleScope"
+        }
+      },
+      "required": [
+        "scope",
+        "rule_version"
+      ],
+      "title": "PrivacyRuleRef",
+      "type": "object"
+    },
+    "ProcessingState": {
+      "enum": [
+        "metadata_only",
+        "eligible",
+        "queued_content"
+      ],
+      "title": "ProcessingState",
+      "type": "string"
+    },
+    "RuleScope": {
+      "enum": [
+        "site",
+        "page",
+        "default"
+      ],
+      "title": "RuleScope",
+      "type": "string"
+    },
+    "ScoreComponents": {
+      "additionalProperties": false,
+      "description": "Normalized 0-100 components of the importance score (extension spec §10).",
+      "properties": {
+        "E": {
+          "description": "Capped active engagement",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "E",
+          "type": "integer"
+        },
+        "F": {
+          "description": "Explicit feedback (100 when saved)",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "F",
+          "type": "integer"
+        },
+        "G": {
+          "description": "Goal relevance",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "G",
+          "type": "integer"
+        },
+        "I": {
+          "description": "Interest relevance",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "I",
+          "type": "integer"
+        },
+        "P": {
+          "description": "Project relevance",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "P",
+          "type": "integer"
+        },
+        "V": {
+          "description": "Visit frequency with the single recency decay",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "V",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "G",
+        "P",
+        "I",
+        "V",
+        "E",
+        "F"
+      ],
+      "title": "ScoreComponents",
+      "type": "object"
+    },
+    "WirePrivacyLevel": {
+      "description": "Privacy levels that may appear on the wire. ``private`` never leaves the browser.",
+      "enum": [
+        "metadata_only",
+        "full"
+      ],
+      "title": "WirePrivacyLevel",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-metadata-event",
+  "additionalProperties": false,
+  "description": "One visit session of one normalized URL (main plan, ``metadata-event``).",
+  "properties": {
+    "consent_epoch": {
+      "format": "date-time",
+      "title": "Consent Epoch",
+      "type": "string"
+    },
+    "content_version_id": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Content Version Id"
+    },
+    "domain": {
+      "maxLength": 253,
+      "minLength": 1,
+      "title": "Domain",
+      "type": "string"
+    },
+    "engagement_active_s": {
+      "maximum": 1800,
+      "minimum": 0,
+      "title": "Engagement Active S",
+      "type": "integer"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_version": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "title": "Event Version",
+      "type": "string"
+    },
+    "importance": {
+      "$ref": "#/$defs/Importance"
+    },
+    "install_id": {
+      "format": "uuid",
+      "title": "Install Id",
+      "type": "string"
+    },
+    "is_revisit": {
+      "title": "Is Revisit",
+      "type": "boolean"
+    },
+    "normalized_url": {
+      "anyOf": [
+        {
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Normalized Url"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "privacy_level": {
+      "$ref": "#/$defs/WirePrivacyLevel"
+    },
+    "privacy_rule_ref": {
+      "$ref": "#/$defs/PrivacyRuleRef"
+    },
+    "processing_state": {
+      "$ref": "#/$defs/ProcessingState"
+    },
+    "retry_count": {
+      "default": 0,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Retry Count",
+      "type": "integer"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
+    },
+    "url_id": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Url Id",
+      "type": "string"
+    },
+    "visit_count_in_session": {
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Visit Count In Session",
+      "type": "integer"
+    },
+    "visit_session_id": {
+      "format": "uuid",
+      "title": "Visit Session Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "event_version",
+    "install_id",
+    "consent_epoch",
+    "observed_at",
+    "visit_session_id",
+    "privacy_level",
+    "privacy_rule_ref",
+    "url_id",
+    "domain",
+    "visit_count_in_session",
+    "engagement_active_s",
+    "is_revisit",
+    "importance",
+    "processing_state"
+  ],
+  "title": "MetadataEvent",
+  "type": "object"
+}

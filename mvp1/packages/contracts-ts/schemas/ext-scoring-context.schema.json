@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "ScoringTopic": {
+      "additionalProperties": false,
+      "description": "A goal, project or interest reduced to a label and keywords: the minimum the extension\nneeds for relevance (extension spec §20, \"minimum authorized representations\").",
+      "properties": {
+        "keywords": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Keywords",
+          "type": "array"
+        },
+        "label": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "topic_id": {
+          "format": "uuid",
+          "title": "Topic Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "topic_id",
+        "label",
+        "keywords"
+      ],
+      "title": "ScoringTopic",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-scoring-context",
+  "additionalProperties": false,
+  "properties": {
+    "context_version": {
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "title": "Context Version",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "goals": {
+      "items": {
+        "$ref": "#/$defs/ScoringTopic"
+      },
+      "maxItems": 100,
+      "title": "Goals",
+      "type": "array"
+    },
+    "interests": {
+      "items": {
+        "$ref": "#/$defs/ScoringTopic"
+      },
+      "maxItems": 100,
+      "title": "Interests",
+      "type": "array"
+    },
+    "projects": {
+      "items": {
+        "$ref": "#/$defs/ScoringTopic"
+      },
+      "maxItems": 100,
+      "title": "Projects",
+      "type": "array"
+    }
+  },
+  "required": [
+    "context_version",
+    "generated_at"
+  ],
+  "title": "ScoringContext",
+  "type": "object"
+}

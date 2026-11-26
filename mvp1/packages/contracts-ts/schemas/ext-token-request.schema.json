@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "AuthorizationCodeGrant": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 4096,
+          "minLength": 16,
+          "title": "Code",
+          "type": "string"
+        },
+        "code_verifier": {
+          "pattern": "^[A-Za-z0-9._~-]{43,128}$",
+          "title": "Code Verifier",
+          "type": "string"
+        },
+        "contract_version": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "ext_version": {
+          "maxLength": 32,
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "title": "Ext Version",
+          "type": "string"
+        },
+        "grant_type": {
+          "const": "authorization_code",
+          "title": "Grant Type",
+          "type": "string"
+        },
+        "install_id": {
+          "format": "uuid",
+          "title": "Install Id",
+          "type": "string"
+        },
+        "redirect_uri": {
+          "pattern": "^https://[a-p]{32}\\.chromiumapp\\.org/[A-Za-z0-9/_-]*$",
+          "title": "Redirect Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "grant_type",
+        "code",
+        "code_verifier",
+        "redirect_uri",
+        "install_id",
+        "ext_version",
+        "contract_version"
+      ],
+      "title": "AuthorizationCodeGrant",
+      "type": "object"
+    },
+    "RefreshTokenGrant": {
+      "additionalProperties": false,
+      "properties": {
+        "grant_type": {
+          "const": "refresh_token",
+          "title": "Grant Type",
+          "type": "string"
+        },
+        "install_id": {
+          "format": "uuid",
+          "title": "Install Id",
+          "type": "string"
+        },
+        "refresh_token": {
+          "maxLength": 4096,
+          "minLength": 16,
+          "title": "Refresh Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "grant_type",
+        "refresh_token",
+        "install_id"
+      ],
+      "title": "RefreshTokenGrant",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-token-request",
+  "discriminator": {
+    "mapping": {
+      "authorization_code": "#/$defs/AuthorizationCodeGrant",
+      "refresh_token": "#/$defs/RefreshTokenGrant"
+    },
+    "propertyName": "grant_type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/AuthorizationCodeGrant"
+    },
+    {
+      "$ref": "#/$defs/RefreshTokenGrant"
+    }
+  ]
+}

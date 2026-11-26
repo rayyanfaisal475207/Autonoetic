@@ -1,0 +1,49 @@
+{
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-compat",
+  "additionalProperties": false,
+  "description": "``GET /ext/v1/compat?ext_version=&contract=``.",
+  "properties": {
+    "config_version": {
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "title": "Config Version",
+      "type": "string"
+    },
+    "deprecation": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deprecation"
+    },
+    "max_contract": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "title": "Max Contract",
+      "type": "string"
+    },
+    "min_contract": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "title": "Min Contract",
+      "type": "string"
+    },
+    "supported": {
+      "title": "Supported",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "supported",
+    "min_contract",
+    "max_contract",
+    "config_version"
+  ],
+  "title": "Compat",
+  "type": "object"
+}

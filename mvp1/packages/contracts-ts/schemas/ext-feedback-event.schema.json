@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "FeedbackTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "content_version_id": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content Version Id"
+        },
+        "memory_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Memory Id"
+        },
+        "url_id": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url Id"
+        }
+      },
+      "title": "FeedbackTarget",
+      "type": "object"
+    },
+    "FeedbackType": {
+      "enum": [
+        "save",
+        "ignore",
+        "delete"
+      ],
+      "title": "FeedbackType",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-feedback-event",
+  "additionalProperties": false,
+  "description": "``POST /ext/v1/feedback``: Save, Ignore or Delete, applied exactly once by ``event_id``.",
+  "properties": {
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_version": {
+      "maxLength": 32,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "title": "Event Version",
+      "type": "string"
+    },
+    "feedback_type": {
+      "$ref": "#/$defs/FeedbackType"
+    },
+    "install_id": {
+      "format": "uuid",
+      "title": "Install Id",
+      "type": "string"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "target": {
+      "$ref": "#/$defs/FeedbackTarget"
+    }
+  },
+  "required": [
+    "event_id",
+    "event_version",
+    "install_id",
+    "observed_at",
+    "feedback_type",
+    "target"
+  ],
+  "title": "FeedbackEvent",
+  "type": "object"
+}

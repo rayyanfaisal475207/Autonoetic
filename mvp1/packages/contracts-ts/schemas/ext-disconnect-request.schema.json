@@ -1,0 +1,39 @@
+{
+  "$defs": {
+    "DisconnectChoice": {
+      "description": "The three approved disconnect choices (extension spec §17). ``stop_collection`` is the\nleast destructive default.",
+      "enum": [
+        "stop_collection",
+        "stop_and_exclude",
+        "stop_and_delete"
+      ],
+      "title": "DisconnectChoice",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.1.0:ext-disconnect-request",
+  "additionalProperties": false,
+  "description": "``POST /ext/v1/disconnect``.",
+  "properties": {
+    "choice": {
+      "$ref": "#/$defs/DisconnectChoice"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "requested_at": {
+      "format": "date-time",
+      "title": "Requested At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "choice",
+    "requested_at"
+  ],
+  "title": "DisconnectRequest",
+  "type": "object"
+}

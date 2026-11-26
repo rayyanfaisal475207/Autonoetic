@@ -16,9 +16,43 @@ from autonoetic_contracts import CONTRACTS_VERSION
 from autonoetic_contracts.connectors import SourceItemEnvelope
 from autonoetic_contracts.errors import ProblemDetails
 from autonoetic_contracts.events import EventEnvelope
+from autonoetic_contracts.ext import auth as ext_auth
+from autonoetic_contracts.ext import events as ext_events
+from autonoetic_contracts.ext import lifecycle as ext_lifecycle
+from autonoetic_contracts.ext import review as ext_review
+from autonoetic_contracts.ext import sync as ext_sync
 from autonoetic_contracts.extraction import ExtractionResult
 from autonoetic_contracts.facts import FactProposal
 from autonoetic_contracts.sse import SseEvent
+
+# Browser-extension contract (ext-contract 1.0.0). File names carry an "ext-" prefix.
+EXT_CONTRACTS: dict[str, Any] = {
+    "ext-metadata-event": ext_events.MetadataEvent,
+    "ext-content-event": ext_events.ContentEvent,
+    "ext-batch-request": ext_events.BatchRequest,
+    "ext-batch-result": ext_events.BatchResult,
+    "ext-feedback-event": ext_events.FeedbackEvent,
+    "ext-scoring-context": ext_sync.ScoringContext,
+    "ext-config": ext_sync.ExtConfig,
+    "ext-privacy-rule-set": ext_sync.PrivacyRuleSet,
+    "ext-command-list": ext_sync.CommandList,
+    "ext-command-ack": ext_sync.CommandAck,
+    "ext-deletion-request": ext_lifecycle.DeletionRequest,
+    "ext-deletion-status": ext_lifecycle.DeletionStatus,
+    "ext-disconnect-request": ext_lifecycle.DisconnectRequest,
+    "ext-disconnect-result": ext_lifecycle.DisconnectResult,
+    "ext-sync-status": ext_lifecycle.SyncStatus,
+    "ext-activity-page": ext_lifecycle.ActivityPage,
+    "ext-memory-page": ext_review.MemoryPage,
+    "ext-memory-action": ext_review.MemoryAction,
+    "ext-identity-review-list": ext_review.IdentityReviewList,
+    "ext-identity-decision": ext_review.IdentityDecision,
+    "ext-token-request": ext_auth.TokenRequest,
+    "ext-token-response": ext_auth.TokenResponse,
+    "ext-revoke-request": ext_auth.RevokeRequest,
+    "ext-register-check-response": ext_auth.RegisterCheckResponse,
+    "ext-compat": ext_auth.Compat,
+}
 
 PUBLIC_CONTRACTS: dict[str, Any] = {
     "problem-details": ProblemDetails,
@@ -27,6 +61,7 @@ PUBLIC_CONTRACTS: dict[str, Any] = {
     "source-item-envelope": SourceItemEnvelope,
     "extraction-result": ExtractionResult,
     "fact-proposal": FactProposal,
+    **EXT_CONTRACTS,
 }
 
 
