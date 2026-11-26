@@ -185,6 +185,7 @@ export class Transport {
         // The page was deleted on the server: never collect or send it again.
         if (outcome.code === 'tombstoned' && item.url_id) await addTombstone(item.url_id, 'url', this.deps.clock);
         await this.recordFailure(outcome.code ?? 'rejected');
+        await this.recordDropped(outcome.code ?? 'rejected', 1);
       }
     }
     await removeItems(done);
@@ -266,6 +267,7 @@ export class Transport {
       await removeItems(items.map((i) => i.event_id));
       report.dropped += items.length;
       await this.recordFailure(error.code);
+      await this.recordDropped(error.code, items.length);
       return;
     }
     await this.reschedule(items, error.retryAfterS, error.code, report);
@@ -283,11 +285,16 @@ export class Transport {
     });
     await updateItems(updated);
     report.rescheduled += updated.length;
+    await local.update('transport', (t) => ({ ...emptyTransportRecord(), ...t, lastAttemptError: { code, at: now } }));
     if (updated.some((u) => u.state === 'failed')) await this.recordFailure(code);
   }
 
   private async recordSuccess(): Promise<void> {
-    await local.update('transport', (t) => ({ ...emptyTransportRecord(), ...t, lastSuccessAt: this.deps.clock.now() }));
+    await local.update('transport', (t) => ({ ...emptyTransportRecord(), ...t, lastSuccessAt: this.deps.clock.now(), lastAttemptError: null }));
+  }
+
+  private async recordDropped(code: string, count: number): Promise<void> {
+    await local.update('transport', (t) => ({ ...emptyTransportRecord(), ...t, lastDropped: { code, count, at: this.deps.clock.now() } }));
   }
 
   private async recordFailure(code: string): Promise<void> {

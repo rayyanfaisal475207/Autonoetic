@@ -17,7 +17,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { MessageError, request } from '../../src/messaging/client';
-import type { PageDecisionView, StatusView } from '../../src/messaging/protocol';
+import type { FailureView, PageDecisionView, StatusView } from '../../src/messaging/protocol';
+import { ACTION_LABELS, runFailureAction } from '../../src/ui/failure-actions';
 import { permissions, runtime, tabs } from '../../src/platform/browser';
 import { decisionReason, PAGE_STATE_LABELS, pageState } from '../../src/ui/page-state';
 
@@ -47,6 +48,7 @@ const button =
 export default function App() {
   const [status, setStatus] = useState<StatusView | null>(null);
   const [decision, setDecision] = useState<PageDecisionView | null>(null);
+  const [failure, setFailure] = useState<FailureView | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -55,20 +57,22 @@ export default function App() {
   const target = tabId === undefined ? {} : { tabId };
 
   const load = useCallback(async () => {
-    const [s, d] = await Promise.all([request('status/get', {}), request('privacy/currentPage', target)]);
+    const [s, d, f] = await Promise.all([request('status/get', {}), request('privacy/currentPage', target), request('status/failures', {})]);
     setStatus(s);
     setDecision(d);
+    setFailure(f.failures[0] ?? null);
     setUnreachable(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabId]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([request('status/get', {}), request('privacy/currentPage', target)])
-      .then(([s, d]) => {
+    Promise.all([request('status/get', {}), request('privacy/currentPage', target), request('status/failures', {})])
+      .then(([s, d, f]) => {
         if (!active) return;
         setStatus(s);
         setDecision(d);
+        setFailure(f.failures[0] ?? null);
       })
       .catch(() => active && setUnreachable(true));
     return () => {
@@ -165,10 +169,16 @@ export default function App() {
         <span>{LABELS[collection]}</span>
       </p>
 
-      {status?.updateRequired && (
-        <p className="mt-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
-          Update required: this version can no longer send data. Nothing is being sent.
-        </p>
+      {failure && (
+        <div className="mt-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-900" role="alert" data-testid="failure-banner" data-kind={failure.kind}>
+          <p className="font-semibold">{failure.title}</p>
+          <p className="mt-1">{failure.message}</p>
+          {failure.action !== 'none' && (
+            <button type="button" className={`${button} mt-2 bg-white`} disabled={busy} onClick={() => void run(() => runFailureAction(failure))}>
+              {ACTION_LABELS[failure.action]}
+            </button>
+          )}
+        </div>
       )}
 
       <section className="mt-3 rounded-md border border-slate-200 p-3" aria-labelledby="this-page">

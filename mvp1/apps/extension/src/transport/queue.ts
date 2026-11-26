@@ -120,8 +120,19 @@ export async function queueSummary(): Promise<{ pending: number; failed: number 
 }
 
 /** Make failed items pending again (the user pressed Retry). */
+/**
+ * The user's "Retry now": failed items start over, and items waiting in backoff after a failed
+ * attempt are due at once. Items that were never attempted keep their schedule (a session event
+ * still waits for its window to close).
+ */
 export async function retryFailed(clock: Clock): Promise<number> {
-  const failed = (await (await getDb()).getAll('queue')).filter((r) => r.state === 'failed');
-  await updateItems(failed.map((r) => ({ ...r, state: 'pending', attempts: 0, next_attempt_at: clock.now(), last_error: null })));
-  return failed.length;
+  const now = clock.now();
+  const items = await (await getDb()).getAll('queue');
+  const failed = items.filter((r) => r.state === 'failed');
+  const backingOff = items.filter((r) => r.state === 'pending' && r.attempts > 0 && r.next_attempt_at > now);
+  await updateItems([
+    ...failed.map((r): QueueRecord => ({ ...r, state: 'pending', attempts: 0, next_attempt_at: now, last_error: null })),
+    ...backingOff.map((r): QueueRecord => ({ ...r, next_attempt_at: now })),
+  ]);
+  return failed.length + backingOff.length;
 }

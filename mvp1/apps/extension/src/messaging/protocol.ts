@@ -74,6 +74,8 @@ export interface RequestMap {
   'feedback/delete': { request: { tabId?: number; urlId?: string }; response: { outcome: 'deleted' | 'not_collected' } };
   /** Why the current page (or a given tab) has its importance score; null for private pages. */
   'scoring/explain': { request: { tabId?: number }; response: { explanation: ExplanationView | null } };
+  /** Every current failure, most severe first, with its safe action (M25). Counts only. */
+  'status/failures': { request: Empty; response: FailuresView };
   'transport/status': { request: Empty; response: TransportStatusView };
   'transport/retry': { request: Empty; response: { retried: number } };
   /**
@@ -87,6 +89,30 @@ export interface RequestMap {
   'test/releaseEvents': { request: Empty; response: { released: number } };
   /** Consider every open session for extraction now. */
   'test/extractNow': { request: Empty; response: { outcomes: string[] } };
+}
+
+export interface FailureView {
+  kind: string;
+  severity: number;
+  title: string;
+  message: string;
+  action: 'retry' | 'sign_in' | 'grant_permission' | 'update' | 'none';
+  origins?: string[];
+}
+
+export interface FailuresView {
+  failures: FailureView[];
+  queue: { pending: number; failed: number };
+  lastSuccessAt: number | null;
+  server: {
+    server_time: string;
+    last_success_at?: string | null;
+    accepted_last_24h?: number;
+    rejected_last_24h?: number;
+    content_processing?: number;
+    content_failed?: number;
+    open_deletions?: number;
+  } | null;
 }
 
 export interface ExplanationView {

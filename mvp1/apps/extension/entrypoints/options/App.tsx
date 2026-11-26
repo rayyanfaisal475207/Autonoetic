@@ -4,8 +4,12 @@
  */
 import { useState } from 'react';
 import PrivacySettings from './PrivacySettings';
+import StatusTab from './status/StatusTab';
 
-const TABS = [{ id: 'privacy', label: 'Privacy' }] as const;
+const TABS = [
+  { id: 'privacy', label: 'Privacy' },
+  { id: 'status', label: 'Status' },
+] as const;
 type TabId = (typeof TABS)[number]['id'];
 
 export default function App() {
@@ -26,7 +30,10 @@ export default function App() {
           </button>
         ))}
       </nav>
-      <div className="mt-6">{tab === 'privacy' && <PrivacySettings />}</div>
+      <div className="mt-6">
+        {tab === 'privacy' && <PrivacySettings />}
+        {tab === 'status' && <StatusTab />}
+      </div>
     </main>
   );
 }

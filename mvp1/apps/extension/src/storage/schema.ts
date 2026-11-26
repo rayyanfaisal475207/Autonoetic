@@ -5,7 +5,7 @@
  * Nothing about a private page is ever stored: no URL, title or hash.
  */
 import type { DBSchema } from 'idb';
-import type { Importance, ScoringContext } from '../contract';
+import type { Importance, ScoringContext, SyncStatus } from '../contract';
 import type { CollectionState, StartingMode } from '../core/consent/machine';
 import type { AttentionState, IdleState } from '../core/engagement/intervals';
 import type { PrivacyRule } from '../core/privacy/engine';
@@ -73,6 +73,10 @@ export interface TransportRecord {
   failures: Record<string, number>;
   lastSuccessAt: number | null;
   lastErrorCode: string | null;
+  /** The last failed attempt (any item), cleared by the next success: offline, rate limits (M25). */
+  lastAttemptError?: { code: string; at: number } | null;
+  /** The last items the backend refused for good and that were removed (M25). */
+  lastDropped?: { code: string; count: number; at: number } | null;
 }
 
 export interface LocalSchema {
@@ -84,6 +88,10 @@ export interface LocalSchema {
   auth: AuthRecord;
   rules: RulesRecord;
   config: { configVersion: string; value: unknown };
+  /** Why the user was last signed out; removed at the next sign-in (M25). */
+  lastSignOut: { reason: 'user' | 'expired' | 'device_revoked' | 'consent_withdrawn' | 'disconnect'; at: number };
+  /** The backend's counts-only status (GET /status), cached briefly (M25). */
+  serverStatus: { value: SyncStatus; fetchedAt: number };
   /** Goals, projects and interests as labels and keywords (M19). Removed on sign-out. */
   scoringContext: { etag: string | null; contextVersion: string; value: ScoringContext; fetchedAt: number };
 }

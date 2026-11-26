@@ -30,6 +30,7 @@ import { latestSession, SessionTracker } from '../measure/sessions';
 import { ImportanceScorer } from '../scoring/importance';
 import { ContentExtractor } from '../extract/content';
 import { FeedbackService } from '../feedback/service';
+import { StatusService } from '../status/service';
 import { urlId } from '../core/normalize';
 import type { Config } from '../contract';
 import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
@@ -104,8 +105,9 @@ export function defaultDeps(): BackgroundDeps {
       return { focusedWindowId: focused.id, activeTabId: tab?.id ?? null, idle: state };
     },
     hasOriginAccess: async (url) => {
-      const { protocol, hostname } = new URL(url);
-      return permissions.hasOrigins([`${protocol}//${hostname}/*`]);
+      // The popup grants `<origin>/*` (with the port); a broader grant covers any port.
+      const { origin, protocol, hostname } = new URL(url);
+      return (await permissions.hasOrigins([`${origin}/*`])) || permissions.hasOrigins([`${protocol}//${hostname}/*`]);
     },
     injectExtractor: (tabId) => scripting.executeFileInMainFrame(tabId, '/extractor.js'),
     alarms: new AlarmRegistry(undefined, (name, error) =>
@@ -129,6 +131,7 @@ export interface Services {
   importance: ImportanceScorer;
   extractor: ContentExtractor;
   feedback: FeedbackService;
+  status: StatusService;
   transport: Transport;
   sync: SyncService;
 }
@@ -146,6 +149,9 @@ async function onSignedOut(reason: SignOutReason, deps: BackgroundDeps, consent:
   await consent.apply({ type: 'signed_out' });
   // The scoring context describes the user's goals: it does not outlive the session.
   await local.remove('scoringContext');
+  await local.remove('serverStatus');
+  // Remembered so the popup can say why (M25); cleared at the next sign-in.
+  await local.set('lastSignOut', { reason, at: deps.clock.now() });
   if (reason === 'device_revoked' || reason === 'consent_withdrawn' || reason === 'disconnect') {
     // Nothing queued may be sent for a device that is no longer authorized.
     const purged = await purgeWhere('queue', () => true);
@@ -287,7 +293,29 @@ export function createServices(deps: BackgroundDeps): Services {
       void extractor.consider(record).catch((error: unknown) => deps.log('extraction failed', error));
     },
   });
-  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, transport, sync };
+  const status = new StatusService({
+    clock: deps.clock,
+    auth,
+    log: deps.log,
+    permissionMissing: async () => {
+      const [rules, view] = await Promise.all([getRules(), consent.get()]);
+      if (view.state !== 'enabled' && view.state !== 'paused') return [];
+      const missing = new Set<string>();
+      if ((rules.defaultMode ?? view.startingMode ?? 'metadata_only') === 'full' && !(await deps.hasFullAccess())) {
+        FULL_ACCESS_ORIGINS.forEach((o) => missing.add(o));
+      }
+      for (const rule of rules.rules.filter((r) => r.level === 'full')) {
+        if (rule.scope === 'page') {
+          if (!(await deps.hasOriginAccess(rule.pattern))) missing.add(`${new URL(rule.pattern).origin}/*`);
+        } else if (!(await deps.hasOriginAccess(`https://${rule.pattern}/`)) && !(await deps.hasOriginAccess(`http://${rule.pattern}/`))) {
+          missing.add(`https://${rule.pattern}/*`);
+          missing.add(`http://${rule.pattern}/*`);
+        }
+      }
+      return [...missing];
+    },
+  });
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, status, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -389,6 +417,7 @@ export function buildHandlers(
     }),
     'auth/signIn': async () => {
       const account = await services.auth.signIn().catch(asRequestError);
+      await local.remove('lastSignOut');
       await services.consent.signedIn();
       await afterSignIn();
       return account;
@@ -439,6 +468,7 @@ export function buildHandlers(
     }),
     'feedback/ignore': async (payload) => ({ outcome: await services.feedback.ignore(await feedbackTarget(deps, payload)) }),
     'feedback/delete': async (payload) => ({ outcome: await services.feedback.remove(await feedbackTarget(deps, payload)) }),
+    'status/failures': () => services.status.view(),
     'scoring/explain': async (payload) => {
       // Why the current page has its score, for the review screens. Nothing for private pages.
       const url = await deps.tabUrl(tabIdOf(payload));
@@ -547,7 +577,8 @@ export function buildHandlers(
     },
     'transport/retry': async () => {
       const retried = await retryFailed(deps.clock);
-      void services.transport.flush().catch((error: unknown) => deps.log('flush failed', error));
+      // Awaited, so whoever asked sees the result of the retry (M25 "Retry now").
+      await services.transport.flush().catch((error: unknown) => deps.log('flush failed', error));
       return { retried };
     },
   };
