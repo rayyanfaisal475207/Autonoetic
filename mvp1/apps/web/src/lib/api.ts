@@ -31,6 +31,8 @@ export type InspectedEvidence = components["schemas"]["InspectedEvidenceOut"];
 export type Confirmation = components["schemas"]["ConfirmationOut"];
 export type Commitment = components["schemas"]["CommitmentOut"];
 export type FeedbackIn = components["schemas"]["FeedbackIn"];
+export type Suggestion = components["schemas"]["SuggestionOut"];
+export type CurrentSuggestion = components["schemas"]["CurrentSuggestionOut"];
 
 let client: ApiClient | undefined;
 
@@ -66,6 +68,8 @@ export const queryKeys = {
   fact: (id: string) => ["facts", id] as const,
   confirmations: ["confirmations"] as const,
   commitments: ["commitments"] as const,
+  suggestion: ["suggestion", "current"] as const,
+  suggestions: ["suggestions"] as const,
 };
 
 export async function fetchMe(): Promise<Me> {

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { PanelError, Pending } from "@/components/panel-state";
+import { SuggestionCard } from "@/components/suggestions/suggestion-card";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, fetchMe, queryKeys, unwrap } from "@/lib/api";
 import { SECTIONS } from "@/lib/sections";
@@ -32,6 +33,7 @@ export function Overview() {
         </h1>
         <ApiStatus />
       </div>
+      <SuggestionCard />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((section) => (
           <li key={section.href}>

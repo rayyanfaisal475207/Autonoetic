@@ -39,6 +39,15 @@ export const SECTIONS: readonly Section[] = [
     built: true,
   },
   {
+    href: "/suggestions",
+    label: "Suggestions",
+    summary: "At most one grounded suggestion per session, with why now, its evidence and your controls.",
+    epic: "MVP1 10",
+    wireframe: "§7 Suggestion card",
+    backend: "ready",
+    built: true,
+  },
+  {
     href: "/calendar",
     label: "Calendar",
     summary: "Connect Google Calendar read-only, choose calendars and see sync status.",
