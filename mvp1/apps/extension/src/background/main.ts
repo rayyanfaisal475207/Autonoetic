@@ -28,6 +28,7 @@ import { Observer, type ObserverEvents } from '../observe/observer';
 import { PrivacyGate } from '../privacy/gate';
 import { latestSession, SessionTracker } from '../measure/sessions';
 import { ImportanceScorer } from '../scoring/importance';
+import { ContentExtractor } from '../extract/content';
 import { urlId } from '../core/normalize';
 import type { Config } from '../contract';
 import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
@@ -40,9 +41,9 @@ import { getRules, removeRule, resolvePending, setDefaultMode, setRule, setStart
 import { COMMANDS_PERIOD_MINUTES, CONFIG_PERIOD_MINUTES, SyncService } from '../sync/service';
 import { queueSummary, retryFailed, Transport } from '../transport';
 import type { PageDecisionView, RulesView } from '../messaging/protocol';
-import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
+import { identity, idle, messages, permissions, runtime, scripting, tabs, windows } from '../platform/browser';
 import { systemClock } from '../platform/clock';
-import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage, session } from '../storage';
+import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage, session, updateActivity } from '../storage';
 
 export interface BackgroundDeps {
   extensionId: string;
@@ -58,6 +59,10 @@ export interface BackgroundDeps {
   tabUrl: (tabId?: number) => Promise<string | undefined>;
   /** Focused window, its active tab and the idle state, as the browser reports them now. */
   attentionSnapshot: () => Promise<Snapshot>;
+  /** Host access granted for this page's origin (the optional permission, any port). */
+  hasOriginAccess: (url: string) => Promise<boolean>;
+  /** Run the bundled readable-text extractor in the main frame of a tab. */
+  injectExtractor: (tabId: number) => Promise<unknown>;
   alarms: AlarmRegistry;
   clock: Clock;
   log: (message: string, error?: unknown) => void;
@@ -97,6 +102,11 @@ export function defaultDeps(): BackgroundDeps {
       const tab = await tabs.activeInWindow(focused.id);
       return { focusedWindowId: focused.id, activeTabId: tab?.id ?? null, idle: state };
     },
+    hasOriginAccess: async (url) => {
+      const { protocol, hostname } = new URL(url);
+      return permissions.hasOrigins([`${protocol}//${hostname}/*`]);
+    },
+    injectExtractor: (tabId) => scripting.executeFileInMainFrame(tabId, '/extractor.js'),
     alarms: new AlarmRegistry(undefined, (name, error) =>
       console.error(`[autonoetic] alarm ${name} failed`, error),
     ),
@@ -116,6 +126,7 @@ export interface Services {
   events: EventBuilder;
   scoringContext: ScoringContextService;
   importance: ImportanceScorer;
+  extractor: ContentExtractor;
   transport: Transport;
   sync: SyncService;
 }
@@ -182,11 +193,35 @@ export function createServices(deps: BackgroundDeps): Services {
     isAllowed: allowedByRules,
     importance: async (record) => (await importance.score(record))?.importance ?? null,
   });
+  const extractor = new ContentExtractor({
+    clock: deps.clock,
+    collecting: async () => (await consent.get()).state === 'enabled',
+    decide: async (url) => {
+      const { page, decision } = await gate.decideUrl(url);
+      return { level: decision.level, supported: page.supported, capped: decision.capped };
+    },
+    hasOriginAccess: deps.hasOriginAccess,
+    tabUrl: (tabId) => deps.tabUrl(tabId),
+    inject: deps.injectExtractor,
+    config: async () => {
+      const config = (await local.get('config'))?.value as Config | undefined;
+      if (!config) return null;
+      return {
+        ...(config.bands ? { bands: config.bands } : {}),
+        ...(config.limits?.max_readable_text_bytes ? { maxTextBytes: config.limits.max_readable_text_bytes } : {}),
+      };
+    },
+    installId: () => installId(deps.clock),
+    recommit: (record) => events.commit(record),
+    log: deps.log,
+  });
   const sessions = new SessionTracker({
     clock: deps.clock,
     next: async (update) => {
       await engagement.sessionSink(update);
       await events.sessionSink(update);
+      // Not awaited: injection waits for the page to settle, and must not hold up other events.
+      void extractor.consider(update.record).catch((error: unknown) => deps.log('extraction failed', error));
     },
     onOther: engagement.otherSink,
   });
@@ -209,6 +244,21 @@ export function createServices(deps: BackgroundDeps): Services {
       await local.update('compat', (c) => ({ minContract: '', maxContract: '', ...c, supported: false, checkedAt: deps.clock.now() }));
     },
     log: deps.log,
+    onContentSent: async (item) => {
+      const version = (item.payload as { content_version_id?: string }).content_version_id;
+      if (!item.url_id || !version) return;
+      for (const record of await (await getDb()).getAllFromIndex('activity', 'by_url', item.url_id)) {
+        if (record.content_version_id !== version || record.processing_state !== 'queued') continue;
+        await updateActivity([record.url_id, record.visit_session_id], (current) => ({ ...current, processing_state: 'processed' }));
+      }
+    },
+    onMetadataMissing: async (item) => {
+      const metadataId = (item.payload as { metadata_event_id?: string }).metadata_event_id;
+      if (!item.url_id || !metadataId) return;
+      const records = await (await getDb()).getAllFromIndex('activity', 'by_url', item.url_id);
+      const record = records.find((r) => r.event_id === metadataId);
+      if (record) await events.commit(record);
+    },
   });
   const sync = new SyncService({
     auth,
@@ -221,7 +271,7 @@ export function createServices(deps: BackgroundDeps): Services {
       await scoringContext.refresh().catch((error: unknown) => deps.log('fetching the scoring context failed', error));
     },
   });
-  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, transport, sync };
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -497,8 +547,10 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   deps.alarms.register('compat', { periodInMinutes: COMPAT_PERIOD_MINUTES, delayInMinutes: COMPAT_PERIOD_MINUTES }, compat);
   const flush = async (): Promise<void> => {
     try {
-      // Bring waiting session events up to date (engagement, visits) before anything leaves.
+      // Bring waiting session events up to date (engagement, visits, score) before anything
+      // leaves, and extract pages that became eligible while open.
       await services.events.checkpoint();
+      await services.extractor.considerOpenTabs();
       await services.transport.flush();
     } catch (error) {
       deps.log('flush failed', error);
@@ -558,13 +610,15 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
       await services.engagement.heartbeat();
       return {};
     };
+    handlers['test/extractNow'] = async () => ({ outcomes: await services.extractor.considerOpenTabs() });
     handlers['test/releaseEvents'] = async () => {
-      // Make waiting session events due now instead of when their 30-minute window closes.
+      // Make waiting session events (and their content) due now instead of when their 30-minute
+      // window closes. Content still waits for its metadata event to be accepted.
       const db = await getDb();
       const now = deps.clock.now();
       let released = 0;
       for (const item of await db.getAll('queue')) {
-        if (item.kind !== 'metadata' || item.attempts > 0 || item.next_attempt_at <= now) continue;
+        if ((item.kind !== 'metadata' && item.kind !== 'content') || item.attempts > 0 || item.next_attempt_at <= now) continue;
         await db.put('queue', { ...item, next_attempt_at: now });
         released += 1;
       }

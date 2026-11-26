@@ -28,6 +28,8 @@ function deps(): BackgroundDeps {
     hasFullAccess: async () => false,
     openPage: vi.fn(async () => undefined),
     attentionSnapshot: async () => ({ focusedWindowId: 1, activeTabId: 1, idle: 'active' }),
+    hasOriginAccess: async () => false,
+    injectExtractor: vi.fn(async () => ({ ok: false })),
     testHooks: false,
     observerEvents: {
       onTabUpdated: () => () => undefined,

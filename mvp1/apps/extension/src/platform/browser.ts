@@ -8,6 +8,7 @@
  * Listener helpers return an unsubscribe function.
  */
 import { browser, type Browser } from 'wxt/browser';
+import type { ScriptPublicPath } from 'wxt/utils/inject-script';
 
 export type Unsubscribe = () => void;
 
@@ -64,6 +65,17 @@ export const alarms = {
   clear: async (name: string): Promise<boolean> => Boolean(await browser.alarms.clear(name)),
   clearAll: async (): Promise<boolean> => Boolean(await browser.alarms.clearAll()),
   onAlarm: (cb: (alarm: Alarm) => void) => listen(browser.alarms.onAlarm, cb),
+};
+
+export const scripting = {
+  /**
+   * Run one bundled extension file in the main frame of a tab (isolated world) and return its
+   * completion value. Needs host access to the tab's origin.
+   */
+  executeFileInMainFrame: async (tabId: number, file: ScriptPublicPath): Promise<unknown> => {
+    const [first] = await browser.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [file] });
+    return first?.result;
+  },
 };
 
 export const identity = {

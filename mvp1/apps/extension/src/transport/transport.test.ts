@@ -286,6 +286,29 @@ describe('Transport', () => {
     expect((await transport().flush()).expired).toBe(1);
   });
 
+  it('sends content only after its metadata event has left the queue (accepted)', async () => {
+    const content = fixture('content-for-accepted-visit');
+    const metadataId = String(content.metadata_event_id);
+    levels.set('https://arxiv.org/abs/2501.00001', 'full');
+    const base = fixture('metadata-only-visit');
+    // The metadata event is still waiting (not due), so the content must wait too.
+    await enqueue(
+      { kind: 'metadata', eventId: metadataId, payload: { ...base, event_id: metadataId }, privacyLevel: 'metadata_only', urlId: String(base.url_id), pageUrl: 'https://docs.python.org/3/library/asyncio.html', notBefore: clock.now() + HOUR },
+      clock,
+    );
+    await enqueue({ kind: 'content', eventId: String(content.event_id), payload: content, privacyLevel: 'full', urlId: String(content.url_id), pageUrl: 'https://arxiv.org/abs/2501.00001' }, clock);
+    const sent: string[] = [];
+    const t = new Transport({ ...(transport() as unknown as { deps: TransportDeps }).deps, onContentSent: async (item) => void sent.push(item.event_id) });
+    await t.flush();
+    expect(server.calls.filter((c) => c.path === '/ext/v1/content')).toEqual([]);
+    const waiting = (await (await getDb()).get('queue', String(content.event_id)))!;
+    expect(waiting.attempts).toBe(0);
+    clock.advance(HOUR);
+    await t.flush(); // metadata first, then content in the same flush
+    expect(server.calls.map((c) => c.path)).toEqual(['/ext/v1/events:batch', '/ext/v1/content']);
+    expect(sent).toEqual([content.event_id]);
+  });
+
   it('remembers tombstoned content and retries content whose metadata is missing', async () => {
     const content = fixture('content-for-accepted-visit');
     levels.set('https://arxiv.org/abs/2501.00001', 'full');

@@ -27,7 +27,7 @@ import { AuthError, type AuthService } from '../auth';
 import type { Clock } from '../core/clock';
 import { atLeastAsRestrictive, type PrivacyLevel } from '../core/privacy/engine';
 import { addTombstone } from '../dedupe/tombstones';
-import { local, purgeBefore, type QueueRecord } from '../storage';
+import { getDb, local, purgeBefore, type QueueRecord } from '../storage';
 import { MAX_ATTEMPTS, nextAttemptAt } from './backoff';
 import { dueItems, emptyTransportRecord, removeItems, updateItems } from './queue';
 
@@ -45,6 +45,10 @@ export interface TransportDeps {
   currentLevel: (pageUrl: string) => Promise<PrivacyLevel>;
   onUpdateRequired: () => Promise<void>;
   log?: (message: string, error?: unknown) => void;
+  /** A content event was accepted (the session's text is processed). */
+  onContentSent?: (item: QueueRecord) => Promise<void>;
+  /** The backend has no metadata event for a content event: queue that metadata again. */
+  onMetadataMissing?: (item: QueueRecord) => Promise<void>;
 }
 
 export interface FlushReport {
@@ -104,6 +108,8 @@ export class Transport {
         await this.sendBatch(metadata.slice(start, start + MAX_BATCH), report);
       }
       for (const item of due.filter((i) => i.kind === 'content' || i.kind === 'feedback')) {
+        // Content follows its metadata event: wait (without an attempt) while that is still queued.
+        if (item.kind === 'content' && (await this.metadataWaiting(item))) continue;
         await this.sendSingle(item, report);
       }
     } catch (error) {
@@ -111,6 +117,11 @@ export class Transport {
       else throw error;
     }
     return report;
+  }
+
+  private async metadataWaiting(item: QueueRecord): Promise<boolean> {
+    const id = (item.payload as { metadata_event_id?: string }).metadata_event_id;
+    return id !== undefined && (await getDb().then((db) => db.get('queue', id))) !== undefined;
   }
 
   /** Spec §21: a stricter rule applied while items wait purges them before they can be sent. */
@@ -194,6 +205,7 @@ export class Transport {
       await removeItems([item.event_id]);
       report.sent += 1;
       await this.recordSuccess();
+      if (item.kind === 'content') await this.deps.onContentSent?.(item);
     } catch (error) {
       if (error instanceof ApiProblem && error.code === 'tombstoned' && item.url_id) {
         const version = (item.payload as { content_version_id?: string }).content_version_id;
@@ -203,6 +215,8 @@ export class Transport {
         return;
       }
       if (error instanceof ApiProblem && error.code === 'metadata_missing') {
+        // Send the metadata event first (same event_id, so the backend deduplicates), then retry.
+        await this.deps.onMetadataMissing?.(item);
         await this.reschedule([item], null, error.code, report);
         return;
       }

@@ -73,8 +73,10 @@ export interface RequestMap {
    */
   'test/idle': { request: { state: 'active' | 'idle' | 'locked' }; response: Empty };
   'test/heartbeat': { request: Empty; response: Empty };
-  /** Make waiting session events due now (instead of when their window closes). */
+  /** Make waiting session events and their content due now (instead of when their window closes). */
   'test/releaseEvents': { request: Empty; response: { released: number } };
+  /** Consider every open session for extraction now. */
+  'test/extractNow': { request: Empty; response: { outcomes: string[] } };
 }
 
 export interface ExplanationView {

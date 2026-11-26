@@ -7,7 +7,7 @@
  * Helpers that drive extension features (enableCollection, setRule, pause, advanceIdle) are
  * added here by the modules that build those features (M08, M12, M17).
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -315,9 +315,28 @@ interface WorkerFixtures {
 }
 
 interface TestFixtures {
+  /**
+   * Load the extension with host access to the test-site origins (`http://*.test/*`) already
+   * granted, as if the user had allowed full processing for those sites. Playwright cannot click
+   * Chrome's permission prompt, so tests that need page access opt in with
+   * `test.use({ pageAccess: true })`: a temporary copy of the build is loaded whose manifest also
+   * lists that origin. The real manifest and `check:manifest` are untouched.
+   */
+  pageAccess: boolean;
   context: BrowserContext;
   extension: ExtensionHandle;
   mock: MockBackend;
+}
+
+/** A copy of the build with `http://*.test/*` granted. Same key, so the same extension ID. */
+function buildWithPageAccess(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'autonoetic-e2e-build-'));
+  cpSync(BUILD_DIR, dir, { recursive: true });
+  const manifestPath = join(dir, 'manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { host_permissions?: string[] };
+  manifest.host_permissions = [...(manifest.host_permissions ?? []), 'http://*.test/*'];
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  return dir;
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
@@ -338,20 +357,24 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use(mock);
   },
 
-  context: async ({}, use) => {
+  pageAccess: [false, { option: true }],
+
+  context: async ({ pageAccess }, use) => {
     const profile = mkdtempSync(join(tmpdir(), 'autonoetic-e2e-'));
+    const build = pageAccess ? buildWithPageAccess() : BUILD_DIR;
     const context = await chromium.launchPersistentContext(profile, {
       channel: 'chromium',
       headless: !process.env.HEADED,
       args: [
-        `--disable-extensions-except=${BUILD_DIR}`,
-        `--load-extension=${BUILD_DIR}`,
+        `--disable-extensions-except=${build}`,
+        `--load-extension=${build}`,
         '--host-resolver-rules=MAP *.test 127.0.0.1',
       ],
     });
     await use(context);
     await context.close();
     rmSync(profile, { recursive: true, force: true });
+    if (build !== BUILD_DIR) rmSync(build, { recursive: true, force: true });
   },
 
   extension: async ({ context }, use) => {
