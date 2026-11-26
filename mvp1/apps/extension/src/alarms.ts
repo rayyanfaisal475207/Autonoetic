@@ -11,7 +11,7 @@
  */
 import { alarms as platformAlarms, type Alarm } from './platform/browser';
 
-export const ALARM_NAMES = ['flush', 'heartbeat', 'commands', 'config', 'compat', 'retention'] as const;
+export const ALARM_NAMES = ['flush', 'heartbeat', 'commands', 'config', 'compat', 'scoring-context', 'retention'] as const;
 export type AlarmName = (typeof ALARM_NAMES)[number];
 
 /** Chrome's minimum alarm period (MV3, Chrome 120+). */

@@ -29,6 +29,7 @@ import { PrivacyGate } from '../privacy/gate';
 import { SessionTracker } from '../measure/sessions';
 import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
 import { EventBuilder } from '../measure/events';
+import { SCORING_CONTEXT_ALARM, SCORING_CONTEXT_PERIOD_MINUTES, ScoringContextService } from '../scoring/context';
 import type { Snapshot } from '../core/engagement/intervals';
 import { IDLE_DETECTION_SECONDS } from '../observe/observer';
 import { pagePattern, sitePattern } from '../privacy/patterns';
@@ -110,6 +111,7 @@ export interface Services {
   sessions: SessionTracker;
   engagement: EngagementTracker;
   events: EventBuilder;
+  scoringContext: ScoringContextService;
   transport: Transport;
   sync: SyncService;
 }
@@ -125,6 +127,8 @@ async function installId(clock: Clock): Promise<string> {
 async function onSignedOut(reason: SignOutReason, deps: BackgroundDeps, consent: ConsentService): Promise<void> {
   // Whatever the reason, being signed out means collection is off.
   await consent.apply({ type: 'signed_out' });
+  // The scoring context describes the user's goals: it does not outlive the session.
+  await local.remove('scoringContext');
   if (reason === 'device_revoked' || reason === 'consent_withdrawn' || reason === 'disconnect') {
     // Nothing queued may be sent for a device that is no longer authorized.
     const purged = await purgeWhere('queue', () => true);
@@ -194,8 +198,19 @@ export function createServices(deps: BackgroundDeps): Services {
     },
     log: deps.log,
   });
-  const sync = new SyncService({ auth, consent, gate, clock: deps.clock, log: deps.log });
-  return { auth, consent, gate, observer, sessions, engagement, events, transport, sync };
+  const scoringContext = new ScoringContextService({ auth, clock: deps.clock });
+  const sync = new SyncService({
+    auth,
+    consent,
+    gate,
+    clock: deps.clock,
+    log: deps.log,
+    // New weights or bands may come with new goals: fetch the context again (304 if not).
+    onConfigChanged: async () => {
+      await scoringContext.refresh().catch((error: unknown) => deps.log('fetching the scoring context failed', error));
+    },
+  });
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -493,9 +508,22 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   };
   deps.alarms.register('commands', { periodInMinutes: COMMANDS_PERIOD_MINUTES }, pollCommands);
   deps.alarms.register('config', { periodInMinutes: CONFIG_PERIOD_MINUTES, delayInMinutes: CONFIG_PERIOD_MINUTES }, fetchConfig);
+  const refreshScoringContext = async (): Promise<void> => {
+    try {
+      await services.scoringContext.refresh();
+    } catch (error) {
+      deps.log('fetching the scoring context failed', error);
+    }
+  };
+  deps.alarms.register(
+    SCORING_CONTEXT_ALARM,
+    { periodInMinutes: SCORING_CONTEXT_PERIOD_MINUTES, delayInMinutes: SCORING_CONTEXT_PERIOD_MINUTES },
+    refreshScoringContext,
+  );
   const afterSignIn = async (): Promise<void> => {
     await compat();
     await fetchConfig();
+    await refreshScoringContext();
     pushRules(services, deps);
   };
 
@@ -551,7 +579,7 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
       await prepareStorage(deps);
       await deps.alarms.ensureScheduled();
       void compat();
-      void fetchConfig();
+      void fetchConfig().then(refreshScoringContext);
     } catch (error) {
       deps.log('startup failed', error);
     }

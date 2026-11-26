@@ -1,0 +1,59 @@
+{
+  "$comment": "Golden relevance vectors (plan M19). Expected values are worked out by hand from the rule in src/core/scoring/relevance.ts: phrase weight 2, word 1; sat(tf) = 2.2·tf/(tf+1.2); topic = min(1, Σ weight·sat / min(3, total weight)) × 100, rounded; title counts twice when text is present; each category takes its best topic.",
+  "context": {
+    "goals": [
+      { "topic_id": "g-graphs", "label": "Learn knowledge graphs", "keywords": ["knowledge graph", "ontology", "graph database"] },
+      { "topic_id": "g-fit", "label": "Run a marathon", "keywords": ["marathon", "training plan"] }
+    ],
+    "projects": [{ "topic_id": "p-fyp", "label": "Autonoetic FYP", "keywords": ["autonoetic", "browser extension", "privacy"] }],
+    "interests": [
+      { "topic_id": "i-python", "label": "Python", "keywords": ["python", "asyncio"] },
+      { "topic_id": "i-cafe", "label": "Café culture", "keywords": ["café"] }
+    ]
+  },
+  "cases": [
+    {
+      "name": "a phrase in the title: 2·sat(1)/min(3,5) = 0.667",
+      "input": { "title": "Building Knowledge Graphs for Personal AI" },
+      "expected": { "G": 67, "P": 0, "I": 0, "G_topic": "g-graphs" }
+    },
+    {
+      "name": "two words of a two-word topic: (1+1)/min(3,2) = 1",
+      "input": { "title": "asyncio — Asynchronous I/O — Python 3 documentation" },
+      "expected": { "G": 0, "P": 0, "I": 100, "I_topic": "i-python" }
+    },
+    {
+      "name": "text saturates and is capped: (2·sat(3) + sat(5))/3 = 1.64 → 1",
+      "input": {
+        "title": "Privacy in browser extensions",
+        "text": "This browser extension keeps privacy first. Privacy rules run locally. Privacy matters."
+      },
+      "expected": { "G": 0, "P": 100, "I": 0, "P_topic": "p-fyp" }
+    },
+    {
+      "name": "a word repeated in the text: sat(2)/3 = 0.458",
+      "input": { "title": "Notes", "text": "privacy privacy" },
+      "expected": { "G": 0, "P": 46, "I": 0 }
+    },
+    {
+      "name": "repetition has diminishing effect: sat(3)/3 = 0.524",
+      "input": { "title": "Ontology ontology ontology" },
+      "expected": { "G": 52, "P": 0, "I": 0 }
+    },
+    {
+      "name": "accents and case are ignored: sat(1)/min(3,1) = 1",
+      "input": { "title": "Best CAFE in town" },
+      "expected": { "G": 0, "P": 0, "I": 100, "I_topic": "i-cafe" }
+    },
+    {
+      "name": "half a phrase is no match; the other goal wins",
+      "input": { "title": "Graph theory and my marathon training" },
+      "expected": { "G": 33, "P": 0, "I": 0, "G_topic": "g-fit" }
+    },
+    {
+      "name": "no title and no text",
+      "input": { "title": null },
+      "expected": { "G": 0, "P": 0, "I": 0 }
+    }
+  ]
+}

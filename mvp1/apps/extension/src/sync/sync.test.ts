@@ -140,9 +140,16 @@ describe('SyncService', () => {
     expect(JSON.stringify(body)).not.toContain('secret');
   });
 
-  it('stores the central config', async () => {
-    await sync.fetchConfig();
+  it('stores the central config, and reports a new config version once', async () => {
+    const changed: string[] = [];
+    const watching = new SyncService({
+      ...(sync as unknown as { deps: ConstructorParameters<typeof SyncService>[0] }).deps,
+      onConfigChanged: async (config) => void changed.push(config.config_version),
+    });
+    await watching.fetchConfig();
     expect((await local.get('config'))?.configVersion).toBe('cfg_2');
+    await watching.fetchConfig(); // same version: no change reported
+    expect(changed).toEqual(['cfg_2']);
   });
 
   it('applies a command once and acknowledges every delivery', async () => {

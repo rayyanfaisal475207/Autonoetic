@@ -5,6 +5,7 @@
  * Nothing about a private page is ever stored: no URL, title or hash.
  */
 import type { DBSchema } from 'idb';
+import type { ScoringContext } from '../contract';
 import type { CollectionState, StartingMode } from '../core/consent/machine';
 import type { AttentionState, IdleState } from '../core/engagement/intervals';
 import type { PrivacyRule } from '../core/privacy/engine';
@@ -83,6 +84,8 @@ export interface LocalSchema {
   auth: AuthRecord;
   rules: RulesRecord;
   config: { configVersion: string; value: unknown };
+  /** Goals, projects and interests as labels and keywords (M19). Removed on sign-out. */
+  scoringContext: { etag: string | null; contextVersion: string; value: ScoringContext; fetchedAt: number };
 }
 
 // ---- chrome.storage.session (per browser session, worker-only) ----------------------------

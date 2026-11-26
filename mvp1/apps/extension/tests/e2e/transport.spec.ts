@@ -18,6 +18,7 @@ test('the flush alarm is scheduled, and a session event waits for its window to 
     ['config', 360],
     ['flush', 1],
     ['heartbeat', 1],
+    ['scoring-context', 360],
   ]);
 
   const page = await context.newPage();

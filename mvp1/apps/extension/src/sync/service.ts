@@ -30,6 +30,8 @@ export interface SyncDeps {
   gate: PrivacyGate;
   clock: Clock;
   log?: (message: string, error?: unknown) => void;
+  /** Called when a fetched config has a new config_version. */
+  onConfigChanged?: (config: Config) => Promise<void>;
 }
 
 export class SyncService {
@@ -43,7 +45,9 @@ export class SyncService {
     if (!(await this.signedIn())) return null;
     const { data } = await this.deps.auth.authorized({ method: 'GET', path: '/ext/v1/config', validate: validators.validateConfig });
     const config = data as Config;
+    const previous = await local.get('config');
     await local.set('config', { configVersion: config.config_version, value: config });
+    if (previous?.configVersion !== config.config_version) await this.deps.onConfigChanged?.(config);
     return config;
   }
 
