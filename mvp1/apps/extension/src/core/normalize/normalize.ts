@@ -53,9 +53,14 @@ export type NormalizedPage =
 
 const UNRESERVED = /[A-Za-z0-9\-._~]/;
 
-/** Decode percent-encoded unreserved characters; upper-case the hex of every other one. */
+/**
+ * Decode percent-encoded unreserved characters; upper-case the hex of every other one; and encode
+ * a "%" that does not start a valid escape as "%25" (RFC 3986). The last rule keeps the function
+ * idempotent: without it, "%%32D" would decode to "%2D" and then, on a second pass, to "-".
+ */
 export function normalizePercentEncoding(value: string): string {
-  return value.replace(/%([0-9a-fA-F]{2})/g, (_match, hex: string) => {
+  return value.replace(/%([0-9a-fA-F]{2})|%/g, (_match, hex: string | undefined) => {
+    if (hex === undefined) return '%25';
     const char = String.fromCharCode(parseInt(hex, 16));
     return UNRESERVED.test(char) ? char : `%${hex.toUpperCase()}`;
   });

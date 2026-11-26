@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { MAX_URL_LENGTH, normalizeUrl, urlId } from './normalize';
+import { MAX_URL_LENGTH, normalizePercentEncoding, normalizeUrl, urlId } from './normalize';
 
 type GoldenCase = [string, string | null, string, string?];
 const golden = JSON.parse(readFileSync(new URL('../../../tests/golden/urls.json', import.meta.url), 'utf8')) as {
@@ -75,7 +75,19 @@ describe('normalizeUrl', () => {
         // reduced form reads as "normal". That is why the class is always taken from the raw URL.
         return twice.pageClass === once.pageClass || (once.pageClass === 'sensitive_url' && twice.pageClass === 'normal');
       }),
-      { numRuns: 500 },
+      { numRuns: 2000 },
+    );
+  });
+
+  it('percent-encoding normalization is idempotent on any string (regression: "%%32D")', () => {
+    expect(normalizePercentEncoding('%%32D')).toBe('%252D');
+    expect(normalizePercentEncoding(normalizePercentEncoding('%%32D'))).toBe('%252D');
+    fc.assert(
+      fc.property(fc.stringMatching(/^[%0-9a-fA-Fxz~-]{0,16}$/), (raw) => {
+        const once = normalizePercentEncoding(raw);
+        return normalizePercentEncoding(once) === once;
+      }),
+      { numRuns: 2000 },
     );
   });
 

@@ -148,6 +148,10 @@
     ["https://example.com/a%3Ab", "https://example.com/a%3Ab", "normal"],
     ["https://example.com/a%3ab", "https://example.com/a%3Ab", "normal"],
     ["https://example.com/./a/../b", "https://example.com/b", "normal"],
+    ["https://example.com/a?x=%%32D", "https://example.com/a?x=%252D", "normal"],
+    ["https://example.com/100%", "https://example.com/100%25", "normal"],
+    ["https://example.com/a?x=%zz", "https://example.com/a?x=%25zz", "normal"],
+    ["https://example.com/a?x=%2", "https://example.com/a?x=%252", "normal"],
 
     ["https://example.com/docs/", "https://example.com/docs", "normal"],
     ["https://example.com/docs/guide/", "https://example.com/docs/guide", "normal"],
