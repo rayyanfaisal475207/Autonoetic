@@ -157,7 +157,7 @@ def list_messages(
         messages = session.scalars(
             select(ChatMessage)
             .where(ChatMessage.session_id == chat_session_id)
-            .order_by(ChatMessage.created_at)
+            .order_by(ChatMessage.created_at, ChatMessage.seq)
         ).all()
         citations = (
             session.scalars(

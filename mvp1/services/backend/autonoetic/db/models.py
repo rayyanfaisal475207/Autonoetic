@@ -8,7 +8,17 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, Date, Float, ForeignKey, Integer, LargeBinary, Text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Date,
+    Float,
+    ForeignKey,
+    Identity,
+    Integer,
+    LargeBinary,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -687,6 +697,8 @@ class ChatMessage(Base):
     trace: Mapped[dict[str, Any]]
     claims: Mapped[list[str]] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime]
+    # Insertion order: a question and its answer share a timestamp (migration 0014).
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
 
 
 class MessageCitation(Base):

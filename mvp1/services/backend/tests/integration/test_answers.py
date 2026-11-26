@@ -345,3 +345,31 @@ def test_answers_citing_a_deleted_document_are_redacted(
             text("SELECT count(*) FROM message_citations WHERE source_item_id = :i"), {"i": item_id}
         ).scalar_one()
     assert left == 0
+
+
+def test_a_conversation_lists_in_the_order_it_was_written(
+    pipe: Pipeline, tenant: Tenant, chat: TestClient
+) -> None:
+    """Turns at one instant (a simulated clock) keep their order even after an earlier answer
+    is updated in place, as redaction does; physical row order must never decide it."""
+    session = chat.post("/api/v1/chat/sessions", json={}).json()["id"]
+    for question in ("First question?", "Second question?", "Third question?"):
+        response = chat.post(
+            f"/api/v1/chat/sessions/{session}/messages", json={"content": question}
+        )
+        assert response.status_code == 200, response.text
+    with pipe.db.owner.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE chat_messages SET content = content || '' "
+                "WHERE session_id = :s AND role = 'user'"
+            ),
+            {"s": session},
+        )
+    listed = chat.get(f"/api/v1/chat/sessions/{session}/messages").json()
+    assert [(m["role"], m["content"]) for m in listed if m["role"] == "user"] == [
+        ("user", "First question?"),
+        ("user", "Second question?"),
+        ("user", "Third question?"),
+    ]
+    assert [m["role"] for m in listed] == ["user", "assistant"] * 3
