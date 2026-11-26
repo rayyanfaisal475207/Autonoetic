@@ -16,7 +16,8 @@ import { ConsentService, FULL_ACCESS_ORIGINS, type ConsentView } from '../consen
 import { InvalidTransition } from '../core/consent/machine';
 import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starter-list';
 import type { ConsentViewMessage } from '../messaging/protocol';
-import { identity, messages, permissions, runtime, tabs } from '../platform/browser';
+import { dropAll, Observer, type ObserverEvents } from '../observe/observer';
+import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
 import { systemClock } from '../platform/clock';
 import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage } from '../storage';
 
@@ -29,6 +30,7 @@ export interface BackgroundDeps {
   identity: IdentityApi;
   hasFullAccess: () => Promise<boolean>;
   openPage: (path: string) => Promise<void>;
+  observerEvents: ObserverEvents;
   alarms: AlarmRegistry;
   clock: Clock;
   log: (message: string, error?: unknown) => void;
@@ -46,6 +48,14 @@ export function defaultDeps(): BackgroundDeps {
     openPage: async (path) => {
       await tabs.open(runtime.url(path));
     },
+    observerEvents: {
+      onTabUpdated: tabs.onUpdated,
+      onTabActivated: tabs.onActivated,
+      onTabRemoved: tabs.onRemoved,
+      onFocusChanged: windows.onFocusChanged,
+      onIdleStateChanged: idle.onStateChanged,
+      setIdleDetectionInterval: idle.setDetectionInterval,
+    },
     alarms: new AlarmRegistry(undefined, (name, error) =>
       console.error(`[autonoetic] alarm ${name} failed`, error),
     ),
@@ -57,6 +67,7 @@ export function defaultDeps(): BackgroundDeps {
 export interface Services {
   auth: AuthService;
   consent: ConsentService;
+  observer: Observer;
 }
 
 async function installId(clock: Clock): Promise<string> {
@@ -85,7 +96,15 @@ export function createServices(deps: BackgroundDeps): Services {
     installId: () => installId(deps.clock),
     onSignedOut: (reason) => onSignedOut(reason, deps, consent),
   });
-  return { auth, consent };
+  // Until the privacy gate exists (M12) every candidate is dropped: nothing is stored or sent.
+  const observer = new Observer({
+    events: deps.observerEvents,
+    clock: deps.clock,
+    isCollecting: async () => (await consent.get()).collecting,
+    sink: dropAll,
+    onError: (error) => deps.log('observer failed', error),
+  });
+  return { auth, consent, observer };
 }
 
 function asRequestError(error: unknown): never {
@@ -170,6 +189,7 @@ export function buildHandlers(
     },
     'consent/pause': async () => toMessage(await services.consent.apply({ type: 'pause' }).catch(asRequestError)),
     'consent/resume': async () => toMessage(await services.consent.apply({ type: 'resume' }).catch(asRequestError)),
+    'observer/stats': () => ({ ...services.observer.stats() }),
   };
 }
 
@@ -206,6 +226,7 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   const unsubscribers = [
     messages.onMessage(toMessageListener(router)),
     deps.alarms.listen(),
+    services.observer.start(),
     // First install: open onboarding. Collection stays off until the user enables it.
     runtime.onInstalled((details) => {
       if (details.reason === 'install') {

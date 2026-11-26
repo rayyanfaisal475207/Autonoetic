@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, chromium, expect, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import { test as base, chromium, expect, type BrowserContext, type CDPSession, type Page, type Worker } from '@playwright/test';
 import { MOCK_ORIGIN, SITE_PORT, startMockBackend, startSite } from './servers';
 
 const EXTENSION_DIR = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
@@ -159,16 +159,61 @@ export class ExtensionHandle {
     return storage;
   }
 
+  /** Send a protocol request from an extension page (a trusted sender), as the UI would. */
+  async request<T = unknown>(type: string, payload: Record<string, unknown> = {}): Promise<T> {
+    const page = await this.context.newPage();
+    await page.goto(this.url('popup.html'));
+    const response = (await page.evaluate(
+      ([t, p]) =>
+        (globalThis as unknown as { chrome: { runtime: { sendMessage(m: unknown): Promise<unknown> } } }).chrome.runtime.sendMessage({
+          kind: 'autonoetic/request',
+          type: t,
+          payload: p,
+        }),
+      [type, payload] as const,
+    )) as { ok: boolean; result?: T; error?: { code: string; message: string } };
+    await page.close();
+    if (!response.ok) throw new Error(`${type} failed: ${response.error?.code} ${response.error?.message}`);
+    return response.result as T;
+  }
+
+  /**
+   * Sign in and enable collection the way a user does (onboarding through the worker), with all
+   * starter categories on. `full` is accepted only if page access was granted, otherwise the
+   * worker falls back to metadata-only.
+   */
+  async enableCollection(mode: 'metadata_only' | 'full' = 'metadata_only'): Promise<void> {
+    const status = await this.request<{ account: { signedIn: boolean } }>('status/get');
+    if (!status.account.signedIn) await this.request('auth/signIn');
+    await this.request('consent/beginReview');
+    await this.request('consent/enable', {
+      mode,
+      starterCategories: ['banking_payments', 'health', 'government_id', 'webmail', 'sign_in', 'local_network'],
+    });
+  }
+
+  private cdp: Promise<CDPSession> | undefined;
+
+  /**
+   * One CDP session on one helper tab, opened once and never closed. Opening or closing tabs fires
+   * tabs events that the observer listens to, and Chrome wakes the worker for them, so the
+   * helpers below must not create tab events of their own.
+   */
+  private session(): Promise<CDPSession> {
+    this.cdp ??= (async () => {
+      const page = await this.context.newPage();
+      await page.goto('about:blank');
+      return this.context.newCDPSession(page);
+    })();
+    return this.cdp;
+  }
+
   /** Ask Chrome (over CDP) which targets exist; the ground truth for the worker's state. */
   private async targets(): Promise<{ targetId: string; type: string; url: string }[]> {
-    const page = await this.context.newPage();
-    await page.goto('about:blank');
-    const cdp = await this.context.newCDPSession(page);
+    const cdp = await this.session();
     const { targetInfos } = (await cdp.send('Target.getTargets')) as {
       targetInfos: { targetId: string; type: string; url: string }[];
     };
-    await cdp.detach();
-    await page.close();
     return targetInfos;
   }
 
@@ -179,14 +224,14 @@ export class ExtensionHandle {
 
   /**
    * Stop the MV3 service worker, as Chrome does after ~30 s idle. Chrome starts it again on the
-   * next extension event. (Playwright's own worker list notices the stop late, so this waits on
-   * Chrome's target list instead.)
+   * next extension event, including any tab event, because the observer listens to tabs.
+   * (Playwright's own worker list notices the stop late, so this waits on Chrome's target list.)
    *
-   * An extension page that is still loading (the onboarding tab opened on install) sends startup
-   * requests that rightly wake the worker again, so let open extension pages settle first and
-   * retry if a pending message revives the worker.
+   * Extension pages that are still loading send startup requests that rightly wake the worker, so
+   * let them settle first, and retry if a pending event revives the worker.
    */
   async killServiceWorker(): Promise<void> {
+    const cdp = await this.session();
     for (const page of this.context.pages().filter((p) => p.url().startsWith(this.url('')))) {
       await page.waitForLoadState('load');
     }
@@ -196,12 +241,7 @@ export class ExtensionHandle {
         (t) => t.type === 'service_worker' && t.url.startsWith(this.url('')),
       );
       if (!target) return;
-      const page = await this.context.newPage();
-      await page.goto('about:blank');
-      const cdp = await this.context.newCDPSession(page);
       await cdp.send('Target.closeTarget', { targetId: target.targetId });
-      await cdp.detach();
-      await page.close();
       try {
         await expect.poll(() => this.serviceWorkerRunning(), { timeout: 3_000 }).toBe(false);
         return;

@@ -45,6 +45,8 @@ export interface RequestMap {
   };
   'consent/pause': { request: Empty; response: ConsentViewMessage };
   'consent/resume': { request: Empty; response: ConsentViewMessage };
+  /** Counts only, for diagnostics and tests; never a URL or title. */
+  'observer/stats': { request: Empty; response: Record<string, number> };
 }
 
 export type RequestType = keyof RequestMap;
