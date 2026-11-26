@@ -1,12 +1,14 @@
 /**
- * Background service worker.
+ * Background service worker. All wiring lives in `src/background/main.ts`.
  *
- * M00 ships an empty worker on purpose: the extension observes nothing and sends nothing until the
- * consent flow (M08) and the privacy gate (M12) exist. Later modules register their listeners here.
+ * Until consent (M08) and the privacy gate (M12) exist, the worker observes nothing and sends
+ * nothing: it only answers the UI's status requests.
  */
+import { startBackground } from '../src/background/main';
+
 export default defineBackground({
   type: 'module',
   main() {
-    // Intentionally empty until M05 (runtime core).
+    startBackground();
   },
 });
