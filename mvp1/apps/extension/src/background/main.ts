@@ -16,7 +16,10 @@ import { ConsentService, FULL_ACCESS_ORIGINS, type ConsentView } from '../consen
 import { InvalidTransition } from '../core/consent/machine';
 import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starter-list';
 import type { ConsentViewMessage } from '../messaging/protocol';
-import { dropAll, Observer, type ObserverEvents } from '../observe/observer';
+import { Observer, type ObserverEvents } from '../observe/observer';
+import { dropGated, PrivacyGate } from '../privacy/gate';
+import { getRules, removeRule, setRule } from '../privacy/rules-store';
+import type { PageDecisionView, RulesView } from '../messaging/protocol';
 import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
 import { systemClock } from '../platform/clock';
 import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage } from '../storage';
@@ -31,6 +34,8 @@ export interface BackgroundDeps {
   hasFullAccess: () => Promise<boolean>;
   openPage: (path: string) => Promise<void>;
   observerEvents: ObserverEvents;
+  /** URL of a tab, or of the active tab of the last focused window. Undefined if none. */
+  tabUrl: (tabId?: number) => Promise<string | undefined>;
   alarms: AlarmRegistry;
   clock: Clock;
   log: (message: string, error?: unknown) => void;
@@ -56,6 +61,12 @@ export function defaultDeps(): BackgroundDeps {
       onIdleStateChanged: idle.onStateChanged,
       setIdleDetectionInterval: idle.setDetectionInterval,
     },
+    tabUrl: async (tabId) => {
+      if (tabId !== undefined) return (await tabs.get(tabId)).url;
+      const focused = await windows.lastFocused();
+      if (focused?.id === undefined) return undefined;
+      return (await tabs.activeInWindow(focused.id))?.url;
+    },
     alarms: new AlarmRegistry(undefined, (name, error) =>
       console.error(`[autonoetic] alarm ${name} failed`, error),
     ),
@@ -67,6 +78,7 @@ export function defaultDeps(): BackgroundDeps {
 export interface Services {
   auth: AuthService;
   consent: ConsentService;
+  gate: PrivacyGate;
   observer: Observer;
 }
 
@@ -96,15 +108,17 @@ export function createServices(deps: BackgroundDeps): Services {
     installId: () => installId(deps.clock),
     onSignedOut: (reason) => onSignedOut(reason, deps, consent),
   });
-  // Until the privacy gate exists (M12) every candidate is dropped: nothing is stored or sent.
+  // Every candidate passes the local privacy gate first. What the gate lets through goes nowhere
+  // yet: sessions and storage arrive with M16-M18.
+  const gate = new PrivacyGate(consent, dropGated);
   const observer = new Observer({
     events: deps.observerEvents,
     clock: deps.clock,
     isCollecting: async () => (await consent.get()).collecting,
-    sink: dropAll,
+    sink: gate.sink,
     onError: (error) => deps.log('observer failed', error),
   });
-  return { auth, consent, observer };
+  return { auth, consent, gate, observer };
 }
 
 function asRequestError(error: unknown): never {
@@ -133,6 +147,32 @@ function toMessage(view: ConsentView): ConsentViewMessage {
   if (view.consentVersion !== undefined) message.consentVersion = view.consentVersion;
   if (view.startingMode !== undefined) message.startingMode = view.startingMode;
   return message;
+}
+
+function tabIdOf(payload: unknown): number | undefined {
+  const tabId = (payload as { tabId?: unknown }).tabId;
+  return typeof tabId === 'number' && Number.isInteger(tabId) ? tabId : undefined;
+}
+
+const LEVELS = ['private', 'metadata_only', 'full'] as const;
+
+function parseSetRule(payload: unknown): {
+  scope: 'site' | 'page';
+  level: (typeof LEVELS)[number];
+  pattern?: string;
+} {
+  const body = payload as { scope?: unknown; level?: unknown; pattern?: unknown };
+  if (body.scope !== 'site' && body.scope !== 'page') throw new RequestError('bad_request', 'scope must be site or page');
+  if (!LEVELS.includes(body.level as never)) throw new RequestError('bad_request', 'unknown privacy level');
+  if (body.pattern !== undefined && (typeof body.pattern !== 'string' || body.pattern.length < 1 || body.pattern.length > 2048)) {
+    throw new RequestError('bad_request', 'pattern must be a non-empty string');
+  }
+  const parsed: { scope: 'site' | 'page'; level: (typeof LEVELS)[number]; pattern?: string } = {
+    scope: body.scope,
+    level: body.level as (typeof LEVELS)[number],
+  };
+  if (typeof body.pattern === 'string') parsed.pattern = body.pattern;
+  return parsed;
 }
 
 function parseEnable(payload: unknown): { mode: 'metadata_only' | 'full'; starterCategories: StarterCategory[] } {
@@ -190,6 +230,50 @@ export function buildHandlers(
     'consent/pause': async () => toMessage(await services.consent.apply({ type: 'pause' }).catch(asRequestError)),
     'consent/resume': async () => toMessage(await services.consent.apply({ type: 'resume' }).catch(asRequestError)),
     'observer/stats': () => ({ ...services.observer.stats() }),
+    'privacy/currentPage': async (payload) => {
+      const url = await deps.tabUrl(tabIdOf(payload));
+      if (url === undefined) return { supported: false, level: 'private', reason: 'unsupported', capped: false };
+      const { page, decision } = await services.gate.decideUrl(url);
+      const view: PageDecisionView = {
+        supported: page.supported,
+        level: decision.level,
+        reason: decision.reason,
+        capped: decision.capped,
+      };
+      if (page.supported) view.host = page.host;
+      if (decision.category) view.category = decision.category;
+      if (decision.ruleId) view.ruleId = decision.ruleId;
+      return view;
+    },
+    'privacy/setRule': async (payload) => {
+      const { scope, level, pattern } = parseSetRule(payload);
+      let target = pattern;
+      if (target === undefined) {
+        const url = await deps.tabUrl(tabIdOf(payload));
+        const page = url === undefined ? undefined : (await services.gate.decideUrl(url)).page;
+        if (!page?.supported) throw new RequestError('bad_request', 'this page cannot have rules');
+        target = scope === 'site' ? page.registrableDomain : page.normalizedUrl;
+      }
+      const rules = await setRule({ scope, pattern: target, level }, deps.clock);
+      const created = rules.rules.find((r) => r.scope === scope && r.pattern === (scope === 'site' ? target.toLowerCase() : target));
+      return { ruleVersion: rules.ruleVersion, ruleId: created?.id ?? '' };
+    },
+    'privacy/removeRule': async (payload) => {
+      const id = (payload as { ruleId?: unknown }).ruleId;
+      if (typeof id !== 'string' || id === '') throw new RequestError('bad_request', 'ruleId is required');
+      return { ruleVersion: (await removeRule(id)).ruleVersion };
+    },
+    'privacy/listRules': async (): Promise<RulesView> => {
+      const rules = await getRules();
+      const view: RulesView = {
+        ruleVersion: rules.ruleVersion,
+        starterExemptions: rules.starterExemptions,
+        rules: rules.rules.map(({ id, scope, pattern, level, origin, author }) => ({ id, scope, pattern, level, origin, author })),
+      };
+      if (rules.defaultMode) view.defaultMode = rules.defaultMode;
+      return view;
+    },
+    'privacy/stats': () => services.gate.stats(),
   };
 }
 

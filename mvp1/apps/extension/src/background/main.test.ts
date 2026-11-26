@@ -35,6 +35,7 @@ function deps(): BackgroundDeps {
       onIdleStateChanged: () => () => undefined,
       setIdleDetectionInterval: () => undefined,
     },
+    tabUrl: async () => 'http://bank.test/',
     alarms: new AlarmRegistry(),
     clock,
     log: vi.fn(),

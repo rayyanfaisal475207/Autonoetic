@@ -28,11 +28,11 @@ uv run python scripts/build_ext_fixtures.py
 | | ID | Invariant | Modules | Evidence |
 |---|---|---|---|---|
 | ☐ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Fresh install, not enabled: zero requests, no canary in IndexedDB or storage (`tests/e2e/smoke.spec.ts`) ✔; signed in but not enabled: no events after "Not now" (`onboarding.spec.ts`) ✔; still to add: paused (M12) and with observation active (M09–M10) |
-| ☐ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Canary suite: private rules; contract: no `private` wire level (fixture `private-level-event`) ✔ |
+| ☐ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Gate stops private pages before any next stage (`src/privacy/privacy.test.ts`) ✔; E2E: bank, mail, localhost and login pages leave no canary in requests, IndexedDB or chrome.storage, and no URL in counts (`tests/e2e/privacy.spec.ts`) ✔; contract: no `private` wire level ✔; to re-run once storage and sending exist (M16–M18, M10) |
 | ☐ | INV-3 | A metadata-only page never sends readable text | M12, M21 | Canary suite; fixtures `metadata-with-readable-text`, `content-metadata-only-level` ✔ |
 | ☐ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Eligibility tests; canary suite |
 | ☐ | INV-5 | No password, form value, cookie, token, credential or keystroke is ever read | M01, M21 | Contract forbidden-field test ✔; login-form canary |
-| ☐ | INV-6 | Backend or relevance signals never loosen a privacy decision | M12, M15 | Property test; remote-rule tests |
+| ☐ | INV-6 | Backend or relevance signals never loosen a privacy decision | M12, M15 | Engine takes no relevance or backend input; property tests: private or metadata-only rules never loosen, full rules change only default decisions (`src/core/privacy/engine.test.ts`) ✔; still to add: remote rules held for confirmation (M15) |
 | ☐ | INV-7 | Retries never create duplicate visits, content or memories | M10, M18, B2 | Fixture `duplicate-batch` (mock ✔ M03, real B2); kill-mid-flush E2E |
 | ☐ | INV-8 | The extension talks only to `/ext/v1` and never depends on Neo4j | M00, B2 | Manifest host check ✔ (M00); Neo4j-disabled ingestion (B2) |
 
@@ -44,7 +44,7 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 |---|---|---|---|---|
 | ☐ | AC-01 | Collection is disabled until the user enables it after consent | M08 | State machine: collects only in `enabled` (`src/core/consent/machine.test.ts`) ✔; onboarding E2E: off on install, off after "Not now", on only after Enable, off again after sign-out (`tests/e2e/onboarding.spec.ts`) ✔; still to add: zero events while browsing once observation exists (M09–M12) |
 | ☐ | AC-02 | No pre-installation history is imported | M00, M08, M09 | No `history` permission (`check:manifest`) ✔; consent epoch set at Enable, later on every re-enable (`machine.test.ts`, `consent/service.test.ts`) ✔; fixture `stale-consent-epoch` ✔ (mock); still to add: events carry the epoch (M10) |
-| ☐ | AC-03 | Pause and Private produce no collection or transmission | M12, M10 | Canary suite |
+| ☐ | AC-03 | Pause and Private produce no collection or transmission | M12, M10 | Pause beats every rule (property test) ✔; observer drops events while paused (`observer.test.ts`) ✔; private-page E2E with no trace ✔; still to add: the paused-period canary run with transport active (M10) |
 | ☐ | AC-04 | Metadata-only never sends readable page content | M12, M21 | `executeScript` never called; canary suite |
 | ☐ | AC-05 | Full processing is limited to authorized pages and approved fields | M21, B2 | Eligibility tests; login canary; fixture `metadata-with-readable-text` → 422 |
 | ☐ | AC-06 | One counted visit per URL per 30-minute session unless new information | M16 | Refresh, revisit and replay tests |

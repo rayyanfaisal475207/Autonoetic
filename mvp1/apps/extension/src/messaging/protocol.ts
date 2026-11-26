@@ -47,6 +47,33 @@ export interface RequestMap {
   'consent/resume': { request: Empty; response: ConsentViewMessage };
   /** Counts only, for diagnostics and tests; never a URL or title. */
   'observer/stats': { request: Empty; response: Record<string, number> };
+  /** The privacy decision for the active tab (or a given tab, from an extension page). */
+  'privacy/currentPage': { request: { tabId?: number }; response: PageDecisionView };
+  'privacy/setRule': {
+    request: { scope: 'site' | 'page'; level: 'private' | 'metadata_only' | 'full'; tabId?: number; pattern?: string };
+    response: { ruleVersion: number; ruleId: string };
+  };
+  'privacy/removeRule': { request: { ruleId: string }; response: { ruleVersion: number } };
+  'privacy/listRules': { request: Empty; response: RulesView };
+  /** Counts by level and reason only; never a URL. */
+  'privacy/stats': { request: Empty; response: Record<string, number> };
+}
+
+export interface PageDecisionView {
+  supported: boolean;
+  host?: string;
+  level: 'private' | 'metadata_only' | 'full';
+  reason: string;
+  category?: string;
+  capped: boolean;
+  ruleId?: string;
+}
+
+export interface RulesView {
+  ruleVersion: number;
+  defaultMode?: 'metadata_only' | 'full';
+  starterExemptions: string[];
+  rules: { id: string; scope: 'site' | 'page'; pattern: string; level: 'private' | 'metadata_only' | 'full'; origin: string; author: string }[];
 }
 
 export type RequestType = keyof RequestMap;

@@ -6,6 +6,7 @@
  */
 import type { DBSchema } from 'idb';
 import type { CollectionState, StartingMode } from '../core/consent/machine';
+import type { PrivacyRule } from '../core/privacy/engine';
 import type { StarterCategory } from '../core/privacy/starter-list';
 
 // ---- chrome.storage.local (durable, small) ------------------------------------------------
@@ -40,12 +41,22 @@ export interface CompatRecord {
   checkedAt: number;
 }
 
+/** The user's privacy rules (M12) and related settings. */
+export interface RulesRecord {
+  ruleVersion: number;
+  rules: PrivacyRule[];
+  /** Sites exempted from the starter private list. */
+  starterExemptions: string[];
+  /** Default mode for unmatched sites; falls back to the onboarding starting mode. */
+  defaultMode?: 'metadata_only' | 'full';
+}
+
 export interface LocalSchema {
   install: InstallRecord;
   compat: CompatRecord;
   consent: ConsentRecord;
   auth: AuthRecord;
-  rules: { ruleVersion: number; rules: unknown[] };
+  rules: RulesRecord;
   config: { configVersion: string; value: unknown };
 }
 
