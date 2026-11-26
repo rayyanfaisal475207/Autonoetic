@@ -726,3 +726,44 @@ class FeedbackEvent(Base):
     handler_status: Mapped[str] = mapped_column(Text)
     response: Mapped[dict[str, Any]]
     created_at: Mapped[datetime]
+
+
+# --- Suggestion v0 (migration 0015, MVP1 10) ------------------------------------------------------
+
+
+class Suggestion(Base):
+    __tablename__ = "suggestions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    auth_session_id: Mapped[UUID]
+    rule: Mapped[str] = mapped_column(Text)
+    topic_key: Mapped[str] = mapped_column(Text)
+    state_hash: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    why_now: Mapped[str] = mapped_column(Text)
+    action_label: Mapped[str | None] = mapped_column(Text)
+    action_href: Mapped[str | None] = mapped_column(Text)
+    score: Mapped[float] = mapped_column(Float)
+    components: Mapped[dict[str, Any]]
+    requested: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(Text)
+    status_reason: Mapped[str | None] = mapped_column(Text)
+    due_at: Mapped[datetime]
+    snoozed_until: Mapped[datetime | None]
+    delivered_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class SuggestionEvidence(Base):
+    __tablename__ = "suggestion_evidence"
+
+    suggestion_id: Mapped[UUID] = mapped_column(primary_key=True)
+    ordinal: Mapped[int] = mapped_column(Integer, primary_key=True)
+    evidence_kind: Mapped[str] = mapped_column(Text)
+    evidence_ref: Mapped[UUID]
+    source_item_id: Mapped[UUID | None]
+    label: Mapped[str] = mapped_column(Text)
+    user_id: Mapped[UUID]

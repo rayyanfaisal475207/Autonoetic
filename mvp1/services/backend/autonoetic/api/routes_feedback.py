@@ -7,7 +7,9 @@
 |   | ``convincing``, ``partial``, ``not_convincing`` | stored; MVP 3 handlers |
 | citation (``target_id`` = answer, ``citation_ref`` = item) | ``relevant``, |
 |   | ``not_relevant`` | stored; MVP 3 handlers |
-| suggestion | ``accept``, ``snooze``, ``dismiss`` | available with MVP1 10 |
+| suggestion | ``accept``, ``snooze`` (``snooze_hours``, default 24), ``dismiss`` |
+|   | (``reason``; the topic is blocked) | applied at once (MVP1 10) |
+|   | trust: ``convincing``, ``partial``, ``not_convincing`` | stored; MVP 3 handlers |
 
 **Idempotent:** the event is keyed by ``client_event_id`` (or the ``Idempotency-Key`` header);
 repeating a request returns the first response with ``replayed: true`` and changes nothing.
@@ -28,8 +30,9 @@ from sqlalchemy.orm import Session
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation
+from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation, Suggestion
 from autonoetic.memory.user_actions import FactDeletedError, StaleFactError, correct, forget
+from autonoetic.suggestions.service import SuggestionClosedError, record_outcome
 
 router = APIRouter(prefix="/api/v1")
 
@@ -46,11 +49,12 @@ FeedbackType = Literal[
     "dismiss",
 ]
 TargetType = Literal["fact", "message", "citation", "suggestion"]
+OUTCOMES = {"accept", "snooze", "dismiss"}
 ALLOWED: dict[str, set[str]] = {
     "fact": {"correct", "delete"},
     "message": {"relevant", "not_relevant", "convincing", "partial", "not_convincing"},
     "citation": {"relevant", "not_relevant"},
-    "suggestion": {"accept", "snooze", "dismiss"},
+    "suggestion": {"accept", "snooze", "dismiss", "convincing", "partial", "not_convincing"},
 }
 
 
@@ -62,6 +66,9 @@ class FeedbackIn(BaseModel):
     value: Annotated[str, Field(min_length=1, max_length=500)] | None = None  # for correct
     note: Annotated[str, Field(max_length=300)] | None = None
     expected_row_version: int | None = None  # for correct: refuse if the fact changed
+    # For dismiss ("Don't suggest this"): why. ``too_many`` also switches to Minimal mode.
+    reason: Literal["not_relevant", "wrong_time", "wrong_facts", "too_many"] | None = None
+    snooze_hours: Annotated[int, Field(ge=1, le=168)] | None = None  # for snooze
     client_event_id: Annotated[str, Field(min_length=1, max_length=200)] | None = None
 
 
@@ -75,7 +82,7 @@ class FeedbackOut(BaseModel):
     replayed: bool = False
 
 
-def _owned(session: Session, body: FeedbackIn) -> Fact | None:
+def _owned(session: Session, body: FeedbackIn) -> Fact | Suggestion | None:
     """The target if it is the caller's (RLS hides everyone else's), else a 404."""
     if body.target_type == "fact":
         fact = session.scalar(select(Fact).where(Fact.id == body.target_id).with_for_update())
@@ -83,7 +90,12 @@ def _owned(session: Session, body: FeedbackIn) -> Fact | None:
             raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
         return fact
     if body.target_type == "suggestion":
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "suggestions arrive with MVP1 10")
+        suggestion = session.scalar(
+            select(Suggestion).where(Suggestion.id == body.target_id).with_for_update()
+        )
+        if suggestion is None:
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such suggestion")
+        return suggestion
     message = session.get(ChatMessage, body.target_id)
     if message is None or message.role != "assistant":
         raise ProblemError(404, ErrorCode.NOT_FOUND, "no such answer")
@@ -100,10 +112,30 @@ def _owned(session: Session, body: FeedbackIn) -> Fact | None:
 
 
 def _apply(
-    session: Session, body: FeedbackIn, fact: Fact | None, user_id: UUID, now: datetime
+    session: Session,
+    body: FeedbackIn,
+    target: Fact | Suggestion | None,
+    user_id: UUID,
+    now: datetime,
 ) -> tuple[str, dict[str, Any]]:
-    if body.target_type != "fact" or fact is None:
-        return "pending", {}  # stored for the MVP 3 handlers (relevance, trust, outcomes)
+    if isinstance(target, Suggestion) and body.feedback_type in OUTCOMES:
+        try:
+            result = record_outcome(
+                session,
+                target,
+                body.feedback_type,
+                now,
+                snooze_hours=body.snooze_hours,
+                reason=body.reason,
+            )
+        except SuggestionClosedError as exc:
+            raise ProblemError(
+                409, ErrorCode.CONFLICT, "this suggestion is no longer available"
+            ) from exc
+        return "applied", result
+    if not isinstance(target, Fact):
+        return "pending", {}  # stored for the MVP 3 handlers (relevance, trust)
+    fact = target
     if body.feedback_type == "delete":
         return "applied", {"versions_deleted": forget(session, user_id=user_id, fact=fact, now=now)}
     if body.value is None:
@@ -155,8 +187,8 @@ def give_feedback(
         )
         if earlier is not None:
             return FeedbackOut.model_validate({**earlier.response, "replayed": True})
-        fact = _owned(session, body)
-        status, result = _apply(session, body, fact, ctx.user_id, now)
+        target = _owned(session, body)
+        status, result = _apply(session, body, target, ctx.user_id, now)
         event_id = uuid7(now)
         out = FeedbackOut(
             id=event_id,

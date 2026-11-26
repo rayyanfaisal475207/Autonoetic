@@ -46,6 +46,7 @@ from autonoetic.memory.cleanup import memory_residue, remove_item_memory
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.context import AuthContext
 from autonoetic.projection.vector_store import VectorStore, chunk_collection
+from autonoetic.suggestions.service import suggestion_residue, withdraw_item
 
 STORES = ("chroma", "object", "postgres")
 
@@ -220,6 +221,7 @@ def residue(
         postgres = (
             memory_residue(session, item_id)
             + citation_residue(session, item_id)
+            + suggestion_residue(session, item_id)
             + int(
                 session.scalar(
                     select(func.count()).select_from(SourceItem).where(SourceItem.id == item_id)
@@ -386,9 +388,11 @@ def _delete_rows(
                 select(DocumentVersion.id).where(DocumentVersion.source_item_id == item_id)
             )
         )
-        # Answers that cited the item are redacted; then memory: evidence points at chunks,
+        # Answers and suggestions that cited the item are redacted; then memory: evidence
+        # points at chunks,
         # and facts may survive from other evidence.
         count = redact_item_answers(session, item_id=item_id)
+        count += withdraw_item(session, item_id=item_id, now=now)
         count += remove_item_memory(
             session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
         )

@@ -625,6 +625,42 @@
         "title": "CorrectionIn",
         "type": "object"
       },
+      "CurrentSuggestionOut": {
+        "properties": {
+          "reason": {
+            "enum": [
+              "shown",
+              "off",
+              "budget",
+              "nothing_due",
+              "low_score",
+              "authorization",
+              "freshness",
+              "conflict",
+              "unresolved",
+              "duplicate"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "suggestion",
+          "reason"
+        ],
+        "title": "CurrentSuggestionOut",
+        "type": "object"
+      },
       "DataClass": {
         "enum": [
           "synthetic",
@@ -1351,6 +1387,36 @@
             ],
             "title": "Note"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_relevant",
+                  "wrong_time",
+                  "wrong_facts",
+                  "too_many"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "snooze_hours": {
+            "anyOf": [
+              {
+                "maximum": 168.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snooze Hours"
+          },
           "target_id": {
             "format": "uuid",
             "title": "Target Id",
@@ -1755,6 +1821,25 @@
           "data_class"
         ],
         "title": "MeResponse",
+        "type": "object"
+      },
+      "ModeOut": {
+        "properties": {
+          "notification_mode": {
+            "enum": [
+              "off",
+              "minimal",
+              "balanced",
+              "high"
+            ],
+            "title": "Notification Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notification_mode"
+        ],
+        "title": "ModeOut",
         "type": "object"
       },
       "ProfileOut": {
@@ -2199,6 +2284,174 @@
           "authorization_url"
         ],
         "title": "StartOut",
+        "type": "object"
+      },
+      "SuggestionCitationOut": {
+        "properties": {
+          "evidence_kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Evidence Kind",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "format": "uuid",
+            "title": "Evidence Ref",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "evidence_kind",
+          "evidence_ref"
+        ],
+        "title": "SuggestionCitationOut",
+        "type": "object"
+      },
+      "SuggestionOut": {
+        "properties": {
+          "action_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Href"
+          },
+          "action_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Label"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionCitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "components": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Components",
+            "type": "object"
+          },
+          "delivered_at": {
+            "format": "date-time",
+            "title": "Delivered At",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "boolean"
+          },
+          "rule": {
+            "enum": [
+              "meeting_prep_due",
+              "deadline_at_risk",
+              "commitment_due"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snoozed Until"
+          },
+          "status": {
+            "enum": [
+              "shown",
+              "accepted",
+              "snoozed",
+              "dismissed",
+              "withdrawn",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why_now": {
+            "title": "Why Now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "title",
+          "body",
+          "why_now",
+          "action_label",
+          "action_href",
+          "status",
+          "status_reason",
+          "score",
+          "components",
+          "requested",
+          "due_at",
+          "delivered_at",
+          "snoozed_until",
+          "citations"
+        ],
+        "title": "SuggestionOut",
         "type": "object"
       },
       "SyncRequested": {
@@ -4353,6 +4606,86 @@
           }
         },
         "summary": "Deny Purpose"
+      }
+    },
+    "/api/v1/suggestions": {
+      "get": {
+        "description": "Every card shown, newest first (at most 50). Withdrawn cards keep no source text.",
+        "operationId": "suggestion_history_api_v1_suggestions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionOut"
+                  },
+                  "title": "Response Suggestion History Api V1 Suggestions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Suggestion History"
+      }
+    },
+    "/api/v1/suggestions/current": {
+      "get": {
+        "description": "At most one card per signed-in session, shown only inside its rule's lead window and\nonly if every gate passes. A card already shown is revalidated on every read; if it no\nlonger holds it is withdrawn and ``suggestion`` is null.",
+        "operationId": "current_suggestion_api_v1_suggestions_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentSuggestionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Current Suggestion"
+      }
+    },
+    "/api/v1/suggestions/fewer": {
+      "post": {
+        "description": "Balanced or High becomes Minimal (only what is due within 24 h).",
+        "operationId": "fewer_suggestions_api_v1_suggestions_fewer_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Fewer Suggestions"
+      }
+    },
+    "/api/v1/suggestions/suggest-now": {
+      "post": {
+        "description": "Look further ahead now: bypasses timing, never a gate (the session budget included).",
+        "operationId": "suggest_now_api_v1_suggestions_suggest_now_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentSuggestionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Suggest Now"
       }
     }
   }

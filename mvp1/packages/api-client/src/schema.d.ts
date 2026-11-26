@@ -794,6 +794,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggestion History
+         * @description Every card shown, newest first (at most 50). Withdrawn cards keep no source text.
+         */
+        get: operations["suggestion_history_api_v1_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Suggestion
+         * @description At most one card per signed-in session, shown only inside its rule's lead window and
+         *     only if every gate passes. A card already shown is revalidated on every read; if it no
+         *     longer holds it is withdrawn and ``suggestion`` is null.
+         */
+        get: operations["current_suggestion_api_v1_suggestions_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/fewer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fewer Suggestions
+         * @description Balanced or High becomes Minimal (only what is due within 24 h).
+         */
+        post: operations["fewer_suggestions_api_v1_suggestions_fewer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suggestions/suggest-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Now
+         * @description Look further ahead now: bypasses timing, never a gate (the session budget included).
+         */
+        post: operations["suggest_now_api_v1_suggestions_suggest_now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1007,6 +1089,15 @@ export interface components {
             note?: string | null;
             /** Value */
             value?: string | null;
+        };
+        /** CurrentSuggestionOut */
+        CurrentSuggestionOut: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "shown" | "off" | "budget" | "nothing_due" | "low_score" | "authorization" | "freshness" | "conflict" | "unresolved" | "duplicate";
+            suggestion: components["schemas"]["SuggestionOut"] | null;
         };
         /**
          * DataClass
@@ -1255,6 +1346,10 @@ export interface components {
             feedback_type: "correct" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "snooze" | "dismiss";
             /** Note */
             note?: string | null;
+            /** Reason */
+            reason?: ("not_relevant" | "wrong_time" | "wrong_facts" | "too_many") | null;
+            /** Snooze Hours */
+            snooze_hours?: number | null;
             /**
              * Target Id
              * Format: uuid
@@ -1416,6 +1511,14 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** ModeOut */
+        ModeOut: {
+            /**
+             * Notification Mode
+             * @enum {string}
+             */
+            notification_mode: "off" | "minimal" | "balanced" | "high";
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Critical Opt In */
@@ -1574,6 +1677,73 @@ export interface components {
         StartOut: {
             /** Authorization Url */
             authorization_url: string;
+        };
+        /** SuggestionCitationOut */
+        SuggestionCitationOut: {
+            /**
+             * Evidence Kind
+             * @enum {string}
+             */
+            evidence_kind: "chunk" | "fact_version" | "calendar_event";
+            /**
+             * Evidence Ref
+             * Format: uuid
+             */
+            evidence_ref: string;
+            /** Label */
+            label: string;
+        };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Action Href */
+            action_href: string | null;
+            /** Action Label */
+            action_label: string | null;
+            /** Body */
+            body: string;
+            /** Citations */
+            citations: components["schemas"]["SuggestionCitationOut"][];
+            /** Components */
+            components: {
+                [key: string]: number;
+            };
+            /**
+             * Delivered At
+             * Format: date-time
+             */
+            delivered_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Requested */
+            requested: boolean;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "meeting_prep_due" | "deadline_at_risk" | "commitment_due";
+            /** Score */
+            score: number;
+            /** Snoozed Until */
+            snoozed_until: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "shown" | "accepted" | "snoozed" | "dismissed" | "withdrawn" | "expired";
+            /** Status Reason */
+            status_reason: string | null;
+            /** Title */
+            title: string;
+            /** Why Now */
+            why_now: string;
         };
         /** SyncRequested */
         SyncRequested: {
@@ -3105,6 +3275,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestion_history_api_v1_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOut"][];
+                };
+            };
+        };
+    };
+    current_suggestion_api_v1_suggestions_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentSuggestionOut"];
+                };
+            };
+        };
+    };
+    fewer_suggestions_api_v1_suggestions_fewer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeOut"];
+                };
+            };
+        };
+    };
+    suggest_now_api_v1_suggestions_suggest_now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentSuggestionOut"];
                 };
             };
         };
