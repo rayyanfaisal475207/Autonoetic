@@ -32,12 +32,19 @@ beforeEach(async () => {
 });
 
 describe('PrivacyGate', () => {
-  it('stops private pages and passes allowed ones with their decision', async () => {
+  it('stops private pages, passing on only a URL-less "tab left its page" marker', async () => {
     await enabled();
     await gate.sink(nav('http://bank.test/accounts'));
     await gate.sink(nav('http://site.test:8791/login.html'));
     await gate.sink(nav('chrome://settings'));
-    expect(passed).toEqual([]);
+    expect(passed).toHaveLength(3);
+    for (const g of passed) {
+      expect(g).toEqual({ candidate: { kind: 'navigation', at: clock.now(), tabId: 1, windowId: 1 }, blocked: true });
+    }
+    expect(JSON.stringify(passed)).not.toMatch(/bank|login|chrome:/);
+    passed.length = 0;
+    await gate.sink({ kind: 'title', at: clock.now(), tabId: 1, windowId: 1, url: 'http://bank.test/', title: 'Secret' });
+    expect(passed).toEqual([]); // title changes on private pages pass nothing at all
     await gate.sink(nav('http://site.test:8791/article.html'));
     expect(passed).toHaveLength(1);
     expect(passed[0]?.decision).toMatchObject({ level: 'metadata_only', reason: 'default' });
@@ -57,7 +64,8 @@ describe('PrivacyGate', () => {
     await setRule({ scope: 'site', pattern: 'site.test', level: 'private' }, clock);
     expect((await gate.decideUrl(url)).decision).toMatchObject({ level: 'private', reason: 'private_site_rule' });
     await gate.sink(nav(url));
-    expect(passed).toEqual([]);
+    expect(passed).toEqual([{ candidate: { kind: 'navigation', at: clock.now(), tabId: 1, windowId: 1 }, blocked: true }]);
+    passed.length = 0;
     const { rules } = await getRules();
     await removeRule(rules[0]!.id);
     expect((await gate.decideUrl(url)).decision.level).toBe('metadata_only');

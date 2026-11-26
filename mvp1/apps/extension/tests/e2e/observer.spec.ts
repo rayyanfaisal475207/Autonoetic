@@ -1,7 +1,8 @@
 /**
  * Navigation observer in real Chromium (plan module M09): nothing is observed before consent;
  * once enabled, navigations (including SPA pushState routes), activations and closed tabs are
- * observed, and the stub stage still stores and sends nothing until the privacy gate exists.
+ * observed. Nothing is sent yet: events are built from M18 on. (Since M16 allowed pages leave
+ * local activity records; see sessions.spec.ts.)
  */
 import { expect, siteUrl, test } from './support/fixtures';
 
@@ -17,7 +18,7 @@ test('before consent every event is dropped on arrival', async ({ context, exten
   expect(await mock.sent()).toEqual([]);
 });
 
-test('once enabled, navigations, SPA routes and closed tabs are observed but nothing is kept', async ({
+test('once enabled, navigations, SPA routes and closed tabs are observed and nothing is sent', async ({
   context,
   extension,
   mock,
@@ -40,5 +41,5 @@ test('once enabled, navigations, SPA routes and closed tabs are observed but not
   const sent = await mock.sent();
   expect(sent.filter((r) => r.path.startsWith('/ext/v1/events') || r.path === '/ext/v1/content')).toEqual([]);
   const db = (await extension.readIndexedDb()).autonoetic ?? {};
-  expect(Object.values(db).every((records) => records.length === 0)).toBe(true);
+  expect(db.queue ?? []).toEqual([]);
 });

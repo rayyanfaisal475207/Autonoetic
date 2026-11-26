@@ -18,6 +18,11 @@ export interface GatedCandidate {
   /** Present for URL-bearing candidates that were not private. */
   page?: Extract<NormalizedPage, { supported: true }>;
   decision?: Decision;
+  /**
+   * The tab moved to a private or unsupported page. Only the tab and time are passed on (no URL,
+   * title or hash), so engagement stops being credited to the tab's previous page.
+   */
+  blocked?: true;
 }
 
 export type GatedSink = (gated: GatedCandidate) => Promise<void> | void;
@@ -62,7 +67,15 @@ export class PrivacyGate {
     }
     const { page, decision } = await this.decideUrl(candidate.url);
     this.count(`${decision.level}:${decision.reason}`);
-    if (decision.level === 'private' || !page.supported) return; // INV-2: nothing kept
+    if (decision.level === 'private' || !page.supported) {
+      // INV-2: nothing about the page goes further. Only "this tab left its last page" does.
+      if (candidate.kind === 'navigation' && candidate.tabId !== undefined) {
+        const stripped: Candidate = { kind: 'navigation', at: candidate.at, tabId: candidate.tabId };
+        if (candidate.windowId !== undefined) stripped.windowId = candidate.windowId;
+        await this.next({ candidate: stripped, blocked: true });
+      }
+      return;
+    }
     await this.next({ candidate, page, decision });
   };
 

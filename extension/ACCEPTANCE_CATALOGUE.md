@@ -28,7 +28,7 @@ uv run python scripts/build_ext_fixtures.py
 | | ID | Invariant | Modules | Evidence |
 |---|---|---|---|---|
 | ☐ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Fresh install, not enabled: zero requests, no canary in IndexedDB or storage (`tests/e2e/smoke.spec.ts`) ✔; signed in but not enabled: no events after "Not now" (`onboarding.spec.ts`) ✔; still to add: paused (M12) and with observation active (M09–M10) |
-| ☐ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Gate stops private pages before any next stage (`src/privacy/privacy.test.ts`) ✔; E2E: bank, mail, localhost and login pages leave no canary in requests, IndexedDB or chrome.storage, and no URL in counts (`tests/e2e/privacy.spec.ts`) ✔; contract: no `private` wire level ✔; to re-run once storage and sending exist (M16–M18, M10) |
+| ☐ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Gate stops private pages before any next stage (`src/privacy/privacy.test.ts`) ✔; E2E: bank, mail, localhost and login pages leave no canary in requests, IndexedDB or chrome.storage, and no URL in counts (`tests/e2e/privacy.spec.ts`) ✔; contract: no `private` wire level ✔; M16: private pages create no activity record and leave no private canary in IndexedDB or chrome.storage (`tests/e2e/sessions.spec.ts`) ✔; to re-run once events are sent (M18) |
 | ☐ | INV-3 | A metadata-only page never sends readable text | M12, M21 | Canary suite; fixtures `metadata-with-readable-text`, `content-metadata-only-level` ✔ |
 | ☐ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Eligibility tests; canary suite |
 | ☐ | INV-5 | No password, form value, cookie, token, credential or keystroke is ever read | M01, M21 | Contract forbidden-field test ✔; login-form canary |
@@ -47,7 +47,7 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 | ☐ | AC-03 | Pause and Private produce no collection or transmission | M12, M10 | Pause beats every rule (property test) ✔; observer drops events while paused (`observer.test.ts`) ✔; private-page E2E with no trace ✔; still to add: the paused-period canary run with transport active (M10) |
 | ☐ | AC-04 | Metadata-only never sends readable page content | M12, M21 | `executeScript` never called; canary suite |
 | ☐ | AC-05 | Full processing is limited to authorized pages and approved fields | M21, B2 | Eligibility tests; login canary; fixture `metadata-with-readable-text` → 422 |
-| ☐ | AC-06 | One counted visit per URL per 30-minute session unless new information | M16 | Refresh, revisit and replay tests |
+| ☑ | AC-06 | One counted visit per URL per 30-minute session unless new information | M16 | Replay and property tests (`src/core/sessions/visit-session.test.ts`) ✔; tracker: refreshes, concurrent events for one load, revisit after 31 min, title change, worker restart (`src/measure/sessions.test.ts`) ✔; E2E: five reloads give one record with one visit (`tests/e2e/sessions.spec.ts`) ✔ |
 | ☐ | AC-07 | Refreshes, idle tabs and background tabs do not inflate engagement | M17 | Cap, background and idle tests; contract cap 1800 s ✔ |
 | ☐ | AC-08 | Scores are reproducible from stored components and weights | M20 | Golden vectors |
 | ☐ | AC-09 | Low-scoring activity does not trigger expensive processing | M20, M21 | Score 60 / 61 test |

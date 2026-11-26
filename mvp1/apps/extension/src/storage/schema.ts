@@ -115,6 +115,8 @@ export interface ActivityRecord {
   first_observed_at: number;
   last_observed_at: number;
   visit_count: number;
+  /** Times of the counted visits in this session (recency is computed from them in M20). */
+  visit_times: number[];
   engagement_active_s: number;
   is_revisit: boolean;
   privacy_level: PrivacyLevelStored;

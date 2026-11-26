@@ -34,6 +34,15 @@ export function allCanaries(): string[] {
     .flatMap(([, value]) => (typeof value === 'string' ? [value] : Object.values(value)));
 }
 
+/** The canaries of the given test pages only (for example the private ones). */
+export function canariesFor(...pages: string[]): string[] {
+  return pages.flatMap((key) => {
+    const value = CANARIES[key];
+    if (value === undefined) throw new Error(`no canaries for ${key}`);
+    return typeof value === 'string' ? [value] : Object.values(value);
+  });
+}
+
 export function siteUrl(host: 'site.test' | 'bank.test' | 'mail.test' | 'localhost', path = '/'): string {
   return `http://${host}:${SITE_PORT}${path}`;
 }

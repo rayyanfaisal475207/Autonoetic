@@ -31,6 +31,7 @@ function activity(urlId: string, at: number, domain = 'arxiv.org'): ActivityReco
     first_observed_at: at,
     last_observed_at: at,
     visit_count: 1,
+    visit_times: [at],
     engagement_active_s: 10,
     is_revisit: false,
     privacy_level: 'metadata_only',

@@ -25,7 +25,8 @@ import { InvalidTransition } from '../core/consent/machine';
 import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starter-list';
 import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
-import { dropGated, PrivacyGate } from '../privacy/gate';
+import { PrivacyGate } from '../privacy/gate';
+import { SessionTracker } from '../measure/sessions';
 import { pagePattern, sitePattern } from '../privacy/patterns';
 import { getRules, removeRule, resolvePending, setDefaultMode, setRule, setStarterExemption } from '../privacy/rules-store';
 import { COMMANDS_PERIOD_MINUTES, CONFIG_PERIOD_MINUTES, SyncService } from '../sync/service';
@@ -91,6 +92,7 @@ export interface Services {
   consent: ConsentService;
   gate: PrivacyGate;
   observer: Observer;
+  sessions: SessionTracker;
   transport: Transport;
   sync: SyncService;
 }
@@ -124,9 +126,10 @@ export function createServices(deps: BackgroundDeps): Services {
     installId: () => installId(deps.clock),
     onSignedOut: (reason) => onSignedOut(reason, deps, consent),
   });
-  // Every candidate passes the local privacy gate first. What the gate lets through goes nowhere
-  // yet: sessions and storage arrive with M16-M18.
-  const gate = new PrivacyGate(consent, dropGated);
+  // observer -> local privacy gate -> visit sessions (activity records). Engagement (M17) and
+  // event building (M18) hang off the sessions stage.
+  const sessions = new SessionTracker({ clock: deps.clock });
+  const gate = new PrivacyGate(consent, sessions.sink);
   const observer = new Observer({
     events: deps.observerEvents,
     clock: deps.clock,
@@ -147,7 +150,7 @@ export function createServices(deps: BackgroundDeps): Services {
     log: deps.log,
   });
   const sync = new SyncService({ auth, consent, gate, clock: deps.clock, log: deps.log });
-  return { auth, consent, gate, observer, transport, sync };
+  return { auth, consent, gate, observer, sessions, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
