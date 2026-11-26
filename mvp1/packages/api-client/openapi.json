@@ -326,7 +326,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/autonoetic__api__routes_memory__EvidenceOut"
+              "$ref": "#/components/schemas/EvidenceOut"
             },
             "title": "Evidence",
             "type": "array"
@@ -396,7 +396,7 @@
           "evidence": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/autonoetic__api__routes_memory__EvidenceOut"
+                "$ref": "#/components/schemas/EvidenceOut"
               },
               {
                 "type": "null"
@@ -1066,6 +1066,46 @@
         "title": "EventOut",
         "type": "object"
       },
+      "EvidenceOut": {
+        "properties": {
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "document_title": {
+            "title": "Document Title",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "document_id",
+          "document_title",
+          "version_no",
+          "quote",
+          "role"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
       "FactOut": {
         "properties": {
           "group_status": {
@@ -1139,7 +1179,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/autonoetic__api__routes_memory__EvidenceOut"
+              "$ref": "#/components/schemas/EvidenceOut"
             },
             "title": "Evidence",
             "type": "array"
@@ -1432,6 +1472,199 @@
           "environment"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "InspectedEvidenceOut": {
+        "properties": {
+          "calendar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar"
+          },
+          "claim_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Status"
+          },
+          "ends": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends"
+          },
+          "event_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Status"
+          },
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "source_authority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Authority"
+          },
+          "spans": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/InspectedSpanOut"
+            },
+            "title": "Spans",
+            "type": "array"
+          },
+          "starts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "InspectedEvidenceOut",
+        "type": "object"
+      },
+      "InspectedSpanOut": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "highlight_end": {
+            "title": "Highlight End",
+            "type": "integer"
+          },
+          "highlight_start": {
+            "title": "Highlight Start",
+            "type": "integer"
+          },
+          "is_current_version": {
+            "title": "Is Current Version",
+            "type": "boolean"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "title",
+          "version_no",
+          "is_current_version",
+          "added_at",
+          "page",
+          "text",
+          "highlight_start",
+          "highlight_end"
+        ],
+        "title": "InspectedSpanOut",
         "type": "object"
       },
       "JobProgress": {
@@ -1955,68 +2188,6 @@
         "title": "SourcePurpose",
         "type": "string"
       },
-      "SpanOut": {
-        "properties": {
-          "added_at": {
-            "format": "date-time",
-            "title": "Added At",
-            "type": "string"
-          },
-          "document_id": {
-            "format": "uuid",
-            "title": "Document Id",
-            "type": "string"
-          },
-          "highlight_end": {
-            "title": "Highlight End",
-            "type": "integer"
-          },
-          "highlight_start": {
-            "title": "Highlight Start",
-            "type": "integer"
-          },
-          "is_current_version": {
-            "title": "Is Current Version",
-            "type": "boolean"
-          },
-          "page": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Page"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "version_no": {
-            "title": "Version No",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "document_id",
-          "title",
-          "version_no",
-          "is_current_version",
-          "added_at",
-          "page",
-          "text",
-          "highlight_start",
-          "highlight_end"
-        ],
-        "title": "SpanOut",
-        "type": "object"
-      },
       "StartOut": {
         "properties": {
           "authorization_url": {
@@ -2307,177 +2478,6 @@
           "created_at"
         ],
         "title": "VersionOut",
-        "type": "object"
-      },
-      "autonoetic__api__routes_evidence__EvidenceOut": {
-        "properties": {
-          "calendar": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Calendar"
-          },
-          "claim_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Claim Status"
-          },
-          "ends": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ends"
-          },
-          "event_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Event Status"
-          },
-          "kind": {
-            "enum": [
-              "chunk",
-              "fact_version",
-              "calendar_event"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "location": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Location"
-          },
-          "ref": {
-            "format": "uuid",
-            "title": "Ref",
-            "type": "string"
-          },
-          "source_authority": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Authority"
-          },
-          "spans": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/SpanOut"
-            },
-            "title": "Spans",
-            "type": "array"
-          },
-          "starts": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts"
-          },
-          "statement": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Statement"
-          },
-          "verification": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Verification"
-          }
-        },
-        "required": [
-          "kind",
-          "ref"
-        ],
-        "title": "EvidenceOut",
-        "type": "object"
-      },
-      "autonoetic__api__routes_memory__EvidenceOut": {
-        "properties": {
-          "document_id": {
-            "format": "uuid",
-            "title": "Document Id",
-            "type": "string"
-          },
-          "document_title": {
-            "title": "Document Title",
-            "type": "string"
-          },
-          "evidence_id": {
-            "format": "uuid",
-            "title": "Evidence Id",
-            "type": "string"
-          },
-          "quote": {
-            "title": "Quote",
-            "type": "string"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "version_no": {
-            "title": "Version No",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "evidence_id",
-          "document_id",
-          "document_title",
-          "version_no",
-          "quote",
-          "role"
-        ],
-        "title": "EvidenceOut",
         "type": "object"
       }
     }
@@ -3645,7 +3645,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/autonoetic__api__routes_evidence__EvidenceOut"
+                  "$ref": "#/components/schemas/InspectedEvidenceOut"
                 }
               }
             },

@@ -905,7 +905,7 @@ export interface components {
             /** Due Date */
             due_date: string | null;
             /** Evidence */
-            evidence: components["schemas"]["autonoetic__api__routes_memory__EvidenceOut"][];
+            evidence: components["schemas"]["EvidenceOut"][];
             /**
              * Id
              * Format: uuid
@@ -929,7 +929,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            evidence: components["schemas"]["autonoetic__api__routes_memory__EvidenceOut"] | null;
+            evidence: components["schemas"]["EvidenceOut"] | null;
             /** Kind */
             kind: string;
             /**
@@ -1159,6 +1159,27 @@ export interface components {
             /** Title */
             title: string | null;
         };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Quote */
+            quote: string;
+            /** Role */
+            role: string;
+            /** Version No */
+            version_no: number;
+        };
         /** FactOut */
         FactOut: {
             /** Group Status */
@@ -1189,7 +1210,7 @@ export interface components {
             /** Created By */
             created_by: string;
             /** Evidence */
-            evidence: components["schemas"]["autonoetic__api__routes_memory__EvidenceOut"][];
+            evidence: components["schemas"]["EvidenceOut"][];
             /**
              * Evidence Time
              * Format: date-time
@@ -1291,6 +1312,69 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /** InspectedEvidenceOut */
+        InspectedEvidenceOut: {
+            /** Calendar */
+            calendar?: string | null;
+            /** Claim Status */
+            claim_status?: string | null;
+            /** Ends */
+            ends?: string | null;
+            /** Event Status */
+            event_status?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Location */
+            location?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /** Source Authority */
+            source_authority?: string | null;
+            /**
+             * Spans
+             * @default []
+             */
+            spans?: components["schemas"]["InspectedSpanOut"][];
+            /** Starts */
+            starts?: string | null;
+            /** Statement */
+            statement?: string | null;
+            /** Verification */
+            verification?: string | null;
+        };
+        /** InspectedSpanOut */
+        InspectedSpanOut: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Highlight End */
+            highlight_end: number;
+            /** Highlight Start */
+            highlight_start: number;
+            /** Is Current Version */
+            is_current_version: boolean;
+            /** Page */
+            page: number | null;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Version No */
+            version_no: number;
         };
         /** JobProgress */
         JobProgress: {
@@ -1486,33 +1570,6 @@ export interface components {
          * @enum {string}
          */
         SourcePurpose: "chat" | "proactive" | "planning" | "actions" | "research_export";
-        /** SpanOut */
-        SpanOut: {
-            /**
-             * Added At
-             * Format: date-time
-             */
-            added_at: string;
-            /**
-             * Document Id
-             * Format: uuid
-             */
-            document_id: string;
-            /** Highlight End */
-            highlight_end: number;
-            /** Highlight Start */
-            highlight_start: number;
-            /** Is Current Version */
-            is_current_version: boolean;
-            /** Page */
-            page: number | null;
-            /** Text */
-            text: string;
-            /** Title */
-            title: string;
-            /** Version No */
-            version_no: number;
-        };
         /** StartOut */
         StartOut: {
             /** Authorization Url */
@@ -1604,63 +1661,6 @@ export interface components {
             searchable: boolean;
             /** Size Bytes */
             size_bytes: number | null;
-            /** Version No */
-            version_no: number;
-        };
-        /** EvidenceOut */
-        autonoetic__api__routes_evidence__EvidenceOut: {
-            /** Calendar */
-            calendar?: string | null;
-            /** Claim Status */
-            claim_status?: string | null;
-            /** Ends */
-            ends?: string | null;
-            /** Event Status */
-            event_status?: string | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "chunk" | "fact_version" | "calendar_event";
-            /** Location */
-            location?: string | null;
-            /**
-             * Ref
-             * Format: uuid
-             */
-            ref: string;
-            /** Source Authority */
-            source_authority?: string | null;
-            /**
-             * Spans
-             * @default []
-             */
-            spans?: components["schemas"]["SpanOut"][];
-            /** Starts */
-            starts?: string | null;
-            /** Statement */
-            statement?: string | null;
-            /** Verification */
-            verification?: string | null;
-        };
-        /** EvidenceOut */
-        autonoetic__api__routes_memory__EvidenceOut: {
-            /**
-             * Document Id
-             * Format: uuid
-             */
-            document_id: string;
-            /** Document Title */
-            document_title: string;
-            /**
-             * Evidence Id
-             * Format: uuid
-             */
-            evidence_id: string;
-            /** Quote */
-            quote: string;
-            /** Role */
-            role: string;
             /** Version No */
             version_no: number;
         };
@@ -2551,7 +2551,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["autonoetic__api__routes_evidence__EvidenceOut"];
+                    "application/json": components["schemas"]["InspectedEvidenceOut"];
                 };
             };
             /** @description Validation Error */

@@ -25,7 +25,7 @@ router = APIRouter(prefix="/api/v1")
 MAX_TEXT = 6000  # characters of context around the span
 
 
-class SpanOut(BaseModel):
+class InspectedSpanOut(BaseModel):
     document_id: UUID
     title: str
     version_no: int
@@ -37,14 +37,14 @@ class SpanOut(BaseModel):
     highlight_end: int
 
 
-class EvidenceOut(BaseModel):
+class InspectedEvidenceOut(BaseModel):
     kind: Literal["chunk", "fact_version", "calendar_event"]
     ref: UUID
     statement: str | None = None  # facts and events
     claim_status: str | None = None
     verification: str | None = None
     source_authority: str | None = None
-    spans: list[SpanOut] = []
+    spans: list[InspectedSpanOut] = []
     calendar: str | None = None
     starts: str | None = None
     ends: str | None = None
@@ -74,7 +74,7 @@ def _version_text(session: Session, version_id: UUID) -> str:
 
 def _span(
     session: Session, chunk_id: UUID, start: int | None = None, end: int | None = None
-) -> SpanOut:
+) -> InspectedSpanOut:
     row = session.execute(
         text(
             "SELECT c.document_version_id, c.char_start, c.char_end, c.page, i.id, i.title,"
@@ -90,7 +90,7 @@ def _span(
     document = _version_text(session, version_id)
     window_start = max(0, low - MAX_TEXT // 2)
     window = document[window_start : window_start + MAX_TEXT]
-    return SpanOut(
+    return InspectedSpanOut(
         document_id=item_id,
         title=title,
         version_no=version_no,
@@ -112,19 +112,21 @@ def _eligible(session: Session, kind: str, ref: UUID, now: datetime) -> bool:
     )
 
 
-@router.get("/evidence/{evidence_kind}/{evidence_ref}", response_model=EvidenceOut)
+@router.get("/evidence/{evidence_kind}/{evidence_ref}", response_model=InspectedEvidenceOut)
 def get_evidence(
     evidence_kind: Literal["chunk", "fact_version", "calendar_event"],
     evidence_ref: UUID,
     ctx: ConsentedDep,
     engine: EngineDep,
     clock: ClockDep,
-) -> EvidenceOut:
+) -> InspectedEvidenceOut:
     with tenant_transaction(engine, ctx.user_id) as session:
         if not _eligible(session, evidence_kind, evidence_ref, clock.now()):
             raise ProblemError(404, ErrorCode.NOT_FOUND, GONE)
         if evidence_kind == "chunk":
-            return EvidenceOut(kind="chunk", ref=evidence_ref, spans=[_span(session, evidence_ref)])
+            return InspectedEvidenceOut(
+                kind="chunk", ref=evidence_ref, spans=[_span(session, evidence_ref)]
+            )
         if evidence_kind == "fact_version":
             fact = session.execute(
                 text(
@@ -152,7 +154,7 @@ def get_evidence(
                     {"v": evidence_ref},
                 )
             ]
-            return EvidenceOut(
+            return InspectedEvidenceOut(
                 kind="fact_version",
                 ref=evidence_ref,
                 statement=f"{label}: {value}",
@@ -172,7 +174,7 @@ def get_evidence(
             {"e": evidence_ref},
         ).one()
         title, calendar, starts, ends, location, status = event
-        return EvidenceOut(
+        return InspectedEvidenceOut(
             kind="calendar_event",
             ref=evidence_ref,
             statement=title,

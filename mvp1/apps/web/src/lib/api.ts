@@ -22,6 +22,15 @@ export type Deletion = components["schemas"]["DeletionOut"];
 export type Connection = components["schemas"]["ConnectionOut"];
 export type ConnectedCalendar = components["schemas"]["CalendarOut"];
 export type CalendarEvent = components["schemas"]["EventOut"];
+export type ChatSession = components["schemas"]["ChatSessionOut"];
+export type ChatMessage = components["schemas"]["ChatMessageOut"];
+export type Fact = components["schemas"]["FactOut"];
+export type FactVersion = components["schemas"]["FactVersionOut"];
+export type FactEvidence = components["schemas"]["EvidenceOut"];
+export type InspectedEvidence = components["schemas"]["InspectedEvidenceOut"];
+export type Confirmation = components["schemas"]["ConfirmationOut"];
+export type Commitment = components["schemas"]["CommitmentOut"];
+export type FeedbackIn = components["schemas"]["FeedbackIn"];
 
 let client: ApiClient | undefined;
 
@@ -51,6 +60,12 @@ export const queryKeys = {
   deletion: (id: string) => ["deletions", id] as const,
   connections: ["connections"] as const,
   events: (start: string, end: string) => ["calendar-events", start, end] as const,
+  chatSessions: ["chat-sessions"] as const,
+  chatMessages: (id: string) => ["chat-messages", id] as const,
+  facts: ["facts"] as const,
+  fact: (id: string) => ["facts", id] as const,
+  confirmations: ["confirmations"] as const,
+  commitments: ["commitments"] as const,
 };
 
 export async function fetchMe(): Promise<Me> {
@@ -96,3 +111,8 @@ export function isUnauthenticated(error: unknown): boolean {
 }
 
 export { ApiError, NetworkError, toApiError, unwrap };
+
+/** Typed feedback (`POST /feedback`); the client adds the Idempotency-Key. */
+export async function sendFeedback(body: FeedbackIn) {
+  return unwrap(api().POST("/api/v1/feedback", { body }));
+}
