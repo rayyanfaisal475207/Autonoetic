@@ -699,7 +699,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `feat(web): add calendar connection and sync status UI`
   - `test(calendar): add fixture scenarios and staging proof`
 
-**MVP1 8 — Memory and feedback experience** · depends: MVP1 4–6, MVP1 0 · lane E · L
+**MVP1 8 — Memory and feedback experience** · depends: MVP1 4–6, MVP1 0 · lane E · L · **done** (evidence: [mvp1-8.md](docs/evidence/mvp1-8.md))
 
 - Build:
   - chat with streaming status, citations, an evidence inspector (opens the document at the span) and an abstention state;
@@ -977,7 +977,7 @@ Update this table in every epic evidence commit.
 | MVP1 5 Temporal mutation and deletion | P | | **Done**: corrections with history, supersession on replacement, conflict subset, `retrieval_eligible`, deletion with E12 = 0 | [mvp1-5.md](docs/evidence/mvp1-5.md) |
 | MVP1 6 Grounded retrieval and answers | I, M | | **Built** (all four conditions through F10, E13 = 0); E06/E08 targets wait for F8's models | [mvp1-6.md](docs/evidence/mvp1-6.md) |
 | MVP1 7 Calendar read | P, E | | **Done** (backend and screens); staging proof needs the Google Cloud project and a synthetic account | [mvp1-7.md](docs/evidence/mvp1-7.md) |
-| MVP1 8 Memory and feedback UI | E | | Not started | |
+| MVP1 8 Memory and feedback UI | E | | **Done**: chat with citations and abstention, evidence inspector, memory list and detail, correct and delete, typed feedback | [mvp1-8.md](docs/evidence/mvp1-8.md) |
 | MVP1 10 Suggestion v0 | I | | Not started | |
 | MVP1 11 Demo mode and evaluation view | E | | Not started | |
 | MVP1 9 Grounded Memory Readiness | all | | Not started | |
