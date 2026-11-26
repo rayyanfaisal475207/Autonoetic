@@ -231,7 +231,12 @@ export default function App() {
           The extension is starting. Close and reopen this window to refresh.
         </p>
       )}
-      {status && <p className="mt-3 text-xs text-slate-500">Version {status.extensionVersion}</p>}
+      <footer className="mt-3 flex items-center justify-between text-xs text-slate-500">
+        <button type="button" className="underline hover:text-slate-900" onClick={() => void runtime.openOptionsPage()}>
+          Settings
+        </button>
+        {status && <span>Version {status.extensionVersion}</span>}
+      </footer>
     </main>
   );
 }

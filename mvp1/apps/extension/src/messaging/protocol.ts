@@ -54,6 +54,8 @@ export interface RequestMap {
     response: { ruleVersion: number; ruleId: string };
   };
   'privacy/removeRule': { request: { ruleId: string }; response: { ruleVersion: number } };
+  'privacy/setDefaultMode': { request: { mode: 'metadata_only' | 'full' }; response: { ruleVersion: number } };
+  'consent/setStarterCategories': { request: { starterCategories: string[] }; response: ConsentViewMessage };
   /** Exempt (or stop exempting) the current page's site from the starter private list. */
   'privacy/exemptStarter': { request: { exempt: boolean; tabId?: number; pattern?: string }; response: { ruleVersion: number } };
   'privacy/listRules': { request: Empty; response: RulesView };

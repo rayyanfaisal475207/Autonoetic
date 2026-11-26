@@ -26,7 +26,8 @@ import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starte
 import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
 import { dropGated, PrivacyGate } from '../privacy/gate';
-import { getRules, removeRule, setRule, setStarterExemption } from '../privacy/rules-store';
+import { pagePattern, sitePattern } from '../privacy/patterns';
+import { getRules, removeRule, setDefaultMode, setRule, setStarterExemption } from '../privacy/rules-store';
 import { queueSummary, retryFailed, Transport } from '../transport';
 import type { PageDecisionView, RulesView } from '../messaging/protocol';
 import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
@@ -276,7 +277,12 @@ export function buildHandlers(
     },
     'privacy/setRule': async (payload) => {
       const { scope, level, pattern } = parseSetRule(payload);
-      let target = pattern;
+      let target: string | undefined;
+      if (pattern !== undefined) {
+        const parsed = scope === 'site' ? sitePattern(pattern) : pagePattern(pattern);
+        if (!parsed.ok) throw new RequestError('bad_request', parsed.error);
+        target = parsed.pattern;
+      }
       if (target === undefined) {
         const url = await deps.tabUrl(tabIdOf(payload));
         const page = url === undefined ? undefined : (await services.gate.decideUrl(url)).page;
@@ -290,7 +296,12 @@ export function buildHandlers(
     'privacy/exemptStarter': async (payload) => {
       const body = payload as { exempt?: unknown; pattern?: unknown };
       if (typeof body.exempt !== 'boolean') throw new RequestError('bad_request', 'exempt must be true or false');
-      let target = typeof body.pattern === 'string' && body.pattern.length > 0 ? body.pattern : undefined;
+      let target: string | undefined;
+      if (typeof body.pattern === 'string' && body.pattern.length > 0) {
+        const parsed = sitePattern(body.pattern);
+        if (!parsed.ok) throw new RequestError('bad_request', parsed.error);
+        target = parsed.pattern;
+      }
       if (target === undefined) {
         const url = await deps.tabUrl(tabIdOf(payload));
         const page = url === undefined ? undefined : (await services.gate.decideUrl(url)).page;
@@ -298,6 +309,21 @@ export function buildHandlers(
         target = page.registrableDomain;
       }
       return { ruleVersion: (await setStarterExemption(target, body.exempt)).ruleVersion };
+    },
+    'privacy/setDefaultMode': async (payload) => {
+      const mode = (payload as { mode?: unknown }).mode;
+      if (mode !== 'metadata_only' && mode !== 'full') throw new RequestError('bad_request', 'mode must be metadata_only or full');
+      if (mode === 'full' && !(await deps.hasFullAccess())) {
+        throw new RequestError('bad_request', 'Page access was not granted, so the default stays Metadata only.');
+      }
+      return { ruleVersion: (await setDefaultMode(mode)).ruleVersion };
+    },
+    'consent/setStarterCategories': async (payload) => {
+      const categories = (payload as { starterCategories?: unknown }).starterCategories;
+      if (!Array.isArray(categories) || !categories.every((c) => (STARTER_CATEGORIES as readonly unknown[]).includes(c))) {
+        throw new RequestError('bad_request', 'unknown starter category');
+      }
+      return toMessage(await services.consent.setStarterCategories(categories as StarterCategory[]));
     },
     'privacy/removeRule': async (payload) => {
       const id = (payload as { ruleId?: unknown }).ruleId;

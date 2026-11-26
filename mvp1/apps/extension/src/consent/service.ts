@@ -68,6 +68,15 @@ export class ConsentService {
     return current;
   }
 
+  /** Change which starter private-list categories are in force (settings page). */
+  async setStarterCategories(categories: readonly StarterCategory[]): Promise<ConsentView> {
+    const current = (await local.get('consent')) ?? { ...INITIAL };
+    return this.save({
+      ...current,
+      starterCategories: [...new Set(categories)].filter((c) => STARTER_CATEGORIES.includes(c)),
+    });
+  }
+
   async enable(request: { mode: StartingMode; starterCategories: StarterCategory[] }): Promise<ConsentView> {
     const current = (await local.get('consent')) ?? { ...INITIAL };
     const mode: StartingMode = request.mode === 'full' && (await this.deps.hasFullAccess()) ? 'full' : 'metadata_only';
