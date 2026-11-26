@@ -6,17 +6,23 @@
  * stopped MV3 worker to listeners attached in the worker's first turn.
  */
 import { AlarmRegistry } from '../alarms';
+import type { FetchLike } from '../api/http';
+import { AuthError, AuthService, checkCompat, COMPAT_PERIOD_MINUTES, type IdentityApi, type SignOutReason } from '../auth';
+import { API_ORIGIN } from '../config/env';
 import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
-import { createRouter, toMessageListener, type Handlers } from '../messaging/router';
-import { messages, runtime } from '../platform/browser';
+import { createRouter, RequestError, toMessageListener, type Handlers } from '../messaging/router';
+import { identity, messages, runtime } from '../platform/browser';
 import { systemClock } from '../platform/clock';
-import { ensureInstall, getDb, restrictSessionStorage } from '../storage';
+import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage } from '../storage';
 
 export interface BackgroundDeps {
   extensionId: string;
   extensionOrigin: string;
   version: string;
+  apiOrigin: string;
+  fetch: FetchLike;
+  identity: IdentityApi;
   alarms: AlarmRegistry;
   clock: Clock;
   log: (message: string, error?: unknown) => void;
@@ -27,6 +33,9 @@ export function defaultDeps(): BackgroundDeps {
     extensionId: runtime.id(),
     extensionOrigin: runtime.url(''),
     version: runtime.version(),
+    apiOrigin: API_ORIGIN,
+    fetch: (input, init) => fetch(input, init),
+    identity,
     alarms: new AlarmRegistry(undefined, (name, error) =>
       console.error(`[autonoetic] alarm ${name} failed`, error),
     ),
@@ -35,10 +44,71 @@ export function defaultDeps(): BackgroundDeps {
   };
 }
 
-export function buildHandlers(deps: BackgroundDeps): Handlers {
+export interface Services {
+  auth: AuthService;
+}
+
+async function installId(clock: Clock): Promise<string> {
+  return (await ensureInstall(clock)).installId;
+}
+
+/** What happens when credentials go away (extension spec §21, main plan retry table). */
+async function onSignedOut(reason: SignOutReason, deps: BackgroundDeps): Promise<void> {
+  if (reason === 'device_revoked' || reason === 'consent_withdrawn' || reason === 'disconnect') {
+    // Nothing queued may be sent for a device that is no longer authorized.
+    const purged = await purgeWhere('queue', () => true);
+    deps.log(`signed out (${reason}); purged ${purged} queued item(s)`);
+  }
+}
+
+export function createServices(deps: BackgroundDeps): Services {
+  const api = { origin: deps.apiOrigin, fetch: deps.fetch };
+  const auth = new AuthService({
+    api,
+    clock: deps.clock,
+    identity: deps.identity,
+    extVersion: deps.version,
+    installId: () => installId(deps.clock),
+    onSignedOut: (reason) => onSignedOut(reason, deps),
+  });
+  return { auth };
+}
+
+function asRequestError(error: unknown): never {
+  if (error instanceof AuthError) throw new RequestError('bad_request', error.message);
+  throw error;
+}
+
+export function buildHandlers(
+  deps: BackgroundDeps,
+  services: Services,
+  afterSignIn: () => Promise<void> = async () => undefined,
+): Handlers {
   return {
     ping: () => ({ pong: true }),
-    'status/get': (): StatusView => ({ collection: 'off', extensionVersion: deps.version }),
+    'status/get': async (): Promise<StatusView> => ({
+      collection: 'off',
+      extensionVersion: deps.version,
+      account: await services.auth.status(),
+      updateRequired: (await local.get('compat'))?.supported === false,
+    }),
+    'auth/signIn': async () => {
+      const account = await services.auth.signIn().catch(asRequestError);
+      await afterSignIn();
+      return account;
+    },
+    'auth/signOut': async () => {
+      await services.auth.signOut('user');
+      return { signedIn: false as const };
+    },
+    'auth/connectionTest': async () => {
+      try {
+        await services.auth.connectionTest();
+        return { connected: true };
+      } catch {
+        return { connected: false };
+      }
+    },
   };
 }
 
@@ -51,9 +121,23 @@ export async function prepareStorage(deps: Pick<BackgroundDeps, 'clock' | 'log'>
 
 export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   ready: Promise<void>;
+  services: Services;
   stop: () => void;
 } {
-  const router = createRouter(buildHandlers(deps), {
+  const services = createServices(deps);
+  const api = { origin: deps.apiOrigin, fetch: deps.fetch };
+  // Nothing is contacted before sign-in: a fresh install makes no network request at all.
+  const compat = async (): Promise<void> => {
+    if (!(await services.auth.status()).signedIn) return;
+    try {
+      await checkCompat(api, deps.clock, deps.version);
+    } catch (error) {
+      deps.log('compat check failed', error);
+    }
+  };
+  deps.alarms.register('compat', { periodInMinutes: COMPAT_PERIOD_MINUTES, delayInMinutes: COMPAT_PERIOD_MINUTES }, compat);
+
+  const router = createRouter(buildHandlers(deps, services, compat), {
     extensionId: deps.extensionId,
     extensionOrigin: deps.extensionOrigin,
     onError: (type, error) => deps.log(`request ${type} failed`, error),
@@ -63,9 +147,10 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     try {
       await prepareStorage(deps);
       await deps.alarms.ensureScheduled();
+      void compat();
     } catch (error) {
       deps.log('startup failed', error);
     }
   })();
-  return { ready, stop: () => unsubscribers.forEach((unsubscribe) => unsubscribe()) };
+  return { ready, services, stop: () => unsubscribers.forEach((unsubscribe) => unsubscribe()) };
 }

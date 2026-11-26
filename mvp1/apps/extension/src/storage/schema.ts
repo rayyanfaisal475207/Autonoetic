@@ -28,8 +28,17 @@ export interface AuthRecord {
   accountEmail: string;
 }
 
+/** Last answer of GET /ext/v1/compat. */
+export interface CompatRecord {
+  supported: boolean;
+  minContract: string;
+  maxContract: string;
+  checkedAt: number;
+}
+
 export interface LocalSchema {
   install: InstallRecord;
+  compat: CompatRecord;
   consent: ConsentRecord;
   auth: AuthRecord;
   rules: { ruleVersion: number; rules: unknown[] };

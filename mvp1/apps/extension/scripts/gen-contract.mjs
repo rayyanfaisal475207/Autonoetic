@@ -150,22 +150,42 @@ function renderValidators(schemas) {
     ajv.addSchema(schema);
     refs[`validate${type}`] = schema.$id;
   }
-  // AJV's standalone output still references its helpers with require(). Turn each one into a
-  // real ESM import so the bundler resolves it and no CommonJS shim is needed.
+  // AJV's standalone output still references its helpers with require(). Turn each one into an
+  // ESM namespace import and unwrap it explicitly: these helpers are CommonJS modules, and
+  // bundlers disagree on what a *default* import of CommonJS yields (Vitest gave the function,
+  // the production Rollup build gave the module object, and validation crashed in the browser).
   const imports = new Set();
+  const bindings = new Set();
   const code = standaloneCode(ajv, refs)
     .replace(/require\("ajv-formats\/dist\/formats"\)\.fullFormats/g, () => {
-      imports.add('import { fullFormats as __ajvFullFormats } from "ajv-formats/dist/formats.js";');
+      imports.add('import * as __ajvFormatsNs from "ajv-formats/dist/formats.js";');
+      bindings.add(
+        'const __ajvFullFormats = __ajvFormatsNs.fullFormats ?? __ajvFormatsNs.default?.fullFormats;',
+      );
       return '__ajvFullFormats';
     })
     .replace(/require\("ajv\/dist\/runtime\/([a-z0-9]+)"\)\.default/g, (_match, mod) => {
-      imports.add(`import __ajvRuntime_${mod} from "ajv/dist/runtime/${mod}.js";`);
+      imports.add(`import * as __ajvRuntimeNs_${mod} from "ajv/dist/runtime/${mod}.js";`);
+      bindings.add(`const __ajvRuntime_${mod} = __ajvUnwrap(__ajvRuntimeNs_${mod});`);
       return `__ajvRuntime_${mod}`;
     });
   if (/\brequire\(/.test(code)) {
     throw new Error('generated validators still contain require(); update gen-contract.mjs');
   }
-  return `${BANNER}${[...imports].sort().join('\n')}\n${code}\n`;
+  const unwrap =
+    'function __ajvUnwrap(ns) {\n' +
+    '  for (const candidate of [ns, ns?.default, ns?.default?.default]) {\n' +
+    "    if (typeof candidate === 'function') return candidate;\n" +
+    '  }\n' +
+    "  throw new Error('ajv runtime helper is not a function');\n" +
+    '}\n';
+  const header = [...imports].sort().join('\n');
+  const helpers = bindings.size > 0 ? `${unwrap}${[...bindings].sort().join('\n')}\n` : '';
+  if (bindings.size > 0 && /__ajvFullFormats = /.test(helpers)) {
+    // Fail at load time, not on first use, if the formats could not be resolved.
+    return `${BANNER}${header}\n${helpers}if (!__ajvFullFormats) throw new Error('ajv-formats did not load');\n${code}\n`;
+  }
+  return `${BANNER}${header}\n${helpers}${code}\n`;
 }
 
 function renderValidatorTypes(schemas) {

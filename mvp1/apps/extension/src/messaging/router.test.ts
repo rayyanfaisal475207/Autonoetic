@@ -8,9 +8,10 @@ const ORIGIN = `chrome-extension://${ID}/`;
 const options = { extensionId: ID, extensionOrigin: ORIGIN };
 const popup = { id: ID, url: `${ORIGIN}popup.html` };
 
+const status = { collection: 'off' as const, extensionVersion: '0.1.0', account: { signedIn: false }, updateRequired: false };
 const handlers: Handlers = {
   ping: () => ({ pong: true }),
-  'status/get': () => ({ collection: 'off', extensionVersion: '0.1.0' }),
+  'status/get': () => status,
 };
 
 const envelope = (type: string) => ({ kind: MESSAGE_KIND, type, payload: {} });
@@ -83,10 +84,7 @@ describe('client', () => {
   it('round-trips through the router', async () => {
     const route = createRouter(handlers, options);
     const transport = (message: unknown) => route(message, popup) ?? Promise.resolve(undefined);
-    await expect(request('status/get', {}, transport)).resolves.toEqual({
-      collection: 'off',
-      extensionVersion: '0.1.0',
-    });
+    await expect(request('status/get', {}, transport)).resolves.toEqual(status);
   });
 
   it('turns error envelopes and missing answers into MessageError', async () => {

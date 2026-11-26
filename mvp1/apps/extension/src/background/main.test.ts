@@ -2,19 +2,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { AlarmRegistry } from '../alarms';
 import { FakeClock } from '../core/clock';
-import { closeDb, local } from '../storage';
+import { closeDb, local, session } from '../storage';
 import { MESSAGE_KIND } from '../messaging/protocol';
-import { buildHandlers, startBackground, type BackgroundDeps } from './main';
+import { fakeAuthBackend } from '../auth/testing';
+import { buildHandlers, createServices, startBackground, type BackgroundDeps } from './main';
 
 const ID = 'jbmbojfpioapmohcmcncpefdggpmknnf';
 
 function deps(): BackgroundDeps {
+  const clock = new FakeClock('2026-12-01T10:00:00Z');
+  const backend = fakeAuthBackend(clock);
   return {
     extensionId: ID,
     extensionOrigin: `chrome-extension://${ID}/`,
     version: '0.1.0',
+    apiOrigin: 'http://127.0.0.1:8790',
+    fetch: async (input, init) =>
+      input.includes('/ext/v1/compat')
+        ? Response.json({ supported: true, min_contract: '1.0.0', max_contract: '1.0.0', deprecation: null, config_version: 'cfg_1' })
+        : backend.fetch(input, init),
+    identity: {
+      redirectUrl: (path) => `https://${ID}.chromiumapp.org/${path}`,
+      launchWebAuthFlow: (url) => backend.authorize(url),
+    },
     alarms: new AlarmRegistry(),
-    clock: new FakeClock('2026-12-01T10:00:00Z'),
+    clock,
     log: vi.fn(),
   };
 }
@@ -52,9 +64,65 @@ describe('background', () => {
     run.stop();
   });
 
-  it('reports collection off until consent exists', async () => {
-    const handlers = buildHandlers(deps());
-    expect(await handlers['status/get']?.({}, {})).toEqual({ collection: 'off', extensionVersion: '0.1.0' });
+  it('reports collection off and no account until sign-in', async () => {
+    const d = deps();
+    const handlers = buildHandlers(d, createServices(d));
+    expect(await handlers['status/get']?.({}, {})).toEqual({
+      collection: 'off',
+      extensionVersion: '0.1.0',
+      account: { signedIn: false },
+      updateRequired: false,
+    });
+  });
+
+  it('never returns a token to a UI page', async () => {
+    const d = deps();
+    const handlers = buildHandlers(d, createServices(d));
+    const signedIn = await handlers['auth/signIn']?.({}, {});
+    const status = await handlers['status/get']?.({}, {});
+    const connection = await handlers['auth/connectionTest']?.({}, {});
+    expect(connection).toEqual({ connected: true });
+    const auth = await local.get('auth');
+    const access = (await session.get('accessToken'))?.token;
+    const shown = JSON.stringify([signedIn, status, connection]);
+    expect(auth?.refreshToken && shown.includes(auth.refreshToken)).toBe(false);
+    expect(access && shown.includes(access)).toBe(false);
+    expect(status).toMatchObject({ account: { signedIn: true, accountEmail: 'test.user@example.org' } });
+  });
+
+  it('contacts nothing before sign-in, and checks compatibility right after it', async () => {
+    const d = deps();
+    const calls: string[] = [];
+    const fetch = d.fetch;
+    d.fetch = async (input, init) => {
+      calls.push(input);
+      return fetch(input, init);
+    };
+    const run = startBackground(d);
+    await run.ready;
+    await d.alarms.dispatch({ name: 'compat', scheduledTime: 0, persistAcrossSessions: false });
+    expect(calls).toEqual([]);
+
+    const handlers = buildHandlers(d, run.services, async () => {
+      await d.alarms.dispatch({ name: 'compat', scheduledTime: 0, persistAcrossSessions: false });
+    });
+    await handlers['auth/signIn']?.({}, {});
+    expect(calls.some((url) => url.includes('/ext/v1/compat?contract=1.0.0'))).toBe(true);
+    expect((await local.get('compat'))?.supported).toBe(true);
+    run.stop();
+  });
+
+  it('shows "update required" when the backend no longer supports this contract', async () => {
+    const d = deps();
+    await local.set('compat', { supported: false, minContract: '2.0.0', maxContract: '2.1.0', checkedAt: 0 });
+    const status = await buildHandlers(d, createServices(d))['status/get']?.({}, {});
+    expect(status).toMatchObject({ updateRequired: true });
+  });
+
+  it('purges the queue when the device is revoked', async () => {
+    const d = deps();
+    await createServices(d).auth.signOut('device_revoked');
+    expect(d.log).toHaveBeenCalledWith(expect.stringContaining('purged 0 queued item(s)'));
   });
 
   it('attaches its listeners synchronously and detaches them on stop', () => {

@@ -6,15 +6,23 @@
  * to `RequestMap`.
  */
 
-/** What the UI may show about collection. Later modules extend it. */
+/** What the UI may show about collection and the account. Never contains a token. */
 export interface StatusView {
   collection: 'off' | 'on' | 'paused';
   extensionVersion: string;
+  account: { signedIn: boolean; accountEmail?: string };
+  /** The backend no longer supports this extension's contract version. */
+  updateRequired: boolean;
 }
 
+type Empty = Record<string, never>;
+
 export interface RequestMap {
-  ping: { request: Record<string, never>; response: { pong: true } };
-  'status/get': { request: Record<string, never>; response: StatusView };
+  ping: { request: Empty; response: { pong: true } };
+  'status/get': { request: Empty; response: StatusView };
+  'auth/signIn': { request: Empty; response: { signedIn: boolean; accountEmail?: string } };
+  'auth/signOut': { request: Empty; response: { signedIn: false } };
+  'auth/connectionTest': { request: Empty; response: { connected: boolean } };
 }
 
 export type RequestType = keyof RequestMap;

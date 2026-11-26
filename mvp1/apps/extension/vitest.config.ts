@@ -5,6 +5,11 @@ import { WxtVitest } from 'wxt/testing/vitest-plugin';
 // fixes a drive-letter-case problem that otherwise makes every suite fail.
 export default defineConfig({
   plugins: [WxtVitest()],
+  // Build-time constants that wxt.config.ts injects into real builds.
+  define: {
+    __AUTONOETIC_API_ORIGIN__: JSON.stringify('http://127.0.0.1:8790'),
+    __AUTONOETIC_ENVIRONMENT__: JSON.stringify('local'),
+  },
   test: {
     include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts'],
     restoreMocks: true,
