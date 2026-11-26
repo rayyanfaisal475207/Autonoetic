@@ -1,0 +1,14 @@
+# Dependencies and generated build output
+node_modules/
+.output/
+.wxt/
+stats.html
+
+# Private signing key for the development extension ID. Never commit it.
+.keys/
+*.pem
+
+# Test artifacts
+coverage/
+test-results/
+playwright-report/

@@ -1,0 +1,11 @@
+/**
+ * Runtime build configuration. Values are injected at build time by `wxt.config.ts` (Vite `define`).
+ * Only the API origin and the environment name are injected. No secret may ever be added here.
+ */
+import type { Environment } from './environments';
+
+declare const __AUTONOETIC_API_ORIGIN__: string;
+declare const __AUTONOETIC_ENVIRONMENT__: Environment;
+
+export const API_ORIGIN: string = __AUTONOETIC_API_ORIGIN__;
+export const ENVIRONMENT: Environment = __AUTONOETIC_ENVIRONMENT__;

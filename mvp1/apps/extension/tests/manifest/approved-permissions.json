@@ -1,0 +1,28 @@
+{
+  "$comment": "Approved least-privilege manifest (plan §9.1). Changing this file is a permission change and needs explicit team review.",
+  "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "permissions": ["activeTab", "alarms", "identity", "idle", "scripting", "storage", "tabs"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "max_host_permissions": 1,
+  "incognito": "not_allowed",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "forbidden_permissions": [
+    "history",
+    "cookies",
+    "webRequest",
+    "webRequestBlocking",
+    "webNavigation",
+    "debugger",
+    "unlimitedStorage",
+    "<all_urls>"
+  ],
+  "forbidden_keys": [
+    "content_scripts",
+    "externally_connectable",
+    "optional_permissions",
+    "web_accessible_resources"
+  ]
+}

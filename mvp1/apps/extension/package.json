@@ -1,0 +1,45 @@
+{
+  "name": "@autonoetic/extension",
+  "description": "Autonoetic browser extension: privacy-first selective memory collector for Chrome (Manifest V3).",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "build:staging": "wxt build --mode staging",
+    "build:pilot": "wxt build --mode pilot",
+    "zip": "wxt zip --mode pilot",
+    "postinstall": "wxt prepare",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-vitest.mjs run",
+    "test:watch": "node scripts/run-vitest.mjs",
+    "check:manifest": "node scripts/check-manifest.mjs",
+    "scan:bundle": "node scripts/scan-bundle.mjs",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:manifest && npm run scan:bundle"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@wxt-dev/module-react": "1.2.2",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12",
+    "wxt": "0.21.5"
+  }
+}

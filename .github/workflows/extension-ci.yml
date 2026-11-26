@@ -1,0 +1,52 @@
+name: extension-ci
+
+on:
+  push:
+    branches: [main, browser-extension]
+    paths: ["mvp1/apps/extension/**", ".github/workflows/extension-ci.yml"]
+  pull_request:
+    paths: ["mvp1/apps/extension/**", ".github/workflows/extension-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mvp1/apps/extension
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: mvp1/apps/extension/.nvmrc
+          cache: npm
+          cache-dependency-path: mvp1/apps/extension/package-lock.json
+      - name: Install (locked)
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build (local environment)
+        run: npm run build
+      - name: Manifest matches the approved permission set
+        run: npm run check:manifest
+      - name: Bundle has no secrets, remote code or eval
+        run: npm run scan:bundle
+      - name: Pilot build refuses to build without an API origin
+        run: |
+          if npx wxt build --mode pilot; then
+            echo "pilot build must fail when AUTONOETIC_API_ORIGIN is not set" >&2
+            exit 1
+          fi
+      - name: Pilot build with an https origin passes the same checks
+        env:
+          AUTONOETIC_API_ORIGIN: https://api.example.org
+        run: |
+          npx wxt build --mode pilot
+          node scripts/check-manifest.mjs .output/chrome-mv3-pilot
+          node scripts/scan-bundle.mjs .output/chrome-mv3-pilot

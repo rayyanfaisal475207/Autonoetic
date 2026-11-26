@@ -1,0 +1,5 @@
+{
+  "note": "Public key only. It pins the development extension ID so the OAuth redirect URL is stable. The private key lives in .keys/ (git-ignored) and is never committed.",
+  "extensionId": "jbmbojfpioapmohcmcncpefdggpmknnf",
+  "publicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAle5XzZ5yLl6kdsDGLX35n+Dkj49+zspJRKUNMcJVgx9NA3GWoreLIB+exxM5WybfU3dGj9AiIi0I0FLgUVtAcvyJ2MmNHSSzfoiJQVgELxG2sjk/ujE80F13Cdq2UFFsDzEjEv1PJVxgVKvpsZB6nUHtxvpxD9dVmjvev94Iu8oN7ZMZcZ8MEm44ebOvmGtFSjD4DvhrkKVI/AlrSEMsBo4xlRFI6nfdgrqesaWMOIjzNms+IXzzlna5jBwZfHsDgSre1BseGa7Kn+S31wzX3dQNxV2DQ40f+7eNXlyXmq0hBff57QaGZSWTM/75BKKLPmObH4ykLMQvvC6WpcdZawIDAQAB"
+}
