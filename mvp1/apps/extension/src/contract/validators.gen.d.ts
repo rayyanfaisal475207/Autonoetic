@@ -15,6 +15,7 @@ export declare const validateDeletionRequest: ValidateFunction<import('./types.g
 export declare const validateDeletionStatus: ValidateFunction<import('./types.gen').DeletionStatus>;
 export declare const validateDisconnectRequest: ValidateFunction<import('./types.gen').DisconnectRequest>;
 export declare const validateDisconnectResult: ValidateFunction<import('./types.gen').DisconnectResult>;
+export declare const validateEventResult: ValidateFunction<import('./types.gen').EventResult>;
 export declare const validateFeedbackEvent: ValidateFunction<import('./types.gen').FeedbackEvent>;
 export declare const validateIdentityDecision: ValidateFunction<import('./types.gen').IdentityDecision>;
 export declare const validateIdentityReviewList: ValidateFunction<import('./types.gen').IdentityReviewList>;

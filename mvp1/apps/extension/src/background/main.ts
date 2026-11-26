@@ -7,7 +7,15 @@
  */
 import { AlarmRegistry } from '../alarms';
 import type { FetchLike } from '../api/http';
-import { AuthError, AuthService, checkCompat, COMPAT_PERIOD_MINUTES, type IdentityApi, type SignOutReason } from '../auth';
+import {
+  AuthError,
+  AuthService,
+  checkCompat,
+  COMPAT_PERIOD_MINUTES,
+  sendingAllowed,
+  type IdentityApi,
+  type SignOutReason,
+} from '../auth';
 import { API_ORIGIN } from '../config/env';
 import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
@@ -19,6 +27,7 @@ import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
 import { dropGated, PrivacyGate } from '../privacy/gate';
 import { getRules, removeRule, setRule } from '../privacy/rules-store';
+import { queueSummary, retryFailed, Transport } from '../transport';
 import type { PageDecisionView, RulesView } from '../messaging/protocol';
 import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
 import { systemClock } from '../platform/clock';
@@ -80,7 +89,11 @@ export interface Services {
   consent: ConsentService;
   gate: PrivacyGate;
   observer: Observer;
+  transport: Transport;
 }
+
+/** Collection enabled or paused (events authorized before a pause may still be sent). */
+const SENDING_STATES = new Set(['enabled', 'paused']);
 
 async function installId(clock: Clock): Promise<string> {
   return (await ensureInstall(clock)).installId;
@@ -118,7 +131,19 @@ export function createServices(deps: BackgroundDeps): Services {
     sink: gate.sink,
     onError: (error) => deps.log('observer failed', error),
   });
-  return { auth, consent, gate, observer };
+  const transport = new Transport({
+    auth,
+    clock: deps.clock,
+    random: Math.random,
+    canSend: async () =>
+      (await auth.status()).signedIn && SENDING_STATES.has((await consent.get()).state) && (await sendingAllowed()),
+    currentLevel: async (pageUrl) => (await gate.decideUrl(pageUrl)).decision.level,
+    onUpdateRequired: async () => {
+      await local.update('compat', (c) => ({ minContract: '', maxContract: '', ...c, supported: false, checkedAt: deps.clock.now() }));
+    },
+    log: deps.log,
+  });
+  return { auth, consent, gate, observer, transport };
 }
 
 function asRequestError(error: unknown): never {
@@ -274,6 +299,22 @@ export function buildHandlers(
       return view;
     },
     'privacy/stats': () => services.gate.stats(),
+    'transport/status': async () => {
+      const [queue, transport] = await Promise.all([queueSummary(), local.get('transport')]);
+      return {
+        pending: queue.pending,
+        failed: queue.failed,
+        droppedForCap: transport?.droppedForCap ?? 0,
+        lastSuccessAt: transport?.lastSuccessAt ?? null,
+        lastErrorCode: transport?.lastErrorCode ?? null,
+        failures: transport?.failures ?? {},
+      };
+    },
+    'transport/retry': async () => {
+      const retried = await retryFailed(deps.clock);
+      void services.transport.flush().catch((error: unknown) => deps.log('flush failed', error));
+      return { retried };
+    },
   };
 }
 
@@ -301,8 +342,23 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     }
   };
   deps.alarms.register('compat', { periodInMinutes: COMPAT_PERIOD_MINUTES, delayInMinutes: COMPAT_PERIOD_MINUTES }, compat);
+  const flush = async (): Promise<void> => {
+    try {
+      await services.transport.flush();
+    } catch (error) {
+      deps.log('flush failed', error);
+    }
+  };
+  deps.alarms.register('flush', { periodInMinutes: 1 }, flush);
 
-  const router = createRouter(buildHandlers(deps, services, compat), {
+  const handlers = buildHandlers(deps, services, compat);
+  const statusGet = handlers['status/get'];
+  // Opening the popup is a flush trigger too (plan M10).
+  handlers['status/get'] = async (payload, sender) => {
+    void flush();
+    return statusGet!(payload, sender);
+  };
+  const router = createRouter(handlers, {
     extensionId: deps.extensionId,
     extensionOrigin: deps.extensionOrigin,
     onError: (type, error) => deps.log(`request ${type} failed`, error),

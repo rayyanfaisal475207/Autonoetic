@@ -57,6 +57,17 @@ export interface RequestMap {
   'privacy/listRules': { request: Empty; response: RulesView };
   /** Counts by level and reason only; never a URL. */
   'privacy/stats': { request: Empty; response: Record<string, number> };
+  'transport/status': { request: Empty; response: TransportStatusView };
+  'transport/retry': { request: Empty; response: { retried: number } };
+}
+
+export interface TransportStatusView {
+  pending: number;
+  failed: number;
+  droppedForCap: number;
+  lastSuccessAt: number | null;
+  lastErrorCode: string | null;
+  failures: Record<string, number>;
 }
 
 export interface PageDecisionView {

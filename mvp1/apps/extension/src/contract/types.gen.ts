@@ -171,6 +171,7 @@ export interface ExtContract {
   DeletionStatus?: DeletionStatus;
   DisconnectRequest?: DisconnectRequest;
   DisconnectResult?: DisconnectResult;
+  EventResult?: EventResult;
   FeedbackEvent?: FeedbackEvent;
   IdentityDecision?: IdentityDecision;
   IdentityReviewList?: IdentityReviewList;

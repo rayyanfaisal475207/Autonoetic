@@ -33,7 +33,7 @@ uv run python scripts/build_ext_fixtures.py
 | ☐ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Eligibility tests; canary suite |
 | ☐ | INV-5 | No password, form value, cookie, token, credential or keystroke is ever read | M01, M21 | Contract forbidden-field test ✔; login-form canary |
 | ☐ | INV-6 | Backend or relevance signals never loosen a privacy decision | M12, M15 | Engine takes no relevance or backend input; property tests: private or metadata-only rules never loosen, full rules change only default decisions (`src/core/privacy/engine.test.ts`) ✔; still to add: remote rules held for confirmation (M15) |
-| ☐ | INV-7 | Retries never create duplicate visits, content or memories | M10, M18, B2 | Fixture `duplicate-batch` (mock ✔ M03, real B2); kill-mid-flush E2E |
+| ☐ | INV-7 | Retries never create duplicate visits, content or memories | M10, M18, B2 | Fixture `duplicate-batch` (mock ✔ M03); content-derived idempotency key reused on retry, and an answer lost after the backend kept the batch stores each event once (`src/transport/transport.test.ts`) ✔; still to add: kill-mid-flush E2E with real events (M18), real backend (B2) |
 | ☐ | INV-8 | The extension talks only to `/ext/v1` and never depends on Neo4j | M00, B2 | Manifest host check ✔ (M00); Neo4j-disabled ingestion (B2) |
 
 A ✔ inside the Evidence column marks a part that is already proven. The row's box stays empty until every part is proven.
@@ -57,7 +57,7 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 | ☐ | AC-13 | Delete removes exclusively derived data and active suggestions | M22, M26, B7 | Local purge; residue tests; fixtures `deletion-*` |
 | ☐ | AC-14 | Deleted content is not automatically re-ingested | M18, M26, B4, B7 | Fixture `content-tombstoned`; tombstone tests |
 | ☐ | AC-15 | The three disconnect choices work exactly as described | M27, B7 | Fixtures `disconnect-*`; contract choice → policy mapping ✔ |
-| ☐ | AC-16 | Retries are bounded, idempotent and visible | M10, M18, M25 | Backoff, kill-mid-flush and replay tests |
+| ☐ | AC-16 | Retries are bounded, idempotent and visible | M10, M18, M25 | Backoff 30 s → 60 min with full jitter and a Retry-After floor, failed after 5 attempts, failures counted by code (`transport.test.ts`) ✔; still to add: the failure shown to the user (M25), kill-mid-flush E2E (M18) |
 | ☐ | AC-17 | Every stored memory is traceable to authorized evidence | B2, B4, B5 | Evidence-link tests; contract: memory needs evidence ✔ |
 
 ## 3. Extension spec §23 evaluation areas
@@ -130,7 +130,7 @@ The mock backend (M03) must give exactly these answers, and so must the real bac
 | | Phase | Gate (extension spec §25) | Modules |
 |---|---|---|---|
 | ☑ | 0 Contract and test fixtures | Private, metadata and full-processing scenarios can be replayed before browser integration | M00–M04: 29 fixtures replay with their declared answers in Pydantic, AJV and the mock; the E2E harness runs in Chromium |
-| ☐ | 1 Basic extension | Activity begins only after consent; no history imported | M05–M10 |
+| ☑ | 1 Basic extension | Activity begins only after consent; no history imported | M05–M10: the observer drops every event before Enable (`observer.spec.ts`), Enable sets the consent epoch (`onboarding.spec.ts`), no `history` permission (`check:manifest`), and nothing is contacted before sign-in (`auth.spec.ts`). Events carrying the epoch are shown once they are produced (M16–M18) |
 | ☐ | 2 Privacy controls | Private and paused transmit nothing; metadata-only transmits no content | M11–M15 |
 | ☐ | 3 Measurement and dedupe | Recorded signals match deterministic fixtures | M16–M18 |
 | ☐ | 4 Importance scoring | Scores reproduce exactly; low-value pages avoid deep processing | M19–M20 |

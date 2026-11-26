@@ -14,6 +14,7 @@
     "ext-deletion-status.schema.json",
     "ext-disconnect-request.schema.json",
     "ext-disconnect-result.schema.json",
+    "ext-event-result.schema.json",
     "ext-feedback-event.schema.json",
     "ext-identity-decision.schema.json",
     "ext-identity-review-list.schema.json",

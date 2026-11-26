@@ -31,6 +31,7 @@ EXT_CONTRACTS: dict[str, Any] = {
     "ext-content-event": ext_events.ContentEvent,
     "ext-batch-request": ext_events.BatchRequest,
     "ext-batch-result": ext_events.BatchResult,
+    "ext-event-result": ext_events.EventResult,
     "ext-feedback-event": ext_events.FeedbackEvent,
     "ext-scoring-context": ext_sync.ScoringContext,
     "ext-config": ext_sync.ExtConfig,

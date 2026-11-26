@@ -16,7 +16,7 @@ Adds the browser-extension contract **`ext-contract 1.0.0`** (extension plan mod
 - `ext.auth`: PKCE authorization-code and refresh-token grants, `TokenResponse`, `RevokeRequest`, `RegisterCheckResponse`, `Compat`.
 - `ext.compat`: semver parsing; the backend serves the current and previous minor version.
 - `errors.ErrorCode`: `device_revoked`, `consent_withdrawn`, `contract_unsupported`, `metadata_missing`, `privacy_violation`, `tombstoned`, `consent_epoch_stale`.
-- `schema_export`: exports 25 `ext-*.schema.json` files.
+- `schema_export`: exports 26 `ext-*.schema.json` files, including `ext-event-result` (the answer of `POST /content` and `POST /feedback`).
 
 ## 1.0.0 — 2026-11-24 (Foundation 6)
 

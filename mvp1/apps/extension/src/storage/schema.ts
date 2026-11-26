@@ -51,8 +51,17 @@ export interface RulesRecord {
   defaultMode?: 'metadata_only' | 'full';
 }
 
+/** Transport health shown on the status screen (M25). Codes and counts only. */
+export interface TransportRecord {
+  droppedForCap: number;
+  failures: Record<string, number>;
+  lastSuccessAt: number | null;
+  lastErrorCode: string | null;
+}
+
 export interface LocalSchema {
   install: InstallRecord;
+  transport: TransportRecord;
   compat: CompatRecord;
   consent: ConsentRecord;
   auth: AuthRecord;
@@ -112,6 +121,8 @@ export interface QueueRecord {
   /** Privacy level the payload was built under; re-checked before every send (spec §21). */
   privacy_level: PrivacyLevelStored | null;
   url_id: string | null;
+  /** Normalized URL, local only, to re-check the privacy decision before sending. */
+  page_url: string | null;
   created_at: number;
   expires_at: number;
   attempts: number;

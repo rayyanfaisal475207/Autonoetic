@@ -49,6 +49,7 @@ function queued(id: string, expiresAt: number): QueueRecord {
     payload: {},
     privacy_level: 'metadata_only',
     url_id: null,
+    page_url: null,
     created_at: NOW,
     expires_at: expiresAt,
     attempts: 0,
