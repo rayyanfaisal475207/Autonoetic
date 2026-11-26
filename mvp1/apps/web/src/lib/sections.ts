@@ -15,9 +15,10 @@ export const SECTIONS: readonly Section[] = [
     href: "/chat",
     label: "Chat",
     summary: "Ask about your documents and calendar. Answers cite their evidence or say what is missing.",
-    epic: "MVP1 6",
+    epic: "MVP1 6 and 8",
     wireframe: "§4 Chat with citations and abstention",
-    backend: "planned",
+    backend: "ready",
+    built: true,
   },
   {
     href: "/documents",
@@ -34,7 +35,8 @@ export const SECTIONS: readonly Section[] = [
     summary: "What Autonoetic knows, how it knows it, its history, and how to correct or delete it.",
     epic: "MVP1 8",
     wireframe: "§6 Memory list and detail",
-    backend: "planned",
+    backend: "ready",
+    built: true,
   },
   {
     href: "/calendar",

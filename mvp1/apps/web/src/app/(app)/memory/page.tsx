@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { SectionPlaceholder } from "@/components/section-placeholder";
-import { sectionFor } from "@/lib/sections";
+import { MemoryView } from "@/components/memory/memory-view";
 
 export const metadata: Metadata = { title: "Memory" };
 
 export default function MemoryPage() {
-  return <SectionPlaceholder section={sectionFor("/memory")} />;
+  return <MemoryView />;
 }
