@@ -1,0 +1,195 @@
+"""Typed feedback (MVP1 8): every user reaction is a typed event in ``feedback_events``.
+
+| Target | Types | Effect |
+|---|---|---|
+| fact | ``correct`` (with ``value``), ``delete`` | applied at once (the memory service) |
+| message (an answer) | relevance and trust: ``relevant``, ``not_relevant``, |
+|   | ``convincing``, ``partial``, ``not_convincing`` | stored; MVP 3 handlers |
+| citation (``target_id`` = answer, ``citation_ref`` = item) | ``relevant``, |
+|   | ``not_relevant`` | stored; MVP 3 handlers |
+| suggestion | ``accept``, ``snooze``, ``dismiss`` | available with MVP1 10 |
+
+**Idempotent:** the event is keyed by ``client_event_id`` (or the ``Idempotency-Key`` header);
+repeating a request returns the first response with ``replayed: true`` and changes nothing.
+**Ownership:** a target that isn't the caller's (or doesn't exist) is a 404, never a 403.
+"""
+
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from autonoetic_contracts.errors import ErrorCode
+from autonoetic_contracts.ids import uuid7
+from fastapi import APIRouter, Header
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
+from autonoetic.api.errors import ProblemError
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation
+from autonoetic.memory.user_actions import FactDeletedError, StaleFactError, correct, forget
+
+router = APIRouter(prefix="/api/v1")
+
+FeedbackType = Literal[
+    "correct",
+    "delete",
+    "relevant",
+    "not_relevant",
+    "convincing",
+    "partial",
+    "not_convincing",
+    "accept",
+    "snooze",
+    "dismiss",
+]
+TargetType = Literal["fact", "message", "citation", "suggestion"]
+ALLOWED: dict[str, set[str]] = {
+    "fact": {"correct", "delete"},
+    "message": {"relevant", "not_relevant", "convincing", "partial", "not_convincing"},
+    "citation": {"relevant", "not_relevant"},
+    "suggestion": {"accept", "snooze", "dismiss"},
+}
+
+
+class FeedbackIn(BaseModel):
+    target_type: TargetType
+    target_id: UUID
+    feedback_type: FeedbackType
+    citation_ref: UUID | None = None
+    value: Annotated[str, Field(min_length=1, max_length=500)] | None = None  # for correct
+    note: Annotated[str, Field(max_length=300)] | None = None
+    expected_row_version: int | None = None  # for correct: refuse if the fact changed
+    client_event_id: Annotated[str, Field(min_length=1, max_length=200)] | None = None
+
+
+class FeedbackOut(BaseModel):
+    id: UUID
+    target_type: str
+    target_id: UUID
+    feedback_type: str
+    handler_status: Literal["applied", "pending"]
+    result: dict[str, Any]
+    replayed: bool = False
+
+
+def _owned(session: Session, body: FeedbackIn) -> Fact | None:
+    """The target if it is the caller's (RLS hides everyone else's), else a 404."""
+    if body.target_type == "fact":
+        fact = session.scalar(select(Fact).where(Fact.id == body.target_id).with_for_update())
+        if fact is None:
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        return fact
+    if body.target_type == "suggestion":
+        raise ProblemError(404, ErrorCode.NOT_FOUND, "suggestions arrive with MVP1 10")
+    message = session.get(ChatMessage, body.target_id)
+    if message is None or message.role != "assistant":
+        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such answer")
+    if body.target_type == "citation":
+        cited = session.scalar(
+            select(MessageCitation.message_id).where(
+                MessageCitation.message_id == body.target_id,
+                MessageCitation.evidence_ref == body.citation_ref,
+            )
+        )
+        if cited is None:
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such citation on this answer")
+    return None
+
+
+def _apply(
+    session: Session, body: FeedbackIn, fact: Fact | None, user_id: UUID, now: datetime
+) -> tuple[str, dict[str, Any]]:
+    if body.target_type != "fact" or fact is None:
+        return "pending", {}  # stored for the MVP 3 handlers (relevance, trust, outcomes)
+    if body.feedback_type == "delete":
+        return "applied", {"versions_deleted": forget(session, user_id=user_id, fact=fact, now=now)}
+    if body.value is None:
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "a correction needs a value")
+    try:
+        applied = correct(
+            session,
+            user_id=user_id,
+            fact=fact,
+            value=body.value,
+            note=body.note,
+            now=now,
+            expected_row_version=body.expected_row_version,
+        )
+    except StaleFactError as exc:
+        raise ProblemError(
+            412, ErrorCode.PRECONDITION_FAILED, "the fact changed; reload it"
+        ) from exc
+    except FactDeletedError as exc:
+        raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted") from exc
+    return "applied", {"fact_version_id": str(applied.version.id), "row_version": fact.row_version}
+
+
+@router.post("/feedback", response_model=FeedbackOut)
+def give_feedback(
+    body: FeedbackIn,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    idempotency_key: Annotated[str | None, Header()] = None,
+) -> FeedbackOut:
+    key = body.client_event_id or idempotency_key
+    if not key:
+        raise ProblemError(428, ErrorCode.IDEMPOTENCY_KEY_REQUIRED, "send an Idempotency-Key")
+    if body.feedback_type not in ALLOWED[body.target_type]:
+        raise ProblemError(
+            422,
+            ErrorCode.VALIDATION_FAILED,
+            f"{body.feedback_type} does not apply to a {body.target_type}",
+        )
+    if (body.target_type == "citation") != (body.citation_ref is not None):
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "citation feedback needs citation_ref")
+    now = clock.now()
+    with tenant_transaction(engine, ctx.user_id) as session:
+        earlier = session.scalar(
+            select(FeedbackEvent).where(
+                FeedbackEvent.user_id == ctx.user_id, FeedbackEvent.client_event_id == key
+            )
+        )
+        if earlier is not None:
+            return FeedbackOut.model_validate({**earlier.response, "replayed": True})
+        fact = _owned(session, body)
+        status, result = _apply(session, body, fact, ctx.user_id, now)
+        event_id = uuid7(now)
+        out = FeedbackOut(
+            id=event_id,
+            target_type=body.target_type,
+            target_id=body.target_id,
+            feedback_type=body.feedback_type,
+            handler_status=status,
+            result=result,
+        )
+        payload = body.model_dump(
+            mode="json",
+            exclude={
+                "client_event_id",
+                "target_type",
+                "target_id",
+                "feedback_type",
+                "citation_ref",
+            },
+            exclude_none=True,
+        )
+        session.add(
+            FeedbackEvent(
+                id=event_id,
+                user_id=ctx.user_id,
+                client_event_id=key,
+                target_type=body.target_type,
+                target_id=body.target_id,
+                citation_ref=body.citation_ref,
+                feedback_type=body.feedback_type,
+                payload=payload,
+                handler_status=status,
+                response=out.model_dump(mode="json"),
+                created_at=now,
+            )
+        )
+    return out

@@ -46,6 +46,7 @@ EMPTY_TENANT_TABLES = (
     "sync_schedule",
     "chat_sessions",
     "chat_messages",
+    "feedback_events",
     "message_citations",
     "entities",
     "evidence",
@@ -318,6 +319,10 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "proposal_id": _pending_proposal(database, owner),
         "fact_id": _fact(database, owner),
         **_chat(database, owner),
+        "evidence_kind": "fact_version",
+        "evidence_ref": owner_rows(
+            database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
+        )[0][0],
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
     }
 

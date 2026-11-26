@@ -454,6 +454,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evidence/{evidence_kind}/{evidence_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Evidence */
+        get: operations["get_evidence_api_v1_evidence__evidence_kind___evidence_ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give Feedback */
+        post: operations["give_feedback_api_v1_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -806,6 +840,8 @@ export interface components {
         ChatMessageOut: {
             /** Citations */
             citations: components["schemas"]["ChatCitationOut"][];
+            /** Claims */
+            claims: string[];
             /** Condition */
             condition: string | null;
             /** Content */
@@ -869,7 +905,7 @@ export interface components {
             /** Due Date */
             due_date: string | null;
             /** Evidence */
-            evidence: components["schemas"]["EvidenceOut"][];
+            evidence: components["schemas"]["autonoetic__api__routes_memory__EvidenceOut"][];
             /**
              * Id
              * Format: uuid
@@ -893,7 +929,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            evidence: components["schemas"]["EvidenceOut"] | null;
+            evidence: components["schemas"]["autonoetic__api__routes_memory__EvidenceOut"] | null;
             /** Kind */
             kind: string;
             /**
@@ -1123,27 +1159,6 @@ export interface components {
             /** Title */
             title: string | null;
         };
-        /** EvidenceOut */
-        EvidenceOut: {
-            /**
-             * Document Id
-             * Format: uuid
-             */
-            document_id: string;
-            /** Document Title */
-            document_title: string;
-            /**
-             * Evidence Id
-             * Format: uuid
-             */
-            evidence_id: string;
-            /** Quote */
-            quote: string;
-            /** Role */
-            role: string;
-            /** Version No */
-            version_no: number;
-        };
         /** FactOut */
         FactOut: {
             /** Group Status */
@@ -1174,7 +1189,7 @@ export interface components {
             /** Created By */
             created_by: string;
             /** Evidence */
-            evidence: components["schemas"]["EvidenceOut"][];
+            evidence: components["schemas"]["autonoetic__api__routes_memory__EvidenceOut"][];
             /**
              * Evidence Time
              * Format: date-time
@@ -1203,6 +1218,65 @@ export interface components {
             value_display: string | null;
             /** Verification */
             verification: string;
+        };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /** Citation Ref */
+            citation_ref?: string | null;
+            /** Client Event Id */
+            client_event_id?: string | null;
+            /** Expected Row Version */
+            expected_row_version?: number | null;
+            /**
+             * Feedback Type
+             * @enum {string}
+             */
+            feedback_type: "correct" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "snooze" | "dismiss";
+            /** Note */
+            note?: string | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Target Type
+             * @enum {string}
+             */
+            target_type: "fact" | "message" | "citation" | "suggestion";
+            /** Value */
+            value?: string | null;
+        };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /** Feedback Type */
+            feedback_type: string;
+            /**
+             * Handler Status
+             * @enum {string}
+             */
+            handler_status: "applied" | "pending";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Replayed
+             * @default false
+             */
+            replayed?: boolean;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Target Type */
+            target_type: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1412,6 +1486,33 @@ export interface components {
          * @enum {string}
          */
         SourcePurpose: "chat" | "proactive" | "planning" | "actions" | "research_export";
+        /** SpanOut */
+        SpanOut: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Highlight End */
+            highlight_end: number;
+            /** Highlight Start */
+            highlight_start: number;
+            /** Is Current Version */
+            is_current_version: boolean;
+            /** Page */
+            page: number | null;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Version No */
+            version_no: number;
+        };
         /** StartOut */
         StartOut: {
             /** Authorization Url */
@@ -1503,6 +1604,63 @@ export interface components {
             searchable: boolean;
             /** Size Bytes */
             size_bytes: number | null;
+            /** Version No */
+            version_no: number;
+        };
+        /** EvidenceOut */
+        autonoetic__api__routes_evidence__EvidenceOut: {
+            /** Calendar */
+            calendar?: string | null;
+            /** Claim Status */
+            claim_status?: string | null;
+            /** Ends */
+            ends?: string | null;
+            /** Event Status */
+            event_status?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Location */
+            location?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /** Source Authority */
+            source_authority?: string | null;
+            /**
+             * Spans
+             * @default []
+             */
+            spans?: components["schemas"]["SpanOut"][];
+            /** Starts */
+            starts?: string | null;
+            /** Statement */
+            statement?: string | null;
+            /** Verification */
+            verification?: string | null;
+        };
+        /** EvidenceOut */
+        autonoetic__api__routes_memory__EvidenceOut: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Quote */
+            quote: string;
+            /** Role */
+            role: string;
             /** Version No */
             version_no: number;
         };
@@ -2362,6 +2520,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evidence_api_v1_evidence__evidence_kind___evidence_ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_kind: "chunk" | "fact_version" | "calendar_event";
+                evidence_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["autonoetic__api__routes_evidence__EvidenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_feedback_api_v1_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
                 };
             };
             /** @description Validation Error */

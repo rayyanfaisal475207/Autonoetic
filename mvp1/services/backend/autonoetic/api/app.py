@@ -15,6 +15,8 @@ from autonoetic.api import (
     routes_consents,
     routes_deletions,
     routes_documents,
+    routes_evidence,
+    routes_feedback,
     routes_memory,
     routes_profile,
     routes_sources,
@@ -102,6 +104,8 @@ def create_app(
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
     application.include_router(routes_chat.router)
+    application.include_router(routes_evidence.router)
+    application.include_router(routes_feedback.router)
     install_error_handlers(application)
     return application
 

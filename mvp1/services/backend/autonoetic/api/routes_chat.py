@@ -78,6 +78,7 @@ class ChatMessageOut(BaseModel):
     grounding: str | None
     reason_code: str | None
     created_at: datetime
+    claims: list[str]
     citations: list[ChatCitationOut]
     trace: dict[str, Any] | None = None
 
@@ -106,6 +107,7 @@ def _out(
         grounding=message.grounding,
         reason_code=message.reason_code,
         created_at=message.created_at,
+        claims=list(message.claims or []),
         citations=[
             ChatCitationOut(
                 claim_index=c.claim_index,
@@ -223,6 +225,7 @@ def _store(
                 grounding=result.grounding,
                 reason_code=result.reason_code,
                 trace={**result.trace, "latency_ms": result.latency_ms},
+                claims=[c.text for c in result.claims],
                 created_at=now,
             )
         )

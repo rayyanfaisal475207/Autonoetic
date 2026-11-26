@@ -29,9 +29,7 @@ from autonoetic.db.models import (
     FactVersion,
     FactVersionEvidence,
     SourceItem,
-    User,
 )
-from autonoetic.extraction import dates
 from autonoetic.memory.confirmations import (
     EvidenceUnavailableError,
     ProposalNotFoundError,
@@ -39,9 +37,7 @@ from autonoetic.memory.confirmations import (
     decide,
     pending,
 )
-from autonoetic.memory.entities import resolve_entity
-from autonoetic.memory.world_state import apply_correction, delete_fact
-from autonoetic.policy.audit import Actor, write_audit
+from autonoetic.memory.user_actions import FactDeletedError, StaleFactError, correct, forget
 
 router = APIRouter(prefix="/api/v1/memory")
 
@@ -247,41 +243,6 @@ class CorrectionIn(BaseModel):
     note: Annotated[str, Field(max_length=300)] | None = None
 
 
-ENTITY_TYPE_OF_OBJECT = {
-    "supervised_by": "person",
-    "member_of": "organization",
-    "works_on": "project",
-}
-SCHEDULE_PREDICATES = {"has_deadline", "due_date", "event_time"}
-
-
-def _corrected_value(
-    session: Session, fact: Fact, text_value: str, *, user_id: UUID, timezone: str, now: datetime
-) -> dict[str, Any]:
-    if fact.predicate in SCHEDULE_PREDICATES:
-        resolved = dates.resolve(text_value, None, anchor=now, timezone=timezone)
-        if resolved is not None and resolved.temporal.value is not None:
-            return {
-                "type": "temporal",
-                "precision": resolved.temporal.precision.value,
-                "value": resolved.temporal.value.isoformat(),
-                "text": text_value,
-                "method": "parser",
-            }
-    if fact.predicate in ENTITY_TYPE_OF_OBJECT:
-        entity = resolve_entity(
-            session,
-            user_id,
-            name=text_value,
-            entity_type=ENTITY_TYPE_OF_OBJECT[fact.predicate],
-            email=None,
-            is_self=False,
-            now=now,
-        )
-        return {"type": "entity", "entity_id": str(entity.id), "name": entity.display_name}
-    return {"type": "text", "text": text_value}
-
-
 @router.post("/facts/{fact_id}/corrections", response_model=FactOut)
 def correct_fact(
     fact_id: UUID,
@@ -302,43 +263,26 @@ def correct_fact(
             raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
         if body.value is None:
             raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "value is required")
-        if if_match is not None and if_match.removeprefix("W/") != _etag(fact.row_version):
-            raise ProblemError(412, ErrorCode.PRECONDITION_FAILED, "the fact changed; reload it")
-        if (
-            fact.group_status == "unresolved"
-            and fact.current_version_id is None
-            and not session.scalar(
-                select(FactVersion.id).where(
-                    FactVersion.fact_id == fact.id, FactVersion.claim_status != "deleted"
-                )
+        expected = None
+        if if_match is not None:
+            raw = if_match.removeprefix("W/").strip('"')
+            expected = int(raw) if raw.isdigit() else -1
+        try:
+            correct(
+                session,
+                user_id=ctx.user_id,
+                fact=fact,
+                value=body.value,
+                note=body.note,
+                now=now,
+                expected_row_version=expected,
             )
-        ):
-            raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted")
-        user = session.get(User, ctx.user_id)
-        timezone = user.timezone if user else "UTC"
-        value = _corrected_value(
-            session, fact, body.value, user_id=ctx.user_id, timezone=timezone, now=now
-        )
-        display = str(value.get("name") or body.value)
-        applied = apply_correction(
-            session,
-            fact,
-            value=value,
-            value_display=display,
-            note=body.note,
-            timezone=timezone,
-            now=now,
-        )
-        write_audit(
-            session,
-            at=now,
-            actor=Actor.USER,
-            action="fact.corrected",
-            user_id=ctx.user_id,
-            target_type="fact",
-            target_id=str(fact.id),
-            details={"version_id": str(applied.version.id), "superseded": len(applied.changed)},
-        )
+        except StaleFactError as exc:
+            raise ProblemError(
+                412, ErrorCode.PRECONDITION_FAILED, "the fact changed; reload it"
+            ) from exc
+        except FactDeletedError as exc:
+            raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted") from exc
         out = _fact_out(session, fact, include_history=True, now=now)
     if out is None:
         raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
@@ -352,22 +296,11 @@ def delete_fact_route(
 ) -> Response:
     """Forget a fact: its content is removed from every version at once and the same claim is
     not learned again from later documents (a claim-key tombstone)."""
-    now = clock.now()
     with tenant_transaction(engine, ctx.user_id) as session:
         fact = session.scalar(select(Fact).where(Fact.id == fact_id).with_for_update())
         if fact is None:
             raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
-        count = delete_fact(session, fact, now)
-        write_audit(
-            session,
-            at=now,
-            actor=Actor.USER,
-            action="fact.deleted",
-            user_id=ctx.user_id,
-            target_type="fact",
-            target_id=str(fact.id),
-            details={"versions": count},
-        )
+        forget(session, user_id=ctx.user_id, fact=fact, now=clock.now())
     return Response(status_code=204)
 
 

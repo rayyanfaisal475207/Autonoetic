@@ -685,6 +685,7 @@ class ChatMessage(Base):
     grounding: Mapped[str | None] = mapped_column(Text)
     reason_code: Mapped[str | None] = mapped_column(Text)
     trace: Mapped[dict[str, Any]]
+    claims: Mapped[list[str]] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime]
 
 
@@ -697,3 +698,19 @@ class MessageCitation(Base):
     evidence_ref: Mapped[UUID] = mapped_column(primary_key=True)
     source_item_id: Mapped[UUID | None]
     user_id: Mapped[UUID]
+
+
+class FeedbackEvent(Base):
+    __tablename__ = "feedback_events"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    client_event_id: Mapped[str] = mapped_column(Text)
+    target_type: Mapped[str] = mapped_column(Text)
+    target_id: Mapped[UUID]
+    citation_ref: Mapped[UUID | None]
+    feedback_type: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict[str, Any]]
+    handler_status: Mapped[str] = mapped_column(Text)
+    response: Mapped[dict[str, Any]]
+    created_at: Mapped[datetime]

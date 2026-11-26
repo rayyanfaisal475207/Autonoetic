@@ -152,6 +152,13 @@
             "title": "Citations",
             "type": "array"
           },
+          "claims": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
           "condition": {
             "anyOf": [
               {
@@ -236,6 +243,7 @@
           "grounding",
           "reason_code",
           "created_at",
+          "claims",
           "citations"
         ],
         "title": "ChatMessageOut",
@@ -318,7 +326,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceOut"
+              "$ref": "#/components/schemas/autonoetic__api__routes_memory__EvidenceOut"
             },
             "title": "Evidence",
             "type": "array"
@@ -388,7 +396,7 @@
           "evidence": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/EvidenceOut"
+                "$ref": "#/components/schemas/autonoetic__api__routes_memory__EvidenceOut"
               },
               {
                 "type": "null"
@@ -1058,46 +1066,6 @@
         "title": "EventOut",
         "type": "object"
       },
-      "EvidenceOut": {
-        "properties": {
-          "document_id": {
-            "format": "uuid",
-            "title": "Document Id",
-            "type": "string"
-          },
-          "document_title": {
-            "title": "Document Title",
-            "type": "string"
-          },
-          "evidence_id": {
-            "format": "uuid",
-            "title": "Evidence Id",
-            "type": "string"
-          },
-          "quote": {
-            "title": "Quote",
-            "type": "string"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "version_no": {
-            "title": "Version No",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "evidence_id",
-          "document_id",
-          "document_title",
-          "version_no",
-          "quote",
-          "role"
-        ],
-        "title": "EvidenceOut",
-        "type": "object"
-      },
       "FactOut": {
         "properties": {
           "group_status": {
@@ -1171,7 +1139,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceOut"
+              "$ref": "#/components/schemas/autonoetic__api__routes_memory__EvidenceOut"
             },
             "title": "Evidence",
             "type": "array"
@@ -1275,6 +1243,159 @@
           "evidence"
         ],
         "title": "FactVersionOut",
+        "type": "object"
+      },
+      "FeedbackIn": {
+        "properties": {
+          "citation_ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Ref"
+          },
+          "client_event_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Event Id"
+          },
+          "expected_row_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Row Version"
+          },
+          "feedback_type": {
+            "enum": [
+              "correct",
+              "delete",
+              "relevant",
+              "not_relevant",
+              "convincing",
+              "partial",
+              "not_convincing",
+              "accept",
+              "snooze",
+              "dismiss"
+            ],
+            "title": "Feedback Type",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "enum": [
+              "fact",
+              "message",
+              "citation",
+              "suggestion"
+            ],
+            "title": "Target Type",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "target_type",
+          "target_id",
+          "feedback_type"
+        ],
+        "title": "FeedbackIn",
+        "type": "object"
+      },
+      "FeedbackOut": {
+        "properties": {
+          "feedback_type": {
+            "title": "Feedback Type",
+            "type": "string"
+          },
+          "handler_status": {
+            "enum": [
+              "applied",
+              "pending"
+            ],
+            "title": "Handler Status",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "replayed": {
+            "default": false,
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "result": {
+            "additionalProperties": true,
+            "title": "Result",
+            "type": "object"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target_type",
+          "target_id",
+          "feedback_type",
+          "handler_status",
+          "result"
+        ],
+        "title": "FeedbackOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1834,6 +1955,68 @@
         "title": "SourcePurpose",
         "type": "string"
       },
+      "SpanOut": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "highlight_end": {
+            "title": "Highlight End",
+            "type": "integer"
+          },
+          "highlight_start": {
+            "title": "Highlight Start",
+            "type": "integer"
+          },
+          "is_current_version": {
+            "title": "Is Current Version",
+            "type": "boolean"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "title",
+          "version_no",
+          "is_current_version",
+          "added_at",
+          "page",
+          "text",
+          "highlight_start",
+          "highlight_end"
+        ],
+        "title": "SpanOut",
+        "type": "object"
+      },
       "StartOut": {
         "properties": {
           "authorization_url": {
@@ -2124,6 +2307,177 @@
           "created_at"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "autonoetic__api__routes_evidence__EvidenceOut": {
+        "properties": {
+          "calendar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar"
+          },
+          "claim_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Status"
+          },
+          "ends": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends"
+          },
+          "event_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Status"
+          },
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "source_authority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Authority"
+          },
+          "spans": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SpanOut"
+            },
+            "title": "Spans",
+            "type": "array"
+          },
+          "starts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
+      "autonoetic__api__routes_memory__EvidenceOut": {
+        "properties": {
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "document_title": {
+            "title": "Document Title",
+            "type": "string"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "document_id",
+          "document_title",
+          "version_no",
+          "quote",
+          "role"
+        ],
+        "title": "EvidenceOut",
         "type": "object"
       }
     }
@@ -3255,6 +3609,116 @@
           }
         },
         "summary": "Replace"
+      }
+    },
+    "/api/v1/evidence/{evidence_kind}/{evidence_ref}": {
+      "get": {
+        "operationId": "get_evidence_api_v1_evidence__evidence_kind___evidence_ref__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "chunk",
+                "fact_version",
+                "calendar_event"
+              ],
+              "title": "Evidence Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evidence_ref",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Evidence Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/autonoetic__api__routes_evidence__EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Evidence"
+      }
+    },
+    "/api/v1/feedback": {
+      "post": {
+        "operationId": "give_feedback_api_v1_feedback_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Give Feedback"
       }
     },
     "/api/v1/health": {

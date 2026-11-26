@@ -24,6 +24,7 @@ def redact_item_answers(session: Session, *, item_id: UUID) -> int:
             message.content = REDACTED
             message.status = "redacted"
             message.trace = {"redacted": True}
+            message.claims = []
     if message_ids:
         session.execute(delete(MessageCitation).where(MessageCitation.message_id.in_(message_ids)))
     return len(message_ids)
