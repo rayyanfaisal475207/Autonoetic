@@ -4,7 +4,7 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const eslint = new ESLint({ cwd: ROOT });
@@ -14,7 +14,13 @@ async function rules(code: string, file: string): Promise<string[]> {
   return (result?.messages ?? []).map((m) => m.ruleId ?? 'parse-error');
 }
 
-describe('architecture lint rules', () => {
+// The first lint loads the TypeScript parser and the whole config, which can take several
+// seconds on a busy machine; do it once up front so each check runs against a warm linter.
+beforeAll(async () => {
+  await rules('export {};\n', 'src/core/warmup.ts');
+}, 60_000);
+
+describe('architecture lint rules', { timeout: 30_000 }, () => {
   it('ban reading the wall clock in src/core', async () => {
     expect(await rules('export const t = Date.now();\n', 'src/core/planted.ts')).toContain('no-restricted-properties');
     expect(await rules('export const d = new Date();\n', 'src/core/planted.ts')).toContain('no-restricted-syntax');
