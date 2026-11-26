@@ -22,7 +22,8 @@
     "scan:bundle": "node scripts/scan-bundle.mjs",
     "verify": "npm run check:contract && npm run lint && npm run typecheck && npm test && npm run build && npm run check:manifest && npm run scan:bundle",
     "gen:contract": "node scripts/gen-contract.mjs",
-    "check:contract": "node scripts/gen-contract.mjs --check"
+    "check:contract": "node scripts/gen-contract.mjs --check",
+    "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {
     "ajv": "8.20.0",
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SPA home</title>
+  </head>
+  <body>
+    <nav>
+      <a id="to-one" href="/spa/one">One</a>
+      <a id="to-two" href="/spa/two">Two</a>
+    </nav>
+    <main id="view">Single-page app home. CANARY-SPA-BODY-3N4P</main>
+    <script>
+      const routes = {
+        '/spa/one': ['SPA view one CANARY-SPA-ONE-TITLE-9J0K', 'View one content.'],
+        '/spa/two': ['SPA view two CANARY-SPA-TWO-TITLE-1L2M', 'View two content.'],
+      };
+      function render(path) {
+        const route = routes[path];
+        if (!route) return;
+        document.title = route[0];
+        document.getElementById('view').textContent = route[1];
+      }
+      document.querySelectorAll('nav a').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          history.pushState({}, '', link.getAttribute('href'));
+          render(location.pathname);
+        });
+      });
+      window.addEventListener('popstate', () => render(location.pathname));
+      render(location.pathname);
+    </script>
+  </body>
+</html>

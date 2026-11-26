@@ -1,0 +1,259 @@
+/**
+ * Playwright fixtures for the extension (plan module M04).
+ *
+ * Every test gets a fresh Chromium profile with the unpacked build loaded, a reset mock
+ * backend and helpers. Build first: `npm run test:e2e` runs `npm run build` before the suite.
+ *
+ * Helpers that drive extension features (enableCollection, setRule, pause, advanceIdle) are
+ * added here by the modules that build those features (M08, M12, M17).
+ */
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test as base, chromium, expect, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import { MOCK_ORIGIN, SITE_PORT, startMockBackend, startSite } from './servers';
+
+const EXTENSION_DIR = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+const BUILD_DIR = join(EXTENSION_DIR, '.output', 'chrome-mv3');
+const DEV_KEY = JSON.parse(readFileSync(join(EXTENSION_DIR, 'config', 'dev-extension-key.json'), 'utf8')) as {
+  extensionId: string;
+};
+export const EXTENSION_ID = DEV_KEY.extensionId;
+
+const SITE_ROOT = resolve(EXTENSION_DIR, '../../tools/ext-test-site');
+export const CANARIES = JSON.parse(readFileSync(join(SITE_ROOT, 'canaries.json'), 'utf8')) as Record<
+  string,
+  Record<string, string> | string
+>;
+
+/** Every canary string, flattened. */
+export function allCanaries(): string[] {
+  return Object.entries(CANARIES)
+    .filter(([key]) => key !== '$comment')
+    .flatMap(([, value]) => (typeof value === 'string' ? [value] : Object.values(value)));
+}
+
+export function siteUrl(host: 'site.test' | 'bank.test' | 'mail.test' | 'localhost', path = '/'): string {
+  return `http://${host}:${SITE_PORT}${path}`;
+}
+
+export interface RecordedRequest {
+  method: string;
+  path: string;
+  query: string;
+  headers: Record<string, string>;
+  body: unknown;
+  status: number | null;
+}
+
+export interface MockInspection {
+  requests: RecordedRequest[];
+  audit: { type: string }[];
+  [key: string]: unknown;
+}
+
+export class MockBackend {
+  async reset(): Promise<void> {
+    await this.post('/_/reset');
+  }
+
+  async inspect(): Promise<MockInspection> {
+    const response = await fetch(`${MOCK_ORIGIN}/_/inspect`);
+    return (await response.json()) as MockInspection;
+  }
+
+  /** Every /ext/v1 request the extension has sent since the last reset. */
+  async sent(): Promise<RecordedRequest[]> {
+    return (await this.inspect()).requests;
+  }
+
+  async queueFault(fault: string, options: { endpoint?: string; times?: number; retry_after_s?: number } = {}): Promise<void> {
+    await this.post('/_/scenario', { fault, ...options });
+  }
+
+  async setState(state: Record<string, unknown>): Promise<void> {
+    await this.post('/_/state', state);
+  }
+
+  async queueCommand(command: Record<string, unknown>): Promise<string> {
+    const response = await this.post('/_/commands', command);
+    return ((await response.json()) as { command_id: string }).command_id;
+  }
+
+  private async post(path: string, body?: unknown): Promise<Response> {
+    const response = await fetch(`${MOCK_ORIGIN}${path}`, {
+      method: 'POST',
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? null : JSON.stringify(body),
+    });
+    if (!response.ok) {
+      throw new Error(`mock ${path} answered ${response.status}: ${await response.text()}`);
+    }
+    return response;
+  }
+}
+
+export class ExtensionHandle {
+  constructor(
+    readonly context: BrowserContext,
+    readonly id: string,
+  ) {}
+
+  url(path: string): string {
+    return `chrome-extension://${this.id}/${path}`;
+  }
+
+  async serviceWorker(): Promise<Worker> {
+    const existing = this.context.serviceWorkers().find((w) => w.url().startsWith(this.url('')));
+    return existing ?? this.context.waitForEvent('serviceworker', { timeout: 15_000 });
+  }
+
+  async openPopup(): Promise<Page> {
+    const page = await this.context.newPage();
+    await page.goto(this.url('popup.html'));
+    return page;
+  }
+
+  /** Dump every IndexedDB database of the extension origin: { db: { store: records[] } }. */
+  async readIndexedDb(): Promise<Record<string, Record<string, unknown[]>>> {
+    const page = await this.context.newPage();
+    await page.goto(this.url('popup.html'));
+    const dump = await page.evaluate(async () => {
+      const result: Record<string, Record<string, unknown[]>> = {};
+      for (const info of await indexedDB.databases()) {
+        if (!info.name) continue;
+        const db = await new Promise<IDBDatabase>((ok, fail) => {
+          const request = indexedDB.open(info.name as string);
+          request.onsuccess = () => ok(request.result);
+          request.onerror = () => fail(request.error);
+        });
+        const stores: Record<string, unknown[]> = {};
+        for (const name of Array.from(db.objectStoreNames)) {
+          stores[name] = await new Promise<unknown[]>((ok, fail) => {
+            const request = db.transaction(name).objectStore(name).getAll();
+            request.onsuccess = () => ok(request.result);
+            request.onerror = () => fail(request.error);
+          });
+        }
+        db.close();
+        result[info.name] = stores;
+      }
+      return result;
+    });
+    await page.close();
+    return dump;
+  }
+
+  /** Read chrome.storage (local and session) through an extension page. */
+  async readStorage(): Promise<{ local: Record<string, unknown>; session: Record<string, unknown> }> {
+    const page = await this.context.newPage();
+    await page.goto(this.url('popup.html'));
+    const storage = await page.evaluate(async () => {
+      type Area = { get(keys: null): Promise<Record<string, unknown>> };
+      const { storage: areas } = (globalThis as unknown as { chrome: { storage: { local: Area; session: Area } } })
+        .chrome;
+      return { local: await areas.local.get(null), session: await areas.session.get(null) };
+    });
+    await page.close();
+    return storage;
+  }
+
+  /** Ask Chrome (over CDP) which targets exist; the ground truth for the worker's state. */
+  private async targets(): Promise<{ targetId: string; type: string; url: string }[]> {
+    const page = await this.context.newPage();
+    await page.goto('about:blank');
+    const cdp = await this.context.newCDPSession(page);
+    const { targetInfos } = (await cdp.send('Target.getTargets')) as {
+      targetInfos: { targetId: string; type: string; url: string }[];
+    };
+    await cdp.detach();
+    await page.close();
+    return targetInfos;
+  }
+
+  /** True while the extension's service worker is running. */
+  async serviceWorkerRunning(): Promise<boolean> {
+    return (await this.targets()).some((t) => t.type === 'service_worker' && t.url.startsWith(this.url('')));
+  }
+
+  /**
+   * Stop the MV3 service worker, as Chrome does after ~30 s idle. Chrome starts it again on the
+   * next extension event. (Playwright's own worker list notices the stop late, so this waits on
+   * Chrome's target list instead.)
+   */
+  async killServiceWorker(): Promise<void> {
+    const target = (await this.targets()).find(
+      (t) => t.type === 'service_worker' && t.url.startsWith(this.url('')),
+    );
+    if (!target) throw new Error('the extension service worker is not running');
+    const page = await this.context.newPage();
+    await page.goto('about:blank');
+    const cdp = await this.context.newCDPSession(page);
+    await cdp.send('Target.closeTarget', { targetId: target.targetId });
+    await cdp.detach();
+    await page.close();
+    await expect.poll(() => this.serviceWorkerRunning(), { timeout: 10_000 }).toBe(false);
+  }
+}
+
+/** Assert that none of `canaries` occurs anywhere inside `haystack` (any JSON value). */
+export function expectNoCanaries(haystack: unknown, canaries: readonly string[], where: string): void {
+  const text = JSON.stringify(haystack);
+  const leaked = canaries.filter((canary) => text.includes(canary));
+  expect(leaked, `canary leak in ${where}`).toEqual([]);
+}
+
+interface WorkerFixtures {
+  servers: void;
+}
+
+interface TestFixtures {
+  context: BrowserContext;
+  extension: ExtensionHandle;
+  mock: MockBackend;
+}
+
+export const test = base.extend<TestFixtures, WorkerFixtures>({
+  servers: [
+    async ({}, use) => {
+      const mockServer = await startMockBackend();
+      const site = await startSite();
+      await use();
+      await site.stop();
+      await mockServer.stop();
+    },
+    { scope: 'worker', auto: true },
+  ],
+
+  mock: async ({}, use) => {
+    const mock = new MockBackend();
+    await mock.reset();
+    await use(mock);
+  },
+
+  context: async ({}, use) => {
+    const profile = mkdtempSync(join(tmpdir(), 'autonoetic-e2e-'));
+    const context = await chromium.launchPersistentContext(profile, {
+      channel: 'chromium',
+      headless: !process.env.HEADED,
+      args: [
+        `--disable-extensions-except=${BUILD_DIR}`,
+        `--load-extension=${BUILD_DIR}`,
+        '--host-resolver-rules=MAP *.test 127.0.0.1',
+      ],
+    });
+    await use(context);
+    await context.close();
+    rmSync(profile, { recursive: true, force: true });
+  },
+
+  extension: async ({ context }, use) => {
+    const handle = new ExtensionHandle(context, EXTENSION_ID);
+    const worker = await handle.serviceWorker();
+    expect(new URL(worker.url()).host, 'the build must use the pinned development ID').toBe(EXTENSION_ID);
+    await use(handle);
+  },
+});
+
+export { expect };

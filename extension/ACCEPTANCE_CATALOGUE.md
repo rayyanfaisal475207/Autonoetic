@@ -27,7 +27,7 @@ uv run python scripts/build_ext_fixtures.py
 
 | | ID | Invariant | Modules | Evidence |
 |---|---|---|---|---|
-| ☐ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Canary suite: "before consent", "paused" |
+| ☐ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Fresh install, not enabled: zero requests, no canary in IndexedDB or storage (`tests/e2e/smoke.spec.ts`) ✔; still to add: signed in but not enabled (M08), paused (M12) |
 | ☐ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Canary suite: private rules; contract: no `private` wire level (fixture `private-level-event`) ✔ |
 | ☐ | INV-3 | A metadata-only page never sends readable text | M12, M21 | Canary suite; fixtures `metadata-with-readable-text`, `content-metadata-only-level` ✔ |
 | ☐ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Eligibility tests; canary suite |
@@ -82,7 +82,7 @@ Each test page carries a unique canary string. The suite inspects everything the
 
 | | Scenario | Must hold |
 |---|---|---|
-| ☐ | Before consent / signed in but not enabled | No request bodies; no activity rows |
+| ☐ | Before consent / signed in but not enabled | No request bodies; no activity rows. Fresh install ✔ (`smoke.spec.ts`); "signed in but not enabled" arrives with M08 |
 | ☐ | Paused | Same, for the paused period |
 | ☐ | Private site or page; starter categories (`bank.test`, `mail.test`, `login.html`, `localhost`) | The canary never appears |
 | ☐ | Metadata-only | Body canary never appears; title canary only in metadata events |
@@ -129,7 +129,7 @@ The mock backend (M03) must give exactly these answers, and so must the real bac
 
 | | Phase | Gate (extension spec §25) | Modules |
 |---|---|---|---|
-| ☐ | 0 Contract and test fixtures | Private, metadata and full-processing scenarios can be replayed before browser integration | M00–M04 |
+| ☑ | 0 Contract and test fixtures | Private, metadata and full-processing scenarios can be replayed before browser integration | M00–M04: 29 fixtures replay with their declared answers in Pydantic, AJV and the mock; the E2E harness runs in Chromium |
 | ☐ | 1 Basic extension | Activity begins only after consent; no history imported | M05–M10 |
 | ☐ | 2 Privacy controls | Private and paused transmit nothing; metadata-only transmits no content | M11–M15 |
 | ☐ | 3 Measurement and dedupe | Recorded signals match deterministic fixtures | M16–M18 |

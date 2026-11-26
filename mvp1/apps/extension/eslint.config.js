@@ -25,6 +25,13 @@ export default tseslint.config(
     },
   },
   {
+    // Playwright fixtures take an empty object pattern and call their callback `use`,
+    // which the React hooks rule mistakes for the React 19 hook.
+    files: ['tests/e2e/**/*.ts'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { 'no-empty-pattern': 'off', 'react-hooks/rules-of-hooks': 'off' },
+  },
+  {
     files: ['scripts/**/*.mjs', '*.config.{js,ts}'],
     languageOptions: {
       globals: { ...globals.node },

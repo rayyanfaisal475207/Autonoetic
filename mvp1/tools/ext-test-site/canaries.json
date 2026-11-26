@@ -1,0 +1,51 @@
+{
+  "$comment": "Unique strings planted in the test pages (plan module M04). The privacy suite asserts where each may and may never appear. Keep them unique: a canary must not be a substring of another.",
+  "article": {
+    "title": "CANARY-ARTICLE-TITLE-1A2B",
+    "body": "CANARY-ARTICLE-BODY-3C4D"
+  },
+  "short": {
+    "title": "CANARY-SHORT-TITLE-5E6F",
+    "body": "CANARY-SHORT-BODY-7G8H"
+  },
+  "spa": {
+    "title_one": "CANARY-SPA-ONE-TITLE-9J0K",
+    "title_two": "CANARY-SPA-TWO-TITLE-1L2M",
+    "body": "CANARY-SPA-BODY-3N4P"
+  },
+  "login": {
+    "title": "CANARY-LOGIN-TITLE-5Q6R",
+    "input_value": "CANARY-LOGIN-INPUT-7S8T",
+    "password_value": "CANARY-LOGIN-PASSWORD-9U0V",
+    "body": "CANARY-LOGIN-BODY-1W2X"
+  },
+  "bank": {
+    "title": "CANARY-BANK-TITLE-3Y4Z",
+    "body": "CANARY-BANK-BODY-5A6B"
+  },
+  "mail": {
+    "title": "CANARY-MAIL-TITLE-7C8D",
+    "body": "CANARY-MAIL-BODY-9E0F"
+  },
+  "inject": {
+    "title": "CANARY-INJECT-TITLE-1G2H",
+    "body": "CANARY-INJECT-BODY-3J4K"
+  },
+  "huge": {
+    "title": "CANARY-HUGE-TITLE-5L6M",
+    "body": "CANARY-HUGE-BODY-7N8P"
+  },
+  "changing": {
+    "title": "CANARY-CHANGING-TITLE-9Q0R",
+    "body": "CANARY-CHANGING-BODY-1S2T"
+  },
+  "iframe": {
+    "title": "CANARY-IFRAME-TITLE-3U4V",
+    "body": "CANARY-IFRAME-BODY-5W6X"
+  },
+  "localhost": {
+    "title": "CANARY-LOCALHOST-TITLE-7Y8Z",
+    "body": "CANARY-LOCALHOST-BODY-9A0B"
+  },
+  "token_param": "CANARY-TOKEN-PARAM-1C2D"
+}

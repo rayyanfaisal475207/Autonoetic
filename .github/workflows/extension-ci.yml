@@ -8,6 +8,8 @@ on:
       - "mvp1/packages/contracts-ts/schemas/**"
       - "mvp1/packages/contracts-py/autonoetic_contracts/ext/**"
       - "mvp1/packages/contracts-py/fixtures/ext/**"
+      - "mvp1/tools/mock-ext-backend/**"
+      - "mvp1/tools/ext-test-site/**"
       - ".github/workflows/extension-ci.yml"
   pull_request:
     paths:
@@ -15,6 +17,8 @@ on:
       - "mvp1/packages/contracts-ts/schemas/**"
       - "mvp1/packages/contracts-py/autonoetic_contracts/ext/**"
       - "mvp1/packages/contracts-py/fixtures/ext/**"
+      - "mvp1/tools/mock-ext-backend/**"
+      - "mvp1/tools/ext-test-site/**"
       - ".github/workflows/extension-ci.yml"
 
 permissions:
@@ -62,3 +66,39 @@ jobs:
           npx wxt build --mode pilot
           node scripts/check-manifest.mjs .output/chrome-mv3-pilot
           node scripts/scan-bundle.mjs .output/chrome-mv3-pilot
+
+  e2e:
+    # Real Chromium with the unpacked build, the mock /ext/v1 backend and the test site.
+    runs-on: ubuntu-latest
+    needs: extension
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: mvp1/apps/extension/.nvmrc
+          cache: npm
+          cache-dependency-path: mvp1/apps/extension/package-lock.json
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - name: Install the mock backend (locked)
+        working-directory: mvp1
+        run: uv sync --frozen --all-packages
+      - name: Install the extension (locked)
+        working-directory: mvp1/apps/extension
+        run: npm ci
+      - name: Install Chromium for Playwright
+        working-directory: mvp1/apps/extension
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        working-directory: mvp1/apps/extension
+        run: npm run test:e2e
+      - name: Keep the report when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            mvp1/apps/extension/playwright-report
+            mvp1/apps/extension/test-results
+          retention-days: 7

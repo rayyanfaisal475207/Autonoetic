@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Building Knowledge Graphs for Personal AI CANARY-ARTICLE-TITLE-1A2B</title>
+  </head>
+  <body>
+    <header><nav><a href="/short.html">Short page</a> · <a href="/spa/">SPA</a></nav></header>
+    <article>
+      <h1>Building Knowledge Graphs for Personal AI</h1>
+      <p>
+        A personal world model keeps an evidence-backed, temporal record of a user's goals,
+        projects, commitments and documents. This article walks through how a knowledge graph in
+        Neo4j can project canonical facts stored in PostgreSQL, and how retrieval-augmented
+        generation (RAG) can combine the graph with a Chroma vector index. CANARY-ARTICLE-BODY-3C4D
+      </p>
+      <p>
+        Each fact carries provenance: the source item, the time it was observed and how confident
+        the system is. When a newer statement supersedes an older one, the old fact is kept as
+        history instead of being deleted, so the assistant can explain how its answer changed.
+      </p>
+      <p>
+        Entity resolution decides whether two mentions refer to the same person. A safe design
+        merges automatically only when confidence is high, asks the user when it is uncertain, and
+        keeps low-confidence matches separate. One wrong merge can corrupt many relationships.
+      </p>
+      <p>
+        Finally, privacy matters as much as recall. Data minimization, user-controlled collection
+        and complete deletion make a personal assistant trustworthy. A browser extension that feeds
+        such a model must decide locally which pages are private before anything leaves the device.
+      </p>
+    </article>
+  </body>
+</html>
