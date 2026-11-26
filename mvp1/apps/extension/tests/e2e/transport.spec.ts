@@ -17,6 +17,7 @@ test('the flush alarm is scheduled and an empty queue sends nothing', async ({ c
     ['compat', 360],
     ['config', 360],
     ['flush', 1],
+    ['heartbeat', 1],
   ]);
 
   const page = await context.newPage();

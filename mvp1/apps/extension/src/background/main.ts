@@ -16,7 +16,7 @@ import {
   type IdentityApi,
   type SignOutReason,
 } from '../auth';
-import { API_ORIGIN } from '../config/env';
+import { API_ORIGIN, ENVIRONMENT } from '../config/env';
 import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
 import { createRouter, RequestError, toMessageListener, type Handlers } from '../messaging/router';
@@ -27,6 +27,9 @@ import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
 import { PrivacyGate } from '../privacy/gate';
 import { SessionTracker } from '../measure/sessions';
+import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
+import type { Snapshot } from '../core/engagement/intervals';
+import { IDLE_DETECTION_SECONDS } from '../observe/observer';
 import { pagePattern, sitePattern } from '../privacy/patterns';
 import { getRules, removeRule, resolvePending, setDefaultMode, setRule, setStarterExemption } from '../privacy/rules-store';
 import { COMMANDS_PERIOD_MINUTES, CONFIG_PERIOD_MINUTES, SyncService } from '../sync/service';
@@ -34,7 +37,7 @@ import { queueSummary, retryFailed, Transport } from '../transport';
 import type { PageDecisionView, RulesView } from '../messaging/protocol';
 import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
 import { systemClock } from '../platform/clock';
-import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage } from '../storage';
+import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage, session } from '../storage';
 
 export interface BackgroundDeps {
   extensionId: string;
@@ -48,9 +51,13 @@ export interface BackgroundDeps {
   observerEvents: ObserverEvents;
   /** URL of a tab, or of the active tab of the last focused window. Undefined if none. */
   tabUrl: (tabId?: number) => Promise<string | undefined>;
+  /** Focused window, its active tab and the idle state, as the browser reports them now. */
+  attentionSnapshot: () => Promise<Snapshot>;
   alarms: AlarmRegistry;
   clock: Clock;
   log: (message: string, error?: unknown) => void;
+  /** Register the `test/*` hooks. Local builds only. */
+  testHooks: boolean;
 }
 
 export function defaultDeps(): BackgroundDeps {
@@ -79,11 +86,18 @@ export function defaultDeps(): BackgroundDeps {
       if (focused?.id === undefined) return undefined;
       return (await tabs.activeInWindow(focused.id))?.url;
     },
+    attentionSnapshot: async () => {
+      const [focused, state] = await Promise.all([windows.lastFocused(), idle.queryState(IDLE_DETECTION_SECONDS)]);
+      if (!focused?.focused || focused.incognito || focused.id === undefined) return { focusedWindowId: null, activeTabId: null, idle: state };
+      const tab = await tabs.activeInWindow(focused.id);
+      return { focusedWindowId: focused.id, activeTabId: tab?.id ?? null, idle: state };
+    },
     alarms: new AlarmRegistry(undefined, (name, error) =>
       console.error(`[autonoetic] alarm ${name} failed`, error),
     ),
     clock: systemClock,
     log: (message, error) => console.error(`[autonoetic] ${message}`, error),
+    testHooks: ENVIRONMENT === 'local',
   };
 }
 
@@ -93,6 +107,7 @@ export interface Services {
   gate: PrivacyGate;
   observer: Observer;
   sessions: SessionTracker;
+  engagement: EngagementTracker;
   transport: Transport;
   sync: SyncService;
 }
@@ -117,7 +132,12 @@ async function onSignedOut(reason: SignOutReason, deps: BackgroundDeps, consent:
 
 export function createServices(deps: BackgroundDeps): Services {
   const api = { origin: deps.apiOrigin, fetch: deps.fetch };
-  const consent = new ConsentService({ clock: deps.clock, hasFullAccess: deps.hasFullAccess });
+  // Pausing, stopping or signing out closes the open engagement interval at once.
+  const consent: ConsentService = new ConsentService({
+    clock: deps.clock,
+    hasFullAccess: deps.hasFullAccess,
+    onChange: (view) => void engagement.collecting(view.collecting),
+  });
   const auth = new AuthService({
     api,
     clock: deps.clock,
@@ -126,10 +146,18 @@ export function createServices(deps: BackgroundDeps): Services {
     installId: () => installId(deps.clock),
     onSignedOut: (reason) => onSignedOut(reason, deps, consent),
   });
-  // observer -> local privacy gate -> visit sessions (activity records). Engagement (M17) and
-  // event building (M18) hang off the sessions stage.
-  const sessions = new SessionTracker({ clock: deps.clock });
-  const gate = new PrivacyGate(consent, sessions.sink);
+  // observer -> local privacy gate -> visit sessions (activity records) -> engagement.
+  // Event building (M18) hangs off the sessions stage.
+  const engagement: EngagementTracker = new EngagementTracker({
+    clock: deps.clock,
+    snapshot: deps.attentionSnapshot,
+    isCollecting: async () => (await consent.get()).collecting,
+    isAllowed: async (url) => (await gate.decideUrl(url, { ignorePause: true })).decision.level !== 'private',
+    onError: (error) => deps.log('engagement failed', error),
+    ...(deps.testHooks ? { idleOverride: () => session.get('testIdle') } : {}),
+  });
+  const sessions = new SessionTracker({ clock: deps.clock, next: engagement.sessionSink, onOther: engagement.otherSink });
+  const gate: PrivacyGate = new PrivacyGate(consent, sessions.sink);
   const observer = new Observer({
     events: deps.observerEvents,
     clock: deps.clock,
@@ -150,7 +178,7 @@ export function createServices(deps: BackgroundDeps): Services {
     log: deps.log,
   });
   const sync = new SyncService({ auth, consent, gate, clock: deps.clock, log: deps.log });
-  return { auth, consent, gate, observer, sessions, transport, sync };
+  return { auth, consent, gate, observer, sessions, engagement, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -423,6 +451,13 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     }
   };
   deps.alarms.register('flush', { periodInMinutes: 1 }, flush);
+  deps.alarms.register(HEARTBEAT_ALARM, { periodInMinutes: 1 }, async () => {
+    try {
+      await services.engagement.heartbeat();
+    } catch (error) {
+      deps.log('engagement heartbeat failed', error);
+    }
+  });
   const pollCommands = async (): Promise<void> => {
     try {
       await services.sync.pollCommands();
@@ -446,6 +481,17 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   };
 
   const handlers = buildHandlers(deps, services, afterSignIn);
+  if (deps.testHooks) {
+    handlers['test/idle'] = async ({ state }) => {
+      await session.set('testIdle', state);
+      await services.engagement.apply({ type: 'idle', at: deps.clock.now(), state });
+      return {};
+    };
+    handlers['test/heartbeat'] = async () => {
+      await services.engagement.heartbeat();
+      return {};
+    };
+  }
   const statusGet = handlers['status/get'];
   // Opening the popup also flushes the queue (M10) and picks up commands (M15).
   handlers['status/get'] = async (payload, sender) => {

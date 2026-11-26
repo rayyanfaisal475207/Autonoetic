@@ -48,7 +48,7 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 | ☐ | AC-04 | Metadata-only never sends readable page content | M12, M21 | `executeScript` never called; canary suite |
 | ☐ | AC-05 | Full processing is limited to authorized pages and approved fields | M21, B2 | Eligibility tests; login canary; fixture `metadata-with-readable-text` → 422 |
 | ☑ | AC-06 | One counted visit per URL per 30-minute session unless new information | M16 | Replay and property tests (`src/core/sessions/visit-session.test.ts`) ✔; tracker: refreshes, concurrent events for one load, revisit after 31 min, title change, worker restart (`src/measure/sessions.test.ts`) ✔; E2E: five reloads give one record with one visit (`tests/e2e/sessions.spec.ts`) ✔ |
-| ☐ | AC-07 | Refreshes, idle tabs and background tabs do not inflate engagement | M17 | Cap, background and idle tests; contract cap 1800 s ✔ |
+| ☑ | AC-07 | Refreshes, idle tabs and background tabs do not inflate engagement | M17 | Replay and property tests: 45 min → 1,800 s, 1 h background → 0 s, 10 min idle excluded including the detection minute, lock, focus loss, pause, stale-worker rule (`src/core/engagement/intervals.test.ts`) ✔; pipeline: navigation, private pages, pages made private while read, worker restart (`src/measure/engagement.test.ts`) ✔; E2E: active tab only, idle excluded, killed worker keeps its interval (`tests/e2e/engagement.spec.ts`) ✔; contract cap 1800 s ✔ |
 | ☐ | AC-08 | Scores are reproducible from stored components and weights | M20 | Golden vectors |
 | ☐ | AC-09 | Low-scoring activity does not trigger expensive processing | M20, M21 | Score 60 / 61 test |
 | ☐ | AC-10 | Promotion, demotion and retention match the approved rules | B5, B7, M28 | Fake-clock timelines |
@@ -65,7 +65,7 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 | | Area | Evidence produced by |
 |---|---|---|
 | ☐ | Privacy | Canary suite report (plan §10.3) |
-| ☐ | Measurement | M16–M17 replay reports |
+| ☑ | Measurement | M16–M17 replay reports: deterministic FakeClock replay scripts for sessions and engagement (`visit-session.test.ts`, `intervals.test.ts`) ✔ |
 | ☐ | Scoring | M20 golden vectors |
 | ☐ | Deduplication | M18 + B2/B4 replay |
 | ☐ | Memory lifecycle | B5 timelines |

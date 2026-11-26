@@ -49,9 +49,14 @@ export class PrivacyGate {
     };
   }
 
-  async decideUrl(rawUrl: string): Promise<{ page: NormalizedPage; decision: Decision }> {
+  /**
+   * `ignorePause`: decide by rules only. Used when crediting time already spent on a page, which
+   * a later pause does not make private.
+   */
+  async decideUrl(rawUrl: string, options: { ignorePause?: boolean } = {}): Promise<{ page: NormalizedPage; decision: Decision }> {
     const page = normalizeUrl(rawUrl);
-    return { page, decision: decide(page, await this.inputs()) };
+    const inputs = await this.inputs();
+    return { page, decision: decide(page, options.ignorePause ? { ...inputs, paused: false } : inputs) };
   }
 
   private count(key: string): void {

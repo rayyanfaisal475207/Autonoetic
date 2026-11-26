@@ -64,6 +64,12 @@ export interface RequestMap {
   'privacy/resolvePending': { request: { id: string; accept: boolean }; response: { ruleVersion: number } };
   'transport/status': { request: Empty; response: TransportStatusView };
   'transport/retry': { request: Empty; response: { retried: number } };
+  /**
+   * Test hooks, registered only in local builds (the E2E and development build; never staging
+   * or pilot): simulate chrome.idle and fire the heartbeat now instead of waiting a minute.
+   */
+  'test/idle': { request: { state: 'active' | 'idle' | 'locked' }; response: Empty };
+  'test/heartbeat': { request: Empty; response: Empty };
 }
 
 export interface TransportStatusView {

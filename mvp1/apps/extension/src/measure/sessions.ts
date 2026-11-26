@@ -16,6 +16,7 @@ import type { GatedCandidate, GatedSink } from '../privacy/gate';
 import { getDb, session, type ActivityRecord } from '../storage';
 
 export interface SessionUpdate {
+  at: number;
   record: ActivityRecord;
   counted: boolean;
   newSession: boolean;
@@ -36,6 +37,11 @@ export async function tabLinks(): Promise<Record<string, TabLink>> {
     if (state.urlId && state.visitSessionId) links[tab] = { urlId: state.urlId, visitSessionId: state.visitSessionId };
   }
   return links;
+}
+
+/** Forget which page a tab shows (it closed, or its page is private now). */
+export function unlinkTab(tabId: number): Promise<void> {
+  return setTabLink(tabId, null);
 }
 
 async function setTabLink(tabId: number, link: TabLink | null): Promise<void> {
@@ -146,6 +152,7 @@ export class SessionTracker {
       await setTabLink(candidate.tabId, { urlId: id, visitSessionId: record.visit_session_id });
     }
     await this.deps.next?.({
+      at: candidate.at,
       record,
       counted: outcome.counted,
       newSession: outcome.newSession,

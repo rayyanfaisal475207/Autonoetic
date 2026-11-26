@@ -201,6 +201,48 @@ export class ExtensionHandle {
     });
   }
 
+  private control: Promise<Page> | undefined;
+
+  /**
+   * One extension page, opened once and kept, for requests that must not disturb engagement:
+   * `request()` opens a tab per call, which moves the user's attention. Call it before the
+   * scenario starts, so opening it is not part of what is measured.
+   */
+  openControlPage(): Promise<Page> {
+    this.control ??= (async () => {
+      const page = await this.context.newPage();
+      await page.goto(this.url('popup.html'));
+      return page;
+    })();
+    return this.control;
+  }
+
+  /** Like `request()`, but from the control page: no tab is opened, activated or closed. */
+  async quietRequest<T = unknown>(type: string, payload: Record<string, unknown> = {}): Promise<T> {
+    const page = await this.openControlPage();
+    const response = (await page.evaluate(
+      ([t, p]) =>
+        (globalThis as unknown as { chrome: { runtime: { sendMessage(m: unknown): Promise<unknown> } } }).chrome.runtime.sendMessage({
+          kind: 'autonoetic/request',
+          type: t,
+          payload: p,
+        }),
+      [type, payload] as const,
+    )) as { ok: boolean; result?: T; error?: { code: string; message: string } };
+    if (!response.ok) throw new Error(`${type} failed: ${response.error?.code} ${response.error?.message}`);
+    return response.result as T;
+  }
+
+  /** Simulate chrome.idle (local builds only; see the `test/idle` hook). */
+  async advanceIdle(state: 'active' | 'idle' | 'locked'): Promise<void> {
+    await this.quietRequest('test/idle', { state });
+  }
+
+  /** Fire the engagement heartbeat now instead of waiting for the one-minute alarm. */
+  async heartbeat(): Promise<void> {
+    await this.quietRequest('test/heartbeat');
+  }
+
   private cdp: Promise<CDPSession> | undefined;
 
   /**

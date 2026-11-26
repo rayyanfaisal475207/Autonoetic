@@ -6,6 +6,7 @@
  */
 import type { DBSchema } from 'idb';
 import type { CollectionState, StartingMode } from '../core/consent/machine';
+import type { AttentionState, IdleState } from '../core/engagement/intervals';
 import type { PrivacyRule } from '../core/privacy/engine';
 import type { StarterCategory } from '../core/privacy/starter-list';
 
@@ -89,13 +90,15 @@ export interface LocalSchema {
 export interface TabState {
   urlId?: string;
   visitSessionId?: string;
-  activeSince?: number;
-  lastHeartbeat?: number;
 }
 
 export interface SessionSchema {
   accessToken: { token: string; expiresAt: number };
   tabs: Record<string, TabState>;
+  /** Engagement: focus, active tabs, idle state and the open interval (M17). No URL or title. */
+  attention: AttentionState;
+  /** Local builds only: idle state simulated by the E2E `test/idle` hook, overriding chrome.idle. */
+  testIdle: IdleState;
 }
 
 // ---- IndexedDB ------------------------------------------------------------------------------

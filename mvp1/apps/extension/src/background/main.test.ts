@@ -27,6 +27,8 @@ function deps(): BackgroundDeps {
     },
     hasFullAccess: async () => false,
     openPage: vi.fn(async () => undefined),
+    attentionSnapshot: async () => ({ focusedWindowId: 1, activeTabId: 1, idle: 'active' }),
+    testHooks: false,
     observerEvents: {
       onTabUpdated: () => () => undefined,
       onTabActivated: () => () => undefined,
@@ -145,6 +147,23 @@ describe('background', () => {
     expect(fakeBrowser.runtime.onMessage.hasListeners()).toBe(true);
     stop();
     expect(fakeBrowser.runtime.onMessage.hasListeners()).toBe(false);
+  });
+
+  it('registers the test hooks only when asked (local builds)', async () => {
+    const ask = async (testHooks: boolean) => {
+      const run = startBackground({ ...deps(), testHooks });
+      const sendResponse = vi.fn();
+      await fakeBrowser.runtime.onMessage.trigger(
+        { kind: MESSAGE_KIND, type: 'test/heartbeat', payload: {} },
+        { id: ID, url: `chrome-extension://${ID}/popup.html` },
+        sendResponse,
+      );
+      await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+      run.stop();
+      return sendResponse.mock.calls[0]?.[0] as { ok: boolean; error?: { code: string } };
+    };
+    expect(await ask(false)).toMatchObject({ ok: false, error: { code: 'unknown_request' } });
+    expect(await ask(true)).toEqual({ ok: true, result: {} });
   });
 
   it('refuses requests that do not come from an extension page', async () => {
