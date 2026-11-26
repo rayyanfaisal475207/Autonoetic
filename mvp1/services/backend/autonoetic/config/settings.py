@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     sync_database_url: str = (
         "postgresql+psycopg://autonoetic_sync:autonoetic_sync@localhost:55432/autonoetic"
     )
+    # The evaluation login (eval_ro): only the internal evaluation view reads eval_runs with it.
+    # Unset, the view answers 503.
+    eval_database_url: str | None = None
     redis_url: str = "redis://localhost:56379/0"
 
     # OAuth token encryption: "kid1:<base64url 32-byte key>,kid2:..." (AES-256-GCM).

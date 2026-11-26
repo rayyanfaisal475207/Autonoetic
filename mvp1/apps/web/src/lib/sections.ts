@@ -76,6 +76,17 @@ export const SECTIONS: readonly Section[] = [
   },
 ];
 
+/** Shown only to internal evaluators (``roles`` on /me); the API enforces it either way. */
+export const EVALUATION_SECTION: Section = {
+  href: "/evaluation",
+  label: "Evaluation",
+  summary: "Internal: recorded evaluation runs on synthetic worlds, with targets and cases.",
+  epic: "MVP1 11",
+  wireframe: "§9 Evaluation view",
+  backend: "ready",
+  built: true,
+};
+
 export function sectionFor(href: string): Section {
   const section = SECTIONS.find((s) => s.href === href);
   if (!section) throw new Error(`unknown section ${href}`);

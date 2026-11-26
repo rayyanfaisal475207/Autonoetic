@@ -454,6 +454,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/eval/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description Recorded runs, newest first (at most 40), optionally for one world.
+         */
+        get: operations["list_runs_api_v1_eval_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/eval/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run
+         * @description One run with every case result (output, automatic scores, latency, error).
+         */
+        get: operations["get_run_api_v1_eval_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evidence/{evidence_kind}/{evidence_ref}": {
         parameters: {
             query?: never;
@@ -898,6 +938,23 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /** CaseResultOut */
+        CaseResultOut: {
+            /** Case Id */
+            case_id: string;
+            /** Error */
+            error: string | null;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Output */
+            output: {
+                [key: string]: unknown;
+            };
+            /** Scores */
+            scores: {
+                [key: string]: unknown;
+            };
+        };
         /** ChatCitationOut */
         ChatCitationOut: {
             /** Claim Index */
@@ -973,6 +1030,26 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /**
+             * Comparator
+             * @enum {string}
+             */
+            comparator: ">=" | "<=" | "==";
+            /** Label */
+            label: string;
+            /** Metric */
+            metric: string;
+            /** Passed */
+            passed: boolean | null;
+            /** Provisional */
+            provisional: boolean;
+            /** Target */
+            target: number;
+            /** Value */
+            value: number | null;
         };
         /** CommitmentOut */
         CommitmentOut: {
@@ -1499,6 +1576,8 @@ export interface components {
         /** MeResponse */
         MeResponse: {
             data_class: components["schemas"]["DataClass"];
+            /** Demo World */
+            demo_world?: string | null;
             /** Display Name */
             display_name: string;
             /** Email */
@@ -1508,6 +1587,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Roles
+             * @default []
+             */
+            roles?: "evaluator"[];
             /** Timezone */
             timezone: string;
         };
@@ -1605,6 +1689,94 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** RunDetailOut */
+        RunDetailOut: {
+            /** Cases */
+            cases: components["schemas"]["CaseResultOut"][];
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Condition */
+            condition: string;
+            /** Config Version */
+            config_version: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Git Sha */
+            git_sha: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Final */
+            is_final: boolean;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /** Model Keys */
+            model_keys: {
+                [key: string]: unknown;
+            };
+            /** Partition */
+            partition: string;
+            /** Prompt Versions */
+            prompt_versions: {
+                [key: string]: unknown;
+            };
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** World Id */
+            world_id: string;
+        };
+        /** RunOut */
+        RunOut: {
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Condition */
+            condition: string;
+            /** Config Version */
+            config_version: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Git Sha */
+            git_sha: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Final */
+            is_final: boolean;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /** Model Keys */
+            model_keys: {
+                [key: string]: unknown;
+            };
+            /** Partition */
+            partition: string;
+            /** Prompt Versions */
+            prompt_versions: {
+                [key: string]: unknown;
+            };
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Status */
+            status: string;
+            /** World Id */
+            world_id: string;
         };
         /** SelectCalendars */
         SelectCalendars: {
@@ -2690,6 +2862,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_eval_runs_get: {
+        parameters: {
+            query?: {
+                world_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_eval_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailOut"];
                 };
             };
             /** @description Validation Error */

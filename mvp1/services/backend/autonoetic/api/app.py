@@ -15,6 +15,7 @@ from autonoetic.api import (
     routes_consents,
     routes_deletions,
     routes_documents,
+    routes_eval,
     routes_evidence,
     routes_feedback,
     routes_memory,
@@ -43,6 +44,7 @@ def create_app(
     object_store: ObjectStore | None = None,
     calendar: CalendarRuntime | None = None,
     answers: AnswerDeps | None = None,
+    eval_engine: Engine | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -55,6 +57,14 @@ def create_app(
         return engine or make_engine(resolved.database_url)
 
     application.state.engine = lazy_engine
+
+    @cache
+    def lazy_eval_engine() -> Engine | None:
+        if eval_engine is not None:
+            return eval_engine
+        return make_engine(resolved.eval_database_url) if resolved.eval_database_url else None
+
+    application.state.eval_engine = lazy_eval_engine
 
     @cache
     def lazy_store() -> ObjectStore:
@@ -105,6 +115,7 @@ def create_app(
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
     application.include_router(routes_chat.router)
+    application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)

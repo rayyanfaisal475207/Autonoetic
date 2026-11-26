@@ -77,6 +77,55 @@
         "title": "CalendarOut",
         "type": "object"
       },
+      "CaseResultOut": {
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "output": {
+            "additionalProperties": true,
+            "title": "Output",
+            "type": "object"
+          },
+          "scores": {
+            "additionalProperties": true,
+            "title": "Scores",
+            "type": "object"
+          }
+        },
+        "required": [
+          "case_id",
+          "output",
+          "scores",
+          "latency_ms",
+          "error"
+        ],
+        "title": "CaseResultOut",
+        "type": "object"
+      },
       "ChatCitationOut": {
         "properties": {
           "claim_index": {
@@ -285,6 +334,68 @@
           "created_at"
         ],
         "title": "ChatSessionOut",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "comparator": {
+            "enum": [
+              ">=",
+              "<=",
+              "=="
+            ],
+            "title": "Comparator",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "provisional": {
+            "title": "Provisional",
+            "type": "boolean"
+          },
+          "target": {
+            "title": "Target",
+            "type": "number"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "metric",
+          "label",
+          "value",
+          "comparator",
+          "target",
+          "provisional",
+          "passed"
+        ],
+        "title": "CheckOut",
         "type": "object"
       },
       "CommitmentOut": {
@@ -1795,6 +1906,17 @@
           "data_class": {
             "$ref": "#/components/schemas/DataClass"
           },
+          "demo_world": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demo World"
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"
@@ -1807,6 +1929,15 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "roles": {
+            "default": [],
+            "items": {
+              "const": "evaluator",
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
           },
           "timezone": {
             "title": "Timezone",
@@ -2130,6 +2261,202 @@
           "user_id"
         ],
         "title": "RegisterResponse",
+        "type": "object"
+      },
+      "RunDetailOut": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/CaseResultOut"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "git_sha": {
+            "title": "Git Sha",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_final": {
+            "title": "Is Final",
+            "type": "boolean"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "title": "Metrics",
+            "type": "object"
+          },
+          "model_keys": {
+            "additionalProperties": true,
+            "title": "Model Keys",
+            "type": "object"
+          },
+          "partition": {
+            "title": "Partition",
+            "type": "string"
+          },
+          "prompt_versions": {
+            "additionalProperties": true,
+            "title": "Prompt Versions",
+            "type": "object"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "world_id",
+          "condition",
+          "partition",
+          "config_version",
+          "git_sha",
+          "model_keys",
+          "prompt_versions",
+          "status",
+          "is_final",
+          "started_at",
+          "finished_at",
+          "metrics",
+          "checks",
+          "cases"
+        ],
+        "title": "RunDetailOut",
+        "type": "object"
+      },
+      "RunOut": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "git_sha": {
+            "title": "Git Sha",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_final": {
+            "title": "Is Final",
+            "type": "boolean"
+          },
+          "metrics": {
+            "additionalProperties": true,
+            "title": "Metrics",
+            "type": "object"
+          },
+          "model_keys": {
+            "additionalProperties": true,
+            "title": "Model Keys",
+            "type": "object"
+          },
+          "partition": {
+            "title": "Partition",
+            "type": "string"
+          },
+          "prompt_versions": {
+            "additionalProperties": true,
+            "title": "Prompt Versions",
+            "type": "object"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "world_id",
+          "condition",
+          "partition",
+          "config_version",
+          "git_sha",
+          "model_keys",
+          "prompt_versions",
+          "status",
+          "is_final",
+          "started_at",
+          "finished_at",
+          "metrics",
+          "checks"
+        ],
+        "title": "RunOut",
         "type": "object"
       },
       "SelectCalendars": {
@@ -3862,6 +4189,98 @@
           }
         },
         "summary": "Replace"
+      }
+    },
+    "/api/v1/eval/runs": {
+      "get": {
+        "description": "Recorded runs, newest first (at most 40), optionally for one world.",
+        "operationId": "list_runs_api_v1_eval_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "world_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "World Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunOut"
+                  },
+                  "title": "Response List Runs Api V1 Eval Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs"
+      }
+    },
+    "/api/v1/eval/runs/{run_id}": {
+      "get": {
+        "description": "One run with every case result (output, automatic scores, latency, error).",
+        "operationId": "get_run_api_v1_eval_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run"
       }
     },
     "/api/v1/evidence/{evidence_kind}/{evidence_ref}": {

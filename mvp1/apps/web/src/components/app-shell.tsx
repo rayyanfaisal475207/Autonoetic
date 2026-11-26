@@ -9,7 +9,7 @@ import { useState, type ReactNode } from "react";
 import { ConsentBanner } from "@/components/consent/accept-terms";
 import { Button } from "@/components/ui/button";
 import { api, fetchConsents, hasActiveProductConsent, type Me, queryKeys, unwrap } from "@/lib/api";
-import { SECTIONS } from "@/lib/sections";
+import { EVALUATION_SECTION, SECTIONS } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
 export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
@@ -17,6 +17,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const sections = (me.roles ?? []).includes("evaluator") ? [...SECTIONS, EVALUATION_SECTION] : SECTIONS;
   const consents = useQuery({ queryKey: queryKeys.consents, queryFn: fetchConsents });
   const withdrawn = consents.isSuccess && !hasActiveProductConsent(consents.data);
   const signOut = useMutation({
@@ -63,7 +64,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
           className={cn("mx-auto w-full max-w-6xl px-4 pb-2 md:block", menuOpen ? "block" : "hidden")}
         >
           <ul className="flex flex-col gap-1 md:flex-row md:gap-2">
-            {SECTIONS.map((section) => {
+            {sections.map((section) => {
               const current = pathname === section.href || pathname.startsWith(`${section.href}/`);
               return (
                 <li key={section.href}>
@@ -84,6 +85,14 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
           </ul>
         </nav>
       </header>
+      {me.demo_world ? (
+        <div role="note" aria-label="Demo data" className="border-b bg-muted">
+          <p className="mx-auto w-full max-w-6xl px-4 py-2 text-sm">
+            <span className="font-semibold">Demo data</span> · loaded from the synthetic world{" "}
+            {me.demo_world.toUpperCase()}. Nothing here is real, and an operator can reset it.
+          </p>
+        </div>
+      ) : null}
       {withdrawn ? <ConsentBanner /> : null}
       <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {children}
