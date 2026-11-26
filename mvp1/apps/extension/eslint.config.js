@@ -34,10 +34,18 @@ export default tseslint.config(
         'error',
         { name: 'chrome', message: 'Use the adapters in src/platform.' },
         { name: 'browser', message: 'Use the adapters in src/platform.' },
+        { name: 'indexedDB', message: 'Use the storage layer in src/storage.' },
+        { name: 'localStorage', message: 'Use the storage layer in src/storage.' },
+        { name: 'sessionStorage', message: 'Use the storage layer in src/storage.' },
       ],
       'no-restricted-imports': [
         'error',
-        { paths: [{ name: 'wxt/browser', message: 'Use the adapters in src/platform.' }] },
+        {
+          paths: [
+            { name: 'wxt/browser', message: 'Use the adapters in src/platform.' },
+            { name: 'idb', message: 'Use the storage layer in src/storage.' },
+          ],
+        },
       ],
     },
   },

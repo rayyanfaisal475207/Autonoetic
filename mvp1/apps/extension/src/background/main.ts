@@ -6,15 +6,19 @@
  * stopped MV3 worker to listeners attached in the worker's first turn.
  */
 import { AlarmRegistry } from '../alarms';
+import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
 import { createRouter, toMessageListener, type Handlers } from '../messaging/router';
 import { messages, runtime } from '../platform/browser';
+import { systemClock } from '../platform/clock';
+import { ensureInstall, getDb, restrictSessionStorage } from '../storage';
 
 export interface BackgroundDeps {
   extensionId: string;
   extensionOrigin: string;
   version: string;
   alarms: AlarmRegistry;
+  clock: Clock;
   log: (message: string, error?: unknown) => void;
 }
 
@@ -26,6 +30,7 @@ export function defaultDeps(): BackgroundDeps {
     alarms: new AlarmRegistry(undefined, (name, error) =>
       console.error(`[autonoetic] alarm ${name} failed`, error),
     ),
+    clock: systemClock,
     log: (message, error) => console.error(`[autonoetic] ${message}`, error),
   };
 }
@@ -37,13 +42,30 @@ export function buildHandlers(deps: BackgroundDeps): Handlers {
   };
 }
 
-export function startBackground(deps: BackgroundDeps = defaultDeps()): { stop: () => void } {
+/** Storage preparation that must finish before any module reads or writes local data. */
+export async function prepareStorage(deps: Pick<BackgroundDeps, 'clock' | 'log'>): Promise<void> {
+  await restrictSessionStorage((error) => deps.log('restricting session storage failed', error));
+  await ensureInstall(deps.clock);
+  await getDb();
+}
+
+export function startBackground(deps: BackgroundDeps = defaultDeps()): {
+  ready: Promise<void>;
+  stop: () => void;
+} {
   const router = createRouter(buildHandlers(deps), {
     extensionId: deps.extensionId,
     extensionOrigin: deps.extensionOrigin,
     onError: (type, error) => deps.log(`request ${type} failed`, error),
   });
   const unsubscribers = [messages.onMessage(toMessageListener(router)), deps.alarms.listen()];
-  void deps.alarms.ensureScheduled().catch((error: unknown) => deps.log('scheduling alarms failed', error));
-  return { stop: () => unsubscribers.forEach((unsubscribe) => unsubscribe()) };
+  const ready = (async () => {
+    try {
+      await prepareStorage(deps);
+      await deps.alarms.ensureScheduled();
+    } catch (error) {
+      deps.log('startup failed', error);
+    }
+  })();
+  return { ready, stop: () => unsubscribers.forEach((unsubscribe) => unsubscribe()) };
 }

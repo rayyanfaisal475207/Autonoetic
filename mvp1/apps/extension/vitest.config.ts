@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts'],
     restoreMocks: true,
+    // In-memory IndexedDB for the storage layer's tests (plan M06).
+    setupFiles: ['fake-indexeddb/auto'],
   },
 });

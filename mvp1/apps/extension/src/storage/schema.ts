@@ -1,0 +1,141 @@
+/**
+ * What the extension stores locally, and where (plan §3.5). Later modules fill these records;
+ * the storage layer only guarantees their keys, indexes and retention hooks.
+ *
+ * Nothing about a private page is ever stored: no URL, title or hash.
+ */
+import type { DBSchema } from 'idb';
+
+// ---- chrome.storage.local (durable, small) ------------------------------------------------
+
+export interface InstallRecord {
+  /** Random per install; sent with every event and bound to the device on sign-in. */
+  installId: string;
+  installedAt: number;
+}
+
+export interface ConsentRecord {
+  state: 'installed_off' | 'signed_in' | 'reviewing' | 'enabled' | 'paused' | 'stopped';
+  consentEpoch?: number;
+  consentVersion?: string;
+  startingMode?: 'metadata_only' | 'full';
+  accountHint?: string;
+}
+
+export interface AuthRecord {
+  refreshToken: string;
+  deviceId: string;
+  accountEmail: string;
+}
+
+export interface LocalSchema {
+  install: InstallRecord;
+  consent: ConsentRecord;
+  auth: AuthRecord;
+  rules: { ruleVersion: number; rules: unknown[] };
+  config: { configVersion: string; value: unknown };
+}
+
+// ---- chrome.storage.session (per browser session, worker-only) ----------------------------
+
+export interface TabState {
+  urlId?: string;
+  visitSessionId?: string;
+  activeSince?: number;
+  lastHeartbeat?: number;
+}
+
+export interface SessionSchema {
+  accessToken: { token: string; expiresAt: number };
+  tabs: Record<string, TabState>;
+}
+
+// ---- IndexedDB ------------------------------------------------------------------------------
+
+export const DB_NAME = 'autonoetic';
+
+export type PrivacyLevelStored = 'metadata_only' | 'full';
+export type ProcessingStateStored = 'metadata_only' | 'eligible' | 'queued' | 'processed' | 'failed';
+
+/** One visit session of one normalized URL. Retention: 30 days (spec §18). */
+export interface ActivityRecord {
+  url_id: string;
+  visit_session_id: string;
+  domain: string;
+  normalized_url: string | null;
+  title: string | null;
+  first_observed_at: number;
+  last_observed_at: number;
+  visit_count: number;
+  engagement_active_s: number;
+  is_revisit: boolean;
+  privacy_level: PrivacyLevelStored;
+  privacy_rule: { scope: 'site' | 'page' | 'default'; rule_version: number; rule_id?: string };
+  importance?: { score: number; components: Record<string, number>; weights_version: string };
+  content_version_id: string | null;
+  processing_state: ProcessingStateStored;
+  deletion_state: 'active' | 'delete_requested' | 'deleted';
+  suppressed: boolean;
+}
+
+export type QueueKind = 'metadata' | 'content' | 'feedback' | 'deletion' | 'disconnect';
+
+/** An authorized event waiting to be sent. Retention: metadata 30 days, content 24 h. */
+export interface QueueRecord {
+  event_id: string;
+  kind: QueueKind;
+  payload: unknown;
+  /** Privacy level the payload was built under; re-checked before every send (spec §21). */
+  privacy_level: PrivacyLevelStored | null;
+  url_id: string | null;
+  created_at: number;
+  expires_at: number;
+  attempts: number;
+  next_attempt_at: number;
+  batch_id: string | null;
+  state: 'pending' | 'failed';
+  last_error: string | null;
+}
+
+/** Blocks re-extraction of deleted content. Stores only identifiers. Retention: 2 years. */
+export interface TombstoneRecord {
+  key: string;
+  kind: 'url' | 'content';
+  created_at: number;
+  expires_at: number;
+}
+
+/** Diagnostics: hashed URLs only, never page text. Retention: 7 days. */
+export interface DiagRecord {
+  seq?: number;
+  at: number;
+  event: string;
+  url_hash?: string;
+  detail?: string;
+}
+
+export interface ExtensionDb extends DBSchema {
+  activity: {
+    key: [string, string];
+    value: ActivityRecord;
+    indexes: { by_url: string; by_domain: string; by_last_observed: number };
+  };
+  queue: {
+    key: string;
+    value: QueueRecord;
+    indexes: { by_next_attempt: number; by_expires: number; by_url: string };
+  };
+  tombstones: {
+    key: string;
+    value: TombstoneRecord;
+    indexes: { by_expires: number };
+  };
+  diag: {
+    key: number;
+    value: DiagRecord;
+    indexes: { by_at: number };
+  };
+}
+
+export type StoreName = 'activity' | 'queue' | 'tombstones' | 'diag';
+export const STORE_NAMES: readonly StoreName[] = ['activity', 'queue', 'tombstones', 'diag'];

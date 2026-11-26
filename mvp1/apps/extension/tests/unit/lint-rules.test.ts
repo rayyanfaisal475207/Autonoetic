@@ -37,6 +37,15 @@ describe('architecture lint rules', () => {
     expect(await rules("import { browser } from 'wxt/browser';\nexport const b = browser;\n", 'src/platform/planted.ts')).toEqual([]);
   });
 
+  it('keep local data access inside src/storage', async () => {
+    const idb = "import { openDB } from 'idb';\nexport { openDB };\n";
+    expect(await rules("export const r = indexedDB.open('x');\n", 'src/feedback/planted.ts')).toContain(
+      'no-restricted-globals',
+    );
+    expect(await rules(idb, 'src/transport/planted.ts')).toContain('no-restricted-imports');
+    expect(await rules(idb, 'src/storage/planted.ts')).toEqual([]);
+  });
+
   it('allow the wall clock outside src/core', async () => {
     expect(await rules('export const t = Date.now();\n', 'src/platform/planted.ts')).toEqual([]);
   });
