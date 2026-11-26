@@ -22,7 +22,7 @@ from autonoetic.auth.service import (
     register,
 )
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import User
+from autonoetic.db.models import DemoAccount, User, UserRole
 
 router = APIRouter(prefix="/api/v1")
 
@@ -59,6 +59,8 @@ class MeResponse(BaseModel):
     display_name: str
     timezone: str
     data_class: DataClass
+    roles: list[Literal["evaluator"]] = []  # internal roles (the evaluation view)
+    demo_world: str | None = None  # set for a demo-data account: the world it was loaded from
 
 
 @router.post("/auth/register", status_code=201)
@@ -132,6 +134,8 @@ def logout_session(
 def me(ctx: AuthDep, engine: EngineDep) -> MeResponse:
     with tenant_transaction(engine, ctx.user_id) as session:
         user = session.scalar(select(User))
+        roles = sorted(session.scalars(select(UserRole.role)))
+        demo = session.get(DemoAccount, ctx.user_id)
     if user is None:  # cannot happen with a valid session; fail closed
         raise ProblemError(401, ErrorCode.UNAUTHENTICATED)
     return MeResponse(
@@ -140,4 +144,6 @@ def me(ctx: AuthDep, engine: EngineDep) -> MeResponse:
         display_name=user.display_name,
         timezone=user.timezone,
         data_class=DataClass(user.data_class),
+        roles=roles,
+        demo_world=demo.world_id if demo else None,
     )

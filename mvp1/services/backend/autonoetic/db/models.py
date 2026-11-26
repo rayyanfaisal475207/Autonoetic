@@ -767,3 +767,25 @@ class SuggestionEvidence(Base):
     source_item_id: Mapped[UUID | None]
     label: Mapped[str] = mapped_column(Text)
     user_id: Mapped[UUID]
+
+
+# --- Demo-data mode and internal roles (migration 0016, MVP1 11) ----------------------------------
+
+
+class UserRole(Base):
+    __tablename__ = "user_roles"
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    role: Mapped[str] = mapped_column(Text, primary_key=True)
+    granted_at: Mapped[datetime]
+    granted_by: Mapped[str] = mapped_column(Text)
+
+
+class DemoAccount(Base):
+    __tablename__ = "demo_accounts"
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    world_id: Mapped[str] = mapped_column(Text)
+    loaded_at: Mapped[datetime]
+    state_digest: Mapped[str] = mapped_column(Text)
+    resets: Mapped[int] = mapped_column(Integer, default=0)
