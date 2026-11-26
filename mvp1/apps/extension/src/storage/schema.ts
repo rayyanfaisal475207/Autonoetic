@@ -5,7 +5,7 @@
  * Nothing about a private page is ever stored: no URL, title or hash.
  */
 import type { DBSchema } from 'idb';
-import type { ScoringContext } from '../contract';
+import type { Importance, ScoringContext } from '../contract';
 import type { CollectionState, StartingMode } from '../core/consent/machine';
 import type { AttentionState, IdleState } from '../core/engagement/intervals';
 import type { PrivacyRule } from '../core/privacy/engine';
@@ -129,11 +129,14 @@ export interface ActivityRecord {
   is_revisit: boolean;
   privacy_level: PrivacyLevelStored;
   privacy_rule: { scope: 'site' | 'page' | 'default'; rule_version: number; rule_id?: string };
-  importance?: { score: number; components: Record<string, number>; weights_version: string };
+  /** The latest score (M20), exactly as sent on the session's event. */
+  importance?: Importance;
   content_version_id: string | null;
   processing_state: ProcessingStateStored;
   deletion_state: 'active' | 'delete_requested' | 'deleted';
   suppressed: boolean;
+  /** The user saved the page (Save, M22): F = 100 and always eligible for review. */
+  saved?: boolean;
 }
 
 export type QueueKind = 'metadata' | 'content' | 'feedback' | 'deletion' | 'disconnect';

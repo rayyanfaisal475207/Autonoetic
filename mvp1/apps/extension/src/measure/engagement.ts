@@ -21,7 +21,7 @@ import {
   type Snapshot,
 } from '../core/engagement/intervals';
 import type { GatedCandidate } from '../privacy/gate';
-import { getDb, session } from '../storage';
+import { getDb, session, updateActivity } from '../storage';
 import { tabLinks, unlinkTab, type SessionUpdate } from './sessions';
 
 export const HEARTBEAT_ALARM = 'heartbeat';
@@ -89,13 +89,17 @@ export class EngagementTracker {
 
   /** Add a credit to its session record. False if the page is no longer allowed. */
   private async credit(credit: Credit): Promise<boolean> {
-    const db = await getDb();
-    const record = await db.get('activity', [credit.urlId, credit.visitSessionId]);
+    const key: [string, string] = [credit.urlId, credit.visitSessionId];
+    const record = await (await getDb()).get('activity', key);
     if (!record || record.deletion_state !== 'active') return true; // deleted meanwhile: drop silently
     // A record without its URL is checked by its site.
     if (!(await this.deps.isAllowed(record.normalized_url ?? `https://${record.domain}/`))) return false;
-    const engagement = addCredit(record.engagement_active_s, credit.ms);
-    if (engagement !== record.engagement_active_s) await db.put('activity', { ...record, engagement_active_s: engagement });
+    // Re-read inside the write, so a change made while the rules were checked is not lost.
+    await updateActivity(key, (current) => {
+      if (current.deletion_state !== 'active') return null;
+      const engagement = addCredit(current.engagement_active_s, credit.ms);
+      return engagement === current.engagement_active_s ? null : { ...current, engagement_active_s: engagement };
+    });
     return true;
   }
 

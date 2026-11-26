@@ -26,7 +26,10 @@ import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starte
 import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
 import { PrivacyGate } from '../privacy/gate';
-import { SessionTracker } from '../measure/sessions';
+import { latestSession, SessionTracker } from '../measure/sessions';
+import { ImportanceScorer } from '../scoring/importance';
+import { urlId } from '../core/normalize';
+import type { Config } from '../contract';
 import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
 import { EventBuilder } from '../measure/events';
 import { SCORING_CONTEXT_ALARM, SCORING_CONTEXT_PERIOD_MINUTES, ScoringContextService } from '../scoring/context';
@@ -112,6 +115,7 @@ export interface Services {
   engagement: EngagementTracker;
   events: EventBuilder;
   scoringContext: ScoringContextService;
+  importance: ImportanceScorer;
   transport: Transport;
   sync: SyncService;
 }
@@ -165,10 +169,18 @@ export function createServices(deps: BackgroundDeps): Services {
   // Time already spent, and events authorized before a pause, are judged by the rules only.
   const allowedByRules = async (url: string): Promise<boolean> =>
     (await gate.decideUrl(url, { ignorePause: true })).decision.level !== 'private';
+  const scoringContext = new ScoringContextService({ auth, clock: deps.clock });
+  const importance = new ImportanceScorer({
+    clock: deps.clock,
+    context: () => scoringContext.get(),
+    config: async () => ((await local.get('config'))?.value as Config | undefined) ?? null,
+    paused: async () => (await consent.get()).state === 'paused',
+  });
   const events = new EventBuilder({
     clock: deps.clock,
     consentEpoch: async () => (await consent.get()).consentEpoch,
     isAllowed: allowedByRules,
+    importance: async (record) => (await importance.score(record))?.importance ?? null,
   });
   const sessions = new SessionTracker({
     clock: deps.clock,
@@ -198,7 +210,6 @@ export function createServices(deps: BackgroundDeps): Services {
     },
     log: deps.log,
   });
-  const scoringContext = new ScoringContextService({ auth, clock: deps.clock });
   const sync = new SyncService({
     auth,
     consent,
@@ -210,7 +221,7 @@ export function createServices(deps: BackgroundDeps): Services {
       await scoringContext.refresh().catch((error: unknown) => deps.log('fetching the scoring context failed', error));
     },
   });
-  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, transport, sync };
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -345,6 +356,15 @@ export function buildHandlers(
       if (decision.category) view.category = decision.category;
       if (decision.ruleId) view.ruleId = decision.ruleId;
       return view;
+    },
+    'scoring/explain': async (payload) => {
+      // Why the current page has its score, for the review screens. Nothing for private pages.
+      const url = await deps.tabUrl(tabIdOf(payload));
+      if (url === undefined) return { explanation: null };
+      const { page, decision } = await services.gate.decideUrl(url);
+      if (!page.supported || decision.level === 'private') return { explanation: null };
+      const record = await latestSession(await urlId(page.normalizedUrl));
+      return { explanation: record ? await services.importance.explain(record) : null };
     },
     'privacy/setRule': async (payload) => {
       const { scope, level, pattern } = parseSetRule(payload);

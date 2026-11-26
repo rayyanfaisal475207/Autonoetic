@@ -14,7 +14,7 @@ import { uuidv7 } from '../core/identity/event-id';
 import { urlId as computeUrlId } from '../core/normalize';
 import { meaningfulTitle, recordVisit, type SessionState } from '../core/sessions/visit-session';
 import type { GatedCandidate, GatedSink } from '../privacy/gate';
-import { getDb, session, type ActivityRecord } from '../storage';
+import { getDb, session, updateActivity, type ActivityRecord } from '../storage';
 
 export interface SessionUpdate {
   at: number;
@@ -154,13 +154,23 @@ export class SessionTracker {
       suppressed: base?.suppressed ?? false,
       ...(base?.importance ? { importance: base.importance } : {}),
     };
-    await (await getDb()).put('activity', record);
+    // Other stages own some fields of an existing record (engagement credits, importance, the
+    // user's feedback): merge into the stored record atomically instead of overwriting them.
+    const stored = await updateActivity([id, record.visit_session_id], (current) => ({
+      ...record,
+      engagement_active_s: current.engagement_active_s,
+      deletion_state: current.deletion_state,
+      suppressed: current.suppressed,
+      ...(current.importance ? { importance: current.importance } : {}),
+      ...(current.saved !== undefined ? { saved: current.saved } : {}),
+    }));
+    if (!stored) await (await getDb()).put('activity', record);
     if (candidate.tabId !== undefined && candidate.kind === 'navigation') {
       await setTabLink(candidate.tabId, { urlId: id, visitSessionId: record.visit_session_id });
     }
     await this.deps.next?.({
       at: candidate.at,
-      record,
+      record: stored ?? record,
       counted: outcome.counted,
       newSession: outcome.newSession,
       ...(candidate.tabId !== undefined ? { tabId: candidate.tabId } : {}),

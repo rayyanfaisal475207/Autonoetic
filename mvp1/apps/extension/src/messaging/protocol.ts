@@ -62,6 +62,8 @@ export interface RequestMap {
   /** Counts by level and reason only; never a URL. */
   'privacy/stats': { request: Empty; response: Record<string, number> };
   'privacy/resolvePending': { request: { id: string; accept: boolean }; response: { ruleVersion: number } };
+  /** Why the current page (or a given tab) has its importance score; null for private pages. */
+  'scoring/explain': { request: { tabId?: number }; response: { explanation: ExplanationView | null } };
   'transport/status': { request: Empty; response: TransportStatusView };
   'transport/retry': { request: Empty; response: { retried: number } };
   /**
@@ -73,6 +75,13 @@ export interface RequestMap {
   'test/heartbeat': { request: Empty; response: Empty };
   /** Make waiting session events due now (instead of when their window closes). */
   'test/releaseEvents': { request: Empty; response: { released: number } };
+}
+
+export interface ExplanationView {
+  score: number;
+  band: 'low' | 'medium' | 'important' | 'very_important';
+  headline: string;
+  reasons: string[];
 }
 
 export interface TransportStatusView {

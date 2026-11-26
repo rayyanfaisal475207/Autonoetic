@@ -10,16 +10,18 @@
  *   even after the worker was stopped mid-request, sends the same bytes under the same key.
  * - Deleted pages (tombstones), suppressed or deleted records, pages that are private now, and
  *   sessions from before the current consent epoch never produce an event.
+ * - Every build scores the page again (M20), so the importance sent is that of the final
+ *   checkpoint; the score is also kept on the activity record.
  */
 import { EXT_CONTRACT_VERSION, type MetadataEvent, type ProcessingState } from '../contract';
 import type { Clock } from '../core/clock';
 import { SESSION_WINDOW_MS } from '../core/sessions/visit-session';
 import { isTombstoned } from '../dedupe/tombstones';
-import { ensureInstall, getDb, type ActivityRecord, type ProcessingStateStored, type QueueRecord } from '../storage';
+import { ensureInstall, getDb, updateActivity, type ActivityRecord, type ProcessingStateStored, type QueueRecord } from '../storage';
 import { enqueue, removeItems } from '../transport';
 import type { SessionUpdate } from './sessions';
 
-/** Sent until scoring exists (M20): every component 0, marked as not scored. */
+/** Sent only when a page could not be scored yet (for example paused before its first score). */
 export const UNSCORED: MetadataEvent['importance'] = {
   score: 0,
   components: { V: 0, E: 0, F: 0, G: 0, P: 0, I: 0 },
@@ -43,6 +45,8 @@ export interface EventBuilderDeps {
   consentEpoch: () => Promise<number | undefined>;
   /** False if the page (normalized URL) is private now. */
   isAllowed: (normalizedUrl: string) => Promise<boolean>;
+  /** The page's importance now (M20), or null if it must not be scored (paused, suppressed). */
+  importance?: (record: ActivityRecord) => Promise<MetadataEvent['importance'] | null>;
 }
 
 /** The wire payload for a session record. Pure apart from its arguments. */
@@ -68,7 +72,7 @@ export function buildMetadataEvent(record: ActivityRecord & { event_id: string }
     visit_count_in_session: Math.min(1000, Math.max(1, record.visit_count)),
     engagement_active_s: Math.min(1800, Math.floor(record.engagement_active_s)),
     is_revisit: record.is_revisit,
-    importance: (record.importance as MetadataEvent['importance'] | undefined) ?? UNSCORED,
+    importance: record.importance ?? UNSCORED,
     content_version_id: contentVersion,
     processing_state: processing,
   };
@@ -96,11 +100,17 @@ export class EventBuilder {
     const epoch = await this.deps.consentEpoch();
     if (epoch === undefined) return false;
     const { installId } = await ensureInstall(this.deps.clock);
+    // Score now; if scoring is not allowed at the moment, keep the last score.
+    const importance = (await this.deps.importance?.(record)) ?? null;
+    if (importance && JSON.stringify(importance) !== JSON.stringify(record.importance)) {
+      await updateActivity([record.url_id, record.visit_session_id], (current) => ({ ...current, importance }));
+    }
+    const scoredRecord = importance ? { ...record, importance } : record;
     await enqueue(
       {
         kind: 'metadata',
         eventId,
-        payload: buildMetadataEvent({ ...record, event_id: eventId }, installId, epoch),
+        payload: buildMetadataEvent({ ...scoredRecord, event_id: eventId }, installId, epoch),
         privacyLevel: record.privacy_level,
         urlId: record.url_id,
         pageUrl: record.normalized_url,

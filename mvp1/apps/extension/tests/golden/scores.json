@@ -1,0 +1,906 @@
+{
+ "$comment": "Golden importance vectors (plan M20). Generated independently of the TypeScript code by a Python oracle using Decimal and ROUND_HALF_UP: score = round_half_up(0.30G + 0.20P + 0.15I + 0.10V + 0.10E + 0.15F), capped at 35 with an empty context; V = round_half_up(min(100, 25·Σ exp(−age_days/7))) over the last 30 days; E = round_half_up(100·min(s,1800)/1800). Bands 0–30 low, 31–60 medium, 61–80 important, 81–100 very important.",
+ "scores": [
+  {
+   "name": "all zero",
+   "components": {
+    "G": 0,
+    "P": 0,
+    "I": 0,
+    "V": 0,
+    "E": 0,
+    "F": 0
+   },
+   "expected": {
+    "score": 0,
+    "band": "low"
+   }
+  },
+  {
+   "name": "all 100",
+   "components": {
+    "G": 100,
+    "P": 100,
+    "I": 100,
+    "V": 100,
+    "E": 100,
+    "F": 100
+   },
+   "expected": {
+    "score": 100,
+    "band": "very_important"
+   }
+  },
+  {
+   "name": "saved only: 0.15·100",
+   "components": {
+    "G": 0,
+    "P": 0,
+    "I": 0,
+    "V": 0,
+    "E": 0,
+    "F": 100
+   },
+   "expected": {
+    "score": 15,
+    "band": "low"
+   }
+  },
+  {
+   "name": "goal only: 0.30·100",
+   "components": {
+    "G": 100,
+    "P": 0,
+    "I": 0,
+    "V": 0,
+    "E": 0,
+    "F": 0
+   },
+   "expected": {
+    "score": 30,
+    "band": "low"
+   }
+  },
+  {
+   "name": "half up: 0.10·5 = 0.5 → 1",
+   "components": {
+    "G": 0,
+    "P": 0,
+    "I": 0,
+    "V": 5,
+    "E": 0,
+    "F": 0
+   },
+   "expected": {
+    "score": 1,
+    "band": "low"
+   }
+  },
+  {
+   "name": "half up: 0.15·10 = 1.5 → 2",
+   "components": {
+    "G": 0,
+    "P": 0,
+    "I": 10,
+    "V": 0,
+    "E": 0,
+    "F": 0
+   },
+   "expected": {
+    "score": 2,
+    "band": "low"
+   }
+  },
+  {
+   "name": "below half: 0.30·1 = 0.3 → 0",
+   "components": {
+    "G": 1,
+    "P": 0,
+    "I": 0,
+    "V": 0,
+    "E": 0,
+    "F": 0
+   },
+   "expected": {
+    "score": 0,
+    "band": "low"
+   }
+  },
+  {
+   "name": "half up: 0.30·5 = 1.5 → 2",
+   "components": {
+    "G": 5,
+    "P": 0,
+    "I": 0,
+    "V": 0,
+    "E": 0,
+    "F": 0
+   },
+   "expected": {
+    "score": 2,
+    "band": "low"
+   }
+  },
+  {
+   "name": "empty context caps at 35 (V, E, F all 100)",
+   "components": {
+    "G": 0,
+    "P": 0,
+    "I": 0,
+    "V": 100,
+    "E": 100,
+    "F": 100
+   },
+   "expected": {
+    "score": 35,
+    "band": "medium"
+   },
+   "emptyContext": true
+  },
+  {
+   "name": "empty context below the cap is unchanged",
+   "components": {
+    "G": 0,
+    "P": 0,
+    "I": 0,
+    "V": 40,
+    "E": 60,
+    "F": 0
+   },
+   "expected": {
+    "score": 10,
+    "band": "low"
+   },
+   "emptyContext": true
+  },
+  {
+   "name": "config weights",
+   "components": {
+    "G": 50,
+    "P": 50,
+    "I": 50,
+    "V": 50,
+    "E": 50,
+    "F": 0
+   },
+   "expected": {
+    "score": 50,
+    "band": "medium"
+   },
+   "weights": {
+    "G": 0.4,
+    "P": 0.1,
+    "I": 0.1,
+    "V": 0.2,
+    "E": 0.2,
+    "F": 0.0
+   }
+  },
+  {
+   "name": "boundary 30",
+   "components": {
+    "G": 16,
+    "P": 16,
+    "I": 62,
+    "V": 87,
+    "E": 36,
+    "F": 0
+   },
+   "expected": {
+    "score": 30,
+    "band": "low"
+   }
+  },
+  {
+   "name": "boundary 31",
+   "components": {
+    "G": 47,
+    "P": 38,
+    "I": 14,
+    "V": 67,
+    "E": 8,
+    "F": 0
+   },
+   "expected": {
+    "score": 31,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "boundary 60",
+   "components": {
+    "G": 65,
+    "P": 46,
+    "I": 70,
+    "V": 56,
+    "E": 3,
+    "F": 100
+   },
+   "expected": {
+    "score": 60,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "boundary 61",
+   "components": {
+    "G": 72,
+    "P": 36,
+    "I": 21,
+    "V": 48,
+    "E": 94,
+    "F": 100
+   },
+   "expected": {
+    "score": 61,
+    "band": "important"
+   }
+  },
+  {
+   "name": "boundary 80",
+   "components": {
+    "G": 76,
+    "P": 72,
+    "I": 98,
+    "V": 32,
+    "E": 100,
+    "F": 100
+   },
+   "expected": {
+    "score": 80,
+    "band": "important"
+   }
+  },
+  {
+   "name": "boundary 81",
+   "components": {
+    "G": 99,
+    "P": 82,
+    "I": 40,
+    "V": 63,
+    "E": 79,
+    "F": 100
+   },
+   "expected": {
+    "score": 81,
+    "band": "very_important"
+   }
+  },
+  {
+   "name": "exact half: 67.50 → 68",
+   "components": {
+    "G": 29,
+    "P": 72,
+    "I": 94,
+    "V": 75,
+    "E": 78,
+    "F": 100
+   },
+   "expected": {
+    "score": 68,
+    "band": "important"
+   }
+  },
+  {
+   "name": "exact half: 48.50 → 49",
+   "components": {
+    "G": 23,
+    "P": 98,
+    "I": 76,
+    "V": 98,
+    "E": 8,
+    "F": 0
+   },
+   "expected": {
+    "score": 49,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "exact half: 48.50 → 49",
+   "components": {
+    "G": 41,
+    "P": 4,
+    "I": 16,
+    "V": 92,
+    "E": 88,
+    "F": 100
+   },
+   "expected": {
+    "score": 49,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "exact half: 43.50 → 44",
+   "components": {
+    "G": 6,
+    "P": 92,
+    "I": 74,
+    "V": 54,
+    "E": 68,
+    "F": 0
+   },
+   "expected": {
+    "score": 44,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "exact half: 23.50 → 24",
+   "components": {
+    "G": 17,
+    "P": 28,
+    "I": 12,
+    "V": 10,
+    "E": 100,
+    "F": 0
+   },
+   "expected": {
+    "score": 24,
+    "band": "low"
+   }
+  },
+  {
+   "name": "exact half: 45.50 → 46",
+   "components": {
+    "G": 13,
+    "P": 45,
+    "I": 14,
+    "V": 92,
+    "E": 63,
+    "F": 100
+   },
+   "expected": {
+    "score": 46,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 23",
+   "components": {
+    "G": 69,
+    "P": 33,
+    "I": 17,
+    "V": 41,
+    "E": 47,
+    "F": 100
+   },
+   "expected": {
+    "score": 54,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 24",
+   "components": {
+    "G": 68,
+    "P": 99,
+    "I": 28,
+    "V": 25,
+    "E": 80,
+    "F": 100
+   },
+   "expected": {
+    "score": 70,
+    "band": "important"
+   }
+  },
+  {
+   "name": "random 25",
+   "components": {
+    "G": 21,
+    "P": 81,
+    "I": 26,
+    "V": 96,
+    "E": 46,
+    "F": 100
+   },
+   "expected": {
+    "score": 56,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 26",
+   "components": {
+    "G": 27,
+    "P": 89,
+    "I": 90,
+    "V": 44,
+    "E": 23,
+    "F": 0
+   },
+   "expected": {
+    "score": 46,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 27",
+   "components": {
+    "G": 63,
+    "P": 31,
+    "I": 69,
+    "V": 24,
+    "E": 85,
+    "F": 100
+   },
+   "expected": {
+    "score": 61,
+    "band": "important"
+   }
+  },
+  {
+   "name": "random 28",
+   "components": {
+    "G": 25,
+    "P": 65,
+    "I": 72,
+    "V": 97,
+    "E": 68,
+    "F": 0
+   },
+   "expected": {
+    "score": 48,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 29",
+   "components": {
+    "G": 31,
+    "P": 78,
+    "I": 69,
+    "V": 85,
+    "E": 71,
+    "F": 0
+   },
+   "expected": {
+    "score": 51,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 30",
+   "components": {
+    "G": 9,
+    "P": 47,
+    "I": 53,
+    "V": 44,
+    "E": 55,
+    "F": 100
+   },
+   "expected": {
+    "score": 45,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 31",
+   "components": {
+    "G": 19,
+    "P": 75,
+    "I": 71,
+    "V": 82,
+    "E": 31,
+    "F": 100
+   },
+   "expected": {
+    "score": 58,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 32",
+   "components": {
+    "G": 75,
+    "P": 24,
+    "I": 59,
+    "V": 13,
+    "E": 50,
+    "F": 0
+   },
+   "expected": {
+    "score": 42,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 33",
+   "components": {
+    "G": 93,
+    "P": 24,
+    "I": 78,
+    "V": 64,
+    "E": 90,
+    "F": 0
+   },
+   "expected": {
+    "score": 60,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 34",
+   "components": {
+    "G": 53,
+    "P": 75,
+    "I": 58,
+    "V": 9,
+    "E": 19,
+    "F": 100
+   },
+   "expected": {
+    "score": 57,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 35",
+   "components": {
+    "G": 89,
+    "P": 0,
+    "I": 16,
+    "V": 8,
+    "E": 37,
+    "F": 100
+   },
+   "expected": {
+    "score": 49,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 36",
+   "components": {
+    "G": 17,
+    "P": 68,
+    "I": 73,
+    "V": 8,
+    "E": 69,
+    "F": 0
+   },
+   "expected": {
+    "score": 37,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 37",
+   "components": {
+    "G": 65,
+    "P": 86,
+    "I": 58,
+    "V": 49,
+    "E": 32,
+    "F": 0
+   },
+   "expected": {
+    "score": 54,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 38",
+   "components": {
+    "G": 70,
+    "P": 85,
+    "I": 100,
+    "V": 39,
+    "E": 18,
+    "F": 0
+   },
+   "expected": {
+    "score": 59,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 39",
+   "components": {
+    "G": 8,
+    "P": 89,
+    "I": 5,
+    "V": 7,
+    "E": 0,
+    "F": 0
+   },
+   "expected": {
+    "score": 22,
+    "band": "low"
+   }
+  },
+  {
+   "name": "random 40",
+   "components": {
+    "G": 42,
+    "P": 65,
+    "I": 96,
+    "V": 35,
+    "E": 90,
+    "F": 100
+   },
+   "expected": {
+    "score": 68,
+    "band": "important"
+   }
+  },
+  {
+   "name": "random 41",
+   "components": {
+    "G": 80,
+    "P": 15,
+    "I": 0,
+    "V": 96,
+    "E": 62,
+    "F": 100
+   },
+   "expected": {
+    "score": 58,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 42",
+   "components": {
+    "G": 91,
+    "P": 51,
+    "I": 75,
+    "V": 43,
+    "E": 23,
+    "F": 0
+   },
+   "expected": {
+    "score": 55,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 43",
+   "components": {
+    "G": 83,
+    "P": 58,
+    "I": 20,
+    "V": 16,
+    "E": 50,
+    "F": 0
+   },
+   "expected": {
+    "score": 46,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 44",
+   "components": {
+    "G": 29,
+    "P": 59,
+    "I": 76,
+    "V": 4,
+    "E": 39,
+    "F": 0
+   },
+   "expected": {
+    "score": 36,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 45",
+   "components": {
+    "G": 38,
+    "P": 26,
+    "I": 1,
+    "V": 92,
+    "E": 90,
+    "F": 0
+   },
+   "expected": {
+    "score": 35,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 46",
+   "components": {
+    "G": 89,
+    "P": 12,
+    "I": 100,
+    "V": 6,
+    "E": 85,
+    "F": 100
+   },
+   "expected": {
+    "score": 68,
+    "band": "important"
+   }
+  },
+  {
+   "name": "random 47",
+   "components": {
+    "G": 71,
+    "P": 77,
+    "I": 68,
+    "V": 72,
+    "E": 81,
+    "F": 0
+   },
+   "expected": {
+    "score": 62,
+    "band": "important"
+   }
+  },
+  {
+   "name": "random 48",
+   "components": {
+    "G": 61,
+    "P": 30,
+    "I": 20,
+    "V": 33,
+    "E": 45,
+    "F": 0
+   },
+   "expected": {
+    "score": 35,
+    "band": "medium"
+   }
+  },
+  {
+   "name": "random 49",
+   "components": {
+    "G": 69,
+    "P": 14,
+    "I": 12,
+    "V": 74,
+    "E": 76,
+    "F": 0
+   },
+   "expected": {
+    "score": 40,
+    "band": "medium"
+   }
+  }
+ ],
+ "visits": [
+  {
+   "ages_days": [],
+   "expected": 0
+  },
+  {
+   "ages_days": [
+    0
+   ],
+   "expected": 25
+  },
+  {
+   "ages_days": [
+    0,
+    0
+   ],
+   "expected": 50
+  },
+  {
+   "ages_days": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "expected": 100
+  },
+  {
+   "ages_days": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "expected": 100
+  },
+  {
+   "ages_days": [
+    7
+   ],
+   "expected": 9
+  },
+  {
+   "ages_days": [
+    14
+   ],
+   "expected": 3
+  },
+  {
+   "ages_days": [
+    30
+   ],
+   "expected": 0
+  },
+  {
+   "ages_days": [
+    31
+   ],
+   "expected": 0
+  },
+  {
+   "ages_days": [
+    0,
+    7,
+    14,
+    21,
+    28
+   ],
+   "expected": 39
+  },
+  {
+   "ages_days": [
+    1,
+    2,
+    3
+   ],
+   "expected": 57
+  },
+  {
+   "ages_days": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "expected": 70
+  },
+  {
+   "ages_days": [
+    10,
+    31,
+    45
+   ],
+   "expected": 6
+  },
+  {
+   "ages_days": [
+    3.5,
+    3.5
+   ],
+   "expected": 30
+  }
+ ],
+ "engagement": [
+  {
+   "active_s": 0,
+   "expected": 0
+  },
+  {
+   "active_s": 1,
+   "expected": 0
+  },
+  {
+   "active_s": 9,
+   "expected": 1
+  },
+  {
+   "active_s": 27,
+   "expected": 2
+  },
+  {
+   "active_s": 900,
+   "expected": 50
+  },
+  {
+   "active_s": 1782,
+   "expected": 99
+  },
+  {
+   "active_s": 1791,
+   "expected": 100
+  },
+  {
+   "active_s": 1800,
+   "expected": 100
+  },
+  {
+   "active_s": 2700,
+   "expected": 100
+  }
+ ]
+}

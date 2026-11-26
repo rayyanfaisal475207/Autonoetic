@@ -1,7 +1,8 @@
 /**
- * Metadata events in real Chromium against the mock backend (plan module M18; INV-2 re-run):
- * one event per visit session, nothing about private pages on the wire, and a worker stopped in
- * the middle of a flush retries with the same IDs and bytes, so nothing is counted twice.
+ * Metadata events in real Chromium against the mock backend (plan modules M18, M20; INV-2 re-run):
+ * one event per visit session with its locally computed importance, nothing about private pages
+ * on the wire, and a worker stopped in the middle of a flush retries with the same IDs and bytes,
+ * so nothing is counted twice.
  *
  * Session events wait until their 30-minute window closes; the local-build `test/releaseEvents`
  * hook makes them due now.
@@ -10,6 +11,7 @@ import { canariesFor, expect, expectNoCanaries, siteUrl, test, type ExtensionHan
 
 interface WireEvent {
   event_id: string;
+  importance: { score: number; components: Record<string, number>; weights_version: string };
   normalized_url: string | null;
   url_id: string;
   visit_count_in_session: number;
@@ -42,6 +44,14 @@ test('one event per session reaches the backend, and none for private pages', as
   expect(sent.map((e) => e.normalized_url).sort()).toEqual([article, siteUrl('site.test', '/short.html')]);
   expect(sent.every((e) => e.visit_count_in_session === 1 && e.privacy_level === 'metadata_only')).toBe(true);
   expect((await batches(mock)).every((r) => r.status === 200)).toBe(true);
+
+  // M20: the score is computed locally from the mock's scoring context. Article title vs. topics:
+  // G "personal" 1/3 → 33; P "knowledge" + "graph" 2/3 → 67; one counted visit → V 25.
+  const scored = sent.find((e) => e.normalized_url === article)!.importance;
+  expect(scored.components).toMatchObject({ G: 33, P: 67, I: 0, V: 25, F: 0 });
+  expect(scored.weights_version).toBe('extw_1'); // from the mock's central config
+  expect(scored.score).toBeGreaterThanOrEqual(26); // 0.30·33 + 0.20·67 + 0.10·25 = 25.8, plus E
+  expect(scored.score).toBeLessThanOrEqual(27);
 
   // INV-2 with real sending: nothing of the private pages anywhere.
   const privateCanaries = canariesFor('bank', 'mail', 'login');
