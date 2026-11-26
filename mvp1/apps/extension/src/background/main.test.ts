@@ -25,6 +25,8 @@ function deps(): BackgroundDeps {
       redirectUrl: (path) => `https://${ID}.chromiumapp.org/${path}`,
       launchWebAuthFlow: (url) => backend.authorize(url),
     },
+    hasFullAccess: async () => false,
+    openPage: vi.fn(async () => undefined),
     alarms: new AlarmRegistry(),
     clock,
     log: vi.fn(),

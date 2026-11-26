@@ -17,12 +17,34 @@ export interface StatusView {
 
 type Empty = Record<string, never>;
 
+export type CollectionStateView = 'installed_off' | 'signed_in' | 'reviewing' | 'enabled' | 'paused' | 'stopped';
+export type StartingModeView = 'metadata_only' | 'full';
+
+/** Consent as the UI sees it. */
+export interface ConsentViewMessage {
+  state: CollectionStateView;
+  collecting: boolean;
+  consentEpoch?: number;
+  consentVersion?: string;
+  startingMode?: StartingModeView;
+  starterCategories: string[];
+}
+
 export interface RequestMap {
   ping: { request: Empty; response: { pong: true } };
   'status/get': { request: Empty; response: StatusView };
   'auth/signIn': { request: Empty; response: { signedIn: boolean; accountEmail?: string } };
   'auth/signOut': { request: Empty; response: { signedIn: false } };
   'auth/connectionTest': { request: Empty; response: { connected: boolean } };
+  'consent/get': { request: Empty; response: ConsentViewMessage };
+  'consent/beginReview': { request: Empty; response: ConsentViewMessage };
+  'consent/leaveReview': { request: Empty; response: ConsentViewMessage };
+  'consent/enable': {
+    request: { mode: StartingModeView; starterCategories: string[] };
+    response: ConsentViewMessage;
+  };
+  'consent/pause': { request: Empty; response: ConsentViewMessage };
+  'consent/resume': { request: Empty; response: ConsentViewMessage };
 }
 
 export type RequestType = keyof RequestMap;

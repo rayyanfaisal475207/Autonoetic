@@ -27,6 +27,8 @@ export type MessageSender = Browser.runtime.MessageSender;
 
 export const tabs = {
   get: (tabId: number): Promise<Tab> => browser.tabs.get(tabId),
+  /** Open one of the extension's own pages (needs no permission). */
+  open: (url: string): Promise<Tab> => browser.tabs.create({ url }),
   activeInWindow: async (windowId: number): Promise<Tab | undefined> =>
     (await browser.tabs.query({ active: true, windowId }))[0],
   onUpdated: (cb: (tabId: number, change: TabChangeInfo, tab: Tab) => void) =>

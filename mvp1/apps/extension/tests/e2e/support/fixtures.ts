@@ -181,19 +181,34 @@ export class ExtensionHandle {
    * Stop the MV3 service worker, as Chrome does after ~30 s idle. Chrome starts it again on the
    * next extension event. (Playwright's own worker list notices the stop late, so this waits on
    * Chrome's target list instead.)
+   *
+   * An extension page that is still loading (the onboarding tab opened on install) sends startup
+   * requests that rightly wake the worker again, so let open extension pages settle first and
+   * retry if a pending message revives the worker.
    */
   async killServiceWorker(): Promise<void> {
-    const target = (await this.targets()).find(
-      (t) => t.type === 'service_worker' && t.url.startsWith(this.url('')),
-    );
-    if (!target) throw new Error('the extension service worker is not running');
-    const page = await this.context.newPage();
-    await page.goto('about:blank');
-    const cdp = await this.context.newCDPSession(page);
-    await cdp.send('Target.closeTarget', { targetId: target.targetId });
-    await cdp.detach();
-    await page.close();
-    await expect.poll(() => this.serviceWorkerRunning(), { timeout: 10_000 }).toBe(false);
+    for (const page of this.context.pages().filter((p) => p.url().startsWith(this.url('')))) {
+      await page.waitForLoadState('load');
+    }
+    await new Promise((done) => setTimeout(done, 300));
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const target = (await this.targets()).find(
+        (t) => t.type === 'service_worker' && t.url.startsWith(this.url('')),
+      );
+      if (!target) return;
+      const page = await this.context.newPage();
+      await page.goto('about:blank');
+      const cdp = await this.context.newCDPSession(page);
+      await cdp.send('Target.closeTarget', { targetId: target.targetId });
+      await cdp.detach();
+      await page.close();
+      try {
+        await expect.poll(() => this.serviceWorkerRunning(), { timeout: 3_000 }).toBe(false);
+        return;
+      } catch (error) {
+        if (attempt === 3) throw error;
+      }
+    }
   }
 }
 

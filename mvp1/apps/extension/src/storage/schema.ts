@@ -5,6 +5,8 @@
  * Nothing about a private page is ever stored: no URL, title or hash.
  */
 import type { DBSchema } from 'idb';
+import type { CollectionState, StartingMode } from '../core/consent/machine';
+import type { StarterCategory } from '../core/privacy/starter-list';
 
 // ---- chrome.storage.local (durable, small) ------------------------------------------------
 
@@ -15,11 +17,13 @@ export interface InstallRecord {
 }
 
 export interface ConsentRecord {
-  state: 'installed_off' | 'signed_in' | 'reviewing' | 'enabled' | 'paused' | 'stopped';
+  state: CollectionState;
+  /** Earliest time activity may be collected (the last Enable). */
   consentEpoch?: number;
   consentVersion?: string;
-  startingMode?: 'metadata_only' | 'full';
-  accountHint?: string;
+  startingMode?: StartingMode;
+  /** Starter private-list categories in force (all of them unless the user turned some off). */
+  starterCategories?: StarterCategory[];
 }
 
 export interface AuthRecord {

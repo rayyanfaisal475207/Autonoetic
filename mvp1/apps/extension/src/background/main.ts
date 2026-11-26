@@ -12,7 +12,11 @@ import { API_ORIGIN } from '../config/env';
 import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
 import { createRouter, RequestError, toMessageListener, type Handlers } from '../messaging/router';
-import { identity, messages, runtime } from '../platform/browser';
+import { ConsentService, FULL_ACCESS_ORIGINS, type ConsentView } from '../consent/service';
+import { InvalidTransition } from '../core/consent/machine';
+import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starter-list';
+import type { ConsentViewMessage } from '../messaging/protocol';
+import { identity, messages, permissions, runtime, tabs } from '../platform/browser';
 import { systemClock } from '../platform/clock';
 import { ensureInstall, getDb, local, purgeWhere, restrictSessionStorage } from '../storage';
 
@@ -23,6 +27,8 @@ export interface BackgroundDeps {
   apiOrigin: string;
   fetch: FetchLike;
   identity: IdentityApi;
+  hasFullAccess: () => Promise<boolean>;
+  openPage: (path: string) => Promise<void>;
   alarms: AlarmRegistry;
   clock: Clock;
   log: (message: string, error?: unknown) => void;
@@ -36,6 +42,10 @@ export function defaultDeps(): BackgroundDeps {
     apiOrigin: API_ORIGIN,
     fetch: (input, init) => fetch(input, init),
     identity,
+    hasFullAccess: () => permissions.hasOrigins(FULL_ACCESS_ORIGINS),
+    openPage: async (path) => {
+      await tabs.open(runtime.url(path));
+    },
     alarms: new AlarmRegistry(undefined, (name, error) =>
       console.error(`[autonoetic] alarm ${name} failed`, error),
     ),
@@ -46,6 +56,7 @@ export function defaultDeps(): BackgroundDeps {
 
 export interface Services {
   auth: AuthService;
+  consent: ConsentService;
 }
 
 async function installId(clock: Clock): Promise<string> {
@@ -53,7 +64,9 @@ async function installId(clock: Clock): Promise<string> {
 }
 
 /** What happens when credentials go away (extension spec §21, main plan retry table). */
-async function onSignedOut(reason: SignOutReason, deps: BackgroundDeps): Promise<void> {
+async function onSignedOut(reason: SignOutReason, deps: BackgroundDeps, consent: ConsentService): Promise<void> {
+  // Whatever the reason, being signed out means collection is off.
+  await consent.apply({ type: 'signed_out' });
   if (reason === 'device_revoked' || reason === 'consent_withdrawn' || reason === 'disconnect') {
     // Nothing queued may be sent for a device that is no longer authorized.
     const purged = await purgeWhere('queue', () => true);
@@ -63,20 +76,58 @@ async function onSignedOut(reason: SignOutReason, deps: BackgroundDeps): Promise
 
 export function createServices(deps: BackgroundDeps): Services {
   const api = { origin: deps.apiOrigin, fetch: deps.fetch };
+  const consent = new ConsentService({ clock: deps.clock, hasFullAccess: deps.hasFullAccess });
   const auth = new AuthService({
     api,
     clock: deps.clock,
     identity: deps.identity,
     extVersion: deps.version,
     installId: () => installId(deps.clock),
-    onSignedOut: (reason) => onSignedOut(reason, deps),
+    onSignedOut: (reason) => onSignedOut(reason, deps, consent),
   });
-  return { auth };
+  return { auth, consent };
 }
 
 function asRequestError(error: unknown): never {
-  if (error instanceof AuthError) throw new RequestError('bad_request', error.message);
+  if (error instanceof AuthError || error instanceof InvalidTransition) {
+    throw new RequestError('bad_request', error.message);
+  }
   throw error;
+}
+
+const COLLECTION: Record<ConsentView['state'], StatusView['collection']> = {
+  installed_off: 'off',
+  signed_in: 'off',
+  reviewing: 'off',
+  enabled: 'on',
+  paused: 'paused',
+  stopped: 'off',
+};
+
+function toMessage(view: ConsentView): ConsentViewMessage {
+  const message: ConsentViewMessage = {
+    state: view.state,
+    collecting: view.collecting,
+    starterCategories: view.starterCategories,
+  };
+  if (view.consentEpoch !== undefined) message.consentEpoch = view.consentEpoch;
+  if (view.consentVersion !== undefined) message.consentVersion = view.consentVersion;
+  if (view.startingMode !== undefined) message.startingMode = view.startingMode;
+  return message;
+}
+
+function parseEnable(payload: unknown): { mode: 'metadata_only' | 'full'; starterCategories: StarterCategory[] } {
+  const body = payload as { mode?: unknown; starterCategories?: unknown };
+  if (body.mode !== 'metadata_only' && body.mode !== 'full') {
+    throw new RequestError('bad_request', 'mode must be metadata_only or full');
+  }
+  if (
+    !Array.isArray(body.starterCategories) ||
+    !body.starterCategories.every((c) => (STARTER_CATEGORIES as readonly unknown[]).includes(c))
+  ) {
+    throw new RequestError('bad_request', 'unknown starter category');
+  }
+  return { mode: body.mode, starterCategories: body.starterCategories as StarterCategory[] };
 }
 
 export function buildHandlers(
@@ -87,13 +138,14 @@ export function buildHandlers(
   return {
     ping: () => ({ pong: true }),
     'status/get': async (): Promise<StatusView> => ({
-      collection: 'off',
+      collection: COLLECTION[(await services.consent.get()).state],
       extensionVersion: deps.version,
       account: await services.auth.status(),
       updateRequired: (await local.get('compat'))?.supported === false,
     }),
     'auth/signIn': async () => {
       const account = await services.auth.signIn().catch(asRequestError);
+      await services.consent.signedIn();
       await afterSignIn();
       return account;
     },
@@ -109,6 +161,15 @@ export function buildHandlers(
         return { connected: false };
       }
     },
+    'consent/get': async () => toMessage(await services.consent.get()),
+    'consent/beginReview': async () => toMessage(await services.consent.apply({ type: 'begin_review' }).catch(asRequestError)),
+    'consent/leaveReview': async () => toMessage(await services.consent.apply({ type: 'leave_review' }).catch(asRequestError)),
+    'consent/enable': async (payload) => {
+      if (!(await services.auth.status()).signedIn) throw new RequestError('bad_request', 'sign in first');
+      return toMessage(await services.consent.enable(parseEnable(payload)).catch(asRequestError));
+    },
+    'consent/pause': async () => toMessage(await services.consent.apply({ type: 'pause' }).catch(asRequestError)),
+    'consent/resume': async () => toMessage(await services.consent.apply({ type: 'resume' }).catch(asRequestError)),
   };
 }
 
@@ -142,7 +203,16 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     extensionOrigin: deps.extensionOrigin,
     onError: (type, error) => deps.log(`request ${type} failed`, error),
   });
-  const unsubscribers = [messages.onMessage(toMessageListener(router)), deps.alarms.listen()];
+  const unsubscribers = [
+    messages.onMessage(toMessageListener(router)),
+    deps.alarms.listen(),
+    // First install: open onboarding. Collection stays off until the user enables it.
+    runtime.onInstalled((details) => {
+      if (details.reason === 'install') {
+        void deps.openPage('onboarding.html').catch((error: unknown) => deps.log('opening onboarding failed', error));
+      }
+    }),
+  ];
   const ready = (async () => {
     try {
       await prepareStorage(deps);
