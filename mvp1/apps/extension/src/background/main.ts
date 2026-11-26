@@ -29,6 +29,7 @@ import { PrivacyGate } from '../privacy/gate';
 import { latestSession, SessionTracker } from '../measure/sessions';
 import { ImportanceScorer } from '../scoring/importance';
 import { ContentExtractor } from '../extract/content';
+import { FeedbackService } from '../feedback/service';
 import { urlId } from '../core/normalize';
 import type { Config } from '../contract';
 import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
@@ -127,6 +128,7 @@ export interface Services {
   scoringContext: ScoringContextService;
   importance: ImportanceScorer;
   extractor: ContentExtractor;
+  feedback: FeedbackService;
   transport: Transport;
   sync: SyncService;
 }
@@ -271,7 +273,21 @@ export function createServices(deps: BackgroundDeps): Services {
       await scoringContext.refresh().catch((error: unknown) => deps.log('fetching the scoring context failed', error));
     },
   });
-  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, transport, sync };
+  const feedback = new FeedbackService({
+    clock: deps.clock,
+    decide: async (url) => (await gate.decideUrl(url)).decision,
+    hasOriginAccess: deps.hasOriginAccess,
+    allowFullForPage: async (normalizedUrl) => {
+      await setRule({ scope: 'page', pattern: normalizedUrl, level: 'full' }, deps.clock);
+      void sync.pushRules().catch((error: unknown) => deps.log('pushing rules failed', error));
+    },
+    installId: () => installId(deps.clock),
+    afterChange: async (record) => {
+      await events.commit(record);
+      void extractor.consider(record).catch((error: unknown) => deps.log('extraction failed', error));
+    },
+  });
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -305,6 +321,17 @@ function toMessage(view: ConsentView): ConsentViewMessage {
 /** Push the rules to the backend in the background; failures are retried with the next change. */
 function pushRules(services: Services, deps: BackgroundDeps): void {
   void services.sync.pushRules().catch((error: unknown) => deps.log('pushing rules failed', error));
+}
+
+/** The page feedback is about: a url_id (review screens) or the given / active tab. */
+async function feedbackTarget(deps: BackgroundDeps, payload: unknown): Promise<{ url?: string; urlId?: string }> {
+  const urlIdValue = (payload as { urlId?: unknown }).urlId;
+  if (typeof urlIdValue === 'string') {
+    if (!/^sha256:[0-9a-f]{64}$/.test(urlIdValue)) throw new RequestError('bad_request', 'urlId must be a sha256 id');
+    return { urlId: urlIdValue };
+  }
+  const url = await deps.tabUrl(tabIdOf(payload));
+  return url === undefined ? {} : { url };
 }
 
 function tabIdOf(payload: unknown): number | undefined {
@@ -407,6 +434,11 @@ export function buildHandlers(
       if (decision.ruleId) view.ruleId = decision.ruleId;
       return view;
     },
+    'feedback/save': async (payload) => ({
+      outcome: await services.feedback.save(await feedbackTarget(deps, payload), { allowFull: (payload as { allowFull?: unknown }).allowFull === true }),
+    }),
+    'feedback/ignore': async (payload) => ({ outcome: await services.feedback.ignore(await feedbackTarget(deps, payload)) }),
+    'feedback/delete': async (payload) => ({ outcome: await services.feedback.remove(await feedbackTarget(deps, payload)) }),
     'scoring/explain': async (payload) => {
       // Why the current page has its score, for the review screens. Nothing for private pages.
       const url = await deps.tabUrl(tabIdOf(payload));

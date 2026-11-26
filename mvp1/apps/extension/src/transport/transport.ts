@@ -112,6 +112,7 @@ export class Transport {
         if (item.kind === 'content' && (await this.metadataWaiting(item))) continue;
         await this.sendSingle(item, report);
       }
+      for (const item of due.filter((i) => i.kind === 'deletion')) await this.sendDeletion(item, report);
     } catch (error) {
       if (error instanceof Stop) report.stopped = error.reason;
       else throw error;
@@ -220,6 +221,25 @@ export class Transport {
         await this.reschedule([item], null, error.code, report);
         return;
       }
+      await this.onFailure([item], error, report);
+    }
+  }
+
+  /** POST /ext/v1/deletions. The request_id is the idempotency key, so a retry is safe. */
+  private async sendDeletion(item: QueueRecord, report: FlushReport): Promise<void> {
+    await updateItems([{ ...item, batch_id: `deletion-${item.event_id}` }]);
+    try {
+      await this.deps.auth.authorized({
+        method: 'POST',
+        path: '/ext/v1/deletions',
+        body: item.payload,
+        idempotencyKey: `deletion-${item.event_id}`,
+        validate: validators.validateDeletionStatus,
+      });
+      await removeItems([item.event_id]);
+      report.sent += 1;
+      await this.recordSuccess();
+    } catch (error) {
       await this.onFailure([item], error, report);
     }
   }

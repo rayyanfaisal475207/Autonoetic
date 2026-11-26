@@ -62,6 +62,16 @@ export interface RequestMap {
   /** Counts by level and reason only; never a URL. */
   'privacy/stats': { request: Empty; response: Record<string, number> };
   'privacy/resolvePending': { request: { id: string; accept: boolean }; response: { ruleVersion: number } };
+  /**
+   * Save, Ignore or Delete the current page (or a tab, or a url_id from the review screens).
+   * Save on a metadata-only page needs `allowFull` after the popup obtained host access.
+   */
+  'feedback/save': {
+    request: { tabId?: number; urlId?: string; allowFull?: boolean };
+    response: { outcome: 'saved' | 'already_saved' | 'needs_full' | 'private' | 'blocked_by_rule' | 'not_collected' };
+  };
+  'feedback/ignore': { request: { tabId?: number; urlId?: string }; response: { outcome: 'ignored' | 'already_ignored' | 'not_collected' } };
+  'feedback/delete': { request: { tabId?: number; urlId?: string }; response: { outcome: 'deleted' | 'not_collected' } };
   /** Why the current page (or a given tab) has its importance score; null for private pages. */
   'scoring/explain': { request: { tabId?: number }; response: { explanation: ExplanationView | null } };
   'transport/status': { request: Empty; response: TransportStatusView };

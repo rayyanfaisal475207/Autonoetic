@@ -309,6 +309,18 @@ describe('Transport', () => {
     expect(sent).toEqual([content.event_id]);
   });
 
+  it('sends deletion requests with their request_id as the idempotency key', async () => {
+    const requestId = '0190a000-0000-7000-8000-0000000000d1';
+    const request = { request_id: requestId, requested_at: '2026-12-01T10:00:00Z', scope: 'item', url_id: `sha256:${'c'.repeat(64)}` };
+    await enqueue({ kind: 'deletion', eventId: requestId, payload: request, privacyLevel: null, urlId: null, pageUrl: null }, clock);
+    server.respondWith((path) =>
+      Response.json({ deletion_id: '0190a000-0000-7000-8000-0000000000e1', scope: 'item', state: 'in_progress', requested_at: '2026-12-01T10:00:00Z' }, { status: path === '/ext/v1/deletions' ? 202 : 500 }),
+    );
+    expect((await transport().flush()).sent).toBe(1);
+    expect(server.calls).toEqual([{ path: '/ext/v1/deletions', key: `deletion-${requestId}`, ids: [] }]);
+    expect(await (await getDb()).getAll('queue')).toEqual([]);
+  });
+
   it('remembers tombstoned content and retries content whose metadata is missing', async () => {
     const content = fixture('content-for-accepted-visit');
     levels.set('https://arxiv.org/abs/2501.00001', 'full');

@@ -14,6 +14,7 @@ import { uuidv7 } from '../core/identity/event-id';
 import { urlId as computeUrlId } from '../core/normalize';
 import { meaningfulTitle, recordVisit, type SessionState } from '../core/sessions/visit-session';
 import type { GatedCandidate, GatedSink } from '../privacy/gate';
+import { isTombstoned } from '../dedupe/tombstones';
 import { getDb, session, updateActivity, type ActivityRecord } from '../storage';
 
 export interface SessionUpdate {
@@ -120,6 +121,13 @@ export class SessionTracker {
     if (decision.level === 'private') return; // the gate never passes these; defence in depth
 
     const id = await computeUrlId(page.normalizedUrl);
+    // A page the user deleted is never collected again (tombstone, M22): like a private page,
+    // the tab just leaves its previous page.
+    if (await isTombstoned([id], this.deps.clock)) {
+      if (candidate.tabId !== undefined && candidate.kind === 'navigation') await setTabLink(candidate.tabId, null);
+      await this.deps.onOther?.({ candidate: { kind: 'navigation', at: candidate.at, ...(candidate.tabId !== undefined ? { tabId: candidate.tabId } : {}) }, blocked: true });
+      return;
+    }
     const previous = await latestSession(id);
     const outcome = recordVisit(
       previous ? toState(previous) : undefined,
@@ -151,7 +159,9 @@ export class SessionTracker {
       content_version_id: decision.level === 'full' ? (base?.content_version_id ?? null) : null,
       processing_state: decision.level === 'full' ? (base?.processing_state === 'metadata_only' ? 'eligible' : (base?.processing_state ?? 'eligible')) : 'metadata_only',
       deletion_state: base?.deletion_state ?? 'active',
-      suppressed: base?.suppressed ?? false,
+      // Save and Ignore apply to the page: a new session keeps them.
+      suppressed: (base ?? previous)?.suppressed ?? false,
+      ...((base ?? previous)?.saved ? { saved: true } : {}),
       ...(base?.importance ? { importance: base.importance } : {}),
     };
     // Other stages own some fields of an existing record (engagement credits, importance, the

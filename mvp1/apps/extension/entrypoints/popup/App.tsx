@@ -8,6 +8,10 @@
  * "Allow full processing here" asks Chrome for access to this one site only, inside the click
  * (Chrome grants permissions only from a user gesture); if declined, no rule is created.
  *
+ * Save, Ignore and Delete (M22) act on the page. Save on a page that is metadata-only by default
+ * first asks for full processing of this page, the same way; declining saves and sends nothing.
+ * Delete asks to confirm, then removes everything about the page at once.
+ *
  * Opened as a tab with ?tabId=N (tests, or an extension page), it describes that tab instead
  * of the active one.
  */
@@ -27,6 +31,15 @@ function tabIdFromLocation(): number | undefined {
   const value = Number(new URLSearchParams(location.search).get('tabId'));
   return Number.isInteger(value) && value > 0 ? value : undefined;
 }
+
+const SAVE_MESSAGES: Record<'saved' | 'already_saved' | 'needs_full' | 'private' | 'blocked_by_rule' | 'not_collected', string> = {
+  saved: 'Saved. This page counts as important and may be processed.',
+  already_saved: 'Already saved.',
+  needs_full: 'Page access is needed to save this page with its text.',
+  private: 'This page is private, so nothing was saved.',
+  blocked_by_rule: 'Your rule keeps this site metadata only. Change it to save this page.',
+  not_collected: 'Nothing was collected on this page yet.',
+};
 
 const button =
   'rounded border border-slate-300 px-2 py-1 text-left hover:bg-slate-100 focus-visible:outline-2 disabled:opacity-60';
@@ -69,8 +82,9 @@ export default function App() {
     setError(null);
     setMessage(null);
     try {
-      await action();
-      if (done) setMessage(done);
+      const said = await action();
+      if (typeof said === 'string') setMessage(said);
+      else if (done) setMessage(done);
     } catch (failure) {
       setError(failure instanceof MessageError ? failure.message : 'Something went wrong. Try again.');
     } finally {
@@ -91,6 +105,32 @@ export default function App() {
       await request('privacy/setRule', { scope: 'site', level: 'full', ...target });
     }, 'Full processing is allowed on this site.');
   };
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const save = () => {
+    const needsAccess = decision?.level === 'metadata_only' && decision.reason === 'default' && !decision.capped;
+    // Inside the click, before any await: Chrome grants permissions only from a user gesture.
+    const asked = needsAccess && decision.origin ? permissions.requestOrigins([`${decision.origin}/*`]) : Promise.resolve(true);
+    void run(async () => {
+      if (!(await asked.catch(() => false))) throw new MessageError('bad_request', 'Page access was not granted, so nothing was saved or sent.');
+      const { outcome } = await request('feedback/save', { ...target, allowFull: needsAccess });
+      return SAVE_MESSAGES[outcome];
+    });
+  };
+
+  const ignore = () =>
+    void run(async () => {
+      const { outcome } = await request('feedback/ignore', target);
+      return outcome === 'not_collected' ? 'Nothing was collected on this page yet.' : 'Ignored. This page will not be processed or promoted.';
+    });
+
+  const remove = () =>
+    void run(async () => {
+      setConfirmDelete(false);
+      const { outcome } = await request('feedback/delete', target);
+      return outcome === 'deleted' ? 'Deleted. Everything about this page was removed and it will not be collected again.' : 'Nothing was collected on this page.';
+    });
 
   const collection = status?.collection ?? 'off';
   const account = status?.account;
@@ -182,6 +222,31 @@ export default function App() {
                 onClick={() => void run(() => request('privacy/removeRule', { ruleId: decision!.ruleId! }), 'Your rule for this page was removed.')}
               >
                 Undo my rule here
+              </button>
+            )}
+          </div>
+        )}
+
+        {canAct && decision?.level !== 'private' && (
+          <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Feedback on this page">
+            <button type="button" className={button} disabled={busy} onClick={save}>
+              Save
+            </button>
+            <button type="button" className={button} disabled={busy} onClick={ignore}>
+              Ignore
+            </button>
+            {confirmDelete ? (
+              <>
+                <button type="button" className={`${button} border-red-400 text-red-800`} disabled={busy} onClick={remove}>
+                  Yes, delete everything about this page
+                </button>
+                <button type="button" className={button} disabled={busy} onClick={() => setConfirmDelete(false)}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button type="button" className={button} disabled={busy} onClick={() => setConfirmDelete(true)}>
+                Delete…
               </button>
             )}
           </div>
