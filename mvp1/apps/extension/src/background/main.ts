@@ -27,7 +27,8 @@ import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
 import { dropGated, PrivacyGate } from '../privacy/gate';
 import { pagePattern, sitePattern } from '../privacy/patterns';
-import { getRules, removeRule, setDefaultMode, setRule, setStarterExemption } from '../privacy/rules-store';
+import { getRules, removeRule, resolvePending, setDefaultMode, setRule, setStarterExemption } from '../privacy/rules-store';
+import { COMMANDS_PERIOD_MINUTES, CONFIG_PERIOD_MINUTES, SyncService } from '../sync/service';
 import { queueSummary, retryFailed, Transport } from '../transport';
 import type { PageDecisionView, RulesView } from '../messaging/protocol';
 import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
@@ -91,6 +92,7 @@ export interface Services {
   gate: PrivacyGate;
   observer: Observer;
   transport: Transport;
+  sync: SyncService;
 }
 
 /** Collection enabled or paused (events authorized before a pause may still be sent). */
@@ -144,7 +146,8 @@ export function createServices(deps: BackgroundDeps): Services {
     },
     log: deps.log,
   });
-  return { auth, consent, gate, observer, transport };
+  const sync = new SyncService({ auth, consent, gate, clock: deps.clock, log: deps.log });
+  return { auth, consent, gate, observer, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -173,6 +176,11 @@ function toMessage(view: ConsentView): ConsentViewMessage {
   if (view.consentVersion !== undefined) message.consentVersion = view.consentVersion;
   if (view.startingMode !== undefined) message.startingMode = view.startingMode;
   return message;
+}
+
+/** Push the rules to the backend in the background; failures are retried with the next change. */
+function pushRules(services: Services, deps: BackgroundDeps): void {
+  void services.sync.pushRules().catch((error: unknown) => deps.log('pushing rules failed', error));
 }
 
 function tabIdOf(payload: unknown): number | undefined {
@@ -290,6 +298,7 @@ export function buildHandlers(
         target = scope === 'site' ? page.registrableDomain : page.normalizedUrl;
       }
       const rules = await setRule({ scope, pattern: target, level }, deps.clock);
+      pushRules(services, deps);
       const created = rules.rules.find((r) => r.scope === scope && r.pattern === (scope === 'site' ? target.toLowerCase() : target));
       return { ruleVersion: rules.ruleVersion, ruleId: created?.id ?? '' };
     },
@@ -328,7 +337,9 @@ export function buildHandlers(
     'privacy/removeRule': async (payload) => {
       const id = (payload as { ruleId?: unknown }).ruleId;
       if (typeof id !== 'string' || id === '') throw new RequestError('bad_request', 'ruleId is required');
-      return { ruleVersion: (await removeRule(id)).ruleVersion };
+      const rules = await removeRule(id);
+      pushRules(services, deps);
+      return { ruleVersion: rules.ruleVersion };
     },
     'privacy/listRules': async (): Promise<RulesView> => {
       const rules = await getRules();
@@ -336,11 +347,28 @@ export function buildHandlers(
         ruleVersion: rules.ruleVersion,
         starterExemptions: rules.starterExemptions,
         rules: rules.rules.map(({ id, scope, pattern, level, origin, author }) => ({ id, scope, pattern, level, origin, author })),
+        pending: (rules.pending ?? []).map((p) => ({
+          id: p.id,
+          type: p.type,
+          scope: p.rule.scope,
+          pattern: p.rule.pattern,
+          level: p.rule.level,
+          currentLevel: p.currentLevel,
+        })),
       };
       if (rules.defaultMode) view.defaultMode = rules.defaultMode;
       return view;
     },
     'privacy/stats': () => services.gate.stats(),
+    'privacy/resolvePending': async (payload) => {
+      const body = payload as { id?: unknown; accept?: unknown };
+      if (typeof body.id !== 'string' || typeof body.accept !== 'boolean') {
+        throw new RequestError('bad_request', 'id and accept are required');
+      }
+      const rules = await resolvePending(body.id, body.accept, deps.clock);
+      if (body.accept) pushRules(services, deps);
+      return { ruleVersion: rules.ruleVersion };
+    },
     'transport/status': async () => {
       const [queue, transport] = await Promise.all([queueSummary(), local.get('transport')]);
       return {
@@ -392,12 +420,34 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     }
   };
   deps.alarms.register('flush', { periodInMinutes: 1 }, flush);
+  const pollCommands = async (): Promise<void> => {
+    try {
+      await services.sync.pollCommands();
+    } catch (error) {
+      deps.log('polling commands failed', error);
+    }
+  };
+  const fetchConfig = async (): Promise<void> => {
+    try {
+      await services.sync.fetchConfig();
+    } catch (error) {
+      deps.log('fetching config failed', error);
+    }
+  };
+  deps.alarms.register('commands', { periodInMinutes: COMMANDS_PERIOD_MINUTES }, pollCommands);
+  deps.alarms.register('config', { periodInMinutes: CONFIG_PERIOD_MINUTES, delayInMinutes: CONFIG_PERIOD_MINUTES }, fetchConfig);
+  const afterSignIn = async (): Promise<void> => {
+    await compat();
+    await fetchConfig();
+    pushRules(services, deps);
+  };
 
-  const handlers = buildHandlers(deps, services, compat);
+  const handlers = buildHandlers(deps, services, afterSignIn);
   const statusGet = handlers['status/get'];
-  // Opening the popup is a flush trigger too (plan M10).
+  // Opening the popup also flushes the queue (M10) and picks up commands (M15).
   handlers['status/get'] = async (payload, sender) => {
     void flush();
+    void pollCommands();
     return statusGet!(payload, sender);
   };
   const router = createRouter(handlers, {
@@ -421,6 +471,7 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
       await prepareStorage(deps);
       await deps.alarms.ensureScheduled();
       void compat();
+      void fetchConfig();
     } catch (error) {
       deps.log('startup failed', error);
     }

@@ -49,6 +49,20 @@ export interface RulesRecord {
   starterExemptions: string[];
   /** Default mode for unmatched sites; falls back to the onboarding starting mode. */
   defaultMode?: 'metadata_only' | 'full';
+  /** Changes from the web app that would loosen privacy, waiting for the user (M15, INV-6). */
+  pending?: PendingRuleChange[];
+}
+
+export interface PendingRuleChange {
+  id: string;
+  type: 'add' | 'remove';
+  rule: PrivacyRule;
+  currentLevel: 'private' | 'metadata_only' | 'full';
+}
+
+/** Commands already applied, so a repeated delivery is acknowledged but not applied twice. */
+export interface CommandsRecord {
+  applied: string[];
 }
 
 /** Transport health shown on the status screen (M25). Codes and counts only. */
@@ -62,6 +76,7 @@ export interface TransportRecord {
 export interface LocalSchema {
   install: InstallRecord;
   transport: TransportRecord;
+  commands: CommandsRecord;
   compat: CompatRecord;
   consent: ConsentRecord;
   auth: AuthRecord;

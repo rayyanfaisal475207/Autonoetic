@@ -61,6 +61,7 @@ export interface RequestMap {
   'privacy/listRules': { request: Empty; response: RulesView };
   /** Counts by level and reason only; never a URL. */
   'privacy/stats': { request: Empty; response: Record<string, number> };
+  'privacy/resolvePending': { request: { id: string; accept: boolean }; response: { ruleVersion: number } };
   'transport/status': { request: Empty; response: TransportStatusView };
   'transport/retry': { request: Empty; response: { retried: number } };
 }
@@ -93,6 +94,15 @@ export interface RulesView {
   defaultMode?: 'metadata_only' | 'full';
   starterExemptions: string[];
   rules: { id: string; scope: 'site' | 'page'; pattern: string; level: 'private' | 'metadata_only' | 'full'; origin: string; author: string }[];
+  /** Web-app changes that would loosen privacy, waiting for the user. */
+  pending: {
+    id: string;
+    type: 'add' | 'remove';
+    scope: 'site' | 'page';
+    pattern: string;
+    level: 'private' | 'metadata_only' | 'full';
+    currentLevel: 'private' | 'metadata_only' | 'full';
+  }[];
 }
 
 export type RequestType = keyof RequestMap;

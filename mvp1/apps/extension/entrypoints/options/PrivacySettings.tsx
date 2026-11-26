@@ -109,8 +109,37 @@ export default function PrivacySettings() {
     void run(() => request('consent/setStarterCategories', { starterCategories: next }), 'Private categories saved.');
   };
 
+  const pending = rules?.pending ?? [];
+  const levelName = (l: Level) => (l === 'private' ? 'private' : l === 'metadata_only' ? 'metadata only' : 'full processing');
+
   return (
     <div className="space-y-8">
+      {pending.length > 0 && (
+        <section aria-labelledby="pending" className="rounded-md border border-amber-400 bg-amber-50 p-4" data-testid="pending-changes">
+          <h2 id="pending" className="text-lg font-semibold">
+            Changes from the web app that need your OK
+          </h2>
+          <p className="mt-1 text-slate-700">These would make collection less private, so they are not applied until you agree.</p>
+          <ul className="mt-2 space-y-2">
+            {pending.map((change) => (
+              <li key={change.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {change.type === 'add' ? 'Set' : 'Remove the rule for'} <span className="font-mono">{change.pattern}</span>
+                  {change.type === 'add' ? ` to ${levelName(change.level)}` : ` (${levelName(change.level)})`}. Now: {levelName(change.currentLevel)}.
+                </span>
+                <span className="flex gap-2">
+                  <button type="button" className={button} disabled={busy} onClick={() => void run(() => request('privacy/resolvePending', { id: change.id, accept: true }), 'Change applied.')}>
+                    Apply<span className="sr-only"> change for {change.pattern}</span>
+                  </button>
+                  <button type="button" className={button} disabled={busy} onClick={() => void run(() => request('privacy/resolvePending', { id: change.id, accept: false }), 'Change rejected.')}>
+                    Keep my setting<span className="sr-only"> for {change.pattern}</span>
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="default-mode">
         <h2 id="default-mode" className="text-lg font-semibold">
           Default for other sites

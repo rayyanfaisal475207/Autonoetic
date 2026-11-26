@@ -5,7 +5,7 @@
  */
 import type { Clock } from '../core/clock';
 import type { PrivacyLevel, PrivacyRule, RuleScope } from '../core/privacy/engine';
-import { local, type RulesRecord } from '../storage';
+import { local, type PendingRuleChange, type RulesRecord } from '../storage';
 
 export const EMPTY_RULES: RulesRecord = { ruleVersion: 0, rules: [], starterExemptions: [] };
 
@@ -64,4 +64,41 @@ export function setStarterExemption(pattern: string, exempt: boolean): Promise<R
       ? [...new Set([...current.starterExemptions, host])]
       : current.starterExemptions.filter((p) => p !== host),
   }));
+}
+
+/** Apply a merge from the web app in one change: rules to set, rule IDs to remove, and the
+ * pending (loosening) changes that now wait for the user. */
+export function applyRemoteMerge(
+  apply: readonly PrivacyRule[],
+  remove: readonly string[],
+  pending: readonly PendingRuleChange[],
+): Promise<RulesRecord> {
+  return change((current) => {
+    const key = (r: PrivacyRule) => `${r.scope}|${r.pattern}`;
+    const incoming = new Set(apply.map(key));
+    const rules = [
+      ...current.rules.filter((r) => !remove.includes(r.id) && !incoming.has(key(r))),
+      ...apply,
+    ];
+    return { ...current, rules, pending: [...pending] };
+  });
+}
+
+/** Accept or reject one pending change from the web app. */
+export function resolvePending(id: string, accept: boolean, clock: Clock): Promise<RulesRecord> {
+  return change((current) => {
+    const pending = current.pending ?? [];
+    const item = pending.find((p) => p.id === id);
+    const rest = pending.filter((p) => p.id !== id);
+    if (!item || !accept) return { ...current, pending: rest };
+    if (item.type === 'remove') {
+      return { ...current, pending: rest, rules: current.rules.filter((r) => r.id !== item.rule.id) };
+    }
+    const key = `${item.rule.scope}|${item.rule.pattern}`;
+    return {
+      ...current,
+      pending: rest,
+      rules: [...current.rules.filter((r) => `${r.scope}|${r.pattern}` !== key), { ...item.rule, updatedAt: clock.now() }],
+    };
+  });
 }

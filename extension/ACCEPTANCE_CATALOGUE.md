@@ -32,7 +32,7 @@ uv run python scripts/build_ext_fixtures.py
 | ☐ | INV-3 | A metadata-only page never sends readable text | M12, M21 | Canary suite; fixtures `metadata-with-readable-text`, `content-metadata-only-level` ✔ |
 | ☐ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Eligibility tests; canary suite |
 | ☐ | INV-5 | No password, form value, cookie, token, credential or keystroke is ever read | M01, M21 | Contract forbidden-field test ✔; login-form canary |
-| ☐ | INV-6 | Backend or relevance signals never loosen a privacy decision | M12, M15 | Engine takes no relevance or backend input; property tests: private or metadata-only rules never loosen, full rules change only default decisions (`src/core/privacy/engine.test.ts`) ✔; still to add: remote rules held for confirmation (M15) |
+| ☑ | INV-6 | Backend or relevance signals never loosen a privacy decision | M12, M15 | Engine takes no relevance or backend input; property tests: private or metadata-only rules never loosen, full rules change only default decisions (`src/core/privacy/engine.test.ts`) ✔; remote rules tighten automatically and anything looser (including removing a stricter rule) waits for the user (`src/sync/sync.test.ts`, `tests/e2e/sync.spec.ts`) ✔ |
 | ☐ | INV-7 | Retries never create duplicate visits, content or memories | M10, M18, B2 | Fixture `duplicate-batch` (mock ✔ M03); content-derived idempotency key reused on retry, and an answer lost after the backend kept the batch stores each event once (`src/transport/transport.test.ts`) ✔; still to add: kill-mid-flush E2E with real events (M18), real backend (B2) |
 | ☐ | INV-8 | The extension talks only to `/ext/v1` and never depends on Neo4j | M00, B2 | Manifest host check ✔ (M00); Neo4j-disabled ingestion (B2) |
 
@@ -131,7 +131,7 @@ The mock backend (M03) must give exactly these answers, and so must the real bac
 |---|---|---|---|
 | ☑ | 0 Contract and test fixtures | Private, metadata and full-processing scenarios can be replayed before browser integration | M00–M04: 29 fixtures replay with their declared answers in Pydantic, AJV and the mock; the E2E harness runs in Chromium |
 | ☑ | 1 Basic extension | Activity begins only after consent; no history imported | M05–M10: the observer drops every event before Enable (`observer.spec.ts`), Enable sets the consent epoch (`onboarding.spec.ts`), no `history` permission (`check:manifest`), and nothing is contacted before sign-in (`auth.spec.ts`). Events carrying the epoch are shown once they are produced (M16–M18) |
-| ☐ | 2 Privacy controls | Private and paused transmit nothing; metadata-only transmits no content | M11–M15 |
+| ☑ | 2 Privacy controls | Private and paused transmit nothing; metadata-only transmits no content | M11–M15: private pages and pause stop at the local gate with no trace (`privacy.spec.ts`, `observer.test.ts`); content can only exist for privacy `full` (contract, queue and transport purge); remote rules can never loosen privacy (`sync.spec.ts`). The canary suite is re-run with real events and extraction in M18 and M21 |
 | ☐ | 3 Measurement and dedupe | Recorded signals match deterministic fixtures | M16–M18 |
 | ☐ | 4 Importance scoring | Scores reproduce exactly; low-value pages avoid deep processing | M19–M20 |
 | ☐ | 5 Selective processing | Only authorized important content reaches the pipeline | M21–M22 (+B4) |

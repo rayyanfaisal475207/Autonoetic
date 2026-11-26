@@ -13,7 +13,9 @@ test('the flush alarm is scheduled and an empty queue sends nothing', async ({ c
       .sort(),
   );
   expect(alarms).toEqual([
+    ['commands', 1],
     ['compat', 360],
+    ['config', 360],
     ['flush', 1],
   ]);
 
