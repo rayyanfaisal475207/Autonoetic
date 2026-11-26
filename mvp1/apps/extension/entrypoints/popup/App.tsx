@@ -1,13 +1,21 @@
 /**
- * Popup. States the collection status in words (never by colour alone), the connected account
- * so the user can confirm it is theirs (extension spec §5 step 2), and sign-in / sign-out.
- * The full popup (pause, page state, quick rules) arrives in M13.
+ * Popup (plan module M13; extension spec §7.2, §19).
  *
- * Fail closed: until the worker answers, and if it never does, the popup says collection is off.
+ * Collection status and Pause/Resume, the account, and the current page: its state in words
+ * (never by colour alone), why it has that state, and quick actions. Every action goes through
+ * the worker; the popup holds no state of its own beyond what it shows.
+ *
+ * "Allow full processing here" asks Chrome for access to this one site only, inside the click
+ * (Chrome grants permissions only from a user gesture); if declined, no rule is created.
+ *
+ * Opened as a tab with ?tabId=N (tests, or an extension page), it describes that tab instead
+ * of the active one.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { MessageError, request } from '../../src/messaging/client';
-import type { StatusView } from '../../src/messaging/protocol';
+import type { PageDecisionView, StatusView } from '../../src/messaging/protocol';
+import { permissions, runtime, tabs } from '../../src/platform/browser';
+import { decisionReason, PAGE_STATE_LABELS, pageState } from '../../src/ui/page-state';
 
 const LABELS: Record<StatusView['collection'], string> = {
   off: 'Collection off',
@@ -15,49 +23,98 @@ const LABELS: Record<StatusView['collection'], string> = {
   paused: 'Collection paused',
 };
 
+function tabIdFromLocation(): number | undefined {
+  const value = Number(new URLSearchParams(location.search).get('tabId'));
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+const button =
+  'rounded border border-slate-300 px-2 py-1 text-left hover:bg-slate-100 focus-visible:outline-2 disabled:opacity-60';
+
 export default function App() {
   const [status, setStatus] = useState<StatusView | null>(null);
+  const [decision, setDecision] = useState<PageDecisionView | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const tabId = tabIdFromLocation();
+  const target = tabId === undefined ? {} : { tabId };
 
-  const refresh = useCallback(async () => {
-    try {
-      setStatus(await request('status/get', {}));
-      setUnreachable(false);
-    } catch {
-      setUnreachable(true);
-    }
-  }, []);
+  const load = useCallback(async () => {
+    const [s, d] = await Promise.all([request('status/get', {}), request('privacy/currentPage', target)]);
+    setStatus(s);
+    setDecision(d);
+    setUnreachable(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabId]);
 
   useEffect(() => {
     let active = true;
-    request('status/get', {})
-      .then((view) => active && setStatus(view))
+    Promise.all([request('status/get', {}), request('privacy/currentPage', target)])
+      .then(([s, d]) => {
+        if (!active) return;
+        setStatus(s);
+        setDecision(d);
+      })
       .catch(() => active && setUnreachable(true));
     return () => {
       active = false;
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabId]);
 
-  const run = async (action: 'auth/signIn' | 'auth/signOut') => {
+  const run = async (action: () => Promise<unknown>, done?: string) => {
     setBusy(true);
     setError(null);
+    setMessage(null);
     try {
-      await request(action, {});
+      await action();
+      if (done) setMessage(done);
     } catch (failure) {
       setError(failure instanceof MessageError ? failure.message : 'Something went wrong. Try again.');
     } finally {
       setBusy(false);
-      await refresh();
+      await load().catch(() => setUnreachable(true));
     }
+  };
+
+  const setRule = (scope: 'site' | 'page', level: 'private' | 'metadata_only' | 'full', done: string) =>
+    run(() => request('privacy/setRule', { scope, level, ...target }), done);
+
+  const allowFull = () => {
+    // Ask for this one site's access synchronously inside the click, before any await.
+    const origin = decision?.origin;
+    const asked = origin ? permissions.requestOrigins([`${origin}/*`]) : Promise.resolve(false);
+    void run(async () => {
+      if (!(await asked.catch(() => false))) throw new MessageError('bad_request', 'Page access was not granted, so nothing changed.');
+      await request('privacy/setRule', { scope: 'site', level: 'full', ...target });
+    }, 'Full processing is allowed on this site.');
   };
 
   const collection = status?.collection ?? 'off';
   const account = status?.account;
+  const state = pageState({ collection, decision });
+  const reason = decisionReason(decision, collection);
+  const canAct = collection !== 'off' && decision?.supported === true;
+  const userRule = decision?.ruleId !== undefined && decision.reason !== 'starter_list';
+
   return (
-    <main className="w-80 p-4 font-sans text-slate-900">
-      <h1 className="text-base font-semibold">Autonoetic</h1>
+    <main className="w-80 p-4 font-sans text-sm text-slate-900">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="text-base font-semibold">Autonoetic</h1>
+        {collection === 'on' && (
+          <button type="button" className={button} disabled={busy} onClick={() => void run(() => request('consent/pause', {}), 'Collection paused.')}>
+            Pause
+          </button>
+        )}
+        {collection === 'paused' && (
+          <button type="button" className={button} disabled={busy} onClick={() => void run(() => request('consent/resume', {}), 'Collection resumed.')}>
+            Resume
+          </button>
+        )}
+      </header>
+
       <p
         className="mt-3 flex items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3 py-2"
         role="status"
@@ -69,23 +126,75 @@ export default function App() {
       </p>
 
       {status?.updateRequired && (
-        <p className="mt-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
+        <p className="mt-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-900" role="alert">
           Update required: this version can no longer send data. Nothing is being sent.
         </p>
       )}
 
-      <section className="mt-3 text-sm" aria-label="Account">
+      <section className="mt-3 rounded-md border border-slate-200 p-3" aria-labelledby="this-page">
+        <h2 id="this-page" className="font-semibold">
+          This page{decision?.host ? `: ${decision.host}` : ''}
+        </h2>
+        <p className="mt-1" data-testid="page-state" data-state={state}>
+          {PAGE_STATE_LABELS[state]}
+        </p>
+        <p className="mt-1 text-slate-600" data-testid="page-reason">
+          {reason}
+        </p>
+
+        {canAct && (
+          <div className="mt-2 flex flex-col gap-1" role="group" aria-label="Privacy for this page">
+            {decision?.level !== 'private' && (
+              <>
+                <button type="button" className={button} disabled={busy} onClick={() => void setRule('site', 'private', 'This site is now private.')}>
+                  Don’t collect this site
+                </button>
+                <button type="button" className={button} disabled={busy} onClick={() => void setRule('page', 'private', 'This page is now private.')}>
+                  Don’t collect this page
+                </button>
+              </>
+            )}
+            {decision?.level === 'full' && (
+              <button type="button" className={button} disabled={busy} onClick={() => void setRule('site', 'metadata_only', 'Metadata only on this site.')}>
+                Metadata only here
+              </button>
+            )}
+            {decision?.level === 'metadata_only' && !decision.capped && (
+              <button type="button" className={button} disabled={busy} onClick={allowFull}>
+                Allow full processing here
+              </button>
+            )}
+            {decision?.reason === 'starter_list' && (
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => void run(() => request('privacy/exemptStarter', { exempt: true, ...target }), 'This site is no longer private by default.')}
+              >
+                Allow this site anyway
+              </button>
+            )}
+            {userRule && (
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => void run(() => request('privacy/removeRule', { ruleId: decision!.ruleId! }), 'Your rule for this page was removed.')}
+              >
+                Undo my rule here
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-3" aria-label="Account">
         {account?.signedIn ? (
           <div className="flex items-center justify-between gap-2">
             <p>
               Signed in as <strong data-testid="account-email">{account.accountEmail}</strong>
             </p>
-            <button
-              type="button"
-              className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-100 focus-visible:outline-2"
-              onClick={() => void run('auth/signOut')}
-              disabled={busy}
-            >
+            <button type="button" className={button} onClick={() => void run(() => request('auth/signOut', {}))} disabled={busy}>
               Sign out
             </button>
           </div>
@@ -95,22 +204,30 @@ export default function App() {
             <button
               type="button"
               className="mt-2 rounded bg-slate-900 px-3 py-1.5 text-white hover:bg-slate-700 focus-visible:outline-2 disabled:opacity-60"
-              onClick={() => void run('auth/signIn')}
+              onClick={() => void run(() => request('auth/signIn', {}))}
               disabled={busy || !status}
             >
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </div>
         )}
+        {account?.signedIn && collection === 'off' && (
+          <button type="button" className={`${button} mt-2`} onClick={() => void tabs.open(runtime.url('onboarding.html'))}>
+            Finish setting up collection
+          </button>
+        )}
       </section>
 
-      {error && (
-        <p className="mt-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      )}
+      <div aria-live="polite">
+        {message && <p className="mt-2 text-emerald-800">{message}</p>}
+        {error && (
+          <p className="mt-2 text-red-800" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
       {unreachable && (
-        <p className="mt-2 text-sm text-amber-800" role="alert">
+        <p className="mt-2 text-amber-800" role="alert">
           The extension is starting. Close and reopen this window to refresh.
         </p>
       )}

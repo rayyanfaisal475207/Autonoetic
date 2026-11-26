@@ -26,7 +26,7 @@ import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starte
 import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
 import { dropGated, PrivacyGate } from '../privacy/gate';
-import { getRules, removeRule, setRule } from '../privacy/rules-store';
+import { getRules, removeRule, setRule, setStarterExemption } from '../privacy/rules-store';
 import { queueSummary, retryFailed, Transport } from '../transport';
 import type { PageDecisionView, RulesView } from '../messaging/protocol';
 import { identity, idle, messages, permissions, runtime, tabs, windows } from '../platform/browser';
@@ -265,7 +265,11 @@ export function buildHandlers(
         reason: decision.reason,
         capped: decision.capped,
       };
-      if (page.supported) view.host = page.host;
+      if (page.supported) {
+        view.host = page.host;
+        view.origin = new URL(page.normalizedUrl).origin;
+        view.site = page.registrableDomain;
+      }
       if (decision.category) view.category = decision.category;
       if (decision.ruleId) view.ruleId = decision.ruleId;
       return view;
@@ -282,6 +286,18 @@ export function buildHandlers(
       const rules = await setRule({ scope, pattern: target, level }, deps.clock);
       const created = rules.rules.find((r) => r.scope === scope && r.pattern === (scope === 'site' ? target.toLowerCase() : target));
       return { ruleVersion: rules.ruleVersion, ruleId: created?.id ?? '' };
+    },
+    'privacy/exemptStarter': async (payload) => {
+      const body = payload as { exempt?: unknown; pattern?: unknown };
+      if (typeof body.exempt !== 'boolean') throw new RequestError('bad_request', 'exempt must be true or false');
+      let target = typeof body.pattern === 'string' && body.pattern.length > 0 ? body.pattern : undefined;
+      if (target === undefined) {
+        const url = await deps.tabUrl(tabIdOf(payload));
+        const page = url === undefined ? undefined : (await services.gate.decideUrl(url)).page;
+        if (!page?.supported) throw new RequestError('bad_request', 'this page cannot be exempted');
+        target = page.registrableDomain;
+      }
+      return { ruleVersion: (await setStarterExemption(target, body.exempt)).ruleVersion };
     },
     'privacy/removeRule': async (payload) => {
       const id = (payload as { ruleId?: unknown }).ruleId;

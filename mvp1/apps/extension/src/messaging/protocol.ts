@@ -54,6 +54,8 @@ export interface RequestMap {
     response: { ruleVersion: number; ruleId: string };
   };
   'privacy/removeRule': { request: { ruleId: string }; response: { ruleVersion: number } };
+  /** Exempt (or stop exempting) the current page's site from the starter private list. */
+  'privacy/exemptStarter': { request: { exempt: boolean; tabId?: number; pattern?: string }; response: { ruleVersion: number } };
   'privacy/listRules': { request: Empty; response: RulesView };
   /** Counts by level and reason only; never a URL. */
   'privacy/stats': { request: Empty; response: Record<string, number> };
@@ -73,6 +75,10 @@ export interface TransportStatusView {
 export interface PageDecisionView {
   supported: boolean;
   host?: string;
+  /** "https://example.com" for the current page, so the popup can ask for that one origin. */
+  origin?: string;
+  /** The site a site rule would cover (registrable domain). */
+  site?: string;
   level: 'private' | 'metadata_only' | 'full';
   reason: string;
   category?: string;
