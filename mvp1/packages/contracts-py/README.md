@@ -24,6 +24,23 @@ Shared Pydantic contracts for every Autonoetic service, tool and test (Foundatio
 - **No fact without evidence.** Every extraction proposal needs at least one `EvidenceSpan`, and every `FactProposal` needs at least one evidence ID.
 - **Errors.** Foreign or unknown resource IDs return 404, never 403, so existence isn't leaked.
 
+## Extension fixtures
+
+[`fixtures/ext/`](fixtures/ext/) holds 29 shared ext-contract fixtures. Each one states whether its payload is schema-valid, whether the extension's AJV validators agree (they differ only on cross-field rules), and what the backend must answer. They are used by:
+
+- the contract tests here;
+- the extension's tests;
+- the mock extension backend;
+- later the real `/ext/v1`.
+
+The fixtures are generated, not hand-edited:
+
+```powershell
+uv run --package autonoetic-contracts python packages/contracts-py/scripts/build_ext_fixtures.py
+```
+
+A test fails when the committed files are stale.
+
 ## Commands
 
 From `mvp1/` (the uv workspace root):

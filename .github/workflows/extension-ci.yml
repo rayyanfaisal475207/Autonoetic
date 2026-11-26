@@ -7,12 +7,14 @@ on:
       - "mvp1/apps/extension/**"
       - "mvp1/packages/contracts-ts/schemas/**"
       - "mvp1/packages/contracts-py/autonoetic_contracts/ext/**"
+      - "mvp1/packages/contracts-py/fixtures/ext/**"
       - ".github/workflows/extension-ci.yml"
   pull_request:
     paths:
       - "mvp1/apps/extension/**"
       - "mvp1/packages/contracts-ts/schemas/**"
       - "mvp1/packages/contracts-py/autonoetic_contracts/ext/**"
+      - "mvp1/packages/contracts-py/fixtures/ext/**"
       - ".github/workflows/extension-ci.yml"
 
 permissions:

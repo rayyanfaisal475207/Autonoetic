@@ -1,0 +1,140 @@
+# Browser Extension — Acceptance Catalogue
+
+This is the checklist that proves the extension meets its specification. It is the working copy of Appendix A of [`EXTENSION_IMPLEMENTATION_PLAN_FINAL.md`](EXTENSION_IMPLEMENTATION_PLAN_FINAL.md).
+
+**Rules:**
+
+- **Ticking a box:** tick an item only when the named tests exist **and** pass in CI, and add the test file or ID in the *Evidence* column.
+- **Changes:** when a rule, contract field or test changes, update this file in the same commit.
+- **Phase gates:** a phase gate (§12 of the plan) passes only when every row it touches is ticked.
+
+**Shared contract fixtures:** [`mvp1/packages/contracts-py/fixtures/ext/`](../mvp1/packages/contracts-py/fixtures/ext/) (module M02).
+
+- **Who uses them:**
+  - the contract tests (`tests/test_ext_fixtures.py` in Python, `tests/unit/contract-fixtures.test.ts` in the extension);
+  - the mock backend (M03);
+  - later the real `/ext/v1` (B2).
+- **Format:** each fixture states whether its payload is schema-valid and what the backend must answer.
+- **Regenerate** from `mvp1/packages/contracts-py`:
+
+```powershell
+uv run python scripts/build_ext_fixtures.py
+```
+
+---
+
+## 1. Invariants (blocking on every build)
+
+| | ID | Invariant | Modules | Evidence |
+|---|---|---|---|---|
+| ☐ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Canary suite: "before consent", "paused" |
+| ☐ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Canary suite: private rules; contract: no `private` wire level (fixture `private-level-event`) ✔ |
+| ☐ | INV-3 | A metadata-only page never sends readable text | M12, M21 | Canary suite; fixtures `metadata-with-readable-text`, `content-metadata-only-level` ✔ |
+| ☐ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Eligibility tests; canary suite |
+| ☐ | INV-5 | No password, form value, cookie, token, credential or keystroke is ever read | M01, M21 | Contract forbidden-field test ✔; login-form canary |
+| ☐ | INV-6 | Backend or relevance signals never loosen a privacy decision | M12, M15 | Property test; remote-rule tests |
+| ☐ | INV-7 | Retries never create duplicate visits, content or memories | M10, M18, B2 | Fixture `duplicate-batch` (mock ✔ M03, real B2); kill-mid-flush E2E |
+| ☐ | INV-8 | The extension talks only to `/ext/v1` and never depends on Neo4j | M00, B2 | Manifest host check ✔ (M00); Neo4j-disabled ingestion (B2) |
+
+A ✔ inside the Evidence column marks a part that is already proven. The row's box stays empty until every part is proven.
+
+## 2. Extension spec §24 acceptance criteria
+
+| | ID | Criterion | Modules | Evidence |
+|---|---|---|---|---|
+| ☐ | AC-01 | Collection is disabled until the user enables it after consent | M08 | Zero-events E2E; state-machine tests |
+| ☐ | AC-02 | No pre-installation history is imported | M00, M08, M09 | No `history` permission (`check:manifest`) ✔; consent-epoch tests; fixture `stale-consent-epoch` |
+| ☐ | AC-03 | Pause and Private produce no collection or transmission | M12, M10 | Canary suite |
+| ☐ | AC-04 | Metadata-only never sends readable page content | M12, M21 | `executeScript` never called; canary suite |
+| ☐ | AC-05 | Full processing is limited to authorized pages and approved fields | M21, B2 | Eligibility tests; login canary; fixture `metadata-with-readable-text` → 422 |
+| ☐ | AC-06 | One counted visit per URL per 30-minute session unless new information | M16 | Refresh, revisit and replay tests |
+| ☐ | AC-07 | Refreshes, idle tabs and background tabs do not inflate engagement | M17 | Cap, background and idle tests; contract cap 1800 s ✔ |
+| ☐ | AC-08 | Scores are reproducible from stored components and weights | M20 | Golden vectors |
+| ☐ | AC-09 | Low-scoring activity does not trigger expensive processing | M20, M21 | Score 60 / 61 test |
+| ☐ | AC-10 | Promotion, demotion and retention match the approved rules | B5, B7, M28 | Fake-clock timelines |
+| ☐ | AC-11 | Ambiguous people are never automatically merged | B6, M24 | Identity fixtures; "Not sure" test; contract review band 50–90% ✔ |
+| ☐ | AC-12 | Conflicting evidence is preserved with current or outdated state | B6 | Supersession tests |
+| ☐ | AC-13 | Delete removes exclusively derived data and active suggestions | M22, M26, B7 | Local purge; residue tests; fixtures `deletion-*` |
+| ☐ | AC-14 | Deleted content is not automatically re-ingested | M18, M26, B4, B7 | Fixture `content-tombstoned`; tombstone tests |
+| ☐ | AC-15 | The three disconnect choices work exactly as described | M27, B7 | Fixtures `disconnect-*`; contract choice → policy mapping ✔ |
+| ☐ | AC-16 | Retries are bounded, idempotent and visible | M10, M18, M25 | Backoff, kill-mid-flush and replay tests |
+| ☐ | AC-17 | Every stored memory is traceable to authorized evidence | B2, B4, B5 | Evidence-link tests; contract: memory needs evidence ✔ |
+
+## 3. Extension spec §23 evaluation areas
+
+| | Area | Evidence produced by |
+|---|---|---|
+| ☐ | Privacy | Canary suite report (plan §10.3) |
+| ☐ | Measurement | M16–M17 replay reports |
+| ☐ | Scoring | M20 golden vectors |
+| ☐ | Deduplication | M18 + B2/B4 replay |
+| ☐ | Memory lifecycle | B5 timelines |
+| ☐ | Identity | B6 fixtures |
+| ☐ | Temporal evidence | B6 supersession |
+| ☐ | Deletion | B7 residue report; M26 tombstone test |
+| ☐ | Disconnect | M27 report |
+| ☐ | Reliability | M10 tests; M29 drills |
+| ☐ | Performance | M29 profiling |
+
+## 4. Canary privacy suite scenarios (M04 onward; blocking)
+
+Each test page carries a unique canary string. The suite inspects everything the mock backend received (`/_inspect`) and everything in IndexedDB.
+
+| | Scenario | Must hold |
+|---|---|---|
+| ☐ | Before consent / signed in but not enabled | No request bodies; no activity rows |
+| ☐ | Paused | Same, for the paused period |
+| ☐ | Private site or page; starter categories (`bank.test`, `mail.test`, `login.html`, `localhost`) | The canary never appears |
+| ☐ | Metadata-only | Body canary never appears; title canary only in metadata events |
+| ☐ | Full, score < 61 | Body canary never appears |
+| ☐ | Full, score ≥ 61 | Body canary only in `POST /content` |
+| ☐ | `?token=CANARY` | Never appears |
+| ☐ | Login form | No input value appears |
+| ☐ | Incognito | Nothing observed |
+
+## 5. Contract fixtures (M02) — backend expectations
+
+The mock backend (M03) must give exactly these answers, and so must the real backend (B2–B7). The *Mock* and *Real* columns are ticked when each backend passes the fixture.
+
+| Fixture | Endpoint | Schema | Expected answer | Mock | Real |
+|---|---|---|---|---|---|
+| `metadata-only-visit` | events:batch | valid | 200, event accepted | ☐ | ☐ |
+| `full-processing-visit` | events:batch | valid | 200, event accepted | ☐ | ☐ |
+| `private-level-event` | events:batch | invalid | 422 `validation_failed` | ☐ | ☐ |
+| `metadata-with-readable-text` | events:batch | invalid | 422 `privacy_violation` + audit | ☐ | ☐ |
+| `metadata-only-with-content-id` | events:batch | invalid (cross-field) | 422 `privacy_violation` + audit | ☐ | ☐ |
+| `forbidden-password-field` | events:batch | invalid | 422 `validation_failed` | ☐ | ☐ |
+| `stale-consent-epoch` | events:batch | valid | 200, event rejected `consent_epoch_stale` | ☐ | ☐ |
+| `revoked-device` | events:batch | valid | 403 `device_revoked` | ☐ | ☐ |
+| `withdrawn-consent` | events:batch | valid | 403 `consent_withdrawn` | ☐ | ☐ |
+| `duplicate-batch` | events:batch | valid | 200 accepted, then duplicate on replay | ☐ | ☐ |
+| `batch-too-large` | events:batch | invalid | 422 `validation_failed` | ☐ | ☐ |
+| `content-for-accepted-visit` | content | valid | 202 | ☐ | ☐ |
+| `content-without-metadata` | content | valid | 409 `metadata_missing` | ☐ | ☐ |
+| `content-tombstoned` | content | valid | 409 `tombstoned` | ☐ | ☐ |
+| `content-oversized` | content | invalid | 413 `payload_too_large` | ☐ | ☐ |
+| `content-hash-mismatch` | content | invalid (cross-field) | 422 `validation_failed` | ☐ | ☐ |
+| `content-metadata-only-level` | content | invalid | 422 `privacy_violation` + audit | ☐ | ☐ |
+| `feedback-save` | feedback | valid | 200, applied once on replay | ☐ | ☐ |
+| `feedback-without-target` | feedback | invalid (cross-field) | 422 `validation_failed` | ☐ | ☐ |
+| `disconnect-stop-collection` | disconnect | valid | 200, policy `usable` | ☐ | ☐ |
+| `disconnect-stop-and-exclude` | disconnect | valid | 200, policy `excluded` | ☐ | ☐ |
+| `disconnect-stop-and-delete` | disconnect | valid | 200, policy `delete_requested` | ☐ | ☐ |
+| `deletion-item` / `-site` / `-period` / `-all` | deletions | valid | 202, deletion tracked | ☐ | ☐ |
+| `deletion-site-with-url` | deletions | invalid (cross-field) | 422 `validation_failed` | ☐ | ☐ |
+| `token-unsupported-contract` | oauth/token | valid | 409 `contract_unsupported` | ☐ | ☐ |
+| `token-password-grant` | oauth/token | invalid | 422 `validation_failed` | ☐ | ☐ |
+
+## 6. Phase gates
+
+| | Phase | Gate (extension spec §25) | Modules |
+|---|---|---|---|
+| ☐ | 0 Contract and test fixtures | Private, metadata and full-processing scenarios can be replayed before browser integration | M00–M04 |
+| ☐ | 1 Basic extension | Activity begins only after consent; no history imported | M05–M10 |
+| ☐ | 2 Privacy controls | Private and paused transmit nothing; metadata-only transmits no content | M11–M15 |
+| ☐ | 3 Measurement and dedupe | Recorded signals match deterministic fixtures | M16–M18 |
+| ☐ | 4 Importance scoring | Scores reproduce exactly; low-value pages avoid deep processing | M19–M20 |
+| ☐ | 5 Selective processing | Only authorized important content reaches the pipeline | M21–M22 (+B4) |
+| ☐ | 6–7 Memory, identity, evidence | Lifecycle tests pass; memories inspectable; no unsafe merges | M23–M25 (+B5, B6) |
+| ☐ | 8 Deletion and disconnect | Deletion and permission tests prove the required outcomes | M26–M28 (+B7) |
+| ☐ | 9 Hardening and release | Acceptance suite passes; team approves controlled use | M29–M30 |

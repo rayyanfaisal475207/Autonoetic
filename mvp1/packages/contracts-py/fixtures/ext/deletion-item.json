@@ -1,0 +1,22 @@
+{
+  "id": "deletion-item",
+  "description": "Deletion scope item is accepted and tracked.",
+  "contract": "ext-deletion-request",
+  "endpoint": "POST /ext/v1/deletions",
+  "payload": {
+    "request_id": "01a23170-b640-7415-9617-18191a1b1c1d",
+    "scope": "item",
+    "requested_at": "2026-12-01T11:50:00Z",
+    "url_id": "sha256:5abddfdd777034ff67a39b276dbc3b6f61a6fb7ee915a70da06559e7cb0a3d6f"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 202,
+    "code": null,
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

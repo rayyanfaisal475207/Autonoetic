@@ -1,0 +1,23 @@
+{
+  "id": "disconnect-stop-and-exclude",
+  "description": "Disconnect choice stop_and_exclude: existing browser memories become excluded.",
+  "contract": "ext-disconnect-request",
+  "endpoint": "POST /ext/v1/disconnect",
+  "payload": {
+    "request_id": "01a23168-78e0-7b0c-8d0e-0f1011121314",
+    "choice": "stop_and_exclude",
+    "requested_at": "2026-12-01T11:41:00Z"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 200,
+    "code": null,
+    "event_status": null,
+    "audit": null
+  },
+  "context": {
+    "expected_retained_data_policy": "excluded"
+  },
+  "replay": false
+}

@@ -1,0 +1,22 @@
+{
+  "id": "deletion-site",
+  "description": "Deletion scope site is accepted and tracked.",
+  "contract": "ext-deletion-request",
+  "endpoint": "POST /ext/v1/deletions",
+  "payload": {
+    "request_id": "01a23171-a0a0-7516-9718-191a1b1c1d1e",
+    "scope": "site",
+    "requested_at": "2026-12-01T11:51:00Z",
+    "domain": "arxiv.org"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 202,
+    "code": null,
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

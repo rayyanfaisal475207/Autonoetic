@@ -1,0 +1,90 @@
+{
+  "id": "duplicate-batch",
+  "description": "Replaying a batch creates nothing new: every event comes back as duplicate.",
+  "contract": "ext-batch-request",
+  "endpoint": "POST /ext/v1/events:batch",
+  "payload": {
+    "events": [
+      {
+        "event_id": "01a23149-5820-7708-890a-0b0c0d0e0f10",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:07:00Z",
+        "visit_session_id": "00000000-0000-4007-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2314a-4280-7809-8a0b-0c0d0e0f1011",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:08:00Z",
+        "visit_session_id": "00000000-0000-4008-8000-800000000000",
+        "privacy_level": "full",
+        "privacy_rule_ref": {
+          "scope": "site",
+          "rule_version": 3
+        },
+        "url_id": "sha256:5abddfdd777034ff67a39b276dbc3b6f61a6fb7ee915a70da06559e7cb0a3d6f",
+        "normalized_url": "https://arxiv.org/abs/2501.00001",
+        "domain": "arxiv.org",
+        "title": "Personal World Models",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 312,
+        "is_revisit": true,
+        "importance": {
+          "score": 64,
+          "components": {
+            "G": 70,
+            "P": 55,
+            "I": 40,
+            "V": 30,
+            "E": 52,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": "sha256:7dd95871f3686a662179f1eed25c704c921376fb2bc6373702cfab8cdc34413e",
+        "processing_state": "queued_content",
+        "retry_count": 0
+      }
+    ]
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 200,
+    "code": null,
+    "event_status": "accepted",
+    "audit": null
+  },
+  "context": {},
+  "replay": true
+}

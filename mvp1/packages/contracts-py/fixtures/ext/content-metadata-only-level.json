@@ -1,0 +1,30 @@
+{
+  "id": "content-metadata-only-level",
+  "description": "Content is only ever sent for privacy level full.",
+  "contract": "ext-content-event",
+  "endpoint": "POST /ext/v1/content",
+  "payload": {
+    "event_id": "01a2314a-4280-7b6c-ad6e-6f7071727374",
+    "event_version": "1.0.0",
+    "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+    "metadata_event_id": "01a23144-c440-7203-8405-060708090a0b",
+    "observed_at": "2026-12-01T11:08:00Z",
+    "privacy_level": "metadata_only",
+    "url_id": "sha256:5abddfdd777034ff67a39b276dbc3b6f61a6fb7ee915a70da06559e7cb0a3d6f",
+    "content_version_id": "sha256:7dd95871f3686a662179f1eed25c704c921376fb2bc6373702cfab8cdc34413e",
+    "readable_text": "Personal world models keep an evidence-backed, temporal state of a user's goals, projects and commitments, so an assistant can answer from current facts.",
+    "truncated": false,
+    "extraction_method": "readability@0.6.0",
+    "language": "en"
+  },
+  "expect": {
+    "schema": "invalid",
+    "ajv": "invalid",
+    "http_status": 422,
+    "code": "privacy_violation",
+    "event_status": null,
+    "audit": "privacy_violation"
+  },
+  "context": {},
+  "replay": false
+}

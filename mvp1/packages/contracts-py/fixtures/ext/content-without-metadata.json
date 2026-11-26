@@ -1,0 +1,30 @@
+{
+  "id": "content-without-metadata",
+  "description": "Content whose metadata event was never accepted is refused.",
+  "contract": "ext-content-event",
+  "endpoint": "POST /ext/v1/content",
+  "payload": {
+    "event_id": "01a23146-9900-7768-a96a-6b6c6d6e6f70",
+    "event_version": "1.0.0",
+    "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+    "metadata_event_id": "01a2314c-1740-7d4e-8f50-515253545556",
+    "observed_at": "2026-12-01T11:04:00Z",
+    "privacy_level": "full",
+    "url_id": "sha256:5abddfdd777034ff67a39b276dbc3b6f61a6fb7ee915a70da06559e7cb0a3d6f",
+    "content_version_id": "sha256:7dd95871f3686a662179f1eed25c704c921376fb2bc6373702cfab8cdc34413e",
+    "readable_text": "Personal world models keep an evidence-backed, temporal state of a user's goals, projects and commitments, so an assistant can answer from current facts.",
+    "truncated": false,
+    "extraction_method": "readability@0.6.0",
+    "language": "en"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 409,
+    "code": "metadata_missing",
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

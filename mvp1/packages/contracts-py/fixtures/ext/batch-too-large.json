@@ -1,0 +1,1805 @@
+{
+  "id": "batch-too-large",
+  "description": "A batch holds at most 50 events.",
+  "contract": "ext-batch-request",
+  "endpoint": "POST /ext/v1/events:batch",
+  "payload": {
+    "events": [
+      {
+        "event_id": "01a2314c-1740-7a0b-8c0d-0e0f10111213",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:10:00Z",
+        "visit_session_id": "00000000-0000-400a-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2314d-01a0-7b0c-8d0e-0f1011121314",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:11:00Z",
+        "visit_session_id": "00000000-0000-400b-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2314d-ec00-7c0d-8e0f-101112131415",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:12:00Z",
+        "visit_session_id": "00000000-0000-400c-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2314e-d660-7d0e-8f10-111213141516",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:13:00Z",
+        "visit_session_id": "00000000-0000-400d-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2314f-c0c0-7e0f-9011-121314151617",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:14:00Z",
+        "visit_session_id": "00000000-0000-400e-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23150-ab20-7f10-9112-131415161718",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:15:00Z",
+        "visit_session_id": "00000000-0000-400f-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23151-9580-7011-9213-141516171819",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:16:00Z",
+        "visit_session_id": "00000000-0000-4010-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23152-7fe0-7112-9314-15161718191a",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:17:00Z",
+        "visit_session_id": "00000000-0000-4011-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23153-6a40-7213-9415-161718191a1b",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:18:00Z",
+        "visit_session_id": "00000000-0000-4012-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23154-54a0-7314-9516-1718191a1b1c",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:19:00Z",
+        "visit_session_id": "00000000-0000-4013-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23155-3f00-7415-9617-18191a1b1c1d",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:20:00Z",
+        "visit_session_id": "00000000-0000-4014-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23156-2960-7516-9718-191a1b1c1d1e",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:21:00Z",
+        "visit_session_id": "00000000-0000-4015-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23157-13c0-7617-9819-1a1b1c1d1e1f",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:22:00Z",
+        "visit_session_id": "00000000-0000-4016-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23157-fe20-7718-991a-1b1c1d1e1f20",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:23:00Z",
+        "visit_session_id": "00000000-0000-4017-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23158-e880-7819-9a1b-1c1d1e1f2021",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:24:00Z",
+        "visit_session_id": "00000000-0000-4018-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23159-d2e0-791a-9b1c-1d1e1f202122",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:25:00Z",
+        "visit_session_id": "00000000-0000-4019-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2315a-bd40-7a1b-9c1d-1e1f20212223",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:26:00Z",
+        "visit_session_id": "00000000-0000-401a-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2315b-a7a0-7b1c-9d1e-1f2021222324",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:27:00Z",
+        "visit_session_id": "00000000-0000-401b-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2315c-9200-7c1d-9e1f-202122232425",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:28:00Z",
+        "visit_session_id": "00000000-0000-401c-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2315d-7c60-7d1e-9f20-212223242526",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:29:00Z",
+        "visit_session_id": "00000000-0000-401d-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2315e-66c0-7e1f-a021-222324252627",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:30:00Z",
+        "visit_session_id": "00000000-0000-401e-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2315f-5120-7f20-a122-232425262728",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:31:00Z",
+        "visit_session_id": "00000000-0000-401f-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23160-3b80-7021-a223-242526272829",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:32:00Z",
+        "visit_session_id": "00000000-0000-4020-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23161-25e0-7122-a324-25262728292a",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:33:00Z",
+        "visit_session_id": "00000000-0000-4021-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23162-1040-7223-a425-262728292a2b",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:34:00Z",
+        "visit_session_id": "00000000-0000-4022-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23162-faa0-7324-a526-2728292a2b2c",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:35:00Z",
+        "visit_session_id": "00000000-0000-4023-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23163-e500-7425-a627-28292a2b2c2d",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:36:00Z",
+        "visit_session_id": "00000000-0000-4024-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23164-cf60-7526-a728-292a2b2c2d2e",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:37:00Z",
+        "visit_session_id": "00000000-0000-4025-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23165-b9c0-7627-a829-2a2b2c2d2e2f",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:38:00Z",
+        "visit_session_id": "00000000-0000-4026-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23166-a420-7728-a92a-2b2c2d2e2f30",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:39:00Z",
+        "visit_session_id": "00000000-0000-4027-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23167-8e80-7829-aa2b-2c2d2e2f3031",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:40:00Z",
+        "visit_session_id": "00000000-0000-4028-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23168-78e0-792a-ab2c-2d2e2f303132",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:41:00Z",
+        "visit_session_id": "00000000-0000-4029-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23169-6340-7a2b-ac2d-2e2f30313233",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:42:00Z",
+        "visit_session_id": "00000000-0000-402a-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2316a-4da0-7b2c-ad2e-2f3031323334",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:43:00Z",
+        "visit_session_id": "00000000-0000-402b-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2316b-3800-7c2d-ae2f-303132333435",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:44:00Z",
+        "visit_session_id": "00000000-0000-402c-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2316c-2260-7d2e-af30-313233343536",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:45:00Z",
+        "visit_session_id": "00000000-0000-402d-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2316d-0cc0-7e2f-b031-323334353637",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:46:00Z",
+        "visit_session_id": "00000000-0000-402e-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2316d-f720-7f30-b132-333435363738",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:47:00Z",
+        "visit_session_id": "00000000-0000-402f-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2316e-e180-7031-b233-343536373839",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:48:00Z",
+        "visit_session_id": "00000000-0000-4030-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a2316f-cbe0-7132-b334-35363738393a",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:49:00Z",
+        "visit_session_id": "00000000-0000-4031-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23170-b640-7233-b435-363738393a3b",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:50:00Z",
+        "visit_session_id": "00000000-0000-4032-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23171-a0a0-7334-b536-3738393a3b3c",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:51:00Z",
+        "visit_session_id": "00000000-0000-4033-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23172-8b00-7435-b637-38393a3b3c3d",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:52:00Z",
+        "visit_session_id": "00000000-0000-4034-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23173-7560-7536-b738-393a3b3c3d3e",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:53:00Z",
+        "visit_session_id": "00000000-0000-4035-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23174-5fc0-7637-b839-3a3b3c3d3e3f",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:54:00Z",
+        "visit_session_id": "00000000-0000-4036-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23175-4a20-7738-b93a-3b3c3d3e3f40",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:55:00Z",
+        "visit_session_id": "00000000-0000-4037-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23176-3480-7839-ba3b-3c3d3e3f4041",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:56:00Z",
+        "visit_session_id": "00000000-0000-4038-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23177-1ee0-793a-bb3c-3d3e3f404142",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:57:00Z",
+        "visit_session_id": "00000000-0000-4039-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23178-0940-7a3b-bc3d-3e3f40414243",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:58:00Z",
+        "visit_session_id": "00000000-0000-403a-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23178-f3a0-7b3c-bd3e-3f4041424344",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T11:59:00Z",
+        "visit_session_id": "00000000-0000-403b-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      },
+      {
+        "event_id": "01a23179-de00-7c3d-be3f-404142434445",
+        "event_version": "1.0.0",
+        "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+        "consent_epoch": "2026-12-01T10:00:00Z",
+        "observed_at": "2026-12-01T12:00:00Z",
+        "visit_session_id": "00000000-0000-403c-8000-800000000000",
+        "privacy_level": "metadata_only",
+        "privacy_rule_ref": {
+          "scope": "default",
+          "rule_version": 3
+        },
+        "url_id": "sha256:eb33d36da592855b5796694f3ce252b91bcbc19ea06f926195e4f54065760e27",
+        "normalized_url": "https://docs.python.org/3/library/asyncio.html",
+        "domain": "docs.python.org",
+        "title": "asyncio — Asynchronous I/O",
+        "visit_count_in_session": 1,
+        "engagement_active_s": 45,
+        "is_revisit": false,
+        "importance": {
+          "score": 12,
+          "components": {
+            "G": 0,
+            "P": 10,
+            "I": 20,
+            "V": 25,
+            "E": 3,
+            "F": 0
+          },
+          "weights_version": "extw_1"
+        },
+        "content_version_id": null,
+        "processing_state": "metadata_only",
+        "retry_count": 0
+      }
+    ]
+  },
+  "expect": {
+    "schema": "invalid",
+    "ajv": "invalid",
+    "http_status": 422,
+    "code": "validation_failed",
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

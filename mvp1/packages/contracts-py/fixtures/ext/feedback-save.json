@@ -1,0 +1,26 @@
+{
+  "id": "feedback-save",
+  "description": "Save on a page, applied exactly once (the extension asks for page permission first when the page is metadata-only).",
+  "contract": "ext-feedback-event",
+  "endpoint": "POST /ext/v1/feedback",
+  "payload": {
+    "event_id": "01a2315e-66c0-7102-8304-05060708090a",
+    "event_version": "1.0.0",
+    "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+    "observed_at": "2026-12-01T11:30:00Z",
+    "feedback_type": "save",
+    "target": {
+      "url_id": "sha256:5abddfdd777034ff67a39b276dbc3b6f61a6fb7ee915a70da06559e7cb0a3d6f"
+    }
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 200,
+    "code": null,
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": true
+}

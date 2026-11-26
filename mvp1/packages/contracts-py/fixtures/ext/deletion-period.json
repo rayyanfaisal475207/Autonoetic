@@ -1,0 +1,23 @@
+{
+  "id": "deletion-period",
+  "description": "Deletion scope period is accepted and tracked.",
+  "contract": "ext-deletion-request",
+  "endpoint": "POST /ext/v1/deletions",
+  "payload": {
+    "request_id": "01a23172-8b00-7617-9819-1a1b1c1d1e1f",
+    "scope": "period",
+    "requested_at": "2026-12-01T11:52:00Z",
+    "period_start": "2026-12-01T10:00:00Z",
+    "period_end": "2026-12-01T12:00:00Z"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 202,
+    "code": null,
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

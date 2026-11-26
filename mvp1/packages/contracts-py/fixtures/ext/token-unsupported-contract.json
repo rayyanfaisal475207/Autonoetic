@@ -1,0 +1,25 @@
+{
+  "id": "token-unsupported-contract",
+  "description": "An extension speaking an unsupported contract version is told to update.",
+  "contract": "ext-token-request",
+  "endpoint": "POST /ext/v1/oauth/token",
+  "payload": {
+    "grant_type": "authorization_code",
+    "code": "mock-code-0123456789abcdef",
+    "code_verifier": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+    "redirect_uri": "https://jbmbojfpioapmohcmcncpefdggpmknnf.chromiumapp.org/cb",
+    "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+    "ext_version": "0.1.0",
+    "contract_version": "2.0.0"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 409,
+    "code": "contract_unsupported",
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

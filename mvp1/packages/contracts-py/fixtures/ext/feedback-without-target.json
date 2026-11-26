@@ -1,0 +1,24 @@
+{
+  "id": "feedback-without-target",
+  "description": "Feedback needs a url_id or a memory_id.",
+  "contract": "ext-feedback-event",
+  "endpoint": "POST /ext/v1/feedback",
+  "payload": {
+    "event_id": "01a2315f-5120-7203-8405-060708090a0b",
+    "event_version": "1.0.0",
+    "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+    "observed_at": "2026-12-01T11:31:00Z",
+    "feedback_type": "ignore",
+    "target": {}
+  },
+  "expect": {
+    "schema": "invalid",
+    "ajv": "valid",
+    "http_status": 422,
+    "code": "validation_failed",
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

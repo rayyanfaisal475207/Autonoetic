@@ -1,0 +1,51 @@
+{
+  "id": "full-processing-visit",
+  "description": "A full-processing page that scored 64 and has content queued.",
+  "contract": "ext-metadata-event",
+  "endpoint": "POST /ext/v1/events:batch",
+  "payload": {
+    "event_id": "01a23144-c440-7203-8405-060708090a0b",
+    "event_version": "1.0.0",
+    "install_id": "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+    "consent_epoch": "2026-12-01T10:00:00Z",
+    "observed_at": "2026-12-01T11:02:00Z",
+    "visit_session_id": "00000000-0000-4002-8000-800000000000",
+    "privacy_level": "full",
+    "privacy_rule_ref": {
+      "scope": "site",
+      "rule_version": 3
+    },
+    "url_id": "sha256:5abddfdd777034ff67a39b276dbc3b6f61a6fb7ee915a70da06559e7cb0a3d6f",
+    "normalized_url": "https://arxiv.org/abs/2501.00001",
+    "domain": "arxiv.org",
+    "title": "Personal World Models",
+    "visit_count_in_session": 1,
+    "engagement_active_s": 312,
+    "is_revisit": true,
+    "importance": {
+      "score": 64,
+      "components": {
+        "G": 70,
+        "P": 55,
+        "I": 40,
+        "V": 30,
+        "E": 52,
+        "F": 0
+      },
+      "weights_version": "extw_1"
+    },
+    "content_version_id": "sha256:7dd95871f3686a662179f1eed25c704c921376fb2bc6373702cfab8cdc34413e",
+    "processing_state": "queued_content",
+    "retry_count": 0
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 200,
+    "code": null,
+    "event_status": "accepted",
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

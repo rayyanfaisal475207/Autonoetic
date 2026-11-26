@@ -1,0 +1,23 @@
+{
+  "id": "disconnect-stop-collection",
+  "description": "Disconnect choice stop_collection: existing browser memories become usable.",
+  "contract": "ext-disconnect-request",
+  "endpoint": "POST /ext/v1/disconnect",
+  "payload": {
+    "request_id": "01a23167-8e80-7a0b-8c0d-0e0f10111213",
+    "choice": "stop_collection",
+    "requested_at": "2026-12-01T11:40:00Z"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 200,
+    "code": null,
+    "event_status": null,
+    "audit": null
+  },
+  "context": {
+    "expected_retained_data_policy": "usable"
+  },
+  "replay": false
+}

@@ -1,0 +1,23 @@
+{
+  "id": "deletion-site-with-url",
+  "description": "Fields must match the deletion scope.",
+  "contract": "ext-deletion-request",
+  "endpoint": "POST /ext/v1/deletions",
+  "payload": {
+    "request_id": "01a23179-de00-7e1f-a021-222324252627",
+    "scope": "site",
+    "requested_at": "2026-12-01T12:00:00Z",
+    "domain": "arxiv.org",
+    "url_id": "sha256:5abddfdd777034ff67a39b276dbc3b6f61a6fb7ee915a70da06559e7cb0a3d6f"
+  },
+  "expect": {
+    "schema": "invalid",
+    "ajv": "valid",
+    "http_status": 422,
+    "code": "validation_failed",
+    "event_status": null,
+    "audit": null
+  },
+  "context": {},
+  "replay": false
+}

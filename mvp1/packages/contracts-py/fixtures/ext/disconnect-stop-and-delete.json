@@ -1,0 +1,23 @@
+{
+  "id": "disconnect-stop-and-delete",
+  "description": "Disconnect choice stop_and_delete: existing browser memories become delete_requested.",
+  "contract": "ext-disconnect-request",
+  "endpoint": "POST /ext/v1/disconnect",
+  "payload": {
+    "request_id": "01a23169-6340-7c0d-8e0f-101112131415",
+    "choice": "stop_and_delete",
+    "requested_at": "2026-12-01T11:42:00Z"
+  },
+  "expect": {
+    "schema": "valid",
+    "ajv": "valid",
+    "http_status": 200,
+    "code": null,
+    "event_status": null,
+    "audit": null
+  },
+  "context": {
+    "expected_retained_data_policy": "delete_requested"
+  },
+  "replay": false
+}
