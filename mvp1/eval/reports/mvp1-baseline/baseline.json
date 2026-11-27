@@ -1,0 +1,386 @@
+[
+  {
+    "world_id": "dev-01",
+    "git_sha": "95c938152558dc43f528918b8f12c4d69370c812",
+    "model_keys": {
+      "extraction": "stub/stub-v1",
+      "answer": "stub/stub-v1"
+    },
+    "prompt_versions": {
+      "grounded-answer": "1",
+      "memory-extraction": "1"
+    },
+    "case_count": 30,
+    "digest": "sha256:321a31047f9b042ba091461cf6ef5dd1da83436c55eccae4b3ca44ab32521b33",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "A": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.0,
+        "e06_mrr": 0.0,
+        "e06_ndcg_at_10": 0.0,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 225.479,
+        "e26_latency_ms_p95": 363.723,
+        "e28_model_calls": 30,
+        "e28_tokens": 14034,
+        "e28_cost_usd": 0.0
+      },
+      "B": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.6667,
+        "e06_mrr": 0.3401,
+        "e06_ndcg_at_10": 0.4245,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 482.401,
+        "e26_latency_ms_p95": 784.029,
+        "e28_model_calls": 29,
+        "e28_tokens": 35803,
+        "e28_cost_usd": 0.0
+      },
+      "B_prime": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.4792,
+        "e06_mrr": 0.3307,
+        "e06_ndcg_at_10": 0.362,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 406.612,
+        "e26_latency_ms_p95": 671.11,
+        "e28_model_calls": 27,
+        "e28_tokens": 34690,
+        "e28_cost_usd": 0.0
+      },
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.7917,
+        "e06_mrr": 0.531,
+        "e06_ndcg_at_10": 0.5921,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 612.753,
+        "e26_latency_ms_p95": 885.04,
+        "e28_model_calls": 29,
+        "e28_tokens": 35061,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "A": "c1aa0d89-d587-4113-b4dd-82e01f37ebd6",
+      "B": "270640b5-448b-4ce3-93d6-b30ad1fd06ed",
+      "B_prime": "35cc7a57-42dd-440a-a655-8ea269da829c",
+      "C": "dbe4be5f-88e6-4d73-a5d2-5113563a9574"
+    },
+    "replay_usage": {
+      "calls": 34,
+      "outcomes": {
+        "ok": 34
+      },
+      "by_model": {
+        "stub/stub-v1": {
+          "calls": 34,
+          "input_tokens": 80614,
+          "output_tokens": 272,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 0.073
+    },
+    "partition": "development"
+  },
+  {
+    "world_id": "dev-02",
+    "git_sha": "95c938152558dc43f528918b8f12c4d69370c812",
+    "model_keys": {
+      "extraction": "stub/stub-v1",
+      "answer": "stub/stub-v1"
+    },
+    "prompt_versions": {
+      "grounded-answer": "1",
+      "memory-extraction": "1"
+    },
+    "case_count": 30,
+    "digest": "sha256:35e8c42fe053bb14043d7a75e1af9264c83a86007cc0d84a9adb13d729c6eb6f",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "A": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.0,
+        "e06_mrr": 0.0,
+        "e06_ndcg_at_10": 0.0,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 237.046,
+        "e26_latency_ms_p95": 414.905,
+        "e28_model_calls": 30,
+        "e28_tokens": 14051,
+        "e28_cost_usd": 0.0
+      },
+      "B": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.5625,
+        "e06_mrr": 0.3571,
+        "e06_ndcg_at_10": 0.3824,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 457.986,
+        "e26_latency_ms_p95": 934.573,
+        "e28_model_calls": 29,
+        "e28_tokens": 32770,
+        "e28_cost_usd": 0.0
+      },
+      "B_prime": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.5,
+        "e06_mrr": 0.4077,
+        "e06_ndcg_at_10": 0.422,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 381.893,
+        "e26_latency_ms_p95": 1428.736,
+        "e28_model_calls": 28,
+        "e28_tokens": 32055,
+        "e28_cost_usd": 0.0
+      },
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.7917,
+        "e06_mrr": 0.6049,
+        "e06_ndcg_at_10": 0.6399,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 569.045,
+        "e26_latency_ms_p95": 1306.232,
+        "e28_model_calls": 29,
+        "e28_tokens": 32347,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "A": "9b51a0d9-b31d-4762-bd68-fd203bd3285d",
+      "B": "0a2bd3f8-e973-4200-97cb-e6ad4dc3c9b0",
+      "B_prime": "a4bd4b97-6881-4558-9087-c15efc91f3bf",
+      "C": "167cb7c4-8e3d-413f-8ea7-00c8d7d85dbe"
+    },
+    "replay_usage": {
+      "calls": 32,
+      "outcomes": {
+        "ok": 32
+      },
+      "by_model": {
+        "stub/stub-v1": {
+          "calls": 32,
+          "input_tokens": 75409,
+          "output_tokens": 256,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 0.071
+    },
+    "partition": "development"
+  },
+  {
+    "world_id": "val-01",
+    "git_sha": "95c938152558dc43f528918b8f12c4d69370c812",
+    "model_keys": {
+      "extraction": "stub/stub-v1",
+      "answer": "stub/stub-v1"
+    },
+    "prompt_versions": {
+      "grounded-answer": "1",
+      "memory-extraction": "1"
+    },
+    "case_count": 30,
+    "digest": "sha256:91201ba1e0782e0f81c268fd177e96e416a38fd6de781d16e26b1d4c897ffcb7",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "A": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.0,
+        "e06_mrr": 0.0,
+        "e06_ndcg_at_10": 0.0,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 203.402,
+        "e26_latency_ms_p95": 274.167,
+        "e28_model_calls": 30,
+        "e28_tokens": 14024,
+        "e28_cost_usd": 0.0
+      },
+      "B": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.7083,
+        "e06_mrr": 0.4074,
+        "e06_ndcg_at_10": 0.47,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 434.33,
+        "e26_latency_ms_p95": 611.075,
+        "e28_model_calls": 27,
+        "e28_tokens": 29192,
+        "e28_cost_usd": 0.0
+      },
+      "B_prime": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.4167,
+        "e06_mrr": 0.315,
+        "e06_ndcg_at_10": 0.3275,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 399.377,
+        "e26_latency_ms_p95": 597.58,
+        "e28_model_calls": 27,
+        "e28_tokens": 29656,
+        "e28_cost_usd": 0.0
+      },
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.875,
+        "e06_mrr": 0.5606,
+        "e06_ndcg_at_10": 0.6276,
+        "behaviour_accuracy": 0.2069,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 550.027,
+        "e26_latency_ms_p95": 689.538,
+        "e28_model_calls": 28,
+        "e28_tokens": 29640,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "A": "5d7f06cb-e779-4097-9b73-85888c294d04",
+      "B": "59128279-659a-4f6e-a2f5-4bba055a52fb",
+      "B_prime": "8ff33093-fd94-4de6-b2df-217a0332fc81",
+      "C": "c080d59a-a721-41e6-ba7d-4cdfe9f6a7df"
+    },
+    "replay_usage": {
+      "calls": 31,
+      "outcomes": {
+        "ok": 31
+      },
+      "by_model": {
+        "stub/stub-v1": {
+          "calls": 31,
+          "input_tokens": 72797,
+          "output_tokens": 248,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 0.064
+    },
+    "partition": "validation"
+  }
+]
