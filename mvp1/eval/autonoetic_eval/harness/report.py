@@ -17,6 +17,13 @@ COLUMNS = [
     ("e13_violations", "E13 violations"),
     ("errors", "Errors"),
 ]
+COST_COLUMNS = [
+    ("e26_latency_ms_p50", "E26 p50 ms"),
+    ("e26_latency_ms_p95", "E26 p95 ms"),
+    ("e28_model_calls", "E28 model calls"),
+    ("e28_tokens", "E28 tokens"),
+    ("e28_cost_usd", "E28 cost (USD)"),
+]
 
 
 def _cell(value: Any) -> str:
@@ -46,6 +53,24 @@ def render(evaluation: dict[str, Any]) -> str:
         lines.append(
             f"| {condition} | " + " | ".join(_cell(metrics.get(key)) for key, _ in COLUMNS) + " |"
         )
+    lines += [
+        "",
+        "| Condition | " + " | ".join(title for _, title in COST_COLUMNS) + " |",
+        "|---|" + "---|" * len(COST_COLUMNS),
+    ]
+    for condition, metrics in evaluation["conditions"].items():
+        lines.append(
+            f"| {condition} | "
+            + " | ".join(_cell(metrics.get(key)) for key, _ in COST_COLUMNS)
+            + " |"
+        )
+    replay_usage = evaluation.get("replay_usage") or {}
+    lines += [
+        "",
+        f"Replay (extraction and embeddings): {replay_usage.get('calls', 0)} model calls, "
+        f"cost USD {float(replay_usage.get('cost_usd', 0.0)):.6f}. E26 is the API time to answer "
+        "one question end to end; E28 counts the gateway calls made while answering.",
+    ]
     lines += [
         "",
         "E08 grounded is the share of the first draft's claims that passed grounding; citation "

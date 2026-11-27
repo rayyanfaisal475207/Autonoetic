@@ -2,12 +2,15 @@
 case's own step. Records one ``eval_runs`` row per condition with its case results."""
 
 import json
+import math
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION
+from autonoetic.llm_gateway.sinks import UsageLog
+from autonoetic.llm_gateway.types import CallRecord
 
 from autonoetic_eval.harness.cases import load_cases, subset
 from autonoetic_eval.harness.conditions import Condition, answer
@@ -17,6 +20,39 @@ from autonoetic_eval.harness.scoring import aggregate, score_case
 from autonoetic_eval.harness.stack import Stack
 
 REPO = Path(__file__).resolve().parents[3]
+
+
+class _ByPhase:
+    """Gateway usage split by what the harness is doing: the replay (extraction and
+    embeddings) or answering under one condition (E28)."""
+
+    def __init__(self) -> None:
+        self.phase = "replay"
+        self.logs: dict[str, UsageLog] = defaultdict(UsageLog)
+
+    def record(self, record: CallRecord) -> None:
+        self.logs[self.phase].record(record)
+
+
+def percentile(values: list[float], q: float) -> float | None:
+    """Nearest-rank percentile; None when there is nothing to rank."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    return round(ordered[max(0, math.ceil(q * len(ordered)) - 1)], 3)
+
+
+def cost_metrics(results: list[dict[str, Any]], usage: UsageLog) -> dict[str, Any]:
+    """E26 end-to-end answer latency (API time per question) and E28 model use and cost."""
+    latencies = [float(r["latency_ms"]) for r in results if r["latency_ms"] is not None]
+    summary = usage.summary()
+    return {
+        "e26_latency_ms_p50": percentile(latencies, 0.50),
+        "e26_latency_ms_p95": percentile(latencies, 0.95),
+        "e28_model_calls": summary["calls"],
+        "e28_tokens": sum(r.input_tokens + r.output_tokens for r in usage.records),
+        "e28_cost_usd": round(float(summary["cost_usd"]), 6),
+    }
 
 
 def evaluate_world(
@@ -37,12 +73,16 @@ def evaluate_world(
     unselected = {calendar for calendar, chosen in replay.selection.items() if not chosen}
     results: dict[Condition, list[dict[str, Any]]] = {c: [] for c in conditions}
 
+    usage = _ByPhase()
+    stack.gateway.add_usage_sink(usage)
     chat = replay.client.post("/api/v1/chat/sessions", json={"title": f"eval {replay.world_id}"})
     chat_id = str(chat.json()["id"])
     for step in replay.timeline:
+        usage.phase = "replay"
         replay.apply(step)
         for case in by_step.get(int(step["step"]), []):
             for condition in conditions:
+                usage.phase = condition.value
                 out = answer(condition, stack, replay.client, chat_id, user_id, case.question)
                 scores = score_case(case, out, items=replay.items, unselected=unselected)
                 results[condition].append(
@@ -56,6 +96,8 @@ def evaluate_world(
                     }
                 )
 
+    usage.phase = "replay"
+    stack.gateway.remove_usage_sink(usage)
     e12 = replay.deletion_residue()
     digest = replay.digest()
     finished: datetime = stack.clock.now()
@@ -76,6 +118,7 @@ def evaluate_world(
         "steps": [(r.step, r.kind, r.outcome) for r in replay.results],
         "conditions": {},
         "run_ids": {},
+        "replay_usage": usage.logs["replay"].summary(),
     }
     manifest = json.loads((world / "manifest.json").read_text(encoding="utf-8"))
     dataset_id = None
@@ -90,6 +133,7 @@ def evaluate_world(
     for condition in conditions:
         metrics = aggregate([r["scores"] for r in results[condition]])
         metrics["e12_residue"] = e12["residue"]
+        metrics.update(cost_metrics(results[condition], usage.logs[condition.value]))
         evaluation["conditions"][condition.value] = metrics
         if stack.engines.eval is not None and dataset_id is not None:
             evaluation["run_ids"][condition.value] = str(

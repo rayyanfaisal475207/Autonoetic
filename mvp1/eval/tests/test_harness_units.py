@@ -140,3 +140,47 @@ def test_subsets_cover_every_family_and_locked_worlds_are_refused(tmp_path: Path
     )
     with pytest.raises(LockedPartitionError):
         load_cases(tmp_path)
+
+
+def test_latency_percentiles_and_cost_are_reported_per_condition() -> None:
+    from datetime import UTC, datetime
+
+    from autonoetic.llm_gateway.sinks import UsageLog
+    from autonoetic.llm_gateway.types import CallRecord, Outcome, ProviderKind
+    from autonoetic_contracts.enums import DataClass
+
+    from autonoetic_eval.harness.runner import cost_metrics, percentile
+
+    assert percentile([], 0.5) is None
+    assert percentile([30.0, 10.0, 20.0, 40.0], 0.5) == 20.0
+    assert percentile([float(v) for v in range(1, 101)], 0.95) == 95.0
+    log = UsageLog()
+    log.record(
+        CallRecord(
+            at=datetime(2026, 1, 1, tzinfo=UTC),
+            operation="generate_structured",
+            route="answer",
+            adapter="stub",
+            provider_kind=ProviderKind.STUB,
+            model="stub-v1",
+            purpose="answer",
+            prompt_id="grounded-answer",
+            prompt_version="1",
+            data_class=DataClass.SYNTHETIC,
+            user_id=None,
+            outcome=Outcome.OK,
+            attempts=1,
+            input_tokens=120,
+            output_tokens=30,
+            latency_ms=4.0,
+            cost_usd=0.0,
+        )  # fmt: skip
+    )
+    metrics = cost_metrics([{"latency_ms": 12.0}, {"latency_ms": 18.0}], log)
+    assert metrics == {
+        "e26_latency_ms_p50": 12.0,
+        "e26_latency_ms_p95": 18.0,
+        "e28_model_calls": 1,
+        "e28_tokens": 150,
+        "e28_cost_usd": 0.0,
+    }
