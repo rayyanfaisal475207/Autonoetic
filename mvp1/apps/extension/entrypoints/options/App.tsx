@@ -5,11 +5,15 @@
 import { useState } from 'react';
 import PrivacySettings from './PrivacySettings';
 import ActivityTab from './activity/ActivityTab';
+import IdentityTab from './identity/IdentityTab';
+import MemoryTab from './memory/MemoryTab';
 import StatusTab from './status/StatusTab';
 
 const TABS = [
   { id: 'privacy', label: 'Privacy' },
   { id: 'activity', label: 'Activity' },
+  { id: 'memory', label: 'Memory' },
+  { id: 'people', label: 'People' },
   { id: 'status', label: 'Status' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -35,6 +39,8 @@ export default function App() {
       <div className="mt-6">
         {tab === 'privacy' && <PrivacySettings />}
         {tab === 'activity' && <ActivityTab />}
+        {tab === 'memory' && <MemoryTab />}
+        {tab === 'people' && <IdentityTab />}
         {tab === 'status' && <StatusTab />}
       </div>
     </main>

@@ -4,6 +4,8 @@ import {
   environmentForMode,
   hostPermissionFor,
   resolveApiOrigin,
+  resolveWebAppOrigin,
+  DEFAULT_LOCAL_WEB_APP_ORIGIN,
   validateApiOrigin,
 } from './environments';
 
@@ -58,5 +60,18 @@ describe('hostPermissionFor', () => {
   it('drops the port, because match patterns cannot carry one', () => {
     expect(hostPermissionFor('http://127.0.0.1:8790')).toBe('http://127.0.0.1/*');
     expect(hostPermissionFor('https://api.example.org')).toBe('https://api.example.org/*');
+  });
+});
+
+describe('resolveWebAppOrigin', () => {
+  it('uses the local web app in local builds and the API origin elsewhere, unless overridden', () => {
+    expect(resolveWebAppOrigin('production', undefined, 'http://127.0.0.1:8790')).toBe(DEFAULT_LOCAL_WEB_APP_ORIGIN);
+    expect(resolveWebAppOrigin('pilot', undefined, 'https://api.autonoetic.example')).toBe('https://api.autonoetic.example');
+    expect(resolveWebAppOrigin('pilot', 'https://app.autonoetic.example/', 'https://api.autonoetic.example')).toBe('https://app.autonoetic.example');
+  });
+
+  it('validates an override like the API origin', () => {
+    expect(() => resolveWebAppOrigin('pilot', 'http://app.example', 'https://api.example')).toThrow(/https/);
+    expect(() => resolveWebAppOrigin('staging', 'https://app.example/path', 'https://api.example')).toThrow(/origin only/);
   });
 });

@@ -16,7 +16,8 @@ import {
   type IdentityApi,
   type SignOutReason,
 } from '../auth';
-import { API_ORIGIN, ENVIRONMENT } from '../config/env';
+import { API_ORIGIN, ENVIRONMENT, WEB_APP_ORIGIN } from '../config/env';
+import { ReviewClient } from '../review/remote';
 import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
 import { createRouter, RequestError, toMessageListener, type Handlers } from '../messaging/router';
@@ -54,6 +55,8 @@ export interface BackgroundDeps {
   extensionOrigin: string;
   version: string;
   apiOrigin: string;
+  /** For links to the web app's memory and identity pages (D04 fallback). */
+  webAppOrigin: string;
   fetch: FetchLike;
   identity: IdentityApi;
   hasFullAccess: () => Promise<boolean>;
@@ -80,6 +83,7 @@ export function defaultDeps(): BackgroundDeps {
     extensionOrigin: runtime.url(''),
     version: runtime.version(),
     apiOrigin: API_ORIGIN,
+    webAppOrigin: WEB_APP_ORIGIN,
     fetch: (input, init) => fetch(input, init),
     identity,
     hasFullAccess: () => permissions.hasOrigins(FULL_ACCESS_ORIGINS),
@@ -134,6 +138,7 @@ export interface Services {
   extractor: ContentExtractor;
   feedback: FeedbackService;
   status: StatusService;
+  reviews: ReviewClient;
   transport: Transport;
   sync: SyncService;
 }
@@ -317,7 +322,8 @@ export function createServices(deps: BackgroundDeps): Services {
       return [...missing];
     },
   });
-  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, status, transport, sync };
+  const reviews = new ReviewClient({ auth, clock: deps.clock, webAppOrigin: deps.webAppOrigin });
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, status, reviews, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -352,6 +358,8 @@ function toMessage(view: ConsentView): ConsentViewMessage {
 function pushRules(services: Services, deps: BackgroundDeps): void {
   void services.sync.pushRules().catch((error: unknown) => deps.log('pushing rules failed', error));
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The page feedback is about: a url_id (review screens) or the given / active tab. */
 async function feedbackTarget(deps: BackgroundDeps, payload: unknown): Promise<{ url?: string; urlId?: string }> {
@@ -471,6 +479,30 @@ export function buildHandlers(
     'feedback/ignore': async (payload) => ({ outcome: await services.feedback.ignore(await feedbackTarget(deps, payload)) }),
     'feedback/delete': async (payload) => ({ outcome: await services.feedback.remove(await feedbackTarget(deps, payload)) }),
     'status/failures': () => services.status.view(),
+    'memory/list': async (payload) => {
+      const tier = (payload as { tier?: unknown }).tier;
+      if (tier !== undefined && !['temporary', 'possible_interest', 'durable'].includes(tier as string)) throw new RequestError('bad_request', 'unknown tier');
+      return services.reviews.memory(tier as 'temporary' | 'possible_interest' | 'durable' | undefined);
+    },
+    'memory/act': async (payload) => {
+      const { memoryId, action, correctedLabel } = payload as { memoryId?: unknown; action?: unknown; correctedLabel?: unknown };
+      if (typeof memoryId !== 'string' || !UUID.test(memoryId)) throw new RequestError('bad_request', 'memoryId must be a UUID');
+      if (!['save', 'ignore', 'delete', 'correct'].includes(action as string)) throw new RequestError('bad_request', 'unknown action');
+      if (correctedLabel !== undefined && typeof correctedLabel !== 'string') throw new RequestError('bad_request', 'correctedLabel must be text');
+      try {
+        return await services.reviews.memoryAction(memoryId, action as 'save' | 'ignore' | 'delete' | 'correct', correctedLabel as string | undefined);
+      } catch (error) {
+        if (error instanceof RangeError) throw new RequestError('bad_request', error.message);
+        throw error;
+      }
+    },
+    'identity/list': () => services.reviews.identityReviews(),
+    'identity/decide': async (payload) => {
+      const { reviewId, decision } = payload as { reviewId?: unknown; decision?: unknown };
+      if (typeof reviewId !== 'string' || !UUID.test(reviewId)) throw new RequestError('bad_request', 'reviewId must be a UUID');
+      if (!['same', 'different', 'not_sure'].includes(decision as string)) throw new RequestError('bad_request', 'unknown decision');
+      return services.reviews.identityDecision(reviewId, decision as 'same' | 'different' | 'not_sure');
+    },
     'activity/list': async (payload) => {
       const q = payload as { site?: unknown; from?: unknown; to?: unknown; offset?: unknown; limit?: unknown };
       const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);

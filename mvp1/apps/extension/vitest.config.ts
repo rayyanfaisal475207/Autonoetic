@@ -9,6 +9,7 @@ export default defineConfig({
   define: {
     __AUTONOETIC_API_ORIGIN__: JSON.stringify('http://127.0.0.1:8790'),
     __AUTONOETIC_ENVIRONMENT__: JSON.stringify('local'),
+    __AUTONOETIC_WEB_APP_ORIGIN__: JSON.stringify('http://localhost:3000'),
   },
   test: {
     include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts'],

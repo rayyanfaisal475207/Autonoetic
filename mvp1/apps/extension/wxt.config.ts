@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 import devKey from './config/dev-extension-key.json';
-import { environmentForMode, hostPermissionFor, resolveApiOrigin } from './src/config/environments';
+import { environmentForMode, hostPermissionFor, resolveApiOrigin, resolveWebAppOrigin } from './src/config/environments';
 
 /**
  * Build configuration for the Autonoetic extension (plan module M00).
@@ -38,6 +38,9 @@ export default defineConfig({
         resolveApiOrigin(env.mode, process.env.AUTONOETIC_API_ORIGIN),
       ),
       __AUTONOETIC_ENVIRONMENT__: JSON.stringify(environmentForMode(env.mode)),
+      __AUTONOETIC_WEB_APP_ORIGIN__: JSON.stringify(
+        resolveWebAppOrigin(env.mode, process.env.AUTONOETIC_WEB_APP_ORIGIN, resolveApiOrigin(env.mode, process.env.AUTONOETIC_API_ORIGIN)),
+      ),
     },
   }),
 });

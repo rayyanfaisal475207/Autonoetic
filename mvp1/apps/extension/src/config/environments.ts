@@ -93,6 +93,22 @@ export function resolveApiOrigin(mode: string, override: string | undefined): st
   );
 }
 
+/** Default origin of the web app in local development (its memory and identity pages). */
+export const DEFAULT_LOCAL_WEB_APP_ORIGIN = 'http://localhost:3000';
+
+/**
+ * Resolve the web app origin, used only for links to its memory and identity pages when the
+ * backend does not serve those reviews yet (D04 fallback). `override` is the
+ * AUTONOETIC_WEB_APP_ORIGIN environment variable. Without it, local builds use the local web app
+ * and other builds assume the web app is served from the API origin.
+ */
+export function resolveWebAppOrigin(mode: string, override: string | undefined, apiOrigin: string): string {
+  const environment = environmentForMode(mode);
+  const value = override?.trim();
+  if (value) return validateApiOrigin(environment, value);
+  return environment === 'local' ? DEFAULT_LOCAL_WEB_APP_ORIGIN : apiOrigin;
+}
+
 /**
  * Chrome host-permission match pattern for an origin. Match patterns do not carry a port, and a
  * pattern without a port matches every port on that host.

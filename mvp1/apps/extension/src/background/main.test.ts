@@ -17,6 +17,7 @@ function deps(): BackgroundDeps {
     extensionOrigin: `chrome-extension://${ID}/`,
     version: '0.1.0',
     apiOrigin: 'http://127.0.0.1:8790',
+    webAppOrigin: 'http://localhost:3000',
     fetch: async (input, init) =>
       input.includes('/ext/v1/compat')
         ? Response.json({ supported: true, min_contract: '1.0.0', max_contract: '1.0.0', deprecation: null, config_version: 'cfg_1' })

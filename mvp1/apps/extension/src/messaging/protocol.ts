@@ -84,6 +84,15 @@ export interface RequestMap {
     request: Empty;
     response: { available: boolean; items: { urlId: string; processingState: string; deletionState: string }[] };
   };
+  /** Memory review (M24): the account's memories with evidence; actions apply exactly once. */
+  'memory/list': { request: { tier?: 'temporary' | 'possible_interest' | 'durable' }; response: { available: true; items: MemoryItemView[] } | ReviewUnavailable };
+  'memory/act': {
+    request: { memoryId: string; action: 'save' | 'ignore' | 'delete' | 'correct'; correctedLabel?: string };
+    response: { ok: true } | ReviewUnavailable;
+  };
+  /** Identity review (M24): possibly the same person, to confirm or reject. */
+  'identity/list': { request: Empty; response: { available: true; reviews: IdentityReviewView[] } | ReviewUnavailable };
+  'identity/decide': { request: { reviewId: string; decision: 'same' | 'different' | 'not_sure' }; response: { ok: true } | ReviewUnavailable };
   /** Every current failure, most severe first, with its safe action (M25). Counts only. */
   'status/failures': { request: Empty; response: FailuresView };
   'transport/status': { request: Empty; response: TransportStatusView };
@@ -99,6 +108,31 @@ export interface RequestMap {
   'test/releaseEvents': { request: Empty; response: { released: number } };
   /** Consider every open session for extraction now. */
   'test/extractNow': { request: Empty; response: { outcomes: string[] } };
+}
+
+/** The backend does not serve the review (yet), or cannot be reached: link to the web app. */
+export interface ReviewUnavailable {
+  available: false;
+  reason: 'signed_out' | 'not_supported' | 'offline';
+  fallbackUrl: string;
+}
+
+export interface MemoryItemView {
+  memory_id: string;
+  tier: 'temporary' | 'possible_interest' | 'durable';
+  label: string;
+  confidence: number;
+  correction_state: 'none' | 'corrected' | 'disputed';
+  saved: boolean;
+  evidence: { url_id: string; title?: string | null; observed_at: string }[];
+  updated_at: string;
+}
+
+export interface IdentityReviewView {
+  review_id: string;
+  confidence: number;
+  created_at: string;
+  candidates: { candidate_id: string; display_name: string; context: string; source: string }[];
 }
 
 export interface FailureView {
