@@ -96,6 +96,14 @@ jobs:
       - name: Performance targets and reliability drills
         working-directory: mvp1/apps/extension
         run: npx playwright test -c playwright.perf.config.ts
+      - name: The release zip installs cleanly in a new profile
+        working-directory: mvp1/apps/extension
+        env:
+          AUTONOETIC_API_ORIGIN: https://api.autonoetic.example
+        run: |
+          npm run zip
+          unzip -q .output/*-chrome-pilot.zip -d "$RUNNER_TEMP/release"
+          npm run check:zip -- "$RUNNER_TEMP/release"
       - name: Keep the report when tests fail
         if: failure()
         uses: actions/upload-artifact@v7.0.2

@@ -2,7 +2,7 @@
   "name": "@autonoetic/extension",
   "description": "Autonoetic browser extension: privacy-first selective memory collector for Chrome (Manifest V3).",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "node": ">=24.11.0"
@@ -13,6 +13,7 @@
     "build:staging": "wxt build --mode staging",
     "build:pilot": "wxt build --mode pilot",
     "zip": "wxt zip --mode pilot",
+    "check:zip": "node scripts/check-zip-install.mjs",
     "postinstall": "wxt prepare",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

@@ -27,7 +27,7 @@ uv run python scripts/build_ext_fixtures.py
 
 | | ID | Invariant | Modules | Evidence |
 |---|---|---|---|---|
-| ☐ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Fresh install, not enabled: zero requests, no canary in IndexedDB or storage (`tests/e2e/smoke.spec.ts`) ✔; signed in but not enabled: no events after "Not now" (`onboarding.spec.ts`) ✔; still to add: paused (M12) and with observation active (M09–M10) |
+| ☑ | INV-1 | Before consent, or while paused: zero events sent and zero activity stored | M08, M12 | Fresh install ✔ (`smoke.spec.ts`); signed in but not enabled ✔ (`onboarding.spec.ts`); M30 canary suite with sending on: before consent and after "Not now", no request bodies and no activity rows; paused, nothing recorded or sent for the paused period (`tests/e2e/canary.spec.ts`) ✔ |
 | ☑ | INV-2 | A private page produces zero stored or sent data: no URL, title or hash | M12 | Gate stops private pages before any next stage (`src/privacy/privacy.test.ts`) ✔; E2E: bank, mail, localhost and login pages leave no canary in requests, IndexedDB or chrome.storage, and no URL in counts (`tests/e2e/privacy.spec.ts`) ✔; contract: no `private` wire level ✔; M16: private pages create no activity record and leave no private canary in IndexedDB or chrome.storage (`tests/e2e/sessions.spec.ts`) ✔; M18: with real events sent to the mock, nothing of the bank, mail or login pages is in any request or in IndexedDB (`tests/e2e/events.spec.ts`) ✔ |
 | ☑ | INV-3 | A metadata-only page never sends readable text | M12, M21 | Fixtures `metadata-with-readable-text`, `content-metadata-only-level` ✔; M21: metadata-only pages never reach the injector (`src/extract/extract.test.ts`) ✔; E2E with page access granted: a metadata-only page is not injected and queues no content (`tests/e2e/extraction.spec.ts`) ✔ |
 | ☑ | INV-4 | Text is sent only with full processing **and** (score ≥ 61 or Save) | M20, M21 | Score gate 60 → no, 61 → yes (`score.test.ts`) ✔; eligibility needs enabled, `full` with host access, a normal page, no tombstone, not ignored, score above the medium band or Save (`extract.test.ts`) ✔; content waits until its metadata event is accepted (`transport.test.ts`) ✔; E2E: an important full page is extracted once and its content follows its metadata event (`extraction.spec.ts`) ✔ |
@@ -42,9 +42,9 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 
 | | ID | Criterion | Modules | Evidence |
 |---|---|---|---|---|
-| ☐ | AC-01 | Collection is disabled until the user enables it after consent | M08 | State machine: collects only in `enabled` (`src/core/consent/machine.test.ts`) ✔; onboarding E2E: off on install, off after "Not now", on only after Enable, off again after sign-out (`tests/e2e/onboarding.spec.ts`) ✔; still to add: zero events while browsing once observation exists (M09–M12) |
-| ☐ | AC-02 | No pre-installation history is imported | M00, M08, M09 | No `history` permission (`check:manifest`) ✔; consent epoch set at Enable, later on every re-enable (`machine.test.ts`, `consent/service.test.ts`) ✔; fixture `stale-consent-epoch` ✔ (mock); still to add: events carry the epoch (M10) |
-| ☐ | AC-03 | Pause and Private produce no collection or transmission | M12, M10 | Pause beats every rule (property test) ✔; observer drops events while paused (`observer.test.ts`) ✔; private-page E2E with no trace ✔; still to add: the paused-period canary run with transport active (M10) |
+| ☑ | AC-01 | Collection is disabled until the user enables it after consent | M08 | State machine ✔; onboarding E2E ✔; zero events and no activity while browsing before Enable, with observation and sending active (`tests/e2e/canary.spec.ts`) ✔ |
+| ☑ | AC-02 | No pre-installation history is imported | M00, M08, M09 | No `history` permission ✔; consent epoch at every Enable ✔; every event carries the epoch and sessions from before it are never sent (`events.test.ts`); re-enabling after a disconnect sends only new activity (`disconnect.spec.ts`) ✔ |
+| ☑ | AC-03 | Pause and Private produce no collection or transmission | M12, M10 | Pause beats every rule ✔; private pages leave no trace ✔; paused-period canary run with transport active (`tests/e2e/canary.spec.ts`) ✔ |
 | ☑ | AC-04 | Metadata-only never sends readable page content | M12, M21 | The injector is never called for metadata-only pages (`extract.test.ts`, `extraction.spec.ts`) ✔; canary suite ✔ |
 | ☐ | AC-05 | Full processing is limited to authorized pages and approved fields | M21, B2 | M21: eligibility tests, host access per origin, login canary (`extract.test.ts`, `extraction.spec.ts`) ✔; still to add: fixture `metadata-with-readable-text` → 422 against the real backend (B2) |
 | ☑ | AC-06 | One counted visit per URL per 30-minute session unless new information | M16 | Replay and property tests (`src/core/sessions/visit-session.test.ts`) ✔; tracker: refreshes, concurrent events for one load, revisit after 31 min, title change, worker restart (`src/measure/sessions.test.ts`) ✔; E2E: five reloads give one record with one visit (`tests/e2e/sessions.spec.ts`) ✔ |
@@ -64,7 +64,7 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 
 | | Area | Evidence produced by |
 |---|---|---|
-| ☐ | Privacy | Canary suite report (plan §10.3) |
+| ☑ | Privacy | Canary suite report (plan §10.3): every row of the canary table passes with sending on (`tests/e2e/canary.spec.ts`, with `privacy.spec.ts`, `events.spec.ts`, `extraction.spec.ts`) ✔ |
 | ☑ | Measurement | M16–M17 replay reports: deterministic FakeClock replay scripts for sessions and engagement (`visit-session.test.ts`, `intervals.test.ts`) ✔ |
 | ☑ | Scoring | M20 golden vectors: 50 score vectors from an independent Decimal oracle plus V and E vectors (`tests/golden/scores.json`) ✔ |
 | ☐ | Deduplication | M18 + B2/B4 replay: M18 replay is all `duplicate` and the kill-mid-flush E2E stores each event once ✔; B2/B4 to come |
@@ -82,15 +82,15 @@ Each test page carries a unique canary string. The suite inspects everything the
 
 | | Scenario | Must hold |
 |---|---|---|
-| ☐ | Before consent / signed in but not enabled | No request bodies; no activity rows. Fresh install ✔ (`smoke.spec.ts`); "signed in but not enabled" arrives with M08 |
-| ☐ | Paused | Same, for the paused period |
-| ☐ | Private site or page; starter categories (`bank.test`, `mail.test`, `login.html`, `localhost`) | The canary never appears |
-| ☐ | Metadata-only | Body canary never appears; title canary only in metadata events |
-| ☐ | Full, score < 61 | Body canary never appears |
-| ☐ | Full, score ≥ 61 | Body canary only in `POST /content` |
-| ☐ | `?token=CANARY` | Never appears |
-| ☐ | Login form | No input value appears |
-| ☐ | Incognito | Nothing observed |
+| ☑ | Before consent / signed in but not enabled | No request bodies; no activity rows. ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | Paused | Same, for the paused period ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | Private site or page; starter categories (`bank.test`, `mail.test`, `login.html`, `localhost`) | The canary never appears ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | Metadata-only | Body canary never appears; title canary only in metadata events ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | Full, score < 61 | Body canary never appears ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | Full, score ≥ 61 | Body canary only in `POST /content` ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | `?token=CANARY` | Never appears ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | Login form | No input value appears, including text typed by the user, with full processing and a high score ✔ (`tests/e2e/canary.spec.ts`) |
+| ☑ | Incognito | Nothing observed: `incognito: not_allowed` (`check:manifest`); the extension cannot open or see incognito windows, and no web page was decided (`tests/e2e/canary.spec.ts`); the observer drops incognito tabs (`observer.test.ts`) ✔ |
 
 ## 5. Contract fixtures (M02) — backend expectations
 
@@ -137,4 +137,4 @@ The mock backend (M03) must give exactly these answers, and so must the real bac
 | ☑ | 5 Selective processing | Only authorized important content reaches the pipeline | M21–M22 (+B4). M21: eligibility, sanitized Readability extraction, 100 KB cap, unchanged and tombstoned content not re-sent, content after metadata (`extract.test.ts`, `extraction.spec.ts`) ✔; M22: Save (F = 100, asks for page access first on default metadata-only pages, never overrides private or the user's metadata rule), Ignore (suppressed: never processed or promoted, unsent items withdrawn), Delete (instant, tombstoned); each once, a double click is one event (`feedback.test.ts`, `feedback.spec.ts`) ✔; backend side: B4 |
 | ☐ | 6–7 Memory, identity, evidence | Lifecycle tests pass; memories inspectable; no unsafe merges | M23–M25 (+B5, B6). M23: the Activity tab lists every collected item with time, site, privacy level and rule, score with components and reasons, processing state, feedback and the account's view; private pages never appear; filter by site and date, paginate, delete from the list; works offline (`src/review/activity.test.ts`, `tests/e2e/activity.spec.ts`) ✔; M25: failures and status ✔; M24: Memory tab with tier, confidence, correction state and evidence, Save / Correct / Ignore / Delete each applied once; People tab; web app links when the backend does not serve the reviews (`remote.test.ts`, `review.spec.ts`) ✔; lifecycle and matching on the backend: B5, B6 |
 | ☑ | 8 Deletion and disconnect | Deletion and permission tests prove the required outcomes | M26–M28 (+B7). M28: local retention ✔; M26: scoped deletion with status ✔; M27: the three disconnect choices and re-enable ✔; backend side: B7 |
-| ☐ | 9 Hardening and release | Acceptance suite passes; team approves controlled use | M29–M30. M29: security checklist (no open high-severity finding; backend item open for B1–B7), dependency audit clean, licences permissive, performance targets met, reliability drills pass, Chrome facts re-checked (`extension/evidence/`) ✔; packaging: M30 |
+| ☐ | 9 Hardening and release | Acceptance suite passes; team approves controlled use | M29–M30. M29: security checklist (no open high-severity finding; backend item open for B1–B7), dependency audit clean, licences permissive, performance targets met, reliability drills pass, Chrome facts re-checked (`extension/evidence/`) ✔; M30: version 1.0.0, changelog, store listing and privacy practices, release zip installs cleanly in a new profile (`scripts/check-zip-install.mjs`, `extension/evidence/release-v1.0.0.md`) ✔; still open: team approval and the store submission (owner: team), backend rows B1–B7 |
