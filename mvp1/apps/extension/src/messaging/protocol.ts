@@ -72,8 +72,18 @@ export interface RequestMap {
   };
   'feedback/ignore': { request: { tabId?: number; urlId?: string }; response: { outcome: 'ignored' | 'already_ignored' | 'not_collected' } };
   'feedback/delete': { request: { tabId?: number; urlId?: string }; response: { outcome: 'deleted' | 'not_collected' } };
-  /** Why the current page (or a given tab) has its importance score; null for private pages. */
-  'scoring/explain': { request: { tabId?: number }; response: { explanation: ExplanationView | null } };
+  /** Why the current page (a tab, or a listed session) has its importance score; null for private pages. */
+  'scoring/explain': { request: { tabId?: number; urlId?: string; visitSessionId?: string }; response: { explanation: ExplanationView | null } };
+  /** Activity review (M23): the sessions kept on this device, newest first. */
+  'activity/list': {
+    request: { site?: string; from?: number; to?: number; offset?: number; limit?: number };
+    response: { rows: ActivityRowView[]; total: number; nextOffset: number | null };
+  };
+  /** The account's view of the same items, when signed in and online (D07). */
+  'activity/server': {
+    request: Empty;
+    response: { available: boolean; items: { urlId: string; processingState: string; deletionState: string }[] };
+  };
   /** Every current failure, most severe first, with its safe action (M25). Counts only. */
   'status/failures': { request: Empty; response: FailuresView };
   'transport/status': { request: Empty; response: TransportStatusView };
@@ -113,6 +123,28 @@ export interface FailuresView {
     content_failed?: number;
     open_deletions?: number;
   } | null;
+}
+
+export interface ActivityRowView {
+  urlId: string;
+  visitSessionId: string;
+  domain: string;
+  url: string | null;
+  title: string | null;
+  firstObservedAt: number;
+  lastObservedAt: number;
+  visitCount: number;
+  engagementSeconds: number;
+  isRevisit: boolean;
+  privacyLevel: 'metadata_only' | 'full';
+  privacyRule: { scope: 'site' | 'page' | 'default'; ruleVersion: number; ruleId: string | null };
+  score: number | null;
+  band: 'low' | 'medium' | 'important' | 'very_important' | null;
+  components: Record<string, number> | null;
+  processingState: 'metadata_only' | 'eligible' | 'queued' | 'processed' | 'failed';
+  deletionState: 'active' | 'delete_requested' | 'deleted';
+  saved: boolean;
+  ignored: boolean;
 }
 
 export interface ExplanationView {

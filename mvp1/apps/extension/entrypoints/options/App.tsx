@@ -4,10 +4,12 @@
  */
 import { useState } from 'react';
 import PrivacySettings from './PrivacySettings';
+import ActivityTab from './activity/ActivityTab';
 import StatusTab from './status/StatusTab';
 
 const TABS = [
   { id: 'privacy', label: 'Privacy' },
+  { id: 'activity', label: 'Activity' },
   { id: 'status', label: 'Status' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -32,6 +34,7 @@ export default function App() {
       </nav>
       <div className="mt-6">
         {tab === 'privacy' && <PrivacySettings />}
+        {tab === 'activity' && <ActivityTab />}
         {tab === 'status' && <StatusTab />}
       </div>
     </main>

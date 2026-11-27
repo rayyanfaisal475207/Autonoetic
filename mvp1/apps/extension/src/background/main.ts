@@ -31,8 +31,10 @@ import { ImportanceScorer } from '../scoring/importance';
 import { ContentExtractor } from '../extract/content';
 import { FeedbackService } from '../feedback/service';
 import { StatusService } from '../status/service';
+import { queryActivity } from '../review/activity';
+import { bandsFrom } from '../core/scoring/bands';
 import { urlId } from '../core/normalize';
-import type { Config } from '../contract';
+import { validators, type ActivityPage, type Config } from '../contract';
 import { EngagementTracker, HEARTBEAT_ALARM } from '../measure/engagement';
 import { EventBuilder } from '../measure/events';
 import { SCORING_CONTEXT_ALARM, SCORING_CONTEXT_PERIOD_MINUTES, ScoringContextService } from '../scoring/context';
@@ -469,8 +471,37 @@ export function buildHandlers(
     'feedback/ignore': async (payload) => ({ outcome: await services.feedback.ignore(await feedbackTarget(deps, payload)) }),
     'feedback/delete': async (payload) => ({ outcome: await services.feedback.remove(await feedbackTarget(deps, payload)) }),
     'status/failures': () => services.status.view(),
+    'activity/list': async (payload) => {
+      const q = payload as { site?: unknown; from?: unknown; to?: unknown; offset?: unknown; limit?: unknown };
+      const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+      const query = {
+        ...(typeof q.site === 'string' ? { site: q.site.slice(0, 253) } : {}),
+        ...(num(q.from) !== undefined ? { from: num(q.from)! } : {}),
+        ...(num(q.to) !== undefined ? { to: num(q.to)! } : {}),
+        ...(num(q.offset) !== undefined ? { offset: num(q.offset)! } : {}),
+        ...(num(q.limit) !== undefined ? { limit: num(q.limit)! } : {}),
+      };
+      const config = (await local.get('config'))?.value as Config | undefined;
+      return queryActivity(await (await getDb()).getAll('activity'), query, bandsFrom(config?.bands));
+    },
+    'activity/server': async () => {
+      // The account's view of the same items (D07), when signed in and online. Counts and states only.
+      if (!(await services.auth.status()).signedIn) return { available: false, items: [] };
+      try {
+        const { data } = await services.auth.authorized({ method: 'GET', path: '/ext/v1/activity?limit=100', validate: validators.validateActivityPage });
+        const items = (data as ActivityPage).items.map((i) => ({ urlId: i.url_id, processingState: i.processing_state, deletionState: i.deletion_state }));
+        return { available: true, items };
+      } catch {
+        return { available: false, items: [] };
+      }
+    },
     'scoring/explain': async (payload) => {
-      // Why the current page has its score, for the review screens. Nothing for private pages.
+      // Why a page has its score, for the review screens. Nothing for private pages.
+      const ids = payload as { urlId?: unknown; visitSessionId?: unknown };
+      if (typeof ids.urlId === 'string' && typeof ids.visitSessionId === 'string') {
+        const record = await (await getDb()).get('activity', [ids.urlId, ids.visitSessionId]);
+        return { explanation: record ? await services.importance.explain(record) : null };
+      }
       const url = await deps.tabUrl(tabIdOf(payload));
       if (url === undefined) return { explanation: null };
       const { page, decision } = await services.gate.decideUrl(url);
