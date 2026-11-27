@@ -88,6 +88,8 @@ export interface LocalSchema {
   auth: AuthRecord;
   rules: RulesRecord;
   config: { configVersion: string; value: unknown };
+  /** The last retention run: counts of deleted rows only (M28). */
+  retention: { at: number; removed: { activity: number; diagnostics: number; queue: number; tombstones: number } };
   /** Why the user was last signed out; removed at the next sign-in (M25). */
   lastSignOut: { reason: 'user' | 'expired' | 'device_revoked' | 'consent_withdrawn' | 'disconnect'; at: number };
   /** The backend's counts-only status (GET /status), cached briefly (M25). */

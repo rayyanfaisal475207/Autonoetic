@@ -18,6 +18,7 @@ import {
 } from '../auth';
 import { API_ORIGIN, ENVIRONMENT, WEB_APP_ORIGIN } from '../config/env';
 import { ReviewClient } from '../review/remote';
+import { RETENTION_ALARM, RETENTION_PERIOD_MINUTES, runRetention } from '../retention/jobs';
 import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
 import { createRouter, RequestError, toMessageListener, type Handlers } from '../messaging/router';
@@ -683,6 +684,14 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     }
   };
   deps.alarms.register('flush', { periodInMinutes: 1 }, flush);
+  const retention = async (): Promise<void> => {
+    try {
+      await runRetention(deps.clock);
+    } catch (error) {
+      deps.log('retention failed', error);
+    }
+  };
+  deps.alarms.register(RETENTION_ALARM, { periodInMinutes: RETENTION_PERIOD_MINUTES, delayInMinutes: RETENTION_PERIOD_MINUTES }, retention);
   deps.alarms.register(HEARTBEAT_ALARM, { periodInMinutes: 1 }, async () => {
     try {
       await services.engagement.heartbeat();
@@ -777,6 +786,8 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   const ready = (async () => {
     try {
       await prepareStorage(deps);
+      // At every start too: a browser closed for days must not keep expired data.
+      await retention();
       await deps.alarms.ensureScheduled();
       void compat();
       void fetchConfig().then(refreshScoringContext);
