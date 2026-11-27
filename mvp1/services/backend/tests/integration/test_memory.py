@@ -490,6 +490,46 @@ def test_deleting_a_document_removes_its_memory_and_keeps_facts_stated_elsewhere
     assert "Dr. Ayesha Malik" not in names and "Bilal" not in names and "CS-401" in names
 
 
+def test_deleting_a_replaced_document_removes_every_version_it_gave_a_fact(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """A replaced document gave one fact two versions (the original, then the new value); its
+    deletion removes both in one change. Found by the MVP 1 demonstration: one fact.deleted
+    event per version, all at the same aggregate version, broke the outbox's unique key."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
+    script.on(
+        "21 March",
+        outline_draft(MIDTERM.replace("14 March", "21 March"), "Saturday 21 March 2026, 09:00"),
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item_id,
+        OUTLINE_V2.encode(),
+        "outline.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    assert len(facts(pipe, tenant)[("event_time", "midterm")]) == 2
+
+    request_document_deletion(pipe.db.app, pipe.ctx(tenant), item_id, now=pipe.clock.now())
+    pipe.drain()
+    request = owner_rows(
+        pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(item_id)
+    )[0]
+    assert request[0] == "completed", request[1]
+    assert request[1]["residue"] == {"postgres": 0, "chroma": 0, "object": 0}
+    assert ("event_time", "midterm") not in facts(pipe, tenant)
+    deleted = owner_rows(
+        pipe.db,
+        "SELECT count(*) FROM outbox_events WHERE user_id = :u AND event_type = 'fact.deleted'",
+        u=tenant.user_id,
+    )[0][0]
+    assert deleted >= 1
+
+
 def test_fact_versions_are_append_only(pipe: Pipeline, tenant: Tenant, script: Script) -> None:
     script.on("CS-401 Machine Learning", outline_draft())
     upload(pipe, tenant, OUTLINE, "outline.txt")

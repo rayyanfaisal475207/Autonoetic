@@ -92,13 +92,13 @@ def remove_item_memory(
         count += _rowcount(session.execute(delete(Evidence).where(Evidence.id.in_(evidence_ids))))
 
     # Fact versions that lost all support go; their facts are re-decided from what remains.
-    affected_facts: set[UUID] = set()
-    for version_id in touched_versions:
+    removed: dict[UUID, list[UUID]] = {}  # fact -> its versions removed here
+    for version_id in sorted(touched_versions, key=str):
         version = session.get(FactVersion, version_id)
         if version is None:
             continue
         if version.created_by == "system" and support_count(session, version_id) == 0:
-            affected_facts.add(version.fact_id)
+            removed.setdefault(version.fact_id, []).append(version_id)
             session.execute(
                 update(FactVersion)
                 .where(FactVersion.superseded_by_version_id == version_id)
@@ -119,27 +119,32 @@ def remove_item_memory(
             )
             session.delete(version)
             count += 1
-            add_event(
-                session,
-                EventEnvelope.create(
-                    event_id=uuid7(now),
-                    event_type=EventType.FACT_DELETED,
-                    user_id=user_id,
-                    aggregate_type="fact",
-                    aggregate_id=version.fact_id,
-                    aggregate_version=1,
-                    occurred_at=now,
-                    payload={"fact_id": str(version.fact_id), "version_id": str(version_id)},
-                ),
-                created_at=now,
-            )
         else:
             version.independent_support_count = support_count(session, version_id)
     session.flush()
-    for fact_id in affected_facts:
+    for fact_id, version_ids in removed.items():
         fact = session.get(Fact, fact_id)
-        if fact is not None:
-            recompute_after_removal(session, fact, now)
+        if fact is None:
+            continue
+        # One event per fact at its new row version: a document that gave a fact several
+        # versions (an original and a replacement) removes them all in one change, and the
+        # outbox idempotency key (type, fact, row version) stays unique.
+        fact.row_version += 1
+        add_event(
+            session,
+            EventEnvelope.create(
+                event_id=uuid7(now),
+                event_type=EventType.FACT_DELETED,
+                user_id=user_id,
+                aggregate_type="fact",
+                aggregate_id=fact_id,
+                aggregate_version=fact.row_version,
+                occurred_at=now,
+                payload={"fact_id": str(fact_id), "version_ids": [str(v) for v in version_ids]},
+            ),
+            created_at=now,
+        )
+        recompute_after_removal(session, fact, now)
     session.flush()
 
     for commitment_id in touched_commitments:
