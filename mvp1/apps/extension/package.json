@@ -23,7 +23,8 @@
     "verify": "npm run check:contract && npm run lint && npm run typecheck && npm test && npm run build && npm run check:manifest && npm run scan:bundle",
     "gen:contract": "node scripts/gen-contract.mjs",
     "check:contract": "node scripts/gen-contract.mjs --check",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "test:perf": "npm run build && playwright test -c playwright.perf.config.ts"
   },
   "dependencies": {
     "@mozilla/readability": "0.6.0",

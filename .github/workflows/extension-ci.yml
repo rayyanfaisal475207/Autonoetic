@@ -93,6 +93,9 @@ jobs:
       - name: End-to-end tests
         working-directory: mvp1/apps/extension
         run: npm run test:e2e
+      - name: Performance targets and reliability drills
+        working-directory: mvp1/apps/extension
+        run: npx playwright test -c playwright.perf.config.ts
       - name: Keep the report when tests fail
         if: failure()
         uses: actions/upload-artifact@v7.0.2

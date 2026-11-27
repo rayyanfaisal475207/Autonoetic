@@ -73,8 +73,8 @@ A ✔ inside the Evidence column marks a part that is already proven. The row's 
 | ☐ | Temporal evidence | B6 supersession |
 | ☐ | Deletion | B7 residue report; M26 tombstone test ✔ (`deletion.spec.ts`) |
 | ☑ | Disconnect | M27 report: three choices, offline completion, re-enable and the command path (`tests/e2e/disconnect.spec.ts`) ✔ |
-| ☐ | Reliability | M10 tests; M29 drills |
-| ☐ | Performance | M29 profiling |
+| ☑ | Reliability | M10 tests; M29 drills: offline, repeated worker kills, revoked device, a long run of 500s, a rule tightened with 200 queued, contract mismatch — all pass (`tests/perf/drills.spec.ts`, `extension/evidence/reliability.md`) ✔ |
+| ☑ | Performance | M29 profiling: worker heap 3.1 MB, popup 99 ms p95, extraction 11 ms p95 (huge page 14.6 ms), 1 batch per minute, 9.5 MB after 30 heavy days, 0 long tasks — all targets met (`tests/perf/perf.spec.ts`, `extension/evidence/performance.md`) ✔ |
 
 ## 4. Canary privacy suite scenarios (M04 onward; blocking)
 
@@ -137,4 +137,4 @@ The mock backend (M03) must give exactly these answers, and so must the real bac
 | ☑ | 5 Selective processing | Only authorized important content reaches the pipeline | M21–M22 (+B4). M21: eligibility, sanitized Readability extraction, 100 KB cap, unchanged and tombstoned content not re-sent, content after metadata (`extract.test.ts`, `extraction.spec.ts`) ✔; M22: Save (F = 100, asks for page access first on default metadata-only pages, never overrides private or the user's metadata rule), Ignore (suppressed: never processed or promoted, unsent items withdrawn), Delete (instant, tombstoned); each once, a double click is one event (`feedback.test.ts`, `feedback.spec.ts`) ✔; backend side: B4 |
 | ☐ | 6–7 Memory, identity, evidence | Lifecycle tests pass; memories inspectable; no unsafe merges | M23–M25 (+B5, B6). M23: the Activity tab lists every collected item with time, site, privacy level and rule, score with components and reasons, processing state, feedback and the account's view; private pages never appear; filter by site and date, paginate, delete from the list; works offline (`src/review/activity.test.ts`, `tests/e2e/activity.spec.ts`) ✔; M25: failures and status ✔; M24: Memory tab with tier, confidence, correction state and evidence, Save / Correct / Ignore / Delete each applied once; People tab; web app links when the backend does not serve the reviews (`remote.test.ts`, `review.spec.ts`) ✔; lifecycle and matching on the backend: B5, B6 |
 | ☑ | 8 Deletion and disconnect | Deletion and permission tests prove the required outcomes | M26–M28 (+B7). M28: local retention ✔; M26: scoped deletion with status ✔; M27: the three disconnect choices and re-enable ✔; backend side: B7 |
-| ☐ | 9 Hardening and release | Acceptance suite passes; team approves controlled use | M29–M30 |
+| ☐ | 9 Hardening and release | Acceptance suite passes; team approves controlled use | M29–M30. M29: security checklist (no open high-severity finding; backend item open for B1–B7), dependency audit clean, licences permissive, performance targets met, reliability drills pass, Chrome facts re-checked (`extension/evidence/`) ✔; packaging: M30 |

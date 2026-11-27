@@ -32,7 +32,7 @@ import { STARTER_CATEGORIES, type StarterCategory } from '../core/privacy/starte
 import type { ConsentViewMessage } from '../messaging/protocol';
 import { Observer, type ObserverEvents } from '../observe/observer';
 import { PrivacyGate } from '../privacy/gate';
-import { latestSession, SessionTracker } from '../measure/sessions';
+import { latestSession, SessionTracker, tabLinks } from '../measure/sessions';
 import { ImportanceScorer } from '../scoring/importance';
 import { ContentExtractor } from '../extract/content';
 import { FeedbackService } from '../feedback/service';
@@ -806,7 +806,9 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
   };
 
   const handlers = buildHandlers(deps, services, afterSignIn);
-  if (deps.testHooks) {
+  // `ENVIRONMENT` is a build-time constant: in staging and pilot builds this whole block is
+  // removed from the bundle, not just skipped.
+  if (ENVIRONMENT === 'local' && deps.testHooks) {
     handlers['test/idle'] = async ({ state }) => {
       await session.set('testIdle', state);
       await services.engagement.apply({ type: 'idle', at: deps.clock.now(), state });
@@ -817,6 +819,51 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
       return {};
     };
     handlers['test/extractNow'] = async () => ({ outcomes: await services.extractor.considerOpenTabs() });
+    // Performance checks (M29): time the extractor on the open tabs without keeping anything.
+    handlers['test/measureExtraction'] = async ({ runs }) => {
+      const durations: number[] = [];
+      for (const tab of Object.keys(await tabLinks())) {
+        for (let i = 0; i < Math.min(50, Math.max(1, runs)); i += 1) {
+          const result = (await deps.injectExtractor(Number(tab))) as { durationMs?: number };
+          if (typeof result.durationMs === 'number') durations.push(result.durationMs);
+        }
+      }
+      return { durations };
+    };
+    // Storage checks (M29): synthetic sessions spread over `days`, sized like real ones.
+    handlers['test/seedActivity'] = async ({ count, days }) => {
+      const db = await getDb();
+      const now = deps.clock.now();
+      const n = Math.min(20_000, Math.max(0, count));
+      const tx = db.transaction('activity', 'readwrite');
+      for (let i = 0; i < n; i += 1) {
+        const at = now - Math.floor((i / Math.max(1, n)) * days * 24 * 60 * 60 * 1000);
+        const hex = i.toString(16).padStart(8, '0');
+        await tx.store.put({
+          url_id: `sha256:${hex.repeat(8)}`,
+          visit_session_id: `00000000-0000-4000-8000-${hex.padStart(12, '0')}`,
+          event_id: `0190a000-0000-7000-8000-${hex.padStart(12, '0')}`,
+          domain: `site${i % 300}.example.com`,
+          normalized_url: `https://site${i % 300}.example.com/articles/${hex}/a-reasonably-long-readable-slug-for-this-page`,
+          title: `A typical page title for synthetic item number ${i} about some topic`,
+          first_observed_at: at,
+          last_observed_at: at + 120_000,
+          visit_count: 1,
+          visit_times: [at],
+          engagement_active_s: 95,
+          is_revisit: i % 5 === 0,
+          privacy_level: 'metadata_only',
+          privacy_rule: { scope: 'default', rule_version: 3 },
+          importance: { score: 22, components: { G: 33, P: 0, I: 0, V: 25, E: 5, F: 0 }, weights_version: 'spec-v1' },
+          content_version_id: null,
+          processing_state: 'metadata_only',
+          deletion_state: 'active',
+          suppressed: false,
+        });
+      }
+      await tx.done;
+      return { inserted: n };
+    };
     handlers['test/releaseEvents'] = async () => {
       // Make waiting session events (and their content) due now instead of when their 30-minute
       // window closes. Content still waits for its metadata event to be accepted.

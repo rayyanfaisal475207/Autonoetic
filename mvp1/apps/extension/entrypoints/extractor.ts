@@ -18,16 +18,20 @@ export interface ExtractorResult {
   lang?: string | null;
   length?: number;
   error?: string;
+  /** How long sanitizing and Readability took (ms), for performance checks. */
+  durationMs?: number;
 }
 
 export default defineUnlistedScript((): ExtractorResult => {
+  const started = performance.now();
   try {
     const clone = sanitizedClone(document);
     const article = new Readability(clone, { keepClasses: false }).parse();
     const text = article?.textContent ?? '';
-    if (!text.trim()) return { ok: false, error: 'no_readable_text' };
-    return { ok: true, text, title: article?.title ?? null, lang: article?.lang ?? document.documentElement.lang ?? null, length: text.length };
+    const durationMs = performance.now() - started;
+    if (!text.trim()) return { ok: false, error: 'no_readable_text', durationMs };
+    return { ok: true, text, title: article?.title ?? null, lang: article?.lang ?? document.documentElement.lang ?? null, length: text.length, durationMs };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.name : 'extraction_failed' };
+    return { ok: false, error: error instanceof Error ? error.name : 'extraction_failed', durationMs: performance.now() - started };
   }
 });

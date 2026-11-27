@@ -119,6 +119,10 @@ export interface RequestMap {
   'test/releaseEvents': { request: Empty; response: { released: number } };
   /** Consider every open session for extraction now. */
   'test/extractNow': { request: Empty; response: { outcomes: string[] } };
+  /** Time the extractor on the open tabs (nothing is kept). */
+  'test/measureExtraction': { request: { runs: number }; response: { durations: number[] } };
+  /** Insert synthetic sessions spread over `days` (storage checks). */
+  'test/seedActivity': { request: { count: number; days: number }; response: { inserted: number } };
 }
 
 export type DisconnectChoiceView = 'stop_collection' | 'stop_and_exclude' | 'stop_and_delete';
