@@ -744,7 +744,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
 
 ### Phase 3 — Readiness
 
-**MVP1 9 — Demonstrate Grounded Memory Readiness** · depends: MVP1 1–8, 10, 11; DS1–DS3; M8 · all lanes · M
+**MVP1 9 — Demonstrate Grounded Memory Readiness** · depends: MVP1 1–8, 10, 11; DS1–DS3; M8 · all lanes · M · **rc1: built and evidenced, not signed** (record: [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md))
 
 - Build:
   - a deterministic changed-syllabus scenario script;
@@ -980,7 +980,7 @@ Update this table in every epic evidence commit.
 | MVP1 8 Memory and feedback UI | E | | **Done**: chat with citations and abstention, evidence inspector, memory list and detail, correct and delete, typed feedback | [mvp1-8.md](docs/evidence/mvp1-8.md) |
 | MVP1 10 Suggestion v0 | I | | **Done**: three need rules, the six gates, the §8.3 score, one card per session, Suggest now, Fewer suggestions, history, withdrawal on deletion | [mvp1-10.md](docs/evidence/mvp1-10.md) |
 | MVP1 11 Demo mode and evaluation view | E | | **Done**: offline load and reset of a world into a demo account, Demo data banner, evaluator-only evaluation view of the latest run | [mvp1-11.md](docs/evidence/mvp1-11.md) |
-| MVP1 9 Grounded Memory Readiness | all | | Not started | |
+| MVP1 9 Grounded Memory Readiness | all | | **`mvp1-rc1`**: demonstration (27/27), baseline on DEV and VAL, E26/E28, every safety invariant 0; E02/E03/E06/E08 targets wait for F8, then sign-off | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
 
 ---
 
