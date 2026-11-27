@@ -23,6 +23,7 @@ export type FailureKind =
   | 'items_rejected'
   | 'deletion_failed'
   | 'deletion_incomplete'
+  | 'disconnect_pending'
   | 'queue_dropped'
   | 'server_rejected'
   | 'processing_failed'
@@ -62,6 +63,8 @@ export interface StatusInput {
   deletionsFailed: number;
   /** Deletions the backend reported as partially failed (M26). */
   deletionsIncomplete?: number;
+  /** A disconnect done locally that has not reached the account yet (M27). */
+  disconnectPending?: boolean;
   /** Full processing the user chose that Chrome no longer allows (origins to ask for again). */
   permissionMissing: string[];
   server: ServerStatusInput | null;
@@ -180,6 +183,15 @@ export function deriveFailures(i: StatusInput): Failure[] {
       severity: 3,
       title: 'A deletion request could not be sent',
       message: 'The data is already removed from this browser. Retry to remove it from your account too.',
+      action: 'retry',
+    });
+  }
+  if (i.disconnectPending) {
+    add({
+      kind: 'disconnect_pending',
+      severity: 4,
+      title: 'Disconnecting',
+      message: 'This browser has already stopped collecting. Your account will be told as soon as it can be reached.',
       action: 'retry',
     });
   }

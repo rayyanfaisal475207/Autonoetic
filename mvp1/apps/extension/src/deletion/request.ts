@@ -91,6 +91,21 @@ export class DeletionService {
     return requestId;
   }
 
+  /** A deletion of everything that the account started itself (disconnect "Stop and delete"). */
+  async track(deletionId: string, requestedAt: number): Promise<void> {
+    const entry: DeletionEntry = {
+      requestId: deletionId,
+      target: { scope: 'all' },
+      label: 'Everything (disconnect)',
+      requestedAt,
+      state: 'in_progress',
+      deletionId,
+      completedAt: null,
+      failedStores: [],
+    };
+    await this.update((entries) => [entry, ...entries.filter((e) => e.deletionId !== deletionId)]);
+  }
+
   /** The transport delivered a request: remember the backend's deletion ID and first state. */
   async accepted(requestId: string, status: DeletionStatus): Promise<void> {
     await this.update((entries) => entries.map((e) => (e.requestId === requestId ? this.withStatus(e, status) : e)));

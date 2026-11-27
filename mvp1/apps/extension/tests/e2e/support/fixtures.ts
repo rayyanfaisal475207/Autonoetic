@@ -351,11 +351,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { scope: 'worker', auto: true },
   ],
 
-  mock: async ({}, use) => {
-    const mock = new MockBackend();
-    await mock.reset();
-    await use(mock);
-  },
+  // Reset before every test, even those that never look at the mock: the mock is shared by the
+  // worker, and state left by one test (an undelivered command, a fault) must not reach the next.
+  mock: [
+    async ({}, use) => {
+      const mock = new MockBackend();
+      await mock.reset();
+      await use(mock);
+    },
+    { auto: true },
+  ],
 
   pageAccess: [false, { option: true }],
 

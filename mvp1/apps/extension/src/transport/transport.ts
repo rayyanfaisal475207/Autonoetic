@@ -21,7 +21,7 @@
  * Retries reuse the same idempotency key for the same batch content, so the backend can never
  * store an event twice (INV-7); a changed batch gets a new key.
  */
-import { validators, type BatchResult, type DeletionStatus, type MetadataEvent } from '../contract';
+import { validators, type BatchResult, type DeletionStatus, type DisconnectResult, type MetadataEvent } from '../contract';
 import { ApiProblem } from '../api/http';
 import { AuthError, type AuthService } from '../auth';
 import type { Clock } from '../core/clock';
@@ -41,6 +41,11 @@ export interface TransportDeps {
   random: () => number;
   /** Collection enabled or paused, signed in, and the contract supported. */
   canSend: () => Promise<boolean>;
+  /**
+   * Deletion and disconnect requests may still be sent when collection is stopped (signed in,
+   * contract supported): the user's deletions and the disconnect must reach the account (M27).
+   */
+  canSendLifecycle?: () => Promise<boolean>;
   /** The privacy level a page would get now; 'private' for anything not allowed. */
   currentLevel: (pageUrl: string) => Promise<PrivacyLevel>;
   onUpdateRequired: () => Promise<void>;
@@ -51,6 +56,8 @@ export interface TransportDeps {
   onMetadataMissing?: (item: QueueRecord) => Promise<void>;
   /** A deletion request was accepted, with the backend's first status (M26). */
   onDeletionAccepted?: (requestId: string, status: DeletionStatus) => Promise<void>;
+  /** The disconnect request was accepted (M27). */
+  onDisconnectAccepted?: (requestId: string, result: DisconnectResult) => Promise<void>;
 }
 
 export interface FlushReport {
@@ -99,11 +106,16 @@ export class Transport {
   private async run(): Promise<FlushReport> {
     const report = this.report();
     report.expired = await purgeBefore('queue', this.deps.clock.now());
-    if (!(await this.deps.canSend())) {
+    const full = await this.deps.canSend();
+    const lifecycle = full || ((await this.deps.canSendLifecycle?.()) ?? false);
+    if (!lifecycle) {
       report.stopped = 'not_allowed';
       return report;
     }
-    const due = await this.purgeIncompatible(await dueItems(this.deps.clock.now()), report);
+    const dueNow = await dueItems(this.deps.clock.now());
+    // Collection stopped: only deletion and disconnect requests may leave.
+    const allowed = full ? dueNow : dueNow.filter((i) => i.kind === 'deletion' || i.kind === 'disconnect');
+    const due = await this.purgeIncompatible(allowed, report);
     try {
       const metadata = due.filter((i) => i.kind === 'metadata');
       for (let start = 0; start < metadata.length; start += MAX_BATCH) {
@@ -115,6 +127,8 @@ export class Transport {
         await this.sendSingle(item, report);
       }
       for (const item of due.filter((i) => i.kind === 'deletion')) await this.sendDeletion(item, report);
+      // Last: after the disconnect the account no longer accepts anything from this browser.
+      for (const item of due.filter((i) => i.kind === 'disconnect')) await this.sendDisconnect(item, report);
     } catch (error) {
       if (error instanceof Stop) report.stopped = error.reason;
       else throw error;
@@ -243,6 +257,26 @@ export class Transport {
       report.sent += 1;
       await this.recordSuccess();
       if (data) await this.deps.onDeletionAccepted?.(item.event_id, data as DeletionStatus);
+    } catch (error) {
+      await this.onFailure([item], error, report);
+    }
+  }
+
+  /** POST /ext/v1/disconnect, keyed by its request_id. */
+  private async sendDisconnect(item: QueueRecord, report: FlushReport): Promise<void> {
+    await updateItems([{ ...item, batch_id: `disconnect-${item.event_id}` }]);
+    try {
+      const { data } = await this.deps.auth.authorized({
+        method: 'POST',
+        path: '/ext/v1/disconnect',
+        body: item.payload,
+        idempotencyKey: `disconnect-${item.event_id}`,
+        validate: validators.validateDisconnectResult,
+      });
+      await removeItems([item.event_id]);
+      report.sent += 1;
+      await this.recordSuccess();
+      if (data) await this.deps.onDisconnectAccepted?.(item.event_id, data as DisconnectResult);
     } catch (error) {
       await this.onFailure([item], error, report);
     }

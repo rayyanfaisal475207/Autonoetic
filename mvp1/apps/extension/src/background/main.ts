@@ -20,6 +20,7 @@ import { API_ORIGIN, ENVIRONMENT, WEB_APP_ORIGIN } from '../config/env';
 import { ReviewClient } from '../review/remote';
 import { RETENTION_ALARM, RETENTION_PERIOD_MINUTES, runRetention } from '../retention/jobs';
 import { DeletionService } from '../deletion/request';
+import { CHOICE_SUMMARIES, DisconnectService } from '../deletion/disconnect';
 import { previewPurge } from '../deletion/local-purge';
 import { normalizeDomain, validTarget, type DeletionTarget } from '../deletion/scopes';
 import type { Clock } from '../core/clock';
@@ -144,6 +145,7 @@ export interface Services {
   status: StatusService;
   reviews: ReviewClient;
   deletion: DeletionService;
+  disconnect: DisconnectService;
   transport: Transport;
   sync: SyncService;
 }
@@ -177,7 +179,11 @@ export function createServices(deps: BackgroundDeps): Services {
   const consent: ConsentService = new ConsentService({
     clock: deps.clock,
     hasFullAccess: deps.hasFullAccess,
-    onChange: (view) => void engagement.collecting(view.collecting),
+    onChange: (view) => {
+      void engagement.collecting(view.collecting);
+      // Enabled again after a disconnect: that disconnect is history (a new consent epoch).
+      if (view.state === 'enabled') void disconnect.clear();
+    },
   });
   const auth = new AuthService({
     api,
@@ -254,12 +260,21 @@ export function createServices(deps: BackgroundDeps): Services {
     onError: (error) => deps.log('observer failed', error),
   });
   const deletion = new DeletionService({ clock: deps.clock, auth, log: deps.log });
+  const disconnect: DisconnectService = new DisconnectService({
+    clock: deps.clock,
+    consent,
+    signOut: () => auth.signOut('disconnect'),
+    flush: () => transport.flush(),
+    trackDeletion: (deletionId, requestedAt) => deletion.track(deletionId, requestedAt),
+  });
   const transport = new Transport({
     auth,
     clock: deps.clock,
     random: Math.random,
     canSend: async () =>
       (await auth.status()).signedIn && SENDING_STATES.has((await consent.get()).state) && (await sendingAllowed()),
+    canSendLifecycle: async () => (await auth.status()).signedIn && (await sendingAllowed()),
+    onDisconnectAccepted: (requestId, result) => disconnect.accepted(requestId, result),
     currentLevel: async (pageUrl) => (await gate.decideUrl(pageUrl)).decision.level,
     onUpdateRequired: async () => {
       await local.update('compat', (c) => ({ minContract: '', maxContract: '', ...c, supported: false, checkedAt: deps.clock.now() }));
@@ -289,6 +304,7 @@ export function createServices(deps: BackgroundDeps): Services {
     clock: deps.clock,
     log: deps.log,
     // New weights or bands may come with new goals: fetch the context again (304 if not).
+    onDisconnectCommand: (choice) => disconnect.fromCommand(choice),
     onConfigChanged: async () => {
       await scoringContext.refresh().catch((error: unknown) => deps.log('fetching the scoring context failed', error));
     },
@@ -331,7 +347,7 @@ export function createServices(deps: BackgroundDeps): Services {
     },
   });
   const reviews = new ReviewClient({ auth, clock: deps.clock, webAppOrigin: deps.webAppOrigin });
-  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, status, reviews, deletion, transport, sync };
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, status, reviews, deletion, disconnect, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -502,6 +518,15 @@ export function buildHandlers(
     'feedback/ignore': async (payload) => ({ outcome: await services.feedback.ignore(await feedbackTarget(deps, payload)) }),
     'feedback/delete': async (payload) => ({ outcome: await services.feedback.remove(await feedbackTarget(deps, payload)) }),
     'status/failures': () => services.status.view(),
+    'disconnect/status': async () => ({ disconnect: await services.disconnect.current(), choices: CHOICE_SUMMARIES }),
+    'disconnect/run': async (payload) => {
+      const choice = (payload as { choice?: unknown }).choice;
+      if (choice !== 'stop_collection' && choice !== 'stop_and_exclude' && choice !== 'stop_and_delete') {
+        throw new RequestError('bad_request', 'unknown disconnect choice');
+      }
+      if (!(await services.auth.status()).signedIn) throw new RequestError('bad_request', 'not connected');
+      return { disconnect: await services.disconnect.disconnect(choice) };
+    },
     'deletion/preview': async (payload) => previewPurge(deletionTarget(payload)),
     'deletion/run': async (payload) => {
       const target = deletionTarget(payload);

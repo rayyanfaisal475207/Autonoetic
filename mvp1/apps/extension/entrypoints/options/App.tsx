@@ -6,6 +6,7 @@ import { useState } from 'react';
 import PrivacySettings from './PrivacySettings';
 import ActivityTab from './activity/ActivityTab';
 import DeleteTab from './delete/DeleteTab';
+import DisconnectTab from './disconnect/DisconnectTab';
 import IdentityTab from './identity/IdentityTab';
 import MemoryTab from './memory/MemoryTab';
 import StatusTab from './status/StatusTab';
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'memory', label: 'Memory' },
   { id: 'people', label: 'People' },
   { id: 'delete', label: 'Delete' },
+  { id: 'disconnect', label: 'Disconnect' },
   { id: 'status', label: 'Status' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -44,6 +46,7 @@ export default function App() {
         {tab === 'memory' && <MemoryTab />}
         {tab === 'people' && <IdentityTab />}
         {tab === 'delete' && <DeleteTab />}
+        {tab === 'disconnect' && <DisconnectTab />}
         {tab === 'status' && <StatusTab />}
       </div>
     </main>

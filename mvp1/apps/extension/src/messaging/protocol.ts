@@ -84,6 +84,12 @@ export interface RequestMap {
     request: Empty;
     response: { available: boolean; items: { urlId: string; processingState: string; deletionState: string }[] };
   };
+  /** Disconnect (M27): the three choices explained, and the flow (local first, then the account). */
+  'disconnect/status': {
+    request: Empty;
+    response: { disconnect: DisconnectView | null; choices: Record<DisconnectChoiceView, { title: string; keeps: string; removes: string }> };
+  };
+  'disconnect/run': { request: { choice: DisconnectChoiceView }; response: { disconnect: DisconnectView } };
   /** Scoped deletion (M26): what would go, do it (locally at once, then the backend), and its status. */
   'deletion/preview': { request: DeletionTargetView; response: { sessions: number; pages: number } };
   'deletion/run': { request: DeletionTargetView & { alsoBlock?: boolean }; response: { sessions: number; pages: number } };
@@ -113,6 +119,17 @@ export interface RequestMap {
   'test/releaseEvents': { request: Empty; response: { released: number } };
   /** Consider every open session for extraction now. */
   'test/extractNow': { request: Empty; response: { outcomes: string[] } };
+}
+
+export type DisconnectChoiceView = 'stop_collection' | 'stop_and_exclude' | 'stop_and_delete';
+
+export interface DisconnectView {
+  choice: DisconnectChoiceView;
+  requestId: string | null;
+  requestedAt: number;
+  retainedDataPolicy: 'usable' | 'excluded' | 'delete_requested' | 'deleted' | null;
+  deletionId: string | null;
+  done: boolean;
 }
 
 export type DeletionTargetView =

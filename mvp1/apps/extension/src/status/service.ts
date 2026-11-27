@@ -69,6 +69,7 @@ export class StatusService {
       processingFailed: activity.filter((a) => a.processing_state === 'failed' && a.deletion_state === 'active').length,
       deletionsFailed: queueItems.filter((q) => q.kind === 'deletion' && q.state === 'failed').length,
       deletionsIncomplete: ((await local.get('deletions')) ?? []).filter((d) => d.state === 'partially_failed').length,
+      disconnectPending: ((await local.get('disconnect'))?.done ?? true) === false,
       permissionMissing: missing,
       server,
     });

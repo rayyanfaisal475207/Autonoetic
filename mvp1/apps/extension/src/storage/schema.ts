@@ -88,6 +88,8 @@ export interface LocalSchema {
   auth: AuthRecord;
   rules: RulesRecord;
   config: { configVersion: string; value: unknown };
+  /** A disconnect in progress or done (M27); removed when collection is enabled again. */
+  disconnect: import('../deletion/disconnect').DisconnectRecord;
   /** Deletions the user asked for and their state (M26). Labels and identifiers only, never a URL. */
   deletions: import('../deletion/request').DeletionEntry[];
   /** The last retention run: counts of deleted rows only (M28). */

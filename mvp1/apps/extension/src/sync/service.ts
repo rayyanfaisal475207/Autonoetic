@@ -32,6 +32,8 @@ export interface SyncDeps {
   log?: (message: string, error?: unknown) => void;
   /** Called when a fetched config has a new config_version. */
   onConfigChanged?: (config: Config) => Promise<void>;
+  /** A disconnect command: run the disconnect flow for its choice (M27). */
+  onDisconnectCommand?: (choice: NonNullable<Command['choice']>) => Promise<void>;
 }
 
 export class SyncService {
@@ -124,6 +126,10 @@ export class SyncService {
         await this.deps.auth.signOut('device_revoked');
         return;
       case 'disconnect': {
+        if (this.deps.onDisconnectCommand) {
+          await this.deps.onDisconnectCommand(command.choice ?? 'stop_collection');
+          return;
+        }
         const state = (await this.deps.consent.get()).state;
         if (state === 'enabled' || state === 'paused') await this.deps.consent.apply({ type: 'stop' });
         await this.deps.auth.signOut('disconnect');
