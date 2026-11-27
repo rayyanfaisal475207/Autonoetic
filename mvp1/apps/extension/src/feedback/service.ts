@@ -11,19 +11,18 @@
  *   user's own metadata-only rule, or a sensitive-URL cap.
  * - Ignore: the page is suppressed (never scored up, processed or promoted). Unsent events and
  *   content for it are withdrawn; local records stay until retention.
- * - Delete: instantly removes the page's local records and unsent items, tombstones it (never
- *   collected again), stops engagement for it, and queues a deletion request (scope `item`).
+ * - Delete: the item scope of scoped deletion (M26): instantly removes the page's local records and
+ *   unsent items, tombstones it (never collected again), stops engagement for it, and queues a
+ *   deletion request (scope `item`).
  *
  * Each effect is reported to the backend: Save and Ignore as a feedback event, Delete as a
  * deletion request.
  */
-import { EXT_CONTRACT_VERSION, type DeletionRequest, type FeedbackEvent } from '../contract';
+import { EXT_CONTRACT_VERSION, type FeedbackEvent } from '../contract';
 import { toIso, type Clock } from '../core/clock';
 import { uuidv7 } from '../core/identity/event-id';
 import { normalizeUrl, urlId as computeUrlId } from '../core/normalize';
 import type { Decision } from '../core/privacy/engine';
-import { addTombstone } from '../dedupe/tombstones';
-import { tabLinks, unlinkTab } from '../measure/sessions';
 import { getDb, updateActivity, type ActivityRecord } from '../storage';
 import { enqueue, removeItems } from '../transport';
 
@@ -40,6 +39,8 @@ export interface FeedbackDeps {
   installId: () => Promise<string>;
   /** Re-score and refresh the session's event; may start extraction. */
   afterChange: (record: ActivityRecord) => Promise<void>;
+  /** Delete one page: local purge and tombstones at once, then the deletion request (M26). */
+  deleteItem: (urlId: string) => Promise<{ sessions: number }>;
   newId?: (at: number) => string;
 }
 
@@ -160,30 +161,8 @@ export class FeedbackService {
   private async removeNow(target: Target): Promise<DeleteOutcome> {
     const resolved = await this.resolve(target);
     if (!resolved) return 'not_collected';
-    const db = await getDb();
-    const sessions = await db.getAllFromIndex('activity', 'by_url', resolved.urlId);
-    const versions = [...new Set(sessions.map((s) => s.content_version_id).filter((v): v is string => Boolean(v)))];
-
-    // Instantly, locally: records, anything queued for the page, and engagement on it.
-    const tx = db.transaction('activity', 'readwrite');
-    for (const session of sessions) await tx.store.delete([session.url_id, session.visit_session_id]);
-    await tx.done;
-    await this.withdrawUnsent(resolved.urlId, ['metadata', 'content', 'feedback'], { includeOnWire: true });
-    for (const [tab, link] of Object.entries(await tabLinks())) if (link.urlId === resolved.urlId) await unlinkTab(Number(tab));
-    // Never collected again.
-    await addTombstone(resolved.urlId, 'url', this.deps.clock);
-    for (const version of versions) await addTombstone(version, 'content', this.deps.clock);
-
-    const now = this.deps.clock.now();
-    const request: DeletionRequest = {
-      request_id: this.newId(now),
-      requested_at: toIso(now),
-      scope: 'item',
-      url_id: resolved.urlId,
-      ...(versions.length === 1 ? { content_version_id: versions[0]! } : {}),
-    };
-    await enqueue({ kind: 'deletion', eventId: request.request_id, payload: request, privacyLevel: null, urlId: null, pageUrl: null }, this.deps.clock);
-    return sessions.length > 0 ? 'deleted' : 'not_collected';
+    const { sessions } = await this.deps.deleteItem(resolved.urlId);
+    return sessions > 0 ? 'deleted' : 'not_collected';
   }
 
   private async withdrawUnsent(urlId: string, kinds: string[], options: { includeOnWire?: boolean } = {}): Promise<void> {

@@ -84,6 +84,11 @@ export interface RequestMap {
     request: Empty;
     response: { available: boolean; items: { urlId: string; processingState: string; deletionState: string }[] };
   };
+  /** Scoped deletion (M26): what would go, do it (locally at once, then the backend), and its status. */
+  'deletion/preview': { request: DeletionTargetView; response: { sessions: number; pages: number } };
+  'deletion/run': { request: DeletionTargetView & { alsoBlock?: boolean }; response: { sessions: number; pages: number } };
+  'deletion/list': { request: Empty; response: { deletions: DeletionEntryView[] } };
+  'deletion/retry': { request: { requestId: string }; response: { requestId: string } };
   /** Memory review (M24): the account's memories with evidence; actions apply exactly once. */
   'memory/list': { request: { tier?: 'temporary' | 'possible_interest' | 'durable' }; response: { available: true; items: MemoryItemView[] } | ReviewUnavailable };
   'memory/act': {
@@ -108,6 +113,23 @@ export interface RequestMap {
   'test/releaseEvents': { request: Empty; response: { released: number } };
   /** Consider every open session for extraction now. */
   'test/extractNow': { request: Empty; response: { outcomes: string[] } };
+}
+
+export type DeletionTargetView =
+  | { scope: 'item'; urlId: string }
+  | { scope: 'site'; domain: string }
+  | { scope: 'period'; from: number; to: number }
+  | { scope: 'all' };
+
+export interface DeletionEntryView {
+  requestId: string;
+  target: DeletionTargetView;
+  label: string;
+  requestedAt: number;
+  state: 'queued' | 'in_progress' | 'completed' | 'partially_failed';
+  deletionId: string | null;
+  completedAt: number | null;
+  failedStores: string[];
 }
 
 /** The backend does not serve the review (yet), or cannot be reached: link to the web app. */

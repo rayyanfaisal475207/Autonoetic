@@ -68,6 +68,7 @@ export class StatusService {
       droppedForCap: transport?.droppedForCap ?? 0,
       processingFailed: activity.filter((a) => a.processing_state === 'failed' && a.deletion_state === 'active').length,
       deletionsFailed: queueItems.filter((q) => q.kind === 'deletion' && q.state === 'failed').length,
+      deletionsIncomplete: ((await local.get('deletions')) ?? []).filter((d) => d.state === 'partially_failed').length,
       permissionMissing: missing,
       server,
     });

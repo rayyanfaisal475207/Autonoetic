@@ -38,6 +38,7 @@ describe('failures (M25)', () => {
     expect(kinds({ lastDropped: { code: 'validation_failed', count: 2 } })).toEqual([['items_rejected', 'none']]);
     expect(kinds({ permissionMissing: ['https://example.com/*'] })).toEqual([['permission_missing', 'grant_permission']]);
     expect(kinds({ deletionsFailed: 1 })).toEqual([['deletion_failed', 'retry']]);
+    expect(kinds({ deletionsIncomplete: 1 })).toEqual([['deletion_incomplete', 'none']]);
     expect(kinds({ droppedForCap: 12 })).toEqual([['queue_dropped', 'none']]);
     expect(kinds({ server: { rejected_last_24h: 2 } })).toEqual([['server_rejected', 'none']]);
     expect(kinds({ processingFailed: 1 })).toEqual([['processing_failed', 'none']]);

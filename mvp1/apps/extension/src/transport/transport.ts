@@ -21,7 +21,7 @@
  * Retries reuse the same idempotency key for the same batch content, so the backend can never
  * store an event twice (INV-7); a changed batch gets a new key.
  */
-import { validators, type BatchResult, type MetadataEvent } from '../contract';
+import { validators, type BatchResult, type DeletionStatus, type MetadataEvent } from '../contract';
 import { ApiProblem } from '../api/http';
 import { AuthError, type AuthService } from '../auth';
 import type { Clock } from '../core/clock';
@@ -49,6 +49,8 @@ export interface TransportDeps {
   onContentSent?: (item: QueueRecord) => Promise<void>;
   /** The backend has no metadata event for a content event: queue that metadata again. */
   onMetadataMissing?: (item: QueueRecord) => Promise<void>;
+  /** A deletion request was accepted, with the backend's first status (M26). */
+  onDeletionAccepted?: (requestId: string, status: DeletionStatus) => Promise<void>;
 }
 
 export interface FlushReport {
@@ -230,7 +232,7 @@ export class Transport {
   private async sendDeletion(item: QueueRecord, report: FlushReport): Promise<void> {
     await updateItems([{ ...item, batch_id: `deletion-${item.event_id}` }]);
     try {
-      await this.deps.auth.authorized({
+      const { data } = await this.deps.auth.authorized({
         method: 'POST',
         path: '/ext/v1/deletions',
         body: item.payload,
@@ -240,6 +242,7 @@ export class Transport {
       await removeItems([item.event_id]);
       report.sent += 1;
       await this.recordSuccess();
+      if (data) await this.deps.onDeletionAccepted?.(item.event_id, data as DeletionStatus);
     } catch (error) {
       await this.onFailure([item], error, report);
     }

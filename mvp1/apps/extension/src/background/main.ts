@@ -19,6 +19,9 @@ import {
 import { API_ORIGIN, ENVIRONMENT, WEB_APP_ORIGIN } from '../config/env';
 import { ReviewClient } from '../review/remote';
 import { RETENTION_ALARM, RETENTION_PERIOD_MINUTES, runRetention } from '../retention/jobs';
+import { DeletionService } from '../deletion/request';
+import { previewPurge } from '../deletion/local-purge';
+import { normalizeDomain, validTarget, type DeletionTarget } from '../deletion/scopes';
 import type { Clock } from '../core/clock';
 import type { StatusView } from '../messaging/protocol';
 import { createRouter, RequestError, toMessageListener, type Handlers } from '../messaging/router';
@@ -140,6 +143,7 @@ export interface Services {
   feedback: FeedbackService;
   status: StatusService;
   reviews: ReviewClient;
+  deletion: DeletionService;
   transport: Transport;
   sync: SyncService;
 }
@@ -249,6 +253,7 @@ export function createServices(deps: BackgroundDeps): Services {
     sink: gate.sink,
     onError: (error) => deps.log('observer failed', error),
   });
+  const deletion = new DeletionService({ clock: deps.clock, auth, log: deps.log });
   const transport = new Transport({
     auth,
     clock: deps.clock,
@@ -268,6 +273,7 @@ export function createServices(deps: BackgroundDeps): Services {
         await updateActivity([record.url_id, record.visit_session_id], (current) => ({ ...current, processing_state: 'processed' }));
       }
     },
+    onDeletionAccepted: (requestId, status) => deletion.accepted(requestId, status),
     onMetadataMissing: async (item) => {
       const metadataId = (item.payload as { metadata_event_id?: string }).metadata_event_id;
       if (!item.url_id || !metadataId) return;
@@ -300,6 +306,7 @@ export function createServices(deps: BackgroundDeps): Services {
       await events.commit(record);
       void extractor.consider(record).catch((error: unknown) => deps.log('extraction failed', error));
     },
+    deleteItem: (urlId) => deletion.delete({ scope: 'item', urlId }),
   });
   const status = new StatusService({
     clock: deps.clock,
@@ -324,7 +331,7 @@ export function createServices(deps: BackgroundDeps): Services {
     },
   });
   const reviews = new ReviewClient({ auth, clock: deps.clock, webAppOrigin: deps.webAppOrigin });
-  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, status, reviews, transport, sync };
+  return { auth, consent, gate, observer, sessions, engagement, events, scoringContext, importance, extractor, feedback, status, reviews, deletion, transport, sync };
 }
 
 function asRequestError(error: unknown): never {
@@ -358,6 +365,21 @@ function toMessage(view: ConsentView): ConsentViewMessage {
 /** Push the rules to the backend in the background; failures are retried with the next change. */
 function pushRules(services: Services, deps: BackgroundDeps): void {
   void services.sync.pushRules().catch((error: unknown) => deps.log('pushing rules failed', error));
+}
+
+/** A deletion target from a request, checked. */
+function deletionTarget(payload: unknown): DeletionTarget {
+  const p = payload as { scope?: unknown; urlId?: unknown; domain?: unknown; from?: unknown; to?: unknown };
+  let target: DeletionTarget | null = null;
+  if (p.scope === 'item' && typeof p.urlId === 'string') target = { scope: 'item', urlId: p.urlId };
+  if (p.scope === 'site' && typeof p.domain === 'string') {
+    const domain = normalizeDomain(p.domain);
+    if (domain) target = { scope: 'site', domain };
+  }
+  if (p.scope === 'period' && typeof p.from === 'number' && typeof p.to === 'number') target = { scope: 'period', from: p.from, to: p.to };
+  if (p.scope === 'all') target = { scope: 'all' };
+  if (!target || !validTarget(target)) throw new RequestError('bad_request', 'not a valid deletion');
+  return target;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -480,6 +502,29 @@ export function buildHandlers(
     'feedback/ignore': async (payload) => ({ outcome: await services.feedback.ignore(await feedbackTarget(deps, payload)) }),
     'feedback/delete': async (payload) => ({ outcome: await services.feedback.remove(await feedbackTarget(deps, payload)) }),
     'status/failures': () => services.status.view(),
+    'deletion/preview': async (payload) => previewPurge(deletionTarget(payload)),
+    'deletion/run': async (payload) => {
+      const target = deletionTarget(payload);
+      const result = await services.deletion.delete(target);
+      // Deleting and blocking are separate: the user ticked "Also stop collecting this site".
+      if (target.scope === 'site' && (payload as { alsoBlock?: unknown }).alsoBlock === true) {
+        await setRule({ scope: 'site', pattern: target.domain, level: 'private' }, deps.clock);
+        pushRules(services, deps);
+      }
+      return { sessions: result.sessions, pages: result.pages };
+    },
+    'deletion/list': async () => {
+      await services.deletion.poll().catch(() => 0);
+      return { deletions: await services.deletion.list() };
+    },
+    'deletion/retry': async (payload) => {
+      const requestId = (payload as { requestId?: unknown }).requestId;
+      if (typeof requestId !== 'string') throw new RequestError('bad_request', 'requestId is required');
+      const retried = await services.deletion.retry(requestId);
+      if (!retried) throw new RequestError('bad_request', 'only a partially failed deletion can be retried');
+      await services.transport.flush().catch((error: unknown) => deps.log('flush failed', error));
+      return { requestId: retried };
+    },
     'memory/list': async (payload) => {
       const tier = (payload as { tier?: unknown }).tier;
       if (tier !== undefined && !['temporary', 'possible_interest', 'durable'].includes(tier as string)) throw new RequestError('bad_request', 'unknown tier');
@@ -679,6 +724,7 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
       await services.events.checkpoint();
       await services.extractor.considerOpenTabs();
       await services.transport.flush();
+      await services.deletion.poll();
     } catch (error) {
       deps.log('flush failed', error);
     }

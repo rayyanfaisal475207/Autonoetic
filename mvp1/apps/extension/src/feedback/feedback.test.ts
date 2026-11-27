@@ -12,6 +12,7 @@ import type { Candidate } from '../observe/observer';
 import { PrivacyGate } from '../privacy/gate';
 import { getRules, setRule } from '../privacy/rules-store';
 import { closeDb, getDb, type QueueRecord } from '../storage';
+import { DeletionService } from '../deletion/request';
 import { FeedbackService } from './service';
 
 const ARTICLE = 'http://site.test:8791/article.html';
@@ -39,6 +40,7 @@ async function setup(mode: 'metadata_only' | 'full') {
     isAllowed: async (url) => (await gate.decideUrl(url, { ignorePause: true })).decision.level !== 'private',
   });
   gate = new PrivacyGate(consent, new SessionTracker({ clock, next: (u) => events.sessionSink(u) }).sink);
+  const deletion = new DeletionService({ clock, auth: { status: async () => ({ signedIn: true }) as never, authorized: async () => ({ status: 200, data: undefined, headers: new Headers() }) as never } });
   feedback = new FeedbackService({
     clock,
     decide: async (url) => (await gate.decideUrl(url)).decision,
@@ -46,6 +48,7 @@ async function setup(mode: 'metadata_only' | 'full') {
     allowFullForPage: async (url) => void (await setRule({ scope: 'page', pattern: url, level: 'full' }, clock)),
     installId: async () => '0190a000-0000-4000-8000-00000000beef',
     afterChange: async (record) => void (await events.commit(record)),
+    deleteItem: (urlId) => deletion.delete({ scope: 'item', urlId }),
   });
 }
 

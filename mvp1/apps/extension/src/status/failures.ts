@@ -22,6 +22,7 @@ export type FailureKind =
   | 'send_failed'
   | 'items_rejected'
   | 'deletion_failed'
+  | 'deletion_incomplete'
   | 'queue_dropped'
   | 'server_rejected'
   | 'processing_failed'
@@ -59,6 +60,8 @@ export interface StatusInput {
   processingFailed: number;
   /** Deletion requests that gave up after all retries. */
   deletionsFailed: number;
+  /** Deletions the backend reported as partially failed (M26). */
+  deletionsIncomplete?: number;
   /** Full processing the user chose that Chrome no longer allows (origins to ask for again). */
   permissionMissing: string[];
   server: ServerStatusInput | null;
@@ -178,6 +181,15 @@ export function deriveFailures(i: StatusInput): Failure[] {
       title: 'A deletion request could not be sent',
       message: 'The data is already removed from this browser. Retry to remove it from your account too.',
       action: 'retry',
+    });
+  }
+  if ((i.deletionsIncomplete ?? 0) > 0) {
+    add({
+      kind: 'deletion_incomplete',
+      severity: 3,
+      title: 'A deletion did not finish in your account',
+      message: 'It is removed from this browser, but some of it is still in your account. Open Settings, Delete, to retry it.',
+      action: 'none',
     });
   }
   if (i.droppedForCap > 0) {
