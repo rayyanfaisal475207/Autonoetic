@@ -163,6 +163,9 @@ export interface paths {
          * Google Callback
          * @description Completes the flow. With ``connections_return_url`` set, the browser always goes back
          *     to the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.
+         *
+         *     Without the session cookie, the first arrival gets the same-site bounce page; after the
+         *     bounce (``same_site=1``) a missing session is an ordinary sign-in failure.
          */
         get: operations["google_callback_api_v1_connections_google_callback_get"];
         put?: never;

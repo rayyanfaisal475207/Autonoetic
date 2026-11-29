@@ -418,7 +418,8 @@ def google_callback(
     code: Annotated[str | None, Query(max_length=2048)] = None,
     state: Annotated[str | None, Query(max_length=512)] = None,
     error: Annotated[str | None, Query(max_length=128)] = None,
-    same_site: Annotated[str | None, Query(max_length=1)] = None,
+    # Internal to the bounce, not part of the API contract.
+    same_site: Annotated[str | None, Query(max_length=1, include_in_schema=False)] = None,
 ) -> ConnectionOut | Response:
     """Completes the flow. With ``connections_return_url`` set, the browser always goes back
     to the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.

@@ -3439,7 +3439,7 @@
     },
     "/api/v1/connections/google/callback": {
       "get": {
-        "description": "Completes the flow. With ``connections_return_url`` set, the browser always goes back\nto the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.",
+        "description": "Completes the flow. With ``connections_return_url`` set, the browser always goes back\nto the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.\n\nWithout the session cookie, the first arrival gets the same-site bounce page; after the\nbounce (``same_site=1``) a missing session is an ordinary sign-in failure.",
         "operationId": "google_callback_api_v1_connections_google_callback_get",
         "parameters": [
           {
