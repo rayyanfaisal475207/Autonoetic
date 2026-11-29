@@ -2,7 +2,8 @@
 
 * **PDF** (``pypdf``, BSD): text per page. Paragraphs are separated by blank lines. Short
   title-like lines become headings. Pages without a text layer are counted, so a mostly-text
-  PDF with a few scanned pages is ``partial``, not silently complete.
+  PDF with a few scanned pages is ``partial``, not silently complete. Running headers, footers
+  and page numbers are page furniture, not content, so they are dropped (``_strip_running_text``).
 * **DOCX** (``python-docx``, MIT): body paragraphs and tables in document order. ``Heading N``
   and ``Title`` styles become headings, list styles become list items, and table rows become
   ``cell | cell`` lines. If the package can't be opened as a full Word document, the raw
@@ -31,6 +32,10 @@ MIN_PAGE_TEXT = 20
 _LIST_MARK = re.compile(r"^(?:[-*•▪]|\d{1,3}[.)])\s+")
 _MD_HEADING = re.compile(r"^(#{1,6})\s+(.+)$")
 _W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_PAGE_NUMBER = re.compile(
+    r"^(?:page\s+\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?|\d{1,4}\s*(?:of|/)\s*\d{1,4})$", re.IGNORECASE
+)
+EDGE_LINES = 2  # running headers and footers sit in a page's first or last lines
 
 
 class ParseError(Exception):
@@ -89,17 +94,48 @@ def _paragraph_blocks(lines: list[str], page: int | None) -> Iterator[Block]:
     yield from flush()
 
 
+def _strip_running_text(pages: list[list[str]]) -> list[list[str]]:
+    """Drop running headers and footers, the way the DOCX parser reads only the body.
+
+    A line is dropped only if it is one of the first or last ``EDGE_LINES`` non-empty lines of
+    its page, and either it is a page number ("Page 3", "Page 3 of 7", "3 / 7"), or the PDF has
+    at least two pages with text and the same line is at the edge of every one of them. Repeated
+    lines are kept if dropping them would leave a page without text (identical pages).
+    """
+
+    def key(line: str) -> str:
+        return " ".join(line.split())
+
+    edges: list[set[int]] = []
+    for lines in pages:
+        filled = [i for i, line in enumerate(lines) if line.strip()]
+        edges.append(set(filled[:EDGE_LINES] + filled[-EDGE_LINES:]))
+    with_text = [(lines, e) for lines, e in zip(pages, edges, strict=True) if e]
+    repeated: set[str] = set()
+    if len(with_text) >= 2:
+        repeated = set.intersection(*({key(lines[i]) for i in e} for lines, e in with_text))
+        if any(all(key(x) in repeated for x in lines if x.strip()) for lines, _ in with_text):
+            repeated = set()
+    return [
+        [
+            line
+            for i, line in enumerate(lines)
+            if i not in e or not (_PAGE_NUMBER.match(key(line)) or key(line) in repeated)
+        ]
+        for lines, e in zip(pages, edges, strict=True)
+    ]
+
+
 def parse_pdf(data: bytes) -> ParsedDocument:
     try:
         reader = PdfReader(io.BytesIO(data), strict=False)
         pages = reader.pages
+        texts = [page.extract_text() or "" for page in pages]
+        empty = sum(1 for text in texts if len(text.strip()) < MIN_PAGE_TEXT)
         blocks: list[Block] = []
-        empty = 0
-        for number, page in enumerate(pages, start=1):
-            text = page.extract_text() or ""
-            if len(text.strip()) < MIN_PAGE_TEXT:
-                empty += 1
-            blocks.extend(_paragraph_blocks(text.split("\n"), number))
+        page_lines = _strip_running_text([text.split("\n") for text in texts])
+        for number, lines in enumerate(page_lines, start=1):
+            blocks.extend(_paragraph_blocks(lines, number))
         return ParsedDocument(tuple(blocks), page_count=len(pages), pages_without_text=empty)
     except Exception as exc:  # noqa: BLE001 - any parser failure is a visible parse failure
         raise ParseError(f"PDF could not be parsed: {type(exc).__name__}") from exc

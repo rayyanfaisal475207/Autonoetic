@@ -87,6 +87,41 @@ def test_text_decoding(data: bytes, encoding: str | None) -> None:
     assert "�" not in text
 
 
+def test_pdf_running_headers_footers_and_page_numbers_are_dropped() -> None:
+    pages = [
+        [
+            "Brightline programme: internal",
+            f"Body line {n} with the milestone dates.",
+            "Signed off by the programme board.",
+            "Review notes follow on the next page.",
+            f"Page {n} of 3",
+        ]
+        for n in (1, 2, 3)
+    ]
+    text = parse(FileKind.PDF, f.pdf_lines(pages)).text
+    assert "Brightline programme" not in text and "Page" not in text
+    for n in (1, 2, 3):
+        assert f"Body line {n} with the milestone dates." in text
+    # Repeated, but not at a page edge: content, kept on every page.
+    assert text.count("Signed off by the programme board.") == 3
+
+
+def test_pdf_running_text_rules_keep_content() -> None:
+    # Identical pages: dropping the repeated line would empty them, so it is kept.
+    identical = parse(FileKind.PDF, f.text_pdf("Final exam: 12 May 2026.", pages=2)).text
+    assert identical.count("Final exam: 12 May 2026.") == 2
+    # One page: a header can't be told from a title, so only the page number goes.
+    single = parse(
+        FileKind.PDF, f.pdf_lines([["Course handbook", "Week 3 of 14 covers testing.", "1 / 1"]])
+    ).text
+    assert "Course handbook" in single and "Week 3 of 14" in single and "1 / 1" not in single
+    # Lines that start alike on every page ("Week 1", "Week 2") are not one repeated line.
+    weeks = parse(
+        FileKind.PDF, f.pdf_lines([[f"Week {n}", f"Reading for week {n}."] for n in (1, 2)])
+    ).text
+    assert "Week 1" in weeks and "Week 2" in weeks
+
+
 def test_corrupt_pdf_raises_parse_error() -> None:
     with pytest.raises(ParseError):
         parse(FileKind.PDF, f.corrupt_pdf())
