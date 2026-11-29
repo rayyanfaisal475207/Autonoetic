@@ -56,7 +56,7 @@ The first MVP 1 epic (MVP1 1) needs **Foundations 6 and 7**, which both need **F
 |---|---|---|
 | Code location = `mvp1/` in this repository | Everything | **Decided** ([ADR 001](docs/adr/001-mvp1-code-location.md)) |
 | Approval of the implementation plan (Spec Gate 1) | Formal acceptance of Dataset Readiness and of MVP 1 | Open |
-| D-04: external model APIs allowed on synthetic data only | Dataset generation and early MVP1 4 (§4, A8) | Open |
+| D-04: external model APIs allowed on synthetic data only ([ADR 004](docs/adr/004-hosted-model-apis-synthetic-data-only.md)) | Dataset generation and early MVP1 4 (§4, A8) | Proposed (ADR 004), awaiting sign-off |
 | D-07: fixed three-agent harness vs deterministic-first | How MVP1 6 is built (§4, A4) | Open |
 | E-03: MVP 1 screens (wireframes) | MVP1 1 UI and MVP1 8 | Open — MVP1 0 below |
 | E-05: MatrAIx licence terms | Using MatrAIx persona seeds (F3) | Open — fallback: hand-written seeds |
