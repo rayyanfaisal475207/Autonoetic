@@ -19,6 +19,21 @@ The world generator (F4) renders this layout for every world. `fixtures/smoke/` 
 
 Timeline changes (moved, cancelled or new events) are applied with `POST /_admin/changes` or `MockState.apply_change`. Event `etag` and `updated` come from a change sequence number, never the wall clock.
 
+## Importing a world into a real Google account
+
+For the Google Calendar staging proof (`docs/connectors/google-calendar-checklist.md`), a world's
+calendars can be imported into a synthetic Google account:
+
+```bash
+uv run --package autonoetic-mock-providers python -m autonoetic_mock_providers.ics datasets/worlds/dev-01
+```
+
+It writes one `.ics` file per calendar and a `CHANGES.md` sheet to `.local/google-calendar/<world>/`
+(git-ignored). Dates move forward by whole weeks so they sit around today (the 90-day window
+would drop a world set early in 2026), and organizers and attendees are left out so the test
+account owns every event. `CHANGES.md` lists the import targets and the world's timeline changes,
+with the moved dates, to make by hand after the first sync.
+
 ## Fault injection
 
 `POST /_admin/faults` with a list of `{kind, path, method, times, retry_after_s, delay_s}`. Faults are consumed in the order they were added.

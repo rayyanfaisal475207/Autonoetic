@@ -33,7 +33,7 @@ Check both in the staging proof.
 
 1. In the dev/staging Cloud project, open the OAuth consent screen. Set it to Testing and External, add the synthetic accounts as test users, and add the two scopes above. Record each scope's classification in the table.
 2. Set `AUTONOETIC_GOOGLE_CLIENT_ID`, `AUTONOETIC_GOOGLE_CLIENT_SECRET` and `AUTONOETIC_TOKEN_KEYS`, plus the redirect URI registered in the console.
-3. Load the world's calendars into the synthetic account (`calendar/events/*.json`): a primary calendar, a shared group calendar and one calendar that won't be selected.
+3. Load the world's calendars into the synthetic account (`calendar/events/*.json`): a primary calendar, a shared group calendar and one calendar that won't be selected. `python -m autonoetic_mock_providers.ics datasets/worlds/dev-01` writes them as `.ics` files, with dates moved to around today, plus `CHANGES.md` with the step 6 changes (see `tools/mock-providers/README.md`).
 4. Connect, then check:
    - `GET /api/v1/connections` lists all three calendars;
    - the granted scopes are exactly the two above.
