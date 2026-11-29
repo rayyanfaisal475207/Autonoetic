@@ -1,9 +1,0 @@
-[
-  {"exam_id": "e_db_mid", "course_id": "c_cs471", "type": "Midterm", "date": "2026-10-20", "result": "31/40"},
-  {"exam_id": "e_cloud_mid", "course_id": "c_cs482", "type": "Midterm", "date": "2026-10-21", "result": "36/40"},
-  {"exam_id": "e_pp_mid", "course_id": "c_mgt401", "type": "Midterm", "date": "2026-10-23", "result": "17/20"},
-  {"exam_id": "e_db_final", "course_id": "c_cs471", "type": "Final", "date": "2026-12-21", "time": "09:00-12:00", "result": "pending",
-   "note": "Moved from 2026-12-18 by syllabus v2 (2026-11-02). Current date is 2026-12-21."},
-  {"exam_id": "e_cloud_final", "course_id": "c_cs482", "type": "Final", "date": "2026-12-22", "time": "09:00-12:00", "result": "pending"},
-  {"exam_id": "e_pp_final", "course_id": "c_mgt401", "type": "Final", "date": "2026-12-24", "time": "09:00-11:00", "result": "pending"}
-]
