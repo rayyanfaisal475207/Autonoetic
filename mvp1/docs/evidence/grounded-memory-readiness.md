@@ -60,7 +60,7 @@
      - cut answer latency (about 20 s at p50).
 2. **Gate 1 decisions** still open (§2.1): plan approval, D-04, D-07, E-03 wireframe review, E-05, E-06 locked-test custodian, A1–A12.
 3. **Dataset lane:** DS1 human audits signed, DS3 layout-hard files, the DVC remote.
-4. **MVP1 7 staging proof** with the Google Cloud project and a synthetic Google account.
+4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (2026-12-06) and, before real data, the request-URL logging finding.
 5. **The screen-recorded demonstration** and the team's sign-off below.
 
 ## Sign-off

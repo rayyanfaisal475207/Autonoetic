@@ -23,11 +23,10 @@ Filled in from Google's public documentation on the verification date. **The Clo
 | Failure fallback | The mock provider (`tools/mock-providers`) serves the world fixtures with fault injection, so the evaluated workflow never depends on Google being reachable. | `tests/integration/test_calendar.py`, `test_connector_contract.py` |
 | Evidence | Contract suite and MVP1 7 fixture tests green against the mock (see `docs/evidence/mvp1-7.md`). **Staging proof: pending.** | — |
 
-Not confirmed from Google's pages:
-- how a *deleted* calendar answers (the errors page documents 404 `notFound` for a calendar the user can't access, which is handled as `permission_lost`);
-- whether `calendar.events.readonly` reads subscribed calendars.
-
-Check both in the staging proof.
+Not confirmed from Google's pages, **checked in the staging proof (2026-11-29, `docs/evidence/mvp1-7.md`)**:
+- a *deleted* calendar answers **404 `notFound`** and becomes `permission_lost`;
+- `calendar.events.readonly` **does** read a subscribed calendar (Google's public holiday calendar). A private calendar shared from another account is untested;
+- a revoked grant: the Calendar API answers 401, then the token endpoint answers **400 `invalid_grant`**. The 7-day Testing-mode expiry is to be checked on 2026-12-06.
 
 ## Staging proof (to run with a synthetic test account)
 
@@ -53,5 +52,5 @@ Check both in the staging proof.
 - [x] Scopes approved (least privilege): `calendar.calendarlist.readonly` + `calendar.events.readonly`
 - [x] Connector configuration updated with the verified values (commit: see `docs/evidence/mvp1-7.md`)
 - [x] Contract suite green against the mock provider for every fault scenario
-- [ ] Staging proof recorded with a synthetic test account
+- [x] Staging proof recorded with a synthetic test account (2026-11-29, steps 1–9; the 7-day expiry and the scope classification remain)
 - [ ] Disconnect × 3 choices and deletion verified (MVP 1: stop collection, and stop and exclude; stop and delete comes with MVP4 6)

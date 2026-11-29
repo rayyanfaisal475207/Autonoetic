@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP1 7 — Google Calendar read (mvp1/README.md §7) |
 | Lane | P — Platform / backend (screens: lane E) |
-| Status | **Done: backend and screens.** Open: the staging proof, which needs the team's Google Cloud project and a synthetic test account |
+| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9). Open: the 7-day Testing-mode expiry (check on 2026-12-06), the console's scope classification, and the follow-ups in [Still open](#still-open) |
 | Recorded | 2026-11-25 |
 | Final commit verified | `2bcf6fa` |
 
@@ -29,7 +29,7 @@
 | Fixture test: DST boundary | 01:30 EST → 03:30 EDT on 2026-03-08 is stored as 06:30–07:30 UTC (one hour). A New York weekly series keeps its zone and RRULE. The first occurrence after the change has its original start at 13:00 UTC (EDT), not 14:00. |
 | Fixture test: deleted calendar (404 → `permission_lost`) | Status `error / permission_lost`, events ineligible, no further polls |
 | An unselected calendar is never used | Listing at connect makes no event requests. The unselected calendar gets **0 requests** in tests and in Docker. A calendar deselected later stops being polled. |
-| Staging proof with a synthetic test account | **Not done.** Runbook in the checklist. Needs the dev/staging Cloud project, OAuth Testing mode and test users (§2 blockers). |
+| Staging proof with a synthetic test account | **Done 2026-11-29**, against real Google (see [Staging proof](#staging-proof-real-google-2026-11-29)). One bug was found and fixed: the callback lost the session on Google's redirect (`7c223e6`, `8ca02c0`). Still to confirm: the 7-day expiry. |
 
 Also covered:
 - **Connect and scopes:** Testing-mode `reauth_by` = +7 days. A grant missing a scope is refused (403 `precondition_failed`).
@@ -56,6 +56,32 @@ Also covered:
 | ruff, format check, mypy `--strict` (backend and mock) | Clean |
 | GitHub CI on `2bcf6fa` | `mvp1-ci` pass: python, isolation (with Chroma and the mock provider), contract-drift, docker-build, secret-scan (run 45608899851). `commit-policy` success (run 45608899615). |
 | Docker `memory` profile with the mock provider on the host | Connect flow over HTTP (consent redirect → callback): scopes are the narrow pair, `reauth_by` +7 days, 3 calendars listed. Selected 2: both synced, the third had 0 requests. With the real clock, the 90-day window kept only the two recurring series from the January fixture, as designed. A future event added at the provider arrived after a manual refresh, with its description chunk (embedded) and raw attendee observations. With the schedule moved into the past, the `scheduler` service claimed two reconciliations within 30 s and moved the next poll to +15 min and the next reconciliation to +1 h. Disconnect: 1 revocation call at the provider, token row deleted, retained events still listed. No worker errors. |
+
+## Staging proof (real Google, 2026-11-29)
+
+Run against Google's real OAuth and Calendar endpoints. Setup:
+- The team's dev Cloud project (Testing, External) with one synthetic test account, called *test account* here (its address is not recorded).
+- The local Compose `memory` stack at `7c223e6`, with stub models.
+- DEV-01's calendars imported with `python -m autonoetic_mock_providers.ics` (dates moved +43 weeks).
+
+| Step | Result |
+|---|---|
+| 1–2 Console and settings | Consent screen in Testing, the test account added as a test user, a web client with the `localhost:3000` redirect URI. The client ID and secret are in `.env`, with a generated token key. **Scope classification not recorded yet** (read it from the console's Data access page). |
+| 3 Calendars | Imported: the primary calendar (6 events), "FYP Group" (1) and "Family" (1). **Google also lists "Holidays in Pakistan"**, a public calendar it subscribes every account to, so 4 calendars are listed, not 3. |
+| 4 Connect | First attempt: **401 `unauthenticated` at the callback** (bug, below). After the fix: connected. Granted scopes are exactly `calendar.calendarlist.readonly` and `calendar.events.readonly`. `reauth_by` = connect + 7 days. All 4 calendars listed. |
+| 5 Selection | Primary, FYP Group and Family were selected first. Then Family was unselected and Holidays selected. **Family:** `disconnected`, its 1 event kept, no sync after the change. **Holidays:** initial sync of 14 events. **`calendar.events.readonly` reads a subscribed (public) calendar**, which was open in the checklist. A private calendar shared from another account is still untested. |
+| 6 Changes | All four from `CHANGES.md` arrived in incremental syncs from the saved sync tokens: the moved meeting (Thu 3 Dec 15:30–16:15); the cancelled call (kept as `cancelled`); the edited 28 Dec occurrence (its own row with `recurring_event_id` and `original_start_at` 09:00, at 11:00–12:30 in Room 2.20); the cancelled 6 Jan occurrence (a cancellation record with `recurring_event_id` and `original_start_at`). Both series kept their rules (`COUNT=16`). |
+| 7 Removed calendars | **Deleted calendar (FYP Group):** Google answers **404 `notFound`**. The source becomes `permission_lost`, its event stays (not retrievable), and `claim_due_syncs` stops polling it. A manual *Sync now* still retries it and gets the same 404. **Holidays removed from the Google list:** it keeps syncing, because a public calendar stays readable. Collection stops only when it is unselected in Autonoetic. |
+| 8 Revoke and reconnect | Access removed on the Google account's connections page. *Sync now*: the Calendar API answered **401**, the one refresh attempt got **400 `invalid_grant`**, and the account and its sources moved to `reauth_required` (`last_error_code = invalid_grant`); polling stopped. Reconnect: the **same** connected account returned to `connected` with `reauth_by` renewed (+7 days); syncs resumed **incrementally from the kept cursors**, with no duplicate events (8 / 14 / 1 / 1 rows, one per provider event). Audited as `connection.reauthorized`. **Not yet confirmed:** the error for the 7-day Testing-mode expiry itself (due 2026-12-06). |
+| 9 Disconnect | *Stop collection*. Google's revoke endpoint answered **200 OK**, the token row was deleted (0 rows), every source went to `disconnected` with its events kept, and no sync ran afterwards. Audited as `connection.disconnected`. |
+
+**Bug found and fixed:** the session cookie is `SameSite=Strict`, so Google's cross-site redirect arrived without it. The fix is described under [Decisions](#decisions-and-differences-from-the-plan) (callback from Google's site).
+
+**Findings still open** (none affects synthetic use):
+1. **Privacy:** the worker logs every Google request URL at INFO (httpx). The primary calendar's ID is the account's **email address**, and the URLs carry sync tokens. Silence or redact these logs before real data.
+2. **Unreadable token:** a token that no configured key can decrypt makes the sync task raise `DecryptionError` on every poll, instead of moving the account to `reauth_required`. Seen with an account from an earlier local run whose key is no longer configured. Key rotation that drops a key would do the same.
+3. The system's move to `reauth_required` is not written to the audit log; connects, reauthorizations, selections and disconnects are.
+4. The calendar list is refreshed only at connect and reconnect, so a deleted calendar still appears as a candidate until then.
 
 ## Decisions and differences from the plan
 
@@ -92,7 +118,11 @@ Screen decisions:
 
 ## Still open
 
-- **Staging proof:** steps 1–10 in the checklist, run by the team with a synthetic Google test account. Record the scope classifications and the real error shapes for a deleted calendar and an expired Testing token.
+- **Staging proof leftovers:**
+  - on 2026-12-06, confirm the 7-day Testing-mode expiry and record the token endpoint's error;
+  - record the scope classification from the console;
+  - optionally, read a private calendar shared from a second synthetic account.
+- **Findings 1–4** from the staging proof: request-URL logging, unreadable tokens, auditing the move to `reauth_required`, refreshing the calendar list.
 - **Later epics:**
   - MVP 2: push channels;
   - MVP4 6: the stop-and-delete disconnect and source-scope deletion;
