@@ -368,3 +368,67 @@ def test_the_decoding_schema_requires_every_field_but_still_allows_empty_and_nul
     # The application still accepts replies that leave optional parts out.
     assert DraftExtraction.model_validate({"document_kind": "personal"}).entities == []
     assert DraftExtraction.model_json_schema()["required"] == ["document_kind"]  # unchanged
+
+
+def test_several_keys_are_used_in_turn_and_a_rate_limit_moves_to_the_next() -> None:
+    used: list[str] = []
+    replies = iter(
+        [httpx.Response(200, json=chat_reply())] * 2
+        + [httpx.Response(429), httpx.Response(200, json=chat_reply())]
+        + [httpx.Response(429)] * 3
+        + [httpx.Response(200, json=chat_reply())]
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        used.append(request.headers.get("authorization", ""))
+        return next(replies)
+
+    slept: list[float] = []
+    adapter = OpenAICompatibleAdapter(
+        "https://api.example/v1",
+        kind=ProviderKind.HOSTED,
+        api_prefix="",
+        api_key=SecretStr(" k1, k2 ,k3 "),
+        max_retries=2,
+        transport=httpx.MockTransport(handler),
+        sleep=slept.append,
+    )
+    for _ in range(4):
+        adapter.complete("m", ASK, GenerationParams())
+    keys = [u.removeprefix("Bearer ") for u in used]
+    assert keys[:2] == ["k1", "k2"]  # in turn
+    assert keys[2:4] == ["k3", "k1"]  # k3 limited: straight to k1
+    # all three limited: one wait, then k2 again. That is the only wait in the whole run, so
+    # the earlier single rate limit moved on without waiting.
+    assert keys[4:] == ["k2", "k3", "k1", "k2"] and len(slept) == 1
+
+
+def test_the_embedder_rotates_keys_too() -> None:
+    used: list[str] = []
+    replies = iter(
+        [
+            httpx.Response(429),
+            httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0]}]}),
+        ]
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        used.append(request.headers["authorization"])
+        return next(replies)
+
+    embedder = OpenAIEmbedder(
+        "https://api.example/v1",
+        "e",
+        1,
+        api_key=SecretStr("a,b"),
+        transport=httpx.MockTransport(handler),
+    )
+    assert embedder.embed(["x"]) == [[1.0]] and used == ["Bearer a", "Bearer b"]
+
+
+def test_an_embedding_reply_without_indexes_keeps_request_order() -> None:
+    _, handler = recorder({"data": [{"embedding": [1.0, 0.0]}, {"embedding": [0.0, 1.0]}]})
+    embedder = OpenAIEmbedder(
+        "https://api.example/v1", "e", 2, transport=httpx.MockTransport(handler)
+    )
+    assert embedder.embed(["a", "b"]) == [[1.0, 0.0], [0.0, 1.0]]

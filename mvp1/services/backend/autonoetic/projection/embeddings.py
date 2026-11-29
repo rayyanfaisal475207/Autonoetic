@@ -18,8 +18,9 @@ version that produced it, and switching models is a re-embed.
 import hashlib
 import math
 import re
+import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Protocol
 
 import httpx
@@ -148,16 +149,38 @@ class OpenAIEmbedder:
         api_key: "SecretStr | None" = None,
         send_dimensions: bool = False,
         timeout_s: float = 60.0,
+        max_retries: int = 3,
+        sleep: "Callable[[float], None]" = time.sleep,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
+        from autonoetic.llm_gateway.adapters.base import KeyRing, split_keys
+
         self.model_version = model_version
         self.dimension = dimension
         self._send_dimensions = send_dimensions
-        key = api_key.get_secret_value() if api_key else ""
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self._keys = KeyRing(split_keys(api_key))
+        self._max_retries = max_retries
+        self._sleep = sleep
         self._client = httpx.Client(
-            base_url=api_base.rstrip("/"), headers=headers, timeout=timeout_s, transport=transport
+            base_url=api_base.rstrip("/"), timeout=timeout_s, transport=transport
         )
+
+    def _post(self, body: dict[str, object]) -> httpx.Response:
+        limited, attempt = 0, 0
+        while True:
+            response = self._client.post("/embeddings", json=body, headers=self._keys.take())
+            if response.status_code in (429, 503) and attempt < self._max_retries:
+                limited += 1
+                if limited < len(self._keys):
+                    continue
+                header = response.headers.get("retry-after")
+                self._sleep(
+                    min(float(header) if header and header.isdigit() else 2.0 * 2**attempt, 120.0)
+                )
+                attempt, limited = attempt + 1, 0
+                continue
+            response.raise_for_status()
+            return response
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
@@ -166,10 +189,11 @@ class OpenAIEmbedder:
             body: dict[str, object] = {"model": self.model_version, "input": batch}
             if self._send_dimensions:
                 body["dimensions"] = self.dimension
-            response = self._client.post("/embeddings", json=body)
-            response.raise_for_status()
-            rows = sorted(response.json()["data"], key=lambda row: row["index"])
-            raw = [[float(v) for v in row["embedding"]] for row in rows]
+            response = self._post(body)
+            data = response.json()["data"]
+            # Some APIs (Gemini's) omit "index"; the reply is then in request order.
+            ordered = sorted(enumerate(data), key=lambda pair: pair[1].get("index", pair[0]))
+            raw = [[float(v) for v in row["embedding"]] for _, row in ordered]
             vectors += _check([_normalized(v) for v in raw], batch, self.dimension)
         return vectors
 

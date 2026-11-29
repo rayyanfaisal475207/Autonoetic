@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 from pydantic import SecretStr
 
-from autonoetic.llm_gateway.adapters.base import approx_tokens, strict_schema
+from autonoetic.llm_gateway.adapters.base import KeyRing, approx_tokens, split_keys, strict_schema
 from autonoetic.llm_gateway.errors import ProviderError
 from autonoetic.llm_gateway.types import (
     Completion,
@@ -56,10 +56,9 @@ class OpenAICompatibleAdapter:
         self._sleep = sleep
         self._monotonic = monotonic
         self._last_request: float | None = None
-        key = api_key.get_secret_value() if api_key else ""
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self._keys = KeyRing(split_keys(api_key))
         self._client = httpx.Client(
-            base_url=base_url.rstrip("/"), headers=headers, timeout=timeout_s, transport=transport
+            base_url=base_url.rstrip("/"), timeout=timeout_s, transport=transport
         )
 
     def _pace(self) -> None:
@@ -80,13 +79,20 @@ class OpenAICompatibleAdapter:
 
     def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
         attempt = 0
+        limited = 0  # consecutive rate-limited keys since the last wait
         while True:
             self._pace()
             try:
-                response = self._client.post(f"{self._prefix}{path}", json=body)
+                response = self._client.post(
+                    f"{self._prefix}{path}", json=body, headers=self._keys.take()
+                )
                 if response.status_code in RETRY_STATUSES and attempt < self._max_retries:
+                    limited += 1
+                    if limited < len(self._keys):
+                        continue  # the next key first; wait only once every key was refused
                     self._sleep(self._retry_after(response, attempt))
                     attempt += 1
+                    limited = 0
                     continue
                 response.raise_for_status()
                 data: dict[str, Any] = response.json()
