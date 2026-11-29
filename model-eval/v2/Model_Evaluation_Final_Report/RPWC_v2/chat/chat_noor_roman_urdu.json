@@ -1,0 +1,14 @@
+{
+  "export_id": "chat_noor_roman_urdu",
+  "source": "user upload (WhatsApp one-to-one export)",
+  "language": "roman_ur",
+  "participants": ["Maryam Aslam", "Noor Fatima"],
+  "turns": [
+    {"date": "2026-11-22", "time": "19:02", "speaker": "Noor Fatima", "text": "Yaar mid eval ki slides ka kya plan hai? Kab tak final karni hain?"},
+    {"date": "2026-11-22", "time": "19:05", "speaker": "Maryam Aslam", "text": "Notice ke mutabiq 9 December shaam 5 baje tak email karni hain. Presentation 11 December ko 11:20 par hai, Room C-101 mein."},
+    {"date": "2026-11-22", "time": "19:07", "speaker": "Noor Fatima", "text": "Theek hai. Main eval plan ka outline mangal tak bhej dungi."},
+    {"date": "2026-11-22", "time": "19:09", "speaker": "Maryam Aslam", "text": "Mangal yaani 24 tarikh? Wo mujhe Chapter 3 ke section 3.5 ke liye chahiye."},
+    {"date": "2026-11-22", "time": "19:10", "speaker": "Noor Fatima", "text": "Haan 24 ko. Aur meri dataset report mein 1,840 patches likhe hain, Hassan se poochna ke uske paas kitne hain."},
+    {"date": "2026-11-22", "time": "19:12", "speaker": "Maryam Aslam", "text": "Kal team sync mein poochungi, shaam 4 baje library mein."}
+  ]
+}

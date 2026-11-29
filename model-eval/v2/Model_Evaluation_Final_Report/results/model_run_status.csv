@@ -1,0 +1,13 @@
+﻿tag,name,vram_class,predicted_rank,full_status,full_answers,full_reason,rag_status,rag_answers,rag_reason
+qwen3.5:9b,Qwen3.5-9B,8GB,1,ran,170,,ran,170,
+qwen3.5:4b,Qwen3.5-4B,4GB,8,ran,170,,ran,170,
+ministral-3:8b,Ministral 3 8B,8GB,6,ran,170,,ran,170,
+gemma4:e4b,Gemma 4 E4B,8GB,7,ran,170,,ran,170,
+llama3.1:8b,Llama 3.1 8B,8GB,10,ran,170,,ran,170,
+phi4-mini:3.8b,Phi-4-mini,4GB,11,ran,170,,ran,170,
+ministral-3:3b,Ministral 3 3B,4GB,12,ran,170,,ran,170,
+ministral-3:14b,Ministral 3 14B,12GB,2,ran,170,,ran,170,
+qwen3:14b,Qwen3-14B,12GB,4,not run,0,"Skipped: trained context is 40,960 tokens; the full prompt needs about 53,000 (expected in the runbook).",ran,170,
+phi4:14b,Phi-4 14B,12GB,9,not run,0,"Did not run: trained context is 16,384 tokens (too short for the full track), and Ollama's llama-server crashed on load (exit 0xc0000409).",not run,0,"Did not run on this PC: Ollama's llama-server crashed on load (exit 0xc0000409) in every attempt, including a solo retry, even at num_ctx 16,384."
+gpt-oss:20b,gpt-oss-20b,12GB+ (MoE),5,ran,170,,ran,170,
+gemma4:26b,Gemma 4 26B-A4B,12GB+ (MoE),3,not run,0,"Did not run on this PC: `CUDA error: out of memory` while loading at num_ctx 57,344 (two attempts, one of them on its own).",not run,0,"Did not run on this PC: `CUDA error: out of memory` while loading at num_ctx 16,384 (two attempts, one of them on its own)."

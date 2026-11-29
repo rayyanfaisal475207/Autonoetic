@@ -1,0 +1,20 @@
+{
+  "upload_id": "up_ocr_gpu_slip",
+  "filename": "gpu_lab_slip_scan.jpg",
+  "uploaded_at": "2026-11-18T15:20:00+05:00",
+  "kind": "scanned document image (printed form with handwriting)",
+  "ocr_engine": "ocr-v1 (extracted text only; the original image is preserved)",
+  "overall_confidence": 0.81,
+  "extracted_text_label": "OCR text, unverified",
+  "extracted_text": "GPU LAB ACCESS SLIP / Student: M. Aslam / ID: RIT-CS-22-114 / Slot date: 2? Nov / Time: 10:00-14:00 / Room: Lab 3 / Supervisor signature: present",
+  "fields": [
+    {"field": "student_name", "value": "M. Aslam", "confidence": 0.93},
+    {"field": "student_id", "value": "RIT-CS-22-114", "confidence": 0.96},
+    {"field": "slot_date", "value": "2? Nov", "confidence": 0.58, "candidates": ["21 Nov", "27 Nov", "28 Nov"], "needs_verification": true},
+    {"field": "slot_time", "value": "10:00-14:00", "confidence": 0.94},
+    {"field": "room", "value": "Lab 3", "confidence": 0.91},
+    {"field": "supervisor_signature_present", "value": true, "confidence": 0.88}
+  ],
+  "verification_state": "unverified",
+  "note": "A field with confidence below 0.9 on a critical value (here the slot date) must be shown highlighted and confirmed or edited by the user before it can be used in any action."
+}

@@ -1,0 +1,10 @@
+﻿champion,other_model,paired_questions,both_correct,only_champion_correct,only_other_correct,both_wrong,accuracy_difference,mcnemar_exact_p,significant_at_0.05
+gemma4:e4b,qwen3.5:4b,170,93,16,23,38,-0.0412,0.3368,no
+gemma4:e4b,ministral-3:8b,169,96,13,20,40,-0.0414,0.2962,no
+gemma4:e4b,qwen3.5:9b,170,93,16,21,40,-0.0294,0.5114,no
+gemma4:e4b,gpt-oss:20b,170,96,13,20,41,-0.0412,0.2962,no
+gemma4:e4b,ministral-3:14b,170,94,15,22,39,-0.0412,0.324,no
+gemma4:e4b,qwen3:14b,170,93,16,20,41,-0.0235,0.6177,no
+gemma4:e4b,ministral-3:3b,170,83,26,10,51,0.0941,0.0113,yes
+gemma4:e4b,phi4-mini:3.8b,170,72,37,9,52,0.1647,0.0,yes
+gemma4:e4b,llama3.1:8b,170,74,35,11,50,0.1412,0.0005,yes

@@ -1,0 +1,9 @@
+﻿champion,other_model,paired_questions,both_correct,only_champion_correct,only_other_correct,both_wrong,accuracy_difference,mcnemar_exact_p,significant_at_0.05
+qwen3.5:4b,gemma4:e4b,170,101,28,11,30,0.1,0.0095,yes
+qwen3.5:4b,qwen3.5:9b,170,108,21,15,26,0.0353,0.405,no
+qwen3.5:4b,ministral-3:8b,170,108,21,13,28,0.0471,0.2295,no
+qwen3.5:4b,gpt-oss:20b,170,103,26,13,28,0.0765,0.0533,no
+qwen3.5:4b,ministral-3:14b,170,105,24,14,27,0.0588,0.1433,no
+qwen3.5:4b,ministral-3:3b,170,87,42,4,37,0.2235,0.0,yes
+qwen3.5:4b,phi4-mini:3.8b,170,68,61,3,38,0.3412,0.0,yes
+qwen3.5:4b,llama3.1:8b,170,77,52,6,35,0.2706,0.0,yes

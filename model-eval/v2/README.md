@@ -4,6 +4,29 @@ These datasets are rebuilt for the **final** Autonoetic plan: Updated Implementa
 
 A short summary of how the datasets were prepared is in [DATASET_PREPARATION.md](DATASET_PREPARATION.md).
 
+## Evaluation results (run 26-27 Nov 2026)
+
+The custom eval has been run on the evaluation PC (RTX 4060 8 GB, Ollama). **Start with the final report: [Model_Evaluation_Final_Report/FINAL_REPORT.md](Model_Evaluation_Final_Report/FINAL_REPORT.md).**
+
+- **Selected model: Qwen3.5-4B (`qwen3.5:4b`)**, with the highest accuracy (75.9%) and weighted score (0.730) in the full-context track. It came 2nd in the RAG track by 0.001, runs 100% on the 8 GB GPU and answers in 3.2 s (median). Backup: Qwen3.5-9B.
+- 12 models were shortlisted and 10 ran on the target hardware. Qwen3-14B ran in the RAG track only; Phi-4 14B and Gemma 4 26B did not load (see [results/model_run_status.csv](Model_Evaluation_Final_Report/results/model_run_status.csv)).
+- **Scores are provisional:** an LLM judge (`qwen3.5:9b`) scored every answer. The blinded sheets for the two human annotators are in `eval_results/<track>/scoring_sheet.csv`.
+
+| Final position | Model | Full-context accuracy | Full weighted | RAG accuracy | RAG weighted | On GPU |
+|---|---|---|---|---|---|---|
+| 1 | Qwen3.5-4B | 75.9% | 0.730 | 68.2% | 0.664 | 100% |
+| 2 | Gemma 4 E4B | 65.9% | 0.693 | 64.1% | 0.665 | 100% |
+| 3 | Qwen3.5-9B | 72.4% | 0.669 | 67.1% | 0.631 | 73% |
+| 4 | Ministral 3 8B | 71.2% | 0.647 | 68.6% | 0.643 | 55% |
+| 5 | gpt-oss-20b | 68.2% | 0.637 | 68.2% | 0.631 | 40% |
+| 6 | Ministral 3 14B | 70.0% | 0.634 | 68.2% | 0.626 | 39% |
+| 7 | Ministral 3 3B | 53.5% | 0.525 | 54.7% | 0.563 | 100% |
+| 8 | Phi-4-mini | 41.8% | 0.473 | 47.6% | 0.529 | 100% |
+| 9 | Llama 3.1 8B | 48.8% | 0.462 | 50.0% | 0.504 | 71% |
+| 10 | Qwen3-14B | not run | | 66.5% | 0.614 | 58% |
+
+Weighted = 0.9 × accuracy + 0.1 × (fastest median latency / model median latency), fixed before the run. Full table: [results/final_ranking.csv](Model_Evaluation_Final_Report/results/final_ranking.csv). One report per model: [models/](Model_Evaluation_Final_Report/models/README.md).
+
 They follow the team's model-evaluation method: define requirements, shortlist 5-10 models from leaderboards, then run a custom eval. In the custom eval, each golden question is asked to every shortlisted model and each answer scores 1 (correct) or 0 (wrong).
 
 ## Folder layout
@@ -22,10 +45,18 @@ v2/
 ├── golden/                        Dataset 2: golden dataset (questions + correct answers)
 │   ├── RPWC_v2_Golden_Evaluation_Dataset.json
 │   └── RPWC_v2_Golden_Evaluation_Dataset.csv
-└── tools/
-    ├── generate_computed_sources.py   computes activity, behaviour and browser-score files
-    ├── build_golden.py                authored golden entries -> JSON + CSV
-    └── validate_v2.py                 validation, coverage and token report
+├── tools/
+│   ├── generate_computed_sources.py   computes activity, behaviour and browser-score files
+│   ├── build_golden.py                authored golden entries -> JSON + CSV
+│   ├── validate_v2.py                 validation, coverage and token report
+│   ├── model_eval.py                  runs the eval on Ollama models (both tracks, judge, sheets)
+│   └── models.json                    the 12 shortlisted models and their settings
+├── MODEL_EVAL_RUNBOOK.md          the step-by-step protocol the run followed
+├── eval_results/                  raw output of the 26-27 Nov run (answers, judge scores,
+│                                  blinded scoring sheets, logs), exactly as model_eval.py wrote it
+└── Model_Evaluation_Final_Report/ the final, self-contained package: FINAL_REPORT.md, a report per
+                                   model (models/), every result as CSV (results/), the scripts, and
+                                   copies of the dataset and raw results so it rebuilds on its own
 ```
 
 ## Dataset 1: source dataset (`RPWC_v2/`)

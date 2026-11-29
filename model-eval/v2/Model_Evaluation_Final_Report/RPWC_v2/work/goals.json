@@ -1,0 +1,11 @@
+[
+  {"goal_id": "g_fyp_mid", "title": "Pass the FYP mid-evaluation", "type": "short-term", "priority": "high", "deadline": "2026-12-11", "status": "in_progress", "related_project": "p_agrisense_fyp", "completion_condition": "Mid-evaluation presentation delivered and approved to continue (user-confirmed)", "created": "2026-09-08"},
+  {"goal_id": "g_ch3", "title": "Send Chapter 3 draft to Dr. Qadir", "type": "short-term", "priority": "high", "deadline": "2026-11-27", "status": "in_progress", "related_project": "p_agrisense_fyp", "created": "2026-11-12"},
+  {"goal_id": "g_db_p2", "title": "Submit DB project phase 2", "type": "short-term", "priority": "high", "deadline": "2026-11-30", "status": "in_progress", "related_project": "p_db_project", "created": "2026-10-16"},
+  {"goal_id": "g_nexora_review", "title": "Deliver the retention cohort chart for the Nexora sprint review", "type": "short-term", "priority": "medium", "deadline": "2026-11-24", "status": "completed", "completed": "2026-11-22", "related_project": "p_nexora_churn"},
+  {"goal_id": "g_gre", "title": "Score 320 or higher on the GRE", "type": "medium-term", "priority": "medium", "deadline": "2027-02-15", "status": "changed", "changed_on": "2026-10-18", "replaced_by": "g_ielts", "note": "Changed on 2026-10-18: target programs accept IELTS, so the GRE plan was dropped. Excluded from completion metrics."},
+  {"goal_id": "g_ielts", "title": "Score 7.0 or higher on IELTS Academic", "type": "medium-term", "priority": "high", "deadline": "2027-03-15", "status": "in_progress", "created": "2026-10-18", "milestones": [{"name": "Register for the test", "due": "2026-12-15", "estimate_hours": 0.5}]},
+  {"goal_id": "g_kaggle", "title": "Finish the Kaggle crop-yield micro-course", "type": "short-term", "priority": "low", "deadline": "2026-11-15", "status": "abandoned", "abandoned_date": "2026-10-26", "related_project": "p_kaggle_course"},
+  {"goal_id": "g_run5k", "title": "Run 5 km without stopping by 31 December", "type": "short-term", "priority": "low", "deadline": "2026-12-31", "status": "in_progress", "related_project": null},
+  {"goal_id": "g_cgpa", "title": "Graduate with CGPA of 3.6 or higher", "type": "long-term", "priority": "high", "deadline": "2027-07-15", "status": "in_progress", "note": "Current CGPA 3.61"}
+]

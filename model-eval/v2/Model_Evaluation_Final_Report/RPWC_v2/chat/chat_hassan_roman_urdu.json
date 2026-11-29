@@ -1,0 +1,12 @@
+{
+  "export_id": "chat_hassan_roman_urdu",
+  "source": "user upload (WhatsApp one-to-one export)",
+  "language": "roman_ur",
+  "participants": ["Maryam Aslam", "Hassan Raza (RIT)"],
+  "turns": [
+    {"date": "2026-11-22", "time": "18:30", "speaker": "Hassan Raza (RIT)", "text": "Pipeline log ke hisaab se mere paas 2,140 labelled patches hain. Noor ki report mein 1,840 kyun hain, mujhe nahi pata."},
+    {"date": "2026-11-22", "time": "18:34", "speaker": "Maryam Aslam", "text": "Dono numbers alag hain. Kal team sync mein confirm karte hain."},
+    {"date": "2026-11-22", "time": "18:36", "speaker": "Hassan Raza (RIT)", "text": "Theek hai. Cloudy tiles ka kaam abhi baaki hai, un par SCL masking lagani hai."},
+    {"date": "2026-11-22", "time": "18:40", "speaker": "Maryam Aslam", "text": "Okay. Sir ne Thursday ko 2 baje sync rakha hai, wahan bhi puchenge."}
+  ]
+}

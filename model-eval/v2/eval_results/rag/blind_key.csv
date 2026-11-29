@@ -1,0 +1,11 @@
+﻿blind_model,tag,name
+M01,qwen3.5:9b,Qwen3.5-9B
+M07,qwen3.5:4b,Qwen3.5-4B
+M03,ministral-3:8b,Ministral 3 8B
+M04,gemma4:e4b,Gemma 4 E4B
+M09,llama3.1:8b,Llama 3.1 8B
+M05,phi4-mini:3.8b,Phi-4-mini
+M08,ministral-3:3b,Ministral 3 3B
+M10,ministral-3:14b,Ministral 3 14B
+M06,qwen3:14b,Qwen3-14B
+M02,gpt-oss:20b,gpt-oss-20b

@@ -1,0 +1,43 @@
+{
+  "model": "llama3.1:8b",
+  "name": "Llama 3.1 8B",
+  "vram_class": "8GB",
+  "track": "full",
+  "digest": {
+    "parent_model": "",
+    "format": "gguf",
+    "family": "llama",
+    "families": [
+      "llama"
+    ],
+    "parameter_size": "8.0B",
+    "quantization_level": "Q4_K_M",
+    "modified_at": "2026-11-26T22:29:16.2715746+05:00"
+  },
+  "capabilities": [
+    "completion",
+    "tools"
+  ],
+  "think": null,
+  "trained_ctx": 131072,
+  "options": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 42,
+    "num_predict": 2048,
+    "num_ctx": 49152
+  },
+  "loaded_size_gb": 8.23,
+  "loaded_vram_gb": 5.88,
+  "gpu_percent": 71.4,
+  "gpu": "NVIDIA GeForce RTX 4060, 8188 MiB, 616.64",
+  "ram_gb": 31.2,
+  "ollama": "0.40.18",
+  "env": {
+    "OLLAMA_FLASH_ATTENTION": "1",
+    "OLLAMA_KV_CACHE_TYPE": "q8_0",
+    "OLLAMA_NUM_PARALLEL": "1"
+  },
+  "started": "2026-11-27T10:58:06",
+  "rag_chars": null
+}

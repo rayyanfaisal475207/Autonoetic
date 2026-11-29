@@ -1,0 +1,44 @@
+{
+  "model": "ministral-3:3b",
+  "name": "Ministral 3 3B",
+  "vram_class": "4GB",
+  "track": "rag",
+  "digest": {
+    "parent_model": "",
+    "format": "gguf",
+    "family": "mistral3",
+    "families": [
+      "mistral3"
+    ],
+    "parameter_size": "3.8B",
+    "quantization_level": "Q4_K_M",
+    "modified_at": "2026-11-26T22:29:18.8270218+05:00"
+  },
+  "capabilities": [
+    "completion",
+    "vision",
+    "tools"
+  ],
+  "think": null,
+  "trained_ctx": 262144,
+  "options": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 42,
+    "num_predict": 2048,
+    "num_ctx": 16384
+  },
+  "loaded_size_gb": 3.1,
+  "loaded_vram_gb": 3.1,
+  "gpu_percent": 100.0,
+  "gpu": "NVIDIA GeForce RTX 4060, 8188 MiB, 616.64",
+  "ram_gb": 31.2,
+  "ollama": "0.40.18",
+  "env": {
+    "OLLAMA_FLASH_ATTENTION": "1",
+    "OLLAMA_KV_CACHE_TYPE": "q8_0",
+    "OLLAMA_NUM_PARALLEL": "1"
+  },
+  "started": "2026-11-27T16:45:59",
+  "rag_chars": 20000
+}
