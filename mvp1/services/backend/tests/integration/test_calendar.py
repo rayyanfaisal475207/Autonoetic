@@ -4,6 +4,8 @@ Runs the real API, worker dispatcher, sync runner and database roles against the
 provider on a local port (fixture scenarios from the plan's "Done when").
 """
 
+import html
+import re
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -696,6 +698,42 @@ def test_rate_limits_are_retried(cal: Calendar, client: TestClient, tenant: Tena
 
 
 # --- returning to the web app ----------------------------------------------------------------
+
+
+def test_callback_from_another_site_bounces_once_to_carry_the_session(
+    cal: Calendar, tenant: Tenant
+) -> None:
+    """Google's redirect is cross-site, so the browser drops the SameSite=Strict session cookie.
+    The callback answers with a same-site page that reloads it once, which carries the cookie."""
+    web = Settings(environment="test", connections_return_url="http://web.test/calendar")
+    with cal.client(tenant, web) as client:
+        start = client.post("/api/v1/connections/google/start").json()["authorization_url"]
+        consent = cal.http.get(start, follow_redirects=False)
+        query = parse_qs(urlparse(consent.headers["location"]).query)
+        params = {"code": query["code"][0], "state": query["state"][0]}
+        with TestClient(client.app) as cross_site:  # the same browser, cookie withheld
+            bounce = cross_site.get(
+                "/api/v1/connections/google/callback", params=params, follow_redirects=False
+            )
+            assert bounce.status_code == 200
+            assert bounce.headers["content-type"].startswith("text/html")
+            assert bounce.headers["cache-control"] == "no-store"
+            assert bounce.headers["referrer-policy"] == "no-referrer"
+            refresh = re.search(r'http-equiv="refresh" content="0;url=([^"]+)"', bounce.text)
+            assert refresh is not None
+            target = html.unescape(refresh.group(1))
+            assert target.startswith("?") and "same_site=1" in target
+            assert parse_qs(target[1:])["state"] == [params["state"]]
+            # Still signed out after the bounce: an ordinary sign-in failure, no second bounce.
+            again = cross_site.get(
+                "/api/v1/connections/google/callback" + target, follow_redirects=False
+            )
+            assert again.status_code == 303
+            assert again.headers["location"] == "http://web.test/calendar?error=unauthenticated"
+        # The reload from our own site carries the cookie and completes the flow.
+        done = client.get("/api/v1/connections/google/callback" + target, follow_redirects=False)
+        assert done.status_code == 303
+        assert done.headers["location"].startswith("http://web.test/calendar?account_id=")
 
 
 def test_callback_returns_to_the_web_app_on_success_and_failure(

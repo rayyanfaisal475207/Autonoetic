@@ -6,7 +6,9 @@ Routes follow the implementation plan's ``/connections`` API:
   Google consent URL (PKCE, read-only scopes).
 * ``GET /connections/google/callback`` completes the flow: it checks the granted scopes,
   lists the user's calendars with the fresh token, stores the tokens encrypted and records the
-  calendars as *candidates*. Nothing is synced until the user selects calendars.
+  calendars as *candidates*. Nothing is synced until the user selects calendars. The session
+  cookie is ``SameSite=Strict`` (ADR 002), so the browser leaves it off the redirect from
+  Google's site; the callback then answers with a same-site bounce page that reloads it once.
 * ``PUT /connections/{id}/calendars`` selects calendars: each becomes a ``sources`` row with a
   source consent and a sync schedule, and its initial sync is requested at once. A calendar
   left out stops being collected (its data stays as it was, the MVP 1 default).
@@ -19,21 +21,30 @@ Only the sync worker reads stored tokens; these routes never do.
 """
 
 import hashlib
+import html
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Annotated
+from urllib.parse import urlencode
 from uuid import UUID
 
 from autonoetic_contracts.enums import SourcePurpose
 from autonoetic_contracts.errors import ErrorCode
 from autonoetic_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
+from autonoetic.api.deps import (
+    ClockDep,
+    ConsentedDep,
+    EngineDep,
+    SettingsDep,
+    require_auth,
+    require_product_consent,
+)
 from autonoetic.api.errors import ProblemError
 from autonoetic.calendar.schedule import ensure_schedule, request_revoke, request_sync
 from autonoetic.calendar.service import CalendarRuntime, StaticTokenSource, store_calendar_list
@@ -368,9 +379,38 @@ def _has_read_access(scopes: tuple[str, ...]) -> bool:
     return BROAD_READ_SCOPE in granted or set(READ_SCOPES) <= granted
 
 
+SAME_SITE_MARK = "same_site"
+
+
+def _same_site_bounce(request: Request) -> HTMLResponse:
+    """A page that reloads the callback from our own site, once.
+
+    The redirect from Google is a cross-site navigation, so the browser does not send the
+    ``SameSite=Strict`` session cookie. A navigation started by this page is same-site, so the
+    reload carries it. Nothing is done before the reload: the attempt is still bound to the
+    signed-in user, because ``state`` is looked up under that user's own rows.
+    """
+    params = [(k, v) for k, v in request.query_params.multi_items() if k != SAME_SITE_MARK]
+    target = html.escape("?" + urlencode([*params, (SAME_SITE_MARK, "1")]), quote=True)
+    page = (
+        '<!doctype html><html><head><meta charset="utf-8">'
+        f'<meta http-equiv="refresh" content="0;url={target}">'
+        "<title>Connecting Google</title></head>"
+        f'<body><p>Finishing the connection… <a href="{target}">Continue</a></p></body></html>'
+    )
+    return HTMLResponse(
+        page,
+        headers={
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'",
+        },
+    )
+
+
 @router.get("/connections/google/callback", response_model=None)
 def google_callback(
-    ctx: ConsentedDep,
+    request: Request,
     engine: EngineDep,
     clock: ClockDep,
     settings: SettingsDep,
@@ -378,10 +418,17 @@ def google_callback(
     code: Annotated[str | None, Query(max_length=2048)] = None,
     state: Annotated[str | None, Query(max_length=512)] = None,
     error: Annotated[str | None, Query(max_length=128)] = None,
+    same_site: Annotated[str | None, Query(max_length=1)] = None,
 ) -> ConnectionOut | Response:
     """Completes the flow. With ``connections_return_url`` set, the browser always goes back
-    to the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise."""
+    to the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.
+
+    Without the session cookie, the first arrival gets the same-site bounce page; after the
+    bounce (``same_site=1``) a missing session is an ordinary sign-in failure."""
+    if same_site is None and settings.session_cookie_name not in request.cookies:
+        return _same_site_bounce(request)
     try:
+        ctx = require_product_consent(require_auth(request, settings, clock, engine), engine)
         out = _complete_callback(ctx, engine, clock, settings, runtime, code, state, error)
     except ProblemError as exc:
         if not settings.connections_return_url:
