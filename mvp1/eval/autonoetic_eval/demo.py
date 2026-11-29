@@ -35,7 +35,7 @@ from autonoetic.config import Settings, get_settings
 from autonoetic.db.engine import make_engine
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.llm_gateway import build_gateway
-from autonoetic.projection.embeddings import Embedder, HashingEmbedder, HttpEmbedder
+from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore, VectorStore, chunk_collection
 from autonoetic_mock_providers import MockServer, MockState
 from sqlalchemy import Engine, text
@@ -77,11 +77,7 @@ class DemoAccount:
 
 
 def _embedder(settings: Settings) -> Embedder:
-    if settings.embedder == "http" and settings.embed_server_url and settings.embed_model_version:
-        return HttpEmbedder(
-            settings.embed_server_url, settings.embed_model_version, settings.embed_dimension
-        )
-    return HashingEmbedder()
+    return embedder_from(settings)
 
 
 @contextmanager

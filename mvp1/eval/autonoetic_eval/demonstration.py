@@ -33,7 +33,7 @@ from autonoetic.config import Settings, get_settings
 from autonoetic.db.engine import make_engine
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message, build_gateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
-from autonoetic.projection.embeddings import HashingEmbedder
+from autonoetic.projection.embeddings import HashingEmbedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic_mock_providers import MockServer, MockState
 from fastapi.testclient import TestClient
@@ -59,6 +59,13 @@ DATE = re.compile(rf"(?:{DAYS}) \d{{1,2}} (?:{MONTHS}) \d{{4}}(?:, \d{{2}}:\d{{2
 HALL = re.compile(r"\bHall [A-Z]\b")
 MIDTERM = re.compile(rf"The midterm exam is on (?P<date>{DATE.pattern}) in (?P<hall>Hall [A-Z])\.")
 BLOCK = re.compile(r"\[(E\d+)\]([^\n]*)\n(.*?)(?=\n\n\[E\d+\]|\Z)", re.S)
+# Ways a real model says an earlier value is not the current one (the scripted model says
+# "no longer current"); the check is that it says so, not which words it uses.
+NOT_CURRENT = re.compile(
+    r"no longer (current|valid|applies)|superseded|(was|has been) (changed|updated|moved|"
+    r"replaced|rescheduled)|now (on|scheduled)|updated date|new date|current date",
+    re.I,
+)
 PAST = re.compile(r"\b(originally|before|used to|first planned|was it)\b", re.I)
 
 
@@ -314,7 +321,7 @@ class Demonstration:
         said = history["content"]
         s.check(
             "says 14 March and that it is no longer current",
-            "14 March" in said and "no longer current" in said,
+            "14 March" in said and bool(NOT_CURRENT.search(said)),
         )
 
         s = self.step("Correct another fact", "Correct the exam hall from Hall B to Hall C.")
@@ -416,7 +423,7 @@ def make_stack(
         engines=engines,
         objects_root=root,
         vectors=ChromaVectorStore(chroma_url or settings.chroma_url),
-        embedder=HashingEmbedder(),
+        embedder=HashingEmbedder() if scripted else embedder_from(settings),
         gateway=gateway,
         clock=clock,
         mock=mock,

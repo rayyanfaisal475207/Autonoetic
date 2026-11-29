@@ -21,7 +21,7 @@ from autonoetic.clock import SimulatedClock
 from autonoetic.config import get_settings
 from autonoetic.db.engine import make_engine
 from autonoetic.llm_gateway import build_gateway
-from autonoetic.projection.embeddings import Embedder, HashingEmbedder, HttpEmbedder
+from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic_mock_providers import MockServer, MockState
 
@@ -42,15 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     eval_url = os.environ.get("AUTONOETIC_EVAL_DATABASE_URL")
     clock = SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC))
-    embedder: Embedder = (
-        HttpEmbedder(
-            settings.embed_server_url, settings.embed_model_version, settings.embed_dimension
-        )
-        if settings.embedder == "http"
-        and settings.embed_server_url
-        and settings.embed_model_version
-        else HashingEmbedder()
-    )
+    embedder: Embedder = embedder_from(settings)
     engines = Engines(
         app=make_engine(settings.database_url),
         sync=make_engine(settings.sync_database_url),

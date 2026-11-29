@@ -33,7 +33,7 @@ from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings, get_settings
 from autonoetic.db.engine import make_engine
 from autonoetic.llm_gateway import build_gateway
-from autonoetic.projection.embeddings import HashingEmbedder
+from autonoetic.projection.embeddings import embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic_mock_providers import MockServer, MockState
 from sqlalchemy import create_engine, make_url, pool, text
@@ -128,7 +128,7 @@ def run_world(world: Path, engines: Engines, settings: Settings, chroma_url: str
             engines=engines,
             objects_root=Path(root),
             vectors=ChromaVectorStore(chroma_url),
-            embedder=HashingEmbedder(),
+            embedder=embedder_from(settings),
             gateway=build_gateway(settings, clock=clock, engine=engines.app),
             clock=clock,
             mock=mock,
