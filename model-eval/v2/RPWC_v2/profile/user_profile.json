@@ -1,0 +1,29 @@
+{
+  "user_id": "u_maryam001",
+  "name": "Maryam Aslam",
+  "age": 22,
+  "city": "Lahore, Pakistan",
+  "university": "Ravi Institute of Technology (RIT)",
+  "degree": "BS Computer Science",
+  "student_id": "RIT-CS-22-114",
+  "current_semester": 7,
+  "term": "Fall 2026",
+  "expected_graduation": "2027-07-15",
+  "cgpa": 3.61,
+  "emails": {
+    "university": "maryam.aslam@std.ravitech.example",
+    "personal": "maryam.aslam22@gmail.example"
+  },
+  "skills": ["Python", "PyTorch", "SQL", "Pandas", "Streamlit", "rasterio", "Git"],
+  "interests": ["remote sensing", "running", "chess", "data visualisation"],
+  "languages": ["English", "Urdu (chats are often written in Roman Urdu)"],
+  "long_term_goals": {
+    "career": "Pursue an MS in data science or geospatial AI abroad; fall-back is a junior data scientist role in Lahore",
+    "target_test": "IELTS Academic overall 7.0 or higher by March 2027"
+  },
+  "roles": [
+    {"role": "Final-year student", "org": "Ravi Institute of Technology", "since": "2022-09-01"},
+    {"role": "Data Science Intern (part-time)", "org": "Nexora Analytics", "since": "2026-09-14", "contract_end": "2027-02-26"}
+  ],
+  "household_note": "Lives with family in Lahore. Older sister Ayesha Aslam is getting married in Multan on 19 December 2026."
+}

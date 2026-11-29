@@ -1,0 +1,15 @@
+{
+  "version": "2.0",
+  "entity_types": [
+    "User", "Person", "Organization", "Project", "Goal", "Task", "Commitment", "Decision", "Plan", "Constraint", "Dependency", "Blocker", "Resource", "Outcome",
+    "Event", "Document", "Conversation", "Activity", "ContextState", "Topic", "Interest", "Skill", "Opportunity",
+    "Preference", "BehaviourObservation", "BehaviourPattern", "Routine", "Feedback", "Risk", "Prediction", "Course", "Assignment", "Exam"
+  ],
+  "relationship_types": [
+    "WORKS_ON", "HAS_GOAL", "HAS_TASK", "HAS_DEADLINE", "SUPERVISES", "COLLABORATES_WITH", "MEMBER_OF", "ATTENDS", "ORGANIZES", "COMMITTED_TO",
+    "DEPENDS_ON", "BLOCKED_BY", "PART_OF", "ASSIGNED_TO", "ENROLLED_IN", "PREFERS", "INTERESTED_IN", "AUTHORED", "MENTIONS", "SUPERSEDES", "CONTRADICTS", "DERIVED_FROM", "SAME_AS_CANDIDATE"
+  ],
+  "information_types": ["observation", "asserted_fact", "inference", "preference", "prediction"],
+  "claim_status": ["current", "superseded", "disputed", "deleted", "pending_verification"],
+  "note": "TYPE definitions only (vocabulary from Project Specification section 7.2). No instance-level triples are provided; extraction and resolution from the sources is what is being tested."
+}

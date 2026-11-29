@@ -1,0 +1,81 @@
+{
+  "source": "gmail (labels FYP, Uni; scope gmail.readonly)",
+  "threads": [
+    {
+      "thread_id": "thr_supervisor_change",
+      "labels": ["FYP", "Uni"],
+      "messages": [
+        {"message_id": "m_sc_1", "date": "2026-10-09T16:10:00+05:00", "from": "Dr. Farhana Javed <farhana.javed@ravitech.example>", "to": ["Maryam Aslam <maryam.aslam@std.ravitech.example>", "Hassan Raza <hassan.raza@std.ravitech.example>", "Noor Fatima <noor.fatima@std.ravitech.example>"], "subject": "Change of supervisor for AgriSense",
+         "body": "Dear team,\n\nI will be on sabbatical from Monday 12 October 2026, so I can no longer supervise AgriSense. The FYP committee has approved Dr. Imran Qadir as your new supervisor from that date. Please send him your proposal and the latest dataset notes this week. It was a pleasure working with you for the first month.\n\nRegards,\nDr. Farhana Javed"},
+        {"message_id": "m_sc_2", "date": "2026-10-12T09:30:00+05:00", "from": "Dr. Imran Qadir <imran.qadir@ravitech.example>", "to": ["Maryam Aslam <maryam.aslam@std.ravitech.example>"], "cc": ["Hassan Raza <hassan.raza@std.ravitech.example>", "Noor Fatima <noor.fatima@std.ravitech.example>"], "subject": "Re: Change of supervisor for AgriSense",
+         "body": "Hello all, I am happy to take over as your supervisor starting today. Let us keep a weekly 45-minute sync on Wednesdays at 14:00 in my office for now. Please share the proposal and dataset notes before the first meeting.\n\nImran Qadir"}
+      ]
+    },
+    {
+      "thread_id": "thr_midevl_notice",
+      "labels": ["Uni"],
+      "messages": [
+        {"message_id": "m_mn_1", "date": "2026-11-09T14:10:00+05:00", "from": "FYP Committee <fyp-committee@ravitech.example>", "to": ["fyp-students@ravitech.example"], "subject": "Notice: FYP-I mid-evaluation schedule (supersedes handbook v1 dates)",
+         "body": "Dear FYP-I students,\n\nThe mid-evaluation will be held on Friday 11 December 2026, not on 9 December as stated in the FYP handbook v1. Handbook v2 is now on the shared drive. Slots are 15 minutes of presentation plus 10 minutes of questions. Team AgriSense is scheduled at 11:20 in Room C-101. Slides must be e-mailed to this address by Wednesday 9 December 2026, 17:00. Late slides will not be accepted.\n\nFYP Committee\nConvenor: Dr. Shaheen Akhtar"}
+      ]
+    },
+    {
+      "thread_id": "thr_midevl_notice_fwd",
+      "labels": ["FYP"],
+      "messages": [
+        {"message_id": "m_mf_1", "date": "2026-11-10T09:02:00+05:00", "from": "Noor Fatima <noor.fatima@std.ravitech.example>", "to": ["Maryam Aslam <maryam.aslam@std.ravitech.example>"], "subject": "Fwd: Notice: FYP-I mid-evaluation schedule (supersedes handbook v1 dates)",
+         "body": "Forwarding in case you missed it. Slides deadline is 9 Dec 5 pm.\n\n---------- Forwarded message ----------\nFrom: FYP Committee <fyp-committee@ravitech.example>\nDate: 2026-11-09 14:10\nSubject: Notice: FYP-I mid-evaluation schedule (supersedes handbook v1 dates)\n\nDear FYP-I students,\n\nThe mid-evaluation will be held on Friday 11 December 2026, not on 9 December as stated in the FYP handbook v1. Handbook v2 is now on the shared drive. Slots are 15 minutes of presentation plus 10 minutes of questions. Team AgriSense is scheduled at 11:20 in Room C-101. Slides must be e-mailed to this address by Wednesday 9 December 2026, 17:00. Late slides will not be accepted."}
+      ]
+    },
+    {
+      "thread_id": "thr_ch3_deadline",
+      "labels": ["FYP"],
+      "messages": [
+        {"message_id": "m_c3_1", "date": "2026-11-12T11:15:00+05:00", "from": "Dr. Imran Qadir <imran.qadir@ravitech.example>", "to": ["Maryam Aslam <maryam.aslam@std.ravitech.example>", "Hassan Raza <hassan.raza@std.ravitech.example>", "Noor Fatima <noor.fatima@std.ravitech.example>"], "subject": "AgriSense: Chapter 3 draft and sync time",
+         "body": "Team,\n\n1. Please send me the Chapter 3 (Methodology) draft by Friday 27 November.\n2. From next week the weekly sync moves from Wednesday to Thursday, 14:00-14:45, same room.\n3. Hassan: bring a table of dataset statistics (patch counts per district) to the next meeting.\n4. Noor: prepare a one-page outline of the evaluation plan.\n\nImran Qadir"},
+        {"message_id": "m_c3_2", "date": "2026-11-12T12:25:00+05:00", "from": "Maryam Aslam <maryam.aslam@std.ravitech.example>", "to": ["Dr. Imran Qadir <imran.qadir@ravitech.example>"], "cc": ["Hassan Raza <hassan.raza@std.ravitech.example>", "Noor Fatima <noor.fatima@std.ravitech.example>"], "subject": "Re: AgriSense: Chapter 3 draft and sync time",
+         "body": "Thank you, sir. I will send the Chapter 3 draft by Friday 27 November, and the Thursday 14:00 slot works for us."}
+      ]
+    },
+    {
+      "thread_id": "thr_ch3_deadline_fwd",
+      "labels": ["FYP"],
+      "messages": [
+        {"message_id": "m_c3f_1", "date": "2026-11-12T13:40:00+05:00", "from": "Hassan Raza <hassan.raza@std.ravitech.example>", "to": ["Maryam Aslam <maryam.aslam@std.ravitech.example>"], "subject": "Fwd: AgriSense: Chapter 3 draft and sync time",
+         "body": "Sending this to your inbox too so it is easy to find.\n\n---------- Forwarded message ----------\nFrom: Dr. Imran Qadir\n\n1. Please send me the Chapter 3 (Methodology) draft by Friday 27 November.\n2. From next week the weekly sync moves from Wednesday to Thursday, 14:00-14:45, same room.\n3. Hassan: bring a table of dataset statistics (patch counts per district) to the next meeting.\n4. Noor: prepare a one-page outline of the evaluation plan."}
+      ]
+    },
+    {
+      "thread_id": "thr_db_syllabus_notice",
+      "labels": ["Uni"],
+      "messages": [
+        {"message_id": "m_db_1", "date": "2026-11-02T15:05:00+05:00", "from": "Dr. Sadia Karim <sadia.karim@ravitech.example>", "to": ["cs471-fall2026@ravitech.example"], "subject": "CS-471: syllabus v2 - dates changed",
+         "body": "Dear students,\n\nSyllabus v2 is on the course drive and replaces v1. Two changes: (1) Project Phase 2 is now due Monday 30 November, 23:59 (was Friday 27 November). (2) The final exam is now Monday 21 December, 09:00-12:00 (was Friday 18 December). No further extensions will be given for Phase 2. The late penalty is 10% per day.\n\nDr. Sadia Karim"}
+      ]
+    },
+    {
+      "thread_id": "thr_noor_old_db_date",
+      "labels": ["FYP", "Uni"],
+      "messages": [
+        {"message_id": "m_nd_1", "date": "2026-10-27T20:30:00+05:00", "from": "Noor Fatima <noor.fatima@std.ravitech.example>", "to": ["Maryam Aslam <maryam.aslam@std.ravitech.example>"], "subject": "DB final date?",
+         "body": "Hey, do you remember the DB final date? I think it is Friday 18 Dec so we can travel on the 19th. Can you confirm when you see the syllabus?"}
+      ]
+    },
+    {
+      "thread_id": "thr_career_fair",
+      "labels": ["Uni"],
+      "messages": [
+        {"message_id": "m_cf_1", "date": "2026-11-16T10:00:00+05:00", "from": "RIT Career Office <career-office@ravitech.example>", "to": ["students@ravitech.example"], "subject": "RIT Career Fair 2026 - Thursday 3 December",
+         "body": "Join 40+ employers in the main auditorium on Thursday 3 December 2026, 10:00-16:00. Bring printed CVs. Registration is optional. This message is a general announcement."}
+      ]
+    },
+    {
+      "thread_id": "thr_gpu_lab",
+      "labels": ["Uni"],
+      "messages": [
+        {"message_id": "m_gl_1", "date": "2026-11-17T11:30:00+05:00", "from": "CS Lab Admin <cs-lab@ravitech.example>", "to": ["Maryam Aslam <maryam.aslam@std.ravitech.example>"], "subject": "GPU lab access: form required",
+         "body": "To get access to the GPU lab you must submit the access form signed by your supervisor. Bring the signed slip to the lab office to book a slot. We will confirm the slot date by e-mail after the form is processed."}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "preference_history": [
+    {
+      "version": 1,
+      "recorded_at": "2026-10-05T21:10:00+05:00",
+      "source": "assistant chat session s_2026-10-05 (explicit user statement)",
+      "verification": "user_confirmed",
+      "preferred_work_window": "20:00-23:00 on weekdays",
+      "preferred_session_length": "90 minutes with a 15-minute break",
+      "status": "superseded",
+      "superseded_by_version": 2
+    },
+    {
+      "version": 2,
+      "recorded_at": "2026-11-11T07:55:00+05:00",
+      "source": "assistant chat session s_2026-11-11 (explicit user correction)",
+      "verification": "user_confirmed",
+      "preferred_work_window": "07:00-09:30 on weekdays",
+      "preferred_session_length": "90 minutes with a 15-minute break",
+      "user_note": "I work mornings now. Please stop using my old evening pattern for planning.",
+      "status": "current",
+      "passive_observation_lock_until": "2026-12-11"
+    }
+  ],
+  "other_preferences": {
+    "response_style": "concise, bullet points (explicit, recorded 2026-10-05)",
+    "daily_digest": "08:00 every day (explicit)",
+    "communication_channel": "WhatsApp for quick coordination, e-mail for anything needing a record",
+    "weekly_planning_window": "Sunday 18:00",
+    "prioritisation_style": "deadline-driven; show the nearest high-priority deadline first"
+  },
+  "notification_settings": {
+    "mode": "balanced",
+    "quiet_hours": {"start": "22:00", "end": "07:00", "timezone": "Asia/Karachi"},
+    "critical_may_interrupt_quiet_hours": false,
+    "email_digest_enabled": true,
+    "blocked_need_types": [],
+    "muted_topics": ["career fair"],
+    "interruptions_delivered_today_as_of_0830": 1,
+    "interruptions_today_detail": [
+      {"at": "2026-11-23T07:45:00+05:00", "topic": "db project phase 2", "kind": "deadline_at_risk", "channel": "in_app_push", "note": "delivered at the start of the preferred morning window"}
+    ],
+    "insights_new_today": 2
+  },
+  "preauthorizations": [
+    {
+      "preauth_id": "pa_001",
+      "connector": "autonoetic_internal",
+      "action_type": "internal.reminder",
+      "target": "own private reminder",
+      "context": "project p_agrisense_fyp",
+      "sensitivity_limit": "low",
+      "frequency": "at most 1 per day",
+      "time_window": "18:00-21:00",
+      "count_limit": 30,
+      "created": "2026-11-01",
+      "expires": "2026-12-31",
+      "revocation": "Settings > Actions > Preauthorizations > Revoke"
+    }
+  ],
+  "actions_paused": false
+}

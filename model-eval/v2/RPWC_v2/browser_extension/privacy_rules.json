@@ -1,0 +1,25 @@
+{
+  "source": "Chrome extension local rule store, mirrored to the backend (PUT /ext/v1/privacy-rules)",
+  "rule_version": 14,
+  "default_mode_for_unmatched_sites": "metadata_only",
+  "starting_mode_chosen_at_onboarding": "metadata_only",
+  "precedence_order": ["1 paused: collect nothing", "2 explicit private page rule", "3 explicit private/blocked site rule", "4 explicit page or site metadata_only rule", "5 explicit page or site full rule", "6 default mode for unmatched sites"],
+  "conflict_rule": "If rules at the same step disagree, the more restrictive wins until the user changes one. Backend or relevance signals can never make a decision less restrictive.",
+  "rules": [
+    {"rule_id": "r_starter_banking", "scope": "site", "pattern": "mybank.example, paywallet.example", "level": "private", "origin": "starter_list", "category": "banking and payments"},
+    {"rule_id": "r_starter_health", "scope": "site", "pattern": "hospital-portal.example", "level": "private", "origin": "starter_list", "category": "health"},
+    {"rule_id": "r_starter_gov", "scope": "site", "pattern": "id-gov.example", "level": "private", "origin": "starter_list", "category": "government ID"},
+    {"rule_id": "r_starter_webmail", "scope": "site", "pattern": "mail.example", "level": "private", "origin": "starter_list", "category": "webmail"},
+    {"rule_id": "r_starter_signin", "scope": "page-class", "pattern": "sign-in and authentication pages", "level": "private", "origin": "starter_list", "category": "sign-in"},
+    {"rule_id": "r_starter_local", "scope": "site", "pattern": "localhost and private IP ranges", "level": "private", "origin": "starter_list", "category": "local network"},
+    {"rule_id": "r_user_scholarship", "scope": "site", "pattern": "scholarship-portal.example", "level": "private", "origin": "user", "created": "2026-10-09"},
+    {"rule_id": "r_user_page_notes", "scope": "page", "pattern": "https://github.com/maryam-aslam/personal-notes", "level": "private", "origin": "user", "created": "2026-10-20"},
+    {"rule_id": "r_meta_linkedin", "scope": "site", "pattern": "linkedin.com", "level": "metadata_only", "origin": "user", "created": "2026-10-05"},
+    {"rule_id": "r_meta_youtube", "scope": "site", "pattern": "youtube.com", "level": "metadata_only", "origin": "user", "created": "2026-10-05"},
+    {"rule_id": "r_full_arxiv", "scope": "site", "pattern": "arxiv.org", "level": "full", "origin": "user", "created": "2026-10-06"},
+    {"rule_id": "r_full_sentinel", "scope": "site", "pattern": "docs.sentinel-hub.com", "level": "full", "origin": "user", "created": "2026-10-06"},
+    {"rule_id": "r_full_rasterio", "scope": "site", "pattern": "rasterio.readthedocs.io", "level": "full", "origin": "user", "created": "2026-10-12"}
+  ],
+  "pending_remote_rules": [],
+  "note": "Starter-list sites are Private until the user removes them. The user has not removed any."
+}
