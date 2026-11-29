@@ -610,6 +610,50 @@ def test_disconnect_completes_when_tokens_are_unreadable(
     assert remaining[0][0] == 0
 
 
+def test_the_move_to_reauth_required_is_audited_once(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    account = _connected(cal, client, PRIMARY, GROUP)
+    cal.mock.state.revoke_refresh_tokens()
+    cal.mock.state.expire_access_tokens()
+    assert _poll(cal) == ["poll", "poll"]  # both calendars fail; the account changes once
+    assert _poll(cal) == []
+    rows = owner_rows(
+        cal.db,
+        "SELECT actor, target_id, details->>'code' FROM audit_log"
+        " WHERE user_id = :u AND action = 'connection.reauth_required'",
+        u=tenant.user_id,
+    )
+    assert [(r[0], r[1], r[2]) for r in rows] == [("system", account, "invalid_grant")]
+
+
+def test_reconciliation_refreshes_the_calendar_list(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    account = _connected(cal, client, PRIMARY, GROUP)
+    listed = cal.requests_to("/calendarList")
+    cal.mock.state.deleted_calendars.add(FAMILY)  # never selected: it simply leaves the list
+    assert _poll(cal, minutes=61) == ["reconcile", "reconcile"]
+    assert cal.requests_to("/calendarList") == listed + 1  # once for the account, not per calendar
+    shown = {
+        c["calendar_id"] for c in client.get(f"/api/v1/connections/{account}").json()["calendars"]
+    }
+    assert shown == {PRIMARY, GROUP}
+    # A selected calendar that leaves the list keeps its row, so its state stays visible.
+    cal.mock.state.deleted_calendars.add(GROUP)
+    _poll(cal, minutes=61)
+    status = client.get(f"/api/v1/connections/{account}").json()
+    group = next(c for c in status["calendars"] if c["calendar_id"] == GROUP)
+    assert group["sync"]["error_code"] == "permission_lost"
+    assert {c["calendar_id"] for c in status["calendars"]} == {PRIMARY, GROUP}
+    assert (
+        client.put(  # and a calendar that left the list can no longer be selected
+            f"/api/v1/connections/{account}/calendars", json={"calendar_ids": [PRIMARY, FAMILY]}
+        ).status_code
+        == 422
+    )
+
+
 def test_manual_refresh(cal: Calendar, client: TestClient, tenant: Tenant) -> None:
     account = _connected(cal, client, PRIMARY, GROUP)
     cal.mock.state.apply_change(GROUP, {"id": "fyp-standup", "location": "Lab 4"})

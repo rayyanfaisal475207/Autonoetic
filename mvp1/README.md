@@ -976,7 +976,7 @@ Update this table in every epic evidence commit.
 | MVP1 4 Memory extraction | M, P | | **Built on the stub model**; E02/E03 numbers wait for F8's model | [mvp1-4.md](docs/evidence/mvp1-4.md) |
 | MVP1 5 Temporal mutation and deletion | P | | **Done**: corrections with history, supersession on replacement, conflict subset, `retrieval_eligible`, deletion with E12 = 0 | [mvp1-5.md](docs/evidence/mvp1-5.md) |
 | MVP1 6 Grounded retrieval and answers | I, M | | **Built** (all four conditions through F10, E13 = 0); E06/E08 targets wait for F8's models | [mvp1-6.md](docs/evidence/mvp1-6.md) |
-| MVP1 7 Calendar read | P, E | | **Done** (backend, screens, staging proof with real Google on 2026-11-29); open: the 7-day expiry check and four follow-ups | [mvp1-7.md](docs/evidence/mvp1-7.md) |
+| MVP1 7 Calendar read | P, E | | **Done** (backend, screens, staging proof with real Google on 2026-11-29, its findings fixed); open: the 7-day expiry check on 2026-12-06 | [mvp1-7.md](docs/evidence/mvp1-7.md) |
 | MVP1 8 Memory and feedback UI | E | | **Done**: chat with citations and abstention, evidence inspector, memory list and detail, correct and delete, typed feedback | [mvp1-8.md](docs/evidence/mvp1-8.md) |
 | MVP1 10 Suggestion v0 | I | | **Done**: three need rules, the six gates, the §8.3 score, one card per session, Suggest now, Fewer suggestions, history, withdrawal on deletion | [mvp1-10.md](docs/evidence/mvp1-10.md) |
 | MVP1 11 Demo mode and evaluation view | E | | **Done**: offline load and reset of a world into a demo account, Demo data banner, evaluator-only evaluation view of the latest run | [mvp1-11.md](docs/evidence/mvp1-11.md) |

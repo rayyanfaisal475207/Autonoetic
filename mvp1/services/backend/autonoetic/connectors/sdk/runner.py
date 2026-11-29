@@ -26,6 +26,7 @@ from sqlalchemy import Engine, update
 from sqlalchemy.orm import Session
 
 from autonoetic.clock import Clock
+from autonoetic.connectors.sdk.accounts import mark_reauth_required
 from autonoetic.connectors.sdk.errors import (
     AuthProviderError,
     CursorInvalidError,
@@ -39,7 +40,7 @@ from autonoetic.connectors.sdk.protocol import Connector
 from autonoetic.connectors.sdk.status import SyncEvent, SyncState, connection_status_for, transition
 from autonoetic.connectors.sdk.types import Cursor, ItemFailure, SourceRef, SyncBudget, SyncResult
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import ConnectedAccount, Source, SyncCursor, SyncFailure, SyncJob
+from autonoetic.db.models import Source, SyncCursor, SyncFailure, SyncJob
 
 # Writes one item into canonical storage inside the run's transaction. Returns True if the item
 # was new or changed; the sink must be idempotent (same provider item + version → no change).
@@ -225,10 +226,8 @@ def _record_failure(
     if isinstance(error, AuthProviderError):
         event, blocked = SyncEvent.AUTH_FAILED, None
         if account_id is not None:
-            session.execute(
-                update(ConnectedAccount)
-                .where(ConnectedAccount.id == account_id)
-                .values(status="reauth_required", last_error_code=error.code[:64])
+            mark_reauth_required(
+                session, user_id=job.user_id, account_id=account_id, code=error.code, now=now
             )
     elif isinstance(error, PermissionProviderError | NotFoundProviderError):
         event, blocked = SyncEvent.PERMISSION_LOST, "permission_lost"

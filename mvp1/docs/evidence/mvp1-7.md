@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP1 7 — Google Calendar read (mvp1/README.md §7) |
 | Lane | P — Platform / backend (screens: lane E) |
-| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9). Open: the 7-day Testing-mode expiry (check on 2026-12-06) and the follow-ups in [Still open](#still-open) |
+| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9; its four findings fixed). Open: the 7-day Testing-mode expiry (check on 2026-12-06) |
 | Recorded | 2026-11-25 |
 | Final commit verified | `2bcf6fa` |
 
@@ -83,8 +83,15 @@ Run against Google's real OAuth and Calendar endpoints. Setup:
    - Before the fix, the stale account had crashed every poll for an hour, leaving 60 `sync_jobs` rows stuck in `running`.
    - After the rebuild, its next poll marked it `reauth_required / token_unreadable`: both calendars failed cleanly, there were no tracebacks, and it has not been claimed again.
    - The stuck rows from before the fix remain in that local database.
-3. Open: the system's move to `reauth_required` is not written to the audit log; connects, reauthorizations, selections and disconnects are.
-4. The calendar list is refreshed only at connect and reconnect, so a deleted calendar still appears as a candidate until then.
+3. **Audit: fixed.** The system's move to `reauth_required` was not audited; connects, reauthorizations, selections and disconnects were. Both paths now go through `connectors/sdk/accounts.py: mark_reauth_required`. That is the token source (`invalid_grant`, no refresh token, `token_unreadable`) and the runner (a 401 that survives a refresh).
+   - The move is audited as `connection.reauth_required`, actor `system`, with the error code. It is audited only when the status actually changes, so two calendars failing together write one row.
+   - A `disconnected` account is never flipped back.
+   - Test: `test_the_move_to_reauth_required_is_audited_once`.
+4. **Calendar list: fixed.** The list was stored only at connect, so a deleted or unsubscribed calendar stayed on offer. It is now refreshed at reconnect and during the hourly reconciliation, once per account per round (`LIST_REFRESH_AFTER` = 50 min), not once per calendar.
+   - A calendar Google no longer lists is removed from the candidates, unless a source was ever made from it. That row stays, so its state (`permission_lost`, stopped, retained data) stays visible.
+   - A failed or empty listing changes nothing.
+   - Removing candidates needs `DELETE` on `calendar_candidates`, granted by migration `0017_candidate_refresh`; row-level security still applies.
+   - Test: `test_reconciliation_refreshes_the_calendar_list`, which also checks that a calendar that left the list can no longer be selected.
 
 ## Decisions and differences from the plan
 
@@ -124,7 +131,7 @@ Screen decisions:
 - **Staging proof leftovers:**
   - on 2026-12-06, confirm the 7-day Testing-mode expiry and record the token endpoint's error;
   - optionally, read a private calendar shared from a second synthetic account.
-- **Findings 3–4** from the staging proof: auditing the move to `reauth_required`, refreshing the calendar list. Findings 1 and 2 are fixed.
+- All four staging-proof findings are fixed. One observation stays as designed: a manual *Sync now* retries a `permission_lost` calendar, which lets it recover if access returns.
 - **Later epics:**
   - MVP 2: push channels;
   - MVP4 6: the stop-and-delete disconnect and source-scope deletion;

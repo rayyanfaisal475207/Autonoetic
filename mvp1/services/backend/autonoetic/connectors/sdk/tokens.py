@@ -14,16 +14,17 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 import httpx
-from sqlalchemy import Engine, select, text, update
+from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
 from autonoetic.clock import Clock
+from autonoetic.connectors.sdk.accounts import mark_reauth_required
 from autonoetic.connectors.sdk.crypto import DecryptionError, Keyring, token_aad
 from autonoetic.connectors.sdk.errors import AuthProviderError
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig, refresh_access_token
 from autonoetic.connectors.sdk.types import TokenSet
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import ConnectedAccount, OAuthTokens
+from autonoetic.db.models import OAuthTokens
 
 REFRESH_SKEW = timedelta(seconds=60)
 TOKEN_UNREADABLE = "token_unreadable"  # noqa: S105 (an error code, not a secret)
@@ -148,10 +149,12 @@ class StoredTokenSource:
 
     def _mark_reauth_required(self, code: str) -> None:
         with tenant_transaction(self._engine, self._user_id) as session:
-            session.execute(
-                update(ConnectedAccount)
-                .where(ConnectedAccount.id == self._account_id)
-                .values(status="reauth_required", last_error_code=code[:64])
+            mark_reauth_required(
+                session,
+                user_id=self._user_id,
+                account_id=self._account_id,
+                code=code,
+                now=self._clock.now(),
             )
 
 

@@ -21,7 +21,7 @@ from uuid import UUID
 
 import httpx
 from autonoetic_contracts.events import EventType
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session
 
 from autonoetic.calendar.sink import CalendarSink, emit_item_event
@@ -32,7 +32,7 @@ from autonoetic.connectors.google_calendar.connector import (
     classify_google,
 )
 from autonoetic.connectors.sdk.crypto import DecryptionError, Keyring
-from autonoetic.connectors.sdk.errors import AuthProviderError
+from autonoetic.connectors.sdk.errors import AuthProviderError, ProviderError
 from autonoetic.connectors.sdk.http import ProviderHttp, TokenSource
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig, revoke_token
 from autonoetic.connectors.sdk.runner import SourceNotSyncableError, SyncOutcome, run_sync
@@ -53,6 +53,7 @@ logger = logging.getLogger(__name__)
 
 POLL_INTERVAL = timedelta(minutes=15)
 RECONCILE_INTERVAL = timedelta(hours=1)
+LIST_REFRESH_AFTER = timedelta(minutes=50)  # once per hourly reconciliation round
 DEFAULT_WINDOW_DAYS = 90  # provisional (implementation plan: "provisional minimization window")
 SYNC_KINDS = frozenset({"initial", "poll", "reconcile", "manual"})
 
@@ -181,7 +182,44 @@ def sync_source(
             if job is not None:
                 job.kind = "reconcile"
                 job.items_deleted += missing
+        refresh_calendar_list(engine, connector, clock, user_id=user_id, account_id=plan.account_id)
     return outcome
+
+
+def refresh_calendar_list(
+    engine: Engine,
+    connector: GoogleCalendarConnector,
+    clock: Clock,
+    *,
+    user_id: UUID,
+    account_id: UUID,
+) -> bool:
+    """Refresh the account's calendar list during reconciliation, at most once an hour.
+
+    Every selected calendar reconciles hourly, so the list is fetched only when it is older
+    than ``LIST_REFRESH_AFTER``. A failure is logged and skipped: the list is advisory, and the
+    calendar's own sync already succeeded. Returns whether the list was refreshed."""
+    now = clock.now()
+    with tenant_transaction(engine, user_id) as session:
+        last = session.scalar(
+            select(func.max(CalendarCandidate.listed_at)).where(
+                CalendarCandidate.connected_account_id == account_id
+            )
+        )
+    if last is not None and now - last < LIST_REFRESH_AFTER:
+        return False
+    try:
+        calendars = connector.list_selectable_sources()
+    except ProviderError as exc:
+        logger.warning("calendar list refresh skipped: %s", exc.code)
+        return False
+    if not calendars:
+        return False  # never empty the list on an odd answer; connect requires calendars
+    with tenant_transaction(engine, user_id) as session:
+        store_calendar_list(
+            session, user_id=user_id, account_id=account_id, calendars=calendars, now=now
+        )
+    return True
 
 
 def _mark_missing(
@@ -218,7 +256,24 @@ def store_calendar_list(
     calendars: list[SelectableSource],
     now: datetime,
 ) -> None:
-    """Record what the user may select. Listing never syncs anything."""
+    """Record what the user may select. Listing never syncs anything.
+
+    ``calendars`` is Google's whole list for the account. A candidate it no longer contains is
+    removed, unless a source was ever made from it: that row stays (its ``listed_at`` is when
+    Google last listed it), so the calendar's state and retained data stay visible."""
+    listed = {c.provider_container_id for c in calendars}
+    sourced = set(
+        session.scalars(
+            select(Source.provider_container_id).where(
+                Source.connected_account_id == account_id, Source.source_type == "gcal_calendar"
+            )
+        )
+    )
+    for stale in session.scalars(
+        select(CalendarCandidate).where(CalendarCandidate.connected_account_id == account_id)
+    ):
+        if stale.provider_container_id not in listed | sourced:
+            session.delete(stale)
     for calendar in calendars:
         row = session.get(CalendarCandidate, (account_id, calendar.provider_container_id))
         if row is None:
