@@ -32,7 +32,7 @@
 | Cross-user isolation | 0 | See invariants. | **Met** (0) |
 | Unauthorized source use | E13 = 0 | See invariants. | **Met** (0) |
 | Real data to an unapproved model | 0 | See invariants. | **Met** (0) |
-| Parsing quality | E01 char-F1 ≥ 0.98 (provisional) | Mean and minimum 1.000 on DS1's 96 files and the generated gold corpus (MVP1 3, DS1). DS3's layout-hard files are still to be built by the dataset lane. | **Met** on DS1; DS3 open |
+| Parsing quality | E01 char-F1 ≥ 0.98 (provisional) | Mean and minimum 1.000 on DS1's 96 files and the generated gold corpus (MVP1 3, DS1). DS3's 15 layout-hard files (tables, two-column pages, running headers and footers): mean 0.9894, min 0.9326 ([ds3.md](ds3.md)). The loss is PDF table rows without `" \| "` cell separators and one-page PDFs that keep their running header. DS3's 15 RPWC renders (M2) are still to do. | **Met** on DS1 and DS3 layout-hard; RPWC renders open |
 | Extraction quality | Claim F1 ≥ 0.75, date F1 ≥ 0.9, E03 ≥ 98% (provisional) | Scorer proven: an oracle scores 1.0 on all four kinds of DEV-01's gold through the real extraction code; the stub scores 0 (MVP1 4). Not yet scored with Qwen3.5-4B. The demonstration on the gateway shows one gap: the correction step's hall is extracted without a value (`no_value`). | **Pending** (Qwen scoring run) |
 | Retrieval quality | E06 Recall@10 ≥ 0.85 vs B and B′ (provisional) | **With Qwen3.5-4B extraction and `qwen3-embedding:0.6b`** ([Qwen baseline](../../eval/reports/mvp1-baseline-qwen/README.md)), condition C reached: DEV-01 **0.833**, DEV-02 **0.896**, VAL-01 0.875 (calibration only). With the stub and the hashing embedder these were 0.792, 0.792 and 0.875. C beats B (0.667, 0.708, 0.750) and B′ (0.479, 0.500, 0.417) on every world. The embedder is provisional (not on the M5 shortlist; a `bge-m3` comparison is open). | **Met on DEV-02; DEV-01 0.017 short** |
 | A, B, B′ and C run through the same harness | All four present, with condition, git SHA, models, prompts, dataset version | Baseline: 12 `eval_runs` rows (3 worlds × 4 conditions), each with its case results; CI replays DEV-01 under all four on every push. | **Met** |
@@ -59,7 +59,7 @@
      - confirm the embedder (a `bge-m3` comparison);
      - cut answer latency (about 20 s at p50).
 2. **Gate 1 decisions** still open (§2.1): plan approval, D-04, D-07, E-03 wireframe review, E-05, E-06 locked-test custodian, A1–A12.
-3. **Dataset lane:** DS1 human audits signed, DS3 layout-hard files, the DVC remote.
+3. **Dataset lane:** DS1 human audits signed, DS3's RPWC renders (M2), the DVC remote. The DS3 layout-hard files are built ([ds3.md](ds3.md)).
 4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (2026-12-06). The request-URL logging and unreadable-token findings are fixed.
 5. **The screen-recorded demonstration** and the team's sign-off below.
 
