@@ -86,6 +86,20 @@ The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents
 | `audit/audit-report.md` | counts and the **human audit checklist** |
 | `manifest.json` | provenance and hashes |
 
+## DS3 layout-hard parsing files
+
+`ds3/layout-hard/` holds 15 parsing-gold files, five per MVP 1 world: tables (PDF and DOCX), two-column pages (PDF and DOCX), and a mixed two-column PDF with tables. Every page has a running header and a "Page n of N" footer. Each `<name>.<pdf|docx>` has a `<name>.gold.txt` beside it, plus a `manifest.json`. They are rendered from the worlds' specifications, refuse the locked test partition, and are generated like the worlds (not in git).
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.layout datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01 --out datasets/ds3/layout-hard
+```
+
+```powershell
+uv run --package autonoetic-backend python -m autonoetic.parsing.quality datasets/ds3/layout-hard
+```
+
+The gold convention (headers and footers are not content) and the E01 results are in [docs/evidence/ds3.md](../docs/evidence/ds3.md).
+
 ## Versioning and DVC
 
 - **Dataset versions** use semantic tags: `datasets-mvp1-vMAJOR.MINOR.PATCH`. `v0.1.0` is tagged after DS1 (DEV-01, DEV-02, VAL-01) passes its human audit.

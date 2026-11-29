@@ -4,7 +4,7 @@
 |---|---|
 | Epic | DS1 Produce MVP 1 worlds · DS2 / DS3 generated gold (partly) |
 | Lane | D — Dataset |
-| Status | **All three worlds generated and checked.** Waiting on: the human audits, the DVC remote, layout-hard DS3 files, and 20% double annotation for DS2. Not tagged `datasets-mvp1-v0.1.0` yet. |
+| Status | **All three worlds generated and checked.** Waiting on: the human audits, the DVC remote, the RPWC renders for DS3, and 20% double annotation for DS2. The DS3 layout-hard files are built ([ds3.md](ds3.md)). Not tagged `datasets-mvp1-v0.1.0` yet. |
 | Recorded | 2026-11-25 |
 | Final commit verified | `a09404b` |
 
@@ -72,5 +72,5 @@ VAL-01 shares no person names with the two development worlds, so validation res
 
 - **Human audits** of all three worlds: the checklist in each `audit/audit-report.md`, including a fluent speaker reading the Roman Urdu.
 - **DS2:** 20% double annotation and adjudication.
-- **DS3:** layout-hard files (real PDF tables, multi-column pages, headers and footers) and the 15 RPWC renders (M2).
+- **DS3:** the 15 RPWC renders (M2). The 15 layout-hard files (real tables, two-column pages, running headers and footers) are built and scored: E01 mean 0.9894, min 0.9326 ([ds3.md](ds3.md)).
 - **DVC:** remote, `dvc add`, `dvc push`, then tag `datasets-mvp1-v0.1.0`.

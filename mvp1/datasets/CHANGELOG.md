@@ -9,3 +9,4 @@ version with an entry here; files are never replaced silently.
 - DEV-01 specification and first generation (generator 0.1.0). Not yet audited, so not yet tagged `datasets-mvp1-v0.1.0`.
 - DEV-02 (project manager, Europe/London, crosses the 29 March DST change) and VAL-01 (graduate researcher and TA, Asia/Karachi) specifications and first generation (generator 0.1.0). Not yet audited.
 - Generator check: a datetime's UTC offset must match the world's time zone on that date.
+- DS3 layout-hard parsing set (generator 0.1.0): 15 files, five per MVP 1 world (tables PDF and DOCX, two-column PDF and DOCX, mixed PDF), each with a gold transcript, in `ds3/layout-hard/`. Built from the worlds' specifications; no world file changes.
