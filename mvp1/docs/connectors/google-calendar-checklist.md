@@ -4,11 +4,11 @@ Filled in from Google's public documentation on the verification date. **The Clo
 
 | Field | Verified value | Source (doc URL or console screen) |
 |---|---|---|
-| Verification date (UTC) | 2026-11-25 (documentation). Console: **pending** | — |
+| Verification date (UTC) | 2026-11-25 (documentation). Console and staging proof: 2026-11-29 | — |
 | Verified by | Lane P (documentation pass). Console check: ______ | — |
 | Application mode | **Testing** (External user type) for dev and staging, with synthetic test users only. `AUTONOETIC_GOOGLE_OAUTH_MODE=testing`. Registered-test-user limit: **check in console** | Cloud console → OAuth consent screen (pending) |
 | Requested scopes | `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and `https://www.googleapis.com/auth/calendar.events.readonly`, requested together at connect (`READ_SCOPES` in `connectors/google_calendar/connector.py`). The callback refuses a grant that lacks either one (granular consent lets the user untick boxes) and accepts `calendar.readonly` in their place. | https://developers.google.com/workspace/calendar/api/auth |
-| Scope classification | **Not shown on the scopes page; read it from the console's scope picker.** Expected: both are sensitive (as is `calendar.readonly`), which matters only for publishing beyond Testing | Cloud console → Data access (pending) |
+| Scope classification | **Neither scope is marked sensitive** on the console's Data access page (tester's reading, 2026-11-29). The documentation had suggested both would be, as `calendar.readonly` is. It matters only for publishing beyond Testing; re-check before the pilot | Cloud console → Data access (2026-11-29) |
 | Least-privilege alternative considered | `calendar.readonly` ("See and download any calendar you can access") works alone but is broader. `calendar.calendarlist.readonly` is enough for `calendarList.list` (method page). `calendar.events.readonly` ("View events on all your calendars") is enough for `events.list`. `calendar.events.owned.readonly` would miss shared and subscribed calendars, which the FYP group calendar is. `calendar.freebusy` and `calendar.settings.readonly` can't call `events.list`. **Decision: the narrow pair.** Confirm in staging that `calendar.events.readonly` reads a subscribed calendar (the docs don't say so explicitly). | https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list, https://developers.google.com/workspace/calendar/api/v3/reference/events/list |
 | Consent and verification | Unverified apps show a warning; public apps with user-data scopes need verification. The FYP route stays in Testing with registered test users, so no verification is needed for MVP 1. | https://developers.google.com/workspace/calendar/api/auth |
 | Token lifecycle | Access tokens are about 1 h (`expires_in`) and are refreshed 60 s before expiry. **Testing mode with External user type: refresh tokens expire in 7 days.** Other invalidations: user revocation, 6 months unused, more than 100 refresh tokens per account per client (the oldest is dropped silently). Revocation endpoint: `https://oauth2.googleapis.com/revoke`. | https://developers.google.com/identity/protocols/oauth2 |
@@ -52,5 +52,5 @@ Not confirmed from Google's pages, **checked in the staging proof (2026-11-29, `
 - [x] Scopes approved (least privilege): `calendar.calendarlist.readonly` + `calendar.events.readonly`
 - [x] Connector configuration updated with the verified values (commit: see `docs/evidence/mvp1-7.md`)
 - [x] Contract suite green against the mock provider for every fault scenario
-- [x] Staging proof recorded with a synthetic test account (2026-11-29, steps 1–9; the 7-day expiry and the scope classification remain)
+- [x] Staging proof recorded with a synthetic test account (2026-11-29, steps 1–9; the 7-day expiry remains)
 - [ ] Disconnect × 3 choices and deletion verified (MVP 1: stop collection, and stop and exclude; stop and delete comes with MVP4 6)

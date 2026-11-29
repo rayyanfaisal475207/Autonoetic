@@ -12,6 +12,7 @@ fresh token of a just-completed authorization to list calendars (``list_calendar
   also drops one-off events that ended before the window.
 """
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -30,7 +31,7 @@ from autonoetic.connectors.google_calendar.connector import (
     GoogleCalendarConnector,
     classify_google,
 )
-from autonoetic.connectors.sdk.crypto import Keyring
+from autonoetic.connectors.sdk.crypto import DecryptionError, Keyring
 from autonoetic.connectors.sdk.errors import AuthProviderError
 from autonoetic.connectors.sdk.http import ProviderHttp, TokenSource
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig, revoke_token
@@ -47,6 +48,8 @@ from autonoetic.db.models import (
     SyncJob,
     User,
 )
+
+logger = logging.getLogger(__name__)
 
 POLL_INTERVAL = timedelta(minutes=15)
 RECONCILE_INTERVAL = timedelta(hours=1)
@@ -235,8 +238,16 @@ def store_calendar_list(
 def revoke_account(
     engine: Engine, runtime: CalendarRuntime, *, user_id: UUID, account_id: UUID
 ) -> bool:
-    """Disconnect step in the worker: revoke at Google (best effort), then delete the tokens."""
-    tokens = load_tokens(engine, user_id, account_id, runtime.keyring)
+    """Disconnect step in the worker: revoke at Google (best effort), then delete the tokens.
+
+    Tokens that cannot be decrypted cannot be revoked; they are deleted all the same, so a
+    disconnect always completes. The grant then lapses at Google (Testing mode: within 7 days)
+    or stays until the user removes it in their Google account."""
+    try:
+        tokens = load_tokens(engine, user_id, account_id, runtime.keyring)
+    except DecryptionError:
+        logger.warning("disconnect: stored tokens unreadable, deleted without revocation")
+        tokens = None
     revoked = False
     if tokens is not None:
         token = tokens.refresh_token or tokens.access_token

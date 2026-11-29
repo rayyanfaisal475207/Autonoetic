@@ -567,6 +567,49 @@ def test_testing_mode_expiry_needs_reauth_then_resumes(
     client.close()
 
 
+def _make_tokens_unreadable(cal: Calendar, account: str) -> None:
+    """As if the key that encrypted them had been removed from AUTONOETIC_TOKEN_KEYS."""
+    with cal.db.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE secrets.oauth_tokens SET key_id = 'k0' WHERE connected_account_id = :a"),
+            {"a": account},
+        )
+
+
+def test_unreadable_tokens_need_reauth_instead_of_failing_every_poll(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    account = _connected(cal, client, PRIMARY)
+    _make_tokens_unreadable(cal, account)
+    requests_before = cal.requests_to("/events")
+    assert _poll(cal) == ["poll"]  # the claim runs and fails cleanly, without raising
+    status = client.get(f"/api/v1/connections/{account}").json()
+    assert status["status"] == "reauth_required"
+    assert status["calendars"][0]["sync"]["state"] == "reauth_required"
+    code = owner_rows(
+        cal.db, "SELECT last_error_code FROM connected_accounts WHERE id = :a", a=account
+    )[0][0]
+    assert code == "token_unreadable"
+    assert cal.requests_to("/events") == requests_before  # nothing was sent to Google
+    assert _poll(cal) == []  # and nothing is claimed again until the user reconnects
+
+
+def test_disconnect_completes_when_tokens_are_unreadable(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    account = _connected(cal, client, PRIMARY)
+    _make_tokens_unreadable(cal, account)
+    out = client.post(f"/api/v1/connections/{account}/disconnect", json={})
+    assert out.status_code == 200
+    cal.drain()  # cannot revoke what it cannot read, but the tokens are deleted all the same
+    remaining = owner_rows(
+        cal.db,
+        "SELECT count(*) FROM secrets.oauth_tokens WHERE connected_account_id = :a",
+        a=account,
+    )
+    assert remaining[0][0] == 0
+
+
 def test_manual_refresh(cal: Calendar, client: TestClient, tenant: Tenant) -> None:
     account = _connected(cal, client, PRIMARY, GROUP)
     cal.mock.state.apply_change(GROUP, {"id": "fyp-standup", "location": "Lab 4"})

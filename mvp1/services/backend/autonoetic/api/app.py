@@ -29,6 +29,7 @@ from autonoetic.clock import Clock, system_clock
 from autonoetic.config import Settings, get_settings
 from autonoetic.db.engine import make_engine
 from autonoetic.ingestion.objects import ObjectStore
+from autonoetic.logging_policy import quiet_http_client_logs
 
 
 class HealthResponse(BaseModel):
@@ -47,6 +48,7 @@ def create_app(
     eval_engine: Engine | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
+    quiet_http_client_logs()
     resolved = settings or get_settings()
     application = FastAPI(title="Autonoetic API", version=__version__)
     application.state.settings = resolved

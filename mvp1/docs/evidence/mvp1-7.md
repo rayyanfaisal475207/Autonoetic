@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP1 7 — Google Calendar read (mvp1/README.md §7) |
 | Lane | P — Platform / backend (screens: lane E) |
-| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9). Open: the 7-day Testing-mode expiry (check on 2026-12-06), the console's scope classification, and the follow-ups in [Still open](#still-open) |
+| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9). Open: the 7-day Testing-mode expiry (check on 2026-12-06) and the follow-ups in [Still open](#still-open) |
 | Recorded | 2026-11-25 |
 | Final commit verified | `2bcf6fa` |
 
@@ -66,7 +66,7 @@ Run against Google's real OAuth and Calendar endpoints. Setup:
 
 | Step | Result |
 |---|---|
-| 1–2 Console and settings | Consent screen in Testing, the test account added as a test user, a web client with the `localhost:3000` redirect URI. The client ID and secret are in `.env`, with a generated token key. **Scope classification not recorded yet** (read it from the console's Data access page). |
+| 1–2 Console and settings | Consent screen in Testing, the test account added as a test user, a web client with the `localhost:3000` redirect URI. The client ID and secret are in `.env`, with a generated token key. **Scope classification:** the console's Data access page marks neither scope as sensitive. That is the tester's reading on 2026-11-29; Google's documentation suggested both would be. It matters only for publishing beyond Testing. |
 | 3 Calendars | Imported: the primary calendar (6 events), "FYP Group" (1) and "Family" (1). **Google also lists "Holidays in Pakistan"**, a public calendar it subscribes every account to, so 4 calendars are listed, not 3. |
 | 4 Connect | First attempt: **401 `unauthenticated` at the callback** (bug, below). After the fix: connected. Granted scopes are exactly `calendar.calendarlist.readonly` and `calendar.events.readonly`. `reauth_by` = connect + 7 days. All 4 calendars listed. |
 | 5 Selection | Primary, FYP Group and Family were selected first. Then Family was unselected and Holidays selected. **Family:** `disconnected`, its 1 event kept, no sync after the change. **Holidays:** initial sync of 14 events. **`calendar.events.readonly` reads a subscribed (public) calendar**, which was open in the checklist. A private calendar shared from another account is still untested. |
@@ -77,10 +77,10 @@ Run against Google's real OAuth and Calendar endpoints. Setup:
 
 **Bug found and fixed:** the session cookie is `SameSite=Strict`, so Google's cross-site redirect arrived without it. The fix is described under [Decisions](#decisions-and-differences-from-the-plan) (callback from Google's site).
 
-**Findings still open** (none affects synthetic use):
-1. **Privacy:** the worker logs every Google request URL at INFO (httpx). The primary calendar's ID is the account's **email address**, and the URLs carry sync tokens. Silence or redact these logs before real data.
-2. **Unreadable token:** a token that no configured key can decrypt makes the sync task raise `DecryptionError` on every poll, instead of moving the account to `reauth_required`. Seen with an account from an earlier local run whose key is no longer configured. Key rotation that drops a key would do the same.
-3. The system's move to `reauth_required` is not written to the audit log; connects, reauthorizations, selections and disconnects are.
+**Findings:**
+1. **Privacy: fixed.** The worker logged every Google request URL at INFO (httpx). The primary calendar's ID is the account's **email address**, and the URLs carry sync tokens. Now `autonoetic/logging_policy.py` holds the `httpx` and `httpcore` loggers at WARNING. It runs in the API (`create_app`), and in the worker, relay and scheduler both at import and after Celery sets up logging. Tests: `tests/unit/test_logging_policy.py`; the first test shows the URL *is* logged without the policy.
+2. **Unreadable token: fixed.** A token that no configured key can decrypt made the sync task raise `DecryptionError` on every poll. Seen with an account from an earlier local run whose key is no longer configured; key rotation that drops a key would do the same. Now `StoredTokenSource` marks the account `reauth_required` with `last_error_code = token_unreadable`, the sync fails cleanly with nothing sent to Google, and polling stops until the user reconnects. A disconnect deletes unreadable tokens without revoking them, logging a warning that names no account, so the disconnect always completes. Tests: `test_unreadable_tokens_need_reauth_instead_of_failing_every_poll`, `test_disconnect_completes_when_tokens_are_unreadable`.
+3. Open: the system's move to `reauth_required` is not written to the audit log; connects, reauthorizations, selections and disconnects are.
 4. The calendar list is refreshed only at connect and reconnect, so a deleted calendar still appears as a candidate until then.
 
 ## Decisions and differences from the plan
@@ -120,9 +120,8 @@ Screen decisions:
 
 - **Staging proof leftovers:**
   - on 2026-12-06, confirm the 7-day Testing-mode expiry and record the token endpoint's error;
-  - record the scope classification from the console;
   - optionally, read a private calendar shared from a second synthetic account.
-- **Findings 1–4** from the staging proof: request-URL logging, unreadable tokens, auditing the move to `reauth_required`, refreshing the calendar list.
+- **Findings 3–4** from the staging proof: auditing the move to `reauth_required`, refreshing the calendar list. Findings 1 and 2 are fixed.
 - **Later epics:**
   - MVP 2: push channels;
   - MVP4 6: the stop-and-delete disconnect and source-scope deletion;

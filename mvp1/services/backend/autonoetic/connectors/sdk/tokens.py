@@ -4,7 +4,9 @@
   tokens for the tenant's own account but cannot read any back.
 * ``StoredTokenSource`` runs in the sync worker (``connector_rw``): it decrypts tokens, refreshes
   them shortly before expiry, and on ``invalid_grant`` marks the account ``reauth_required``
-  without touching any synced data.
+  without touching any synced data. Tokens that no configured key can decrypt (a key removed
+  from ``AUTONOETIC_TOKEN_KEYS``, or a damaged row) are handled the same way, with the code
+  ``token_unreadable``: only reconnecting can replace them.
 """
 
 from dataclasses import dataclass
@@ -16,7 +18,7 @@ from sqlalchemy import Engine, select, text, update
 from sqlalchemy.orm import Session
 
 from autonoetic.clock import Clock
-from autonoetic.connectors.sdk.crypto import Keyring, token_aad
+from autonoetic.connectors.sdk.crypto import DecryptionError, Keyring, token_aad
 from autonoetic.connectors.sdk.errors import AuthProviderError
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig, refresh_access_token
 from autonoetic.connectors.sdk.types import TokenSet
@@ -24,6 +26,7 @@ from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConnectedAccount, OAuthTokens
 
 REFRESH_SKEW = timedelta(seconds=60)
+TOKEN_UNREADABLE = "token_unreadable"  # noqa: S105 (an error code, not a secret)
 
 
 def store_tokens(
@@ -96,7 +99,14 @@ class StoredTokenSource:
             row = session.get(OAuthTokens, self._account_id)
             if row is None:
                 raise AuthProviderError("no_tokens", "account has no stored tokens")
-            return _decrypt(row, self._keyring)
+            try:
+                return _decrypt(row, self._keyring)
+            except DecryptionError:
+                pass  # marked below, in its own transaction
+        self._mark_reauth_required(TOKEN_UNREADABLE)
+        raise AuthProviderError(
+            TOKEN_UNREADABLE, "stored tokens cannot be decrypted with the configured keys"
+        )
 
     def access_token(self) -> str:
         tokens = self._load()

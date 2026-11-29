@@ -26,6 +26,7 @@ from typing import Any
 
 from autonoetic_contracts.events import EventEnvelope
 from celery import Celery
+from celery.signals import after_setup_logger
 
 from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.clock import system_clock
@@ -34,6 +35,7 @@ from autonoetic.connectors.config import calendar_runtime_from
 from autonoetic.db.engine import make_engine
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.llm_gateway import build_gateway
+from autonoetic.logging_policy import quiet_http_client_logs
 from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
@@ -59,6 +61,16 @@ def worker_deps() -> WorkerDeps:
         calendar=calendar_runtime_from(settings),
         gateway=build_gateway(settings, clock=system_clock, engine=engine),
     )
+
+
+quiet_http_client_logs()  # the relay and scheduler processes, and the worker before setup
+
+
+def _quiet_after_celery_logging(**_: Any) -> None:
+    quiet_http_client_logs()  # Celery configures logging after import; hold the rule again
+
+
+after_setup_logger.connect(_quiet_after_celery_logging)
 
 
 celery_app = Celery("autonoetic", broker=get_settings().redis_url)
