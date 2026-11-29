@@ -81,9 +81,20 @@ class GenerationParams:
     # reject them, so the hosted adapter leaves them out.
     temperature: float | None = None
     seed: int | None = None
+    num_ctx: int | None = None  # Ollama context window; a longer prompt is refused, not cut
+    think: bool | None = None  # Ollama: false turns a reasoning model's thinking off
+    reasoning_effort: str | None = None  # OpenAI-compatible APIs, e.g. "none" or "low"
 
     def as_dict(self) -> dict[str, Any]:
-        return {"max_tokens": self.max_tokens, "temperature": self.temperature, "seed": self.seed}
+        out: dict[str, Any] = {
+            "max_tokens": self.max_tokens,
+            "temperature": self.temperature,
+            "seed": self.seed,
+        }
+        for key in ("num_ctx", "think", "reasoning_effort"):
+            if getattr(self, key) is not None:
+                out[key] = getattr(self, key)
+        return out
 
 
 @dataclass(frozen=True, slots=True)

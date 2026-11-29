@@ -13,9 +13,16 @@ if TYPE_CHECKING:
 class LlmRouteSetting(BaseModel):
     """One entry of ``AUTONOETIC_LLM_ROUTES`` (JSON): which adapter and model serve a route."""
 
-    adapter: str  # "stub", "local" or "anthropic"
+    adapter: str  # "stub", "ollama", "local", "hosted" or "anthropic"
     model: str
     max_tokens: int = Field(default=1024, ge=1, le=128_000)
+    # Optional generation settings. Unset, the provider's own default applies. Adapters send
+    # only what their API understands (for example Claude takes no sampling settings).
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    seed: int | None = None
+    num_ctx: int | None = Field(default=None, ge=512, le=1_048_576)  # Ollama context window
+    think: bool | None = None  # Ollama: false turns a reasoning model's thinking off
+    reasoning_effort: str | None = None  # OpenAI-compatible APIs: e.g. "none", "low"
 
 
 class Settings(BaseSettings):
@@ -75,21 +82,43 @@ class Settings(BaseSettings):
 
     # Derived stores (MVP1 3). The hashing embedder is for development and CI only.
     chroma_url: str = "http://localhost:58000"
-    embedder: Literal["hash", "http"] = "hash"
-    embed_server_url: str | None = None
-    embed_model_version: str | None = None
+    # "ollama" (POST /api/embed), "openai" (an OpenAI-compatible /embeddings, e.g. Gemini),
+    # or "http" (Hugging Face text-embeddings-inference). "openai" sends text off the machine,
+    # so it is refused while real data is allowed.
+    embedder: Literal["hash", "http", "ollama", "openai"] = "hash"
+    embed_server_url: str | None = None  # server root (ollama, http) or API base (openai)
+    embed_model_version: str | None = None  # the exact model name; every vector records it
     embed_dimension: int = 768
+    embed_api_key: SecretStr | None = None
+    embed_send_dimensions: bool = False  # openai: ask the API for embed_dimension-sized vectors
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.
     llm_routes: dict[str, LlmRouteSetting] = Field(default_factory=dict)
-    llm_local_base_url: str | None = None  # an OpenAI-compatible server (Ollama, llama.cpp, vLLM)
+    # An Ollama server on our own machines, native API (adapter "ollama"): the server root,
+    # e.g. http://localhost:11434 or the evaluation PC's tunnel address.
+    llm_ollama_base_url: str | None = None
+    llm_ollama_api_key: SecretStr | None = None  # only if a proxy in front of it wants one
+    llm_local_base_url: str | None = None  # an OpenAI-compatible server (llama.cpp, vLLM)
     llm_local_api_key: SecretStr | None = None
     llm_timeout_s: float = 120.0
-    # Hosted models (synthetic data only, D-04) are off unless this is true. The key is read
-    # from llm_anthropic_api_key, or by the SDK from ANTHROPIC_API_KEY.
+    # Hosted models (synthetic data only, D-04) are off unless this is true. The Claude key is
+    # read from llm_anthropic_api_key, or by the SDK from ANTHROPIC_API_KEY.
     llm_hosted_enabled: bool = False
     llm_anthropic_api_key: SecretStr | None = None
+    # Any OpenAI-compatible hosted API (adapter "hosted"): the API base including its version
+    # path, e.g. https://generativelanguage.googleapis.com/v1beta/openai (Gemini),
+    # https://api.groq.com/openai/v1 or https://openrouter.ai/api/v1.
+    llm_hosted_base_url: str | None = None
+    llm_hosted_api_key: SecretStr | None = None
+    # Prices per million tokens for hosted models the built-in table doesn't know, as JSON:
+    # {"gemini-2.5-flash": {"input_per_mtok": 0, "output_per_mtok": 0}} (0 on a free tier).
+    # A hosted model with no price is refused, so the spend cap always applies.
+    llm_hosted_prices: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # Free tiers limit requests per minute: wait at least this long between hosted requests,
+    # and retry a 429 or 503 this many times (honouring Retry-After).
+    llm_hosted_min_interval_s: float = Field(default=0.0, ge=0.0)
+    llm_hosted_max_retries: int = Field(default=3, ge=0, le=10)
     # Hosted spending allowed per gateway (one process or one evaluation run), in US dollars.
     llm_hosted_spend_cap_usd: float = Field(default=2.0, ge=0.0)
 

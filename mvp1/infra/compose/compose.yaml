@@ -28,6 +28,30 @@ x-google-env: &google-env
   # After the Google callback the browser returns to the web app's Calendar page.
   AUTONOETIC_CONNECTIONS_RETURN_URL: ${AUTONOETIC_CONNECTIONS_RETURN_URL:-http://localhost:3000/calendar}
 
+# Model gateway and embeddings, shared by the API (answers) and the worker (extraction,
+# projection). Unset, everything uses the deterministic stubs. See mvp1/.env.example.
+x-model-env: &model-env
+  AUTONOETIC_LLM_ROUTES: ${AUTONOETIC_LLM_ROUTES:-{}}
+  AUTONOETIC_LLM_TIMEOUT_S: ${AUTONOETIC_LLM_TIMEOUT_S:-120}
+  AUTONOETIC_LLM_OLLAMA_BASE_URL: ${AUTONOETIC_LLM_OLLAMA_BASE_URL:-}
+  AUTONOETIC_LLM_OLLAMA_API_KEY: ${AUTONOETIC_LLM_OLLAMA_API_KEY:-}
+  AUTONOETIC_LLM_LOCAL_BASE_URL: ${AUTONOETIC_LLM_LOCAL_BASE_URL:-}
+  AUTONOETIC_LLM_LOCAL_API_KEY: ${AUTONOETIC_LLM_LOCAL_API_KEY:-}
+  AUTONOETIC_LLM_HOSTED_ENABLED: ${AUTONOETIC_LLM_HOSTED_ENABLED:-false}
+  AUTONOETIC_LLM_HOSTED_BASE_URL: ${AUTONOETIC_LLM_HOSTED_BASE_URL:-}
+  AUTONOETIC_LLM_HOSTED_API_KEY: ${AUTONOETIC_LLM_HOSTED_API_KEY:-}
+  AUTONOETIC_LLM_HOSTED_PRICES: ${AUTONOETIC_LLM_HOSTED_PRICES:-{}}
+  AUTONOETIC_LLM_HOSTED_MIN_INTERVAL_S: ${AUTONOETIC_LLM_HOSTED_MIN_INTERVAL_S:-0}
+  AUTONOETIC_LLM_HOSTED_MAX_RETRIES: ${AUTONOETIC_LLM_HOSTED_MAX_RETRIES:-3}
+  AUTONOETIC_LLM_HOSTED_SPEND_CAP_USD: ${AUTONOETIC_LLM_HOSTED_SPEND_CAP_USD:-2}
+  AUTONOETIC_LLM_ANTHROPIC_API_KEY: ${AUTONOETIC_LLM_ANTHROPIC_API_KEY:-}
+  AUTONOETIC_EMBEDDER: ${AUTONOETIC_EMBEDDER:-hash}
+  AUTONOETIC_EMBED_SERVER_URL: ${AUTONOETIC_EMBED_SERVER_URL:-}
+  AUTONOETIC_EMBED_MODEL_VERSION: ${AUTONOETIC_EMBED_MODEL_VERSION:-}
+  AUTONOETIC_EMBED_DIMENSION: ${AUTONOETIC_EMBED_DIMENSION:-768}
+  AUTONOETIC_EMBED_API_KEY: ${AUTONOETIC_EMBED_API_KEY:-}
+  AUTONOETIC_EMBED_SEND_DIMENSIONS: ${AUTONOETIC_EMBED_SEND_DIMENSIONS:-false}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -78,7 +102,8 @@ services:
       AUTONOETIC_DATABASE_URL: postgresql+psycopg://autonoetic_api:${AUTONOETIC_API_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
-      <<: *google-env
+      AUTONOETIC_CHROMA_URL: http://chroma:8000  # answers' semantic retrieval (memory profile)
+      <<: [*google-env, *model-env]
     extra_hosts: ["host.docker.internal:host-gateway"]  # reach a mock provider on the host
     volumes: ["objects:/data/objects"]  # uploaded documents (ADR 003: filesystem object store)
     ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
@@ -124,10 +149,7 @@ services:
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_CHROMA_URL: http://chroma:8000
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
-      AUTONOETIC_EMBEDDER: ${AUTONOETIC_EMBEDDER:-hash}
-      AUTONOETIC_EMBED_SERVER_URL: ${AUTONOETIC_EMBED_SERVER_URL:-}
-      AUTONOETIC_EMBED_MODEL_VERSION: ${AUTONOETIC_EMBED_MODEL_VERSION:-}
-      <<: *google-env
+      <<: [*google-env, *model-env]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
     depends_on:

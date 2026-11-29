@@ -1,17 +1,24 @@
-"""Local model servers that speak the OpenAI-compatible HTTP API.
+"""Model servers and APIs that speak the OpenAI-compatible HTTP API.
 
-Ollama, llama.cpp's ``llama-server`` and vLLM all serve ``POST /v1/chat/completions`` and
-``POST /v1/embeddings``. The server runs on our own machines, so the data class policy treats
-it as local. Running it costs nothing beyond the machine.
+* **Local** (adapter ``local``): llama.cpp's ``llama-server``, vLLM or Ollama's ``/v1`` on our
+  own machines. ``base_url`` is the server root and requests go to ``/v1/...``. The data-class
+  policy treats it as local, and it costs nothing beyond the machine.
+* **Hosted** (adapter ``hosted``): any third-party OpenAI-compatible API, for example Gemini
+  (``https://generativelanguage.googleapis.com/v1beta/openai``), Groq or OpenRouter.
+  ``base_url`` is the API base including its version path. It is a hosted provider: synthetic
+  data only, behind the hosted opt-in and the spend cap. Free tiers limit request rates, so
+  requests can be spaced (``min_interval_s``) and a 429 or 503 is retried, honouring
+  ``Retry-After``.
 """
 
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import httpx
 from pydantic import SecretStr
 
-from autonoetic.llm_gateway.adapters.base import approx_tokens
+from autonoetic.llm_gateway.adapters.base import approx_tokens, strict_schema
 from autonoetic.llm_gateway.errors import ProviderError
 from autonoetic.llm_gateway.types import (
     Completion,
@@ -21,33 +28,71 @@ from autonoetic.llm_gateway.types import (
     ProviderKind,
 )
 
+RETRY_STATUSES = frozenset({429, 503})
+MAX_RETRY_WAIT_S = 120.0
+
 
 class OpenAICompatibleAdapter:
-    kind = ProviderKind.LOCAL
-
     def __init__(
         self,
         base_url: str,
         *,
         name: str = "local",
+        kind: ProviderKind = ProviderKind.LOCAL,
+        api_prefix: str = "/v1",
         api_key: SecretStr | None = None,
         timeout_s: float = 120.0,
+        min_interval_s: float = 0.0,
+        max_retries: int = 0,
         transport: httpx.BaseTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         self.name = name
-        headers = {"Authorization": f"Bearer {api_key.get_secret_value()}"} if api_key else {}
+        self.kind = kind
+        self._prefix = api_prefix.rstrip("/")
+        self._min_interval = min_interval_s
+        self._max_retries = max_retries
+        self._sleep = sleep
+        self._monotonic = monotonic
+        self._last_request: float | None = None
+        key = api_key.get_secret_value() if api_key else ""
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
         self._client = httpx.Client(
             base_url=base_url.rstrip("/"), headers=headers, timeout=timeout_s, transport=transport
         )
 
-    def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    def _pace(self) -> None:
+        if self._min_interval and self._last_request is not None:
+            wait = self._min_interval - (self._monotonic() - self._last_request)
+            if wait > 0:
+                self._sleep(wait)
+        self._last_request = self._monotonic()
+
+    @staticmethod
+    def _retry_after(response: httpx.Response, attempt: int) -> float:
+        header = response.headers.get("retry-after")
         try:
-            response = self._client.post(path, json=body)
-            response.raise_for_status()
-            data: dict[str, Any] = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise ProviderError(f"{self.name}: {type(exc).__name__}") from exc
-        return data
+            wait = float(header) if header else 2.0 * 2**attempt
+        except ValueError:
+            wait = 2.0 * 2**attempt
+        return min(max(wait, 0.0), MAX_RETRY_WAIT_S)
+
+    def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        attempt = 0
+        while True:
+            self._pace()
+            try:
+                response = self._client.post(f"{self._prefix}{path}", json=body)
+                if response.status_code in RETRY_STATUSES and attempt < self._max_retries:
+                    self._sleep(self._retry_after(response, attempt))
+                    attempt += 1
+                    continue
+                response.raise_for_status()
+                data: dict[str, Any] = response.json()
+            except (httpx.HTTPError, ValueError) as exc:
+                raise ProviderError(f"{self.name}: {type(exc).__name__}") from exc
+            return data
 
     def complete(
         self,
@@ -66,12 +111,18 @@ class OpenAICompatibleAdapter:
             body["temperature"] = params.temperature
         if params.seed is not None:
             body["seed"] = params.seed
+        if params.reasoning_effort is not None:
+            body["reasoning_effort"] = params.reasoning_effort
         if json_schema is not None:
             body["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": "output", "schema": json_schema, "strict": True},
+                "json_schema": {
+                    "name": "output",
+                    "schema": strict_schema(json_schema),
+                    "strict": True,
+                },
             }
-        data = self._post("/v1/chat/completions", body)
+        data = self._post("/chat/completions", body)
         try:
             choice = data["choices"][0]
             text = choice["message"]["content"] or ""
@@ -88,7 +139,7 @@ class OpenAICompatibleAdapter:
         )
 
     def embed(self, model: str, texts: Sequence[str]) -> EmbeddingBatch:
-        data = self._post("/v1/embeddings", {"model": model, "input": list(texts)})
+        data = self._post("/embeddings", {"model": model, "input": list(texts)})
         try:
             rows = sorted(data["data"], key=lambda row: row["index"])
             vectors = [[float(v) for v in row["embedding"]] for row in rows]
