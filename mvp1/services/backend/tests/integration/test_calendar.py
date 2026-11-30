@@ -422,6 +422,43 @@ def test_cancelled_recurring_instance_and_cancelled_event(
     assert ("CS-401 Machine Learning lecture", "confirmed") in titles
 
 
+def test_a_cancelled_occurrence_is_found_by_its_day_and_series_title(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    """A cancelled occurrence has no start and often no title of its own; retrieval finds it by
+    the day it would have been and its series' title, in the user's time zone."""
+    from autonoetic.retrieval.query import plan_query
+    from autonoetic.retrieval.retrievers import structured_events
+
+    _connected(cal, client, PRIMARY)
+    cal.mock.state.apply_change(
+        PRIMARY,
+        {
+            "id": "lecture-ml_20260126T040000Z",
+            "status": "cancelled",
+            "recurringEventId": "lecture-ml",
+            "originalStartTime": {
+                "dateTime": "2026-01-26T09:00:00+05:00",
+                "timeZone": "Asia/Karachi",
+            },
+        },
+    )
+    _poll(cal)
+    series = cal.events(tenant)["lecture-ml"]["title"]
+    plan = plan_query(
+        f"Is the {series} on 26 January still on?",
+        now=datetime(2026, 1, 20, tzinfo=UTC),
+        timezone="Asia/Karachi",
+    )
+    with tenant_transaction(cal.db.app, tenant.user_id) as session:
+        found = structured_events(session, plan)
+    cancelled = [c for c in found if c.meta.get("status") == "cancelled"]
+    assert cancelled, [c.text for c in found]
+    text = cancelled[0].text
+    assert series in text and "Monday 26 January 2026, 09:00 (Asia/Karachi)" in text
+    assert "one occurrence of a repeating event" in text
+
+
 def test_stale_sync_token_triggers_one_full_resync(
     cal: Calendar, client: TestClient, tenant: Tenant
 ) -> None:

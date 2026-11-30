@@ -111,6 +111,7 @@ class QueryPlan:
     include_history: bool  # superseded versions may answer ("what was it originally?")
     dates: list[date] = field(default_factory=list)  # dates the question mentions
     language: str = "en"
+    timezone: str = "UTC"  # the user's zone: events are shown and matched in local time
 
 
 def terms_of(text: str) -> list[str]:
@@ -146,4 +147,5 @@ def plan_query(question: str, *, now: datetime, timezone: str, language: str = "
         include_history=bool(HISTORY.search(question)),
         dates=dates,
         language=language,
+        timezone=timezone,
     )

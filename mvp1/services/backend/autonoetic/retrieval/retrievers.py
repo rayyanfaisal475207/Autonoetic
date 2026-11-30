@@ -11,10 +11,13 @@ Every candidate is revalidated with ``retrieval_eligible`` before anything else 
 permissions, consent, deletion and document currency are decided by the database, never here.
 """
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -153,6 +156,82 @@ def structured_facts(session: Session, plan: QueryPlan, k: int = 20) -> list[Can
     ]
 
 
+_DAYS = {
+    "MO": "Mondays",
+    "TU": "Tuesdays",
+    "WE": "Wednesdays",
+    "TH": "Thursdays",
+    "FR": "Fridays",
+    "SA": "Saturdays",
+    "SU": "Sundays",
+}
+_FREQ = {"DAILY": "daily", "WEEKLY": "weekly", "MONTHLY": "monthly", "YEARLY": "yearly"}
+_UNITS = {"DAILY": "day", "WEEKLY": "week", "MONTHLY": "month", "YEARLY": "year"}
+
+
+def _day_text(value: date) -> str:
+    return f"{value:%A} {value.day} {value:%B %Y}"
+
+
+def describe_when(
+    start: datetime | None,
+    end: datetime | None,
+    start_date: date | None,
+    zone: ZoneInfo,
+) -> str:
+    """An event's time in the user's zone, written as documents write it:
+    "Monday 30 March 2026, 10:30-10:45 (Europe/London)"."""
+    if start is None:
+        return f"{_day_text(start_date)} (all day)" if start_date else ""
+    local = start.astimezone(zone)
+    text = f"{_day_text(local.date())}, {local:%H:%M}"
+    if end is not None:
+        local_end = end.astimezone(zone)
+        same_day = local_end.date() == local.date()
+        text += (
+            f"-{local_end:%H:%M}"
+            if same_day
+            else f" to {_day_text(local_end.date())}, {local_end:%H:%M}"
+        )
+    return f"{text} ({zone.key})"
+
+
+def describe_recurrence(rules: Sequence[str]) -> str:
+    """RRULEs in words ("repeats weekly on Mondays, 16 times"); anything else is kept as written."""
+    parts = []
+    for rule in rules:
+        if not rule.startswith("RRULE:"):
+            parts.append(rule)
+            continue
+        fields = dict(p.split("=", 1) for p in rule[6:].split(";") if "=" in p)
+        freq = _FREQ.get(fields.get("FREQ", ""))
+        if freq is None:
+            parts.append(rule)
+            continue
+        text = f"repeats {freq}"
+        if fields.get("INTERVAL", "1") != "1":
+            unit = _UNITS[fields["FREQ"]]
+            text = f"repeats every {fields['INTERVAL']} {unit}s"
+        days = [
+            _DAYS.get(re.sub(r"^[-+]?\d+", "", d), d)
+            for d in fields.get("BYDAY", "").split(",")
+            if d
+        ]
+        if days:
+            text += " on " + ", ".join(days)
+        if "COUNT" in fields:
+            text += f", {fields['COUNT']} times"
+        if "UNTIL" in fields:
+            raw = fields["UNTIL"][:8]
+            try:
+                until = date.fromisoformat(f"{raw[:4]}-{raw[4:6]}-{raw[6:8]}")
+                text += f", until {_day_text(until)}"
+            except ValueError:
+                text += f", until {fields['UNTIL']}"
+        parts.append(text)
+    return "; ".join(parts)
+
+
 def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Candidate]:
     rows = session.execute(
         text(
@@ -163,6 +242,9 @@ def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Ca
         )
     ).all()
     terms = set(plan.terms)
+    zone = ZoneInfo(plan.timezone)
+    # A cancelled or moved occurrence often carries no title of its own: it takes its series'.
+    series_titles = {row[1]: row[4] for row in rows if row[4]}
     scored = []
     for row in rows:
         (
@@ -182,19 +264,25 @@ def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Ca
             original_start,
             item_id,
         ) = row
-        day = start.date() if start else start_date
+        if not title and recurring_id:
+            title = series_titles.get(recurring_id, "")
+        # The user's local day; a cancelled occurrence is found by the day it would have been.
+        moment = start or original_start
+        day = moment.astimezone(zone).date() if moment else start_date
         score = _overlap(terms, f"{title} {location}") * 2 + (3 if day and day in plan.dates else 0)
         if score <= 0:
             continue
-        when = start.isoformat() if start else (start_date.isoformat() if start_date else "")
+        when = describe_when(start or original_start, end, start_date, zone)
+        if recurring_id and status == "cancelled":
+            when += " (this one occurrence of a repeating event)"
         moved = (
-            f" (moved from {original_start.isoformat()})"
+            f" (moved from {describe_when(original_start, None, None, zone)})"
             if original_start and start != original_start
             else ""
         )
-        repeat = f" (repeats: {'; '.join(recurrence)})" if recurrence else ""
+        repeat = f" ({describe_recurrence(recurrence)})" if recurrence else ""
         label = (
-            f"Calendar event '{title}' on {when}{' to ' + end.isoformat() if end else ''}"
+            f"Calendar event '{title}' on {when}"
             f"{' at ' + location if location else ''}, status {status}{moved}{repeat}"
             f" [calendar: {calendar_name}]"
         )

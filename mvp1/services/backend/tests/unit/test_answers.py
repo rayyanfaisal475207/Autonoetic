@@ -91,3 +91,85 @@ def test_grounding_checks_numbers_dates_labels_and_currency() -> None:
     old = AnswerClaim(text="It was on Saturday 7 March 2026.", evidence=["E2"])
     assert check_claim(old, package, include_history=False).reason == "superseded_evidence"
     assert check_claim(old, package, include_history=True).supported
+
+
+# --- calendar evidence and the sufficiency judge -------------------------------------------------
+
+
+def test_calendar_evidence_is_written_in_local_time() -> None:
+    from zoneinfo import ZoneInfo
+
+    from autonoetic.retrieval.retrievers import describe_recurrence, describe_when
+
+    london = ZoneInfo("Europe/London")
+    # 09:30 UTC is 09:30 in London in winter and 10:30 after the clocks change (29 March 2026).
+    assert (
+        describe_when(datetime(2026, 3, 20, 9, 30, tzinfo=UTC), None, None, london)
+        == "Friday 20 March 2026, 09:30 (Europe/London)"
+    )
+    assert (
+        describe_when(
+            datetime(2026, 3, 30, 9, 30, tzinfo=UTC),
+            datetime(2026, 3, 30, 9, 45, tzinfo=UTC),
+            None,
+            london,
+        )
+        == "Monday 30 March 2026, 10:30-10:45 (Europe/London)"
+    )
+    assert describe_when(None, None, date(2026, 4, 1), london) == "Wednesday 1 April 2026 (all day)"
+    assert describe_recurrence(["RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=MO"]) == (
+        "repeats weekly on Mondays, 16 times"
+    )
+    assert describe_recurrence(["RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20260601T000000Z"]) == (
+        "repeats every 2 weeks, until Monday 1 June 2026"
+    )
+    assert describe_recurrence(["EXDATE:20260302"]) == "EXDATE:20260302"  # kept as written
+
+
+def _judging_gateway(reply: str):  # type: ignore[no-untyped-def]
+    from autonoetic.clock import SimulatedClock
+    from autonoetic.llm_gateway import LlmGateway, ModelRoute
+    from autonoetic.llm_gateway.adapters.stub import StubAdapter
+    from autonoetic.llm_gateway.factory import DEFAULT_ROUTES
+
+    judge = StubAdapter("local", replies=[reply])
+    routes = {**DEFAULT_ROUTES, "judge": ModelRoute("local", "judge-model")}
+    return LlmGateway(
+        adapters={"stub": StubAdapter(), "local": judge},
+        routes=routes,
+        clock=SimulatedClock(datetime(2026, 3, 1, tzinfo=UTC)),
+    )
+
+
+def test_the_judge_keeps_a_question_answerable_when_it_names_an_answering_item() -> None:
+    from autonoetic.answers.evidence import judge_sufficiency
+    from autonoetic.llm_gateway import CallContext
+
+    ctx = CallContext.synthetic(purpose="answer", prompt_id="grounded-answer", prompt_version="1")
+    contradicted = judge_sufficiency(
+        _judging_gateway('{"answering": ["E1"], "sufficient": false, "missing": ["30 March"]}'),
+        ctx,
+        _package(),
+        "The midterm is still on 30 March, isn't it?",
+    )
+    assert contradicted.status == "sufficient" and contradicted.judged
+    refused = judge_sufficiency(
+        _judging_gateway('{"answering": ["E9"], "sufficient": false, "missing": ["the hall"]}'),
+        ctx,
+        _package(),
+        "Which hall?",
+    )
+    assert refused.status == "insufficient" and refused.reason == "judge_insufficient"
+
+
+def test_a_present_question_leaves_out_sentences_about_earlier_values() -> None:
+    from autonoetic.answers.service import present_only
+
+    now = AnswerClaim(text="The HU-210 essay is due on Thursday 12 March 2026.", evidence=["E1"])
+    before = AnswerClaim(text="Previously, it was due on Tuesday 10 March.", evidence=["E2"])
+    moved = AnswerClaim(text="On 30 March the stand-up has been moved to 10:30.", evidence=["E1"])
+    old_from = AnswerClaim(text="It was moved from Tuesday 10 March.", evidence=["E2"])
+    assert present_only([now, before, old_from], include_history=False) == [now]
+    assert present_only([now, moved], include_history=False) == [now, moved]  # current news
+    assert present_only([now, before], include_history=True) == [now, before]
+    assert present_only([before], include_history=False) == [before]  # never empties an answer

@@ -17,6 +17,7 @@ prompt and output schema, and every retrieved item is revalidated:
 Nothing is answered without evidence in B, B′ and C: an insufficient package abstains.
 """
 
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -114,6 +115,26 @@ def retrieve(
         return fact_sources(session, fused)
 
 
+# A sentence about an earlier value. A question about the present does not ask for it, and a
+# small model adds it even when told not to ("Previously, it was due on Tuesday 10 March").
+_PAST = re.compile(
+    r"\b(previously|originally|formerly|no longer|superseded|used to be|"
+    r"was (?:first|originally|earlier) (?:due|scheduled|set|planned|held|listed)|"
+    r"(?:was|has been|had been) (?:moved|rescheduled|changed|postponed) from|"
+    r"the (?:earlier|previous|original|old) (?:date|time|value|plan|room|limit))\b",
+    re.I,
+)
+
+
+def present_only(claims: list[AnswerClaim], *, include_history: bool) -> list[AnswerClaim]:
+    """For a question about the present, leave out sentences about earlier values, unless
+    that would leave nothing (then the claims stand as checked)."""
+    if include_history:
+        return claims
+    kept = [c for c in claims if not _PAST.search(c.text)]
+    return kept or claims
+
+
 def _citations(claims: list[AnswerClaim], package: EvidencePackage) -> list[Citation]:
     items = package.by_label()
     out = []
@@ -182,6 +203,8 @@ def answer_question(
         status: str, claims: list[AnswerClaim], grounding: str, reason: str | None
     ) -> AnswerResult:
         trace["status"], trace["reason_code"] = status, reason
+        if status == "answered":
+            claims = present_only(claims, include_history=plan.include_history)
         text = " ".join(c.text for c in claims)
         return AnswerResult(
             status,
@@ -215,6 +238,11 @@ def answer_question(
         return done("error", [], "not_checked", type(exc).__name__)
     if draft.abstain or not draft.claims:
         return done("abstained", [], "not_checked", draft.abstain_reason or "not_stated")
+    # Off-question sentences about earlier values leave the draft before it is verified, so
+    # grounding checks what will be shown.
+    draft = draft.model_copy(
+        update={"claims": present_only(draft.claims, include_history=plan.include_history)}
+    )
     if condition is Condition.A:
         return done("answered", draft.claims, "not_checked", None)
 
@@ -236,8 +264,9 @@ def answer_question(
         except GatewayError:
             retry = None
         if retry is not None and not retry.abstain and retry.claims:
+            retry_claims = present_only(retry.claims, include_history=plan.include_history)
             checks = check_claims(
-                deps.gateway, ctx, retry.claims, package, include_history=plan.include_history
+                deps.gateway, ctx, retry_claims, package, include_history=plan.include_history
             )
             trace["grounding_retry"] = [c.reason or "supported" for c in checks]
         supported = [c.claim for c in checks if c.supported]
