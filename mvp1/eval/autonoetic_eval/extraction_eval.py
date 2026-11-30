@@ -18,8 +18,10 @@ Targets (provisional, mvp1/README.md MVP1 4): claim F1 ≥ 0.75, date F1 ≥ 0.9
 
 import argparse
 import json
+import time
 import uuid
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -37,6 +39,10 @@ from autonoetic.parsing.model import Block, BlockKind, ParsedDocument
 from autonoetic_contracts.worlds import ExtractionGoldSpan
 
 KINDS = ("entity", "claim", "date", "commitment")
+# The worker retries an extraction that failed at the provider (ExtractionRetryError); the
+# evaluation does the same, so it scores what the worker would store, and reports the retries.
+PROVIDER_RETRIES = 2
+RETRY_WAIT_S = (5.0, 20.0)
 TARGETS = {"claim": 0.75, "date": 0.9, "schema_validity": 0.98}
 IOU = 0.5
 NAMESPACE = uuid.UUID("5d1b7c3e-91a4-4c1e-9b0f-6a2e8f0c4d11")
@@ -164,7 +170,13 @@ def predictions_of(outcome: Any) -> list[Prediction]:
     return out
 
 
-def evaluate(world: Path, gateway: LlmGateway, *, only: set[str] | None = None) -> dict[str, Any]:
+def evaluate(
+    world: Path,
+    gateway: LlmGateway,
+    *,
+    only: set[str] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
     spec = yaml.safe_load((world / "spec" / "world.yaml").read_text(encoding="utf-8"))
     persona = yaml.safe_load((world / "spec" / "persona.yaml").read_text(encoding="utf-8"))
     me = next(p for p in persona["people"] if p.get("is_self"))
@@ -185,18 +197,24 @@ def evaluate(world: Path, gateway: LlmGateway, *, only: set[str] | None = None) 
         ctx = CallContext.synthetic(
             purpose="eval", prompt_id=PROMPT_ID, prompt_version=PROMPT_VERSION
         )
-        outcome = extract(
-            gateway,
-            ctx,
-            ExtractionInput(
-                title=document.title,
-                chunks=chunks_for(document, world_id),
-                anchor=document.anchor,
-                timezone=timezone,
-                user_name=me["name"],
-                user_email=me.get("email"),
-            ),
+        request = ExtractionInput(
+            title=document.title,
+            chunks=chunks_for(document, world_id),
+            anchor=document.anchor,
+            timezone=timezone,
+            user_name=me["name"],
+            user_email=me.get("email"),
         )
+        retries = 0
+        outcome = extract(gateway, ctx, request)
+        while (
+            outcome.status == "failed"
+            and outcome.error_code == "provider_error"
+            and retries < PROVIDER_RETRIES
+        ):
+            sleep(RETRY_WAIT_S[retries])
+            retries += 1
+            outcome = extract(gateway, ctx, request)
         usage += outcome.usage
         counts = match(predictions_of(outcome), by_version[(document.doc_id, document.version)])
         for kind in KINDS:
@@ -207,6 +225,8 @@ def evaluate(world: Path, gateway: LlmGateway, *, only: set[str] | None = None) 
                 "doc_id": document.doc_id,
                 "version": document.version,
                 "status": outcome.status,
+                "error_code": outcome.error_code,
+                "provider_retries": retries,
                 "counts": counts,
             }
         )
@@ -232,6 +252,12 @@ def evaluate(world: Path, gateway: LlmGateway, *, only: set[str] | None = None) 
             "cost_usd": round(sum(r.cost_usd for r in usage), 6),
         },
         "documents": documents,
+        "failed_documents": [
+            f"{d['doc_id']}@{d['version']}: {d['error_code']}"
+            for d in documents
+            if d["status"] == "failed"
+        ],
+        "provider_retries": sum(d["provider_retries"] for d in documents),
     }
 
 
@@ -256,6 +282,10 @@ def main(argv: list[str] | None = None) -> int:
             f" (P {e02[kind]['precision']:.3f}, R {e02[kind]['recall']:.3f})"
         )
     print(f"  E03 schema validity {e03['rate']}  ({e03['repaired']} repaired)")
+    print(
+        f"  failed documents {len(report['failed_documents'])},"
+        f" provider retries {report['provider_retries']}"
+    )
     print(f"  cost ${report['usage']['cost_usd']:.4f}")
     return 0
 

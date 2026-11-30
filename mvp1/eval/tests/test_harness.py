@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from autonoetic.answers.generate import PROMPT_VERSION as ANSWER_VERSION
 from autonoetic.clock import SimulatedClock
+from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_VERSION
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from autonoetic.projection.embeddings import HashingEmbedder
@@ -146,7 +148,10 @@ def test_dev01_replays_deterministically_and_runs_are_recorded(
     assert [r[0] for r in rows] == ["A", "B", "B_prime", "C"]
     for row in rows:
         assert row[1] and row[2] == {"extraction": "stub/stub-v1", "answer": "stub/stub-v1"}
-        assert row[3] == {"grounded-answer": "1", "memory-extraction": "1"}
+        assert row[3] == {
+            "grounded-answer": ANSWER_VERSION,
+            "memory-extraction": EXTRACTION_VERSION,
+        }
         assert (row[4], row[5], row[6], row[7]) == ("succeeded", "worlds_dev", "development", 30)
 
     # The application role cannot read evaluation records.

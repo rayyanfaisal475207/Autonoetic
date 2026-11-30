@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION
+from autonoetic.extraction.prompt import PROMPT_ID as EXTRACTION_PROMPT_ID
+from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_PROMPT_VERSION
 from autonoetic.llm_gateway.sinks import UsageLog
 from autonoetic.llm_gateway.types import CallRecord
 
@@ -105,7 +107,7 @@ def evaluate_world(
     model_keys = {
         name: f"{routes[name].adapter}/{routes[name].model}" for name in ("extraction", "answer")
     }
-    prompt_versions = {PROMPT_ID: PROMPT_VERSION, "memory-extraction": "1"}
+    prompt_versions = {PROMPT_ID: PROMPT_VERSION, EXTRACTION_PROMPT_ID: EXTRACTION_PROMPT_VERSION}
     sha = git_sha(REPO)
     evaluation: dict[str, Any] = {
         "world_id": replay.world_id,
@@ -151,5 +153,7 @@ def evaluate_world(
                     finished_at=finished,
                 )
             )
+    # Per-case outputs and scores, for diagnostics (callers decide whether to write them).
+    evaluation["case_results"] = {c.value: results[c] for c in conditions}
     replay.client.close()
     return evaluation

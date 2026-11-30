@@ -121,7 +121,13 @@ def throwaway_stack() -> Iterator[tuple[Engines, str]]:
         postgres.stop()
 
 
-def run_world(world: Path, engines: Engines, settings: Settings, chroma_url: str) -> dict[str, Any]:
+def run_world(
+    world: Path,
+    engines: Engines,
+    settings: Settings,
+    chroma_url: str,
+    conditions: list[Condition] = CONDITIONS,
+) -> dict[str, Any]:
     clock = SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC))
     with tempfile.TemporaryDirectory() as root, MockServer(MockState.from_world(world)) as mock:
         stack = Stack(
@@ -134,7 +140,7 @@ def run_world(world: Path, engines: Engines, settings: Settings, chroma_url: str
             mock=mock,
         )
         try:
-            return evaluate_world(world, stack, conditions=CONDITIONS, tag=uuid.uuid4().hex[:8])
+            return evaluate_world(world, stack, conditions=conditions, tag=uuid.uuid4().hex[:8])
         finally:
             stack.close()
 
@@ -185,19 +191,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("worlds", nargs="*", default=WORLDS)
     parser.add_argument("--out", type=Path, required=True, help="directory for the reports")
     parser.add_argument("--throwaway", action="store_true")
+    parser.add_argument(
+        "--conditions",
+        default=",".join(c.value for c in CONDITIONS),
+        help="comma-separated subset, e.g. C (diagnostic runs)",
+    )
+    parser.add_argument(
+        "--cases",
+        action="store_true",
+        help="also write <world>-cases.json: every case's output and scores (diagnostics)",
+    )
     args = parser.parse_args(argv)
     paths = [w if (w := Path(name)).exists() else DATASETS / name for name in args.worlds]
     for world in paths:
         if partition(world) not in ALLOWED_PARTITIONS:
             print(f"refused: {world.name} is in the {partition(world)} partition")
             return 2
+    conditions = [Condition(name.strip()) for name in args.conditions.split(",") if name.strip()]
     settings = get_settings()
     args.out.mkdir(parents=True, exist_ok=True)
 
     def run_all(engines: Engines, chroma_url: str) -> list[dict[str, Any]]:
         evaluations = []
         for world in paths:
-            evaluation = run_world(world, engines, settings, chroma_url)
+            evaluation = run_world(world, engines, settings, chroma_url, conditions)
+            if args.cases:
+                (args.out / f"{world.name}-cases.json").write_text(
+                    json.dumps(evaluation["case_results"], indent=2, default=str), encoding="utf-8"
+                )
             evaluation["partition"] = partition(world)
             (args.out / f"{world.name}.md").write_text(render(evaluation), encoding="utf-8")
             evaluations.append(evaluation)
@@ -218,8 +239,8 @@ def main(argv: list[str] | None = None) -> int:
         evaluations = run_all(engines, settings.chroma_url)
     (args.out / "README.md").write_text(summary(evaluations), encoding="utf-8")
     slim = [
-        {k: v for k, v in ev.items() if k not in ("steps",)} for ev in evaluations
-    ]  # the step list is long and in the per-world reports' digests
+        {k: v for k, v in ev.items() if k not in ("steps", "case_results")} for ev in evaluations
+    ]  # the step list is long and in the per-world reports' digests; cases go to --cases
     (args.out / "baseline.json").write_text(
         json.dumps(slim, indent=2, default=str), encoding="utf-8"
     )
