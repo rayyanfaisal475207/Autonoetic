@@ -12,7 +12,13 @@ from autonoetic_contracts.extraction import TemporalPrecision
 from autonoetic.clock import SimulatedClock
 from autonoetic.extraction import dates
 from autonoetic.extraction.draft import DraftExtraction
-from autonoetic.extraction.engine import ExtractionInput, extract, plan_batches, schema_validity
+from autonoetic.extraction.engine import (
+    ExtractionInput,
+    extract,
+    merge_drafts,
+    plan_batches,
+    schema_validity,
+)
 from autonoetic.extraction.prompt import PromptChunk, build_messages
 from autonoetic.extraction.verify import ChunkText, locate, name_key, qualifier_key, verify_batch
 from autonoetic.llm_gateway import (
@@ -166,14 +172,25 @@ def test_entities_must_be_named_in_their_quote_and_self_is_recognised() -> None:
                     "chunk": "C7",
                     "quote": "CS-401 Machine Learning",
                 },
+                {
+                    "ref": "e3",
+                    "name": "Hall Z",
+                    "type": "resource",
+                    "chunk": "C1",
+                    "quote": "CS-401 Machine Learning",
+                },
             ]
         )
     )
+    # A name the document never states is rejected.
     assert [r.reason for r in result.rejections] == ["name_not_in_evidence"]
-    assert [e.ref for e in result.entities] == [
-        "e2"
-    ]  # a wrong chunk label is corrected when unique
-    assert result.entities[0].is_self is False
+    by_ref = {e.ref: e for e in result.entities}
+    assert sorted(by_ref) == ["e1", "e2"]  # a wrong chunk label is corrected when unique
+    # "Hall B" is stated in the chunk, so a wrong quote moves its evidence to the name itself,
+    # with lower confidence; the model's own quote kept CS-401 at full confidence.
+    assert by_ref["e1"].span.text == "Hall B" and by_ref["e1"].confidence < 0.9
+    assert by_ref["e2"].confidence == 0.9
+    assert by_ref["e2"].is_self is False
 
 
 def test_commitment_owner_and_due_are_only_kept_when_supported() -> None:
@@ -241,7 +258,7 @@ def test_extract_runs_every_batch_and_reports_schema_validity() -> None:
     ctx = CallContext.synthetic(
         purpose="extraction", prompt_id="memory-extraction", prompt_version="1"
     )
-    outcome = extract(gateway, ctx, _input())
+    outcome = extract(gateway, ctx, _input(), gleaning=0)
     assert outcome.status == "succeeded" and len(outcome.batches[0].verification.entities) == 1  # type: ignore[union-attr]
     assert schema_validity(outcome.usage) == (1, 1, 1)  # valid after the one repair
 
@@ -263,3 +280,168 @@ def test_a_blocked_extraction_fails_without_calling_the_model() -> None:
     outcome = extract(gateway, ctx, _input())
     assert outcome.status == "failed" and outcome.error_code == "policy_blocked"
     assert hosted.requests == []
+
+
+HALL = {
+    "subject": "e2",
+    "predicate": "event_location",
+    "value": "Hall B",
+    "chunk": "C1",
+    "quote": "The midterm  exam is on Saturday 14 March 2026, 09:00 in Hall B.",
+    "confidence": 0.9,
+}
+MIDTERM = {
+    "ref": "e2",
+    "name": "midterm",
+    "type": "event",
+    "chunk": "C1",
+    "quote": "The midterm  exam is on Saturday 14 March 2026, 09:00 in Hall B.",
+}
+
+
+def test_gleaning_adds_what_the_first_answer_missed() -> None:
+    first = json.dumps({"document_kind": "official", "entities": [CS401]})
+    missed = json.dumps({"document_kind": "official", "entities": [MIDTERM], "claims": [HALL]})
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter(replies=[first, missed])},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(ANCHOR),
+    )
+    ctx = CallContext.synthetic(
+        purpose="extraction", prompt_id="memory-extraction", prompt_version="2"
+    )
+    outcome = extract(gateway, ctx, _input())
+    verification = outcome.batches[0].verification
+    assert verification is not None
+    assert [c.predicate.value for c in verification.claims] == ["event_location"]
+    assert schema_validity(outcome.usage) == (2, 2, 0)  # the gleaning call counts for E03 too
+
+
+def test_a_failed_gleaning_call_keeps_the_first_answer() -> None:
+    first = json.dumps(
+        {"document_kind": "official", "entities": [CS401, MIDTERM], "claims": [HALL]}
+    )
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter(replies=[first, "not json", "still not json"])},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(ANCHOR),
+    )
+    ctx = CallContext.synthetic(
+        purpose="extraction", prompt_id="memory-extraction", prompt_version="2"
+    )
+    outcome = extract(gateway, ctx, _input())
+    assert outcome.status == "succeeded"
+    verification = outcome.batches[0].verification
+    assert verification is not None and len(verification.claims) == 1
+
+
+def test_merge_drafts_dedupes_and_renames_a_reused_ref() -> None:
+    first = DraftExtraction.model_validate(
+        {"document_kind": "official", "entities": [CS401], "claims": []}
+    )
+    # The second answer repeats CS-401 as e1, and reuses e1 again for a different entity.
+    reused = {**MIDTERM, "ref": "e1"}
+    extra = DraftExtraction.model_validate(
+        {
+            "document_kind": "official",
+            "entities": [CS401, reused],
+            "claims": [{**HALL, "subject": "e1"}, {**HALL, "subject": "e1"}],
+        }
+    )
+    merged = merge_drafts(first, extra)
+    assert [e.name for e in merged.entities] == ["CS-401", "midterm"]
+    new_ref = merged.entities[1].ref
+    assert new_ref != "e1"
+    assert [c.subject for c in merged.claims] == [new_ref]  # deduped and moved to the new ref
+
+
+STATUS_CHUNK = ChunkText(
+    UUID(int=9),
+    "C1",
+    "Status report: Week 10\n\nBLP status: amber: design freeze at risk.\n\n"
+    "Release approver: Marcus Bell\n\nOwner: Tom Fletcher with Sam O'Brien.",
+    doc_start=0,
+    token_count=30,
+)
+
+
+def _verify_status(draft: DraftExtraction) -> Any:
+    return verify_batch(
+        draft,
+        [STATUS_CHUNK],
+        anchor=ANCHOR,
+        timezone=TZ,
+        self_name_key=None,
+        self_email=None,
+    )
+
+
+def test_a_project_named_by_its_code_in_the_quote_is_the_subject() -> None:
+    claim = {
+        "subject": "BLP",
+        "predicate": "project_status",
+        "value": "amber: design freeze at risk",
+        "chunk": "C1",
+        "quote": "BLP status: amber: design freeze at risk.",
+        "confidence": 0.9,
+    }
+    unrelated = {**claim, "subject": "XYZ", "predicate": "event_location", "value": "amber"}
+    result = _verify_status(
+        DraftExtraction.model_validate(
+            {"document_kind": "record", "entities": [], "claims": [claim, unrelated]}
+        )
+    )
+    assert [(c.subject_ref, c.value_display) for c in result.claims] == [
+        ("BLP", "amber: design freeze at risk")
+    ]
+    assert [e.name for e in result.entities] == ["BLP"]
+    assert [r.reason for r in result.rejections] == ["unknown_subject"]  # not a project claim
+
+
+def test_a_missing_object_is_the_one_other_party_the_quote_names() -> None:
+    people = [
+        {
+            "ref": "e1",
+            "name": "Status report",
+            "type": "document",
+            "chunk": "C1",
+            "quote": "Status report: Week 10",
+        },
+        {
+            "ref": "e2",
+            "name": "Marcus Bell",
+            "type": "person",
+            "chunk": "C1",
+            "quote": "Release approver: Marcus Bell",
+        },
+        {
+            "ref": "e3",
+            "name": "Tom Fletcher",
+            "type": "person",
+            "chunk": "C1",
+            "quote": "Owner: Tom Fletcher with Sam O'Brien.",
+        },
+        {
+            "ref": "e4",
+            "name": "Sam O'Brien",
+            "type": "person",
+            "chunk": "C1",
+            "quote": "Owner: Tom Fletcher with Sam O'Brien.",
+        },
+    ]
+    approver = {
+        "subject": "e1",
+        "predicate": "supervised_by",
+        "chunk": "C1",
+        "quote": "Release approver: Marcus Bell",
+        "confidence": 0.9,
+    }
+    owners = {**approver, "quote": "Owner: Tom Fletcher with Sam O'Brien."}
+    result = _verify_status(
+        DraftExtraction.model_validate(
+            {"document_kind": "record", "entities": people, "claims": [approver, owners]}
+        )
+    )
+    assert [(c.object_ref, c.value_display) for c in result.claims] == [("e2", "Marcus Bell")]
+    assert result.claims[0].components["object"] < 1.0  # repaired, so less confident
+    assert [r.reason for r in result.rejections] == ["no_value"]  # two people: ambiguous

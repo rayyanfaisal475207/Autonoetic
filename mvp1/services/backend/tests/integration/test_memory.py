@@ -21,6 +21,7 @@ from autonoetic.api.app import create_app
 from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
+from autonoetic.extraction.prompt import PROMPT_VERSION
 from autonoetic.extraction.service import extract_document_version
 from autonoetic.ingestion.service import add_version, upload_document
 from autonoetic.llm_gateway import (
@@ -250,7 +251,7 @@ def test_extraction_keeps_only_claims_supported_by_their_evidence(
         " proposals_rejected, tokens_in > 0 FROM extraction_runs WHERE user_id = :u",
         u=tenant.user_id,
     )
-    assert run == [("succeeded", "1", "stub/stub-v1", 6, 2, 2, True)]
+    assert run == [("succeeded", PROMPT_VERSION, "stub/stub-v1", 6, 2, 2, True)]
 
     commitment = owner_rows(
         pipe.db,

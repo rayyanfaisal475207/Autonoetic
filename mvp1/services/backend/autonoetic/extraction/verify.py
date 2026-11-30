@@ -27,13 +27,14 @@ from autonoetic_contracts.extraction import (
 )
 
 from autonoetic.extraction import dates
-from autonoetic.extraction.draft import DocumentKind, DraftExtraction
+from autonoetic.extraction.draft import DocumentKind, DraftClaim, DraftExtraction
 
 _FOLD = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", " ": " "})
 _TITLES = re.compile(r"^(?:dr|prof|mr|mrs|ms|miss|sir|madam)\.?\s+", re.I)
 _STOP = {"the", "a", "an", "of", "for"}
 HEARSAY_FACTOR = 0.9
 DEFAULT_ENTITY_CONFIDENCE = 0.9
+REPAIRED_EVIDENCE_FACTOR = 0.9  # the name was found without the model's quote
 
 
 @dataclass(frozen=True)
@@ -226,6 +227,18 @@ class _Batch:
         used.add((chunk.id, start))
         return self.span(chunk, start, end)
 
+    def find_name(self, label: str, name: str) -> Span | None:
+        """The name itself in the named chunk, else in the batch's other chunks (first
+        occurrence): evidence for an entity whose quote was wrong but whose name is stated."""
+        named = self.by_label.get(label)
+        order = [named] if named else []
+        order += [c for c in self.chunks if c is not named]
+        for chunk in order:
+            found = locate(name, chunk.text, fold_case=True)
+            if found is not None:
+                return self.span(chunk, found[0], found[1])
+        return None
+
     def find_inside(self, quote: Span, needle: str, *, fold_case: bool) -> Span | None:
         chunk = next(c for c in self.chunks if c.id == quote.chunk_id)
         found = locate(needle, chunk.text[quote.start : quote.end], fold_case=fold_case)
@@ -235,6 +248,67 @@ class _Batch:
 
 
 # --- verification ---------------------------------------------------------------------------------
+
+# Predicates about a project: a subject the model names by a code ("BLP status: ...") that the
+# quote states is that project.
+_PROJECT_PREDICATES = frozenset(
+    {
+        Predicate.PROJECT_STATUS,
+        Predicate.MILESTONE_STATUS,
+        Predicate.PROJECT_TITLE,
+        Predicate.COURSE_CODE,
+    }
+)
+# Predicates whose value is a person or organization (``object``).
+_OBJECT_PREDICATES = frozenset({Predicate.SUPERVISED_BY, Predicate.MEMBER_OF})
+_PARTY_TYPES = (EntityType.PERSON, EntityType.ORGANIZATION)
+
+
+def _subject_ref(
+    claim: DraftClaim,
+    quote: Span,
+    entities: dict[str, VerifiedEntity],
+    batch: "_Batch",
+    result: "BatchVerification",
+) -> str | None:
+    """The claim's subject: its ref, or an entity it names exactly, or (for a project
+    predicate) the project its quote names by that code. ``None`` when none applies."""
+    if claim.subject in entities:
+        return claim.subject
+    key = claim.subject.strip().lower()
+    by_name = [ref for ref, e in entities.items() if e.name.strip().lower() == key]
+    if len(by_name) == 1:
+        return by_name[0]
+    if claim.predicate in _PROJECT_PREDICATES and len(key) >= 2:
+        span = batch.find_inside(quote, claim.subject, fold_case=True)
+        if span is not None:
+            entity = VerifiedEntity(
+                claim.subject,
+                span.text,
+                EntityType.PROJECT,
+                None,
+                False,
+                span,
+                DEFAULT_ENTITY_CONFIDENCE * REPAIRED_EVIDENCE_FACTOR,
+            )
+            entities[claim.subject] = entity
+            result.entities.append(entity)
+            return claim.subject
+    return None
+
+
+def _object_in_quote(
+    quote: Span, subject: str, entities: dict[str, VerifiedEntity], batch: "_Batch"
+) -> tuple[str, Span] | None:
+    """The one person or organization other than the subject that the quote names."""
+    named = []
+    for ref, entity in entities.items():
+        if ref == subject or entity.entity_type not in _PARTY_TYPES:
+            continue
+        span = batch.find_inside(quote, entity.name, fold_case=True)
+        if span is not None:
+            named.append((ref, span))
+    return named[0] if len(named) == 1 else None
 
 
 def verify_batch(
@@ -253,12 +327,17 @@ def verify_batch(
     for item in draft.entities:
         payload = item.model_dump(mode="json")
         quote = batch.find_quote(item.chunk, item.quote, "entity")
-        if quote is None:
-            result.rejections.append(Rejection("entity_mention", "quote_not_found", payload))
-            continue
-        name = batch.find_inside(quote, item.name, fold_case=True)
+        name = batch.find_inside(quote, item.name, fold_case=True) if quote is not None else None
+        confidence = DEFAULT_ENTITY_CONFIDENCE
         if name is None:
-            result.rejections.append(Rejection("entity_mention", "name_not_in_evidence", payload))
+            # A wrong or shortened quote ("Present: ... Ali Khan") must not drop an entity
+            # whose name the document states: its evidence becomes the name where it appears.
+            # Without this, every claim about it is lost as unknown_subject.
+            name = batch.find_name(item.chunk, item.name) if item.name.strip() else None
+            confidence = DEFAULT_ENTITY_CONFIDENCE * REPAIRED_EVIDENCE_FACTOR
+        if name is None:
+            reason = "quote_not_found" if quote is None else "name_not_in_evidence"
+            result.rejections.append(Rejection("entity_mention", reason, payload))
             continue
         if item.ref in entities:
             result.rejections.append(Rejection("entity_mention", "duplicate_ref", payload))
@@ -270,7 +349,7 @@ def verify_batch(
         if self_email and email == self_email.casefold():
             is_self = True
         entities[item.ref] = VerifiedEntity(
-            item.ref, item.name.strip(), item.type, email, is_self, name, DEFAULT_ENTITY_CONFIDENCE
+            item.ref, item.name.strip(), item.type, email, is_self, name, confidence
         )
     result.entities = list(entities.values())
 
@@ -280,7 +359,8 @@ def verify_batch(
         if quote is None:
             result.rejections.append(Rejection("claim", "quote_not_found", payload))
             continue
-        if claim.subject not in entities:
+        subject = _subject_ref(claim, quote, entities, batch, result)
+        if subject is None:
             result.rejections.append(Rejection("claim", "unknown_subject", payload))
             continue
         components: dict[str, float] = {"model": claim.confidence, "span": 1.0}
@@ -306,14 +386,27 @@ def verify_batch(
             else:
                 value = {"type": "text", "text": span.text}
             display = span.text
-        elif claim.object is not None:
-            target = entities.get(claim.object)
+        elif claim.object is not None or (
+            claim.predicate in _OBJECT_PREDICATES and not claim.value
+        ):
+            target = entities.get(claim.object) if claim.object else None
             span = batch.find_inside(quote, target.name, fold_case=True) if target else None
-            if target is None or span is None:
+            found_ref = claim.object
+            if span is None:
+                # A missing or wrong object: the quote may name exactly one other party.
+                repaired = _object_in_quote(quote, subject, entities, batch)
+                if repaired is None:
+                    reason = "object_not_in_evidence" if claim.object else "no_value"
+                    result.rejections.append(Rejection("claim", reason, payload))
+                    continue
+                found_ref, span = repaired
+                target = entities[found_ref]
+                components["object"] = REPAIRED_EVIDENCE_FACTOR
+            if target is None or found_ref is None:  # unreachable: a span implies a target
                 result.rejections.append(Rejection("claim", "object_not_in_evidence", payload))
                 continue
-            object_ref = claim.object
-            value = {"type": "entity", "ref": claim.object, "name": target.name}
+            object_ref = found_ref
+            value = {"type": "entity", "ref": found_ref, "name": target.name}
             display = target.name
         elif claim.value:
             span = batch.find_inside(quote, claim.value, fold_case=False)
@@ -330,7 +423,7 @@ def verify_batch(
         confidence = claim.confidence * components.get("date", 1.0) * components.get("hearsay", 1.0)
         result.claims.append(
             VerifiedClaim(
-                subject_ref=claim.subject,
+                subject_ref=subject,
                 predicate=claim.predicate,
                 qualifier_key=qualifier_key(claim.qualifier),
                 value=value,

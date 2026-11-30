@@ -3,14 +3,22 @@
 No database here, so the evaluation harness (E02, E03) runs exactly the code the worker runs.
 Each batch is one ``generate_structured`` call on the ``extraction`` route; an invalid reply
 gets the gateway's one repair, then the batch counts as invalid.
+
+Gleaning: after a batch's answer, one more call shows the model its own answer and asks only
+for what it missed. Small models stop early on documents with many facts; this raises recall
+without loosening anything, because the merged draft goes through the same verification as a
+single answer. A failed gleaning call keeps the first answer. Extraction runs in the worker,
+off the answer path, so the extra call costs ingestion time only.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from autonoetic.extraction.draft import DraftExtraction
-from autonoetic.extraction.prompt import PromptChunk, build_messages
+from autonoetic.extraction.draft import DraftEntity, DraftExtraction
+from autonoetic.extraction.emails import add_stated_emails
+from autonoetic.extraction.prompt import GLEAN_REQUEST, PromptChunk, build_messages
+from autonoetic.extraction.tables import add_table_dates
 from autonoetic.extraction.verify import BatchVerification, ChunkText, name_key, verify_batch
 from autonoetic.llm_gateway import (
     BudgetExceededError,
@@ -23,10 +31,79 @@ from autonoetic.llm_gateway import (
     StructuredOutputError,
     UsageLog,
 )
-from autonoetic.llm_gateway.types import CallRecord
+from autonoetic.llm_gateway.types import CallRecord, Message
 
 ROUTE = "extraction"
 BATCH_TOKENS = 2500
+GLEANING_PASSES = 1  # "what did you miss" calls per batch after the first answer
+
+
+def _claim_key(c: object) -> tuple[object, ...]:
+    def norm(v: object) -> object:
+        return v.strip().lower() if isinstance(v, str) else v
+
+    return tuple(
+        norm(getattr(c, f)) for f in ("subject", "predicate", "value", "object", "date_text")
+    )
+
+
+def merge_drafts(first: DraftExtraction, extra: DraftExtraction) -> DraftExtraction:
+    """``first`` plus the items ``extra`` adds. A new entity that reuses a ref already taken by
+    a different name gets a fresh ref, and ``extra``'s items that point at it follow."""
+    names = {e.ref: name_key(e.name) for e in first.entities}
+    rename: dict[str, str] = {}
+    entities: list[DraftEntity] = list(first.entities)
+    for n, entity in enumerate(extra.entities):
+        if entity.ref in names and names[entity.ref] == name_key(entity.name):
+            continue  # the same entity again
+        ref = entity.ref
+        if ref in names:
+            ref = f"g{n + 1}"
+            while ref in names:
+                ref += "x"
+            rename[entity.ref] = ref
+        names[ref] = name_key(entity.name)
+        entities.append(entity.model_copy(update={"ref": ref}))
+
+    def moved(ref: str | None) -> str | None:
+        return rename.get(ref, ref) if ref is not None else None
+
+    claims = list(first.claims)
+    seen = {_claim_key(c) for c in claims}
+    for claim in extra.claims:
+        claim = claim.model_copy(
+            update={"subject": moved(claim.subject), "object": moved(claim.object)}
+        )
+        if _claim_key(claim) not in seen:
+            seen.add(_claim_key(claim))
+            claims.append(claim)
+    commitments = list(first.commitments)
+    quotes = {c.quote.strip() for c in commitments}
+    for commitment in extra.commitments:
+        if commitment.quote.strip() not in quotes:
+            quotes.add(commitment.quote.strip())
+            commitments.append(
+                commitment.model_copy(
+                    update={
+                        "owner": moved(commitment.owner),
+                        "counterparty": moved(commitment.counterparty),
+                    }
+                )
+            )
+    goals = list(first.goals)
+    goal_quotes = {g.quote.strip() for g in goals}
+    for goal in extra.goals:
+        if goal.quote.strip() not in goal_quotes:
+            goal_quotes.add(goal.quote.strip())
+            goals.append(goal.model_copy(update={"owner": moved(goal.owner)}))
+    return first.model_copy(
+        update={
+            "entities": entities[:200],
+            "claims": claims[:200],
+            "commitments": commitments[:100],
+            "goals": goals[:50],
+        }
+    )
 
 
 @dataclass(frozen=True)
@@ -92,6 +169,7 @@ def extract(
     *,
     route: str = ROUTE,
     batch_tokens: int = BATCH_TOKENS,
+    gleaning: int = GLEANING_PASSES,
 ) -> ExtractionOutcome:
     outcome = ExtractionOutcome()
     log = UsageLog()
@@ -126,8 +204,22 @@ def extract(
                 outcome.batches.append(BatchResult(labels, None, "gateway_error"))
                 break
             outcome.model_revision = result.provenance.model_revision
+            draft = result.value
+            for _ in range(gleaning):
+                follow_up = [
+                    *messages,
+                    Message("assistant", draft.model_dump_json()),
+                    Message("user", GLEAN_REQUEST),
+                ]
+                try:
+                    extra = gateway.generate_structured(ctx, route, follow_up, DraftExtraction)
+                except GatewayError:
+                    break  # keep what the first answer found
+                draft = merge_drafts(draft, extra.value)
+            draft = add_stated_emails(draft, batch)
+            draft = add_table_dates(draft, batch)
             verification = verify_batch(
-                result.value,
+                draft,
                 batch,
                 anchor=document.anchor,
                 timezone=document.timezone,
