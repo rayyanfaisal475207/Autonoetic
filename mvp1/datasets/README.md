@@ -50,6 +50,26 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen coverage data
 - library versions;
 - persona provenance and licence.
 
+## Human audit
+
+Each world's `audit/audit-report.md` ends with a human checklist. The audit worksheets turn it into rows to fill, one sheet per item, in `datasets/audit/<world>/`, which git tracks: the answers are evidence.
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen build datasets/worlds/dev-01
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-sheets datasets/worlds/dev-01
+```
+
+Open the CSVs in Excel (they are UTF-8 with a byte-order mark) and fill only the columns on the right. The world's `README.md` in the audit folder says which sheet answers which checklist item, and lists automatic pre-checks: domains that are not RFC 2606 reserved names, name collisions and shared inboxes. For DS2, two people fill the A and B columns of `ds2-spans.csv` and `ds2-docs.csv` separately, then agree the final columns. The sample is at least 20% of the gold, one version per document, and always includes the borderline calls from the DS2 merge review. When the sheets are filled:
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-score datasets/worlds/dev-01
+```
+
+This writes `summary.md` (blank rows, A/B agreement and Cohen's kappa, unresolved disagreements, rejected gold, flagged cases, dates and Roman Urdu lines) and exits 0 only when everything is filled and adjudicated. `audit-sheets` never overwrites a sheet that holds answers, refuses a world that doesn't match its manifest, and refuses the locked test partition.
+
 ## How a world is specified
 
 The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents.yaml`, `calendar.yaml`, `timeline.yaml`, `cases.yaml` and `coverage.yaml` (the DS2 coverage review). The schemas are in `tools/world-generator/autonoetic_worldgen/spec.py` and `autonoetic_contracts.worlds`.

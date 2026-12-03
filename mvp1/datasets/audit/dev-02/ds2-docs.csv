@@ -1,0 +1,9 @@
+﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
+expenses-policy@2,transcripts/expenses-policy/v2.txt,documents/expenses-policy/v2.pdf,4,,,,
+hiring-note@1,transcripts/hiring-note/v1.txt,documents/hiring-note/v1.txt,4,,,,
+minutes-3@1,transcripts/minutes-3/v1.txt,documents/minutes-3/v1.docx,5,,,,
+offsite-invite@1,transcripts/offsite-invite/v1.txt,documents/offsite-invite/v1.txt,3,,,,
+release-checklist@1,transcripts/release-checklist/v1.txt,documents/release-checklist/v1.docx,2,,,,
+risk-register@1,transcripts/risk-register/v1.txt,documents/risk-register/v1.docx,4,,,,
+travel-itinerary@1,transcripts/travel-itinerary/v1.txt,documents/travel-itinerary/v1.pdf,8,yes,,,
+vendor-contract@1,transcripts/vendor-contract/v1.txt,documents/vendor-contract/v1.pdf,7,,,,
