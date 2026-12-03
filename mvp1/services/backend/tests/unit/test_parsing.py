@@ -179,6 +179,40 @@ def test_pdf_single_page_running_header_is_dropped_by_position() -> None:
     assert "1 Dates are in local time." in parse(FileKind.PDF, f.placed_pdf([footnote])).text
 
 
+def test_pdf_wrapped_list_items_stay_whole() -> None:
+    page = [
+        (72, 700, 14, "To Do"),
+        (72, 670, 10, "- Send Grace Liu the revised UAT plan by Friday"),
+        (72, 658, 10, "27 March"),  # wrapped: one line-pitch below, same size and x
+        (72, 636, 10, "- Midterm examination: 20%, held on Saturday 14"),
+        (72, 624, 10, "March 2026, 10:00"),
+        (72, 612, 10, "in Hall B"),  # a second wrapped line
+        (72, 590, 10, "- Chase the client export"),
+        (72, 560, 14, "Hiring Note"),  # a real heading after the list
+        (72, 530, 10, "The new QA engineer starts on Monday 20 April."),
+        (320, 700, 10, "Right column text at the top of the page."),  # not a continuation
+    ]
+    blocks = parse(FileKind.PDF, f.placed_pdf([page])).blocks
+    assert [(b.kind, b.text) for b in blocks] == [
+        (BlockKind.HEADING, "To Do"),
+        (BlockKind.LIST_ITEM, "- Send Grace Liu the revised UAT plan by Friday 27 March"),
+        (
+            BlockKind.LIST_ITEM,
+            "- Midterm examination: 20%, held on Saturday 14 March 2026, 10:00 in Hall B",
+        ),
+        (BlockKind.LIST_ITEM, "- Chase the client export"),
+        (BlockKind.HEADING, "Hiring Note"),
+        (
+            BlockKind.PARAGRAPH,
+            "The new QA engineer starts on Monday 20 April. Right column text at the top of the page.",
+        ),
+    ]
+    # Same size but a paragraph gap below the item: a new block, not a continuation.
+    spaced = [(72, 700, 10, "- Bring the forms"), (72, 678, 10, "Extra notes follow here.")]
+    kinds = [b.kind for b in parse(FileKind.PDF, f.placed_pdf([spaced])).blocks]
+    assert kinds == [BlockKind.LIST_ITEM, BlockKind.PARAGRAPH]
+
+
 def test_corrupt_pdf_raises_parse_error() -> None:
     with pytest.raises(ParseError):
         parse(FileKind.PDF, f.corrupt_pdf())
