@@ -42,6 +42,6 @@
 
 ## Still open
 
-- E-03: the wireframes still need team review (MVP1 0).
+- E-03: the wireframes were accepted on 2026-12-03 (MVP1 0).
 - Answer quality on these screens depends on F8's models (MVP1 6's E06 and E08 targets).
 - MVP1 10 suggestions, then MVP1 11 demo mode and MVP1 9 readiness.

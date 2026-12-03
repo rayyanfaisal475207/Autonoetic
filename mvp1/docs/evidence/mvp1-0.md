@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP1 0 — UX design and web scaffold (mvp1/README.md §7, adjustment A7) |
 | Lane | E — Experience |
-| Status | **Scaffold done; wireframes drafted and awaiting the team's review.** The plan's done-when has two halves: the web app builds and passes CI (met), and the wireframes are reviewed (open, a team decision) |
+| Status | **Done.** The web app builds and passes CI, and the wireframes were accepted on 2026-12-03 (Gate 1, E-03) |
 | Recorded | 2026-11-25 |
 | Final commit verified | `612e420` |
 
@@ -20,7 +20,7 @@
 
 | Criterion | Evidence |
 |---|---|
-| Wireframes reviewed | **Open.** Drafted in `docs/web/wireframes.md`, with a review table at the end for lanes E and I |
+| Wireframes reviewed | **Accepted** 2026-12-03 by rayyanfaisal475207 (E-03); recorded in the review table in `docs/web/wireframes.md` |
 | Web app builds | `next build`: 11 static routes. Docker image (standalone, non-root) builds locally and in CI |
 | Passes CI | `mvp1-ci` run 45616049160 on `612e420`: **web** (OpenAPI and client drift, ESLint, `tsc`, Vitest, build, Playwright and axe), python, isolation, contract-drift, docker-build (API and web) and secret-scan all pass. `commit-policy` passes. |
 | ESLint, `tsc`, Vitest and Playwright in CI | All four run in the `web` job |
