@@ -30,6 +30,8 @@ is refused before anything is read.
 ``audit-score`` reads the filled sheets and writes ``summary.md``: rows still blank, the two
 annotators' agreement on the DS2 sample (percentage and Cohen's kappa), disagreements without an
 adjudicated answer, gold spans the final column rejects, and what the case and date sheets found.
+A ``## Sign-off`` section people add at the end of ``summary.md`` is kept when it is re-scored.
+The step-by-step guide for people is ``datasets/audit/GUIDE.md``.
 """
 
 import csv
@@ -109,6 +111,7 @@ ACCEPTED_DOMAINS = ("example.edu",)
 _EMAIL_DOMAIN = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 _URL_HOST = re.compile(r"https?://([\w.-]+)")
 YES_NO = ("Y", "N")
+SIGN_OFF = "## Sign-off"  # what people add to summary.md; audit-score keeps it
 
 # Auditor columns per sheet: what a person fills. Everything else is generated.
 ANSWER_COLUMNS: dict[str, tuple[str, ...]] = {
@@ -484,10 +487,11 @@ def _readme(world: _World, in_sample: int, docs: int) -> bytes:
         f"| Sheets | {len(world.cases)} cases; DS2 sample: {docs} document versions,"
         f" {in_sample} of {len(world.gold)} gold spans ({in_sample / len(world.gold):.0%}) |",
         "",
-        "Fill the empty columns at the right of each sheet; leave the others as they are. "
-        "Y/N columns take `Y` or `N`. When every sheet is done, run "
-        f"`python -m autonoetic_worldgen audit-score datasets/worlds/{world.world_id}` and copy "
-        "its result into the table at the end of the world's `audit/audit-report.md`.",
+        "**How to do the audit: [../GUIDE.md](../GUIDE.md).** Fill the empty columns at the "
+        "right of each sheet; leave the others as they are. Y/N columns take `Y` or `N`. When "
+        "every sheet is done, run "
+        f"`python -m autonoetic_worldgen audit-score datasets/worlds/{world.world_id}`, add the "
+        "sign-off to the `summary.md` it writes, and commit both with the sheets.",
         "",
         "## Checklist and where each item is answered",
         "",
@@ -677,5 +681,10 @@ def score_sheets(world_dir: Path, out_dir: Path | None = None) -> ScoreReport:
         "",
     ]
     text = "\n".join(lines)
-    (out / "summary.md").write_text(text, encoding="utf-8", newline="\n")
+    summary = out / "summary.md"
+    if summary.exists():  # a person's sign-off below the generated part survives a re-score
+        previous = summary.read_text(encoding="utf-8")
+        if SIGN_OFF in previous:
+            text += "\n" + previous[previous.index(SIGN_OFF) :]
+    summary.write_text(text, encoding="utf-8", newline="\n")
     return ScoreReport(world_dir.name, complete, text)

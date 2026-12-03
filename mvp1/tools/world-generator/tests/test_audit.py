@@ -155,6 +155,13 @@ def test_the_score_reports_agreement_gaps_and_rejections(world: Path, tmp_path: 
     assert "Gold spans rejected in the final column: 1" in done.text
     assert "a heading, not a fact" in done.text
     assert (tmp_path / "summary.md").read_text(encoding="utf-8") == done.text
+    # A sign-off people add survives re-scoring.
+    summary = tmp_path / "summary.md"
+    summary.write_text(done.text + "\n## Sign-off\n\nAuditor: A. Person\n", encoding="utf-8")
+    again = score_sheets(world, tmp_path)
+    kept = summary.read_text(encoding="utf-8")
+    assert kept.startswith(again.text.split("\n## Sign-off")[0])
+    assert kept.endswith("## Sign-off\n\nAuditor: A. Person\n")
 
 
 def test_kappa_and_reserved_names() -> None:
