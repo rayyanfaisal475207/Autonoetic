@@ -1,13 +1,13 @@
-# Evidence — DS3 layout-hard parsing files (E01)
+# Evidence — DS3 parsing gold: layout-hard files and RPWC renders (E01)
 
 | Field | Value |
 |---|---|
-| Epic | DS2 / DS3 generated gold: the layout-hard part of DS3 |
-| Lane | D — Dataset |
-| Status | **15 layout-hard files built and scored.** E01 mean **1.0000**, min **1.0000** (target: mean ≥ 0.98), after the second parser fix on 2026-12-03 (0.9894 / 0.9326 before it). Still open for DS3: the 15 RPWC renders (M2), and the DVC remote. |
-| Recorded | 2026-11-30; parser fixes 2 and 3 on 2026-12-03 |
+| Epic | DS2 / DS3 generated gold: the layout-hard files and the RPWC renders (M2) |
+| Lane | D — Dataset (RPWC renders: M) |
+| Status | **DS3 complete at 60 files.** 15 layout-hard files: E01 mean and min **1.0000** (target: mean ≥ 0.98) since the second parser fix on 2026-12-03 (0.9894 / 0.9326 before it). 15 RPWC renders (2026-12-03): E01 mean and min **1.0000** after parser fix 4 (0.9999 / 0.9988 before it). Still open: the DVC remote. |
+| Recorded | 2026-11-30; parser fixes 2 and 3, the RPWC renders and parser fix 4 on 2026-12-03 |
 
-Requirement (README §5.5): "60 files: 15 per MVP 1 world plus 15 RPWC renders, including at least 10 layout-hard files (tables, multi-column pages, headers and footers)". The 96 DS1 transcripts already give each world more than 15 plain files ([ds1.md](ds1.md)). This record covers the layout-hard files.
+Requirement (README §5.5): "60 files: 15 per MVP 1 world plus 15 RPWC renders, including at least 10 layout-hard files (tables, multi-column pages, headers and footers)". The 96 DS1 transcripts already give each world more than 15 plain files ([ds1.md](ds1.md)). This record covers the layout-hard files and the 15 RPWC renders, which complete the 60.
 
 ## What was delivered
 
@@ -18,6 +18,9 @@ Requirement (README §5.5): "60 files: 15 per MVP 1 world plus 15 RPWC renders, 
 | Parser fix 1: PDF running headers, footers and page numbers are dropped | `services/backend/autonoetic/parsing/parsers.py` (`_running_text`), tests in `tests/unit/test_parsing.py` |
 | Parser fix 2 (2026-12-03): PDF table rows keep their cells as `cell \| cell`, and a one-page PDF's running header is dropped by its position | `services/backend/autonoetic/parsing/pdf_layout.py`, tests in `tests/unit/test_parsing.py` |
 | Parser fix 3 (2026-12-03): a PDF list item's wrapped lines are joined back onto it by position (finding 5) | `services/backend/autonoetic/parsing/parsers.py` (`_join_list_continuations`), test in `tests/unit/test_parsing.py` |
+| RPWC renderer and CLI (2026-12-03): 15 renders of the RPWC v2 markdown documents, deterministic, sources only read | `tools/world-generator/autonoetic_worldgen/rpwc.py` |
+| RPWC tests: 15 files in the planned mix, byte-identical rebuilds, manifest hashes, gold equals the markdown body, real structure, E01 with the backend parser | `tools/world-generator/tests/test_rpwc.py` (6 tests) |
+| Parser fix 4 (2026-12-03): a table header row repeated at the top of the next page is kept once (finding 6) | `services/backend/autonoetic/parsing/parsers.py` (`_drop_repeated_table_header`), test in `tests/unit/test_parsing.py` |
 
 Build and score (the generated files are ignored by git, under `datasets/**`, so they will be DVC-tracked like the worlds):
 
@@ -95,8 +98,56 @@ After fix 1, a character diff of every PDF against its gold left only findings 2
 
 5. **Fixed (2026-12-03, not an E01 loss): a list item that wrapped in a PDF was split.** Its next line ("27 March", "2026, 09:00") passed as a heading, or was glued onto the start of the next paragraph, so a date such as "Saturday 14 March 2026, 10:00" was split across two blocks. The text was complete and in order, so E01 didn't see it, but block kinds, chunk starts and evidence quotes did. PDF text has no blank line between a list item and what follows, so the fix (`parsers._join_list_continuations`) uses positions. A line continues the item if it has the same font size, starts no further left than the item, sits one line-pitch below the item's last line, and doesn't start a list item itself. A heading (larger, or further below) still starts a new block. Across the 51 PDFs (DS3 and every world's PDF documents) the parsed text is unchanged; 6 DS3 files change blocks: 4 false headings and 8 stray paragraph starts are back inside their list items. Known limit: a paragraph set directly under a list item, in the same size and with no paragraph spacing, is read as part of the item.
 
+6. **Fixed (2026-12-03, RPWC): a table split across a page break kept its repeated header row.** The policy brief's authority-map table breaks from page 1 to page 2 of `rpwc-assistant-policy.pdf`, and ReportLab repeats the header row (`repeatRows`), so the parser read `Predicate class | Authoritative source` twice: 0.9988 F1, the only loss in the RPWC set. Under the gold convention the header row is content once. The fix (`parsers._drop_repeated_table_header`) drops a page's first block only if it is a table row, the previous page ended inside a table, and the row equals that table's header row. A table that ended before the page break, or a next page that starts with another row, keeps every row. Unit tests cover all three. The layout-hard files and DS1 are unchanged (no table there splits), and all 182 backend unit tests pass.
+7. **Note (RPWC, not an E01 loss): PDF block kinds for numbered and stacked headings.** In the PDF renders, a numbered section heading ("1. Answering rules", "2. Mid-evaluation format") is read as a list item, because the parser decides headings from the line text alone and the number looks like a list mark. Two headings with no text between them ("Churn Dashboard v1 - Requirements" over "Views") are joined into one paragraph. The text is complete and in order, so chunking and evidence quotes are right, but heading-aware chunk starts are lost. A fix would use font size, as fix 3 does for running headers; it is larger than a small, safe change, so it is left for MVP1 3 follow-up.
+8. **Note (RPWC, not an E01 loss): TXT has no table rows.** A `cell | cell` line in a TXT file is read as a paragraph, or as a heading when every cell starts with a capital or a digit (`Sahiwal | 710`). The text is exact; only the block kind is wrong. TXT tables have no standard form, so this stays as is.
+
+## RPWC renders (M2)
+
+Decision A10 applies: RPWC is a development smoke fixture. These renders are parsing gold for E01 only, never validation, locked test or acceptance numbers.
+
+Source: the RPWC v2 markdown documents under `model-eval/datasets/RPWC_v2/`, only read. RPWC v2 has 12 documents: 10 Drive files, the uploaded supervisor meeting notes and the assistant policy brief. `00_RPWC_v2_Design_and_Usage.md` (evaluator-only) and the JSON exports and calendar are not documents and are not rendered. To reach 15 renders, the three documents with the most structure (the policy brief, handbook v2 and the Chapter 3 outline) are rendered twice, as PDF and as DOCX. The pipeline notes keep their planted injection line: it is text to parse, not an instruction.
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.rpwc ../model-eval/datasets/RPWC_v2 --out datasets/ds3/rpwc
+```
+
+```powershell
+uv run --package autonoetic-backend python -m autonoetic.parsing.quality datasets/ds3/rpwc
+```
+
+The output is 352 KB: 15 files, their 15 gold transcripts (the two renders of one document share one gold) and `manifest.json` (SHA-256 of each file, its gold and its source markdown; source doc_id and version; library versions).
+
+How each format is built:
+
+- **PDF** (ReportLab, invariant mode): real headings (`Heading1`, `Heading2`), list items with a hanging indent, real tables (grid, shaded bold header row repeated on a new page, wrapped cells), a running header ("RPWC v2 · *title* · synthetic evaluation data") and a "Page n of N" footer.
+- **DOCX** (python-docx, fixed ZIP timestamps): `Heading 1` / `Heading 2`, list items in the `List Paragraph` style, `Table Grid` tables with a bold header row marked as a repeating header (`w:tblHeader`), a header part and a footer with `PAGE` / `NUMPAGES` fields.
+- **TXT**: markdown-style `#` headings, one block per paragraph, table rows as `cell | cell` lines.
+
+List markers are text ("- ", "1. ") as in the markdown, so all three formats carry the same characters. The YAML front matter is document metadata (the file's title property), not body text; inline `**bold**` becomes bold; a `---` rule is dropped. The gold is the markdown body in the convention above.
+
+| File | Source | Pages | Gold chars | Before fix 4 | **E01** |
+|---|---|---|---|---|---|
+| rpwc-assistant-policy.pdf | policy/assistant_policy.md | 5 | 16,132 | 0.9988 | **1.0000** |
+| rpwc-assistant-policy.docx | policy/assistant_policy.md | – | 16,132 | 1.0000 | **1.0000** |
+| rpwc-fyp-handbook-v2.pdf | drive/fyp_handbook_v2.md | 1 | 1,097 | 1.0000 | **1.0000** |
+| rpwc-fyp-handbook-v2.docx | drive/fyp_handbook_v2.md | – | 1,097 | 1.0000 | **1.0000** |
+| rpwc-ch3-methodology-outline.pdf | drive/ch3_methodology_outline.md | 1 | 677 | 1.0000 | **1.0000** |
+| rpwc-ch3-methodology-outline.docx | drive/ch3_methodology_outline.md | – | 677 | 1.0000 | **1.0000** |
+| rpwc-syllabus-cs471-v1.pdf | drive/syllabus_cs471_v1.md | 1 | 476 | 1.0000 | **1.0000** |
+| rpwc-nexora-churn-requirements.pdf | drive/nexora_churn_dashboard_requirements.md | 1 | 622 | 1.0000 | **1.0000** |
+| rpwc-fyp-proposal-final.pdf | drive/fyp_proposal_final.md | 1 | 951 | 1.0000 | **1.0000** |
+| rpwc-fyp-handbook-v1.docx | drive/fyp_handbook_v1.md | – | 785 | 1.0000 | **1.0000** |
+| rpwc-syllabus-cs471-v2.docx | drive/syllabus_cs471_v2.md | – | 602 | 1.0000 | **1.0000** |
+| rpwc-db-project-phase2-spec.docx | drive/db_project_phase2_spec.md | – | 457 | 1.0000 | **1.0000** |
+| rpwc-meeting-notes-supervisor.txt | uploads/meeting_notes_supervisor_2026-11-19.md | – | 797 | 1.0000 | **1.0000** |
+| rpwc-pipeline-notes-hassan.txt | drive/pipeline_notes_hassan_2026-11-16.md | – | 621 | 1.0000 | **1.0000** |
+| rpwc-dataset-report-noor.txt | drive/dataset_report_noor_2026-11-14.md | – | 221 | 1.0000 | **1.0000** |
+| **Mean / min** | | | | 0.9999 / 0.9988 | **1.0000 / 1.0000** |
+
+The layout-hard set still scores 1.0000 / 1.0000 with fix 4, and the generator's tests (DS1's 96 files at E01 quality among them) pass.
+
 ## Not covered
 
-- A table split across a page break with its header row repeated. `repeatRows` is set, but no table in these worlds is long enough to split. The gold convention for it is defined above.
+- Word auto-numbered lists. The DOCX renders write list markers as text; in a Word list whose bullets or numbers come from `w:numPr`, the marker is not paragraph text, so the parser would give the item without its "- " or "1. ". No DS3 file uses one.
 - Scanned or image-only layouts. OCR is out of MVP 1, and the robustness set already covers a scanned page.
-- The 15 RPWC renders (M2, lane M), which complete DS3's 60 files.

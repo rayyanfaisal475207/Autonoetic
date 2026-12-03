@@ -3,6 +3,10 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## Unreleased: DS3 RPWC renders
+
+- DS3 RPWC renders (generator 0.2.0): 15 files in `ds3/rpwc/`, rendered from the 12 RPWC v2 markdown documents (6 PDF, 6 DOCX, 3 TXT), each with a gold transcript, and a `manifest.json`. They complete DS3's 60 files. RPWC is a development smoke fixture (A10). No world file changes. Evidence: [docs/evidence/ds3.md](../docs/evidence/ds3.md).
+
 ## 0.1.0-dev.2 (untagged): DS2 extraction gold completed
 
 Recorded in eval runs as `datasets-mvp1-v0.1.0-dev.2`. Generator 0.2.0. Evidence: [docs/evidence/ds2-coverage.md](../docs/evidence/ds2-coverage.md).

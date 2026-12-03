@@ -7,6 +7,8 @@
   and ``pdf_layout.is_running_header`` for a header on a single page). Table rows become
   ``cell | cell`` lines, rebuilt from text positions (``pdf_layout.table_items``). A list
   item's wrapped lines are joined back onto it by position (``_join_list_continuations``).
+  A table header row repeated at the top of the next page is kept once
+  (``_drop_repeated_table_header``).
 * **DOCX** (``python-docx``, MIT): body paragraphs and tables in document order. ``Heading N``
   and ``Title`` styles become headings, list styles become list items, and table rows become
   ``cell | cell`` lines. If the package can't be opened as a full Word document, the raw
@@ -192,6 +194,29 @@ def _page_blocks(items: list[Line | str], page: int) -> Iterator[Block]:
     yield from _paragraph_blocks(text_lines(), page)
 
 
+def _drop_repeated_table_header(
+    page: list[Block], open_header: str | None
+) -> tuple[list[Block], str | None]:
+    """Drop a table's header row where the renderer repeats it at the top of the next page.
+
+    A table split across a page break often repeats its header row on the new page. The header
+    is content once, the same as in DOCX, so the copy goes if the previous page ended inside a
+    table and this page starts with a table row equal to that table's header row. Returns the
+    page's blocks and the header of the table this page ends in, if any.
+    """
+    continued = open_header is not None and bool(page) and page[0].kind is BlockKind.TABLE_ROW
+    if continued and page[0].text == open_header:
+        page = page[1:]
+    start = len(page)
+    while start > 0 and page[start - 1].kind is BlockKind.TABLE_ROW:
+        start -= 1
+    if start == len(page):
+        return page, None
+    if start == 0 and continued:
+        return page, open_header  # the whole page continues the same table
+    return page, page[start].text
+
+
 def parse_pdf(data: bytes) -> ParsedDocument:
     try:
         reader = PdfReader(io.BytesIO(data), strict=False)
@@ -201,6 +226,7 @@ def parse_pdf(data: bytes) -> ParsedDocument:
         page_text = [[line.text for line in lines] for _, lines in placed]
         dropped = _running_text(page_text)
         blocks: list[Block] = []
+        open_header: str | None = None  # header row of a table that runs off the previous page
         for number, (page, (_, lines), drop) in enumerate(
             zip(pages, placed, dropped, strict=True), start=1
         ):
@@ -209,7 +235,9 @@ def parse_pdf(data: bytes) -> ParsedDocument:
             if is_running_header(kept, float(box.top), float(box.height)):
                 first = next(i for i, line in enumerate(kept) if line.text.strip())
                 kept = kept[first + 1 :]
-            blocks.extend(_page_blocks(table_items(kept), number))
+            page_blocks = list(_page_blocks(table_items(kept), number))
+            page_blocks, open_header = _drop_repeated_table_header(page_blocks, open_header)
+            blocks.extend(page_blocks)
         return ParsedDocument(tuple(blocks), page_count=len(pages), pages_without_text=empty)
     except Exception as exc:  # noqa: BLE001 - any parser failure is a visible parse failure
         raise ParseError(f"PDF could not be parsed: {type(exc).__name__}") from exc
