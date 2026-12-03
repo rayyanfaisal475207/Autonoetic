@@ -7,7 +7,7 @@
 | Manifest SHA-256 | `98cc4e1ec960…` (the sheets belong to this build: rebuild and regenerate if it changes) |
 | Sheets | 30 cases; DS2 sample: 7 document versions, 51 of 239 gold spans (21%) |
 
-Fill the empty columns at the right of each sheet; leave the others as they are. Y/N columns take `Y` or `N`. When every sheet is done, run `python -m autonoetic_worldgen audit-score datasets/worlds/dev-01` and copy its result into the table at the end of the world's `audit/audit-report.md`.
+**How to do the audit: [../GUIDE.md](../GUIDE.md).** Fill the empty columns at the right of each sheet; leave the others as they are. Y/N columns take `Y` or `N`. When every sheet is done, run `python -m autonoetic_worldgen audit-score datasets/worlds/dev-01`, add the sign-off to the `summary.md` it writes, and commit both with the sheets.
 
 ## Checklist and where each item is answered
 

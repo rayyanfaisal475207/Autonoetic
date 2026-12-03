@@ -62,7 +62,7 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen build dataset
 uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-sheets datasets/worlds/dev-01
 ```
 
-Open the CSVs in Excel (they are UTF-8 with a byte-order mark) and fill only the columns on the right. The world's `README.md` in the audit folder says which sheet answers which checklist item, and lists automatic pre-checks: domains that are not RFC 2606 reserved names, name collisions and shared inboxes. For DS2, two people fill the A and B columns of `ds2-spans.csv` and `ds2-docs.csv` separately, then agree the final columns. The sample is at least 20% of the gold, one version per document, and always includes the borderline calls from the DS2 merge review. When the sheets are filled:
+**The complete step-by-step guide is [audit/GUIDE.md](audit/GUIDE.md)**: roles, set-up, how to judge each sheet, the DS2 rule, adjudication, scoring and sign-off. Open the CSVs as text (LibreOffice, or Excel's *From Text/CSV* with every column as Text, so dates aren't reformatted) and fill only the columns on the right. The world's `README.md` in the audit folder says which sheet answers which checklist item, and lists automatic pre-checks: domains that are not RFC 2606 reserved names, name collisions and shared inboxes. For DS2, two people fill the A and B columns of `ds2-spans.csv` and `ds2-docs.csv` separately, then agree the final columns. The sample is at least 20% of the gold, one version per document, and always includes the borderline calls from the DS2 merge review. When the sheets are filled:
 
 ```powershell
 uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-score datasets/worlds/dev-01
