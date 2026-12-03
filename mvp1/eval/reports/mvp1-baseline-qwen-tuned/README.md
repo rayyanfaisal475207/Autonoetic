@@ -46,7 +46,7 @@ Generated 2026-11-30 by `python -m autonoetic_eval.baseline` at git `03ec949`. M
 | Gold | Claim F1 (P, R) | Date F1 | Commitment F1 | Entity F1 | Files |
 |---|---|---|---|---|---|
 | First gold (on main, generator 0.1.0) | 0.498 (0.397, 0.667) | 0.927 | 0.538 | 0.693 | [dev-01](extraction-dev-01.json), [dev-02](extraction-dev-02.json) |
-| Corrected gold `datasets-mvp1-v0.1.0-dev.2` (branch `claude/funny-hermann-deeece`, not yet reviewed or merged) | 0.586 (0.675, 0.518) | 0.919 | 0.629 | 0.719 | [dev-01](extraction-dev-01-corrected-gold.json), [dev-02](extraction-dev-02-corrected-gold.json) |
+| Corrected gold `datasets-mvp1-v0.1.0-dev.2` (merged 2026-12-03; human double annotation to do) | 0.586 (0.675, 0.518) | 0.919 | 0.629 | 0.719 | [dev-01](extraction-dev-01-corrected-gold.json), [dev-02](extraction-dev-02-corrected-gold.json) |
 
 Pooled over both worlds. The first gold marked only the facts in the world's ledger, so most true statements the model extracted beyond the ledger scored as false positives. The corrected gold marks every fact the documents state, from the documents themselves. The corrected-gold scores were measured just before `03ec949` was committed, with the same code. Both runs extracted the same number of items of every kind (126 claims, 61 dates, 222 entities).
 

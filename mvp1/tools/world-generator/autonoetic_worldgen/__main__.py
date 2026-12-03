@@ -3,6 +3,7 @@
 python -m autonoetic_worldgen check  datasets/worlds/dev-01     # specification only
 python -m autonoetic_worldgen build  datasets/worlds/dev-01     # write the package
 python -m autonoetic_worldgen verify datasets/worlds/dev-01     # files match manifest.json
+python -m autonoetic_worldgen coverage datasets/worlds/dev-01   # DS2 statements without gold
 """
 
 import argparse
@@ -11,6 +12,8 @@ import sys
 from pathlib import Path
 
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
+from autonoetic_worldgen.coverage import check_coverage
+from autonoetic_worldgen.layout import LockedPartitionError
 
 
 def _git_sha(path: Path) -> str | None:
@@ -27,13 +30,33 @@ def _git_sha(path: Path) -> str | None:
     return result.stdout.strip() or None
 
 
+def _coverage(world_dir: Path) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr] # quotes on Windows
+    try:
+        report = check_coverage(world_dir)
+    except LockedPartitionError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    for flag in report.open:
+        print(f"- {flag.describe()}")
+    for entry in report.unused:
+        print(f"- unused review entry: {entry.doc} [{entry.rule}] {entry.match!r}")
+    print(
+        f"{report.world_id}: {len(report.open)} open flag(s), {len(report.rejected)} reviewed as "
+        f"not facts, {len(report.unused)} unused review entr(y/ies)"
+    )
+    return 1 if report.open or report.unused else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("command", choices=["check", "build", "verify"])
+    parser.add_argument("command", choices=["check", "build", "verify", "coverage"])
     parser.add_argument("world_dir", type=Path)
     args = parser.parse_args(argv)
+    if args.command == "coverage":
+        return _coverage(args.world_dir)
     if args.command == "check":
         problems = check_world(args.world_dir / "spec")
     elif args.command == "verify":

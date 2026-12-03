@@ -37,7 +37,11 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen build dataset
 uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify datasets/worlds/dev-01
 ```
 
-`check` validates the specification only. `build` writes the world package: it refuses to write anything if a consistency check fails. `verify` compares every file with `manifest.json`, for example after `dvc pull`.
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen coverage datasets/worlds/dev-01
+```
+
+`check` validates the specification only. `build` writes the world package: it refuses to write anything if a consistency check fails. `verify` compares every file with `manifest.json`, for example after `dvc pull`. `coverage` is the DS2 gold check. It flags sentences that look like a supported fact (a percentage, place, date, role, status or commitment) but have no gold span. It is model-free, and the rule is that every statement of a supported kind is gold. Flags judged not to be facts are listed with reasons in `spec/coverage.yaml` (see [docs/evidence/ds2-coverage.md](../docs/evidence/ds2-coverage.md)).
 
 **Generation is deterministic.** The same specification and generator version produce byte-identical files, because DOCX timestamps are fixed and ReportLab runs in invariant mode. `manifest.json` records:
 - each file's SHA-256;
@@ -48,7 +52,7 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify datase
 
 ## How a world is specified
 
-The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents.yaml`, `calendar.yaml`, `timeline.yaml` and `cases.yaml`. The schemas are in `tools/world-generator/autonoetic_worldgen/spec.py` and `autonoetic_contracts.worlds`.
+The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents.yaml`, `calendar.yaml`, `timeline.yaml`, `cases.yaml` and `coverage.yaml` (the DS2 coverage review). The schemas are in `tools/world-generator/autonoetic_worldgen/spec.py` and `autonoetic_contracts.worlds`.
 
 - **Ledger:** the hidden ground truth. Each fact lists its *statements*: a value, the exact display text, the document versions that state it, and the source's authority.
 - **Documents:** block templates. Every date, time, person, course code, email and commitment is a placeholder resolved from the ledger:

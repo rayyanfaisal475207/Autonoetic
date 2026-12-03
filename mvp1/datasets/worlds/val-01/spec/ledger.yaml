@@ -226,6 +226,140 @@ facts:
     statements:
       - {value: 2026-03-14T10:00:00+05:00, display: "Hafta 14 March, subah 10 baje", stated_in: [roman-urdu-note@1], authority: direct_participant}
 
+  # --- DS2 coverage (docs/evidence/ds2-coverage.md): statements the documents make that the gold
+  # missed. Each is a value the text already wrote; the rendered text does not change. -----------
+  - fact_id: thesis-student
+    subject: usama
+    predicate: works_on
+    qualifier: MS thesis student
+    statements:
+      - {value: thesis, display: "Usama Qadir", stated_in: [thesis-plan@1, thesis-plan@2, thesis-plan@3], authority: authoritative_issuer}
+  - fact_id: a2-moderator
+    subject: cs201
+    predicate: supervised_by
+    qualifier: assignment 2 moderation
+    statements:
+      - {value: dr-tariq, display: "Dr. Tariq Mehmood", stated_in: [ta-brief-1@1, ta-brief-1@2], authority: authoritative_issuer}
+  - fact_id: a2-marker-farah
+    subject: farah
+    predicate: works_on
+    qualifier: assignment 2 marking
+    statements:
+      - {value: cs201, display: "Farah Baig", stated_in: [ta-brief-1@1, ta-brief-1@2], authority: authoritative_issuer}
+  - fact_id: second-marking-threshold
+    subject: cs201
+    predicate: topic_of
+    qualifier: midterm second-marking threshold
+    statements:
+      - {value: "90%", display: "90%", stated_in: [ta-brief-2@1], authority: authoritative_issuer}
+  - fact_id: paper-author-usama
+    subject: usama
+    predicate: works_on
+    qualifier: WNLPR 2026 paper author
+    statements:
+      - {value: paper, display: "Usama Qadir", stated_in: [paper-outline@1, paper-outline@2], authority: user_explicit}
+  - fact_id: paper-author-mehwish
+    subject: mehwish
+    predicate: works_on
+    qualifier: WNLPR 2026 paper author
+    statements:
+      - {value: paper, display: "Mehwish Anjum", stated_in: [paper-outline@1, paper-outline@2], authority: user_explicit}
+  - fact_id: paper-author-lin
+    subject: dr-lin
+    predicate: works_on
+    qualifier: WNLPR 2026 paper author
+    statements:
+      - {value: paper, display: "Dr. Lin Zhou", stated_in: [paper-outline@1, paper-outline@2], authority: user_explicit}
+  - fact_id: paper-author-rubina
+    subject: dr-rubina
+    predicate: works_on
+    qualifier: WNLPR 2026 paper author
+    statements:
+      - {value: paper, display: "Dr. Rubina Shah", stated_in: [paper-outline@1, paper-outline@2], authority: user_explicit}
+  - fact_id: paper-metrics-scope
+    subject: paper
+    predicate: topic_of
+    qualifier: automatic metrics
+    statements:
+      - {value: "Automatic metrics on the held-out test set", display: "Automatic metrics on the held-out test set", stated_in: [paper-outline@1, paper-outline@2], authority: user_explicit}
+  - fact_id: thesis-status
+    subject: thesis
+    predicate: project_status
+    statements:
+      - {value: "Chapters 1 to 3 are drafted; the retrieval experiments are running on the lab GPUs", display: "Chapters 1 to 3 are drafted; the retrieval experiments are running on the lab GPUs", stated_in: [progress-report@1], authority: user_explicit}
+  - fact_id: paper-status
+    subject: paper
+    predicate: project_status
+    statements:
+      - {value: "accepted", display: "accepted", stated_in: [acceptance-notice@1], authority: authoritative_issuer}
+  - fact_id: programme-chair
+    subject: paper
+    predicate: supervised_by
+    qualifier: workshop programme chair
+    statements:
+      - {value: dr-elif, display: "Dr. Elif Kaya", stated_in: [acceptance-notice@1], authority: authoritative_issuer}
+  - fact_id: annotation-study-lead
+    subject: thesis
+    predicate: supervised_by
+    qualifier: annotation study lead
+    statements:
+      - {value: usama, display: "Usama Qadir", stated_in: [ethics-approval@1], authority: authoritative_issuer}
+  - fact_id: ethics-signatory
+    subject: thesis
+    predicate: supervised_by
+    qualifier: ethics approval signatory
+    statements:
+      - {value: dr-imtiaz, display: "Dr. Imtiaz Ali", stated_in: [ethics-approval@1], authority: authoritative_issuer}
+  - fact_id: cs201-instructor
+    subject: cs201
+    predicate: supervised_by
+    qualifier: instructor
+    statements:
+      - {value: dr-tariq, display: "Dr. Tariq Mehmood", stated_in: [cs201-outline@1, cs201-outline@2, cs201-outline@3], authority: authoritative_issuer}
+  - fact_id: cs201-ta-usama
+    subject: usama
+    predicate: works_on
+    qualifier: CS-201 teaching assistant
+    statements:
+      - {value: cs201, display: "Usama Qadir", stated_in: [cs201-outline@1, cs201-outline@2, cs201-outline@3], authority: authoritative_issuer}
+  - fact_id: cs201-ta-farah
+    subject: farah
+    predicate: works_on
+    qualifier: CS-201 teaching assistant
+    statements:
+      - {value: cs201, display: "Farah Baig", stated_in: [cs201-outline@1, cs201-outline@2, cs201-outline@3], authority: authoritative_issuer}
+  - fact_id: lab-meeting-room
+    subject: lab
+    predicate: event_location
+    qualifier: lab meeting
+    statements:
+      - {value: "Lab office", display: "Lab office", stated_in: [lab-schedule@1], authority: system_of_record}
+  - fact_id: gpu-room
+    subject: lab
+    predicate: event_location
+    qualifier: GPU booking
+    statements:
+      - {value: "Server room", display: "Server room", stated_in: [lab-schedule@1], authority: system_of_record}
+  - fact_id: annotation-sprint-location
+    subject: thesis
+    predicate: event_location
+    qualifier: annotation sprint
+    notes: "Roman Urdu source"
+    statements:
+      - {value: "lab", display: "lab", stated_in: [roman-urdu-note@1], authority: direct_participant}
+  - fact_id: dataset-maintainer
+    subject: usama
+    predicate: works_on
+    qualifier: dataset maintainer
+    statements:
+      - {value: thesis, display: "Usama Qadir", stated_in: [dataset-readme@1], authority: user_explicit}
+  - fact_id: guest-talk-host
+    subject: lab
+    predicate: supervised_by
+    qualifier: guest talk host
+    statements:
+      - {value: noor, display: "Noor Fatima", stated_in: [seminar-flyer@1], authority: informal_third_party}
+
 commitments:
   - commitment_id: send-chapter
     description: "Send Dr. Rubina Shah the revised chapter 3 by Friday 20 March"
@@ -255,3 +389,8 @@ commitments:
     description: "Mehwish will run the ablation study before the camera-ready deadline"
     owner: mehwish
     stated_in: [coauthor-email@1]
+  # --- DS2 coverage (docs/evidence/ds2-coverage.md) ------------------------------------------
+  - commitment_id: reply-reading-group
+    description: "Reply to the reading group about next week's paper"
+    owner: usama
+    stated_in: [todo-list@1]

@@ -47,7 +47,7 @@ def oracle_for(world: Path) -> StubAdapter:
                 if chunk.doc_start <= g.char_start
                 and g.char_end <= chunk.doc_start + len(chunk.text)
             ]
-            by_chunk[chunk.text] = {"label": chunk.label, "spans": inside}
+            by_chunk[chunk.text] = {"label": chunk.label, "spans": inside, "start": chunk.doc_start}
 
     def respond(model: str, messages: Sequence[Message], schema: Any) -> str:
         document = messages[-1].content
@@ -61,6 +61,11 @@ def oracle_for(world: Path) -> StubAdapter:
             counter: dict[str, int] = defaultdict(int)
             for g in info["spans"]:
                 if g.kind.value == "entity":
+                    # Quote from the name to the end of its line, as a model quotes the sentence:
+                    # a bare first name ("Maryam will …") would match an earlier full name.
+                    offset = g.char_start - info["start"]
+                    line_end = text.find("\n", offset)
+                    quote = text[offset : line_end if line_end != -1 else len(text)]
                     counter[g.entity_ref or ""] += 1
                     ref = f"{g.entity_ref}-{counter[g.entity_ref or '']}"
                     first_ref.setdefault(g.entity_ref or "", ref)
@@ -70,7 +75,7 @@ def oracle_for(world: Path) -> StubAdapter:
                             "name": g.quote,
                             "type": g.entity_type.value if g.entity_type else "topic",
                             "chunk": info["label"],
-                            "quote": g.quote,
+                            "quote": quote,
                         }
                     )
             for g in info["spans"]:

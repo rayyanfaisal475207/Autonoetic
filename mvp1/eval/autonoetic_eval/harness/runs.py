@@ -10,7 +10,7 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
-DATASET_VERSION = "datasets-mvp1-unreleased"  # tagged datasets-mvp1-v0.1.0 after the DS1 audit
+DATASET_VERSION = "datasets-mvp1-v0.1.0-dev.2"  # untagged until the DS1 audit (datasets/CHANGELOG)
 CONFIG_VERSION = "f10-skeleton-1"
 
 

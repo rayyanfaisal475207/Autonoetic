@@ -1,0 +1,136 @@
+# DEV-01 DS2 coverage review (docs/evidence/ds2-coverage.md). The coverage check
+# (python -m autonoetic_worldgen coverage) flags sentences that look like a supported fact
+# but have no gold span. Each flag below was read in the document and judged not to be a
+# fact of a supported kind; every other flag became a ledger fact or commitment. Reviewed
+# from the documents only: no model output was used.
+not_facts:
+  - doc: class-timetable
+    rule: place
+    match: "Room"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: cs401-a1-brief
+    rule: place
+    match: "library baseline"
+    reason: "A common noun that only looks like a venue (a software library, a lab report); no place is stated."
+  - doc: cs401-a1-brief
+    rule: amount
+    match: "one week"
+    reason: "Describes a change between versions; the new value it refers to is gold where the document states it."
+  - doc: cs403-a2-brief
+    rule: place
+    match: "library assigned"
+    reason: "A common noun that only looks like a venue (a software library, a lab report); no place is stated."
+  - doc: cs403-a2-brief
+    rule: status
+    match: "accepted"
+    reason: "Policy wording, not a status ('not accepted without approval', 'Agreed budget'); the values in the sentence are gold."
+  - doc: cs403-syllabus
+    rule: role
+    match: "SE Office"
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is an entity span."
+  - doc: cs405-lab-brief
+    rule: place
+    match: "Lab Report"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: exam-hall-notice
+    rule: place
+    match: "Examination Hall Notice"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: exam-hall-notice
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: exam-hall-notice
+    rule: role
+    match: "SE Office"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+  - doc: fyp-proposal
+    rule: commitment
+    match: "will"
+    context: "will build"
+    reason: "A scope assignment ('X will build Y'): gold as a works_on claim, as in the generator's existing scope facts, not as a commitment."
+  - doc: fyp-proposal
+    rule: commitment
+    match: "will"
+    context: "Scope change:"
+    reason: "Describes a change between versions; the new value it refers to is gold where the document states it."
+  - doc: fyp-schedule
+    rule: role
+    match: "SE Office"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+  - doc: group-chat-summary
+    rule: commitment
+    match: "hogi"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: lecture-notes-sqe
+    rule: role
+    match: "Dr. Sana Javed"
+    reason: "A recommendation by a person, not a role, a promise or another predicate value."
+  - doc: meeting-notes-1
+    rule: role
+    match: "Dr. Ayesha Malik"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-1
+    rule: role
+    match: "Hira Siddiqui"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-1
+    rule: role
+    match: "Zara Hussain"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-1
+    rule: role
+    match: "Ali Khan"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-1
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: meeting-notes-2
+    rule: role
+    match: "Dr. Ayesha Malik"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-2
+    rule: role
+    match: "Hira Siddiqui"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-2
+    rule: role
+    match: "Zara Hussain"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-2
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: meeting-notes-3
+    rule: role
+    match: "Dr. Ayesha Malik"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-3
+    rule: role
+    match: "Hira Siddiqui"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-3
+    rule: role
+    match: "Ali Khan"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: meeting-notes-3
+    rule: place
+    match: "Room update"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: meeting-notes-3
+    rule: place
+    match: "lab is"
+    reason: "Explains why the demo moved; the place it states is Seminar Room B, which is gold."
+  - doc: progress-report
+    rule: role
+    match: "Dr. Ayesha Malik"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+  - doc: progress-report
+    rule: role
+    match: "Hira Siddiqui"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+  - doc: reading-list
+    rule: role
+    match: "Ali Khan"
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is an entity span."

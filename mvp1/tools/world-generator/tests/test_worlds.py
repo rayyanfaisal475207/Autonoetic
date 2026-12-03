@@ -25,7 +25,7 @@ from autonoetic_worldgen.build import BuildError, build_world, check_world, veri
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 WORLDS = ("dev-01", "dev-02", "val-01")
 # Per world: (logical documents, files including versions, minimum extraction gold spans).
-PLAN = {"dev-01": (24, 33, 170), "dev-02": (25, 32, 120), "val-01": (24, 31, 120)}
+PLAN = {"dev-01": (24, 33, 235), "dev-02": (25, 32, 180), "val-01": (24, 31, 175)}
 CASE_FAMILIES = {
     "single_document": 6,
     "multi_document": 3,
@@ -229,28 +229,28 @@ def _mutate(tmp: Path, world_id: str, name: str, old: str, new: str) -> list[str
         (
             "dev-01",
             "documents.yaml",
-            "Prizes for the top three teams.",
+            "Practice problems are in the course reader.",
             "Prizes on 4 April.",
             "unplanned date",
         ),
         (
             "dev-01",
             "documents.yaml",
-            "Prizes for the top three teams.",
+            "Practice problems are in the course reader.",
             "Ask Omar Farooq.",
             "written literally",
         ),
         (
             "dev-01",
             "documents.yaml",
-            "Prizes for the top three teams.",
+            "Practice problems are in the course reader.",
             "Ask about CS-405.",
             "written literally",
         ),
         (
             "dev-01",
             "documents.yaml",
-            '"Revise linear models before quiz 2"',
+            '"Revise regularisation and cross-validation before then."',
             '"Due {{cs403-final}}"',
             "no statement of",
         ),
@@ -310,7 +310,7 @@ def test_a_world_with_problems_is_not_written(tmp_path: Path) -> None:
     path = world / "spec" / "documents.yaml"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
-            "Prizes for the top three teams.", "Prizes on 4 April."
+            "Practice problems are in the course reader.", "Prizes on 4 April."
         ),
         encoding="utf-8",
     )
