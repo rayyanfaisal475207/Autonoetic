@@ -968,7 +968,7 @@ Update this table in every epic evidence commit.
 | F5 Model gateway | M | | **Done** (stub, local and hosted adapters; no real model run yet) | [f5.md](docs/evidence/f5.md) |
 | F6 Shared contracts | P | | **Done** | [f6.md](docs/evidence/f6.md) |
 | F7 Security skeleton | P | | **Done** | [f7.md](docs/evidence/f7.md) |
-| F8 Provisional model selection | M | | **In progress**: Qwen3.5-4B and `qwen3-embedding:0.6b` selected and tuned on DEV (`03ec949`); the `bge-m3` embedder comparison and sign-off are open | [tuned Qwen baseline](eval/reports/mvp1-baseline-qwen-tuned/README.md) |
+| F8 Provisional model selection | M | | **In progress**: Qwen3.5-4B selected (backup Qwen3.5-9B) and tuned on DEV (`03ec949`); hand-off drafted 2026-12-03 (registry, selection record, shortlist, hardware profile); open: human double-scoring, licence review, the `bge-m3` embedder comparison, exact model revisions, sign-off | [model-selection-v1.md](eval/reports/model-selection-v1.md), [registry](config/models/registry.yaml), [tuned Qwen baseline](eval/reports/mvp1-baseline-qwen-tuned/README.md) |
 | F9 Connector SDK + mock Calendar | P | | **Done** | [f9.md](docs/evidence/f9.md) |
 | F10 Evaluation harness skeleton | D, I | | **Done** (DEV-01 replay; A, B, B′, C recorded in `eval_runs`) | [f10.md](docs/evidence/f10.md) |
 | MVP1 0 UX design and web scaffold | E | | **Done**: scaffold, CI green; wireframes accepted 2026-12-03 (E-03) | [mvp1-0.md](docs/evidence/mvp1-0.md) |

@@ -56,7 +56,8 @@
      - claim F1: 0.586 against 0.75. Recall (0.518) is the larger loss;
      - the forbidden claim on DEV-01 c022;
      - human double annotation of the DS2 gold (the corrected gold is merged; [ds2-coverage.md](ds2-coverage.md));
-     - confirm the embedder (a `bge-m3` comparison).
+     - confirm the embedder (a `bge-m3` comparison);
+     - finish the F8 hand-off: [model-selection-v1.md](../../eval/reports/model-selection-v1.md) lists what signing needs (human double-scoring, licence review, model revisions).
 2. **Gate 1:** decisions recorded 2026-12-03 (plan approved, D-04 accepted, E-03 accepted, E-05 hand-written seeds, E-06 custodian rayyanfaisal475207, A1–A12 approved). Still open: **D-07** (agents; option (b) recommended) and the §2.2 accounts.
 3. **Dataset lane:** DS1 human audits signed, DS3's RPWC renders (M2), the DVC remote. The DS3 layout-hard files are built ([ds3.md](ds3.md)).
 4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (2026-12-06). The request-URL logging and unreadable-token findings are fixed.
