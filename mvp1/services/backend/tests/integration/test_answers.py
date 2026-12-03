@@ -206,6 +206,29 @@ def test_an_unsupported_claim_is_regenerated_then_dropped_or_abstained(
     )
 
 
+def test_an_exam_question_abstains_rather_than_give_the_class_room(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """DEV-01 c022: only the weekly class room is known, so the exam room question abstains."""
+    upload(
+        pipe,
+        tenant,
+        "Spring Timetable\n\nCourse | Time | Room\n\nHU-210 | Thursday 08:30-10:00 | Room 1.02",
+        "timetable.txt",
+    )
+    room = {"claims": [{"text": "The HU-210 final exam is in Room 1.02.", "cite": "Room 1.02"}]}
+    answers.on("HU-210 final exam", room, room)
+    events, answer = ask(chat, "Which room is the HU-210 final exam in?")
+    assert answer["status"] == "abstained" and answer["reason_code"] == "unsupported"
+    assert "Room 1.02" not in answer["content"]
+    assert answer["trace"]["grounding_first"] == ["event_not_in_evidence"]
+    assert answer["trace"]["grounding_retry"] == ["event_not_in_evidence"]
+    # The class room question itself is still answered from the same row.
+    answers.on("HU-210 class", {"claims": [{"text": "It is in Room 1.02.", "cite": "Room 1.02"}]})
+    events, answer = ask(chat, "Which room is the HU-210 class in?")
+    assert answer["status"] == "answered" and "Room 1.02" in answer["content"]
+
+
 def test_unanswerable_questions_abstain_without_calling_the_model(
     pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
 ) -> None:

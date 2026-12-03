@@ -93,6 +93,58 @@ def test_grounding_checks_numbers_dates_labels_and_currency() -> None:
     assert check_claim(old, package, include_history=True).supported
 
 
+def test_an_exam_question_is_not_answered_from_the_weekly_class() -> None:
+    """DEV-01 c022: the class room (Room 1.02) is not where the final exam is."""
+    question = "Which room is the HU-210 final exam in?"
+    package = build_package(
+        [
+            chunk(
+                1,
+                "Spring Timetable\n\nCourse | Time | Room\n\nHU-210 | Thursday 08:30-10:00 | Room 1.02",
+            ),
+            fact(2, "HU-210 — weekly class event location: Room 1.02"),
+            chunk(3, "HU-210 final examination on Monday 25 May 2026 in Room 4.01."),
+        ],
+        plan(question),
+    )
+    room = "The HU-210 final exam is in Room 1.02."
+    for label in ("E1", "E2"):
+        check = check_claim(
+            AnswerClaim(text=room, evidence=[label]),
+            package,
+            include_history=False,
+            question=question,
+        )
+        assert (check.supported, check.reason) == (False, "event_not_in_evidence")
+    # Evidence about the exam answers it, under any of its names.
+    exam = AnswerClaim(text="It is in Room 4.01.", evidence=["E3"])
+    assert check_claim(exam, package, include_history=False, question=question).supported
+    for asked in ("Where is the HU-210 midterm?", "HU-210 ka imtihan kahan hai?"):
+        hall = build_package(
+            [chunk(4, "HU-210 midterm examination: Hall C. Imtihan Hall C mein.")], plan(asked)
+        )
+        claim = AnswerClaim(text="Hall C.", evidence=["E1"])
+        assert check_claim(claim, hall, include_history=False, question=asked).supported
+    # A quiz needs evidence about the quiz.
+    quiz = "When is CS-401 quiz 2?"
+    slots = build_package([chunk(5, "CS-401 | Monday 09:00-10:30 | Room 2.14")], plan(quiz))
+    lecture = AnswerClaim(text="Monday 09:00.", evidence=["E1"])
+    assert check_claim(lecture, slots, include_history=False, question=quiz).reason == (
+        "event_not_in_evidence"
+    )
+    # Other questions, and calls without the question, are unchanged.
+    plain = "Which room is HU-210 in?"
+    assert check_claim(
+        AnswerClaim(text="Room 1.02.", evidence=["E1"]),
+        package,
+        include_history=False,
+        question=plain,
+    ).supported
+    assert check_claim(
+        AnswerClaim(text=room, evidence=["E1"]), package, include_history=False
+    ).supported
+
+
 # --- calendar evidence and the sufficiency judge -------------------------------------------------
 
 

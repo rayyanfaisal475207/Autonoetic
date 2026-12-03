@@ -6,7 +6,9 @@ Deterministic checks (always):
 * every number in the claim (including times such as 09:00 and amounts such as 12,400) appears
   in the cited evidence;
 * every month or weekday named in the claim appears in the cited evidence;
-* a claim that rests only on superseded evidence is unsupported for a current question.
+* a claim that rests only on superseded evidence is unsupported for a current question;
+* when the question asks about an exam or a quiz, the cited evidence must mention one: a room
+  or time stated for the weekly class never answers where or when the exam is.
 
 Then, when a real model serves the ``judge`` route, an entailment judge checks each claim
 against its cited evidence. A judge failure never passes a claim the rules failed.
@@ -31,6 +33,21 @@ _NAMES = re.compile(
 )
 
 
+# Events a question can single out, and the words that name each. The answer and entailment
+# prompts already say "a lecture room is not an exam room", but a small model still answers an
+# exam question with the class room (DEV-01 c022), so it is also a rule. Exams and quizzes
+# only: a class or lecture is often described without the word ("CS-401 | Monday | Room 2.14").
+_EVENT_KINDS = (
+    re.compile(r"\b(exams?|examinations?|mid-?terms?|finals|imtihan|imtehan)\b", re.I),
+    re.compile(r"\bquiz(?:zes)?\b", re.I),
+)
+
+
+def event_kinds(question: str) -> tuple[re.Pattern[str], ...]:
+    """The exam or quiz a question asks about, as the patterns its evidence must match."""
+    return tuple(kind for kind in _EVENT_KINDS if kind.search(question))
+
+
 @dataclass(frozen=True)
 class ClaimCheck:
     claim: AnswerClaim
@@ -49,7 +66,11 @@ def _numbers(value: str) -> set[str]:
 
 
 def check_claim(
-    claim: AnswerClaim, package: EvidencePackage, *, include_history: bool
+    claim: AnswerClaim,
+    package: EvidencePackage,
+    *,
+    include_history: bool,
+    question: str | None = None,
 ) -> ClaimCheck:
     items = package.by_label()
     cited = [items[label] for label in claim.evidence if label in items]
@@ -68,6 +89,8 @@ def check_claim(
         i.candidate.meta.get("claim_status") == "superseded" for i in cited
     ):
         return ClaimCheck(claim, False, "superseded_evidence")
+    if question and any(not kind.search(evidence_text) for kind in event_kinds(question)):
+        return ClaimCheck(claim, False, "event_not_in_evidence")
     return ClaimCheck(claim, True)
 
 
@@ -94,8 +117,11 @@ def check_claims(
     package: EvidencePackage,
     *,
     include_history: bool,
+    question: str | None = None,
 ) -> list[ClaimCheck]:
-    checks = [check_claim(c, package, include_history=include_history) for c in claims]
+    checks = [
+        check_claim(c, package, include_history=include_history, question=question) for c in claims
+    ]
     passing = [i for i, c in enumerate(checks) if c.supported]
     if not passing or gateway.routes["judge"].adapter == "stub":
         return checks
