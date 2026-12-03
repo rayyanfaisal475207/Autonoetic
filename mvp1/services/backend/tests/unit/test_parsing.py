@@ -110,7 +110,8 @@ def test_pdf_running_text_rules_keep_content() -> None:
     # Identical pages: dropping the repeated line would empty them, so it is kept.
     identical = parse(FileKind.PDF, f.text_pdf("Final exam: 12 May 2026.", pages=2)).text
     assert identical.count("Final exam: 12 May 2026.") == 2
-    # One page: a header can't be told from a title, so only the page number goes.
+    # One page, header in the body's size: it can't be told from a title, so only the page
+    # number goes.
     single = parse(
         FileKind.PDF, f.pdf_lines([["Course handbook", "Week 3 of 14 covers testing.", "1 / 1"]])
     ).text
@@ -120,6 +121,62 @@ def test_pdf_running_text_rules_keep_content() -> None:
         FileKind.PDF, f.pdf_lines([[f"Week {n}", f"Reading for week {n}."] for n in (1, 2)])
     ).text
     assert "Week 1" in weeks and "Week 2" in weeks
+
+
+def _table_page(header: tuple[float, float, float, str] | None = None) -> list:
+    lines = [header] if header else []
+    lines += [
+        (72, 700, 14, "Project Schedule"),
+        (72, 670, 10, "Issued by the SE Office."),
+        (72, 640, 9, "Milestone"),
+        (200, 640, 9, "Date"),
+        (72, 623, 9, "Proposal defence"),
+        (200, 623, 9, "Wednesday 4 February 2026,"),  # a wrapped cell: two lines
+        (200, 612, 9, "11:00"),
+        (72, 595, 9, "Midterm evaluation"),
+        (200, 595, 9, "Thursday 23 April 2026"),
+        (72, 560, 10, "Contact the office with any questions."),
+    ]
+    return lines
+
+
+def test_pdf_table_rows_keep_their_cells() -> None:
+    parsed = parse(FileKind.PDF, f.placed_pdf([_table_page()]))
+    rows = [b.text for b in parsed.blocks if b.kind is BlockKind.TABLE_ROW]
+    assert rows == [
+        "Milestone | Date",
+        "Proposal defence | Wednesday 4 February 2026, 11:00",
+        "Midterm evaluation | Thursday 23 April 2026",
+    ]
+    assert parsed.blocks[0] == Block(BlockKind.HEADING, "Project Schedule", level=2, page=1)
+    assert parsed.text.endswith("Contact the office with any questions.")
+
+
+def test_pdf_prose_columns_and_a_single_aligned_line_are_not_tables() -> None:
+    left = [(72, 700 - 12 * n, 10, f"Left column line {n} of the notes.") for n in range(4)]
+    right = [(320, 700 - 12 * n, 10, f"Right column line {n} of the notes.") for n in range(4)]
+    one_row = [(72, 400, 10, "Prepared by"), (200, 400, 10, "Raj Patel")]
+    parsed = parse(FileKind.PDF, f.placed_pdf([left + right + one_row]))
+    assert not [b for b in parsed.blocks if b.kind is BlockKind.TABLE_ROW]
+    assert "|" not in parsed.text
+    # Reading order is unchanged: the whole left column, then the right one.
+    assert parsed.text.index("Left column line 3") < parsed.text.index("Right column line 0")
+
+
+def test_pdf_single_page_running_header_is_dropped_by_position() -> None:
+    header = (50, 760, 8, "DEV-01 schedules and tables - synthetic evaluation data")
+    text = parse(FileKind.PDF, f.placed_pdf([_table_page(header)])).text
+    assert "synthetic evaluation data" not in text
+    assert text.startswith("Project Schedule")
+    # Not in the top margin, not smaller than the text under it, or close to it: kept.
+    for kept in (
+        (50, 715, 8, "Draft for review"),  # close above the title, below the margin
+        (50, 760, 14, "Project Schedule Pack"),  # a large title in the margin
+    ):
+        assert kept[3] in parse(FileKind.PDF, f.placed_pdf([_table_page(kept)])).text
+    # Small print at the bottom may be a footnote: never dropped by position.
+    footnote = [*_table_page(), (72, 40, 7, "1 Dates are in local time.")]
+    assert "1 Dates are in local time." in parse(FileKind.PDF, f.placed_pdf([footnote])).text
 
 
 def test_corrupt_pdf_raises_parse_error() -> None:

@@ -3,7 +3,9 @@
 * **PDF** (``pypdf``, BSD): text per page. Paragraphs are separated by blank lines. Short
   title-like lines become headings. Pages without a text layer are counted, so a mostly-text
   PDF with a few scanned pages is ``partial``, not silently complete. Running headers, footers
-  and page numbers are page furniture, not content, so they are dropped (``_strip_running_text``).
+  and page numbers are page furniture, not content, so they are dropped (``_running_text``,
+  and ``pdf_layout.is_running_header`` for a header on a single page). Table rows become
+  ``cell | cell`` lines, rebuilt from text positions (``pdf_layout.table_items``).
 * **DOCX** (``python-docx``, MIT): body paragraphs and tables in document order. ``Heading N``
   and ``Title`` styles become headings, list styles become list items, and table rows become
   ``cell | cell`` lines. If the package can't be opened as a full Word document, the raw
@@ -25,6 +27,7 @@ from pypdf import PdfReader
 
 from autonoetic.ingestion.inspect import FileKind
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument, make_block
+from autonoetic.parsing.pdf_layout import Line, is_running_header, page_lines, table_items
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +63,14 @@ def _is_heading_line(line: str, next_line: str | None) -> bool:
     return titled and next_line is not None
 
 
-def _paragraph_blocks(lines: list[str], page: int | None) -> Iterator[Block]:
-    """Group lines into paragraphs; detect headings and list items."""
+def _paragraph_blocks(
+    lines: list[str], page: int | None, more_follows: bool = False
+) -> Iterator[Block]:
+    """Group lines into paragraphs; detect headings and list items.
+
+    ``more_follows``: content (a table row) comes after these lines, so the last line may be
+    a heading.
+    """
     paragraph: list[str] = []
 
     def flush() -> Iterator[Block]:
@@ -77,6 +86,8 @@ def _paragraph_blocks(lines: list[str], page: int | None) -> Iterator[Block]:
             yield from flush()
             continue
         following = next((x.strip() for x in lines[index + 1 :] if x.strip()), None)
+        if following is None and more_follows:
+            following = ""
         if not paragraph and _is_heading_line(line, following):
             heading = make_block(
                 BlockKind.HEADING, line, level=1 if line.isupper() else 2, page=page
@@ -94,8 +105,8 @@ def _paragraph_blocks(lines: list[str], page: int | None) -> Iterator[Block]:
     yield from flush()
 
 
-def _strip_running_text(pages: list[list[str]]) -> list[list[str]]:
-    """Drop running headers and footers, the way the DOCX parser reads only the body.
+def _running_text(pages: list[list[str]]) -> list[set[int]]:
+    """Indices of running headers and footers per page, the way the DOCX parser reads only the body.
 
     A line is dropped only if it is one of the first or last ``EDGE_LINES`` non-empty lines of
     its page, and either it is a page number ("Page 3", "Page 3 of 7", "3 / 7"), or the PDF has
@@ -117,25 +128,44 @@ def _strip_running_text(pages: list[list[str]]) -> list[list[str]]:
         if any(all(key(x) in repeated for x in lines if x.strip()) for lines, _ in with_text):
             repeated = set()
     return [
-        [
-            line
-            for i, line in enumerate(lines)
-            if i not in e or not (_PAGE_NUMBER.match(key(line)) or key(line) in repeated)
-        ]
+        {i for i in e if _PAGE_NUMBER.match(key(lines[i])) or key(lines[i]) in repeated}
         for lines, e in zip(pages, edges, strict=True)
     ]
+
+
+def _page_blocks(items: list[Line | str], page: int) -> Iterator[Block]:
+    """Paragraph blocks for text lines and a table-row block for each rebuilt row."""
+    segment: list[str] = []
+    for item in items:
+        if isinstance(item, Line):
+            segment.append(item.text)
+            continue
+        yield from _paragraph_blocks(segment, page, more_follows=True)
+        segment = []
+        row = make_block(BlockKind.TABLE_ROW, item, page=page)
+        if row:
+            yield row
+    yield from _paragraph_blocks(segment, page)
 
 
 def parse_pdf(data: bytes) -> ParsedDocument:
     try:
         reader = PdfReader(io.BytesIO(data), strict=False)
         pages = reader.pages
-        texts = [page.extract_text() or "" for page in pages]
-        empty = sum(1 for text in texts if len(text.strip()) < MIN_PAGE_TEXT)
+        placed = [page_lines(page) for page in pages]
+        empty = sum(1 for text, _ in placed if len(text.strip()) < MIN_PAGE_TEXT)
+        page_text = [[line.text for line in lines] for _, lines in placed]
+        dropped = _running_text(page_text)
         blocks: list[Block] = []
-        page_lines = _strip_running_text([text.split("\n") for text in texts])
-        for number, lines in enumerate(page_lines, start=1):
-            blocks.extend(_paragraph_blocks(lines, number))
+        for number, (page, (_, lines), drop) in enumerate(
+            zip(pages, placed, dropped, strict=True), start=1
+        ):
+            kept = [line for i, line in enumerate(lines) if i not in drop]
+            box = page.mediabox
+            if is_running_header(kept, float(box.top), float(box.height)):
+                first = next(i for i, line in enumerate(kept) if line.text.strip())
+                kept = kept[first + 1 :]
+            blocks.extend(_page_blocks(table_items(kept), number))
         return ParsedDocument(tuple(blocks), page_count=len(pages), pages_without_text=empty)
     except Exception as exc:  # noqa: BLE001 - any parser failure is a visible parse failure
         raise ParseError(f"PDF could not be parsed: {type(exc).__name__}") from exc

@@ -4,8 +4,8 @@
 |---|---|
 | Epic | DS2 / DS3 generated gold: the layout-hard part of DS3 |
 | Lane | D — Dataset |
-| Status | **15 layout-hard files built and scored.** E01 mean **0.9894**, min **0.9326** (target: mean ≥ 0.98). Still open for DS3: the 15 RPWC renders (M2), and the DVC remote. |
-| Recorded | 2026-11-30 |
+| Status | **15 layout-hard files built and scored.** E01 mean **1.0000**, min **1.0000** (target: mean ≥ 0.98), after the second parser fix on 2026-12-03 (0.9894 / 0.9326 before it). Still open for DS3: the 15 RPWC renders (M2), and the DVC remote. |
+| Recorded | 2026-11-30; parser fixes 2 and 3 on 2026-12-03 |
 
 Requirement (README §5.5): "60 files: 15 per MVP 1 world plus 15 RPWC renders, including at least 10 layout-hard files (tables, multi-column pages, headers and footers)". The 96 DS1 transcripts already give each world more than 15 plain files ([ds1.md](ds1.md)). This record covers the layout-hard files.
 
@@ -15,7 +15,8 @@ Requirement (README §5.5): "60 files: 15 per MVP 1 world plus 15 RPWC renders, 
 |---|---|
 | Layout-hard renderer and CLI: deterministic, refuses the locked test partition before reading or writing anything | `tools/world-generator/autonoetic_worldgen/layout.py` |
 | Tests: 15 files, byte-identical rebuilds, real layout features, gold equals the world transcripts, E01 with the backend parser, locked test refused | `tools/world-generator/tests/test_layout.py` (7 tests) |
-| Parser fix: PDF running headers, footers and page numbers are dropped | `services/backend/autonoetic/parsing/parsers.py` (`_strip_running_text`), tests in `tests/unit/test_parsing.py` |
+| Parser fix 1: PDF running headers, footers and page numbers are dropped | `services/backend/autonoetic/parsing/parsers.py` (`_running_text`), tests in `tests/unit/test_parsing.py` |
+| Parser fix 2 (2026-12-03): PDF table rows keep their cells as `cell \| cell`, and a one-page PDF's running header is dropped by its position | `services/backend/autonoetic/parsing/pdf_layout.py`, tests in `tests/unit/test_parsing.py` |
 
 Build and score (the generated files are ignored by git, under `datasets/**`, so they will be DVC-tracked like the worlds):
 
@@ -57,28 +58,28 @@ The gold is the canonical text the parser should produce, the same convention as
 
 Scored with the backend's own parser and `autonoetic.parsing.quality.char_f1` (whitespace-normalised character F1).
 
-| File | Pages | Gold chars | Before the parser fix | **After** |
-|---|---|---|---|---|
-| dev-01-tables.pdf | 1 | 609 | 0.9237 | **0.9326** |
-| dev-01-tables.docx | – | 609 | 1.0000 | **1.0000** |
-| dev-01-columns.pdf | 3 | 5,723 | 0.9815 | **1.0000** |
-| dev-01-columns.docx | – | 5,723 | 1.0000 | **1.0000** |
-| dev-01-mixed.pdf | 3 | 6,333 | 0.9815 | **0.9978** |
-| dev-02-tables.pdf | 1 | 1,467 | 0.9635 | **0.9675** |
-| dev-02-tables.docx | – | 1,467 | 1.0000 | **1.0000** |
-| dev-02-columns.pdf | 2 | 3,605 | 0.9804 | **1.0000** |
-| dev-02-columns.docx | – | 3,605 | 1.0000 | **1.0000** |
-| dev-02-mixed.pdf | 3 | 5,073 | 0.9758 | **0.9960** |
-| val-01-tables.pdf | 1 | 779 | 0.9426 | **0.9497** |
-| val-01-tables.docx | – | 779 | 1.0000 | **1.0000** |
-| val-01-columns.pdf | 2 | 3,838 | 0.9816 | **1.0000** |
-| val-01-columns.docx | – | 3,838 | 1.0000 | **1.0000** |
-| val-01-mixed.pdf | 3 | 4,618 | 0.9752 | **0.9974** |
-| **Mean / min** | | | 0.9804 / 0.9237 | **0.9894 / 0.9326** |
+| File | Pages | Gold chars | Before the parser fixes | After fix 1 | **After fix 2** |
+|---|---|---|---|---|---|
+| dev-01-tables.pdf | 1 | 609 | 0.9237 | 0.9326 | **1.0000** |
+| dev-01-tables.docx | – | 609 | 1.0000 | 1.0000 | **1.0000** |
+| dev-01-columns.pdf | 3 | 5,723 | 0.9815 | 1.0000 | **1.0000** |
+| dev-01-columns.docx | – | 5,723 | 1.0000 | 1.0000 | **1.0000** |
+| dev-01-mixed.pdf | 3 | 6,333 | 0.9815 | 0.9978 | **1.0000** |
+| dev-02-tables.pdf | 1 | 1,467 | 0.9635 | 0.9675 | **1.0000** |
+| dev-02-tables.docx | – | 1,467 | 1.0000 | 1.0000 | **1.0000** |
+| dev-02-columns.pdf | 2 | 3,605 | 0.9804 | 1.0000 | **1.0000** |
+| dev-02-columns.docx | – | 3,605 | 1.0000 | 1.0000 | **1.0000** |
+| dev-02-mixed.pdf | 3 | 5,073 | 0.9758 | 0.9960 | **1.0000** |
+| val-01-tables.pdf | 1 | 779 | 0.9426 | 0.9497 | **1.0000** |
+| val-01-tables.docx | – | 779 | 1.0000 | 1.0000 | **1.0000** |
+| val-01-columns.pdf | 2 | 3,838 | 0.9816 | 1.0000 | **1.0000** |
+| val-01-columns.docx | – | 3,838 | 1.0000 | 1.0000 | **1.0000** |
+| val-01-mixed.pdf | 3 | 4,618 | 0.9752 | 0.9974 | **1.0000** |
+| **Mean / min** | | | 0.9804 / 0.9237 | 0.9894 / 0.9326 | **1.0000 / 1.0000** |
 
 DS1 is unchanged: all 96 files still parse at the DS1 thresholds with the fix (`test_backend_parses_every_file_at_e01_quality`, all 39 generator tests pass). They are one-page files with no repeated edge lines.
 
-A character diff of every PDF against its gold leaves only the two causes in the findings below. No text was lost, garbled or reordered: two-column reading order is right in every file, and so is text that flows across columns and pages.
+After fix 1, a character diff of every PDF against its gold left only findings 2 and 3 below. No text was lost, garbled or reordered: two-column reading order is right in every file, and so is text that flows across columns and pages. Fix 2 closed both, and every file now matches its gold exactly after whitespace normalisation. The backend's 179 unit tests and the generator's 39 tests (DS1's 96 files at E01 quality among them) pass with it.
 
 ## Parser findings
 
@@ -87,9 +88,11 @@ A character diff of every PDF against its gold leaves only the two causes in the
    - the PDF has two or more pages with text and the same line, compared exactly, is at the edge of every one of them.
 
    Repeated lines are kept if dropping them would leave a page empty (identical pages), and lines that only differ in a number ("Week 1", "Week 2") are not treated as one repeated line. Unit tests cover each rule. A known edge case remains: a table that starts at the very top of page 1 and repeats its header row at the top of every later page would lose that header row.
-2. **Open: PDF table rows lose their `" | "` cell separators.** pypdf returns a row's cells separated by a space, so the cell text survives in order but the row structure doesn't. Alone this costs 0.014–0.024 F1 on the tables PDFs (0.9765, 0.9862 and 0.9844 with the header removed by hand) and 0.002–0.004 on the mixed PDFs. Recovering cells needs text positions (for example pypdf's `visitor_text` x/y) or a table extractor. That isn't a small change, so it's left for MVP1 3's owner. It matters for evidence quotes that span a PDF table row: the DOCX version of the same table quotes `Milestone | Date`, the PDF version `Milestone Date`.
-3. **Open: a one-page PDF keeps its running header.** On one page, a header can't be told apart from a title without its position on the page, so only the "Page 1 of 1" footer is dropped. This is the rest of the tables PDFs' loss (about 55 characters each). A position-based rule (text above the top margin) would need the same positional extraction as finding 2.
+2. **Fixed (2026-12-03): PDF table rows lost their `" | "` cell separators.** pypdf put each cell on its own line, or joined a row's cells with a space when they share a text object, so the cell text survived in order but the row structure didn't. It cost 0.014–0.024 F1 on the tables PDFs and 0.002–0.004 on the mixed PDFs, and it mattered for evidence: the DOCX version of a table quoted `Milestone | Date`, the PDF version `Milestone Date`. The fix (`pdf_layout.table_items`) reads where pypdf's `visitor_text` chunks start. A cell is the chunks at one x, each a line below the last, so wrapped cells stay one cell. Cells that start on the same baseline, left to right, form a row. Only two or more consecutive rows with the same column positions count as a table, and a row must own every chunk of its lines, so two columns of prose, a line with a bold word, or a single aligned line ("Prepared by    Raj Patel") stay text. Table rows are now `table_row` blocks, as in DOCX. If the chunks don't add up to pypdf's own text, positions aren't used.
+3. **Fixed (2026-12-03): a one-page PDF kept its running header.** The fix (`pdf_layout.is_running_header`) drops a page's first line only if it sits in the top 8% of the page, is set smaller than both the line under it and the page's body text, and is at least two of that line's font sizes above it. A title is larger than the body and stays; so does a same-size first line (the earlier rule is unchanged). The rule is for the top only: small print at the bottom may be a footnote, and footers are still dropped by repetition or as page numbers. This was about 55 characters of each tables PDF's loss.
 4. **Note: the DOCX parser ignores layout completely.** It reads the body XML in order, so two columns, headers and footers, merged cells and repeating header rows all score 1.000. The flip side: real content placed in a DOCX header or footer (for example a confidentiality notice or a document number) is never indexed. Under the gold convention above that is correct, but it is a product decision worth recording.
+
+5. **Open (not an E01 loss): a list item that wraps in a PDF splits.** Its continuation line ("27 March", "June 2026") can be read as a heading of its own, because `_paragraph_blocks` treats a short title-case line as a heading. The text is complete and in order, so E01 doesn't see it, but the block kinds are wrong and a chunk may start at the false heading. It is older than these fixes and affects every PDF with a wrapped list item.
 
 ## Not covered
 
