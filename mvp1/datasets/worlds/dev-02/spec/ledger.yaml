@@ -200,6 +200,167 @@ facts:
     statements:
       - {value: "Meeting Room Thames", display: "Meeting Room Thames", stated_in: [vendor-email@1], authority: direct_participant}
 
+  # --- DS2 coverage (docs/evidence/ds2-coverage.md): statements the documents make that the gold
+  # missed. Each is a value the text already wrote; the rendered text does not change. -----------
+  - fact_id: blp-code
+    subject: brightline
+    predicate: topic_of
+    qualifier: project code
+    statements:
+      - {value: "BLP", display: "BLP", stated_in: [project-plan@1, project-plan@2, project-plan@3], authority: authoritative_issuer}
+  - fact_id: blp-pm
+    subject: brightline
+    predicate: supervised_by
+    qualifier: project manager
+    statements:
+      - {value: hannah, display: "Hannah Whitfield", stated_in: [project-plan@1, project-plan@2, project-plan@3], authority: authoritative_issuer}
+  - fact_id: blp-product-owner
+    subject: brightline
+    predicate: supervised_by
+    qualifier: client product owner
+    statements:
+      - {value: grace, display: "Grace Liu", stated_in: [project-plan@1, project-plan@2, project-plan@3], authority: authoritative_issuer}
+  - fact_id: blp-a11y-owner
+    subject: brightline
+    predicate: supervised_by
+    qualifier: accessibility fixes owner
+    statements:
+      - {value: tom, display: "Tom Fletcher", stated_in: [work-order-31@1], authority: authoritative_issuer}
+  - fact_id: blp-a11y-sam
+    subject: sam
+    predicate: works_on
+    qualifier: accessibility fixes
+    statements:
+      - {value: brightline, display: "Sam O'Brien", stated_in: [work-order-31@1], authority: authoritative_issuer}
+      - {value: brightline, display: "Sam O'Brien", stated_in: [retro-notes@1], authority: direct_participant}
+  - fact_id: blp-a11y-tom
+    subject: tom
+    predicate: works_on
+    qualifier: accessibility fixes
+    statements:
+      - {value: brightline, display: "Tom Fletcher", stated_in: [retro-notes@1], authority: direct_participant}
+  - fact_id: blp-client-sponsor
+    subject: brightline
+    predicate: supervised_by
+    qualifier: client sponsor
+    statements:
+      - {value: grace, display: "Grace Liu", stated_in: [client-brief@1], authority: authoritative_issuer}
+  - fact_id: blp-it-contact
+    subject: james-client
+    predicate: works_on
+    qualifier: Brightline IT contact
+    statements:
+      - {value: brightline, display: "James Carter", stated_in: [client-brief@1], authority: authoritative_issuer}
+  - fact_id: blp-first-release-priority
+    subject: brightline
+    predicate: topic_of
+    qualifier: first release priority
+    statements:
+      - {value: "self-service billing", display: "self-service billing", stated_in: [minutes-1@1], authority: direct_participant}
+  - fact_id: blp-payment-1-share
+    subject: brightline
+    predicate: topic_of
+    qualifier: first payment share
+    statements:
+      - {value: "50%", display: "50%", stated_in: [brightline-sow@1, brightline-sow@2], authority: authoritative_issuer}
+  - fact_id: blp-payment-2-share
+    subject: brightline
+    predicate: topic_of
+    qualifier: final payment share
+    statements:
+      - {value: "50%", display: "50%", stated_in: [brightline-sow@1, brightline-sow@2], authority: authoritative_issuer}
+  - fact_id: blp-export-risk-owner
+    subject: brightline
+    predicate: supervised_by
+    qualifier: client data export risk owner
+    statements:
+      - {value: hannah, display: "Hannah Whitfield", stated_in: [risk-register@1], authority: user_explicit}
+  - fact_id: blp-blockers
+    subject: brightline
+    predicate: project_status
+    qualifier: blockers
+    statements:
+      - {value: "waiting for brand assets from the client", display: "waiting for brand assets from the client", stated_in: [standup-notes@1], authority: informal_third_party}
+  - fact_id: nws-migration-assignee
+    subject: james-dev
+    predicate: works_on
+    qualifier: NWS-14 data migration
+    statements:
+      - {value: northwind, display: "James Carter", stated_in: [work-order-14@1, work-order-14@2, work-order-14@3], authority: authoritative_issuer}
+  - fact_id: nws-migration-reviewer
+    subject: northwind
+    predicate: supervised_by
+    qualifier: NWS-14 data migration reviewer
+    statements:
+      - {value: elena, display: "Elena Petrova", stated_in: [work-order-14@1, work-order-14@2, work-order-14@3], authority: authoritative_issuer}
+  - fact_id: nws-sponsor
+    subject: northwind
+    predicate: supervised_by
+    qualifier: client sponsor
+    statements:
+      - {value: oliver, display: "Oliver Grant", stated_in: [requirements-spec@1, requirements-spec@2], authority: authoritative_issuer}
+  - fact_id: nws-tech-contact
+    subject: ben
+    predicate: works_on
+    qualifier: Northwind technical contact
+    statements:
+      - {value: northwind, display: "Ben Adeyemi", stated_in: [requirements-spec@1, requirements-spec@2], authority: authoritative_issuer}
+  - fact_id: nws-booking-scope
+    subject: northwind
+    predicate: topic_of
+    qualifier: online booking
+    statements:
+      - {value: "Online booking and rescheduling for patients", display: "Online booking and rescheduling for patients", stated_in: [requirements-spec@1, requirements-spec@2], authority: authoritative_issuer}
+  - fact_id: nws-dashboard-scope
+    subject: northwind
+    predicate: topic_of
+    qualifier: clinic dashboards
+    statements:
+      - {value: "Clinic dashboards for daily capacity", display: "Clinic dashboards for daily capacity", stated_in: [requirements-spec@1, requirements-spec@2], authority: authoritative_issuer}
+  - fact_id: nws-status
+    subject: northwind
+    predicate: project_status
+    statements:
+      - {value: "requirements signed off; migration in progress", display: "requirements signed off; migration in progress", stated_in: [status-week-10@1], authority: user_explicit}
+      - {value: "workshop done; migration waiting for the client export", display: "workshop done; migration waiting for the client export", stated_in: [status-week-12@1], authority: user_explicit}
+      - {value: "migration complete; pilot preparation started", display: "migration complete; pilot preparation started", stated_in: [status-week-14@1], authority: user_explicit}
+  - fact_id: flight-out-from
+    subject: hannah
+    predicate: event_location
+    qualifier: outbound flight to Edinburgh
+    statements:
+      - {value: "London Heathrow", display: "London Heathrow", stated_in: [travel-itinerary@1], authority: system_of_record}
+  - fact_id: nws-workshop-location
+    subject: northwind
+    predicate: event_location
+    qualifier: requirements workshop
+    statements:
+      - {value: "Northwind Health, Leith", display: "Northwind Health, Leith", stated_in: [travel-itinerary@1], authority: system_of_record}
+  - fact_id: hotel-nights
+    subject: hannah
+    predicate: topic_of
+    qualifier: Edinburgh hotel stay
+    statements:
+      - {value: "Two nights", display: "Two nights", stated_in: [travel-itinerary@1], authority: system_of_record}
+  - fact_id: flight-back-from
+    subject: hannah
+    predicate: event_location
+    qualifier: return flight from Edinburgh
+    statements:
+      - {value: "Edinburgh Airport", display: "Edinburgh Airport", stated_in: [travel-itinerary@1], authority: system_of_record}
+  - fact_id: cf-account-manager
+    subject: felix
+    predicate: works_on
+    qualifier: CloudForge account manager
+    statements:
+      - {value: cloudforge, display: "Felix Moreau", stated_in: [vendor-contract@1], authority: authoritative_issuer}
+  - fact_id: offsite-organiser
+    subject: larkspur
+    predicate: supervised_by
+    qualifier: team offsite organiser
+    statements:
+      - {value: chloe, display: "Chloe Evans", stated_in: [offsite-invite@1], authority: informal_third_party}
+
 commitments:
   - commitment_id: send-uat-plan
     description: "Send Grace Liu the revised UAT plan by Friday 27 March"
@@ -229,3 +390,16 @@ commitments:
     description: "Sam will document the deployment runbook before go-live"
     owner: sam
     stated_in: [retro-notes@1]
+  # --- DS2 coverage (docs/evidence/ds2-coverage.md) ------------------------------------------
+  - commitment_id: billing-demo
+    description: "The team will demo the billing flow at the next steering meeting"
+    stated_in: [minutes-4@1]
+  - commitment_id: chase-export
+    description: "Chase the client export for the migration"
+    owner: hannah
+    stated_in: [todo-list@1]
+  - commitment_id: pair-aisha
+    description: "Pair the new starter with Aisha Rahman for the first two weeks"
+    owner: hannah
+    counterparty: aisha
+    stated_in: [hiring-note@1]

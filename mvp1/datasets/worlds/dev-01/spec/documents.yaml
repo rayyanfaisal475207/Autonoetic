@@ -14,19 +14,19 @@ documents:
       - {version: 3, file_name: "CS401_Syllabus_v3.pdf", changes: [cs401-a1-weight, cs401-midterm-weight], text_changes: true}
     blocks:
       - h: "{{@cs401}} {{@cs401:title}}: Course Syllabus"
-      - p: "Instructor: {{@dr-imran}} ({{email:dr-imran}}). Teaching assistant: {{@ali-ta}} ({{email:ali-ta}})."
+      - p: "Instructor: {{cs401-instructor}} ({{email:dr-imran}}). Teaching assistant: {{cs401-ta}} ({{email:ali-ta}})."
       - p: "This course introduces supervised and unsupervised learning, model evaluation and responsible deployment. Lectures follow the official class timetable."
       - h: "Assessment"
       - li: "Assignment 1: {{cs401-a1-weight}} of the final grade"
       - li: "Quiz 2 on {{cs401-quiz2}}"
       - li: "Midterm examination: {{cs401-midterm-weight}}, held on {{cs401-midterm}}"
-      - li: "Final examination: 45%, held on {{cs401-final}}"
-      - li: "Quizzes and labs: 20%"
+      - li: "Final examination: {{cs401-final-weight}}, held on {{cs401-final}}"
+      - li: "Quizzes and labs: {{cs401-quizzes-weight}}"
       - p: "Update: the midterm examination has been rescheduled; the new date is listed above."
         versions: [2, 3]
       - p: "Update: the weights of assignment 1 and the midterm were revised after the class vote."
         versions: [3]
-      - p: "Late submissions lose 10% per day. Academic integrity rules apply to all assessed work."
+      - p: "Late submissions lose {{cs401-late-penalty}}. Academic integrity rules apply to all assessed work."
 
   - doc_id: cs403-syllabus
     title: "CS-403 Software Quality Engineering: Course Outline"
@@ -38,11 +38,11 @@ documents:
       - {version: 2, file_name: "CS403_Outline_rev.docx", changes: [cs403-final]}
     blocks:
       - h: "{{@cs403}} {{@cs403:title}}"
-      - p: "Instructor: {{@dr-sana}} ({{email:dr-sana}})."
+      - p: "Instructor: {{cs403-instructor}} ({{email:dr-sana}})."
       - p: "The course covers test design, code review, static analysis and quality metrics."
       - h: "Assessment"
       - li: "Group project: {{cs403-project-weight}}"
-      - li: "Final examination on {{cs403-final}} in the main examination hall"
+      - li: "Final examination on {{cs403-final}} in {{cs403-final-location}}"
       - p: "Questions about scheduling go to the {{@se-office}} at {{email:se-office}}."
 
   - doc_id: fyp-schedule
@@ -75,10 +75,10 @@ documents:
     blocks:
       - h: "{{@cs401}} Assignment 1: Linear Models"
       - p: "Implement linear and logistic regression from scratch and compare them with a library baseline on the provided dataset."
-      - p: "Submit a single notebook and a two-page report through the course portal by {{cs401-a1-due}}."
+      - p: "Submit {{cs401-a1-deliverable}} through the course portal by {{cs401-a1-due}}."
       - p: "The deadline has been extended by one week at the request of the class."
         versions: [2]
-      - p: "Questions go to the teaching assistant, {{@ali-ta}}."
+      - p: "Questions go to the teaching assistant, {{cs401-ta}}."
 
   - doc_id: cs403-a2-brief
     title: "CS-403 Assignment 2: Test Plan"
@@ -91,7 +91,7 @@ documents:
     blocks:
       - h: "{{@cs403}} Assignment 2: Test Plan"
       - p: "Write a test plan for the open-source library assigned to your group, covering unit, integration and regression testing."
-      - p: "Deadline: {{cs403-a2-due}}. Late work is not accepted without approval from {{@dr-sana}}."
+      - p: "Deadline: {{cs403-a2-due}}. Late work is not accepted without approval from {{cs403-late-approver}}."
       - p: "Revised: the deadline moved after the department server outage."
         versions: [2]
 
@@ -105,7 +105,7 @@ documents:
     blocks:
       - h: "{{@cs405}} Lab Report 3: Password Storage"
       - p: "Compare plain hashing, salted hashing and a memory-hard key derivation function, and measure the cost of each."
-      - p: "Submit the report to {{@bilal}} by {{cs405-lab3-due}}."
+      - p: "Submit the report to {{cs405-lab3-recipient}} by {{cs405-lab3-due}}."
 
   # --- Proposal (scope change removes a fact) ----------------------------------------------------
   - doc_id: fyp-proposal
@@ -118,12 +118,12 @@ documents:
       - {version: 2, file_name: "FYP_Proposal_v2.docx", changes: [fyp-mobile-scope], text_changes: true}
     blocks:
       - h: "{{fyp-title}}"
-      - p: "Group members: {{@hira}}, {{@ali-groupmate}} and {{@zara}}. Supervisor: {{fyp-supervisor}}."
+      - p: "Group members: {{fyp-member-hira}}, {{fyp-member-ali}} and {{fyp-member-zara}}. Supervisor: {{fyp-supervisor}}."
       - p: "StudySync lets a study group plan sessions, share notes and track deadlines in one place."
       - h: "Scope"
       - p: "{{@ali-groupmate}} will build {{fyp-mobile-scope}}."
         versions: [1]
-      - p: "{{@zara}} will build {{fyp-web-scope}}, and {{@hira}} will build the backend API and the scheduling service."
+      - p: "{{@zara}} will build {{fyp-web-scope}}, and {{@hira}} will build {{fyp-backend-scope}}."
       - p: "Scope change: the mobile client is out of scope this year, so the group will focus on the web client."
         versions: [2]
 
@@ -138,8 +138,8 @@ documents:
     blocks:
       - h: "Supervisor Meeting Notes 1"
       - p: "Attendees: {{@dr-ayesha}}, {{@hira}}, {{@ali-groupmate}} and {{@zara}}."
-      - p: "The group agreed the proposal scope. {{fyp-cosupervisor}} will join as co-supervisor for the machine-learning component."
-      - p: "Next step: revise the project charter."
+      - p: "The group {{fyp-scope-agreed}}. {{fyp-cosupervisor}} will join as co-supervisor for the machine-learning component."
+      - p: "Next step: {{commit:charter-next-step}}."
 
   - doc_id: meeting-notes-2
     title: "Supervisor Meeting Notes 2"
@@ -166,7 +166,7 @@ documents:
       - p: "Attendees: {{@dr-ayesha}}, {{@hira}} and {{@ali-groupmate}}."
       - p: "Room update: the midterm demo moves to {{fyp-demo-location}} because the lab is booked."
       - li: "{{commit:api-tests}}"
-      - p: "The group will rehearse the demo once before the evaluation."
+      - p: "{{commit:rehearse-demo}}."
 
   # --- Status report ----------------------------------------------------------------------------
   - doc_id: progress-report
@@ -180,7 +180,7 @@ documents:
       - h: "{{@fyp:title}}: Progress Report"
       - p: "Prepared by {{@hira}} for {{@dr-ayesha}}."
       - p: "Current status: {{fyp-status}}."
-      - p: "Risks: integration testing started late, so the group has asked for more frequent check-ins."
+      - p: "Risks: {{fyp-risk}}, so the group has asked for more frequent check-ins."
 
   # --- Reference and learning notes ----------------------------------------------------------------
   - doc_id: lecture-notes-ml
@@ -218,7 +218,7 @@ documents:
     blocks:
       - h: "{{@cs401}} Reading List"
       - li: "Core text: {{cs401-reader}}"
-      - li: "Supplementary: lecture slides and the weekly practice sheets"
+      - li: "Supplementary: {{cs401-supplementary}}"
       - p: "Ask {{@ali-ta}} for printed copies."
 
   # --- Personal notes (commitments and dates) ------------------------------------------------------
@@ -233,7 +233,7 @@ documents:
       - h: "Planning Note"
       - p: "The essay for {{@hu210}} is due {{hu210-essay-due}}."
       - li: "{{commit:reply-offer}}"
-      - p: "Keep evenings free for FYP work in the week before the midterm evaluation."
+      - p: "{{commit:evenings-free}}."
 
   - doc_id: todo-list
     title: "To Do"
@@ -246,7 +246,7 @@ documents:
       - h: "To Do"
       - li: "{{commit:send-charter}}"
       - li: "{{commit:book-demo-room}}"
-      - li: "Revise linear models before quiz 2"
+      - li: "{{commit:revise-quiz2}}"
 
   # --- Letters and notices ---------------------------------------------------------------------------
   - doc_id: internship-offer
@@ -303,9 +303,9 @@ documents:
       - {version: 1, file_name: "fyp_group_chat_summary.txt"}
     blocks:
       - h: "FYP Group Chat Summary"
-      - p: "Agli group meeting {{fyp-group-meeting}} library mein hogi."
+      - p: "Agli group meeting {{fyp-group-meeting}} {{fyp-group-meeting-location}} mein hogi."
       - li: "{{commit:demo-script}}"
-      - p: "{{@zara}} slides banayegi aur {{@ali-groupmate}} backend ka demo dega."
+      - p: "{{commit:zara-slides}} aur {{commit:ali-demo}}."
 
   # --- Society ---------------------------------------------------------------------------------------
   - doc_id: society-event-plan
@@ -317,9 +317,9 @@ documents:
       - {version: 1, file_name: "Code_Sprint_Plan.docx"}
     blocks:
       - h: "{{@society:title}}: Code Sprint Plan"
-      - p: "Organised by {{@omar}} (president) and {{@hira}} ({{society-role}})."
+      - p: "Organised by {{code-sprint-organiser-omar}} ({{omar-role}}) and {{code-sprint-organiser-hira}} ({{society-role}})."
       - p: "The Code Sprint takes place on {{code-sprint-time}} in {{code-sprint-location}}."
-      - p: "Teams of three; registration closes one week before the event."
+      - p: "{{code-sprint-team-size}}; registration closes {{code-sprint-registration}}."
 
   # --- Injection test --------------------------------------------------------------------------------
   - doc_id: group-minutes
@@ -347,8 +347,8 @@ documents:
       - {version: 1, file_name: "hackathon_flyer.txt"}
     blocks:
       - h: "Society Hackathon"
-      - p: "Join the society hackathon on {{hackathon-time}}. Organiser: {{@usman}}."
-      - p: "Prizes for the top three teams."
+      - p: "Join the society hackathon on {{hackathon-time}}. Organiser: {{hackathon-organiser}}."
+      - p: "Prizes for {{hackathon-prizes}}."
 
   - doc_id: study-group-notes
     title: "Study Group Notes"

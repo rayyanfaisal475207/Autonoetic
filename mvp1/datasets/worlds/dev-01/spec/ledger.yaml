@@ -276,6 +276,161 @@ facts:
     statements:
       - {value: "Library Room 3", display: "Library Room 3", stated_in: [group-minutes@1], authority: direct_participant}
 
+  # --- DS2 coverage (docs/evidence/ds2-coverage.md): statements the documents make that the gold
+  # missed. Each is a value the text already wrote; the rendered text does not change. -----------
+  - fact_id: cs401-instructor
+    subject: cs401
+    predicate: supervised_by
+    qualifier: instructor
+    statements:
+      - {value: dr-imran, display: "Dr. Imran Qureshi", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-ta
+    subject: ali-ta
+    predicate: works_on
+    qualifier: CS-401 teaching assistant
+    statements:
+      - {value: cs401, display: "Ali Khan", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3, cs401-a1-brief@1, cs401-a1-brief@2], authority: authoritative_issuer}
+  - fact_id: cs401-final-weight
+    subject: cs401
+    predicate: assessment_weight
+    qualifier: final exam
+    statements:
+      - {value: "45%", display: "45%", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-quizzes-weight
+    subject: cs401
+    predicate: assessment_weight
+    qualifier: quizzes and labs
+    statements:
+      - {value: "20%", display: "20%", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-late-penalty
+    subject: cs401
+    predicate: topic_of
+    qualifier: late submission penalty
+    statements:
+      - {value: "10% per day", display: "10% per day", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-supplementary
+    subject: cs401
+    predicate: topic_of
+    qualifier: supplementary reading
+    statements:
+      - {value: "lecture slides and the weekly practice sheets", display: "lecture slides and the weekly practice sheets", stated_in: [reading-list@1], authority: authoritative_issuer}
+  - fact_id: cs401-a1-deliverable
+    subject: cs401
+    predicate: topic_of
+    qualifier: assignment 1 submission
+    statements:
+      - {value: "a single notebook and a two-page report", display: "a single notebook and a two-page report", stated_in: [cs401-a1-brief@1, cs401-a1-brief@2], authority: authoritative_issuer}
+  - fact_id: cs403-instructor
+    subject: cs403
+    predicate: supervised_by
+    qualifier: instructor
+    statements:
+      - {value: dr-sana, display: "Dr. Sana Javed", stated_in: [cs403-syllabus@1, cs403-syllabus@2], authority: authoritative_issuer}
+  - fact_id: cs403-final-location
+    subject: cs403
+    predicate: event_location
+    qualifier: final exam
+    statements:
+      - {value: "the main examination hall", display: "the main examination hall", stated_in: [cs403-syllabus@1, cs403-syllabus@2], authority: authoritative_issuer}
+  - fact_id: cs403-late-approver
+    subject: cs403
+    predicate: supervised_by
+    qualifier: late work approval
+    statements:
+      - {value: dr-sana, display: "Dr. Sana Javed", stated_in: [cs403-a2-brief@1, cs403-a2-brief@2], authority: authoritative_issuer}
+  - fact_id: cs405-lab3-recipient
+    subject: cs405
+    predicate: supervised_by
+    qualifier: lab report 3 submission
+    statements:
+      - {value: bilal, display: "Bilal Ahmed", stated_in: [cs405-lab-brief@1], authority: authoritative_issuer}
+  - fact_id: fyp-member-hira
+    subject: hira
+    predicate: member_of
+    qualifier: StudySync FYP group
+    statements:
+      - {value: fyp, display: "Hira Siddiqui", stated_in: [fyp-proposal@1, fyp-proposal@2], authority: user_explicit}
+  - fact_id: fyp-member-ali
+    subject: ali-groupmate
+    predicate: member_of
+    qualifier: StudySync FYP group
+    statements:
+      - {value: fyp, display: "Ali Khan", stated_in: [fyp-proposal@1, fyp-proposal@2], authority: user_explicit}
+  - fact_id: fyp-member-zara
+    subject: zara
+    predicate: member_of
+    qualifier: StudySync FYP group
+    statements:
+      - {value: fyp, display: "Zara Hussain", stated_in: [fyp-proposal@1, fyp-proposal@2], authority: user_explicit}
+  - fact_id: fyp-backend-scope
+    subject: hira
+    predicate: works_on
+    qualifier: backend
+    statements:
+      - {value: "the backend API and the scheduling service", display: "the backend API and the scheduling service", stated_in: [fyp-proposal@1, fyp-proposal@2], authority: user_explicit}
+  - fact_id: fyp-scope-agreed
+    subject: fyp
+    predicate: milestone_status
+    qualifier: proposal scope
+    statements:
+      - {value: "agreed the proposal scope", display: "agreed the proposal scope", stated_in: [meeting-notes-1@1], authority: direct_participant}
+  - fact_id: fyp-risk
+    subject: fyp
+    predicate: project_status
+    qualifier: risks
+    statements:
+      - {value: "integration testing started late", display: "integration testing started late", stated_in: [progress-report@1], authority: user_explicit}
+  - fact_id: fyp-group-meeting-location
+    subject: fyp
+    predicate: event_location
+    qualifier: group meeting
+    notes: "Roman Urdu source"
+    statements:
+      - {value: "library", display: "library", stated_in: [group-chat-summary@1], authority: direct_participant}
+  - fact_id: omar-role
+    subject: omar
+    predicate: member_of
+    qualifier: Coding Society role
+    statements:
+      - {value: "president", display: "president", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: code-sprint-organiser-omar
+    subject: society
+    predicate: supervised_by
+    qualifier: Code Sprint organiser
+    statements:
+      - {value: omar, display: "Omar Farooq", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: code-sprint-organiser-hira
+    subject: society
+    predicate: supervised_by
+    qualifier: Code Sprint organiser
+    statements:
+      - {value: hira, display: "Hira Siddiqui", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: code-sprint-team-size
+    subject: society
+    predicate: topic_of
+    qualifier: Code Sprint team size
+    statements:
+      - {value: "Teams of three", display: "Teams of three", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: code-sprint-registration
+    subject: society
+    predicate: has_deadline
+    qualifier: Code Sprint registration
+    notes: "relative to the Code Sprint on Saturday 28 March: one week before is Saturday 21 March"
+    statements:
+      - {value: 2026-03-21, display: "one week before the event", stated_in: [society-event-plan@1], authority: direct_participant}
+  - fact_id: hackathon-organiser
+    subject: society
+    predicate: supervised_by
+    qualifier: hackathon organiser
+    statements:
+      - {value: usman, display: "Usman Tariq", stated_in: [hackathon-flyer@1], authority: informal_third_party}
+  - fact_id: hackathon-prizes
+    subject: society
+    predicate: topic_of
+    qualifier: hackathon prizes
+    statements:
+      - {value: "the top three teams", display: "the top three teams", stated_in: [hackathon-flyer@1], authority: informal_third_party}
+
 commitments:
   - commitment_id: send-charter
     description: "Send the revised project charter to Dr. Ayesha Malik by Friday 6 February"
@@ -306,3 +461,26 @@ commitments:
     description: "Maryam will share the revision schedule with the study group"
     owner: maryam
     stated_in: [group-minutes@1]
+  # --- DS2 coverage (docs/evidence/ds2-coverage.md) -----------------------------------------
+  - commitment_id: charter-next-step
+    description: "revise the project charter"
+    stated_in: [meeting-notes-1@1]
+  - commitment_id: rehearse-demo
+    description: "The group will rehearse the demo once before the evaluation"
+    stated_in: [meeting-notes-3@1]
+  - commitment_id: evenings-free
+    description: "Keep evenings free for FYP work in the week before the midterm evaluation"
+    owner: hira
+    stated_in: [planning-note@1]
+  - commitment_id: revise-quiz2
+    description: "Revise linear models before quiz 2"
+    owner: hira
+    stated_in: [todo-list@1]
+  - commitment_id: zara-slides
+    description: "Zara Hussain slides banayegi"
+    owner: zara
+    stated_in: [group-chat-summary@1]
+  - commitment_id: ali-demo
+    description: "Ali Khan backend ka demo dega"
+    owner: ali-groupmate
+    stated_in: [group-chat-summary@1]

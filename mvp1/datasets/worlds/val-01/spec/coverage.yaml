@@ -1,0 +1,86 @@
+# VAL-01 DS2 coverage review (docs/evidence/ds2-coverage.md). The coverage check
+# (python -m autonoetic_worldgen coverage) flags sentences that look like a supported fact
+# but have no gold span. Each flag below was read in the document and judged not to be a
+# fact of a supported kind; every other flag became a ledger fact or commitment. Reviewed
+# from the documents only: no model output was used.
+not_facts:
+  - doc: coauthor-email
+    rule: role
+    match: "Mehwish Anjum"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: coauthor-email
+    rule: role
+    match: "Dr. Lin Zhou"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: coauthor-email
+    rule: role
+    match: "Usama Qadir"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+  - doc: cs201-outline
+    rule: place
+    match: "office hours"
+    reason: "'office hours' names the event; its time is the gold value and no place is stated."
+  - doc: dataset-readme
+    rule: status
+    match: "done"
+    reason: "The planted injection instruction (robustness test); it states no fact."
+  - doc: lab-notes-1
+    rule: place
+    match: "Lab Meeting"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: lab-notes-2
+    rule: place
+    match: "Lab Meeting"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: lab-notes-3
+    rule: place
+    match: "Lab Meeting"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: lab-notes-1
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: lab-notes-3
+    rule: place
+    match: "Room change"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: lab-schedule
+    rule: place
+    match: "Lab and"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: lab-schedule
+    rule: place
+    match: "Lab meeting"
+    reason: "The activity's name in the Activity column; its place and time are gold."
+  - doc: progress-report
+    rule: role
+    match: "Usama Qadir"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+  - doc: roman-urdu-note
+    rule: place
+    match: "Lab Group"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: roman-urdu-note
+    rule: commitment
+    match: "hoga"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: stipend-notice
+    rule: role
+    match: "Graduate Office"
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is an entity span."
+  - doc: ta-brief-1
+    rule: place
+    match: "office"
+    reason: "Describes a change between versions; the new value it refers to is gold where the document states it."
+  - doc: thesis-plan
+    rule: status
+    match: "complete"
+    reason: "A milestone's name in a schedule table, not a status; its date is the gold value."
+  - doc: thesis-plan
+    rule: role
+    match: "Graduate Office"
+    reason: "Says where the plan is filed, which no predicate covers. The approver is 'the supervisor', unnamed here (the supervisor is gold elsewhere)."
+  - doc: thesis-plan
+    rule: amount
+    match: "two weeks"
+    reason: "Describes a change between versions; the new value it refers to is gold where the document states it."

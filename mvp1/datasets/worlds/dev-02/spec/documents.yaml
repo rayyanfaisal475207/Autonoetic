@@ -13,7 +13,7 @@ documents:
       - {version: 3, file_name: "Brightline_Project_Plan_v3.pdf", changes: [blp-go-live], text_changes: true}
     blocks:
       - h: "{{@brightline:title}}: Project Plan"
-      - p: "Project code {{@brightline}}. Project manager: {{@hannah}}. Client product owner: {{@grace}}."
+      - p: "Project code {{blp-code}}. Project manager: {{blp-pm}}. Client product owner: {{blp-product-owner}}."
       - row: ["Milestone", "Date"]
       - row: ["Design freeze", "{{blp-design-freeze}}"]
       - row: ["User acceptance testing starts", "{{blp-uat-start}}"]
@@ -37,7 +37,7 @@ documents:
     blocks:
       - h: "{{@northwind}}-14: Data Migration"
       - p: "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes."
-      - p: "Due: {{nws-migration-due}}. Assigned to {{@james-dev}}; reviewed by {{@elena}}."
+      - p: "Due: {{nws-migration-due}}. Assigned to {{nws-migration-assignee}}; reviewed by {{nws-migration-reviewer}}."
       - p: "Extended at the client's request while their export was fixed."
         versions: [2, 3]
       - p: "Extended again: the corrected export arrived late."
@@ -53,7 +53,7 @@ documents:
     blocks:
       - h: "{{@brightline}}-31: Accessibility Fixes"
       - p: "Fix colour contrast, focus order and form labels on the checkout pages."
-      - p: "Due: {{blp-a11y-due}}. Owner: {{@tom}} with {{@sam}}."
+      - p: "Due: {{blp-a11y-due}}. Owner: {{blp-a11y-owner}} with {{blp-a11y-sam}}."
 
   # --- Requirements and client brief ---------------------------------------------------------------
   - doc_id: requirements-spec
@@ -66,13 +66,13 @@ documents:
       - {version: 2, file_name: "Northwind_Requirements_v2.docx", changes: [nws-sms-scope], text_changes: true}
     blocks:
       - h: "{{@northwind:title}}: Requirements"
-      - p: "Client sponsor: {{@oliver}}. Technical contact: {{@ben}}."
+      - p: "Client sponsor: {{nws-sponsor}}. Technical contact: {{nws-tech-contact}}."
       - p: "The pilot runs at {{nws-pilot-sites}} and starts on {{nws-pilot-start}}."
       - h: "Scope"
-      - li: "Online booking and rescheduling for patients"
+      - li: "{{nws-booking-scope}}"
       - li: "{{nws-sms-scope}}"
         versions: [1]
-      - li: "Clinic dashboards for daily capacity"
+      - li: "{{nws-dashboard-scope}}"
       - p: "Scope change: text reminders move to phase two, after the pilot."
         versions: [2]
 
@@ -85,7 +85,7 @@ documents:
       - {version: 1, file_name: "Brightline_Client_Brief.docx"}
     blocks:
       - h: "Brightline Client Brief"
-      - p: "Brightline wants a faster customer portal with self-service billing. Sponsor: {{@grace}}; IT contact: {{@james-client}}."
+      - p: "Brightline wants a faster customer portal with self-service billing. Sponsor: {{blp-client-sponsor}}; IT contact: {{blp-it-contact}}."
       - p: "Agreed budget: {{blp-budget}}, fixed price."
 
   # --- Meeting minutes (one contradicts another) ----------------------------------------------------
@@ -99,7 +99,7 @@ documents:
     blocks:
       - h: "Brightline Steering Minutes 1"
       - p: "Present: {{@grace}}, {{@james-client}}, {{@hannah}} and {{@marcus}}."
-      - p: "The client confirmed self-service billing as the top priority for the first release."
+      - p: "The client confirmed {{blp-first-release-priority}} as the top priority for the first release."
 
   - doc_id: minutes-2
     title: "Brightline Steering Minutes 2"
@@ -136,7 +136,7 @@ documents:
       - h: "Brightline Steering Minutes 4"
       - p: "Present: {{@grace}}, {{@james-dev}}, {{@hannah}} and {{@elena}}."
       - li: "{{commit:api-contract}}"
-      - p: "The team will demo the billing flow at the next steering meeting."
+      - p: "{{commit:billing-demo}}."
 
   # --- Weekly status reports (later ones update earlier statuses) ------------------------------------
   - doc_id: status-week-10
@@ -149,7 +149,7 @@ documents:
     blocks:
       - h: "Weekly Status: Week 10"
       - p: "{{@brightline}} status: {{blp-status}}."
-      - p: "{{@northwind}}: requirements signed off; migration in progress."
+      - p: "{{@northwind}}: {{nws-status}}."
 
   - doc_id: status-week-12
     title: "Weekly Status, Week 12"
@@ -161,7 +161,7 @@ documents:
     blocks:
       - h: "Weekly Status: Week 12"
       - p: "{{@brightline}} status: {{blp-status}}."
-      - p: "{{@northwind}}: workshop done; migration waiting for the client export."
+      - p: "{{@northwind}}: {{nws-status}}."
 
   - doc_id: status-week-14
     title: "Weekly Status, Week 14"
@@ -173,7 +173,7 @@ documents:
     blocks:
       - h: "Weekly Status: Week 14"
       - p: "{{@brightline}} status: {{blp-status}}."
-      - p: "{{@northwind}}: migration complete; pilot preparation started."
+      - p: "{{@northwind}}: {{nws-status}}."
 
   # --- Policy excerpt (stable facts) ---------------------------------------------------------------
   - doc_id: expenses-policy
@@ -201,7 +201,7 @@ documents:
       - h: "To Do"
       - li: "{{commit:send-uat-plan}}"
       - li: "{{commit:book-hotel}}"
-      - li: "Chase the client export for the migration"
+      - li: "{{commit:chase-export}}"
 
   - doc_id: hiring-note
     title: "Hiring Note"
@@ -213,7 +213,7 @@ documents:
     blocks:
       - h: "Hiring Note"
       - p: "The new QA engineer starts on {{qa-start}}. {{@chloe}} is preparing the contract."
-      - p: "Pair the new starter with {{@aisha}} for the first two weeks."
+      - p: "{{commit:pair-aisha}}."
 
   # --- Contracts and letters -----------------------------------------------------------------------
   - doc_id: brightline-sow
@@ -228,8 +228,8 @@ documents:
       - h: "Brightline Statement of Work: Summary"
       - p: "Prepared by {{@raj}} for {{@hannah}}."
       - row: ["Payment", "Due"]
-      - row: ["First payment, 50% on UAT sign-off", "{{blp-payment-1}}"]
-      - row: ["Final payment, 50% after go-live", "{{blp-payment-2}}"]
+      - row: ["First payment, {{blp-payment-1-share}} on UAT sign-off", "{{blp-payment-1}}"]
+      - row: ["Final payment, {{blp-payment-2-share}} after go-live", "{{blp-payment-2}}"]
       - p: "Amendment: the first payment follows the revised UAT sign-off."
         versions: [2]
       - p: "Invoices are issued by the {{@finance}}."
@@ -243,7 +243,7 @@ documents:
       - {version: 1, file_name: "CloudForge_Key_Terms.pdf"}
     blocks:
       - h: "{{@cloudforge:title}}: Key Terms"
-      - p: "Account manager: {{@felix}} ({{email:felix}})."
+      - p: "Account manager: {{cf-account-manager}} ({{email:felix}})."
       - li: "Fee: {{cf-fee}}"
       - li: "The agreement renews automatically on {{cf-renewal}}"
       - li: "Cancellation notice must be given by {{cf-notice}}"
@@ -259,10 +259,10 @@ documents:
     blocks:
       - h: "Edinburgh Trip Itinerary"
       - row: ["Item", "When", "Where"]
-      - row: ["Flight to Edinburgh", "{{flight-out}}", "London Heathrow"]
-      - row: ["Northwind requirements workshop", "{{nws-workshop-time}}", "Northwind Health, Leith"]
-      - row: ["Hotel", "Two nights", "{{hotel}}"]
-      - row: ["Flight to London", "{{flight-back}}", "Edinburgh Airport"]
+      - row: ["Flight to Edinburgh", "{{flight-out}}", "{{flight-out-from}}"]
+      - row: ["Northwind requirements workshop", "{{nws-workshop-time}}", "{{nws-workshop-location}}"]
+      - row: ["Hotel", "{{hotel-nights}}", "{{hotel}}"]
+      - row: ["Flight to London", "{{flight-back}}", "{{flight-back-from}}"]
 
   # --- Roman Urdu -------------------------------------------------------------------------------------
   - doc_id: team-chat-note
@@ -303,7 +303,7 @@ documents:
       - h: "Brightline Risk Register"
       - row: ["Risk", "Owner"]
       - row: ["Payment gateway certification delay", "{{blp-payment-risk-owner}}"]
-      - row: ["Client data export quality", "{{@hannah}}"]
+      - row: ["Client data export quality", "{{blp-export-risk-owner}}"]
 
   - doc_id: retro-notes
     title: "Sprint 7 Retrospective"
@@ -314,7 +314,7 @@ documents:
       - {version: 1, file_name: "Sprint_7_Retro.docx"}
     blocks:
       - h: "Sprint 7 Retrospective"
-      - p: "Went well: pairing between {{@tom}} and {{@sam}} on the accessibility fixes."
+      - p: "Went well: pairing between {{blp-a11y-tom}} and {{blp-a11y-sam}} on the accessibility fixes."
       - p: "Rumour from the client side: go-live could slip to {{blp-go-live}}."
       - li: "{{commit:runbook}}"
 
@@ -343,7 +343,7 @@ documents:
       - {version: 1, file_name: "offsite_invite.txt"}
     blocks:
       - h: "Team Offsite"
-      - p: "The team offsite starts on {{offsite-time}}. Organised by {{@chloe}}."
+      - p: "The team offsite starts on {{offsite-time}}. Organised by {{offsite-organiser}}."
 
   - doc_id: standup-notes
     title: "Stand-up Notes"
@@ -355,4 +355,4 @@ documents:
     blocks:
       - h: "Stand-up Notes"
       - p: "{{@elena}} reminded the team that the design freeze is on {{blp-design-freeze}}."
-      - p: "Blockers: waiting for brand assets from the client."
+      - p: "Blockers: {{blp-blockers}}."

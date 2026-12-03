@@ -1,0 +1,90 @@
+# DEV-02 DS2 coverage review (docs/evidence/ds2-coverage.md). The coverage check
+# (python -m autonoetic_worldgen coverage) flags sentences that look like a supported fact
+# but have no gold span. Each flag below was read in the document and judged not to be a
+# fact of a supported kind; every other flag became a ledger fact or commitment. Reviewed
+# from the documents only: no model output was used.
+not_facts:
+  - doc: brightline-sow
+    rule: role
+    match: "Hannah Whitfield"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+  - doc: brightline-sow
+    rule: role
+    match: "Raj Patel"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+  - doc: brightline-sow
+    rule: role
+    match: "Finance Team"
+    reason: "Who issues the invoices; issuing is not a predicate (as with 'Issued by'). The name is an entity span."
+  - doc: client-brief
+    rule: status
+    match: "Agreed"
+    reason: "Policy wording, not a status ('not accepted without approval', 'Agreed budget'); the values in the sentence are gold."
+  - doc: hiring-note
+    rule: commitment
+    match: "Chloe Evans is preparing the contract."
+    reason: "Reports an ongoing task, not a promise, and has no role word; no predicate covers it."
+  - doc: minutes-2
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: project-plan
+    rule: amount
+    match: "one week"
+    reason: "Describes a change between versions; the new value it refers to is gold where the document states it."
+  - doc: project-plan
+    rule: datetime
+    match: "one week after"
+    reason: "Describes a change between versions; the new value it refers to is gold where the document states it."
+  - doc: release-checklist
+    rule: list
+    match: "- Rollback plan tested in staging"
+    reason: "A checklist item: the release checklist lists conditions to confirm and does not say they are done, so it states no status."
+  - doc: release-checklist
+    rule: list
+    match: "- Support rota agreed with the client"
+    reason: "A checklist item: the release checklist lists conditions to confirm and does not say they are done, so it states no status."
+  - doc: release-checklist
+    rule: status
+    match: "tested"
+    reason: "A checklist item: the release checklist lists conditions to confirm and does not say they are done, so it states no status."
+  - doc: release-checklist
+    rule: status
+    match: "agreed"
+    reason: "A checklist item: the release checklist lists conditions to confirm and does not say they are done, so it states no status."
+  - doc: status-week-10
+    rule: datetime
+    match: "Weekly"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: status-week-10
+    rule: status
+    match: "Status"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: status-week-12
+    rule: datetime
+    match: "Weekly"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: status-week-12
+    rule: status
+    match: "Status"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: status-week-14
+    rule: datetime
+    match: "Weekly"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: status-week-14
+    rule: status
+    match: "Status"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: team-chat-note
+    rule: commitment
+    match: "hogi"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: travel-itinerary
+    rule: place
+    match: "Hotel"
+    reason: "The item's name in the Item column; the hotel and the stay length are gold."
+  - doc: vendor-email
+    rule: place
+    match: "office"
+    reason: "Qualifies the meeting room, which is gold ('Meeting Room Thames'); 'your office' is not a separate place value."

@@ -1,5 +1,6 @@
 """Evaluation cases (§5.5) and extraction gold (DS2) derived from the ledger and transcripts."""
 
+import re
 from datetime import date, datetime
 
 from autonoetic_contracts.extraction import EntityType, Predicate
@@ -110,12 +111,49 @@ def _value_text(value: object) -> str:
     return str(value)
 
 
+_TITLES = ("Dr. ", "Prof. ", "Mr. ", "Ms. ", "Mrs. ")
+
+
+def _mentions(
+    bundle: WorldSpecBundle, text: str, refs: list[str | None]
+) -> list[tuple[int, int, str, EntityType]]:
+    """Where the people and projects ``refs`` are named inside a claim value or commitment.
+
+    A placeholder that states a fact or a commitment replaces the entity placeholder, so a
+    name inside it (a supervisor, a commitment's owner) would otherwise have no entity span.
+    A person is found by full name, else by first name (commitments say "Ali will …").
+    """
+    found: list[tuple[int, int, str, EntityType]] = []
+    for ref in dict.fromkeys(r for r in refs if r):
+        person = next((p for p in bundle.persona.people if p.person_id == ref), None)
+        if person is not None:
+            bare = person.name
+            for title in _TITLES:
+                bare = bare.removeprefix(title)
+            for name in (person.name, bare, bare.split()[0]):
+                match = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text)
+                if match:
+                    found.append((match.start(), match.end(), ref, EntityType.PERSON))
+                    break
+            continue
+        project = next((p for p in bundle.persona.projects if p.project_id == ref), None)
+        if project is None:
+            continue
+        for label in (project.title, project.code):
+            match = re.search(rf"(?<!\w){re.escape(label)}(?!\w)", text) if label else None
+            if match:
+                found.append((match.start(), match.end(), ref, EntityType.PROJECT))
+                break
+    return sorted(found)
+
+
 def build_gold(bundle: WorldSpecBundle, transcripts: Transcripts) -> list[ExtractionGoldSpan]:
     world_id = bundle.world.world_id
     spans: list[ExtractionGoldSpan] = []
     for (doc_id, version), transcript in sorted(transcripts.items()):
         source = f"{doc_id}@{version}"
         for index, span in enumerate(transcript.spans):
+            refs: list[str | None] = []
             base = {
                 "span_id": f"{source}#{index:03d}",
                 "world_id": world_id,
@@ -157,6 +195,7 @@ def build_gold(bundle: WorldSpecBundle, transcripts: Transcripts) -> list[Extrac
                         value=commitment.due or None,
                     )
                 )
+                refs = [commitment.owner, commitment.counterparty]
             else:
                 fact = bundle.fact(span.ref)
                 statement = next(s for s in fact.statements if source in s.stated_in)
@@ -173,4 +212,24 @@ def build_gold(bundle: WorldSpecBundle, transcripts: Transcripts) -> list[Extrac
                         value=_value_text(statement.value),
                     )
                 )
+                value = statement.value if isinstance(statement.value, str) else None
+                refs = [value, fact.subject]
+            if span.kind in ("fact", "commitment"):
+                for number, (start, end, ref, entity_type) in enumerate(
+                    _mentions(bundle, span.text, refs), start=1
+                ):
+                    spans.append(
+                        ExtractionGoldSpan(
+                            **{
+                                **base,
+                                "span_id": f"{source}#{index:03d}.e{number}",
+                                "char_start": span.start + start,
+                                "char_end": span.start + end,
+                                "quote": span.text[start:end],
+                            },
+                            kind=GoldSpanKind.ENTITY,
+                            entity_type=entity_type,
+                            entity_ref=ref,
+                        )
+                    )
     return spans
