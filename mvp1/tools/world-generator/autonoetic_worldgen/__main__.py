@@ -1,9 +1,11 @@
-"""Command line: build, check or verify a world.
+"""Command line: build, check, verify or audit a world.
 
 python -m autonoetic_worldgen check  datasets/worlds/dev-01     # specification only
 python -m autonoetic_worldgen build  datasets/worlds/dev-01     # write the package
 python -m autonoetic_worldgen verify datasets/worlds/dev-01     # files match manifest.json
 python -m autonoetic_worldgen coverage datasets/worlds/dev-01   # DS2 statements without gold
+python -m autonoetic_worldgen audit-sheets datasets/worlds/dev-01  # human audit worksheets
+python -m autonoetic_worldgen audit-score  datasets/worlds/dev-01  # score the filled worksheets
 """
 
 import argparse
@@ -11,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from autonoetic_worldgen.audit import AuditError, score_sheets, write_sheets
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
 from autonoetic_worldgen.coverage import check_coverage
 from autonoetic_worldgen.layout import LockedPartitionError
@@ -48,15 +51,40 @@ def _coverage(world_dir: Path) -> int:
     return 1 if report.open or report.unused else 0
 
 
+def _audit(command: str, world_dir: Path) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr] # quotes on Windows
+    try:
+        if command == "audit-sheets":
+            sheets = write_sheets(world_dir)
+            print(
+                f"{sheets.world_id}: {len(sheets.files)} files in {sheets.out_dir}; DS2 sample "
+                f"{sheets.sampled_spans} of {sheets.gold_spans} gold spans"
+            )
+            return 0
+        score = score_sheets(world_dir)
+    except LockedPartitionError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    except AuditError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(score.text)
+    return 0 if score.complete else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("command", choices=["check", "build", "verify", "coverage"])
+    parser.add_argument(
+        "command", choices=["check", "build", "verify", "coverage", "audit-sheets", "audit-score"]
+    )
     parser.add_argument("world_dir", type=Path)
     args = parser.parse_args(argv)
     if args.command == "coverage":
         return _coverage(args.world_dir)
+    if args.command.startswith("audit-"):
+        return _audit(args.command, args.world_dir)
     if args.command == "check":
         problems = check_world(args.world_dir / "spec")
     elif args.command == "verify":
