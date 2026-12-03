@@ -17,7 +17,8 @@
   ``word/document.xml`` text is used instead.
 * **TXT**: a BOM decides UTF-8 or UTF-16; otherwise strict UTF-8, then ``charset-normalizer``.
   Markdown-style ``#`` lines become headings; two or more ``cell | cell`` lines with the same
-  number of cells become table rows (``_txt_table_rows``).
+  number of cells become table rows (``_txt_table_rows``), and so do Markdown pipe tables, as
+  ``cell | cell`` rows without their separator line (``_markdown_tables``).
 
 Parsers never execute content or follow links.
 """
@@ -436,6 +437,50 @@ def _text_table_rows(blocks: list[Block]) -> list[Block]:
     return out
 
 
+_MD_SEPARATOR = re.compile(r"^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$")
+_MD_PIPE = re.compile(r"(?<!\\)\|")
+
+
+def _markdown_cells(line: str) -> list[str]:
+    """The cells of a Markdown table line (outer pipes optional; ``\\|`` is a literal pipe)."""
+    inner = line.strip()
+    if inner.startswith("|"):
+        inner = inner[1:]
+    if inner.endswith("|") and not inner.endswith("\\|"):
+        inner = inner[:-1]
+    return [cell.strip().replace("\\|", "|") for cell in _MD_PIPE.split(inner)]
+
+
+def _markdown_tables(lines: list[str]) -> tuple[dict[int, str], set[int]]:
+    """Markdown pipe tables in a TXT file: each row's ``cell | cell`` text, and the separators.
+
+    A table is a header line with a pipe, then a separator line (``|---|:---:|``) with the same
+    number of columns, then body rows: the lines with a pipe, up to a blank line. The separator
+    is formatting and is left out. A line of dashes alone is a horizontal rule, not a table.
+    """
+    rows: dict[int, str] = {}
+    separators: set[int] = set()
+    index = 0
+    while index + 1 < len(lines):
+        header, separator = lines[index].strip(), lines[index + 1].strip()
+        width = len(_markdown_cells(header)) if _MD_PIPE.search(header) else 0
+        if (
+            width < 2
+            or "|" not in separator
+            or not _MD_SEPARATOR.match(separator)
+            or len(_markdown_cells(separator)) != width
+        ):
+            index += 1
+            continue
+        rows[index] = " | ".join(_markdown_cells(header))
+        separators.add(index + 1)
+        index += 2
+        while index < len(lines) and lines[index].strip() and _MD_PIPE.search(lines[index]):
+            rows[index] = " | ".join(_markdown_cells(lines[index]))
+            index += 1
+    return rows, separators
+
+
 def _txt_table_rows(lines: list[str]) -> set[int]:
     """Lines of a TXT file that are table rows written as ``cell | cell``.
 
@@ -471,13 +516,17 @@ def parse_txt(data: bytes) -> ParsedDocument:
     encoding, text = decode_text(data)
     blocks: list[Block] = []
     lines = text.split("\n")
-    table_rows = _txt_table_rows(lines)
+    markdown, separators = _markdown_tables(lines)
+    plain = ["" if i in markdown or i in separators else line for i, line in enumerate(lines)]
+    table_rows = {i: lines[i] for i in _txt_table_rows(plain)} | markdown
     buffer: list[str] = []
     for index, line in enumerate([*lines, ""]):
+        if index in separators:
+            continue
         if index in table_rows:
             blocks.extend(_paragraph_blocks(buffer, None, more_follows=True))
             buffer = []
-            row = make_block(BlockKind.TABLE_ROW, line)
+            row = make_block(BlockKind.TABLE_ROW, table_rows[index])
             if row:
                 blocks.append(row)
             continue
