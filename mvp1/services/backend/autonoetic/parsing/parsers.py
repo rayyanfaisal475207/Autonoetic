@@ -7,6 +7,8 @@
   and ``pdf_layout.is_running_header`` for a header on a single page). Table rows become
   ``cell | cell`` lines, rebuilt from text positions (``pdf_layout.table_items``). A list
   item's wrapped lines are joined back onto it by position (``_join_list_continuations``).
+  A line set clearly larger than the page's body text is a heading, and a heading that wraps
+  stays one block (``_segment_blocks``).
   A table header row repeated at the top of the next page is kept once
   (``_drop_repeated_table_header``).
 * **DOCX** (``python-docx``, MIT): body paragraphs and tables in document order. ``Heading N``
@@ -14,7 +16,8 @@
   ``cell | cell`` lines. If the package can't be opened as a full Word document, the raw
   ``word/document.xml`` text is used instead.
 * **TXT**: a BOM decides UTF-8 or UTF-16; otherwise strict UTF-8, then ``charset-normalizer``.
-  Markdown-style ``#`` lines become headings.
+  Markdown-style ``#`` lines become headings; two or more ``cell | cell`` lines with the same
+  number of cells become table rows (``_txt_table_rows``).
 
 Parsers never execute content or follow links.
 """
@@ -23,6 +26,7 @@ import io
 import logging
 import re
 import zipfile
+from collections import Counter
 from collections.abc import Iterable, Iterator
 
 from charset_normalizer import from_bytes
@@ -48,6 +52,8 @@ _W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _PAGE_NUMBER = re.compile(
     r"^(?:page\s+\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?|\d{1,4}\s*(?:of|/)\s*\d{1,4})$", re.IGNORECASE
 )
+HEADING_STEP = 2.0  # points: a PDF line this much larger than the body text is a heading
+TITLE_RATIO = 1.6  # a heading this many times the body size is a title (level 1)
 EDGE_LINES = 2  # running headers and footers sit in a page's first or last lines
 
 
@@ -74,12 +80,13 @@ def _is_heading_line(line: str, next_line: str | None) -> bool:
 
 
 def _paragraph_blocks(
-    lines: list[str], page: int | None, more_follows: bool = False
+    lines: list[str], page: int | None, more_follows: bool = False, text_headings: bool = True
 ) -> Iterator[Block]:
     """Group lines into paragraphs; detect headings and list items.
 
     ``more_follows``: content (a table row) comes after these lines, so the last line may be
-    a heading.
+    a heading. ``text_headings``: guess headings from the wording; off when font size marks the
+    document's headings, so the first line of a paragraph ("Present: Grace Liu, …") isn't one.
     """
     paragraph: list[str] = []
 
@@ -98,7 +105,7 @@ def _paragraph_blocks(
         following = next((x.strip() for x in lines[index + 1 :] if x.strip()), None)
         if following is None and more_follows:
             following = ""
-        if not paragraph and _is_heading_line(line, following):
+        if text_headings and not paragraph and _is_heading_line(line, following):
             heading = make_block(
                 BlockKind.HEADING, line, level=1 if line.isupper() else 2, page=page
             )
@@ -175,23 +182,98 @@ def _join_list_continuations(lines: list[Line]) -> list[Line]:
     return out
 
 
-def _page_blocks(items: list[Line | str], page: int) -> Iterator[Block]:
-    """Paragraph blocks for text lines and a table-row block for each rebuilt row."""
+def _body_size(items: Iterable[Line | str]) -> float | None:
+    """The body text size: the font size that sets the most characters."""
+    sizes: Counter[float] = Counter()
+    for item in items:
+        if isinstance(item, Line) and item.first is not None:
+            sizes[round(item.first.size, 1)] += len(item.text.strip())
+    if not sizes:
+        return None
+    return max(sizes, key=lambda size: (sizes[size], -size))
+
+
+def _segment_blocks(
+    lines: list[Line], page: int, body: float | None, sized: bool, more_follows: bool
+) -> Iterator[Block]:
+    """Blocks for a run of text lines: headings by font size, the rest by their text.
+
+    A body line further than a line-pitch below the last (paragraph spacing), or set in another
+    size (a table caption under a paragraph), starts a new block: PDF text has no blank line
+    between paragraphs. Moving up the page (to the next column) doesn't decide either way.
+
+    A line set at least ``HEADING_STEP`` points larger than the document's body text is a
+    heading, whatever its wording: a numbered section heading ("1. Answering rules") is not a list
+    item, and a title that isn't title case still starts its own block. Heading lines of the same
+    and indent, one line-pitch apart, are one heading that wrapped. Level 1 for a title (at least
+    ``TITLE_RATIO`` times the body size), 2 otherwise. When the document marks headings by size
+    (``sized``), the wording never makes a heading; otherwise, and without positions, it does.
+    """
+    lines = _join_list_continuations(lines)
+    text_run: list[str] = []
+    above = None  # the last physical line of the previous body line
+    index = 0
+    while index < len(lines):
+        line, piece = lines[index], lines[index].first
+        if not sized or body is None or piece is None or piece.size < body + HEADING_STEP:
+            if (
+                piece is not None
+                and above is not None
+                and above.y > piece.y
+                and (
+                    abs(piece.size - above.size) > 0.5
+                    or above.y - piece.y > LINE_PITCH * piece.size
+                )
+            ):
+                text_run.append("")  # paragraph spacing or a new size: a new block starts here
+            text_run.append(line.text)
+            if line.pieces:
+                above = line.pieces[-1]
+            index += 1
+            continue
+        above = None
+        parts, last = [line.text.strip()], piece
+        while index + 1 < len(lines):
+            following = lines[index + 1].first
+            if (
+                following is None
+                or abs(following.size - piece.size) > 0.5
+                or abs(following.x - piece.x) > ROW_TOLERANCE
+                or not 0 < last.y - following.y <= LINE_PITCH * following.size
+            ):
+                break
+            parts.append(lines[index + 1].text.strip())
+            last = following
+            index += 1
+        yield from _paragraph_blocks(text_run, page, True, text_headings=not sized)
+        text_run = []
+        level = 1 if piece.size >= TITLE_RATIO * body else 2
+        heading = make_block(BlockKind.HEADING, " ".join(parts), level=level, page=page)
+        if heading:
+            yield heading
+        index += 1
+    yield from _paragraph_blocks(text_run, page, more_follows, text_headings=not sized)
+
+
+def _page_blocks(
+    items: list[Line | str], page: int, body: float | None = None, sized: bool = False
+) -> Iterator[Block]:
+    """Paragraph and heading blocks for text lines, and a table-row block for each rebuilt row.
+
+    ``body`` is the document's body text size and ``sized`` whether any line is set larger
+    enough to be a heading (see ``_segment_blocks``).
+    """
     lines: list[Line] = []
-
-    def text_lines() -> list[str]:
-        return [line.text for line in _join_list_continuations(lines)]
-
     for item in items:
         if isinstance(item, Line):
             lines.append(item)
             continue
-        yield from _paragraph_blocks(text_lines(), page, more_follows=True)
+        yield from _segment_blocks(lines, page, body, sized, more_follows=True)
         lines = []
         row = make_block(BlockKind.TABLE_ROW, item, page=page)
         if row:
             yield row
-    yield from _paragraph_blocks(text_lines(), page)
+    yield from _segment_blocks(lines, page, body, sized, more_follows=False)
 
 
 def _drop_repeated_table_header(
@@ -225,19 +307,29 @@ def parse_pdf(data: bytes) -> ParsedDocument:
         empty = sum(1 for text, _ in placed if len(text.strip()) < MIN_PAGE_TEXT)
         page_text = [[line.text for line in lines] for _, lines in placed]
         dropped = _running_text(page_text)
-        blocks: list[Block] = []
-        open_header: str | None = None  # header row of a table that runs off the previous page
-        for number, (page, (_, lines), drop) in enumerate(
-            zip(pages, placed, dropped, strict=True), start=1
-        ):
+        bodies: list[list[Line | str]] = []
+        for page, (_, lines), drop in zip(pages, placed, dropped, strict=True):
             kept = [line for i, line in enumerate(lines) if i not in drop]
             box = page.mediabox
             if is_running_header(kept, float(box.top), float(box.height)):
                 first = next(i for i, line in enumerate(kept) if line.text.strip())
                 kept = kept[first + 1 :]
-            page_blocks = list(_page_blocks(table_items(kept), number))
+            bodies.append(table_items(kept))
+        every_line = [item for items in bodies for item in items]
+        body = _body_size(every_line)
+        sized = body is not None and any(
+            isinstance(item, Line)
+            and item.first is not None
+            and item.first.size >= body + HEADING_STEP
+            for item in every_line
+        )
+        blocks: list[Block] = []
+        open_header: str | None = None  # header row of a table that runs off the previous page
+        for number, items in enumerate(bodies, start=1):
+            page_blocks = list(_page_blocks(items, number, body, sized))
             page_blocks, open_header = _drop_repeated_table_header(page_blocks, open_header)
             blocks.extend(page_blocks)
+        blocks = _text_table_rows(blocks)
         return ParsedDocument(tuple(blocks), page_count=len(pages), pages_without_text=empty)
     except Exception as exc:  # noqa: BLE001 - any parser failure is a visible parse failure
         raise ParseError(f"PDF could not be parsed: {type(exc).__name__}") from exc
@@ -312,12 +404,83 @@ def _docx_xml_blocks(data: bytes) -> Iterator[Block]:
             yield block
 
 
+def _row_cells(text: str) -> list[str]:
+    """The cells of a ``cell | cell`` line, or ``[]`` if it isn't one."""
+    stripped = text.strip()
+    cells = [c.strip() for c in stripped.split(" | ")] if " | " in stripped else []
+    return cells if len(cells) >= 2 and all(c and "|" not in c for c in cells) else []
+
+
+def _text_table_rows(blocks: list[Block]) -> list[Block]:
+    """Turn runs of two or more ``cell | cell`` blocks with the same number of cells into
+    table rows: a PDF that draws a table as text lines, one row per line."""
+    out = list(blocks)
+    start = 0
+    while start < len(out):
+        width = (
+            len(_row_cells(out[start].text)) if out[start].kind is not BlockKind.TABLE_ROW else 0
+        )
+        end = start
+        while (
+            width
+            and end + 1 < len(out)
+            and out[end + 1].kind is not BlockKind.TABLE_ROW
+            and out[end + 1].page == out[start].page
+            and len(_row_cells(out[end + 1].text)) == width
+        ):
+            end += 1
+        if end > start:
+            for i in range(start, end + 1):
+                out[i] = Block(BlockKind.TABLE_ROW, out[i].text, page=out[i].page)
+        start = end + 1
+    return out
+
+
+def _txt_table_rows(lines: list[str]) -> set[int]:
+    """Lines of a TXT file that are table rows written as ``cell | cell``.
+
+    Two or more such lines in a row (blank lines between them allowed), with the same number of
+    cells, form a table. One line with a " | " in it stays text.
+    """
+    rows: set[int] = set()
+    run: list[int] = []
+    width = 0
+
+    def close() -> None:
+        if len(run) >= 2:
+            rows.update(run)
+
+    for index, line in enumerate([*lines, ""]):
+        stripped = line.strip()
+        if not stripped and index < len(lines):
+            continue  # blank lines separate rows in the canonical text
+        cells = _row_cells(stripped)
+        if cells:
+            if run and len(cells) == width:
+                run.append(index)
+                continue
+            close()
+            run, width = [index], len(cells)
+        else:
+            close()
+            run, width = [], 0
+    return rows
+
+
 def parse_txt(data: bytes) -> ParsedDocument:
     encoding, text = decode_text(data)
     blocks: list[Block] = []
     lines = text.split("\n")
+    table_rows = _txt_table_rows(lines)
     buffer: list[str] = []
-    for line in [*lines, ""]:
+    for index, line in enumerate([*lines, ""]):
+        if index in table_rows:
+            blocks.extend(_paragraph_blocks(buffer, None, more_follows=True))
+            buffer = []
+            row = make_block(BlockKind.TABLE_ROW, line)
+            if row:
+                blocks.append(row)
+            continue
         match = _MD_HEADING.match(line.strip())
         if match:
             blocks.extend(_paragraph_blocks(buffer, None))

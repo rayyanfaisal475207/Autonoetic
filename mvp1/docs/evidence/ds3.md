@@ -21,6 +21,7 @@ Requirement (README §5.5): "60 files: 15 per MVP 1 world plus 15 RPWC renders, 
 | RPWC renderer and CLI (2026-12-03): 15 renders of the RPWC v2 markdown documents, deterministic, sources only read | `tools/world-generator/autonoetic_worldgen/rpwc.py` |
 | RPWC tests: 15 files in the planned mix, byte-identical rebuilds, manifest hashes, gold equals the markdown body, real structure, E01 with the backend parser | `tools/world-generator/tests/test_rpwc.py` (6 tests) |
 | Parser fix 4 (2026-12-03): a table header row repeated at the top of the next page is kept once (finding 6) | `services/backend/autonoetic/parsing/parsers.py` (`_drop_repeated_table_header`), test in `tests/unit/test_parsing.py` |
+| Parser fix 5 (2026-12-04): PDF headings by font size (numbered and wrapped headings), paragraph breaks by spacing or size, text-drawn table rows in PDF and TXT (findings 7 and 8) | `services/backend/autonoetic/parsing/parsers.py` (`_segment_blocks`, `_body_size`, `_text_table_rows`, `_txt_table_rows`), tests in `tests/unit/test_parsing.py` |
 
 Build and score (the generated files are ignored by git, under `datasets/**`, so they will be DVC-tracked like the worlds):
 
@@ -99,8 +100,29 @@ After fix 1, a character diff of every PDF against its gold left only findings 2
 5. **Fixed (2026-12-03, not an E01 loss): a list item that wrapped in a PDF was split.** Its next line ("27 March", "2026, 09:00") passed as a heading, or was glued onto the start of the next paragraph, so a date such as "Saturday 14 March 2026, 10:00" was split across two blocks. The text was complete and in order, so E01 didn't see it, but block kinds, chunk starts and evidence quotes did. PDF text has no blank line between a list item and what follows, so the fix (`parsers._join_list_continuations`) uses positions. A line continues the item if it has the same font size, starts no further left than the item, sits one line-pitch below the item's last line, and doesn't start a list item itself. A heading (larger, or further below) still starts a new block. Across the 51 PDFs (DS3 and every world's PDF documents) the parsed text is unchanged; 6 DS3 files change blocks: 4 false headings and 8 stray paragraph starts are back inside their list items. Known limit: a paragraph set directly under a list item, in the same size and with no paragraph spacing, is read as part of the item.
 
 6. **Fixed (2026-12-03, RPWC): a table split across a page break kept its repeated header row.** The policy brief's authority-map table breaks from page 1 to page 2 of `rpwc-assistant-policy.pdf`, and ReportLab repeats the header row (`repeatRows`), so the parser read `Predicate class | Authoritative source` twice: 0.9988 F1, the only loss in the RPWC set. Under the gold convention the header row is content once. The fix (`parsers._drop_repeated_table_header`) drops a page's first block only if it is a table row, the previous page ended inside a table, and the row equals that table's header row. A table that ended before the page break, or a next page that starts with another row, keeps every row. Unit tests cover all three. The layout-hard files and DS1 are unchanged (no table there splits), and all 182 backend unit tests pass.
-7. **Note (RPWC, not an E01 loss): PDF block kinds for numbered and stacked headings.** In the PDF renders, a numbered section heading ("1. Answering rules", "2. Mid-evaluation format") is read as a list item, because the parser decides headings from the line text alone and the number looks like a list mark. Two headings with no text between them ("Churn Dashboard v1 - Requirements" over "Views") are joined into one paragraph. The text is complete and in order, so chunking and evidence quotes are right, but heading-aware chunk starts are lost. A fix would use font size, as fix 3 does for running headers; it is larger than a small, safe change, so it is left for MVP1 3 follow-up.
-8. **Note (RPWC, not an E01 loss): TXT has no table rows.** A `cell | cell` line in a TXT file is read as a paragraph, or as a heading when every cell starts with a capital or a digit (`Sahiwal | 710`). The text is exact; only the block kind is wrong. TXT tables have no standard form, so this stays as is.
+7. **Fixed (2026-12-04, not an E01 loss): PDF headings, paragraphs and text-drawn tables.** A numbered section heading ("1. Answering rules") was read as a list item; a title that wasn't title case was joined with the line under it; paragraphs with no blank line between them were merged into one block; a table caption was glued to the paragraph above; and a table drawn as text lines (`Course | Time | Room`, the world PDFs) was read as headings or paragraphs. The text was complete, but heading-aware chunk starts and block boundaries were not. The fix uses the line positions and sizes the parser already has (`parsers._segment_blocks`, `_body_size`, `_text_table_rows`):
+   - a line at least 2 pt larger than the document's body text (the size that sets the most characters) is a **heading**, whatever its wording; level 1 at 1.6 times the body size or more, level 2 otherwise; heading lines of the same size and indent, one line-pitch apart, are **one heading that wrapped**;
+   - when a document marks headings by size, the wording rule is off for it (so "Present: Grace Liu, …" is not a heading); a PDF in one size keeps the wording rule;
+   - a body line more than a line-pitch below the last, or in another size, starts a **new block**; moving up the page (the next column) decides nothing;
+   - two or more consecutive `cell | cell` blocks with the same number of cells on one page are **table rows**.
+
+   Measured against the DOCX twin of each PDF (the DOCX parser takes headings from Word styles), blocks identical to the DOCX:
+
+   | PDF | Blocks (DOCX) | Before: blocks / identical / headings | After: blocks / identical / headings |
+   |---|---|---|---|
+   | dev-01-columns | 95, 24 headings | 28 / 15 / 3 | **94 / 93 / 24** |
+   | dev-02-columns | 71, 21 headings | 28 / 21 / 6 | **70 / 69 / 21** |
+   | val-01-columns | 70, 22 headings | 24 / 17 / 5 | **70 / 70 / 22** |
+   | dev-01-tables | 15, 2 headings | 12 / 10 / 1 | **15 / 13 / 2** |
+   | dev-02-tables | 30, 4 headings | 20 / 16 / 1 | **30 / 26 / 4** |
+   | val-01-tables | 16, 2 headings | 10 / 8 / 0 | **16 / 14 / 2** |
+   | rpwc-assistant-policy | 89, 12 headings | 88 / 76 / 0 | **89 / 89 / 12** |
+   | rpwc-ch3-methodology-outline | 13, 2 headings | 12 / 11 / 1 | **13 / 13 / 2** |
+   | rpwc-fyp-handbook-v2 | 14, 5 headings | 14 / 10 / 1 | **14 / 14 / 5** |
+
+   Every heading now matches. What still differs: a table caption is a paragraph in the PDF and a one-cell table row in the DOCX, and two paragraphs that meet at a column break are joined (position can't tell a continued paragraph from a new one there). Across all 89 PDF and TXT files in DS1, DS3 and the worlds, the parsed text is unchanged and E01 stays 1.0000 on both DS3 sets; the block kinds that changed are 21 list items and 4 paragraphs that are headings, and 11 headings or paragraphs that are table rows.
+
+8. **Fixed (2026-12-04, not an E01 loss): TXT table rows.** A `cell | cell` line in a TXT file was read as a paragraph or a heading. Two or more such lines in a row (blank lines between them allowed) with the same number of cells are now table rows (`parsers._txt_table_rows`); a single line with a " | " in it stays text. Markdown pipe tables (`| a | b |` with a `|---|` line) are not recognised.
 
 ## RPWC renders (M2)
 
