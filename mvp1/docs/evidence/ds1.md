@@ -4,7 +4,7 @@
 |---|---|
 | Epic | DS1 Produce MVP 1 worlds · DS2 / DS3 generated gold (partly) |
 | Lane | D — Dataset |
-| Status | **All three worlds generated and checked.** Waiting on: the human audits, the DVC remote, the RPWC renders for DS3, and 20% double annotation for DS2. The DS3 layout-hard files are built ([ds3.md](ds3.md)). Not tagged `datasets-mvp1-v0.1.0` yet. |
+| Status | **All three worlds generated and checked.** Waiting on: the human audits, the DVC remote, and 20% double annotation for DS2. DS3 is complete at 60 files: the layout-hard files and the 15 RPWC renders are built ([ds3.md](ds3.md)). Not tagged `datasets-mvp1-v0.1.0` yet. |
 | Recorded | 2026-11-25 |
 | Final commit verified | `a09404b` |
 
@@ -72,5 +72,5 @@ VAL-01 shares no person names with the two development worlds, so validation res
 
 - **Human audits** of all three worlds: the checklist in each `audit/audit-report.md`, including a fluent speaker reading the Roman Urdu. Worksheets are ready in `datasets/audit/<world>/` (2026-12-03; how-to in [datasets/README.md](../../datasets/README.md#human-audit)). Their automatic pre-check flags `example.edu`, `student.example.edu`, `grad.example.edu` and `group.calendar.example.edu`: these are not RFC 2606 reserved names. **Decided 2026-12-03 (rayyanfaisal475207): keep them**, because university addresses should read as real ones in the student worlds; the pre-check lists them as accepted, and only other unreserved domains still need the audit's attention.
 - **DS2:** 20% double annotation and adjudication.
-- **DS3:** the 15 RPWC renders (M2). The 15 layout-hard files (real tables, two-column pages, running headers and footers) are built and scored: E01 mean and min 1.0000 after the parser fixes of 2026-12-03 ([ds3.md](ds3.md)).
+- **DS3:** complete at 60 files. The 15 layout-hard files (real tables, two-column pages, running headers and footers) and the 15 RPWC renders (M2, 2026-12-03) are built and scored: E01 mean and min 1.0000 for both after the parser fixes of 2026-12-03 ([ds3.md](ds3.md)).
 - **DVC:** remote, `dvc add`, `dvc push`, then tag `datasets-mvp1-v0.1.0`.

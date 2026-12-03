@@ -163,6 +163,53 @@ def test_pdf_prose_columns_and_a_single_aligned_line_are_not_tables() -> None:
     assert parsed.text.index("Left column line 3") < parsed.text.index("Right column line 0")
 
 
+def _split_table_pages(repeat: str, page_one_end: str | None = None) -> list[list]:
+    first = [
+        (72, 730, 14, "Spring Term Plan"),
+        (72, 700, 10, "Milestones for the spring term are listed below."),
+        # Below the page's first two lines, so the running-text rule leaves the header alone.
+        (72, 670, 9, "Milestone"),
+        (200, 670, 9, "Date"),
+        (72, 653, 9, "Proposal defence"),
+        (200, 653, 9, "4 February 2026"),
+        (72, 636, 9, "Midterm evaluation"),
+        (200, 636, 9, "23 April 2026"),
+    ]
+    if page_one_end:
+        first.append((72, 600, 10, page_one_end))
+    second = [
+        (72, 760, 9, repeat.split(" | ")[0]),
+        (200, 760, 9, repeat.split(" | ")[1]),
+        (72, 743, 9, "Final defence"),
+        (200, 743, 9, "June 2026"),
+        (72, 726, 9, "Report hand-in"),
+        (200, 726, 9, "29 May 2026"),
+        (72, 690, 10, "Contact the office with any questions."),
+    ]
+    return [first, second]
+
+
+def test_pdf_table_header_repeated_on_the_next_page_is_kept_once() -> None:
+    rows = [
+        b.text
+        for b in parse(FileKind.PDF, f.placed_pdf(_split_table_pages("Milestone | Date"))).blocks
+        if b.kind is BlockKind.TABLE_ROW
+    ]
+    assert rows == [
+        "Milestone | Date",
+        "Proposal defence | 4 February 2026",
+        "Midterm evaluation | 23 April 2026",
+        "Final defence | June 2026",
+        "Report hand-in | 29 May 2026",
+    ]
+    # Another first row on the next page: it is a row, kept.
+    other = parse(FileKind.PDF, f.placed_pdf(_split_table_pages("Stage | When"))).text
+    assert other.count("Milestone | Date") == 1 and other.count("Stage | When") == 1
+    # The table ended before the page break: the next page's equal row is kept too.
+    ended = _split_table_pages("Milestone | Date", page_one_end="The table above is final.")
+    assert parse(FileKind.PDF, f.placed_pdf(ended)).text.count("Milestone | Date") == 2
+
+
 def test_pdf_single_page_running_header_is_dropped_by_position() -> None:
     header = (50, 760, 8, "DEV-01 schedules and tables - synthetic evaluation data")
     text = parse(FileKind.PDF, f.placed_pdf([_table_page(header)])).text

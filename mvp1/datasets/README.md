@@ -124,6 +124,18 @@ uv run --package autonoetic-backend python -m autonoetic.parsing.quality dataset
 
 The gold convention (headers and footers are not content) and the E01 results are in [docs/evidence/ds3.md](../docs/evidence/ds3.md).
 
+## DS3 RPWC renders
+
+`ds3/rpwc/` holds the 15 RPWC renders that complete DS3's 60 files: the 12 RPWC v2 markdown documents rendered to PDF (6), DOCX (6) and TXT (3), the three most structured ones in both PDF and DOCX. They have real headings, lists and tables, and the PDF and DOCX files have a running header and a "Page n of N" footer. Each file has a `<name>.gold.txt` beside it, plus a `manifest.json` with the hashes of each file, its gold and its source. The sources under `model-eval/datasets/RPWC_v2/` are only read; the design notes and the JSON exports are not rendered. Decision A10: RPWC is a development smoke fixture, so these files are parsing gold only, never validation or acceptance data. Generated like the worlds (not in git).
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.rpwc ../model-eval/datasets/RPWC_v2 --out datasets/ds3/rpwc
+```
+
+```powershell
+uv run --package autonoetic-backend python -m autonoetic.parsing.quality datasets/ds3/rpwc
+```
+
 ## Versioning and DVC
 
 - **Dataset versions** use semantic tags: `datasets-mvp1-vMAJOR.MINOR.PATCH`. `v0.1.0` is tagged after DS1 (DEV-01, DEV-02, VAL-01) passes its human audit.
