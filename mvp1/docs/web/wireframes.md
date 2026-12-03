@@ -277,5 +277,5 @@ On narrow screens the navigation collapses into a menu button. The skip link "Sk
 
 | Reviewer | Date | Decision | Notes |
 |---|---|---|---|
-| ______ (lane E) | | | |
+| rayyanfaisal475207 | 2026-12-03 | **Accepted** (Gate 1, E-03) | Reviewed against the built screens (MVP1 1, 2, 7, 8, 10, 11) |
 | ______ (lane I) | | | Chat, abstention and evidence states |

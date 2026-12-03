@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Status | **Proposed**, awaiting team sign-off. Only the team can accept it. |
+| Status | **Accepted** 2026-12-03 (Gate 1, D-04), by rayyanfaisal475207. |
 | Date | 2026-11-29 |
-| Deciders | The team (to sign). Drafted by rayyanfaisal475207. |
+| Deciders | rayyanfaisal475207 (repository owner), 2026-12-03. Drafted by rayyanfaisal475207. |
 | Workstream | Intelligence / Platform |
 | Related | mvp1/README.md §2.1 (D-04), §4 A8, §5.6 step 4; Spec §14.1; decision D-08 (real-data dogfooding) |
 

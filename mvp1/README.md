@@ -50,18 +50,20 @@ When a document changes, the new fact becomes current and the old one stays quer
 
 The first MVP 1 epic (MVP1 1) needs **Foundations 6 and 7**, which both need **Foundation 1**. MVP1 4 also needs **Foundation 8** (provisional models). Everything else in MVP 1 can start as soon as its own dependencies in §7 are done.
 
-### 2.1 Decisions (Gate 1 decision record, still a draft)
+### 2.1 Decisions (Gate 1 decision record)
+
+Recorded 2026-12-03, decided by rayyanfaisal475207 (repository owner). D-07 stays open.
 
 | Item | Needed for | Status |
 |---|---|---|
 | Code location = `mvp1/` in this repository | Everything | **Decided** ([ADR 001](docs/adr/001-mvp1-code-location.md)) |
-| Approval of the implementation plan (Spec Gate 1) | Formal acceptance of Dataset Readiness and of MVP 1 | Open |
-| D-04: external model APIs allowed on synthetic data only ([ADR 004](docs/adr/004-hosted-model-apis-synthetic-data-only.md)) | Dataset generation and early MVP1 4 (§4, A8) | Proposed (ADR 004), awaiting sign-off |
-| D-07: fixed three-agent harness vs deterministic-first | How MVP1 6 is built (§4, A4) | Open |
-| E-03: MVP 1 screens (wireframes) | MVP1 1 UI and MVP1 8 | Open — MVP1 0 below |
-| E-05: MatrAIx licence terms | Using MatrAIx persona seeds (F3) | Open — fallback: hand-written seeds |
-| E-06: locked-test custodian | Dataset Readiness (split sealing) | Open |
-| §4 adjustments A1–A12 | Schema and epic scope in this plan | Proposed — approve before F7 and MVP1 4 |
+| Approval of the implementation plan (Spec Gate 1) | Formal acceptance of Dataset Readiness and of MVP 1 | **Approved as written** (2026-12-03, rayyanfaisal475207) |
+| D-04: external model APIs allowed on synthetic data only ([ADR 004](docs/adr/004-hosted-model-apis-synthetic-data-only.md)) | Dataset generation and early MVP1 4 (§4, A8) | **Accepted** (2026-12-03, rayyanfaisal475207; ADR 004) |
+| D-07: fixed three-agent harness vs deterministic-first | How MVP1 6 is built (§4, A4) | Open. Recommended: option (b), up to three agents, each added only when a workflow needs stateful branching, approvals or resume; everything else a deterministic service. MVP 1's typed pipeline (A4) fits either option |
+| E-03: MVP 1 screens (wireframes) | MVP1 1 UI and MVP1 8 | **Accepted** (2026-12-03, rayyanfaisal475207; review table in [wireframes](docs/web/wireframes.md)) |
+| E-05: MatrAIx licence terms | Using MatrAIx persona seeds (F3) | **Closed for MVP 1: hand-written CC0 persona seeds**, no MatrAIx seeds (2026-12-03, rayyanfaisal475207); revisit only if MatrAIx seeds are wanted later |
+| E-06: locked-test custodian | Dataset Readiness (split sealing) | **Assigned: rayyanfaisal475207** (2026-12-03). Note: the custodian is also an implementer, against the §11 rule that implementers never see TEST worlds; hand over to someone outside the build if strict separation is needed |
+| §4 adjustments A1–A12 | Schema and epic scope in this plan | **All twelve approved** (2026-12-03, rayyanfaisal475207) |
 | D-08: real-data dogfooding | Not needed for MVP 1 | Leave open |
 
 ### 2.2 Accounts and environment
@@ -107,7 +109,7 @@ The main plan's workstreams are Data, Intelligence, Experience and Platform. For
 
 ## 4. Adjustments to the main plan for MVP 1
 
-A detailed review of the MVP 1 backlog against the data model, the evaluation plan and the dataset strategy found these gaps. Each is **proposed**. Once approved, add it to the Gate 1 decision record and to the main plan's *Recorded scope decisions*.
+A detailed review of the MVP 1 backlog against the data model, the evaluation plan and the dataset strategy found these gaps. **All twelve were approved on 2026-12-03** (Gate 1, §2.1); they still need adding to the main plan's *Recorded scope decisions*.
 
 | ID | Problem found in the main plan | Proposed adjustment |
 |---|---|---|
@@ -529,7 +531,7 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
 
 ### Phase 2 — MVP 1 epics
 
-**MVP1 0 — UX design and web scaffold** *(added, A7)* · depends: F1 · lane E · M · **scaffold done; wireframe review open** (evidence: [mvp1-0.md](docs/evidence/mvp1-0.md); wireframes: [docs/web/wireframes.md](docs/web/wireframes.md))
+**MVP1 0 — UX design and web scaffold** *(added, A7)* · depends: F1 · lane E · M · **done; wireframes accepted 2026-12-03 (E-03)** (evidence: [mvp1-0.md](docs/evidence/mvp1-0.md); wireframes: [docs/web/wireframes.md](docs/web/wireframes.md))
 
 - Build:
   - wireframes for onboarding/consent/sources, upload and processing status, chat with citations and abstention, the evidence inspector, memory list/detail (value, evidence, validity, inferred vs explicit, history, correct/delete), the suggestion card, settings and the evaluation view;
@@ -956,7 +958,7 @@ Update this table in every epic evidence commit.
 
 | Epic | Lane | Owner | Status | Evidence |
 |---|---|---|---|---|
-| G0 Decisions and accounts | all | | Not started | |
+| G0 Decisions and accounts | all | | **In progress**: Gate 1 decisions recorded 2026-12-03 (plan, D-04, E-03, E-05, E-06, A1–A12); open: D-07 and the §2.2 accounts | §2.1 |
 | F1 Repository and quality controls | P | | **Done** (second-machine check pending) | [f1.md](docs/evidence/f1.md) |
 | F2 Evaluation and world schemas | D | | **Done** (contracts 1.2.0) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | F3 Dataset governance | D | | **Done**; DVC remote waits for team storage | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
@@ -969,7 +971,7 @@ Update this table in every epic evidence commit.
 | F8 Provisional model selection | M | | **In progress**: Qwen3.5-4B and `qwen3-embedding:0.6b` selected and tuned on DEV (`03ec949`); the `bge-m3` embedder comparison and sign-off are open | [tuned Qwen baseline](eval/reports/mvp1-baseline-qwen-tuned/README.md) |
 | F9 Connector SDK + mock Calendar | P | | **Done** | [f9.md](docs/evidence/f9.md) |
 | F10 Evaluation harness skeleton | D, I | | **Done** (DEV-01 replay; A, B, B′, C recorded in `eval_runs`) | [f10.md](docs/evidence/f10.md) |
-| MVP1 0 UX design and web scaffold | E | | **Scaffold done**, CI green; wireframes drafted and awaiting team review | [mvp1-0.md](docs/evidence/mvp1-0.md) |
+| MVP1 0 UX design and web scaffold | E | | **Done**: scaffold, CI green; wireframes accepted 2026-12-03 (E-03) | [mvp1-0.md](docs/evidence/mvp1-0.md) |
 | MVP1 1 Accounts, consent, sources | P, E | | **Done** (backend and screens) | [mvp1-1.md](docs/evidence/mvp1-1.md) |
 | MVP1 2 Document ingestion | P, E | | **Done** (backend and screens) | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
