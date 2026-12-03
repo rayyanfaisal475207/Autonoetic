@@ -58,6 +58,7 @@ The scripted answer model shows what the pipeline allows when answering is perfe
 - **SSE events are sent after the answer is complete,** in order (stages, then claims with citations). Token-by-token streaming arrives with a model that streams.
 - **B sees every version.** Conventional RAG has no currency filter; that is what condition C is compared against. Permissions and deletion still apply to B.
 - **Orchestrator and Memory Agent are typed steps in one function** (`answer_question`: plan, retrieve, revalidate, fuse, package, sufficiency, generate, ground, regenerate). A graph framework can wrap the same steps later (A4).
+- **An exam or quiz question needs evidence about the exam or quiz** (2026-12-03, after DEV-01 c022). The prompts already said "a lecture room is not an exam room", but Qwen3.5-4B still answered the HU-210 final exam room with the weekly class room. Grounding now also checks, deterministically, that a claim answering a question that names an exam (exam, examination, midterm, finals, Roman Urdu imtihan) or a quiz cites evidence that mentions one; otherwise the claim is `event_not_in_evidence`, regenerated once, then dropped or abstained. Classes and lectures are left out on purpose: a timetable row often names neither. All 8 answerable exam and quiz cases in DEV-01, DEV-02 and VAL-01 have gold evidence that names the exam or quiz, so the rule blocks none of them.
 - **Answers citing a deleted document are redacted,** not just unlinked, so no copy of its content stays in chat history. The user's questions are kept.
 
 ## Still open

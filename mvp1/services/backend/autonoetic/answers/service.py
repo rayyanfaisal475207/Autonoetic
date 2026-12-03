@@ -248,7 +248,12 @@ def answer_question(
 
     stages.append("verifying")
     checks = check_claims(
-        deps.gateway, ctx, draft.claims, package, include_history=plan.include_history
+        deps.gateway,
+        ctx,
+        draft.claims,
+        package,
+        include_history=plan.include_history,
+        question=question,
     )
     trace["grounding_first"] = [c.reason or "supported" for c in checks]
     if not all(c.supported for c in checks):
@@ -266,7 +271,12 @@ def answer_question(
         if retry is not None and not retry.abstain and retry.claims:
             retry_claims = present_only(retry.claims, include_history=plan.include_history)
             checks = check_claims(
-                deps.gateway, ctx, retry_claims, package, include_history=plan.include_history
+                deps.gateway,
+                ctx,
+                retry_claims,
+                package,
+                include_history=plan.include_history,
+                question=question,
             )
             trace["grounding_retry"] = [c.reason or "supported" for c in checks]
         supported = [c.claim for c in checks if c.supported]
