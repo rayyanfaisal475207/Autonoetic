@@ -25,7 +25,7 @@ Fill the empty columns at the right of each sheet; leave the others as they are.
 
 **Item 6: email and web domains.** RFC 2606 reserves `example.com`, `example.net`, `example.org` and the `.example`, `.test`, `.invalid` and `.localhost` top-level domains.
 
-Every domain is reserved.
+Every domain is reserved or accepted.
 
 **Item 5: name collisions** (two people with the same name, on purpose):
 

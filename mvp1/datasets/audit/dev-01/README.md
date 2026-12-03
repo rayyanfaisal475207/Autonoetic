@@ -25,11 +25,9 @@ Fill the empty columns at the right of each sheet; leave the others as they are.
 
 **Item 6: email and web domains.** RFC 2606 reserves `example.com`, `example.net`, `example.org` and the `.example`, `.test`, `.invalid` and `.localhost` top-level domains.
 
-These domains are **not** reserved. Confirm each is acceptable, or change it in the spec:
+Every domain is reserved or accepted.
 
-- `example.edu` (26 mentions)
-- `group.calendar.example.edu` (3 mentions)
-- `student.example.edu` (24 mentions)
+Accepted on 2026-12-03 although not reserved (university addresses; `docs/evidence/ds1.md`): `example.edu` (26), `group.calendar.example.edu` (3), `student.example.edu` (24).
 
 **Item 5: name collisions** (two people with the same name, on purpose):
 

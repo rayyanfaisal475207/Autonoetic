@@ -11,6 +11,7 @@ from autonoetic_worldgen.__main__ import main
 from autonoetic_worldgen.audit import (
     ANSWER_COLUMNS,
     AuditError,
+    accepted,
     cohen_kappa,
     reserved,
     score_sheets,
@@ -64,7 +65,9 @@ def test_sheets_cover_the_checklist_and_are_deterministic(world: Path, tmp_path:
     assert urdu and any(r["source"].startswith("question ") for r in urdu)
     readme = (out / "README.md").read_text(encoding="utf-8")
     assert "Ali Khan" in readme and "SE Office" in readme  # collision group, shared inbox
-    assert "`example.edu`" in readme  # not an RFC 2606 reserved name
+    # Not RFC 2606 names, but accepted on purpose; nothing else is unreserved in DEV-01.
+    assert "Accepted on 2026-12-03" in readme and "`example.edu`" in readme
+    assert "**not** reserved" not in readme
     assert again.sampled_spans == report.sampled_spans
 
 
@@ -165,3 +168,4 @@ def test_kappa_and_reserved_names() -> None:
         assert reserved(name)
     for name in ("example.edu", "student.example.edu", "gmail.com", "examples.com"):
         assert not reserved(name)
+    assert accepted("student.example.edu") and not accepted("gmail.com")
