@@ -26,7 +26,7 @@ Filled in from Google's public documentation on the verification date. **The Clo
 Not confirmed from Google's pages, **checked in the staging proof (2026-11-29, `docs/evidence/mvp1-7.md`)**:
 - a *deleted* calendar answers **404 `notFound`** and becomes `permission_lost`;
 - `calendar.events.readonly` **does** read a subscribed calendar (Google's public holiday calendar). A private calendar shared from another account is untested;
-- a revoked grant: the Calendar API answers 401, then the token endpoint answers **400 `invalid_grant`**. The 7-day Testing-mode expiry is to be checked on 2026-12-06.
+- a revoked grant: the Calendar API answers 401, then the token endpoint answers **400 `invalid_grant`**. The 7-day Testing-mode expiry is to be checked after 2026-12-07 00:13 PKT, which is 2026-12-06 19:13 UTC: step-by-step in [google-calendar-expiry-check.md](google-calendar-expiry-check.md).
 
 ## Staging proof (to run with a synthetic test account)
 
@@ -41,7 +41,7 @@ Not confirmed from Google's pages, **checked in the staging proof (2026-11-29, `
    - the unselected calendar has no requests in the Cloud console's API metrics.
 6. In Google Calendar, move one event, cancel one event, cancel one occurrence of a recurring event and edit a description. After the next poll (≤ 15 min) or `POST /connections/{id}/sync`, check the stored events and chunks.
 7. Remove the shared calendar from the account, then confirm `permission_lost` and record the actual error shape.
-8. After 7 days without reconnecting (or after revoking in the Google account's security page), confirm `reauth_required` and record the token endpoint's error. Then reconnect.
+8. After 7 days without reconnecting (or after revoking in the Google account's security page), confirm `reauth_required` and record the token endpoint's error. Then reconnect. The steps, commands and what to record are in [google-calendar-expiry-check.md](google-calendar-expiry-check.md).
 9. Disconnect (`stop_collection`), then confirm:
    - the grant disappears from the Google account's third-party access page;
    - the token row is gone.
