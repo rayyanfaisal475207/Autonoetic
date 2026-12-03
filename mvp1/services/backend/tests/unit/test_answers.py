@@ -225,3 +225,26 @@ def test_a_present_question_leaves_out_sentences_about_earlier_values() -> None:
     assert present_only([now, moved], include_history=False) == [now, moved]  # current news
     assert present_only([now, before], include_history=True) == [now, before]
     assert present_only([before], include_history=False) == [before]  # never empties an answer
+
+
+def test_semantic_hits_at_the_same_distance_are_ordered_by_content() -> None:
+    """Identical chunks (the same row in two versions) tie: their order comes from the database
+    by content and version, never from the vector index's arbitrary order."""
+    from autonoetic.retrieval.retrievers import _stable_ties
+
+    a, b, c = (str(UUID(int=n)) for n in (1, 2, 3))
+
+    class Rows:
+        def __init__(self, ids: list[str]) -> None:
+            self.ids = ids
+
+        def all(self) -> list[tuple[str]]:
+            return [(i,) for i in self.ids]
+
+    class Session:
+        def execute(self, *_: object) -> Rows:
+            return Rows([c, b, a])  # the database's content order
+
+    hits = [(a, 0.25), (b, 0.1), (c, 0.25)]
+    assert _stable_ties(Session(), hits) == [(b, 0.1), (c, 0.25), (a, 0.25)]  # type: ignore[arg-type]
+    assert _stable_ties(None, hits) == hits
