@@ -22,6 +22,19 @@ async function acceptedEventIds(mock: MockBackend): Promise<string[]> {
     .flatMap((r) => (r.body as { events: { event_id: string }[] }).events.map((e) => e.event_id));
 }
 
+/**
+ * "Retry now" stands in for the backoff timer in these drills, so the one-minute flush alarm must
+ * not add attempts of its own at random moments. Cleared from an extension page; the worker
+ * creates it again (one minute out) the next time it starts.
+ */
+async function stopFlushAlarm(extension: ExtensionHandle): Promise<void> {
+  const control = await extension.openControlPage();
+  const cleared = await control.evaluate(() =>
+    (globalThis as unknown as { chrome: { alarms: { clear(name: string): Promise<boolean> } } }).chrome.alarms.clear('flush'),
+  );
+  expect(cleared).toBe(true);
+}
+
 async function visit(extension: ExtensionHandle, paths: string[]): Promise<void> {
   const page = await extension.context.newPage();
   for (const path of paths) await page.goto(siteUrl('site.test', path));
@@ -29,20 +42,37 @@ async function visit(extension: ExtensionHandle, paths: string[]): Promise<void>
 }
 
 test('offline for a long time: nothing is lost, nothing is sent twice, the worker can be killed meanwhile', async ({ extension, mock }) => {
+  const OUTAGE = 6; // refused sends before the network is back
   await extension.enableCollection();
+  await stopFlushAlarm(extension);
   await visit(extension, ['/article.html', '/short.html', '/spa/']);
-  await mock.queueFault('unavailable', { endpoint: 'events:batch', times: 4 });
-  await extension.request('test/releaseEvents');
-  for (let attempt = 1; attempt <= 4; attempt += 1) {
-    await extension.request('transport/retry');
-    if (attempt === 2) await extension.killServiceWorker();
-  }
-  const waiting = await queueOf(extension);
-  expect(waiting.filter((q) => q.kind === 'metadata').every((q) => q.state === 'pending' && q.attempts === 4)).toBe(true);
-  await extension.request('transport/retry'); // the network is back
+  await mock.queueFault('unavailable', { endpoint: 'events:batch', times: OUTAGE });
+  await extension.quietRequest('test/releaseEvents');
+  const batches = async () => (await mock.sent()).filter((r) => r.path === '/ext/v1/events:batch').map((r) => r.status ?? 0);
+  const retryUntil = async (done: (statuses: number[]) => boolean) =>
+    expect
+      .poll(
+        async () => {
+          await extension.quietRequest('transport/retry');
+          return done(await batches());
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+  // ("Retry now" stands in for the backoff timer. The drill counts what the backend saw, not
+  // attempts per call: a flush started elsewhere may add one, which is harmless.)
+  await retryUntil((statuses) => statuses.length >= 2);
+  await extension.killServiceWorker();
+  // Killed in the middle of the outage: the events are still queued, none delivered.
+  expect((await queueOf(extension)).filter((q) => q.kind === 'metadata' && q.state === 'pending')).toHaveLength(3);
+  expect(await acceptedEventIds(mock)).toEqual([]);
+  // Retry through the rest of the outage until the network is back and the queue is empty.
+  await retryUntil((statuses) => statuses.includes(200));
   await expect.poll(async () => (await queueOf(extension)).length).toBe(0);
+  const statuses = await batches();
   const ids = await acceptedEventIds(mock);
-  report('offline', { failedAttempts: 4, workerKills: 1, delivered: ids.length, unique: new Set(ids).size });
+  report('offline', { failedAttempts: statuses.filter((s) => s !== 200).length, workerKills: 1, delivered: ids.length, unique: new Set(ids).size });
+  expect(statuses.slice(0, OUTAGE)).toEqual(Array(OUTAGE).fill(503)); // the whole outage was refused first
   expect(ids).toHaveLength(3);
   expect(new Set(ids).size).toBe(3);
 });
@@ -52,16 +82,34 @@ test('repeated worker kills while browsing: every session is kept once and deliv
   await extension.serviceWorkerRunning();
   const page = await extension.context.newPage();
   const paths = ['/article.html', '/short.html', '/spa/', '/inject.html', '/changing.html'];
-  for (const path of paths) {
+  // Sessions stored, and their events queued for sending.
+  const stored = async () => {
+    const db = (await extension.readIndexedDb()).autonoetic;
+    const queued = ((db?.queue ?? []) as { kind: string }[]).filter((q) => q.kind === 'metadata').length;
+    return [(db?.activity ?? []).length, queued];
+  };
+  for (const [index, path] of paths.entries()) {
     await page.goto(siteUrl('site.test', path));
+    // Stop the worker once the visit is handled, as Chrome stops an idle worker. (A hard kill in
+    // the middle of handling the tab event would lose that event; Chrome never does that.)
+    await expect.poll(stored, { timeout: 15_000 }).toEqual([index + 1, index + 1]);
     await extension.killServiceWorker();
   }
-  await expect.poll(async () => ((await extension.readIndexedDb()).autonoetic?.activity ?? []).length).toBe(paths.length);
-  await extension.request('test/releaseEvents');
-  await extension.request('status/get');
-  await expect.poll(() => acceptedEventIds(mock).then((ids) => ids.length)).toBe(paths.length);
+  expect(await stored()).toEqual([paths.length, paths.length]);
+  await extension.quietRequest('test/releaseEvents');
+  // Flush until all are delivered (each popup request starts one; one may already be running).
+  await expect
+    .poll(
+      async () => {
+        await extension.quietRequest('status/get');
+        return (await acceptedEventIds(mock)).length;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(paths.length);
   const ids = await acceptedEventIds(mock);
   report('worker_kills', { kills: paths.length, sessions: paths.length, delivered: ids.length, unique: new Set(ids).size });
+  expect(ids).toHaveLength(paths.length);
   expect(new Set(ids).size).toBe(paths.length);
 });
 
@@ -84,8 +132,9 @@ test('a long run of server errors: bounded attempts, a visible failure, then del
   await extension.enableCollection();
   await visit(extension, ['/article.html']);
   await extension.openControlPage(); // quiet requests: opening a popup page would flush once more
-  // More errors than attempts: the one-minute flush alarm may add an attempt of its own at any
-  // time, so the drill must not depend on exactly how many sends happen.
+  // An alarm attempt landing between two retries would turn the item `failed`, and the next
+  // "Retry now" would then (correctly) start it again from zero.
+  await stopFlushAlarm(extension);
   await mock.queueFault('server_error', { endpoint: 'events:batch', times: 8 });
   await extension.quietRequest('test/releaseEvents');
   let item: { state: string; attempts: number } | undefined;

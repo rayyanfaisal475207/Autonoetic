@@ -866,15 +866,18 @@ export function startBackground(deps: BackgroundDeps = defaultDeps()): {
     };
     handlers['test/releaseEvents'] = async () => {
       // Make waiting session events (and their content) due now instead of when their 30-minute
-      // window closes. Content still waits for its metadata event to be accepted.
+      // window closes. Content still waits for its metadata event to be accepted. One transaction,
+      // so a flush running meanwhile (the one-minute alarm) sees either none or all of them due.
       const db = await getDb();
       const now = deps.clock.now();
+      const tx = db.transaction('queue', 'readwrite');
       let released = 0;
-      for (const item of await db.getAll('queue')) {
+      for (const item of await tx.store.getAll()) {
         if ((item.kind !== 'metadata' && item.kind !== 'content') || item.attempts > 0 || item.next_attempt_at <= now) continue;
-        await db.put('queue', { ...item, next_attempt_at: now });
+        await tx.store.put({ ...item, next_attempt_at: now });
         released += 1;
       }
+      await tx.done;
       return { released };
     };
   }
