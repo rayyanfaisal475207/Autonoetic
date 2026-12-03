@@ -260,6 +260,74 @@ def test_pdf_wrapped_list_items_stay_whole() -> None:
     assert kinds == [BlockKind.LIST_ITEM, BlockKind.PARAGRAPH]
 
 
+def _kinds(data: bytes, kind: FileKind = FileKind.PDF) -> list[tuple[BlockKind, str]]:
+    return [(b.kind, b.text) for b in parse(kind, data).blocks]
+
+
+def test_pdf_headings_are_found_by_font_size() -> None:
+    page = [
+        (56, 760, 18, "Autonoetic assistant policy brief (for the model under"),
+        (56, 738, 18, "test)"),  # a title that wraps: one heading
+        (56, 710, 10, "Version 1.0 of the policy pack, with starting values."),
+        (56, 680, 14, "1. Answering rules"),  # numbered, but set as a heading
+        (62, 652, 10, "1. Every factual answer must be supported by evidence."),
+        (56, 622, 14, "2. Time and versions"),
+        (56, 594, 10, "Present: Grace Liu, James Carter and Hannah Whitfield."),
+    ]
+    assert _kinds(f.placed_pdf([page])) == [
+        (BlockKind.HEADING, "Autonoetic assistant policy brief (for the model under test)"),
+        (BlockKind.PARAGRAPH, "Version 1.0 of the policy pack, with starting values."),
+        (BlockKind.HEADING, "1. Answering rules"),
+        (BlockKind.LIST_ITEM, "1. Every factual answer must be supported by evidence."),
+        (BlockKind.HEADING, "2. Time and versions"),
+        # Sized headings exist, so a capitalised first line is not guessed to be one.
+        (BlockKind.PARAGRAPH, "Present: Grace Liu, James Carter and Hannah Whitfield."),
+    ]
+    levels = [b.level for b in parse(FileKind.PDF, f.placed_pdf([page])).blocks if b.level]
+    assert levels == [1, 2, 2]  # 18 pt is a title over 10 pt body text; 14 pt a section
+    # A PDF in one size keeps the wording rule: a short title-case line is a heading.
+    flat = f.pdf_lines([["Course Handbook", "Read the rules before week 3 starts."]])
+    assert _kinds(flat)[0] == (BlockKind.HEADING, "Course Handbook")
+
+
+def test_pdf_paragraphs_split_on_spacing_or_a_new_size() -> None:
+    page = [
+        (56, 760, 10, "Topics: bias and variance, regularisation and"),
+        (56, 748, 10, "cross-validation."),  # one line-pitch: the same paragraph
+        (56, 726, 10, "Overheard after class: the midterm might move."),  # spacing: new
+        (56, 704, 9, "Table from Spring Timetable, version 1"),  # a new size: new block
+        (56, 686, 9, "Course | Time | Room"),
+        (56, 668, 9, "CS-401 | Monday 09:00-10:30 | Room 2.14"),
+    ]
+    assert _kinds(f.placed_pdf([page])) == [
+        (BlockKind.PARAGRAPH, "Topics: bias and variance, regularisation and cross-validation."),
+        (BlockKind.PARAGRAPH, "Overheard after class: the midterm might move."),
+        (BlockKind.PARAGRAPH, "Table from Spring Timetable, version 1"),
+        # Rows drawn as text lines, two or more with the same cells: table rows.
+        (BlockKind.TABLE_ROW, "Course | Time | Room"),
+        (BlockKind.TABLE_ROW, "CS-401 | Monday 09:00-10:30 | Room 2.14"),
+    ]
+
+
+def test_txt_table_rows_need_two_rows_of_the_same_width() -> None:
+    text = (
+        "District counts\n\nDistrict | Labelled field patches\n\nSahiwal | 710\n\n"
+        "Okara | 620\n\nCounts are from March.\n\nNote: field | crop is one label.\n\n"
+        "A | B | C\n\nOnly | two"
+    )
+    kinds = _kinds(text.encode(), FileKind.TXT)
+    assert kinds[1:4] == [
+        (BlockKind.TABLE_ROW, "District | Labelled field patches"),
+        (BlockKind.TABLE_ROW, "Sahiwal | 710"),
+        (BlockKind.TABLE_ROW, "Okara | 620"),
+    ]
+    # A one-off " | " line, and lone rows of other widths, stay text.
+    assert all(k is not BlockKind.TABLE_ROW for k, _ in kinds[4:])
+    assert parse(FileKind.TXT, text.encode()).text.replace("\n\n", "\n") == text.replace(
+        "\n\n", "\n"
+    )
+
+
 def test_corrupt_pdf_raises_parse_error() -> None:
     with pytest.raises(ParseError):
         parse(FileKind.PDF, f.corrupt_pdf())

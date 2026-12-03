@@ -96,7 +96,7 @@ def retrieve(
         return []
     with tenant_transaction(deps.engine, user_id) as session:
         if condition is Condition.B:
-            lists = [semantic_chunks(deps.vectors, deps.embedder, user_id, plan)]
+            lists = [semantic_chunks(deps.vectors, deps.embedder, user_id, plan, session=session)]
             history = True  # conventional RAG has no currency filter (permissions still apply)
         elif condition is Condition.B_PRIME:
             lists = [recency_chunks(session)]
@@ -106,7 +106,7 @@ def retrieve(
                 structured_facts(session, plan),
                 structured_events(session, plan),
                 keyword_chunks(session, plan),
-                semantic_chunks(deps.vectors, deps.embedder, user_id, plan),
+                semantic_chunks(deps.vectors, deps.embedder, user_id, plan, session=session),
             ]
             history = plan.include_history
         lists = [revalidate(session, ranked, plan, include_history=history) for ranked in lists]

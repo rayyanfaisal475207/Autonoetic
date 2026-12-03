@@ -57,23 +57,52 @@ def keyword_chunks(session: Session, plan: QueryPlan, k: int = 20) -> list[Candi
     query = " || ".join(parts)
     rows = session.execute(
         text(
-            f"SELECT c.id, ts_rank_cd(c.tsv, q.query) AS rank FROM chunks c,"  # noqa: S608 - placeholders only
+            f"SELECT c.id, ts_rank_cd(c.tsv, q.query) AS rank FROM chunks c"  # noqa: S608 - placeholders only
+            " JOIN document_versions v ON v.id = c.document_version_id,"
             f" (SELECT {query} AS query) q WHERE c.tsv @@ q.query"
-            " ORDER BY rank DESC, c.text_hash, c.ordinal LIMIT :k"
+            f" ORDER BY rank DESC, {_TIE_ORDER} LIMIT :k"
         ),
         params,
     ).all()
     return [Candidate("chunk", r[0], "keyword", i + 1) for i, r in enumerate(rows)]
 
 
+# Chunks with the same text (the same row in two versions of a document) tie on every score.
+# The database or the vector index may return them in any order, so they are ordered by content,
+# then the newest version, then position: runs over the same data rank identically, whatever
+# IDs were generated.
+_TIE_ORDER = "c.text_hash, v.created_at DESC, c.ordinal"
+
+
+def _stable_ties(session: Session | None, hits: list[tuple[str, float]]) -> list[tuple[str, float]]:
+    """Order semantic hits by distance, and hits at the same distance by ``_TIE_ORDER``."""
+    if session is None or len(hits) < 2:
+        return hits
+    query = (
+        "SELECT c.id::text FROM chunks c"  # noqa: S608 - _TIE_ORDER is a constant
+        " JOIN document_versions v ON v.id = c.document_version_id"
+        f" WHERE c.id = ANY(:ids) ORDER BY {_TIE_ORDER}"
+    )
+    rows = session.execute(text(query), {"ids": [UUID(h[0]) for h in hits]}).all()
+    tie_rank = {row[0]: i for i, row in enumerate(rows)}
+    return sorted(hits, key=lambda h: (round(h[1], 6), tie_rank.get(h[0], len(rows))))
+
+
 def semantic_chunks(
-    vectors: VectorStore, embedder: Embedder, user_id: UUID, plan: QueryPlan, k: int = 20
+    vectors: VectorStore,
+    embedder: Embedder,
+    user_id: UUID,
+    plan: QueryPlan,
+    k: int = 20,
+    session: Session | None = None,
 ) -> list[Candidate]:
+    """Nearest chunks by embedding; with a session, ties are ordered by content (``_TIE_ORDER``)."""
     collection = chunk_collection(user_id, embedder.model_version)
     try:
         hits = vectors.query(collection, embedder.embed([plan.question])[0], k)
     except Exception:  # noqa: BLE001 - no collection yet (nothing projected) means no hits
         return []
+    hits = _stable_ties(session, hits)
     return [
         Candidate("chunk", UUID(chunk_id), "semantic", i + 1)
         for i, (chunk_id, _) in enumerate(hits)
