@@ -103,6 +103,9 @@ CHECKLIST = (
 )
 RESERVED_SECOND_LEVEL = ("example.com", "example.net", "example.org")  # RFC 2606
 RESERVED_TLDS = ("example", "test", "invalid", "localhost")
+# Not RFC 2606 names, kept on purpose: university addresses read as real ones in the worlds.
+# Decided 2026-12-03 by rayyanfaisal475207 (docs/evidence/ds1.md).
+ACCEPTED_DOMAINS = ("example.edu",)
 _EMAIL_DOMAIN = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 _URL_HOST = re.compile(r"https?://([\w.-]+)")
 YES_NO = ("Y", "N")
@@ -162,6 +165,11 @@ def _filled(path: Path) -> bool:
         return False
     columns = ANSWER_COLUMNS[path.name]
     return any(any(row.get(c, "").strip() for c in columns) for row in _read_csv(path))
+
+
+def accepted(domain: str) -> bool:
+    domain = domain.lower().rstrip(".")
+    return any(domain == d or domain.endswith("." + d) for d in ACCEPTED_DOMAINS)
 
 
 def reserved(domain: str) -> bool:
@@ -449,7 +457,8 @@ def domains(world: _World) -> Counter[str]:
 
 def _readme(world: _World, in_sample: int, docs: int) -> bytes:
     found = domains(world)
-    unreserved = sorted(d for d in found if not reserved(d))
+    unreserved = sorted(d for d in found if not reserved(d) and not accepted(d))
+    kept = sorted(d for d in found if accepted(d))
     groups: dict[str, list[str]] = {}
     for person in world.bundle.persona.people:
         if person.collision_group:
@@ -503,7 +512,13 @@ def _readme(world: _World, in_sample: int, docs: int) -> bytes:
             *[f"- `{d}` ({found[d]} mentions)" for d in unreserved],
         ]
     else:
-        lines.append("Every domain is reserved.")
+        lines.append("Every domain is reserved or accepted.")
+    if kept:
+        lines += [
+            "",
+            "Accepted on 2026-12-03 although not reserved (university addresses;"
+            " `docs/evidence/ds1.md`): " + ", ".join(f"`{d}` ({found[d]})" for d in kept) + ".",
+        ]
     lines += ["", "**Item 5: name collisions** (two people with the same name, on purpose):", ""]
     lines += [f"- {group}: " + "; ".join(names) for group, names in sorted(groups.items())] or [
         "- none"

@@ -70,7 +70,7 @@ VAL-01 shares no person names with the two development worlds, so validation res
 
 ## Still open
 
-- **Human audits** of all three worlds: the checklist in each `audit/audit-report.md`, including a fluent speaker reading the Roman Urdu. Worksheets are ready in `datasets/audit/<world>/` (2026-12-03; how-to in [datasets/README.md](../../datasets/README.md#human-audit)). Their automatic pre-check flags `example.edu`, `student.example.edu`, `grad.example.edu` and `group.calendar.example.edu`: these are not RFC 2606 reserved names, so the audit must confirm them or the specs must move to `example.org` / `.example` addresses.
+- **Human audits** of all three worlds: the checklist in each `audit/audit-report.md`, including a fluent speaker reading the Roman Urdu. Worksheets are ready in `datasets/audit/<world>/` (2026-12-03; how-to in [datasets/README.md](../../datasets/README.md#human-audit)). Their automatic pre-check flags `example.edu`, `student.example.edu`, `grad.example.edu` and `group.calendar.example.edu`: these are not RFC 2606 reserved names. **Decided 2026-12-03 (rayyanfaisal475207): keep them**, because university addresses should read as real ones in the student worlds; the pre-check lists them as accepted, and only other unreserved domains still need the audit's attention.
 - **DS2:** 20% double annotation and adjudication.
 - **DS3:** the 15 RPWC renders (M2). The 15 layout-hard files (real tables, two-column pages, running headers and footers) are built and scored: E01 mean and min 1.0000 after the parser fixes of 2026-12-03 ([ds3.md](ds3.md)).
 - **DVC:** remote, `dvc add`, `dvc push`, then tag `datasets-mvp1-v0.1.0`.
