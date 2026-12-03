@@ -52,14 +52,14 @@ The first MVP 1 epic (MVP1 1) needs **Foundations 6 and 7**, which both need **F
 
 ### 2.1 Decisions (Gate 1 decision record)
 
-Recorded 2026-12-03, decided by rayyanfaisal475207 (repository owner). D-07 stays open.
+Recorded 2026-12-03 and 2026-12-04, decided by rayyanfaisal475207 (repository owner).
 
 | Item | Needed for | Status |
 |---|---|---|
 | Code location = `mvp1/` in this repository | Everything | **Decided** ([ADR 001](docs/adr/001-mvp1-code-location.md)) |
 | Approval of the implementation plan (Spec Gate 1) | Formal acceptance of Dataset Readiness and of MVP 1 | **Approved as written** (2026-12-03, rayyanfaisal475207) |
 | D-04: external model APIs allowed on synthetic data only ([ADR 004](docs/adr/004-hosted-model-apis-synthetic-data-only.md)) | Dataset generation and early MVP1 4 (§4, A8) | **Accepted** (2026-12-03, rayyanfaisal475207; ADR 004) |
-| D-07: fixed three-agent harness vs deterministic-first | How MVP1 6 is built (§4, A4) | Open. Recommended: option (b), up to three agents, each added only when a workflow needs stateful branching, approvals or resume; everything else a deterministic service. MVP 1's typed pipeline (A4) fits either option |
+| D-07: fixed three-agent harness vs deterministic-first | How MVP1 6 is built (§4, A4) | **Decided: option (b)** (2026-12-04, rayyanfaisal475207; [ADR 005](docs/adr/005-agents-only-where-a-workflow-needs-them.md)): up to three agents, each added only when a workflow needs stateful branching, approvals or resume. Rule: known steps are a pipeline, even with model calls; the model choosing the next step is an agent. MVP 1 stays a typed pipeline (A4) |
 | E-03: MVP 1 screens (wireframes) | MVP1 1 UI and MVP1 8 | **Accepted** (2026-12-03, rayyanfaisal475207; review table in [wireframes](docs/web/wireframes.md)) |
 | E-05: MatrAIx licence terms | Using MatrAIx persona seeds (F3) | **Closed for MVP 1: hand-written CC0 persona seeds**, no MatrAIx seeds (2026-12-03, rayyanfaisal475207); revisit only if MatrAIx seeds are wanted later |
 | E-06: locked-test custodian | Dataset Readiness (split sealing) | **Assigned: rayyanfaisal475207** (2026-12-03). Note: the custodian is also an implementer, against the §11 rule that implementers never see TEST worlds; hand over to someone outside the build if strict separation is needed |
@@ -958,7 +958,7 @@ Update this table in every epic evidence commit.
 
 | Epic | Lane | Owner | Status | Evidence |
 |---|---|---|---|---|
-| G0 Decisions and accounts | all | | **In progress**: Gate 1 decisions recorded 2026-12-03 (plan, D-04, E-03, E-05, E-06, A1–A12); open: D-07 and the §2.2 accounts | §2.1 |
+| G0 Decisions and accounts | all | | **In progress**: Gate 1 decisions recorded 2026-12-03 and 2026-12-04 (plan, D-04, D-07, E-03, E-05, E-06, A1–A12); open: the §2.2 accounts | §2.1 |
 | F1 Repository and quality controls | P | | **Done** (second-machine check pending) | [f1.md](docs/evidence/f1.md) |
 | F2 Evaluation and world schemas | D | | **Done** (contracts 1.2.0) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | F3 Dataset governance | D | | **Done**; DVC remote waits for team storage | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |

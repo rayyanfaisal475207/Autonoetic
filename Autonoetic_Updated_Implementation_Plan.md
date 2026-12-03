@@ -41,7 +41,7 @@ The system is intentionally broad as a product but bounded for evaluation. Its p
 1. **Evidence before assertion.** Every factual answer, suggestion, plan and action must identify its supporting evidence or abstain.
 2. **One canonical state.** PostgreSQL owns facts, permissions, provenance, audit, consent and deletion. ChromaDB and Neo4j are rebuildable projections.
 3. **Temporal rather than overwrite-based memory.** Changes create new versions; prior versions become superseded, disputed or historical.
-4. **Exactly three reasoning agents.** The Orchestrator, Memory Agent and Planning Agent are fixed roles. Behaviour, connectors, identity, notifications, feedback, evaluation and actions are deterministic services.
+4. **Up to three reasoning agents, each only where a workflow needs it** (D-07, 2026-12-04). The Orchestrator, Memory Agent and Planning Agent are the only agent roles, and each is introduced in the MVP whose workflow needs stateful branching, approvals or resume. The rule: if the steps are known in advance, it is a pipeline, even if some steps call the model; if the model must decide the next step, it is an agent. Ingestion, document understanding, behaviour, connectors, identity, notifications, feedback, evaluation and actions are deterministic services, which may call a model inside fixed steps.
 5. **Dynamic routing without dynamic role creation.** The harness selects only the approved agents, tools and workflow nodes required for the task. It may run parallel instances of an approved role but cannot invent roles, permissions or tools.
 6. **Permission and policy outside model control.** Authentication, tenant isolation, retrieval eligibility, canonical writes, action authorization and deletion are enforced by code.
 7. **Proactivity is staged.** Need detection, timing and suggestion quality are recorded and evaluated separately.
@@ -132,7 +132,7 @@ These prioritization choices differ from, or add to, the project specification. 
 | MatrAIx personas may be used as seeds for synthetic worlds once their licence is confirmed; **MVP 1 uses hand-written CC0 persona seeds** (E-05 closed for MVP 1) | Not mentioned | Adds controlled persona diversity; the licence terms were never confirmed, and hand-written seeds carry no third-party data | rayyanfaisal475207 (E-05) | 2026-12-03 |
 | Candidate open-weight models are evaluated locally and the selected model is deployed on team-controlled cloud infrastructure; external model APIs process synthetic data only unless separately approved | Model strategy open; no unapproved external data transfer (§11.2, §20.3) | Preserves privacy control and avoids dependence on one provider | rayyanfaisal475207 (D-04, `mvp1/docs/adr/004-hosted-model-apis-synthetic-data-only.md`) | 2026-12-03 |
 | Gmail uses the External Testing route with registered accounts, with uploaded evidence as the workflow fallback | Gmail is a Must integration (§6); no publishing route specified | Gmail scopes are restricted; public verification and a security assessment are outside the FYP critical path | | |
-| D-07: the plan's "exactly three reasoning agents" (product principle 4, P-5) | Deterministic services by default; LangGraph only for bounded stateful workflows (§10.4–10.5, §20.3) | **Open.** Recommended: up to three agents, each added only when a workflow needs stateful branching, approvals or resume, and justified at its MVP. MVP 1 is a typed deterministic pipeline (A4) that works with either choice | open |  |
+| D-07: **up to three agents, each only where a workflow needs it** (option b), replacing "exactly three reasoning agents" (product principle 4, P-5) | Deterministic services by default; LangGraph only for bounded stateful workflows (§10.4–10.5, §20.3) | Fixed steps (ingestion, extraction, verification, the MVP 1 answer path) scale as pipelines; agents only where the model must choose the next step, justified at their MVP (`mvp1/docs/adr/005-agents-only-where-a-workflow-needs-them.md`) | rayyanfaisal475207 (D-07) | 2026-12-04 |
 | A1: minimal `entities`, `commitments`, connector cursors and sync jobs, `calendar_events`, `suggestions`, `feedback_events`, `eval_runs` and `model_registry` arrive in MVP 1 | The schema rollout put them in MVP 2–5 | MVP 1 needs subject entities, commitment extraction, Calendar sync, a suggestion card, typed feedback and baseline runs; full versions arrive in their original MVP | rayyanfaisal475207 | 2026-12-03 |
 | A2: start with a provisional embedding model; every vector records `embedding_model_version` | MVP1 3 listed no embedding dependency | Lets projection start before model selection; a re-embed job switches models later | rayyanfaisal475207 | 2026-12-03 |
 | A3: add epics F9 (connector SDK and mock Calendar), F10 (evaluation harness), MVP1 10 (Suggestion v0) and MVP1 11 (demo mode and evaluation view) | In MVP 1 scope but without a backlog epic | Makes the work plannable and evidenced; MVP1 9 depends on them | rayyanfaisal475207 | 2026-12-03 |
@@ -488,7 +488,7 @@ Autonoetic encrypts data in transit and at rest and applies additional applicati
 | P-2 | ChromaDB and Neo4j are projections. Every candidate retrieved from them is revalidated against PostgreSQL before use. |
 | P-3 | A canonical change and its outbox event are written in one transaction. Projections are idempotent. |
 | P-4 | Deterministic code owns authentication, authorization, consent, tenant filtering, canonical writes, scoring formulas, budgets, risk rules, confirmation binding and deletion. |
-| P-5 | Exactly three agents operate as bounded LangGraph subgraphs whose tools are deterministic services. |
+| P-5 | At most three agents (Orchestrator, Memory, Planning), each added only when a workflow needs it, operate as bounded LangGraph subgraphs whose tools are deterministic services (D-07, `mvp1/docs/adr/005-agents-only-where-a-workflow-needs-them.md`). |
 | P-6 | No fact, edge, suggestion or explanation exists without evidence IDs. |
 | P-7 | Every tunable value is read from a versioned configuration, and outputs record the configuration that produced them. |
 | P-8 | Permission, consent or privacy uncertainty fails closed and never broadens access. |
@@ -1019,6 +1019,8 @@ Every component inherits these default obligations unless its entry says otherwi
 ## Agent Architecture and LangGraph States
 
 ### Boundaries: three agents, no overlap
+
+The three roles are a ceiling, not a target (D-07, `mvp1/docs/adr/005-agents-only-where-a-workflow-needs-them.md`): each agent is built in the MVP whose workflow needs it, and until then its deterministic nodes run as a pipeline.
 
 | | Orchestrator | Memory Agent | Planning Agent |
 |---|---|---|---|
