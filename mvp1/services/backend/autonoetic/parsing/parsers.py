@@ -5,7 +5,8 @@
   PDF with a few scanned pages is ``partial``, not silently complete. Running headers, footers
   and page numbers are page furniture, not content, so they are dropped (``_running_text``,
   and ``pdf_layout.is_running_header`` for a header on a single page). Table rows become
-  ``cell | cell`` lines, rebuilt from text positions (``pdf_layout.table_items``).
+  ``cell | cell`` lines, rebuilt from text positions (``pdf_layout.table_items``). A list
+  item's wrapped lines are joined back onto it by position (``_join_list_continuations``).
 * **DOCX** (``python-docx``, MIT): body paragraphs and tables in document order. ``Heading N``
   and ``Title`` styles become headings, list styles become list items, and table rows become
   ``cell | cell`` lines. If the package can't be opened as a full Word document, the raw
@@ -27,7 +28,14 @@ from pypdf import PdfReader
 
 from autonoetic.ingestion.inspect import FileKind
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument, make_block
-from autonoetic.parsing.pdf_layout import Line, is_running_header, page_lines, table_items
+from autonoetic.parsing.pdf_layout import (
+    LINE_PITCH,
+    ROW_TOLERANCE,
+    Line,
+    is_running_header,
+    page_lines,
+    table_items,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -133,19 +141,55 @@ def _running_text(pages: list[list[str]]) -> list[set[int]]:
     ]
 
 
+def _join_list_continuations(lines: list[Line]) -> list[Line]:
+    """Join a list item's wrapped lines back onto it, using their positions.
+
+    PDF text has no blank line between a list item and what follows, so a wrapped item's next
+    line ("27 March") would start a paragraph or pass as a heading, and a date could be split
+    across two blocks. A line continues the item if it is set in the same size, starts no
+    further left than the item, is one line-pitch below the item's last line, and doesn't
+    start a list item itself. A heading (larger, or further below) still starts a new block.
+    Lines without positions are left as they are.
+    """
+    out: list[Line] = []
+    head = tail = None  # first pieces of the open item's first and last physical line
+    for line in lines:
+        piece = line.first
+        if (
+            head is not None
+            and tail is not None
+            and piece is not None
+            and not _LIST_MARK.match(line.text.strip())
+            and abs(piece.size - tail.size) <= 0.5
+            and 0 < tail.y - piece.y <= LINE_PITCH * piece.size
+            and piece.x >= head.x - ROW_TOLERANCE
+        ):
+            item = out[-1]
+            out[-1] = Line(f"{item.text.rstrip()} {line.text.strip()}", item.pieces + line.pieces)
+            tail = piece
+            continue
+        out.append(line)
+        head = tail = piece if piece is not None and _LIST_MARK.match(line.text.strip()) else None
+    return out
+
+
 def _page_blocks(items: list[Line | str], page: int) -> Iterator[Block]:
     """Paragraph blocks for text lines and a table-row block for each rebuilt row."""
-    segment: list[str] = []
+    lines: list[Line] = []
+
+    def text_lines() -> list[str]:
+        return [line.text for line in _join_list_continuations(lines)]
+
     for item in items:
         if isinstance(item, Line):
-            segment.append(item.text)
+            lines.append(item)
             continue
-        yield from _paragraph_blocks(segment, page, more_follows=True)
-        segment = []
+        yield from _paragraph_blocks(text_lines(), page, more_follows=True)
+        lines = []
         row = make_block(BlockKind.TABLE_ROW, item, page=page)
         if row:
             yield row
-    yield from _paragraph_blocks(segment, page)
+    yield from _paragraph_blocks(text_lines(), page)
 
 
 def parse_pdf(data: bytes) -> ParsedDocument:
