@@ -166,6 +166,21 @@ def pdf_lines(pages: list[list[str]]) -> bytes:
     return _pdf(streams)
 
 
+def placed_pdf(pages: list[list[tuple[float, float, float, str]]]) -> bytes:
+    """A text PDF whose lines are drawn one by one at (x, y) in a given font size.
+
+    Each line is its own text object, the way a layout engine draws table cells and columns.
+    """
+    streams = []
+    for lines in pages:
+        parts = []
+        for x, y, size, text in lines:
+            safe = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            parts.append(f"BT /F1 {size} Tf {x} {y} Td ({safe}) Tj ET")
+        streams.append((b"<< /Font << /F1 FONT >> >>", "\n".join(parts).encode("latin-1")))
+    return _pdf(streams)
+
+
 def rich_docx(blocks: list[tuple[str, object]]) -> bytes:
     """A real Word document (python-docx default template). Block kinds: title, h1, h2,
     p, bullet, table (list of rows)."""

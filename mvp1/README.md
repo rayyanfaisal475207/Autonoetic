@@ -962,25 +962,25 @@ Update this table in every epic evidence commit.
 | F3 Dataset governance | D | | **Done**; DVC remote waits for team storage | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | F4 World generator | D | | **Done** (templates; LLM drafting after F5) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | DS1 MVP 1 worlds | D | | **Generated**: DEV-01, DEV-02, VAL-01 built and checked; human audits and DVC push to do | [ds1.md](docs/evidence/ds1.md) |
-| DS2 / DS3 Gold sets | D, M | | **In progress**: 434 spans and 96 transcripts generated across the three worlds; 15 layout-hard DS3 files built, E01 mean 0.9894 / min 0.9326 (PDF table cell separators open); human double annotation and the 15 RPWC renders to do | [ds1.md](docs/evidence/ds1.md), [ds3.md](docs/evidence/ds3.md) |
+| DS2 / DS3 Gold sets | D, M | | **In progress**: 434 spans and 96 transcripts generated across the three worlds; 15 layout-hard DS3 files built, E01 mean and min 1.0000 (PDF table cells and one-page headers fixed 2026-12-03); human double annotation and the 15 RPWC renders to do | [ds1.md](docs/evidence/ds1.md), [ds3.md](docs/evidence/ds3.md) |
 | F5 Model gateway | M | | **Done** (stub, local and hosted adapters; no real model run yet) | [f5.md](docs/evidence/f5.md) |
 | F6 Shared contracts | P | | **Done** | [f6.md](docs/evidence/f6.md) |
 | F7 Security skeleton | P | | **Done** | [f7.md](docs/evidence/f7.md) |
-| F8 Provisional model selection | M | | Not started | |
+| F8 Provisional model selection | M | | **In progress**: Qwen3.5-4B and `qwen3-embedding:0.6b` selected and tuned on DEV (`03ec949`); the `bge-m3` embedder comparison and sign-off are open | [tuned Qwen baseline](eval/reports/mvp1-baseline-qwen-tuned/README.md) |
 | F9 Connector SDK + mock Calendar | P | | **Done** | [f9.md](docs/evidence/f9.md) |
 | F10 Evaluation harness skeleton | D, I | | **Done** (DEV-01 replay; A, B, B′, C recorded in `eval_runs`) | [f10.md](docs/evidence/f10.md) |
 | MVP1 0 UX design and web scaffold | E | | **Scaffold done**, CI green; wireframes drafted and awaiting team review | [mvp1-0.md](docs/evidence/mvp1-0.md) |
 | MVP1 1 Accounts, consent, sources | P, E | | **Done** (backend and screens) | [mvp1-1.md](docs/evidence/mvp1-1.md) |
 | MVP1 2 Document ingestion | P, E | | **Done** (backend and screens) | [mvp1-2.md](docs/evidence/mvp1-2.md) |
 | MVP1 3 Parse, chunk, project | P | | **Done**; real embedding model pending (lane M) | [mvp1-3.md](docs/evidence/mvp1-3.md) |
-| MVP1 4 Memory extraction | M, P | | **Built on the stub model**; E02/E03 numbers wait for F8's model | [mvp1-4.md](docs/evidence/mvp1-4.md) |
+| MVP1 4 Memory extraction | M, P | | **Built**; with Qwen3.5-4B at `03ec949`, pooled over DEV: E03 1.0, date F1 0.919 (met), claim F1 0.586 (target 0.75, **not met**) | [mvp1-4.md](docs/evidence/mvp1-4.md), [tuned Qwen baseline](eval/reports/mvp1-baseline-qwen-tuned/README.md) |
 | MVP1 5 Temporal mutation and deletion | P | | **Done**: corrections with history, supersession on replacement, conflict subset, `retrieval_eligible`, deletion with E12 = 0 | [mvp1-5.md](docs/evidence/mvp1-5.md) |
-| MVP1 6 Grounded retrieval and answers | I, M | | **Built** (all four conditions through F10, E13 = 0); E06/E08 targets wait for F8's models | [mvp1-6.md](docs/evidence/mvp1-6.md) |
+| MVP1 6 Grounded retrieval and answers | I, M | | **Built** (all four conditions through F10, E13 = 0); with the tuned Qwen models, condition C on DEV: Recall@10 0.917, grounded 95.4% / 97.7%, unsupported 4.6% / 2.3% (met); one forbidden claim open (DEV-01 c022) | [mvp1-6.md](docs/evidence/mvp1-6.md), [tuned Qwen baseline](eval/reports/mvp1-baseline-qwen-tuned/README.md) |
 | MVP1 7 Calendar read | P, E | | **Done** (backend, screens, staging proof with real Google on 2026-11-29, its findings fixed); open: the 7-day expiry check on 2026-12-06 | [mvp1-7.md](docs/evidence/mvp1-7.md) |
 | MVP1 8 Memory and feedback UI | E | | **Done**: chat with citations and abstention, evidence inspector, memory list and detail, correct and delete, typed feedback | [mvp1-8.md](docs/evidence/mvp1-8.md) |
 | MVP1 10 Suggestion v0 | I | | **Done**: three need rules, the six gates, the §8.3 score, one card per session, Suggest now, Fewer suggestions, history, withdrawal on deletion | [mvp1-10.md](docs/evidence/mvp1-10.md) |
 | MVP1 11 Demo mode and evaluation view | E | | **Done**: offline load and reset of a world into a demo account, Demo data banner, evaluator-only evaluation view of the latest run | [mvp1-11.md](docs/evidence/mvp1-11.md) |
-| MVP1 9 Grounded Memory Readiness | all | | **`mvp1-rc1`**: demonstration (27/27), baseline on DEV and VAL, E26/E28, every safety invariant 0; E02/E03/E06/E08 targets wait for F8, then sign-off | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
+| MVP1 9 Grounded Memory Readiness | all | | **`mvp1-rc1`**: demonstration (27/27), baseline on DEV and VAL, E26/E28, every safety invariant 0; with the tuned Qwen models E06 and E08 are met on DEV; open: claim F1, DEV-01 c022, the corrected DS2 gold's review, then sign-off | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
 
 ---
 

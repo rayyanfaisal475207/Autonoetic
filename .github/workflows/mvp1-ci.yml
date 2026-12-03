@@ -135,6 +135,10 @@ jobs:
 
   secret-scan:
     runs-on: ubuntu-latest
+    # On pull requests gitleaks-action lists the PR's commits, which needs pull-requests: read.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7.0.1
         with:

@@ -72,5 +72,5 @@ VAL-01 shares no person names with the two development worlds, so validation res
 
 - **Human audits** of all three worlds: the checklist in each `audit/audit-report.md`, including a fluent speaker reading the Roman Urdu.
 - **DS2:** 20% double annotation and adjudication.
-- **DS3:** the 15 RPWC renders (M2). The 15 layout-hard files (real tables, two-column pages, running headers and footers) are built and scored: E01 mean 0.9894, min 0.9326 ([ds3.md](ds3.md)).
+- **DS3:** the 15 RPWC renders (M2). The 15 layout-hard files (real tables, two-column pages, running headers and footers) are built and scored: E01 mean and min 1.0000 after the parser fixes of 2026-12-03 ([ds3.md](ds3.md)).
 - **DVC:** remote, `dvc add`, `dvc push`, then tag `datasets-mvp1-v0.1.0`.
