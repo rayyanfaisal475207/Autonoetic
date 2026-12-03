@@ -45,13 +45,23 @@ export interface EnqueueRequest {
 /**
  * Validate and queue, or replace the payload of the item with the same event_id (checkpointed
  * sessions). A replaced item keeps its schedule and attempts.
+ *
+ * The read and the write are one transaction: otherwise a write landing in between (the
+ * transport putting the item on the wire, or a schedule change) would be overwritten with the
+ * stale fields read before it. An item already on the wire (batch_id set; for a metadata event,
+ * also any attempt made) is frozen and returned unchanged, so a retry sends the same bytes.
  */
 export async function enqueue(request: EnqueueRequest, clock: Clock): Promise<QueueRecord> {
   if (request.privacyLevel === 'private') throw new Error('private pages are never queued');
   assertValid(VALIDATORS[request.kind] as never, request.payload, `${request.kind} payload`);
   const db = await getDb();
   const now = clock.now();
-  const existing = await db.get('queue', request.eventId);
+  const tx = db.transaction('queue', 'readwrite');
+  const existing = await tx.store.get(request.eventId);
+  if (existing && (existing.batch_id !== null || (existing.kind === 'metadata' && existing.attempts > 0))) {
+    await tx.done;
+    return existing;
+  }
   const record: QueueRecord = {
     event_id: request.eventId,
     kind: request.kind,
@@ -67,7 +77,8 @@ export async function enqueue(request: EnqueueRequest, clock: Clock): Promise<Qu
     state: 'pending',
     last_error: null,
   };
-  await db.put('queue', record);
+  await tx.store.put(record);
+  await tx.done;
   await enforceCap();
   return record;
 }

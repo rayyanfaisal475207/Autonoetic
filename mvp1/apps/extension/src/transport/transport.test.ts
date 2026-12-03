@@ -141,6 +141,25 @@ describe('queue', () => {
     expect(left).toEqual(ids.slice(2).sort());
     expect((await local.get('transport'))?.droppedForCap).toBe(2);
   });
+
+  it('replaces a waiting payload but keeps its schedule, and never rewrites an item already on the wire', async () => {
+    const [id] = await queueMetadata(1);
+    const db = await getDb();
+    const base = fixture('metadata-only-visit');
+    const again = (title: string) =>
+      enqueue({ kind: 'metadata', eventId: id!, payload: { ...base, event_id: id, title }, privacyLevel: 'metadata_only', urlId: String(base.url_id), pageUrl: null }, clock);
+
+    // Waiting: the payload is refreshed, the (released) schedule kept.
+    await db.put('queue', { ...(await db.get('queue', id!))!, next_attempt_at: 12345 });
+    await again('Refreshed');
+    expect(await db.get('queue', id!)).toMatchObject({ next_attempt_at: 12345, batch_id: null, payload: { title: 'Refreshed' } });
+
+    // On the wire: frozen, so a retry sends the same bytes under the same key.
+    const onWire = { ...(await db.get('queue', id!))!, batch_id: 'b1', attempts: 1 };
+    await db.put('queue', onWire);
+    expect(await again('Changed later')).toEqual(onWire);
+    expect(await db.get('queue', id!)).toEqual(onWire);
+  });
 });
 
 describe('Transport', () => {
