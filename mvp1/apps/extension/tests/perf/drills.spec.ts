@@ -84,15 +84,28 @@ test('a long run of server errors: bounded attempts, a visible failure, then del
   await extension.enableCollection();
   await visit(extension, ['/article.html']);
   await extension.openControlPage(); // quiet requests: opening a popup page would flush once more
-  await mock.queueFault('server_error', { endpoint: 'events:batch', times: 5 });
+  // More errors than attempts: the one-minute flush alarm may add an attempt of its own at any
+  // time, so the drill must not depend on exactly how many sends happen.
+  await mock.queueFault('server_error', { endpoint: 'events:batch', times: 8 });
   await extension.quietRequest('test/releaseEvents');
-  for (let attempt = 1; attempt <= 5; attempt += 1) await extension.quietRequest('transport/retry');
-  const [item] = await queueOf(extension);
-  expect(item).toMatchObject({ state: 'failed', attempts: 5 });
+  let item: { state: string; attempts: number } | undefined;
+  for (let attempt = 1; attempt <= 8 && item?.state !== 'failed'; attempt += 1) {
+    await extension.quietRequest('transport/retry');
+    [item] = await queueOf(extension);
+  }
+  expect(item).toMatchObject({ state: 'failed', attempts: 5 }); // bounded: gave up after exactly 5
   const failures = (await extension.quietRequest<{ failures: { kind: string }[] }>('status/failures')).failures.map((f) => f.kind);
   expect(failures).toContain('queue_failed');
-  await extension.quietRequest('transport/retry'); // "Retry now" after the outage
-  await expect.poll(async () => (await queueOf(extension)).length).toBe(0);
+  // "Retry now" until the outage is over (the remaining injected errors are used up first).
+  await expect
+    .poll(
+      async () => {
+        await extension.quietRequest('transport/retry');
+        return (await queueOf(extension)).length;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(0);
   const ids = await acceptedEventIds(mock);
   report('server_errors', { attemptsBeforeGivingUp: 5, failureShown: true, deliveredAfterRetry: ids.length });
   expect(ids).toHaveLength(1);
