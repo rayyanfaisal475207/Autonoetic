@@ -1,0 +1,64 @@
+# Provisional model selection v1 (M7, F8)
+
+| Field | Value |
+|---|---|
+| Step | M7, the F8 hand-off (mvp1/README.md §6, §7) |
+| Status | **Provisional, not signed.** The selection is made and in use. Signing waits for the items under "Before signing". |
+| Recorded | 2026-12-03 |
+| Registry | [config/models/registry.yaml](../../config/models/registry.yaml) |
+| Evidence | [model-eval final report](../../../model-eval/report/FINAL_REPORT.md) (RPWC v2, 26–27 Nov 2026); [tuned MVP 1 baseline](mvp1-baseline-qwen-tuned/README.md) (DEV worlds, git `03ec949`, 30 Nov 2026) |
+
+## Selection
+
+| Role | Champion | Fallback |
+|---|---|---|
+| Extraction | Qwen3.5-4B (`qwen3.5:4b`, Q4_K_M, Ollama) | Qwen3.5-9B (`qwen3.5:9b`) |
+| Answer generation | Qwen3.5-4B | Qwen3.5-9B |
+| Judge (evidence sufficiency, grounding) | Qwen3.5-4B | Qwen3.5-9B |
+| Embeddings | `qwen3-embedding:0.6b` (Q8, 1024 dimensions), **provisional** | `bge-base-en-v1.5` (A2); `bge-m3` to compare |
+| Reranker | none (`bge-reranker-base` off by default) | |
+
+Decoding for every generation role: temperature 0, seed 42, `num_ctx` 16384, thinking off. Maximum output tokens: 2048 (extraction), 1024 (answer), 512 (judge).
+
+## Why Qwen3.5-4B
+
+From the RPWC v2 evaluation: 170 golden questions, 12 shortlisted models, 10 run. Details are in the [final report](../../../model-eval/report/FINAL_REPORT.md) §5–6.
+
+1. **It wins on the rule fixed before the run.** It has the top full-track weighted score (0.730) and the top accuracy (75.9%). It is 2nd in the RAG track by 0.001.
+2. **No bigger model is measurably more accurate.** Qwen3.5-9B, Ministral 3 8B and 14B, and gpt-oss-20b are within 3.5–7.6 points, and none is significantly different (paired McNemar, p ≥ 0.05). It is significantly better than Gemma 4 E4B, Ministral 3 3B, Phi-4-mini and Llama 3.1 8B.
+3. **It fits the 8 GB target.** It loads at 3.99 GB, 100% on the GPU, with a 3.2 s median answer time. The bigger models are 2.6–11× slower and spill into RAM ([hardware profile](hardware-profile.md)).
+4. **It works in the product.** Through the MVP 1 pipeline on the DEV worlds after tuning, it meets retrieval (Recall@10 0.917), grounding (95.4% / 97.7%), unsupported claims (4.6% / 2.3%), dates (F1 0.919) and schema validity (E03 1.0). The demonstration passes 27/27.
+
+**The fallback, Qwen3.5-9B,** is statistically tied on accuracy and strongest at numeric calculation and premise checking. It costs about 2.6× the latency.
+
+## Re-check on the DEV worlds (M8)
+
+A11 made F8 provisional on RPWC, with a re-check on the Autonoetic DEV worlds before MVP1 9. The tuned baseline is that re-check for the champion:
+
+| Target | DEV-01 | DEV-02 | Status |
+|---|---|---|---|
+| E06 Recall@10 ≥ 0.85 | 0.917 | 0.917 | Met |
+| E08 grounded ≥ 90% | 95.4% | 97.7% | Met |
+| E08 unsupported ≤ 5% | 4.6% | 2.3% | Met |
+| E02 date F1 ≥ 0.9 | 0.919 (pooled) | | Met |
+| E03 schema validity ≥ 98% | 1.0 (pooled) | | Met |
+| E02 claim F1 ≥ 0.75 | 0.586 (pooled) | | **Not met** |
+
+The fallback was not re-run on the DEV worlds. Doing so would show whether the 9B model closes the claim F1 gap, which is the main model-quality question left for MVP 1.
+
+## Before signing (F8 done-when)
+
+| Item | Owner | Status |
+|---|---|---|
+| Human double-scoring of the RPWC answers (final report §8): two annotators fill `score_A` / `score_B` blind, agree `score_final`, then rebuild the report | Team | **Open** |
+| Licence review of the champion, fallback and embedder ([shortlist](model-shortlist.md#licence-review-to-complete)) | Team | **Open** |
+| Embedder confirmation: `qwen3-embedding:0.6b` vs `bge-m3` on DEV, English and Roman Urdu reported apart | Lane M | **Open** (needs the GPU) |
+| Exact model revisions: the `ollama list` ID of each artifact on the evaluation PC, in the registry | Lane M | **Open** (needs the PC) |
+| Hardware rows for the other team machines ([hardware profile](hardware-profile.md)) | Team | **Open** |
+| English / Roman Urdu report | | Recorded: full track 75.3% English, 83.3% Roman Urdu (12 questions only) |
+| Scorecards | | Recorded in `model-eval/report/results/` and the per-model reports |
+| Sign the Model and Foundation Readiness record | Team | **Open**; with F1–F10 it earns the tag `model-foundation-ready` |
+
+## How the backend uses it
+
+Nothing reads the registry yet. The running configuration is `AUTONOETIC_LLM_ROUTES` and `AUTONOETIC_EMBEDDER` (`.env.example` option A), and every eval run records its models and prompt versions in `eval_runs`. When the champion or a prompt changes, update the registry, the routes and this record together.
