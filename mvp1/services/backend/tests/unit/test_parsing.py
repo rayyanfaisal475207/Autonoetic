@@ -328,6 +328,39 @@ def test_txt_table_rows_need_two_rows_of_the_same_width() -> None:
     )
 
 
+def test_txt_markdown_tables_become_table_rows() -> None:
+    text = (
+        "# Results\n\n"
+        "| District | Patches | Note |\n"
+        "|:---|---:|:---:|\n"
+        "| Sahiwal | 710 | north \\| west |\n"
+        "| Okara | 620 | |\n"
+        "\n"
+        "After the table.\n\n"
+        "Name|Role\n"
+        "-|-\n"
+        "Noor|annotator\n\n"
+        "Not a table | just a pipe\n"
+        "---\n"
+    )
+    kinds = _kinds(text.encode(), FileKind.TXT)
+    assert kinds[:5] == [
+        (BlockKind.HEADING, "Results"),
+        (BlockKind.TABLE_ROW, "District | Patches | Note"),  # the separator line is dropped
+        (BlockKind.TABLE_ROW, "Sahiwal | 710 | north | west"),  # an escaped pipe stays in its cell
+        (BlockKind.TABLE_ROW, "Okara | 620 |"),
+        (BlockKind.PARAGRAPH, "After the table."),
+    ]
+    # Outer pipes are optional.
+    assert kinds[5:7] == [
+        (BlockKind.TABLE_ROW, "Name | Role"),
+        (BlockKind.TABLE_ROW, "Noor | annotator"),
+    ]
+    # A pipe line followed by a horizontal rule ("---", no pipe) is not a table.
+    assert (BlockKind.TABLE_ROW, "Not a table | just a pipe") not in kinds
+    assert "|:---|" not in parse(FileKind.TXT, text.encode()).text
+
+
 def test_corrupt_pdf_raises_parse_error() -> None:
     with pytest.raises(ParseError):
         parse(FileKind.PDF, f.corrupt_pdf())
