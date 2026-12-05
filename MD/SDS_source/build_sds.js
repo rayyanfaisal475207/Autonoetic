@@ -74,6 +74,6 @@ const doc = new Document({
     ...splitSections([...body, ...apx]),
   ],
 });
-const out = path.join(__dirname, process.argv[2] || "Autonoetic_SDS_v1.0.docx");
+const out = path.join(__dirname, "..", process.argv[2] || "18080_Autonoetic_SDS_v1.0.docx");
 fs.writeFileSync(path.join(__dirname, "figorder.json"), JSON.stringify(L.figOrder));
 Packer.toBuffer(doc).then((b) => { fs.writeFileSync(out, b); console.log("wrote", out, b.length); });

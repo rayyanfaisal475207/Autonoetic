@@ -217,7 +217,7 @@ function decisions() {
     H2("15.1 Architecture Decision Records"),
     ...M.ADR(),
     H2("15.2 Review Decisions (5 December 2026)"),
-    P("The v0.9 review raised 20 open issues. The team decided 16 of them; the full log is MD/SDS/decision-log.md."),
+    P("The v0.9 review raised 20 open issues. The team decided 16 of them; the full log is MD/SDS_source/decision-log.md."),
     CAP("Decisions taken in the v0.9 review"),
     ...T(["ID", "Issue", "Decision"], [
       ["OI-02", "Team size", "Two members; lanes split as in Section 14.3"],
