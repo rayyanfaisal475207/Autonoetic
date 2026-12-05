@@ -13,7 +13,7 @@ const body = [
   ...c2.s5().slice(0, -1), ...c5.evolution(), L.PORTRAIT,
   ...c3.s6(), ...c5.apiver(),
   ...c3.s7(), ...c3.s8(), ...c5.ops(), ...c3.s9(), ...c5.release(),
-  ...c4.s10(), ...c5.evalDesign(), ...c4.s12(),
+  ...c4.s10(), ...c5.evalDesign(), 
   ...c5.delivery(), ...c5.decisions(),
 ];
 const apx = [...c4.appendices(), ...c5.templateRationale()]; // built last so figure/table lists are complete

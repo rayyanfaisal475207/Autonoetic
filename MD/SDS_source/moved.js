@@ -1,64 +1,65 @@
-// Blocks moved from the v0.9 layout into the v1.0 sections.
+// Shared blocks used by content5.js.
 const L = require("./lib");
 const { P, H3, T, KV, FIG, CAP } = L;
 const comp = (name, rows) => [H3(name), ...KV(rows, [1.3, 4.7])];
 const ASSUMP = () => [
-    ...T(["ID", "Assumption or constraint", "Impact on the design"], [
-      ["AC-1", "Single developer-class GPU (RTX 4060, 8 GB VRAM) for inference", "4B-class quantised champion model (Q4_K_M); 9B fallback; strict token budgets"],
-      ["AC-2", "Real personal data never leaves the deployment for an unapproved model", "Data-class policy in the gateway; hosted APIs only for synthetic data (ADR 004)"],
-      ["AC-3", "English is the evaluated language", "No translation layer; Unicode and language labels kept for later"],
-      ["AC-4", "Google APIs in testing mode (unverified app, test users only)", "Refresh tokens can expire after 7 days; reauthorisation flow and expiry check"],
-      ["AC-5", "Team of two members, 26-week schedule (W1 to W26)", "Incremental MVPs, capability flags (Neo4j optional), cut order per MVP"],
-      ["AC-6", "No commercial SLA", "95% availability in declared pilot hours, RPO 24 h, RTO 4 h"],
-      ["AC-7", "Datasets are synthetic worlds (DEV, VAL, locked TEST) plus RPWC", "Generator, governance and locked test custodian (disclosed limitation, Section 12.4)"],
-    ], [0.7, 3.8, 4]),
+    ...T(["ID", "Assumption or constraint", "SRS", "Impact on the design"], [
+      ["AC-1", "Development GPU is an 8 GB laptop GPU; a small staging VM is available", "AS-02, AS-03", "4B-class quantised champion; 9B fallback; strict token budgets; pilot host decided later"],
+      ["AC-2", "Real personal data never reaches an unapproved model", "SEC-16, AS-11", "Data-class policy in the gateway; hosted APIs only for synthetic data"],
+      ["AC-3", "English is the only product and evaluation language", "OTH-09, OTH-10", "No translation layer; Unicode text and language labels kept"],
+      ["AC-4", "Google APIs run in External Testing mode", "AS-01, constraint 8", "Refresh tokens expire after 7 days: expiry warning and reauthorisation flow"],
+      ["AC-5", "Two-member team; 26-week schedule (W1 to W26)", "AS-07", "Incremental MVPs, capability flags (Neo4j optional), cut order per MVP"],
+      ["AC-6", "No commercial availability commitment", "QUAL-01", "95% in declared pilot hours, RPO 24 h, RTO 4 h"],
+      ["AC-7", "Evaluation uses synthetic worlds (DEV, VAL, locked TEST) plus RPWC for model selection only", "OTH-14, OTH-24 to OTH-29", "World generator, dataset governance, locked-test custody (Section 12.4)"],
+      ["AC-8", "Synchronous database access on Windows development machines", "constraint 2.5", "psycopg in synchronous mode inside the API; workers run in Docker"],
+    ], [0.6, 3.2, 1.4, 3.4]),
 ];
 const LLM = () => [
-    ...comp("6.2.1 Gateway specification (C35) [Built]", [
-      ["Purpose", "The only path to any model; enforces the data-class policy"],
+    ...comp("6.2.1 Gateway specification (C35)", [
+      ["Purpose", "The only path to any model; enforces the data-class policy, budgets and accounting"],
       ["Inputs", "Task name, messages, response schema, data class (synthetic, real, mixed)"],
-      ["Outputs", "Validated structured output, usage and latency records"],
-      ["Internal logic", "Route by task from config/models/registry.yaml → refuse if data class is real and the target is not approved local → call adapter (stub, Ollama, hosted) → validate JSON schema → one repair → log"],
-      ["Interfaces", "Python library used by api and worker; adapters behind a protocol"],
-      ["Constraints", "Real data never to an unapproved or hosted model (safety invariant = 0)"],
-      ["Error handling", "Timeout and retry once; then fallback order: champion → approved fallback (R0/R1 only) → template → abstain"],
+      ["Outputs", "Validated structured output; model, prompt version, tokens and latency records"],
+      ["Internal logic", "Route by task from the model registry → refuse and audit if the data class is real and the target is not approved for real data → call the adapter (stub, local OpenAI-compatible, hosted with explicit enable, price and spend cap) → validate JSON schema → one repair → record"],
+      ["Interfaces", "Python library used by the API and workers; adapters behind one protocol, so a model change is a configuration change"],
+      ["Constraints", "Real data never to an unapproved or hosted model (safety invariant = 0); no secrets in prompts"],
+      ["Error handling", "Timeout and one retry for recoverable errors; non-retryable errors not retried; circuit breaker with a visible degraded state; fallback order champion → approved fallback (R0/R1 only) → template → abstain"],
+      ["SRS", "REQ-4.22-01 to REQ-4.22-07, REQ-4.22-14; SEC-16"],
     ]),
 ];
 const AGENTS = () => [
-    ...comp("6.5.1 Agent specification (C19 to C21) [Planned MVP 2 to 3]", [
+    ...comp("6.5.1 Agent specification (C19 to C21), MVP 2 to 3", [
       ["Purpose", "Handle steps where the model must choose the next step, wait for approval or resume later"],
-      ["Inputs", "Typed state (Pydantic v2) persisted by PostgresSaver"],
-      ["Outputs", "Handoff contracts; plan proposals; action proposals for confirmation"],
-      ["Internal logic", "Orchestrator delegates to Memory Agent (retrieval rounds) and Planning Agent (plans). Tool allow-lists per agent; prohibited behaviour enforced in code"],
-      ["Interfaces", "Same pipeline nodes as MVP 1, wired into a graph only when needed"],
-      ["Constraints", "Interactive: 12 steps, 3 memory delegations, 10 LLM calls, 30 s; background: 20 steps, 16 calls, 120 s [Provisional]"],
-      ["Error handling", "Limit breach → partial answer with disclosure or abstain; pending confirmations expire after 30 min (interactive)"],
+      ["Inputs", "Typed state (Pydantic v2) persisted by the PostgreSQL checkpointer; authenticated context injected once and immutable"],
+      ["Outputs", "Handoff contracts; plan proposals; action proposals for confirmation; agent_runs and decision traces (ids only)"],
+      ["Internal logic", "Orchestrator delegates to the Memory Agent (retrieval rounds) and the Planning Agent (plans). Every tool call passes the policy enforcer; calls outside a role's allow-list fail with ToolNotAllowed; no agent writes canonical data, queries stores directly, calls connectors or sends notifications"],
+      ["Interfaces", "The same pipeline nodes as the typed pipelines, wired into a graph only where needed"],
+      ["Constraints", "Interactive / background: 12 / 20 steps, 3 / 4 memory delegations, 10 / 16 model calls, 30 / 120 s [Provisional]"],
+      ["Error handling", "Limit breach → terminate with a recorded reason and a disclosed partial answer or abstention; pending confirmations expire (30 min interactive, 24 h background)"],
+      ["SRS", "REQ-4.22-08 to REQ-4.22-13; BR-03"],
     ]),
-    ...FIG("fig15_agents.png", "Agent boundaries and handoffs (planned, added only where needed)", 8.0),
+    ...FIG("fig15_agents.png", "Agent boundaries and handoffs (added only where a workflow needs them)", 8.0),
 ];
 const FEAS = () => [
     ...T(["Dimension", "Assessment"], [
-      ["Technical", "The riskiest parts (RLS isolation, outbox consistency, verified deletion, grounded answers on a 4B local model, real Google OAuth) are already built and measured. Remaining risk is extraction quality and multi-source latency."],
-      ["Hardware", "Qwen3.5-4B Q4_K_M with the embedder fits an RTX 4060 8 GB; 9B fallback is slower. The pilot GPU host is chosen in MVP 4."],
-      ["Cost", "Open-weight local models; hosted APIs only on synthetic data; cost tracked per run (E28)."],
-      ["Schedule", "Phase 0 and MVP 1 complete. MVP 2 must be complete for mid-defense (Gate 4); its cut order (risk R1) protects the primary workflow. Neo4j and the extension are behind flags so they can slip without blocking the evaluated workflows."],
-      ["Team", "Two members with split ownership (Section 14.3)."],
+      ["Technical", "Every mechanism uses established, documented technology (PostgreSQL RLS, transactional outbox, Celery, Chroma, OAuth 2 with PKCE, OpenAI-compatible local inference). The highest technical risks are extraction quality on a 4B model and multi-source latency; both have fallbacks (confirmation of low-confidence claims, template briefs, pre-generation)."],
+      ["Hardware", "A 4B quantised model with the embedder fits an 8 GB GPU; the 9B fallback is slower. The pilot GPU host is an open SRS item."],
+      ["Cost", "Open-weight local models; hosted APIs only on synthetic data, with a configured price and spend cap; cost recorded per run."],
+      ["Schedule", "The increments build on each other: MVP 1 proves the memory core, MVP 2 delivers the primary workflow, MVP 3 the secondary workflow. Neo4j and the extension are behind capability flags, so they can slip without blocking the evaluated workflows; the SRS contingency order (BR-13) governs any cuts."],
+      ["Team", "Two members with split ownership (Section 13.3)."],
     ], [1.4, 7]),
 ];
 const ADR = () => [
-    CAP("Recorded decisions"),
-    ...T(["ID", "Decision", "Rationale", "Status"], [
-      ["ADR 001", "All MVP code lives under mvp1/ as one code base (A26 extends it to later MVPs)", "One workspace, one CI; avoids copying code per MVP", "Accepted"],
-      ["ADR 002", "Database access through roles app_rw, eval_ro, outbox_relay; SECURITY DEFINER auth functions; SameSite=Strict cookies", "RLS cannot be bypassed by the app; least privilege", "Accepted"],
-      ["ADR 003", "Object storage behind an ObjectStore interface, filesystem volume in MVP 1 (MinIO dropped, A12)", "Fewer services; S3 adapter can be added later", "Accepted"],
-      ["ADR 004 (D-04)", "Hosted model APIs allowed on synthetic data only", "Speeds dataset work without risking real data", "Accepted 3 Dec 2026"],
-      ["ADR 005 (D-07)", "Up to three agents, each added only where a workflow needs branching, approvals or resume; MVP 1 is a typed pipeline", "Determinism, testability, lower cost", "Accepted 4 Dec 2026"],
-      ["A1", "Incremental schema rollout matrix (tables arrive with the MVP that needs them)", "Avoids unused tables and migrations", "Accepted (Gate 1)"],
-      ["A2", "Every vector stores embedding_model_version; re-embed job switches models", "Embedder choice can change without data loss", "Accepted"],
-      ["A6", "Email/password auth in MVP 1", "Fewer external dependencies for the core", "Accepted; Google Sign-In added in MVP 2"],
-      ["D-01", "PostgreSQL canonical; Chroma and Neo4j derived", "Integrity, RLS, rebuildability", "Spec-level"],
-      ["E-03", "MVP 1 wireframes accepted", "UI baseline", "Accepted 3 Dec 2026"],
-      ["D-10 to D-16", "MVP 2 decisions: Gmail scope (D-10), Drive scope drive.file + Picker (D-11), .eml fallback (D-12), staging VM and push channels (D-13), brief generation model (D-14), early extension work (D-15), identity policy v1 (D-16)", "See REF-4", "D-11, D-12, D-16 proposed; others open (OI-13)"],
-    ], [1.1, 3.5, 2.6, 1.4]),
+    CAP("Recorded design decisions"),
+    ...T(["ID", "Decision", "Rationale", "SRS link"], [
+      ["ADR 001", "One repository and one code base for all increments", "One workspace and one CI; no copying of code between MVPs", "OTH-22, QUAL-07"],
+      ["ADR 002", "Database access through least-privilege roles without BYPASSRLS; authentication functions as SECURITY DEFINER", "RLS cannot be bypassed by the application", "SEC-01, SEC-04"],
+      ["ADR 003", "Object storage behind an ObjectStore interface; filesystem first, S3-compatible backend before the pilot", "One less service during development", "constraint 2.5 (object storage)"],
+      ["ADR 004", "Hosted model APIs allowed on synthetic data only", "Faster dataset work without exposing real data", "SEC-16"],
+      ["ADR 005", "Typed pipelines by default; up to three agents, each added only where a workflow needs branching, approvals or resumption", "Determinism, testability, lower cost", "REQ-4.22-08"],
+      ["ADR 006", "PostgreSQL canonical; Chroma and Neo4j derived through the outbox; Neo4j optional behind a capability flag", "Integrity, RLS, rebuildability; schedule protection", "OTH-06, REQ-4.8-08, REQ-4.8-09"],
+      ["ADR 007", "Tables arrive with the increment that first needs them; every vector stores its embedding model version", "No unused schema; embedder can change without data loss", "OTH-05, REQ-4.3-13"],
+      ["ADR 008", "Email/password sign-in in MVP 1; Google Sign-In in MVP 2 as an identity separate from connector authorization", "Fewer external dependencies for the core", "REQ-4.1-15"],
+      ["ADR 009", "Proactivity split into need, suggestion, timing and delivery components with separate records", "Each decision can be evaluated separately", "REQ-4.15-17"],
+    ], [0.9, 3.6, 2.5, 1.6]),
 ];
 module.exports = { ASSUMP, LLM, AGENTS, FEAS, ADR };
