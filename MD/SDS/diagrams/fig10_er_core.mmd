@@ -1,0 +1,63 @@
+erDiagram
+  USERS ||--o{ SESSIONS : has
+  USERS ||--o{ CONSENTS : grants
+  USERS ||--|| USER_PROFILES : has
+  USERS ||--o{ CONNECTED_ACCOUNTS : links
+  CONNECTED_ACCOUNTS ||--o{ SOURCES : exposes
+  USERS ||--o{ SOURCES : owns
+  SOURCES ||--o{ SOURCE_PERMISSIONS : "per purpose"
+  SOURCES ||--o{ SOURCE_ITEMS : contains
+  SOURCE_ITEMS ||--o{ DOCUMENT_VERSIONS : versions
+  SOURCE_ITEMS ||--o| ARTIFACTS : stores
+  DOCUMENT_VERSIONS ||--o{ CHUNKS : splits
+  CHUNKS ||--o{ EVIDENCE : spans
+  DOCUMENT_VERSIONS ||--o{ EXTRACTION_RUNS : processed
+  EXTRACTION_RUNS ||--o{ EXTRACTION_PROPOSALS : yields
+  ENTITIES ||--o{ FACTS : "subject of"
+  FACTS ||--o{ FACT_VERSIONS : "append-only"
+  FACT_VERSIONS ||--o{ FACT_VERSION_EVIDENCE : cites
+  EVIDENCE ||--o{ FACT_VERSION_EVIDENCE : supports
+  COMMITMENTS ||--o{ COMMITMENT_EVIDENCE : cites
+  CHAT_SESSIONS ||--o{ CHAT_MESSAGES : contains
+  CHAT_MESSAGES ||--o{ MESSAGE_CITATIONS : cites
+  SUGGESTIONS ||--o{ SUGGESTION_EVIDENCE : cites
+  USERS ||--o{ FEEDBACK_EVENTS : gives
+  USERS ||--o{ DELETION_REQUESTS : requests
+  DELETION_REQUESTS ||--o{ DELETION_TASKS : "per store"
+  SOURCES ||--o| SYNC_CURSORS : tracks
+  SOURCES ||--o{ SYNC_JOBS : runs
+  SOURCE_ITEMS ||--o| CALENDAR_EVENTS : normalises
+  FACT_VERSIONS {
+    uuid id PK
+    uuid fact_id FK
+    jsonb value
+    text claim_status
+    text claim_stability
+    text verification
+    text retention_tier
+    text info_type
+    timestamptz valid_from
+    timestamptz valid_until
+    text source_authority
+    float confidence
+    uuid supersedes_version_id
+    text selection_reason_code
+  }
+  EVIDENCE {
+    uuid id PK
+    uuid source_item_id FK
+    uuid chunk_id FK
+    int span_start
+    int span_end
+    timestamptz evidence_time
+    text source_authority
+    text data_class
+  }
+  SOURCES {
+    uuid id PK
+    uuid user_id FK
+    text source_type
+    text connection_status
+    text retained_data_policy
+    text retrieval_blocked_reason
+  }

@@ -1,0 +1,18 @@
+flowchart TB
+  L1["1 Input<br/>Web app, uploads, connectors, extension"]
+  L2["2 Privacy and permissions<br/>Auth, Policy Enforcer, consent, local extension gate"]
+  L3["3 Acquisition and normalisation<br/>Connector SDK, upload, parsing, (OCR), event normalisation"]
+  L4["4 Extraction<br/>Deterministic extractors + schema-bound LLM proposals"]
+  L5["5 Memory<br/>PostgreSQL canonical state; Chroma and Neo4j projections; Redis ephemeral"]
+  L6["6 Personal World Model<br/>World-State Service: versioned facts, entities, relationships, commitments"]
+  L7["7 Retrieval and evidence<br/>Hybrid retrieval, revalidation, evidence package, grounding"]
+  L8["8 Reasoning<br/>Typed pipelines; up to 3 bounded agents (D-07)"]
+  L9["9 Proactivity<br/>Need detection, suggestion ranking, timing, delivery gates"]
+  L10["10 Action<br/>Action safety kernel (MVP 4)"]
+  L11["11 Interaction<br/>Chat, memory view, insights, notifications"]
+  L12["12 Evaluation and operations<br/>Harness A-D, audit, observability, deletion"]
+  L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8
+  L8 --> L9 --> L11
+  L8 --> L10 --> L11
+  L11 -- "typed feedback" --> L6
+  L12 -.- L5

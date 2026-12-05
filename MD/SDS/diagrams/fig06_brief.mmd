@@ -1,0 +1,22 @@
+flowchart TB
+  subgraph R1[" "]
+    direction LR
+    T["Trigger: 'Prepare me'<br/>or meeting_prep_due T-2h"] --> A["authorize<br/>sources x purpose"] --> RM["resolve_meeting<br/>event, attendees, project"] --> WIN["window<br/>since last meeting"]
+  end
+  subgraph R2[" "]
+    direction LR
+    RS["retrieve_slots<br/>people, state, docs,<br/>deadlines"] --> DC["detect_changes<br/>superseded values"] --> CM["commitments<br/>owner confirmed"] --> CF["conflicts<br/>-> questions"]
+  end
+  subgraph R3[" "]
+    direction LR
+    SU{"sufficient?"} -- "gaps" --> MA["disclose<br/>missing_access"] --> GEN["generate<br/>MeetingBrief v1"]
+    SU -- "ok" --> GEN
+    GEN --> GR{"every item<br/>cited?"}
+    GR -- "no, 1 retry" --> GEN
+    GR -- "yes" --> DL["deliver in-app;<br/>outdated on change"]
+  end
+  R1 --> R2
+  R2 --> R3
+  style R1 fill:#FFFFFF,stroke:#D5DEE8
+  style R2 fill:#FFFFFF,stroke:#D5DEE8
+  style R3 fill:#FFFFFF,stroke:#D5DEE8

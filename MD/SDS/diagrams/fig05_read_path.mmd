@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant API as API (SSE)
+  participant PL as Answer<br/>pipeline
+  participant PG as PostgreSQL
+  participant CH as Chroma
+  participant GW as LLM<br/>gateway
+  U->>API: question
+  API->>PL: run(auth ctx,<br/>condition C)
+  PL->>PG: keyword +<br/>structured facts
+  PL->>CH: semantic top-k<br/>(own collection)
+  PL->>PG: retrieval_eligible<br/>(ids, as_of, purpose)
+  PL->>PL: RRF fuse, package,<br/>sufficiency check
+  alt insufficient evidence
+    PL-->>API: abstain + reason<br/>(no model call)
+  else sufficient
+    PL->>GW: generate(schema,<br/>evidence package)
+    GW-->>PL: claims mapped<br/>to evidence ids
+    PL->>PL: grounding check,<br/>1 regenerate max
+    PL-->>API: answer + citations
+  end
+  API->>PG: messages, citations,<br/>trace ids
+  API-->>U: streamed cited<br/>answer

@@ -1,0 +1,16 @@
+flowchart TD
+  T1["Trigger: schedule tick,<br/>canonical change event,<br/>'Suggest now'"] --> ND["Need Detector<br/>rules per need type"]
+  ND -->|"no need"| S0["record: no_need"]
+  ND -->|"need detected"| EP["Evidence package<br/>(Memory path)"]
+  EP -->|"insufficient"| S1["record: suppressed_insufficient_evidence"]
+  EP --> SG["Suggestion Generator<br/>candidate + runner-up"]
+  SG --> RK["Ranker<br/>P = .25E + .15C + .20R + .15U<br/>+ .10A + .075T + .075I"]
+  RK --> G{"Mandatory gates<br/>authorised, fresh, no conflict,<br/>unresolved, not duplicate, budget"}
+  G -->|"fail"| S2["record: suppressed + reason"]
+  G -->|"pass"| TE["Timing Engine"]
+  TE -->|"now"| DL["Notification Service<br/>in-app (email digest optional)"]
+  TE -->|"schedule / bundle"| SQ["scheduled_notifications"]
+  SQ -->|"due: revalidate"| G
+  TE -->|"low score"| FEED["Insight feed"]
+  DL --> FB["Typed feedback"]
+  FEED --> FB

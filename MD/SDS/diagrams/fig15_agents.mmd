@@ -1,0 +1,25 @@
+flowchart TD
+  START(["RunRequest<br/>AuthContext frozen"]) --> INIT["init_run<br/>config, condition A-D, limits"]
+  INIT --> CLS["classify_intent<br/>LLM + rule fallback"]
+  CLS --> ROUTE{"route_workflow<br/>deterministic"}
+  ROUTE -->|"qa, brief, catch-up"| MEM[["Memory Agent<br/>plan -> retrieve -> revalidate<br/>-> fuse -> sufficiency (max 2 rounds)"]]
+  ROUTE -->|"plan, drift"| PLAN[["Planning Agent (MVP 3)<br/>goal state -> decompose -> validate DAG<br/>-> availability -> schedule"]]
+  ROUTE -->|"action"| ACT["prepare_action (MVP 4)"]
+  ROUTE -->|"out of scope"| REF["refuse with reason"]
+  MEM --> SUFF{"sufficient?"}
+  SUFF -->|"no, budget left"| MEM
+  SUFF -->|"no"| ABST["abstain / clarify"]
+  SUFF -->|"yes"| GEN["generate_output<br/>schema-bound"]
+  PLAN --> GEN
+  GEN --> GRD{"grounding_check"}
+  GRD -->|"fail, 1 retry"| GEN
+  GRD -->|"fail"| ABST
+  GRD -->|"pass"| CONF{"needs confirmation?"}
+  ACT --> CONF
+  CONF -->|"yes"| INT[["interrupt: await confirmation<br/>payload_hash bound"]]
+  CONF -->|"no"| DONE(["finalize: trace ids only"])
+  INT --> DONE
+  ABST --> DONE
+  REF --> DONE
+  classDef planned stroke-dasharray: 5 4,fill:#F4F6F8,color:#4A5A6A
+  class PLAN,ACT,INT,CLS planned

@@ -1,0 +1,19 @@
+flowchart LR
+  REG["Register / Sign in"] --> TERMS["Accept terms<br/>(product consent)"]
+  TERMS --> OV["Overview"]
+  OV --> CHAT["Chat<br/>streamed answers,<br/>citations, evidence drawer"]
+  OV --> MEM["Memory<br/>facts list, fact detail,<br/>history, correct / delete"]
+  OV --> DOC["Documents<br/>upload, status, versions,<br/>deletions"]
+  OV --> CAL["Calendar<br/>connect, choose calendars,<br/>upcoming events"]
+  OV --> SUG["Suggestions<br/>card, history, feedback"]
+  OV --> SRC["Sources<br/>per-purpose permissions"]
+  OV --> SET["Settings<br/>profile, sessions, consents"]
+  OV --> EVA["Evaluation<br/>(evaluator role only)"]
+  CHAT -->|"citation"| MEM
+  SUG -->|"why"| CHAT
+  OV -.-> BR["Briefs (MVP 2)"]
+  OV -.-> ID["Identity review,<br/>conflicts (MVP 2)"]
+  OV -.-> GO["Goals, plans,<br/>insight feed (MVP 3)"]
+  OV -.-> AC["Actions, export,<br/>audit (MVP 4)"]
+  classDef planned stroke-dasharray: 5 4,fill:#F4F6F8,color:#4A5A6A
+  class BR,ID,GO,AC planned

@@ -1,0 +1,26 @@
+flowchart TB
+  U(["Student / knowledge worker<br/>(end user)"])
+  EV(["Evaluator<br/>(evaluator role)"])
+  SUP(["Supervisor<br/>(locked-test key, sign-off)"])
+  EXT["Browser extension MV3<br/>(MVP 4 workstream)"]
+  subgraph SYS["Autonoetic system boundary"]
+    WEB["Web application<br/>Next.js"]
+    BE["Backend platform<br/>FastAPI API, workers,<br/>Personal World Model"]
+  end
+  GCAL["Google Calendar<br/>read (MVP 1), write (MVP 4)"]
+  GDRV["Google Drive / Docs<br/>drive.file (MVP 2)"]
+  GML["Gmail<br/>selected labels (MVP 2)"]
+  GT["Tasks, Contacts, GitHub<br/>(MVP 3 to 4)"]
+  LLM["Model runtime<br/>local open-weight (Ollama);<br/>hosted only on synthetic data"]
+  U -- "HTTPS, cookie session" --> WEB
+  EV -- "evaluation view" --> WEB
+  SUP -. "freeze approval" .-> BE
+  EXT -. "/ext/v1 events" .-> BE
+  WEB -- "REST + SSE /api/v1" --> BE
+  BE -- "OAuth 2.0 PKCE" --> GCAL
+  BE -.-> GDRV
+  BE -.-> GML
+  BE -.-> GT
+  BE -- "LLM gateway,<br/>data-class policy" --> LLM
+  classDef planned stroke-dasharray: 5 4,fill:#F4F6F8,color:#4A5A6A
+  class GDRV,GML,GT,EXT planned

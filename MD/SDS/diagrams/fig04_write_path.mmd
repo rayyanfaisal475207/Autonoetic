@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  participant S as Upload /<br/>connector
+  participant A as API or<br/>sync worker
+  participant P as Policy<br/>Enforcer
+  participant PG as PostgreSQL
+  participant Q as Relay +<br/>Redis queue
+  participant W as Workers<br/>(parse, extract,<br/>world state)
+  participant CH as Chroma
+  S->>A: file or<br/>provider item
+  A->>P: can_collect?<br/>consent, data class
+  P-->>A: allow / deny
+  A->>PG: source_item (dedupe<br/>by id + SHA-256)<br/>+ outbox event, one tx
+  Q->>PG: read unpublished<br/>SKIP LOCKED
+  Q->>W: job (idempotency<br/>key = event id)
+  W->>PG: versions, chunks,<br/>evidence spans,<br/>proposals + outbox
+  W->>PG: fact_versions<br/>+ reason code<br/>+ outbox
+  Q->>W: project(id,<br/>version)
+  W->>CH: upsert vectors<br/>if newer version
+  W->>PG: synced, doc<br/>searchable

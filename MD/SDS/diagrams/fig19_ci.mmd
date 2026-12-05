@@ -1,0 +1,12 @@
+flowchart TB
+  subgraph A1[" "]
+    direction LR
+    PR["Pull request<br/>Conventional Commits<br/>commit-policy"] --> L["lint + types<br/>ruff, mypy, eslint, tsc"] --> UT["unit tests<br/>pytest, Vitest"] --> CD["contract drift<br/>Pydantic -> JSON Schema -> TS"]
+  end
+  subgraph A2[" "]
+    direction LR
+    ISO["isolation suite<br/>BLOCKING"] --> INT["integration +<br/>demo replay"] --> IMG["docker build"] --> SS["secret scan"] --> MAIN["merge to main"] --> N["nightly eval<br/>E06 E08 E10 E13 E29"]
+  end
+  A1 --> A2
+  style A1 fill:#FFFFFF,stroke:#D5DEE8
+  style A2 fill:#FFFFFF,stroke:#D5DEE8

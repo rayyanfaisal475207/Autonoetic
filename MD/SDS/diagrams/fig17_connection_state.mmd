@@ -1,0 +1,14 @@
+stateDiagram-v2
+  [*] --> connected: OAuth PKCE complete,<br/>sources selected
+  connected --> paused: user pauses
+  paused --> connected: resume
+  connected --> reauth_required: 401 / invalid_grant<br/>(refresh failed once)
+  reauth_required --> connected: user reauthorises
+  connected --> disconnected: disconnect choice
+  paused --> disconnected: disconnect choice
+  reauth_required --> disconnected: disconnect choice
+  state disconnected {
+    [*] --> stop_collection: data stays usable
+    [*] --> stop_and_exclude: retrieval blocked at once
+    [*] --> stop_and_delete: deletion cascade + tokens revoked
+  }

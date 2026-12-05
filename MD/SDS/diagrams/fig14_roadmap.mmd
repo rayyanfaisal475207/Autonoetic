@@ -1,0 +1,15 @@
+flowchart LR
+  F["<b>Phase 0 (W1-2)</b><br/>Foundations F1-F10,<br/>datasets DS1-DS3<br/>Gates 1-2: Done"] --> M1["<b>MVP 1 (W3-7)</b><br/>Grounded memory<br/>Gate 3: mvp1-rc1,<br/>signed with deviation"]
+  M1 --> M2["<b>MVP 2 (W8-12)</b><br/>World model +<br/>meeting preparation<br/>Gate 4: mid-defense"]
+  M2 --> M3["<b>MVP 3 (W13-17)</b><br/>Goals, behaviour,<br/>proactivity<br/>internal milestone"]
+  M3 --> M4["<b>MVP 4 (W18-21)</b><br/>Safe actions,<br/>extension integration<br/>Gate 5: pilot readiness"]
+  M4 --> M5["<b>MVP 5 (W22-26)</b><br/>Freeze, pilot,<br/>final evaluation<br/>Gates 6-8"]
+  X["Browser extension<br/>workstream"] -.->|"integrates at"| M4
+  classDef done fill:#DCEFE3,stroke:#2E7D4F,color:#14273D
+  classDef rc fill:#FFF4D6,stroke:#C9A227,color:#14273D
+  classDef next fill:#E8F0F7,stroke:#17324D,stroke-width:3px,color:#14273D
+  classDef planned stroke-dasharray: 5 4,fill:#F4F6F8,color:#4A5A6A
+  class F done
+  class M1 rc
+  class M2 next
+  class M3,M4,M5,X planned

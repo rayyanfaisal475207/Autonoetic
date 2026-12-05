@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant API as API
+  participant PG as PostgreSQL
+  participant W as Deletion<br/>workers
+  participant CH as Chroma
+  participant OBJ as Object<br/>store
+  U->>API: delete document
+  API->>PG: status deleted,<br/>content nulled,<br/>tombstone (sync)
+  API->>PG: deletion request<br/>+ task per store<br/>+ outbox
+  W->>CH: delete vectors<br/>by canonical id
+  W->>OBJ: delete artifact
+  W->>PG: recompute shared facts,<br/>withdraw suggestions,<br/>redact citing answers
+  W->>PG: verify every store<br/>(residue = 0)
+  API-->>U: completed or<br/>partially failed + retry
+  Note over PG,OBJ: Neo4j joins the cascade in MVP 2

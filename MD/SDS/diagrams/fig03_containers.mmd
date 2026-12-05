@@ -1,0 +1,36 @@
+flowchart TB
+  WEB["<b>web</b> (client)<br/>Next.js 16 + React 19 + TS<br/>shadcn/ui, TanStack Query"]
+  EXT["<b>extension</b> (client, MVP 5)<br/>Chrome MV3"]
+  API["<b>api</b><br/>FastAPI + Uvicorn<br/>REST, SSE, problem+json<br/>LLM gateway library"]
+  RELAY["<b>relay</b><br/>outbox relay<br/>LISTEN/NOTIFY + 1 s poll"]
+  SCH["<b>scheduler</b><br/>Celery beat: polling,<br/>reconciliation, retention"]
+  RD[("<b>Redis 7</b><br/>broker, locks, rate limits")]
+  WRK["<b>worker</b><br/>Celery: parse, extract, embed,<br/>project, sync, delete<br/>LLM gateway library"]
+  GWK["<b>graph-worker</b> (MVP 2)<br/>Neo4j projector"]
+  PG[("<b>PostgreSQL 16</b><br/>CANONICAL: state, RLS,<br/>outbox, audit, eval")]
+  OBJ[("<b>Object store</b><br/>filesystem volume")]
+  CH[("<b>Chroma 1.5.9</b><br/>derived vectors,<br/>per-user collections")]
+  NEO[("<b>Neo4j 5</b> (MVP 2)<br/>derived graph")]
+  OLL["<b>Ollama</b> (local GPU)<br/>Qwen3.5-4B + embedder"]
+  GOOG["<b>Google APIs</b><br/>Calendar, Drive, Gmail"]
+  WEB -->|"HTTPS, session cookie"| API
+  EXT -.->|"bearer token"| API
+  API -->|"SQL under RLS"| PG
+  API -->|"read + revalidate"| CH
+  API --> OBJ
+  API -->|"local inference"| OLL
+  PG -->|"outbox rows"| RELAY
+  RELAY -->|enqueue| RD
+  SCH -->|enqueue| RD
+  RD -->|tasks| WRK
+  RD -.-> GWK
+  GWK -.-> NEO
+  WRK -->|"write canonical"| PG
+  WRK -->|"upsert derived"| CH
+  WRK --> OBJ
+  WRK -->|"inference"| OLL
+  WRK -->|"OAuth, sync"| GOOG
+  classDef canon fill:#1B3A5C,color:#ffffff,stroke:#1B3A5C
+  classDef planned stroke-dasharray: 5 4,fill:#F4F6F8,color:#4A5A6A
+  class PG canon
+  class EXT,GWK,NEO planned

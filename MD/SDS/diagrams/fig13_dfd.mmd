@@ -1,0 +1,23 @@
+flowchart LR
+  U(["User"]) -->|"files, questions,<br/>corrections, feedback"| P1
+  G(["Google providers"]) -->|"events, files, messages"| P2
+  P1(("1.0<br/>Upload and<br/>validate")) -->|"artifact + source item"| D1[("D1 Canonical store<br/>PostgreSQL")]
+  P2(("2.0<br/>Sync<br/>connectors")) -->|"normalised items"| D1
+  D1 -->|"versions"| P3(("3.0<br/>Parse, chunk,<br/>extract"))
+  P3 -->|"evidence, proposals"| P4(("4.0<br/>Resolve world<br/>state"))
+  P4 -->|"fact versions"| D1
+  D1 -->|"outbox events"| P5(("5.0<br/>Project"))
+  P5 -->|"vectors"| D2[("D2 Chroma")]
+  P5 -.->|"nodes, edges"| D3[("D3 Neo4j")]
+  U -->|"question"| P6(("6.0<br/>Retrieve, ground,<br/>answer"))
+  D1 -->|"eligibility, facts"| P6
+  D2 -->|"candidates"| P6
+  D3 -.->|"paths"| P6
+  P6 -->|"cited answer / abstain"| U
+  D1 --> P7(("7.0<br/>Detect needs,<br/>suggest"))
+  P7 -->|"insight card"| U
+  U -->|"delete"| P8(("8.0<br/>Delete and<br/>verify"))
+  P8 --> D1
+  P8 --> D2
+  P8 -.-> D3
+  P6 -->|"evidence package only"| M(["Model runtime"])

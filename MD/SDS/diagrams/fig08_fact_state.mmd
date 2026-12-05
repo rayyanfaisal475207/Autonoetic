@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> pending_verification: low-confidence or<br/>challenged proposal
+  [*] --> current: accepted proposal<br/>(evidence span verified)
+  pending_verification --> current: user confirms /<br/>authority resolves
+  pending_verification --> disputed: comparable conflict
+  current --> superseded: newer version, higher authority,<br/>or user correction
+  current --> disputed: material conflict,<br/>equal authority
+  disputed --> current: user resolves /<br/>authoritative evidence
+  disputed --> superseded: other version chosen
+  current --> deleted: user delete /<br/>source deleted
+  superseded --> deleted
+  disputed --> deleted
+  deleted --> [*]: content nulled, tombstone,<br/>cascade verified

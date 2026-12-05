@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant API as API
+  participant K as Action<br/>kernel
+  participant P as Policy<br/>Enforcer
+  participant PR as Calendar /<br/>Tasks
+  participant PG as PostgreSQL
+  U->>API: request action
+  API->>K: build payload,<br/>risk class R0-R5
+  K->>P: can_act?
+  K->>PG: action_request<br/>+ payload_hash
+  API-->>U: preview / diff
+  U->>API: confirm(payload_hash)
+  K->>P: revalidate evidence,<br/>permission, state
+  K->>PR: execute with<br/>idempotency key
+  K->>PR: read back, verify
+  K->>PG: execution, audit,<br/>undo record
+  API-->>U: outcome + undo

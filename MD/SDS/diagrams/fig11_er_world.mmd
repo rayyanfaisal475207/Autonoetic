@@ -1,0 +1,41 @@
+erDiagram
+  ENTITIES ||--o{ ENTITY_ALIASES : "known as"
+  ENTITIES ||--o{ IDENTITY_CANDIDATES : "candidate for"
+  IDENTITY_DECISIONS ||--o{ ENTITY_REDIRECTS : "merge creates"
+  ENTITIES ||--o{ RELATIONSHIPS : "subject / object"
+  RELATIONSHIPS ||--o{ RELATIONSHIP_EVIDENCE : cites
+  CALENDAR_EVENTS ||--o{ MEETING_BRIEFS : "prepared for"
+  MEETING_BRIEFS ||--o{ BRIEF_ITEMS : contains
+  BRIEF_ITEMS ||--o{ BRIEF_ITEM_EVIDENCE : cites
+  GOALS ||--o{ MILESTONES : has
+  MILESTONES ||--o{ MILESTONE_DEPENDENCIES : "depends on"
+  GOALS ||--o{ CHECKPOINTS : tracks
+  PLANS ||--o{ WORK_SESSIONS : proposes
+  NEED_PREDICTIONS ||--o{ SUGGESTION_CANDIDATES : produces
+  SUGGESTION_CANDIDATES ||--o| TIMING_DECISIONS : timed
+  SUGGESTION_CANDIDATES ||--o| SUGGESTIONS : delivered
+  ACTION_REQUESTS ||--o{ ACTION_CONFIRMATIONS : "bound by payload_hash"
+  ACTION_REQUESTS ||--o{ ACTION_EXECUTIONS : attempts
+  ACTION_REQUESTS ||--o{ ACTION_COMPENSATIONS : undo
+  ENTITIES {
+    uuid id PK
+    text entity_type
+    text display_name
+    bool is_self
+    text status
+  }
+  RELATIONSHIPS {
+    uuid id PK
+    text predicate
+    text rel_status
+    text claim_status
+    timestamptz valid_from
+    timestamptz valid_until
+  }
+  ACTION_REQUESTS {
+    uuid id PK
+    text action_type
+    text risk_class
+    text payload_hash
+    text status
+  }

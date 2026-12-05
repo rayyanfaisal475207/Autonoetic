@@ -1,0 +1,41 @@
+flowchart TB
+  subgraph DEV["Developer laptop / evaluation PC (Windows 11, Docker Desktop, 16-32 GB RAM)"]
+    subgraph P1["Compose profile: foundation"]
+      pg[("postgres:16-alpine<br/>127.0.0.1:55432")]
+      rd[("redis:7<br/>127.0.0.1:56379")]
+      mg["migrate (one-shot,<br/>owner role)"]
+      api["api :8000"]
+      web["web :3000"]
+    end
+    subgraph P2["+ profile: memory (MVP 1)"]
+      ch[("chroma:1.5.9")]
+      wk["worker (Celery)"]
+      rl["relay"]
+      sc["scheduler (beat)"]
+      ob[("objects volume")]
+    end
+    subgraph P3["+ profile: world-model (MVP 2)"]
+      neo[("neo4j:5.26-community<br/>57474 / 57687")]
+      gw["graph-worker"]
+    end
+    subgraph P4["profile: mocks"]
+      mk["mock-providers :58090"]
+    end
+    oll["Ollama on host<br/>RTX 4060 8 GB<br/>qwen3.5:4b / 9b, qwen3-embedding"]
+  end
+  subgraph CI["GitHub Actions"]
+    ci["python, contract-drift, isolation,<br/>web, docker-build, secret-scan;<br/>nightly eval"]
+  end
+  subgraph STG["Staging VM (MVP 2, D-13 open)"]
+    cad["Caddy TLS + webhooks"]
+    stack["same images, synthetic Google test accounts"]
+  end
+  subgraph PIL["Pilot VM (MVP 4-5, hosting open)"]
+    pil["separate DB + credentials,<br/>backups, dashboards"]
+  end
+  api -.-> oll
+  wk -.-> oll
+  ci -.->|GHCR images| STG
+  STG -.->|after real-data gate| PIL
+  classDef planned stroke-dasharray: 5 4,fill:#F4F6F8,color:#4A5A6A
+  class neo,gw,cad,stack,pil planned
