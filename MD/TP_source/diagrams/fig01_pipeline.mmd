@@ -1,0 +1,10 @@
+flowchart TB
+  A["<b>Change</b><br/>short-lived branch, pull request"] --> B["<b>Pull-request CI</b><br/>unit · integration · isolation · contract drift<br/>web E2E + axe · extension · security · build"]
+  B -->|"all jobs pass"| C["<b>Main branch</b>"]
+  C --> D["<b>Nightly</b><br/>30-case DEV regression, trend alert"]
+  C --> E["<b>Weekly (from MVP 2)</b><br/>full validation suite"]
+  D --> F["<b>Increment readiness</b><br/>demonstration script, evaluation report,<br/>safety invariants = 0"]
+  E --> F
+  F -->|"milestone passed"| G["<b>Release tag</b>"]
+  G --> H["<b>Configuration Freeze</b><br/>frozen manifest"]
+  H --> I["<b>Final evaluation</b><br/>locked TEST worlds, conditions A to D"]

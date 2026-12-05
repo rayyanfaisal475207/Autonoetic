@@ -1,0 +1,16 @@
+stateDiagram-v2
+  direction TB
+  state "In progress" as InProgress
+  [*] --> New: test fails or issue reported
+  New --> Triaged: severity and owner set
+  Triaged --> Rejected: not a defect / duplicate
+  Triaged --> Deferred: S3 or S4, recorded
+  Triaged --> InProgress: fix started
+  Deferred --> InProgress: scheduled
+  InProgress --> Fixed: fix + regression test merged
+  Fixed --> Verified: regression test passes in CI
+  Fixed --> Reopened: test still fails
+  Reopened --> InProgress
+  Verified --> Closed
+  Rejected --> [*]
+  Closed --> [*]
