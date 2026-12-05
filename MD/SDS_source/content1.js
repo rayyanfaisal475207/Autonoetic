@@ -164,7 +164,7 @@ const CAT = [
   ["Action executor (C28)", "R0 to R5 classification, preview, payload-hash confirmation, execution, verification, undo", "Connector write adapters", "Policy, connectors", "4"],
   ["Connector SDK (C29)", "Shared lifecycle, cursors, retries, error classes, contract suite, mock providers", "httpx, OAuth 2 + PKCE, AES-256-GCM tokens", "Policy, outbox", "1"],
   ["Google Calendar connector (C30)", "Calendar read, incremental sync, push channels (MVP 2), writes (MVP 4)", "Calendar API v3", "SDK", "1"],
-  ["Drive and Gmail connectors (C31)", "Picker-selected Drive files; label-selected Gmail messages; uploaded-email fallback [Open]", "Drive API v3, Gmail API", "SDK, ingestion", "2"],
+  ["Drive and Gmail connectors (C31)", "Picker-selected Drive files; label-selected Gmail messages; uploaded-email fallback", "Drive API v3, Gmail API", "SDK, ingestion", "2"],
   ["Additional connectors (C32)", "Google Tasks, Contacts, GitHub App; Jira if needed", "Tasks, People, GitHub REST", "SDK", "3 (Jira 4)"],
   ["Extension ingest API (C33)", "/ext/v1 batches, content submission, rule sync, commands, deletions", "FastAPI, OAuth PKCE device tokens", "Policy, ingestion", "4"],
   ["Deletion orchestrator and retention (C34)", "Deletion requests, per-store tasks, tombstones, verification, retention jobs, restore replay", "Celery", "All stores", "1 (retention 4)"],
