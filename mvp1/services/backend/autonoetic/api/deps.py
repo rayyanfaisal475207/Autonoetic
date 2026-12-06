@@ -1,9 +1,10 @@
 """Request dependencies: settings, clock, database engine and the authenticated context."""
 
+from datetime import timedelta
 from typing import Annotated
 
 from autonoetic_contracts.errors import ErrorCode
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Response
 from sqlalchemy import Engine
 
 from autonoetic.api.errors import ProblemError
@@ -35,14 +36,35 @@ ClockDep = Annotated[Clock, Depends(get_clock)]
 EngineDep = Annotated[Engine, Depends(get_engine)]
 
 
+def set_session_cookie(response: Response, settings: Settings, token: str) -> None:
+    response.set_cookie(
+        settings.session_cookie_name,
+        token,
+        max_age=settings.session_ttl_hours * 3600,
+        httponly=True,
+        secure=settings.secure_cookies,
+        samesite="strict",
+        path="/",
+    )
+
+
 def require_auth(
-    request: Request, settings: SettingsDep, clock: ClockDep, engine: EngineDep
+    request: Request,
+    response: Response,
+    settings: SettingsDep,
+    clock: ClockDep,
+    engine: EngineDep,
 ) -> AuthContext:
     token = request.cookies.get(settings.session_cookie_name)
-    ctx = resolve_session(engine, token, now=clock.now()) if token else None
-    if ctx is None:
+    if not token:
         raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "sign in to continue")
-    return ctx
+    resolved = resolve_session(
+        engine, token, now=clock.now(), ttl=timedelta(hours=settings.session_ttl_hours)
+    )
+    if resolved is None:
+        raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "sign in to continue")
+    set_session_cookie(response, settings, token)  # sliding expiry: renew the cookie too
+    return resolved.context
 
 
 AuthDep = Annotated[AuthContext, Depends(require_auth)]

@@ -127,7 +127,14 @@ class Settings(BaseSettings):
     sse_max_duration_s: float = 60.0
 
     session_cookie_name: str = "autonoetic_session"
-    session_ttl_hours: int = 168
+    # Sliding session expiry: every authenticated request moves it this far ahead (SRS
+    # REQ-4.1-04, 14 days, provisional).
+    session_ttl_hours: int = Field(default=336, ge=1)
+    # Sign-in lockout (SRS REQ-4.1-05, provisional): this many failures inside the window lock
+    # the account for ``login_lockout_minutes``.
+    login_max_failures: int = Field(default=10, ge=1)
+    login_failure_window_minutes: int = Field(default=15, ge=1)
+    login_lockout_minutes: int = Field(default=15, ge=1)
     # Secure cookies everywhere except plain-HTTP local development.
     cookie_secure: bool | None = None
 

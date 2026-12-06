@@ -106,6 +106,15 @@ def register(
     return user_id
 
 
+@dataclass(frozen=True)
+class LockoutPolicy:
+    """Sign-in lockout (SRS REQ-4.1-05): ``max_failures`` inside ``window`` lock for ``lock``."""
+
+    max_failures: int = 10
+    window: timedelta = timedelta(minutes=15)
+    lock: timedelta = timedelta(minutes=15)
+
+
 def login(
     engine: Engine,
     email: str,
@@ -113,18 +122,57 @@ def login(
     *,
     now: datetime,
     ttl: timedelta,
+    lockout: LockoutPolicy | None = None,
     ip: str | None = None,
     user_agent: str | None = None,
 ) -> IssuedSession | None:
-    """Return a new session, or None. Unknown email and wrong password look the same."""
+    """Return a new session, or None.
+
+    Unknown email, wrong password and a locked account all look the same to the caller, and
+    each runs one argon2 verification, so the response does not reveal which it was.
+    """
+    policy = lockout or LockoutPolicy()
+    normalized = email.strip()
     with anonymous_transaction(engine) as session:
         row = session.execute(
-            text("SELECT user_id, password_hash FROM auth_password_lookup(:email)"),
-            {"email": email.strip()},
+            text("SELECT user_id, password_hash, locked FROM auth_login_state(:email, :now)"),
+            {"email": normalized, "now": now},
         ).first()
-        if not verify_password(row.password_hash if row else None, password) or row is None:
+        password_ok = verify_password(row.password_hash if row else None, password)
+        if row is None:
+            return None
+        if row.locked:
+            return None  # the lock was audited when it was set; it is not extended
+        if not password_ok:
+            failure = session.execute(
+                text(
+                    "SELECT user_id, newly_locked FROM auth_record_login_failure("
+                    ":email, :now, :max, :window, :lock)"
+                ),
+                {
+                    "email": normalized,
+                    "now": now,
+                    "max": policy.max_failures,
+                    "window": policy.window,
+                    "lock": policy.lock,
+                },
+            ).first()
+            if failure is not None and failure.newly_locked:
+                set_tenant(session, failure.user_id)
+                write_audit(
+                    session,
+                    at=now,
+                    actor=Actor.SYSTEM,
+                    action="account.locked",
+                    user_id=failure.user_id,
+                    target_type="user",
+                    target_id=str(failure.user_id),
+                    ip_hash=hash_client_value(ip),
+                    details={"until": (now + policy.lock).isoformat()},
+                )
             return None
         user_id: UUID = row.user_id
+        session.execute(text("SELECT auth_record_login_success(:uid)"), {"uid": user_id})
         set_tenant(session, user_id)
         data_class = DataClass(
             session.execute(
@@ -157,16 +205,32 @@ def login(
     return IssuedSession(token, AuthContext(user_id, app_session.id, data_class), now + ttl)
 
 
-def resolve_session(engine: Engine, token: str, *, now: datetime) -> AuthContext | None:
-    """Turn a session cookie into an AuthContext, or None if expired, revoked or unknown."""
+@dataclass(frozen=True)
+class ResolvedSession:
+    context: AuthContext
+    expires_at: datetime
+
+
+def resolve_session(
+    engine: Engine, token: str, *, now: datetime, ttl: timedelta
+) -> ResolvedSession | None:
+    """Turn a session cookie into an AuthContext, or None if expired, revoked or unknown.
+
+    Each use moves the expiry ``ttl`` ahead (sliding expiry, SRS REQ-4.1-04).
+    """
     with anonymous_transaction(engine) as session:
         row = session.execute(
-            text("SELECT session_id, user_id, data_class FROM auth_resolve_session(:h, :now)"),
-            {"h": hash_token(token), "now": now},
+            text(
+                "SELECT session_id, user_id, data_class, expires_at"
+                " FROM auth_resolve_session(:h, :now, :ttl)"
+            ),
+            {"h": hash_token(token), "now": now, "ttl": ttl},
         ).first()
     if row is None:
         return None
-    return AuthContext(row.user_id, row.session_id, DataClass(row.data_class))
+    return ResolvedSession(
+        AuthContext(row.user_id, row.session_id, DataClass(row.data_class)), row.expires_at
+    )
 
 
 def logout(engine: Engine, ctx: AuthContext, *, now: datetime) -> None:

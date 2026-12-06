@@ -10,11 +10,12 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from autonoetic.api.deps import AuthDep, ClockDep, EngineDep, SettingsDep
+from autonoetic.api.deps import AuthDep, ClockDep, EngineDep, SettingsDep, set_session_cookie
 from autonoetic.api.errors import ProblemError
 from autonoetic.auth.passwords import WeakPasswordError
 from autonoetic.auth.service import (
     EmailTakenError,
+    LockoutPolicy,
     RealDataNotAllowedError,
     Registration,
     login,
@@ -106,20 +107,18 @@ def login_session(
         body.password,
         now=clock.now(),
         ttl=timedelta(hours=settings.session_ttl_hours),
+        lockout=LockoutPolicy(
+            max_failures=settings.login_max_failures,
+            window=timedelta(minutes=settings.login_failure_window_minutes),
+            lock=timedelta(minutes=settings.login_lockout_minutes),
+        ),
         ip=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent"),
     )
     if issued is None:
+        # The same answer for a wrong password, an unknown email and a locked account.
         raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "email or password is incorrect")
-    response.set_cookie(
-        settings.session_cookie_name,
-        issued.token,
-        max_age=settings.session_ttl_hours * 3600,
-        httponly=True,
-        secure=settings.secure_cookies,
-        samesite="strict",
-        path="/",
-    )
+    set_session_cookie(response, settings, issued.token)
 
 
 @router.post("/auth/logout", status_code=204)
