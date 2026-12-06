@@ -16,6 +16,7 @@ from autonoetic.api.csrf import attach_csrf_header
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
+from autonoetic.config.settings import DEFAULT_RATE_LIMITS, RateLimitSetting
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
 from autonoetic.ingestion.objects import FilesystemObjectStore
@@ -28,6 +29,14 @@ from autonoetic_mock_providers import MockServer
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import Engine
+
+
+def harness_settings() -> Settings:
+    """The API's settings for a replay. The harness is a machine client: it asks a world's
+    questions back to back under a simulated clock that barely moves, so product rate limits
+    (SEC-08) would refuse most of them. Every route class gets a bucket no replay can empty."""
+    unlimited = RateLimitSetting(capacity=1_000_000, per_minute=1_000_000)
+    return Settings(environment="test", rate_limits=dict.fromkeys(DEFAULT_RATE_LIMITS, unlimited))
 
 
 @dataclass
@@ -47,7 +56,7 @@ class Stack:
     gateway: LlmGateway
     clock: SimulatedClock
     mock: MockServer
-    settings: Settings = field(default_factory=lambda: Settings(environment="test"))
+    settings: Settings = field(default_factory=harness_settings)
 
     def __post_init__(self) -> None:
         self.objects = FilesystemObjectStore(self.objects_root)
