@@ -448,6 +448,13 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         )[0][0]
         is None
     )
+    # ...B's conversation was neither renamed nor deleted, nor its answer regenerated...
+    assert owner_rows(
+        database,
+        "SELECT s.title, count(m.id) FROM chat_sessions s"
+        " JOIN chat_messages m ON m.session_id = s.id WHERE s.id = :s GROUP BY s.title",
+        s=foreign["chat_session_id"],
+    ) == [("Private", 1)]
     # ...and B's fact was neither corrected nor deleted.
     assert owner_rows(
         database,

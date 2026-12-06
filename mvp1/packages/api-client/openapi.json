@@ -346,6 +346,18 @@
             ],
             "title": "Reason Code"
           },
+          "regenerated_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regenerated From"
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -447,6 +459,25 @@
           "created_at"
         ],
         "title": "ChatSessionOut",
+        "type": "object"
+      },
+      "ChatSessionRename": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ChatSessionRename",
         "type": "object"
       },
       "CheckOut": {
@@ -3380,6 +3411,45 @@
         "summary": "Get Message"
       }
     },
+    "/api/v1/chat/messages/{message_id}/regenerate": {
+      "post": {
+        "description": "Answer the question again (REQ-4.9-13). The new answer is a new message pointing at this\none, under the same condition; the question is not repeated and this answer stays.",
+        "operationId": "regenerate_api_v1_chat_messages__message_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Regenerate"
+      }
+    },
     "/api/v1/chat/sessions": {
       "get": {
         "operationId": "list_sessions_api_v1_chat_sessions_get",
@@ -3436,6 +3506,88 @@
           }
         },
         "summary": "Create Session"
+      }
+    },
+    "/api/v1/chat/sessions/{chat_session_id}": {
+      "delete": {
+        "description": "Delete the conversation, its answers' runs and traces, and feedback on them.",
+        "operationId": "delete_session_api_v1_chat_sessions__chat_session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chat Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Session"
+      },
+      "patch": {
+        "operationId": "rename_session_api_v1_chat_sessions__chat_session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chat Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSessionRename"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Session"
       }
     },
     "/api/v1/chat/sessions/{chat_session_id}/messages": {

@@ -700,6 +700,8 @@ class ChatMessage(Base):
     # Insertion order: a question and its answer share a timestamp (migration 0014).
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
     run_id: Mapped[UUID | None] = mapped_column(default=None)  # the answer run (migration 0020)
+    # A regenerated answer points at the answer it replaces (migration 0021).
+    regenerated_from: Mapped[UUID | None] = mapped_column(default=None)
 
 
 class MessageCitation(Base):
