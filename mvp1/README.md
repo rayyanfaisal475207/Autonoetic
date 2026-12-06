@@ -1144,7 +1144,7 @@ Update this table in every epic evidence commit.
 | MC1 Account and request security | P | rayyanfaisal475207 | **Done**: sign-in lockout and sliding sessions, CSRF token and Origin check, security headers on API and web, Redis rate limits with `Retry-After`, 24-hour `Idempotency-Key` replay | [mc1.md](docs/evidence/mc1.md) |
 | MC2 CI scans, accessibility, scheduled evaluation | P, E | rayyanfaisal475207 | **Done**: dependency, image and licence scans with expiring waivers, keyboard-only end-to-end flows and their fixes, nightly DEV and weekly DEV+VAL evaluation with a trend alert | [mc2.md](docs/evidence/mc2.md) |
 | MC3 Chat completeness and run records | E/I | rayyanfaisal475207 | **Done**: rename, verified delete and regenerate in chat; a run record with configuration version, steps, model calls and limits for every answer, extraction and suggestion run; traces of IDs and reason codes only | [mc3.md](docs/evidence/mc3.md) |
-| MC4 Memory controls and upload behaviour | E/I, P | rayyanfaisal475207 | Not started | |
+| MC4 Memory controls and upload behaviour | E/I, P | rayyanfaisal475207 | **Done**: confirm and pin a memory with `If-Match`, information types and uncertainty, conflict and stale markers on Memory, chat and citations, duplicate upload returns the existing document, batches of up to 100 files with per-file status | [mc4.md](docs/evidence/mc4.md) |
 | MC5 Insight feed, notifications, stage records | E/I | rayyanfaisal475207 | Not started | |
 | MC6 Metrics, dashboards and alerts | P | rayyanfaisal475207 | Not started | |
 | MC7 Prompt-injection fixture suite | D, E/I | rayyanfaisal475207 | Not started | |
