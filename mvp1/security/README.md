@@ -14,7 +14,8 @@ Both actions are pinned to a commit SHA, not a tag: a moved tag cannot change wh
 ## Licence policy
 
 **Allowed** (permissive, no conditions on our own code): MIT, MIT-0, Apache-2.0, BSD-2-Clause,
-BSD-3-Clause, ISC, 0BSD, Python-2.0, PSF-2.0, Unlicense, CC0-1.0, Zlib, BlueOak-1.0.0.
+BSD-3-Clause, ISC, 0BSD, Python-2.0, PSF-2.0, Unlicense, CC0-1.0, Zlib, BlueOak-1.0.0, MIT-CMU (HPND-style,
+used by Pillow), CNRI-Python (old Python licence, part of `regex`).
 
 **Fail unless reviewed and waived per package:** everything else, including weak copyleft
 (LGPL, MPL), data licences (CC-BY) and unknown or missing licences.

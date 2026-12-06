@@ -21,3 +21,361 @@
 #   license.ignore = true
 #   effectiveUntil = 2027-06-01
 #   reason = "..."
+
+# --- Our own workspace packages (not third-party dependencies; no licence metadata) ---
+
+[[PackageOverrides]]
+name = "@autonoetic/api-client"
+ecosystem = "npm"
+license.ignore = true
+reason = "our own workspace package"
+
+[[PackageOverrides]]
+name = "@autonoetic/web"
+ecosystem = "npm"
+license.ignore = true
+reason = "our own workspace package"
+
+[[PackageOverrides]]
+name = "autonoetic-backend"
+ecosystem = "PyPI"
+license.ignore = true
+reason = "our own workspace package"
+
+[[PackageOverrides]]
+name = "autonoetic-contracts"
+ecosystem = "PyPI"
+license.ignore = true
+reason = "our own workspace package"
+
+[[PackageOverrides]]
+name = "autonoetic-eval"
+ecosystem = "PyPI"
+license.ignore = true
+reason = "our own workspace package"
+
+[[PackageOverrides]]
+name = "autonoetic-mock-providers"
+ecosystem = "PyPI"
+license.ignore = true
+reason = "our own workspace package"
+
+[[PackageOverrides]]
+name = "autonoetic-worldgen"
+ecosystem = "PyPI"
+license.ignore = true
+reason = "our own workspace package"
+
+# --- Licence corrections: permissive licence, non-standard metadata. The corrected licence is
+# --- still checked against the allow-list. Reviewed 2026-12-06.
+
+[[PackageOverrides]]
+name = "amqp"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "LICENSE file is BSD-3-Clause; the package metadata uses a non-SPDX name"
+
+[[PackageOverrides]]
+name = "billiard"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "LICENSE file is BSD-3-Clause; the package metadata uses a non-SPDX name"
+
+[[PackageOverrides]]
+name = "vine"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "LICENSE file is BSD-3-Clause; the package metadata uses a non-SPDX name"
+
+[[PackageOverrides]]
+name = "click-plugins"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "LICENSE file is New BSD (BSD-3-Clause); metadata is non-SPDX"
+
+[[PackageOverrides]]
+name = "colorama"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "LICENSE.txt is BSD-3-Clause; metadata is non-SPDX"
+
+[[PackageOverrides]]
+name = "prompt-toolkit"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "LICENSE is BSD-3-Clause; metadata is non-SPDX"
+
+[[PackageOverrides]]
+name = "python-dateutil"
+ecosystem = "PyPI"
+license.override = ["Apache-2.0", "BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "LICENSE: older code BSD-3-Clause, newer code dual Apache-2.0 / BSD-3-Clause; metadata is non-SPDX"
+
+[[PackageOverrides]]
+name = "reportlab"
+ecosystem = "PyPI"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-01
+reason = "ReportLab open-source toolkit is BSD-3-Clause; metadata is non-SPDX"
+
+[[PackageOverrides]]
+name = "chromadb-client"
+ecosystem = "PyPI"
+license.override = ["Apache-2.0"]
+effectiveUntil = 2027-06-01
+reason = "Chroma is Apache-2.0; the client package metadata is non-SPDX"
+
+[[PackageOverrides]]
+name = "pywin32"
+ecosystem = "PyPI"
+license.override = ["PSF-2.0"]
+effectiveUntil = 2027-06-01
+reason = "pywin32 is under the PSF licence; the wheel has no licence metadata (Windows-only, development machines)"
+
+# --- Reviewed waivers: weak copyleft and data licences, acceptable for how we use them.
+# --- Reviewed 2026-12-06; review again before the expiry date.
+
+[[PackageOverrides]]
+name = "psycopg"
+ecosystem = "PyPI"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-only: the PostgreSQL driver, used unmodified as a separate library; LGPL allows this without conditions on our code"
+
+[[PackageOverrides]]
+name = "psycopg-binary"
+ecosystem = "PyPI"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-only: the PostgreSQL driver, used unmodified as a separate library; LGPL allows this without conditions on our code"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-darwin-arm64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-darwin-x64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-arm"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-arm64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-ppc64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-riscv64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-s390x"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-x64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linuxmusl-arm64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linuxmusl-x64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-wasm32"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-win32-arm64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-win32-ia32"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "@img/sharp-win32-x64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "LGPL-3.0-or-later (libvips, bundled by sharp): optional Next.js image dependency, used unmodified and loaded as a separate library"
+
+[[PackageOverrides]]
+name = "axe-core"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: accessibility checks in end-to-end tests only, never shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "@axe-core/playwright"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: accessibility checks in end-to-end tests only, never shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-android-arm64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-darwin-arm64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-darwin-x64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-freebsd-x64"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-linux-arm-gnueabihf"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-linux-arm64-gnu"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-linux-arm64-musl"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-linux-x64-gnu"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-linux-x64-musl"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-win32-arm64-msvc"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "lightningcss-win32-x64-msvc"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: CSS compiler used at build time by Tailwind, not shipped; used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "caniuse-lite"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "CC-BY-4.0: browser support data read by build tools (browserslist), not shipped; used unmodified"
+
+[[PackageOverrides]]
+name = "certifi"
+ecosystem = "PyPI"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: Mozilla CA bundle, used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "pathspec"
+ecosystem = "PyPI"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0: gitignore matching for development tools, used unmodified (file-level copyleft)"
+
+[[PackageOverrides]]
+name = "orjson"
+ecosystem = "PyPI"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0 AND (Apache-2.0 OR MIT): JSON library, used unmodified (file-level copyleft)"
