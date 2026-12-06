@@ -25,6 +25,7 @@ from autonoetic.api import (
 )
 from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
+from autonoetic.api.security_headers import install_security_headers
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import Clock, system_clock
 from autonoetic.config import Settings, get_settings
@@ -124,6 +125,7 @@ def create_app(
     application.include_router(routes_suggestions.router)
     install_error_handlers(application)
     install_csrf_protection(application)
+    install_security_headers(application)  # outermost: also covers CSRF refusals
     return application
 
 

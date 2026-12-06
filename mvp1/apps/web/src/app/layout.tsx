@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
   description: "Evidence-backed personal memory: answers with citations from your own sources.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Rendered per request, so Next.js can put the CSP nonce from src/proxy.ts on its scripts.
+  await connection();
   return (
     <html lang="en">
       <body className="min-h-dvh">

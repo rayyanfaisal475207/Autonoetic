@@ -107,3 +107,21 @@ test("an API outage shows a panel error with retry, not a blank page", async ({ 
   await expect(page.getByRole("alert").filter({ hasText: "Autonoetic couldn't load" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 });
+
+test("pages carry a nonce-based CSP that the app itself never violates", async ({ page }) => {
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+  });
+  await mockApi(page, { signedIn: false });
+  const response = await page.goto("/sign-in");
+  const headers = response?.headers() ?? {};
+  expect(headers["content-security-policy"]).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  await page.getByLabel("Email").fill("ayesha@example.edu");
+  await page.getByLabel("Password").fill("correct horse battery staple");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).not.toHaveURL(/sign-in/);
+  expect(violations).toEqual([]);
+});
