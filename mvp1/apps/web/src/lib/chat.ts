@@ -60,16 +60,16 @@ export function parseSse(buffer: string): { events: StreamEvent[]; rest: string 
   return { events, rest };
 }
 
-/** Ask a question and deliver its events as they arrive. EventSource can't POST, so fetch. */
-export async function askStream(
-  sessionId: string,
-  content: string,
+/** POST and deliver the streamed events as they arrive. EventSource can't POST, so fetch. */
+async function runStream(
+  path: string,
+  body: unknown,
   onEvent: (event: StreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1/chat/sessions/${encodeURIComponent(sessionId)}/messages`, {
+    response = await fetch(path, {
       method: "POST",
       credentials: "same-origin",
       headers: {
@@ -77,7 +77,7 @@ export async function askStream(
         "Idempotency-Key": crypto.randomUUID(),
         ...csrfHeaders(),
       },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify(body),
       signal,
     });
   } catch (cause) {
@@ -99,4 +99,23 @@ export async function askStream(
     for (const event of parsed.events) onEvent(event);
     if (done) return;
   }
+}
+
+/** Ask a question in a conversation and deliver its events as they arrive. */
+export function askStream(
+  sessionId: string,
+  content: string,
+  onEvent: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return runStream(`/api/v1/chat/sessions/${encodeURIComponent(sessionId)}/messages`, { content }, onEvent, signal);
+}
+
+/** Answer an answer's question again; the new answer streams like a new one (REQ-4.9-13). */
+export function regenerateStream(
+  messageId: string,
+  onEvent: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return runStream(`/api/v1/chat/messages/${encodeURIComponent(messageId)}/regenerate`, {}, onEvent, signal);
 }
