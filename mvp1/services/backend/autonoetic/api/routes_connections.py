@@ -66,6 +66,7 @@ from autonoetic.db.models import (
     SyncJob,
     SyncSchedule,
 )
+from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
@@ -720,6 +721,7 @@ def disconnect(
             if choice is DisconnectChoiceIn.STOP_AND_EXCLUDE:
                 source.retained_data_policy = "excluded"
                 source.retrieval_blocked_reason = "excluded"
+                forget_stored_responses(session, ctx.user_id)
             source.row_version += 1
         request_revoke(session, ctx.user_id, account.id, now)
         write_audit(

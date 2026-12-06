@@ -41,6 +41,7 @@ from autonoetic.db.models import (
     Tombstone,
 )
 from autonoetic.db.outbox import add_event
+from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.memory.cleanup import memory_residue, remove_item_memory
 from autonoetic.policy.audit import Actor, write_audit
@@ -102,6 +103,7 @@ def request_document_deletion(
             return existing
         item.status = "deleted"
         item.row_version += 1
+        forget_stored_responses(session, ctx.user_id)
         for sha in session.scalars(
             select(Artifact.sha256).where(Artifact.source_item_id == item_id)
         ):

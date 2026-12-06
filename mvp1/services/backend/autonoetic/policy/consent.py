@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Consent
+from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.context import AuthContext
 
@@ -74,6 +75,7 @@ def withdraw_consent(session: Session, ctx: AuthContext, consent_id: UUID, *, at
         return False
     if consent.withdrawn_at is None:
         consent.withdrawn_at = at
+        forget_stored_responses(session, ctx.user_id)
         session.flush()
         write_audit(
             session,

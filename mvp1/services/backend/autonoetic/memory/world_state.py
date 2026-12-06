@@ -55,6 +55,7 @@ from autonoetic.db.models import (
     Tombstone,
 )
 from autonoetic.db.outbox import add_event
+from autonoetic.db.stored_responses import forget_stored_responses
 
 AUTHORITY_RANK: dict[str, int] = {
     SourceAuthority.USER_CORRECTION.value: 0,
@@ -608,6 +609,7 @@ def delete_fact(session: Session, fact: Fact, now: datetime) -> int:
         version.superseded_by_version_id = None
     fact.current_version_id = None
     fact.group_status = "unresolved"
+    forget_stored_responses(session, fact.user_id)
     fact.updated_at = now
     fact.row_version += 1
     session.execute(
