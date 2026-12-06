@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Menu } from "lucide-react";
+import { Bell, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { useState, type ReactNode } from "react";
 import { ConsentBanner } from "@/components/consent/accept-terms";
 import { Button } from "@/components/ui/button";
 import { api, fetchConsents, hasActiveProductConsent, type Me, queryKeys, unwrap } from "@/lib/api";
+import { badgeLabel, useUnreadCount } from "@/lib/notifications";
 import { EVALUATION_SECTION, SECTIONS } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const sections = (me.roles ?? []).includes("evaluator") ? [...SECTIONS, EVALUATION_SECTION] : SECTIONS;
   const consents = useQuery({ queryKey: queryKeys.consents, queryFn: fetchConsents });
   const withdrawn = consents.isSuccess && !hasActiveProductConsent(consents.data);
+  const unread = useUnreadCount();
   const signOut = useMutation({
     mutationFn: () => unwrap(api().POST("/api/v1/auth/logout")),
     onSettled: () => {
@@ -41,6 +43,22 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
             </span>
           ) : null}
           <div className="ml-auto flex items-center gap-3">
+            <Link
+              href="/insights"
+              aria-label={badgeLabel(unread)}
+              className="relative inline-flex size-8 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Bell aria-hidden className="size-4" />
+              {unread ? (
+                <span
+                  aria-hidden
+                  data-testid="unread-badge"
+                  className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                >
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              ) : null}
+            </Link>
             <span className="hidden text-sm text-muted-foreground sm:inline">{me.display_name}</span>
             <Button variant="outline" size="sm" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
               Sign out

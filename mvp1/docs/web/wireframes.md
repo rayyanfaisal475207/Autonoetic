@@ -234,6 +234,30 @@ Correct: new value + optional note → "user_confirmed" version; history keeps t
 - At most one card per session. Every card has a "Why now" line and at least one citation; typed feedback goes to `feedback_events`.
 - "Don't suggest this" asks for the reason type: not relevant, wrong time, wrong facts, or too many.
 
+## 7a. Insight feed and snoozes (MC5)
+
+```
+┌ Autonoetic ─────────────────────────────── 🔔² Ayesha ──┐
+├ Insights ─────────────────────────────────────────────── ┤
+│ Feed · 2 unread                      [Mark all as read]  │
+│ FYP Proposal submission is due Thursday 17:00   [New]    │
+│ Your sources state the deadline as Thursday, 17:00.      │
+│ Deadline · 7 Jan 11:00   [Mark as read] [Snooze…]        │
+│   Snooze what? ( ) Only insights citing "FYP proposal"   │
+│                (•) Insights about this                   │
+│                ( ) All deadline insights                 │
+│   For [1 day ▾] [Snooze]                                 │
+│ Withdrawn insight                          [Withdrawn]   │
+│ A source it cited was deleted.                           │
+├ Snoozed ──────────────────────────────────────────────── ┤
+│ Insights about "FYP Proposal…" until 14 Jan [End snooze] │
+└──────────────────────────────────────────────────────────┘
+```
+
+- The bell in the header is a link to the feed. Its name says the unread count ("Insights, 2 unread"); the count comes from the `notifications.badge` Server-Sent Events stream, so it changes without a reload.
+- A withdrawn item keeps no text from the deleted source and offers no controls.
+- A snooze holds back one cited item, the topic or the whole kind. When it ends, the need is checked by every gate again before anything is shown.
+
 ## 8. Settings and privacy (MVP1 1, 5, 7)
 
 Sections:
@@ -265,9 +289,9 @@ Sections:
 ## App shell
 
 ```
-┌ Autonoetic  [Synthetic account] ────────────── Ayesha ▾ ┐
-│ ▸ Chat  ▸ Documents  ▸ Memory  ▸ Calendar  ▸ Sources    │
-│ ▸ Settings                         (offline banner here) │
+┌ Autonoetic  [Synthetic account] ─────────── 🔔 Ayesha ▾ ┐
+│ ▸ Chat  ▸ Documents  ▸ Memory  ▸ Suggestions  ▸ Insights │
+│ ▸ Calendar  ▸ Sources  ▸ Settings  (offline banner here) │
 └──────────────────────────────────────────────────────────┘
 ```
 

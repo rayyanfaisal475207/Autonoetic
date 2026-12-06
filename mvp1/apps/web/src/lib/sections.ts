@@ -48,6 +48,15 @@ export const SECTIONS: readonly Section[] = [
     built: true,
   },
   {
+    href: "/insights",
+    label: "Insights",
+    summary: "Every suggestion you were shown, with read state and snoozes by item, topic or kind.",
+    epic: "MC5",
+    wireframe: "§7a Insight feed and snoozes",
+    backend: "ready",
+    built: true,
+  },
+  {
     href: "/calendar",
     label: "Calendar",
     summary: "Connect Google Calendar read-only, choose calendars and see sync status.",
