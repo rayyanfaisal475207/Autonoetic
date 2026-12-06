@@ -71,6 +71,37 @@ describe("ChatView", () => {
     expect(feedback.idempotencyKey).toBeTruthy();
   });
 
+  it("labels each statement's kind of information and its uncertainty, conflict and stale markers", async () => {
+    const ref = (n: number) => `0c1d1e1f-0000-4000-8000-00000000000${n}`;
+    mockApi({
+      "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
+      "GET /api/v1/chat/sessions/s1/messages": {
+        status: 200,
+        body: [
+          question,
+          answer({
+            claims: ["The review meeting is on Monday.", "The midterm is in Hall B.", "You will need about 6 hours to prepare."],
+            citations: [
+              { claim_index: 0, evidence_kind: "calendar_event", evidence_ref: ref(1), source_item_id: null, info_type: "observation", markers: [] },
+              { claim_index: 1, evidence_kind: "fact_version", evidence_ref: ref(2), source_item_id: null, info_type: "asserted_fact", markers: ["stale", "conflict"] },
+              { claim_index: 2, evidence_kind: "fact_version", evidence_ref: ref(3), source_item_id: null, info_type: "inference", markers: ["uncertain"] },
+            ],
+          }),
+        ],
+      },
+    });
+    renderWithQuery(<ChatView />);
+    const conversation = await screen.findByRole("region", { name: "Conversation" });
+    expect(await within(conversation).findByText("Observation")).toHaveAttribute("title", "Recorded directly, for example in your calendar");
+    expect(within(conversation).getByText("Stated fact")).toBeInTheDocument();
+    expect(within(conversation).getByText("Inference")).toBeInTheDocument();
+    expect(within(conversation).getByText("May be out of date")).toBeInTheDocument();
+    expect(within(conversation).getByText("Sources disagree")).toBeInTheDocument();
+    expect(within(conversation).getByText("Uncertain")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Citation 2 (stated fact, may be out of date, sources disagree): open the evidence" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Citation 3 (inference, uncertain): open the evidence" })).toBeInTheDocument();
+  });
+
   it("shows an abstention as an answer style with the action that would help, and no chips", async () => {
     mockApi({
       "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },

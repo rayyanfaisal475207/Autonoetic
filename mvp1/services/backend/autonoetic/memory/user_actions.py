@@ -201,7 +201,7 @@ def confirm(
         # not among the incumbents the world state supersedes, so it is done here).
         target.claim_status = "superseded"
         target.superseded_by_version_id = applied.version.id
-        target.selection_reason_code = "CONFIRMED_AS_NEW_VERSION"
+        target.selection_reason_code = "RESTATED_AS_CONFIRMED"
     write_audit(
         session,
         at=now,

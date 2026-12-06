@@ -232,6 +232,25 @@
             "title": "Evidence Ref",
             "type": "string"
           },
+          "info_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Info Type"
+          },
+          "markers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Markers",
+            "type": "array"
+          },
           "source_item_id": {
             "anyOf": [
               {
@@ -1888,6 +1907,17 @@
             ],
             "title": "Event Status"
           },
+          "info_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Info Type"
+          },
           "kind": {
             "enum": [
               "chunk",
@@ -1907,6 +1937,14 @@
               }
             ],
             "title": "Location"
+          },
+          "markers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Markers",
+            "type": "array"
           },
           "ref": {
             "format": "uuid",

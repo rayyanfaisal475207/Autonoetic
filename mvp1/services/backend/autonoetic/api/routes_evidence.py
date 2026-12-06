@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from autonoetic.answers.labels import Label, labels
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.db.engine import tenant_transaction
@@ -40,6 +41,10 @@ class InspectedSpanOut(BaseModel):
 class InspectedEvidenceOut(BaseModel):
     kind: Literal["chunk", "fact_version", "calendar_event"]
     ref: UUID
+    # observation, asserted_fact, inference, preference or prediction, with uncertainty,
+    # conflict and stale markers (REQ-4.10-03; autonoetic.answers.labels)
+    info_type: str | None = None
+    markers: list[str] = []
     statement: str | None = None  # facts and events
     claim_status: str | None = None
     verification: str | None = None
@@ -123,9 +128,13 @@ def get_evidence(
     with tenant_transaction(engine, ctx.user_id) as session:
         if not _eligible(session, evidence_kind, evidence_ref, clock.now()):
             raise ProblemError(404, ErrorCode.NOT_FOUND, GONE)
+        label = labels(session, [(evidence_kind, evidence_ref)], clock.now()).get(
+            (evidence_kind, evidence_ref), Label(None)
+        )
+        kind_of = {"info_type": label.info_type, "markers": list(label.markers)}
         if evidence_kind == "chunk":
             return InspectedEvidenceOut(
-                kind="chunk", ref=evidence_ref, spans=[_span(session, evidence_ref)]
+                kind="chunk", ref=evidence_ref, spans=[_span(session, evidence_ref)], **kind_of
             )
         if evidence_kind == "fact_version":
             fact = session.execute(
@@ -140,7 +149,7 @@ def get_evidence(
                 {"v": evidence_ref},
             ).one()
             subject, qualifier, predicate, value, status, verification, authority = fact
-            label = " ".join(p for p in (subject, qualifier, predicate.replace("_", " ")) if p)
+            about = " ".join(p for p in (subject, qualifier, predicate.replace("_", " ")) if p)
             spans = [
                 _span(session, r[0], r[1], r[2])
                 for r in session.execute(
@@ -157,11 +166,12 @@ def get_evidence(
             return InspectedEvidenceOut(
                 kind="fact_version",
                 ref=evidence_ref,
-                statement=f"{label}: {value}",
+                statement=f"{about}: {value}",
                 claim_status=status,
                 verification=verification,
                 source_authority=authority,
                 spans=spans,
+                **kind_of,
             )
         event = session.execute(
             text(
@@ -183,4 +193,5 @@ def get_evidence(
             ends=ends,
             location=location,
             event_status=status,
+            **kind_of,
         )

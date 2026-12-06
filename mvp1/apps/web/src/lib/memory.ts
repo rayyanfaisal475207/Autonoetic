@@ -82,6 +82,7 @@ const REASON: Record<string, string> = {
   BELOW_USER_CONFIRMED: "kept below your correction",
   CORRECTION_CHALLENGED_BY_AUTHORITY: "an official source disagrees with your correction",
   CONFIRMED_AS_NEW_VERSION: "you accepted the newer value",
+  RESTATED_AS_CONFIRMED: "you confirmed this value",
   REJECTED_BY_USER: "you kept your correction",
   MISSING_FROM_NEW_VERSION: "no longer in the document",
   NO_CURRENT_EVIDENCE: "its source was removed",
@@ -104,4 +105,38 @@ export function needsAttention(fact: Fact): boolean {
 export function formatWhen(value: string | null | undefined): string | null {
   if (!value) return null;
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+/** The five kinds of information, in plain words (REQ-4.10-03). */
+export const INFO_TYPE: Record<string, { label: string; hint: string }> = {
+  observation: { label: "Observation", hint: "Recorded directly, for example in your calendar" },
+  asserted_fact: { label: "Stated fact", hint: "Stated in a document or by you" },
+  inference: { label: "Inference", hint: "Worked out from other information, not stated anywhere" },
+  preference: { label: "Preference", hint: "Something you like or prefer" },
+  prediction: { label: "Prediction", hint: "An expectation about the future, not a fact yet" },
+};
+
+export function infoTypeLabel(infoType: string | null | undefined): { label: string; hint: string } | null {
+  if (!infoType) return null;
+  return INFO_TYPE[infoType] ?? { label: infoType.replace(/_/g, " "), hint: "" };
+}
+
+/** Under this confidence an unconfirmed fact is shown as uncertain (as the API's labels). */
+export const UNCERTAIN_BELOW = 0.7;
+
+export function isUncertain(version: Pick<FactVersion, "confidence" | "verification">): boolean {
+  return version.verification !== "user_confirmed" && version.confidence < UNCERTAIN_BELOW;
+}
+
+/** Words for the API's citation markers: uncertainty, conflict and stale evidence. */
+export const MARKER: Record<string, { text: string; tone: StatusTone }> = {
+  uncertain: { text: "Uncertain", tone: "warning" },
+  conflict: { text: "Sources disagree", tone: "warning" },
+  stale: { text: "May be out of date", tone: "warning" },
+  superseded: { text: "Older value", tone: "neutral" },
+  cancelled: { text: "Cancelled", tone: "neutral" },
+};
+
+export function markerView(marker: string): { text: string; tone: StatusTone } {
+  return MARKER[marker] ?? { text: marker.replace(/_/g, " "), tone: "neutral" };
 }

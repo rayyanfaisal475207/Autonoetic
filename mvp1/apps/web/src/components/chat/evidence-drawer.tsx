@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { InfoTypeBadge, Markers } from "@/components/memory/info-type";
 import { Pending } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,12 @@ export function EvidenceDrawer({ target, onClose }: { target: EvidenceTarget | n
           ) : null}
           {evidence.isSuccess ? (
             <div className="flex flex-col gap-4">
+              {evidence.data.info_type || evidence.data.markers?.length ? (
+                <p className="flex flex-wrap items-center gap-1 text-sm" aria-label="What kind of information this is">
+                  <InfoTypeBadge infoType={evidence.data.info_type} />
+                  <Markers markers={evidence.data.markers ?? []} />
+                </p>
+              ) : null}
               {evidence.data.statement ? (
                 <p className="text-sm">
                   <span className="font-medium">{evidence.data.kind === "calendar_event" ? "Event: " : "Fact: "}</span>

@@ -54,6 +54,10 @@ describe("MemoryView", () => {
     expect(screen.getByText("Saturday 14 March 2026, 09:00")).toBeInTheDocument();
     expect(screen.getAllByText("Stated in an official document").length).toBeGreaterThan(0);
     expect(screen.getByText("Prof. Naveed Ahmed or Dr. Saba Karim")).toBeInTheDocument();
+    const row = screen.getByRole("link", { name: "CS-401 midterm · time" }).closest("li") as HTMLElement;
+    expect(within(row).getByText("Stated fact")).toBeInTheDocument();
+    expect(within(row).queryByText("Uncertain")).not.toBeInTheDocument();
+    expect(within(row).queryByText("Pinned")).not.toBeInTheDocument();
     const insights = screen.getByRole("region", { name: "Insights" });
     expect(within(insights).getByText("Need your attention").previousSibling).toHaveTextContent("2");
 
@@ -118,6 +122,57 @@ describe("FactDetail", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/memory"));
     expect(calls.filter((c) => c.method === "POST").at(-1)!.body).toEqual({ target_type: "fact", target_id: FACT_ID, feedback_type: "delete" });
+  });
+
+  it("labels the information type and uncertainty, confirms with If-Match and pins", async () => {
+    let current = fact({ versions: [{ ...fact().versions[1]!, confidence: 0.62 }] });
+    const calls = mockApi({
+      [`GET /api/v1/memory/facts/${FACT_ID}`]: () => ({ status: 200, body: current }),
+      [`POST /api/v1/memory/facts/${FACT_ID}/confirm`]: () => {
+        current = fact({ row_version: 4, versions: [{ ...current.versions[0]!, verification: "user_confirmed" }] });
+        return { status: 200, body: current };
+      },
+      [`POST /api/v1/memory/facts/${FACT_ID}/pin`]: () => {
+        current = { ...current, pinned: true, pinned_at: "2026-02-02T05:00:00Z", row_version: 5 };
+        return { status: 200, body: current };
+      },
+    });
+    renderWithQuery(<FactDetail factId={FACT_ID} />);
+    expect(await screen.findByText(/Stated fact: stated in a document or by you/)).toBeInTheDocument();
+    expect(screen.getByText("Uncertain (62% confident)")).toBeInTheDocument();
+    const history = screen.getByRole("list");
+    expect(within(history).getByText("Stated fact")).toHaveAttribute("title", "Stated in a document or by you");
+    expect(within(history).getByText("Uncertain")).toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Confirm it's right" }));
+    expect(await screen.findByText("You confirmed this value.")).toBeInTheDocument();
+    expect(screen.getByText("Confirmed by you")).toBeInTheDocument();
+    const confirmCall = calls.find((c) => c.path.endsWith("/confirm"))!;
+    expect(confirmCall.headers.get("if-match")).toBe('"3"');
+
+    const pin = screen.getByRole("button", { name: "Pin" });
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    await user.click(pin);
+    expect(await screen.findByRole("button", { name: "Unpin" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/^Pinned since/)).toBeInTheDocument();
+    expect(calls.find((c) => c.path.endsWith("/pin"))!.headers.get("if-match")).toBe('"4"');
+  });
+
+  it("settles a conflict by confirming one of the disputed values", async () => {
+    const disputed = fact({
+      group_status: "disputed",
+      versions: fact().versions.map((v) => ({ ...v, claim_status: "disputed" })),
+    });
+    const calls = mockApi({
+      [`GET /api/v1/memory/facts/${FACT_ID}`]: { status: 200, body: disputed },
+      [`POST /api/v1/memory/facts/${FACT_ID}/confirm`]: { status: 200, body: fact() },
+    });
+    renderWithQuery(<FactDetail factId={FACT_ID} />);
+    expect(await screen.findByText(/Confirm the value that is right/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm it's right" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm Saturday 7 March 2026, 09:00 is right" }));
+    await waitFor(() => expect(calls.find((c) => c.path.endsWith("/confirm"))?.body).toEqual({ version_id: "v1" }));
   });
 
   it("says plainly when a fact no longer exists", async () => {
