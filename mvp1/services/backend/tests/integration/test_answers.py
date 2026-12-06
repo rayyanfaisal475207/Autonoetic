@@ -569,8 +569,7 @@ def test_a_conversation_is_created_renamed_and_deleted_with_nothing_left(
     assert request == [("completed", True, "0", "2")]
     audit = owner_rows(
         pipe.db,
-        "SELECT count(*) FROM audit_log WHERE action = 'chat_session.deleted'"
-        " AND target_id = :s",
+        "SELECT count(*) FROM audit_log WHERE action = 'chat_session.deleted' AND target_id = :s",
         s=session,
     )
     assert audit == [(1,)]
