@@ -18,6 +18,7 @@ from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Source, SourcePermission
+from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.enforcer import PolicyEnforcer
 
@@ -100,6 +101,8 @@ def _set_permission(
             )
         else:
             row.allowed, row.updated_at = allowed, now
+        if not allowed:
+            forget_stored_responses(session, ctx.user_id)
         session.flush()
         write_audit(
             session,

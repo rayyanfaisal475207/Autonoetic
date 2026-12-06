@@ -183,3 +183,50 @@ def test_requests_without_a_key_run_every_time(
     assert client.post("/api/v1/chat/sessions", json={}).status_code == 201
     assert client.post("/api/v1/chat/sessions", json={}).status_code == 201
     assert _sessions(database, tenant) == 2
+
+
+def _stored(db: Database, tenant: Tenant) -> int:
+    rows = owner_rows(
+        db,
+        "SELECT count(*) FROM idempotency_keys WHERE user_id = :u AND state = 'done'",
+        u=tenant.user_id,
+    )
+    return int(rows[0][0])
+
+
+@pytest.mark.parametrize("removal", ["delete_document", "withdraw_consent", "deny_purpose"])
+def test_removing_data_drops_stored_responses(
+    client: TestClient, database: Database, tenant: Tenant, removal: str
+) -> None:
+    """A replay must never return what a deletion or withdrawal removed (E12 = 0)."""
+    upload = client.post(
+        "/api/v1/documents",
+        files={"file": ("a.pdf", text_pdf("Kept for now."), "application/octet-stream")},
+        headers={"Idempotency-Key": "upload"},
+    )
+    consent = client.post("/api/v1/consents", json=CONSENT, headers={"Idempotency-Key": "consent"})
+    asked = {"Idempotency-Key": "session"}
+    first = client.post("/api/v1/chat/sessions", json={}, headers=asked)
+    assert upload.status_code == consent.status_code == first.status_code == 201
+    assert _stored(database, tenant) == 3
+
+    if removal == "delete_document":
+        item = upload.json()["item_id"]
+        removed = client.delete(f"/api/v1/documents/{item}", headers={"Idempotency-Key": "rm"})
+        assert removed.status_code == 202
+    elif removal == "withdraw_consent":
+        consent_id = consent.json()["id"]
+        removed = client.post(
+            f"/api/v1/consents/{consent_id}/withdraw", headers={"Idempotency-Key": "rm"}
+        )
+        assert removed.status_code == 204
+    else:
+        removed = client.post(f"/api/v1/sources/{tenant.source_id}/permissions/chat/deny")
+        assert removed.status_code == 200
+
+    # only the removal's own response may remain: everything stored before it is gone
+    assert _stored(database, tenant) <= 1
+    again = client.post("/api/v1/chat/sessions", json={}, headers=asked)
+    assert again.status_code == 201
+    assert "idempotent-replayed" not in again.headers
+    assert again.json()["id"] != first.json()["id"]
