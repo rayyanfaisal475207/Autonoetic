@@ -85,6 +85,12 @@ async def _request_hash(request: Request) -> str:
     return digest.hexdigest()
 
 
+async def _close_uploads(request: Request) -> None:
+    if request.headers.get("content-type", "").startswith("multipart/form-data"):
+        form = await request.form()  # the form already parsed for this request
+        await form.close()
+
+
 def _claim(
     engine: Engine, user_id: UUID, key: str, route: str, request_hash: str, now: datetime
 ) -> StoredResponse | str | None:
@@ -189,6 +195,9 @@ async def require_idempotency(
     outcome = await run_in_threadpool(
         _claim, engine, ctx.user_id, key, route_name, await _request_hash(request), clock.now()
     )
+    if outcome is not None:
+        # The route will not run, so nothing else closes an upload's temporary files.
+        await _close_uploads(request)
     if isinstance(outcome, StoredResponse):
         raise ReplayError(outcome)
     if outcome == "mismatch":
