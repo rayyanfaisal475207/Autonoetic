@@ -770,12 +770,12 @@ A review of every requirement SRS v1.4 assigns to MVP 1 or Pre-MVP (201 requirem
 
 | Gap found | SRS requirement | Epic |
 |---|---|---|
-| No sign-in lockout | REQ-4.1-05 | MC1 |
+| No sign-in lockout; session expiry fixed at sign-in, not sliding | REQ-4.1-05, REQ-4.1-04 | MC1 |
 | No CSRF token, Origin check, CSP, HSTS or frame restrictions | SEC-07 | MC1 |
 | No rate limits | SEC-08 | MC1 |
 | `Idempotency-Key` only on `/feedback`; no 24-hour replay on other creating POSTs | SEC-09 | MC1 |
 | No dependency, image or licence scans in CI | SEC-14, OTH-15, OTH-16 | MC2 |
-| No automated accessibility checks | QUAL-09 | MC2 |
+| axe (WCAG 2.2 AA) already runs in every Playwright spec; no keyboard-only flow tests for sign-in, upload, chat and the evidence inspector | QUAL-09 | MC2 |
 | Nightly regression schedule commented out; no weekly run | REQ-4.23-06 | MC2 |
 | Chat sessions can't be renamed or deleted; no regenerate | REQ-4.9-01, REQ-4.9-13 | MC3 |
 | No per-run record (workflow, trigger, status, steps, model calls, latency, configuration version) | REQ-4.22-13, QUAL-06 | MC3 |
@@ -788,10 +788,10 @@ A review of every requirement SRS v1.4 assigns to MVP 1 or Pre-MVP (201 requirem
 | Injection fixtures: about 5 cases, target at least 40 | SAFE-07 | MC7 |
 | Sign-off items without a model: custodian wrong in the readiness record, DS1 audits, DS2 double annotation, DVC remote, accounts, Calendar 7-day expiry check, second-machine check, screen recording, sign-off | OTH-26, BR-06, OTH-28, OTH-29, REQ-4.2-16 | MC8 |
 
-**MC1 — Account and request security** · depends: — · lane P · M · SRS REQ-4.1-05, SEC-07, SEC-08, SEC-09 · tests TC-SEC-03, account tests
+**MC1 — Account and request security** · depends: — · lane P · M · SRS REQ-4.1-04, REQ-4.1-05, SEC-07, SEC-08, SEC-09 · tests TC-SEC-03, account tests
 
 - Build:
-  - **lockout** (REQ-4.1-05): a failed-sign-in counter per account (10 failures within 15 minutes, provisional, in configuration) inside the `SECURITY DEFINER` credential function, so the API role still can't read hashes; a locked account returns the same error as a wrong password, unlocks after the window, and is audited once; successful sign-in resets the counter;
+  - **lockout** (REQ-4.1-05): a failed-sign-in counter per account (10 failures within 15 minutes, provisional, in configuration) inside the `SECURITY DEFINER` credential function, so the API role still can't read hashes; a locked account returns the same error as a wrong password, unlocks after the window, and is audited once; successful sign-in resets the counter; with it, **sliding session expiry** (REQ-4.1-04): every authenticated request moves the session and its cookie 14 days ahead;
   - **CSRF and Origin** (SEC-07): a double-submit CSRF token (cookie plus `X-CSRF-Token` header) on every cookie-authenticated unsafe request, and an `Origin` (or `Referer`) that must match the configured web origins; the web client sends the header from the generated API client; the Google OAuth callback and future webhooks are exempt and verified by their own state or signature;
   - **security headers** (SEC-07): CSP, HSTS (outside local), `X-Frame-Options: DENY` / `frame-ancestors 'none'`, `Referrer-Policy`, `X-Content-Type-Options` from one middleware for the API, and the same policy in the Next.js headers;
   - **rate limits** (SEC-08): Redis token buckets per user and route class (auth, upload, chat, connector sync, feedback, default), auth routes also per IP; 429 problem+json with `Retry-After`; limits in versioned configuration;
@@ -808,12 +808,12 @@ A review of every requirement SRS v1.4 assigns to MVP 1 or Pre-MVP (201 requirem
 
 - Build:
   - **security job** (SEC-14): dependency vulnerability scan of `uv.lock` and `package-lock.json`, an image scan of every image built by `docker-build`, and a licence allow-list check (copyleft and unreviewed licences fail; PyMuPDF stays disabled per OTH-16); a reviewed waiver file with expiry dates; the job is required on `main`;
-  - **accessibility** (QUAL-09): axe checks in every Playwright spec (`@axe-core/playwright`), WCAG 2.2 AA rules; fix what it finds (contrast, labels, focus order); keyboard-only test for sign-in, upload, chat and the evidence inspector;
+  - **accessibility** (QUAL-09): axe checks (`@axe-core/playwright`, WCAG 2.2 AA) already run in every Playwright spec; add keyboard-only tests for sign-in, upload, chat and the evidence inspector, and fix what they find (focus order, focus traps, visible focus);
   - **scheduled evaluation** (REQ-4.23-06): switch on the nightly 30-case DEV regression (E06, E08, E10, E13, E29) with the stub model and a trend alert when a metric drops; add a weekly validation workflow over DEV and VAL with the stub model; results stored in `eval_runs`.
-- Done when: TC-SEC-05 passes on a test branch (a planted vulnerable dependency and a disallowed licence fail CI); every Playwright spec passes axe with zero serious or critical violations; the nightly and weekly workflows have each run once and written `eval_runs` rows.
+- Done when: TC-SEC-05 passes on a test branch (a planted vulnerable dependency and a disallowed licence fail CI); every Playwright spec still passes axe with zero serious or critical violations, and the keyboard-only flows complete without a mouse; the nightly and weekly workflows have each run once and written `eval_runs` rows.
 - Commits:
   - `ci(security): add dependency, image and licence scans`
-  - `test(web): add axe accessibility checks to end-to-end tests`
+  - `test(web): add keyboard-only end-to-end tests`
   - `fix(web): resolve accessibility findings`
   - `ci(eval): schedule nightly DEV regression and weekly validation run`
 
@@ -1141,7 +1141,7 @@ Update this table in every epic evidence commit.
 | MVP1 8 Memory and feedback UI | E | | **Done**: chat with citations and abstention, evidence inspector, memory list and detail, correct and delete, typed feedback | [mvp1-8.md](docs/evidence/mvp1-8.md) |
 | MVP1 10 Suggestion v0 | I | | **Done**: three need rules, the six gates, the §8.3 score, one card per session, Suggest now, Fewer suggestions, history, withdrawal on deletion | [mvp1-10.md](docs/evidence/mvp1-10.md) |
 | MVP1 11 Demo mode and evaluation view | E | | **Done**: offline load and reset of a world into a demo account, Demo data banner, evaluator-only evaluation view of the latest run | [mvp1-11.md](docs/evidence/mvp1-11.md) |
-| MC1 Account and request security | P | rayyanfaisal475207 | Not started | |
+| MC1 Account and request security | P | rayyanfaisal475207 | **Done**: sign-in lockout and sliding sessions, CSRF token and Origin check, security headers on API and web, Redis rate limits with `Retry-After`, 24-hour `Idempotency-Key` replay | [mc1.md](docs/evidence/mc1.md) |
 | MC2 CI scans, accessibility, scheduled evaluation | P, E | rayyanfaisal475207 | Not started | |
 | MC3 Chat completeness and run records | E/I | rayyanfaisal475207 | Not started | |
 | MC4 Memory controls and upload behaviour | E/I, P | rayyanfaisal475207 | Not started | |
