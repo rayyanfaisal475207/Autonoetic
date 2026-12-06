@@ -225,6 +225,25 @@ def test_timing_suggest_now_and_the_session_budget(
     assert card["action_href"].startswith("/memory/")
     assert suggest_now(client)["suggestion"]["id"] == card["id"]
 
+    # Each detection pass is a run (REQ-4.22-13, MC3): the silent one and the one that
+    # delivered, which the card links to. A card already shown is reused without a new pass.
+    runs = owner_rows(
+        pipe.db,
+        "SELECT a.trigger, a.termination_reason, a.status, a.config_version,"
+        " d.trace->>'suggestion_id', d.trace->'needs', (SELECT s.run_id FROM suggestions s"
+        " WHERE s.id::text = d.trace->>'suggestion_id') = a.id"
+        " FROM agent_runs a JOIN decision_traces d ON d.run_id = a.id"
+        " WHERE a.user_id = :u AND a.workflow = 'suggestion' ORDER BY a.trigger",
+        u=tenant.user_id,
+    )
+    assert [(r[0], r[1], r[2]) for r in runs] == [
+        ("system", "nothing_due", "succeeded"),
+        ("user", "shown", "succeeded"),
+    ]
+    assert runs[0][3] == runs[1][3] and runs[0][3].startswith("suggestion-")
+    assert runs[1][4] == card["id"] and runs[1][6] is True
+    assert runs[1][5] == {"deadline_at_risk": 1}
+
     # "Not now" for 2 h: the session's one card is used, so nothing else appears.
     snoozed = feedback(client, card["id"], "snooze", snooze_hours=2)
     assert snoozed.status_code == 200 and snoozed.json()["handler_status"] == "applied"

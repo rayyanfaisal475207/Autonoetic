@@ -63,6 +63,8 @@ EMPTY_TENANT_TABLES = (
     "commitments",
     "commitment_evidence",
     "idempotency_keys",
+    "agent_runs",
+    "decision_traces",
 )
 DOCUMENT_TABLES = (
     "source_items",

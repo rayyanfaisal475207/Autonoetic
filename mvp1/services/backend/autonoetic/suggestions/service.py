@@ -7,8 +7,11 @@ conflict, unresolved). A card that no longer holds is withdrawn and its text red
 Deleting a source item withdraws every card that cites it (``withdraw_item``).
 """
 
+import time
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from autonoetic_contracts.events import EventEnvelope, EventType
@@ -18,9 +21,17 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Suggestion, SuggestionEvidence, User, UserProfile
 from autonoetic.db.outbox import add_event
-from autonoetic.suggestions.detector import Need, detect
+from autonoetic.runs.config import config_version
+from autonoetic.runs.record import RunSpec, Steps, record_run
+from autonoetic.suggestions.detector import HORIZON, LEAD, RULES, Need, detect
 from autonoetic.suggestions.gates import (
+    GATES,
+    MINIMAL_WITHIN,
+    PER_DAY,
+    PER_SESSION,
+    SAME_TOPIC,
     SILENT_BELOW,
+    WEIGHTS,
     Delivery,
     Gate,
     eligible,
@@ -44,6 +55,27 @@ FAILURE_REASON = {
     "unresolved": "resolved",
 }
 HISTORY_LIMIT = 50
+LIMITS = {"per_session": PER_SESSION, "per_day": PER_DAY}
+
+
+def suggestion_config() -> tuple[str, dict[str, Any]]:
+    """The configuration version of a suggestion run (QUAL-06)."""
+    return config_version(
+        "suggestion",
+        {
+            "rules": sorted(RULES),
+            "gates": list(GATES),
+            "weights": WEIGHTS,
+            "thresholds": {
+                "silent_below": SILENT_BELOW,
+                "same_topic_s": SAME_TOPIC.total_seconds(),
+                "minimal_within_s": MINIMAL_WITHIN.total_seconds(),
+            },
+            "lead_s": {k: v.total_seconds() for k, v in sorted(LEAD.items())},
+            "horizon_s": {k: v.total_seconds() for k, v in sorted(HORIZON.items())},
+            "limits": LIMITS,
+        },
+    )
 
 
 @dataclass(frozen=True)
@@ -183,26 +215,65 @@ def current(
     if shown:
         return Decision(None, "budget")
     d = Delivery(now=now, mode=mode, auth_session_id=auth_session_id, requested=requested)
-    needs = detect(session, now, timezone, requested=requested)
-    if not needs:
-        return Decision(None, "nothing_due")
+    started = time.perf_counter()
+    steps = Steps()
+    with steps.step("detect"):
+        needs = detect(session, now, timezone, requested=requested)
     candidates: list[tuple[float, Need]] = []
     failures: list[str] = []
-    for need in needs:
-        gate = first_failure(session, need, d)
-        if gate is not None:
-            failures.append(gate)
-            continue
-        value = score(need)
-        if value < SILENT_BELOW:
-            failures.append("low_score")
-            continue
-        candidates.append((value, need))
-    if not candidates:
-        return Decision(None, "budget" if "budget" in failures else failures[0])
-    candidates.sort(key=lambda c: (-c[0], c[1].due_at, c[1].topic_key))
-    value, need = candidates[0]
-    return Decision(_deliver(session, need, user_id=user_id, d=d, value=value), "shown")
+    with steps.step("gate"):
+        for need in needs:
+            gate = first_failure(session, need, d)
+            if gate is not None:
+                failures.append(gate)
+                continue
+            value = score(need)
+            if value < SILENT_BELOW:
+                failures.append("low_score")
+                continue
+            candidates.append((value, need))
+    delivered: Suggestion | None = None
+    if not needs:
+        reason = "nothing_due"
+    elif not candidates:
+        reason = "budget" if "budget" in failures else failures[0]
+    else:
+        candidates.sort(key=lambda c: (-c[0], c[1].due_at, c[1].topic_key))
+        value, need = candidates[0]
+        with steps.step("deliver"):
+            delivered = _deliver(session, need, user_id=user_id, d=d, value=value)
+        reason = "shown"
+    version, config = suggestion_config()
+    run = record_run(
+        session,
+        RunSpec(
+            run_id=uuid7(now),
+            user_id=user_id,
+            workflow="suggestion",
+            trigger="user" if requested else "system",
+            config_version=version,
+            config=config,
+            limits=LIMITS,
+        ),
+        status="succeeded",
+        termination_reason=reason,
+        steps=steps.items,
+        usage=None,
+        latency_ms=round((time.perf_counter() - started) * 1000, 3),
+        trace={
+            "requested": requested,
+            "needs": dict(sorted(Counter(n.rule for n in needs).items())),
+            "gate_failures": dict(sorted(Counter(failures).items())),
+            "candidates": len(candidates),
+            "suggestion_id": str(delivered.id) if delivered else None,
+            "rule": delivered.rule if delivered else None,
+        },
+        started_at=now,
+        now=now,
+    )
+    if delivered is not None:
+        delivered.run_id = run.id
+    return Decision(delivered, reason)
 
 
 def history(session: Session, *, user_id: UUID, now: datetime) -> list[Suggestion]:

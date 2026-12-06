@@ -253,6 +253,32 @@ def test_extraction_keeps_only_claims_supported_by_their_evidence(
     )
     assert run == [("succeeded", PROMPT_VERSION, "stub/stub-v1", 6, 2, 2, True)]
 
+    # The same run as an agent run (REQ-4.22-13): configuration version, model calls, steps
+    # and a trace of IDs and counts only (MC3).
+    agent = owner_rows(
+        pipe.db,
+        "SELECT a.workflow, a.trigger, a.status, a.config_version = x.config_version,"
+        " a.model_calls > 0, a.tokens_in > 0, a.steps, d.trace, c.content->'prompts'"
+        " FROM agent_runs a JOIN extraction_runs x ON x.id = a.id"
+        " JOIN decision_traces d ON d.run_id = a.id"
+        " JOIN config_versions c ON c.id = a.config_version WHERE a.user_id = :u",
+        u=tenant.user_id,
+    )
+    assert len(agent) == 1
+    workflow, trigger, status, same_version, calls, tokens, steps, trace, prompts = agent[0]
+    assert (workflow, trigger, status, same_version, calls, tokens) == (
+        "memory_extraction",
+        "system",
+        "succeeded",
+        True,
+        True,
+        True,
+    )
+    assert [s["name"] for s in steps] == ["extract", "persist"]
+    assert trace["proposals"] == {"accepted": 6, "pending": 2, "rejected": 2}
+    assert prompts == {"memory-extraction": PROMPT_VERSION}
+    assert "Hall B" not in json.dumps(trace)
+
     commitment = owner_rows(
         pipe.db,
         "SELECT c.description, c.due_date::text, c.confirmation, e.display_name FROM commitments c"
