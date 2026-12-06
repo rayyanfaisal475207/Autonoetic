@@ -28,6 +28,8 @@ from uuid import UUID
 from autonoetic_contracts.enums import DataClass
 from sqlalchemy import Engine
 
+from autonoetic.answers import evidence as sufficiency_judge
+from autonoetic.answers import grounding as grounding_judge
 from autonoetic.answers.evidence import EvidencePackage, build_package, judge_sufficiency
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION, AnswerClaim, generate
 from autonoetic.answers.grounding import ClaimCheck, check_claims
@@ -48,8 +50,32 @@ from autonoetic.retrieval.retrievers import (
     structured_events,
     structured_facts,
 )
+from autonoetic.runs.config import config_version
+from autonoetic.runs.record import RunUsage, Steps
 
 PACKAGE_LIMIT = 10
+GROUNDING_RETRIES = 1  # one regeneration with feedback when a claim is unsupported
+LIMITS = {"package_limit": PACKAGE_LIMIT, "grounding_retries": GROUNDING_RETRIES}
+ROUTES = ("answer", "judge")
+
+
+def answer_config(gateway: LlmGateway) -> tuple[str, dict[str, Any]]:
+    """The configuration version of an answer run (QUAL-06): models and their settings,
+    prompts and limits. The condition is recorded on the run itself."""
+    routes = {name: gateway.routes[name] for name in ROUTES}
+    return config_version(
+        "cross_source_qa",
+        {
+            "prompts": {
+                PROMPT_ID: PROMPT_VERSION,
+                sufficiency_judge.JUDGE_PROMPT_ID: sufficiency_judge.JUDGE_PROMPT_VERSION,
+                grounding_judge.JUDGE_PROMPT_ID: grounding_judge.JUDGE_PROMPT_VERSION,
+            },
+            "models": {name: f"{r.adapter}/{r.model}" for name, r in routes.items()},
+            "params": {name: r.params.as_dict() for name, r in routes.items()},
+            "limits": LIMITS,
+        },
+    )
 
 
 class Condition(StrEnum):
@@ -79,6 +105,8 @@ class AnswerResult:
     stages: list[str] = field(default_factory=list)
     trace: dict[str, Any] = field(default_factory=dict)
     latency_ms: float = 0.0
+    steps: Steps = field(default_factory=Steps)  # timed steps of the run
+    usage: RunUsage = field(default_factory=RunUsage)  # the run's model calls
 
 
 @dataclass(frozen=True)
@@ -168,20 +196,24 @@ def answer_question(
 ) -> AnswerResult:
     started = time.perf_counter()
     stages = ["retrieving"]
-    plan = plan_query(question, now=now, timezone=timezone)
-    candidates = retrieve(deps, user_id, plan, condition)
-    package = build_package(candidates, plan)
+    steps, usage = Steps(), RunUsage()
+    with steps.step("retrieve"):
+        plan = plan_query(question, now=now, timezone=timezone)
+        candidates = retrieve(deps, user_id, plan, condition)
+        package = build_package(candidates, plan)
     ctx = CallContext(
         data_class=data_class,
         purpose=f"answer:{condition.value}",
         prompt_id=PROMPT_ID,
         prompt_version=PROMPT_VERSION,
         user_id=user_id,
+        usage=usage,
     )
+    # IDs and reason codes only (REQ-4.9-14): the question's words are counted, not kept.
     trace: dict[str, Any] = {
         "condition": condition.value,
         "plan": {
-            "terms": plan.terms,
+            "term_count": len(plan.terms),
             "include_history": plan.include_history,
             "dates": [d.isoformat() for d in plan.dates],
             "time_point": now.isoformat(),
@@ -217,11 +249,14 @@ def answer_question(
             stages,
             trace,
             round((time.perf_counter() - started) * 1000, 3),
+            steps,
+            usage,
         )
 
     if condition is not Condition.A:
         stages.append("checking_evidence")
-        package = judge_sufficiency(deps.gateway, ctx, package, question)
+        with steps.step("check_evidence"):
+            package = judge_sufficiency(deps.gateway, ctx, package, question)
         trace["sufficiency"] = {
             "status": package.status,
             "reason": package.reason,
@@ -233,7 +268,8 @@ def answer_question(
     stages.append("generating")
     time_point = now.isoformat()
     try:
-        draft = generate(deps.gateway, ctx, question, package, time_point=time_point)
+        with steps.step("generate"):
+            draft = generate(deps.gateway, ctx, question, package, time_point=time_point)
     except GatewayError as exc:
         return done("error", [], "not_checked", type(exc).__name__)
     if draft.abstain or not draft.claims:
@@ -247,37 +283,40 @@ def answer_question(
         return done("answered", draft.claims, "not_checked", None)
 
     stages.append("verifying")
-    checks = check_claims(
-        deps.gateway,
-        ctx,
-        draft.claims,
-        package,
-        include_history=plan.include_history,
-        question=question,
-    )
+    with steps.step("verify"):
+        checks = check_claims(
+            deps.gateway,
+            ctx,
+            draft.claims,
+            package,
+            include_history=plan.include_history,
+            question=question,
+        )
     trace["grounding_first"] = [c.reason or "supported" for c in checks]
     if not all(c.supported for c in checks):
         try:
-            retry = generate(
-                deps.gateway,
-                ctx,
-                question,
-                package,
-                time_point=time_point,
-                feedback=_feedback(checks),
-            )
+            with steps.step("regenerate"):
+                retry = generate(
+                    deps.gateway,
+                    ctx,
+                    question,
+                    package,
+                    time_point=time_point,
+                    feedback=_feedback(checks),
+                )
         except GatewayError:
             retry = None
         if retry is not None and not retry.abstain and retry.claims:
             retry_claims = present_only(retry.claims, include_history=plan.include_history)
-            checks = check_claims(
-                deps.gateway,
-                ctx,
-                retry_claims,
-                package,
-                include_history=plan.include_history,
-                question=question,
-            )
+            with steps.step("verify_again"):
+                checks = check_claims(
+                    deps.gateway,
+                    ctx,
+                    retry_claims,
+                    package,
+                    include_history=plan.include_history,
+                    question=question,
+                )
             trace["grounding_retry"] = [c.reason or "supported" for c in checks]
         supported = [c.claim for c in checks if c.supported]
         if not supported:

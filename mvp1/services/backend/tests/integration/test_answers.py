@@ -184,6 +184,79 @@ def test_a_question_is_answered_from_cited_evidence(
     assert answer["trace"]["plan"]["include_history"] is False
 
 
+CANARY = "CANARY-7f3a9c"
+
+
+def test_each_answer_records_its_run_and_configuration_version(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """REQ-4.22-13, REQ-4.9-14, QUAL-06 (TC-QUAL-05, TC-4.9-07 for asking): every answer
+    has a run with its configuration version, steps, model calls and limits; its trace holds
+    IDs and reason codes only, never the question or evidence text (a canary is planted in
+    the evidence); two identical runs record the same configuration version."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE + f"\n\nRoom code {CANARY} for the midterm.", "outline.txt")
+    answers.on(
+        "midterm exam",
+        {
+            "claims": [
+                {"text": "The CS-401 midterm is on Saturday 14 March 2026.", "cite": "14 March"}
+            ]
+        },
+    )
+    events, first = ask(chat, "When is the CS-401 midterm exam?")
+    _, second = ask(chat, "When is the CS-401 midterm exam?")
+    run_started = next(e[1] for e in events if e[0] == "run.started")
+
+    run = first["run"]
+    assert first["run_id"] == run["id"] == run_started["run_id"]
+    assert (run["workflow"], run["trigger"], run["condition"], run["status"]) == (
+        "cross_source_qa",
+        "user",
+        "C",
+        "succeeded",
+    )
+    assert run["config_version"].startswith("cross_source_qa-")
+    assert second["run"]["config_version"] == run["config_version"]
+    assert second["run_id"] != first["run_id"]
+    assert [s["name"] for s in run["steps"]] == [
+        "retrieve",
+        "check_evidence",
+        "generate",
+        "verify",
+    ]
+    assert run["model_calls"] == 1  # the stub answers; the judges are skipped for the stub
+    assert run["limits"] == {"package_limit": 10, "grounding_retries": 1}
+
+    dumped = json.dumps(first["trace"])
+    assert CANARY not in dumped and "midterm" not in dumped.lower()
+    assert first["trace"]["plan"]["term_count"] > 0 and first["trace"]["retrieved"]
+
+    stored = owner_rows(
+        pipe.db,
+        "SELECT m.run_id = a.id, a.config_version, c.content->'prompts', c.content->'models',"
+        " d.trace::text LIKE :canary"
+        " FROM chat_messages m JOIN agent_runs a ON a.id = m.run_id"
+        " JOIN decision_traces d ON d.run_id = a.id"
+        " JOIN config_versions c ON c.id = a.config_version"
+        " WHERE m.id = :m",
+        m=first["id"],
+        canary=f"%{CANARY}%",
+    )
+    assert len(stored) == 1
+    linked, version, prompts, models, leaked = stored[0]
+    assert linked and version == run["config_version"] and leaked is False
+    assert prompts == {
+        "grounded-answer": "2",
+        "evidence-sufficiency": "2",
+        "grounding-entailment": "2",
+    }
+    assert models == {"answer": "stub/stub-v1", "judge": "stub/stub-v1"}
+    # The message no longer keeps its own copy of the trace.
+    copy = owner_rows(pipe.db, "SELECT trace FROM chat_messages WHERE id = :m", m=first["id"])
+    assert copy == [({},)]
+
+
 def test_an_unsupported_claim_is_regenerated_then_dropped_or_abstained(
     pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
 ) -> None:

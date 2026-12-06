@@ -3,7 +3,7 @@
 ``POST /chat/sessions/{id}/messages`` streams Server-Sent Events: ``run.started``, a
 ``run.status`` per stage, then either ``answer.delta`` per claim with an ``answer.citation`` per
 evidence item and ``answer.completed``, or ``answer.abstained`` with its reason. The answer is
-stored with its citations and a trace of IDs and reason codes.
+stored with its citations, its run and a trace of IDs and reason codes.
 
 The ``condition`` field (A, B, B′, C) exists for the evaluation harness. It is accepted only
 outside production environments; users always get C.
@@ -35,12 +35,27 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from autonoetic.answers.service import AnswerDeps, AnswerResult, Condition, answer_question
+from autonoetic.answers.service import (
+    LIMITS,
+    AnswerDeps,
+    AnswerResult,
+    Condition,
+    answer_config,
+    answer_question,
+)
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import ChatMessage, ChatSession, MessageCitation, User
+from autonoetic.db.models import (
+    AgentRun,
+    ChatMessage,
+    ChatSession,
+    DecisionTrace,
+    MessageCitation,
+    User,
+)
+from autonoetic.runs.record import RunSpec, record_run
 
 router = APIRouter(prefix="/api/v1/chat")
 log = logging.getLogger(__name__)
@@ -70,6 +85,22 @@ class ChatCitationOut(BaseModel):
     source_item_id: UUID | None
 
 
+class AgentRunOut(BaseModel):
+    """The run that produced an answer (REQ-4.22-13): what ran, under which configuration."""
+
+    id: UUID
+    workflow: str
+    trigger: str
+    condition: str | None
+    config_version: str
+    status: str
+    termination_reason: str | None
+    steps: list[dict[str, Any]]
+    model_calls: int
+    limits: dict[str, Any]
+    latency_ms: float | None
+
+
 class ChatMessageOut(BaseModel):
     id: UUID
     role: str
@@ -81,7 +112,9 @@ class ChatMessageOut(BaseModel):
     created_at: datetime
     claims: list[str]
     citations: list[ChatCitationOut]
+    run_id: UUID | None = None
     trace: dict[str, Any] | None = None
+    run: AgentRunOut | None = None
 
 
 def get_answers(request: Request) -> AnswerDeps:
@@ -97,7 +130,11 @@ def _session(session_db: Session, session_id: UUID) -> ChatSession:
 
 
 def _out(
-    message: ChatMessage, citations: list[MessageCitation], *, with_trace: bool
+    message: ChatMessage,
+    citations: list[MessageCitation],
+    *,
+    trace: dict[str, Any] | None = None,
+    run: AgentRun | None = None,
 ) -> ChatMessageOut:
     return ChatMessageOut(
         id=message.id,
@@ -118,7 +155,23 @@ def _out(
             )
             for c in sorted(citations, key=lambda c: (c.claim_index, str(c.evidence_ref)))
         ],
-        trace=message.trace if with_trace else None,
+        run_id=message.run_id,
+        trace=trace,
+        run=AgentRunOut(
+            id=run.id,
+            workflow=run.workflow,
+            trigger=run.trigger,
+            condition=run.condition,
+            config_version=run.config_version,
+            status=run.status,
+            termination_reason=run.termination_reason,
+            steps=list(run.steps),
+            model_calls=run.model_calls,
+            limits=dict(run.limits),
+            latency_ms=run.latency_ms,
+        )
+        if run is not None
+        else None,
     )
 
 
@@ -174,7 +227,7 @@ def list_messages(
         by_message: dict[UUID, list[MessageCitation]] = {}
         for c in citations:
             by_message.setdefault(c.message_id, []).append(c)
-        return [_out(m, by_message.get(m.id, []), with_trace=False) for m in messages]
+        return [_out(m, by_message.get(m.id, [])) for m in messages]
 
 
 @router.get("/messages/{message_id}", response_model=ChatMessageOut)
@@ -187,34 +240,70 @@ def get_message(message_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> ChatM
         citations = session.scalars(
             select(MessageCitation).where(MessageCitation.message_id == message_id)
         ).all()
-        return _out(message, list(citations), with_trace=True)
+        run = session.get(AgentRun, message.run_id) if message.run_id else None
+        stored = session.get(DecisionTrace, message.run_id) if message.run_id else None
+        trace = stored.trace if stored is not None else message.trace
+        return _out(message, list(citations), trace=trace, run=run)
+
+
+RUN_STATUS = {"answered": "succeeded", "abstained": "abstained", "error": "failed"}
 
 
 def _store(
     engine: Any,
     user_id: UUID,
     session_id: UUID,
-    question: str,
+    question: str | None,
     result: AnswerResult,
     condition: Condition,
     now: datetime,
+    *,
+    run_id: UUID,
+    trigger: str,
+    config_version: str,
+    config: dict[str, Any],
 ) -> UUID:
+    """Store the answer with its run (REQ-4.22-13) and, for a new question, the question
+    itself."""
     with tenant_transaction(engine, user_id) as session:
-        session.add(
-            ChatMessage(
-                id=uuid7(now),
+        run = record_run(
+            session,
+            RunSpec(
+                run_id=run_id,
                 user_id=user_id,
-                session_id=session_id,
-                role="user",
-                content=question,
-                condition=None,
-                status=None,
-                grounding=None,
-                reason_code=None,
-                trace={},
-                created_at=now,
-            )
+                workflow="cross_source_qa",
+                trigger=trigger,
+                config_version=config_version,
+                config=config,
+                limits=LIMITS,
+                condition=condition.value,
+            ),
+            status=RUN_STATUS.get(result.status, "failed"),
+            termination_reason=result.reason_code
+            or ("partial_grounding" if result.grounding == "partial" else None),
+            steps=result.steps.items,
+            usage=result.usage,
+            latency_ms=result.latency_ms,
+            trace=result.trace,
+            started_at=now,
+            now=now,
         )
+        if question is not None:
+            session.add(
+                ChatMessage(
+                    id=uuid7(now),
+                    user_id=user_id,
+                    session_id=session_id,
+                    role="user",
+                    content=question,
+                    condition=None,
+                    status=None,
+                    grounding=None,
+                    reason_code=None,
+                    trace={},
+                    created_at=now,
+                )
+            )
         answer_id = uuid7(now)
         session.add(
             ChatMessage(
@@ -227,9 +316,10 @@ def _store(
                 status=result.status,
                 grounding=result.grounding,
                 reason_code=result.reason_code,
-                trace={**result.trace, "latency_ms": result.latency_ms},
+                trace={},  # the decision trace is stored with the run
                 claims=[c.text for c in result.claims],
                 created_at=now,
+                run_id=run.id,
             )
         )
         session.flush()
@@ -300,7 +390,20 @@ def ask(
             return
         for stage in result.stages:
             yield _sse(RunStatus(stage=RunStage(stage)))
-        message_id = _store(engine, ctx.user_id, chat_session_id, question, result, condition, now)
+        version, config = answer_config(deps.gateway)
+        message_id = _store(
+            engine,
+            ctx.user_id,
+            chat_session_id,
+            question,
+            result,
+            condition,
+            now,
+            run_id=run_id,
+            trigger="evaluation" if body.condition is not None else "user",
+            config_version=version,
+            config=config,
+        )
         if result.status == "answered":
             for index, claim in enumerate(result.claims):
                 yield _sse(AnswerDelta(text=claim.text + " "))

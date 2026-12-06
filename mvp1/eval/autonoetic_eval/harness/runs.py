@@ -107,8 +107,8 @@ def record_run(
             conn.execute(
                 text(
                     "INSERT INTO eval_case_results (eval_run_id, case_id, user_id, output_ref,"
-                    " auto_scores, latency_ms, error) VALUES (:r, :c, :u, CAST(:o AS jsonb),"
-                    " CAST(:a AS jsonb), :l, :e)"
+                    " auto_scores, latency_ms, error, run_id) VALUES (:r, :c, :u,"
+                    " CAST(:o AS jsonb), CAST(:a AS jsonb), :l, :e, :run)"
                 ),
                 {
                     "r": run_id,
@@ -118,6 +118,7 @@ def record_run(
                     "a": json.dumps(row["scores"]),
                     "l": row["latency_ms"],
                     "e": row["error"],
+                    "run": row["output"].get("run_id"),
                 },
             )
     return run_id
