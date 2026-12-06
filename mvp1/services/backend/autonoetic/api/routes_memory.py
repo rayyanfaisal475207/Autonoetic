@@ -1,5 +1,5 @@
 """What the assistant remembers, with its evidence; corrections, forgetting and the
-confirmation queue (MVP1 4 and 5).
+confirmation queue (MVP1 4 and 5); confirming and pinning a memory (MC4).
 
 Every fact and commitment is returned with the exact text it came from. Only evidence that is
 still usable counts (``fact_version_eligible``: active item, eligible source, not deleted).
@@ -10,6 +10,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from autonoetic_contracts.errors import ErrorCode
+from autonoetic_contracts.ids import uuid7
 from fastapi import APIRouter, Header, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
@@ -29,6 +30,7 @@ from autonoetic.db.models import (
     Fact,
     FactVersion,
     FactVersionEvidence,
+    FeedbackEvent,
     SourceItem,
 )
 from autonoetic.memory.confirmations import (
@@ -38,7 +40,15 @@ from autonoetic.memory.confirmations import (
     decide,
     pending,
 )
-from autonoetic.memory.user_actions import FactDeletedError, StaleFactError, correct, forget
+from autonoetic.memory.user_actions import (
+    FactDeletedError,
+    NothingToConfirmError,
+    StaleFactError,
+    confirm,
+    correct,
+    forget,
+    pin,
+)
 
 router = APIRouter(prefix="/api/v1/memory")
 
@@ -63,9 +73,12 @@ class FactVersionOut(BaseModel):
     id: UUID
     value_display: str | None
     value: dict[str, Any] | None
+    # observation, asserted_fact, inference, preference or prediction (REQ-4.10-03)
+    info_type: str
     claim_status: str
     claim_stability: str
     verification: str
+    retention_tier: str
     confidence: float
     source_authority: str
     selection_reason_code: str
@@ -83,6 +96,8 @@ class FactOut(BaseModel):
     predicate: str
     qualifier: str | None
     group_status: str
+    pinned: bool
+    pinned_at: datetime | None
     row_version: int
     versions: list[FactVersionOut]
 
@@ -174,9 +189,11 @@ def _fact_out(
                 id=version.id,
                 value_display=version.value_display,
                 value=version.value,
+                info_type=version.info_type,
                 claim_status=version.claim_status,
                 claim_stability=version.claim_stability,
                 verification=version.verification,
+                retention_tier=version.retention_tier,
                 confidence=version.confidence,
                 source_authority=version.source_authority,
                 selection_reason_code=version.selection_reason_code,
@@ -197,6 +214,8 @@ def _fact_out(
         predicate=fact.predicate,
         qualifier=fact.qualifier_key,
         group_status=fact.group_status,
+        pinned=fact.pinned_at is not None,
+        pinned_at=fact.pinned_at,
         row_version=fact.row_version,
         versions=versions,
     )
@@ -215,6 +234,21 @@ def list_facts(
 
 def _etag(row_version: int) -> str:
     return f'"{row_version}"'
+
+
+def _expected(if_match: str | None) -> int | None:
+    """The row version an ``If-Match`` names (-1, never matching, if it names none)."""
+    if if_match is None:
+        return None
+    raw = if_match.removeprefix("W/").strip('"')
+    return int(raw) if raw.isdigit() else -1
+
+
+def _locked_fact(session: Session, fact_id: UUID) -> Fact:
+    fact = session.scalar(select(Fact).where(Fact.id == fact_id).with_for_update())
+    if fact is None:  # RLS: another user's fact is simply not found
+        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+    return fact
 
 
 def _owned_fact(session: Session, fact_id: UUID) -> Fact:
@@ -259,15 +293,10 @@ def correct_fact(
     change you have not seen (412 on a mismatch)."""
     now = clock.now()
     with tenant_transaction(engine, ctx.user_id) as session:
-        fact = session.scalar(select(Fact).where(Fact.id == fact_id).with_for_update())
-        if fact is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        fact = _locked_fact(session, fact_id)
         if body.value is None:
             raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "value is required")
-        expected = None
-        if if_match is not None:
-            raw = if_match.removeprefix("W/").strip('"')
-            expected = int(raw) if raw.isdigit() else -1
+        expected = _expected(if_match)
         try:
             correct(
                 session,
@@ -291,6 +320,138 @@ def correct_fact(
     return out
 
 
+class ConfirmIn(BaseModel):
+    # The version to confirm: the current one when omitted, or one of the disputed versions
+    # (the user settles a conflict by confirming the value they know is right).
+    version_id: UUID | None = None
+
+
+@router.post("/facts/{fact_id}/confirm", response_model=FactOut, dependencies=[IdempotentDep])
+def confirm_fact(
+    fact_id: UUID,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    response: Response,
+    body: ConfirmIn | None = None,
+    if_match: Annotated[str | None, Header()] = None,
+) -> FactOut:
+    """The user confirms a memory (REQ-4.11-04): the version becomes ``user_confirmed``, so
+    passive evidence can no longer replace it; later documents can only dispute it, or, when
+    authoritative and newer, ask the user again. Audited and recorded as ``confirm`` feedback.
+    Send ``If-Match`` with the fact's ETag (412 on a mismatch). Confirming a confirmed current
+    version changes nothing."""
+    now = clock.now()
+    with tenant_transaction(engine, ctx.user_id) as session:
+        fact = _locked_fact(session, fact_id)
+        try:
+            applied = confirm(
+                session,
+                user_id=ctx.user_id,
+                fact=fact,
+                now=now,
+                version_id=body.version_id if body else None,
+                expected_row_version=_expected(if_match),
+            )
+        except StaleFactError as exc:
+            raise ProblemError(
+                412, ErrorCode.PRECONDITION_FAILED, "the fact changed; reload it"
+            ) from exc
+        except FactDeletedError as exc:
+            raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted") from exc
+        except NothingToConfirmError as exc:
+            raise ProblemError(
+                409, ErrorCode.CONFLICT, "choose a current or disputed version to confirm"
+            ) from exc
+        event_id = uuid7(now)
+        result = {
+            "fact_version_id": str(applied.version.id),
+            "reason": applied.reason,
+            "row_version": fact.row_version,
+        }
+        session.add(
+            FeedbackEvent(
+                id=event_id,
+                user_id=ctx.user_id,
+                client_event_id=f"memory-confirm:{event_id}",
+                target_type="fact",
+                target_id=fact.id,
+                citation_ref=None,
+                feedback_type="confirm",
+                payload={"version_id": str(body.version_id)} if body and body.version_id else {},
+                handler_status="applied",
+                response={"result": result},
+                created_at=now,
+            )
+        )
+        out = _fact_out(session, fact, include_history=True, now=now)
+    if out is None:
+        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+    response.headers["ETag"] = _etag(out.row_version)
+    return out
+
+
+def _pin(
+    fact_id: UUID,
+    pinned: bool,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    response: Response,
+    if_match: str | None,
+) -> FactOut:
+    now = clock.now()
+    with tenant_transaction(engine, ctx.user_id) as session:
+        fact = _locked_fact(session, fact_id)
+        try:
+            pin(
+                session,
+                user_id=ctx.user_id,
+                fact=fact,
+                pinned=pinned,
+                now=now,
+                expected_row_version=_expected(if_match),
+            )
+        except StaleFactError as exc:
+            raise ProblemError(
+                412, ErrorCode.PRECONDITION_FAILED, "the fact changed; reload it"
+            ) from exc
+        except FactDeletedError as exc:
+            raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted") from exc
+        out = _fact_out(session, fact, include_history=True, now=now)
+    if out is None:
+        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+    response.headers["ETag"] = _etag(out.row_version)
+    return out
+
+
+@router.post("/facts/{fact_id}/pin", response_model=FactOut, dependencies=[IdempotentDep])
+def pin_fact(
+    fact_id: UUID,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    response: Response,
+    if_match: Annotated[str | None, Header()] = None,
+) -> FactOut:
+    """Pin a memory (REQ-4.11-08): it stays durable until it is unpinned or deleted. A pin
+    never changes which version is current or what retrieval may use. Audited."""
+    return _pin(fact_id, True, ctx, engine, clock, response, if_match)
+
+
+@router.post("/facts/{fact_id}/unpin", response_model=FactOut, dependencies=[IdempotentDep])
+def unpin_fact(
+    fact_id: UUID,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    response: Response,
+    if_match: Annotated[str | None, Header()] = None,
+) -> FactOut:
+    """Remove the pin. Audited."""
+    return _pin(fact_id, False, ctx, engine, clock, response, if_match)
+
+
 @router.delete("/facts/{fact_id}", status_code=204, dependencies=[IdempotentDep])
 def delete_fact_route(
     fact_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
@@ -298,9 +459,7 @@ def delete_fact_route(
     """Forget a fact: its content is removed from every version at once and the same claim is
     not learned again from later documents (a claim-key tombstone)."""
     with tenant_transaction(engine, ctx.user_id) as session:
-        fact = session.scalar(select(Fact).where(Fact.id == fact_id).with_for_update())
-        if fact is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        fact = _locked_fact(session, fact_id)
         forget(session, user_id=ctx.user_id, fact=fact, now=clock.now())
     return Response(status_code=204)
 

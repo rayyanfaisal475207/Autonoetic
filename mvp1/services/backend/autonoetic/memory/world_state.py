@@ -163,6 +163,25 @@ def _event(event_type: EventType, fact: Fact, version: FactVersion, now: datetim
     )
 
 
+def _status_events(session: Session, fact: Fact, changed: list[FactVersion], now: datetime) -> None:
+    """One ``fact.superseded`` and one ``fact.disputed`` event at most per change.
+
+    The outbox key is (event type, fact, row version), so a change that supersedes several
+    versions at once (the user confirming one of several disputed values, or correcting a
+    disputed fact) is one event naming the first of them; the fact's versions hold the rest.
+    """
+    emitted: set[EventType] = set()
+    for old in changed:
+        kind = (
+            EventType.FACT_SUPERSEDED
+            if old.claim_status == "superseded"
+            else EventType.FACT_DISPUTED
+        )
+        if kind not in emitted:
+            emitted.add(kind)
+            add_event(session, _event(kind, fact, old, now), created_at=now)
+
+
 def _attach(session: Session, version: FactVersion, evidence_ids: list[UUID], role: str) -> None:
     for evidence_id in evidence_ids:
         session.execute(
@@ -385,13 +404,7 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
     fact.row_version += 1
     session.flush()
     add_event(session, _event(EventType.FACT_VERSION_CREATED, fact, version, now), created_at=now)
-    for old in changed:
-        kind = (
-            EventType.FACT_SUPERSEDED
-            if old.claim_status == "superseded"
-            else EventType.FACT_DISPUTED
-        )
-        add_event(session, _event(kind, fact, old, now), created_at=now)
+    _status_events(session, fact, changed, now)
     return Applied(fact, version, reason, changed)
 
 
@@ -587,8 +600,7 @@ def apply_correction(
     fact.row_version += 1
     session.flush()
     add_event(session, _event(EventType.FACT_VERSION_CREATED, fact, version, now), created_at=now)
-    for old in changed:
-        add_event(session, _event(EventType.FACT_SUPERSEDED, fact, old, now), created_at=now)
+    _status_events(session, fact, changed, now)
     return Applied(fact, version, "USER_CORRECTION", changed)
 
 
@@ -609,6 +621,7 @@ def delete_fact(session: Session, fact: Fact, now: datetime) -> int:
         version.superseded_by_version_id = None
     fact.current_version_id = None
     fact.group_status = "unresolved"
+    fact.pinned_at = None  # a pin lasts until the memory is changed or deleted
     forget_stored_responses(session, fact.user_id)
     fact.updated_at = now
     fact.row_version += 1
