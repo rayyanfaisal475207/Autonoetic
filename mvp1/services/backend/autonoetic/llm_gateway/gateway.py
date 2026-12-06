@@ -325,11 +325,15 @@ class LlmGateway:
         record = call.record(outcome, reason)
         if self._audit is not None:
             self._audit.blocked(record)
-        for sink in self._usage_sinks:
-            sink.record(record)
+        self._report(call, record)
 
     def _finish(self, call: _Call, outcome: Outcome, reason: str | None = None) -> CallRecord:
         record = call.record(outcome, reason)
+        self._report(call, record)
+        return record
+
+    def _report(self, call: _Call, record: CallRecord) -> None:
         for sink in self._usage_sinks:
             sink.record(record)
-        return record
+        if call.ctx.usage is not None:
+            call.ctx.usage.record(record)

@@ -699,6 +699,7 @@ class ChatMessage(Base):
     created_at: Mapped[datetime]
     # Insertion order: a question and its answer share a timestamp (migration 0014).
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
+    run_id: Mapped[UUID | None] = mapped_column(default=None)  # the answer run (migration 0020)
 
 
 class MessageCitation(Base):
@@ -755,6 +756,7 @@ class Suggestion(Base):
     delivered_at: Mapped[datetime]
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer, default=1)
+    run_id: Mapped[UUID | None] = mapped_column(default=None)  # migration 0020
 
 
 class SuggestionEvidence(Base):
@@ -789,3 +791,36 @@ class DemoAccount(Base):
     loaded_at: Mapped[datetime]
     state_digest: Mapped[str] = mapped_column(Text)
     resets: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# --- Run records (migration 0020, MC3) ----------------------------------------------------------
+
+
+class AgentRun(Base):
+    __tablename__ = "agent_runs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    workflow: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(Text)
+    condition: Mapped[str | None] = mapped_column(Text)
+    config_version: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    termination_reason: Mapped[str | None] = mapped_column(Text)
+    steps: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    model_calls: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    limits: Mapped[dict[str, Any]]
+    latency_ms: Mapped[float | None] = mapped_column(Float)
+    started_at: Mapped[datetime]
+    finished_at: Mapped[datetime | None]
+
+
+class DecisionTrace(Base):
+    __tablename__ = "decision_traces"
+
+    run_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    trace: Mapped[dict[str, Any]]
+    created_at: Mapped[datetime]

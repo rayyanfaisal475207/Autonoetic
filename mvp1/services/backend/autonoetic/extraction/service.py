@@ -11,6 +11,7 @@ Low-confidence claims, every commitment and every goal wait for the user's confi
 """
 
 import hashlib
+import time
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -32,6 +33,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
+    AgentRun,
     ChunkRow,
     DocumentVersion,
     Evidence,
@@ -43,7 +45,14 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.extraction.draft import DocumentKind
-from autonoetic.extraction.engine import ROUTE, ExtractionInput, ExtractionOutcome, extract
+from autonoetic.extraction.engine import (
+    BATCH_TOKENS,
+    GLEANING_PASSES,
+    ROUTE,
+    ExtractionInput,
+    ExtractionOutcome,
+    extract,
+)
 from autonoetic.extraction.prompt import PROMPT_ID, PROMPT_VERSION
 from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
@@ -55,8 +64,10 @@ from autonoetic.memory.world_state import (
     apply_claim,
     supersede_missing,
 )
+from autonoetic.runs.config import config_version
+from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
 
-CONFIG_VERSION = "mvp1-4.1"
+RULES_VERSION = "mvp1-4.1"  # the extraction rules below; part of the configuration version
 CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user
 AUTHORITY_BY_KIND: dict[DocumentKind, tuple[str, float]] = {
     DocumentKind.OFFICIAL: ("authoritative_issuer", 0.95),
@@ -66,6 +77,25 @@ AUTHORITY_BY_KIND: dict[DocumentKind, tuple[str, float]] = {
     DocumentKind.HEARSAY: ("informal_third_party", 0.5),
 }
 HEARSAY = ("informal_third_party", 0.5)
+LIMITS = {"batch_tokens": BATCH_TOKENS, "gleaning_passes": GLEANING_PASSES}
+
+
+def extraction_config(model_key: str) -> tuple[str, dict[str, Any]]:
+    """The configuration version of an extraction run (QUAL-06)."""
+    return config_version(
+        "memory_extraction",
+        {
+            "rules_version": RULES_VERSION,
+            "prompts": {PROMPT_ID: PROMPT_VERSION},
+            "models": {ROUTE: model_key},
+            "thresholds": {
+                "confirm_below": CONFIRM_BELOW,
+                "authority": {k.value: list(v) for k, v in AUTHORITY_BY_KIND.items()},
+                "hearsay": list(HEARSAY),
+            },
+            "limits": LIMITS,
+        },
+    )
 
 
 class ExtractionRetryError(Exception):
@@ -546,14 +576,30 @@ def extract_document_version(
             default_authority=source.default_authority,
             default_reliability=source.default_reliability,
         )
+        usage = RunUsage()
         call = CallContext(
             data_class=DataClass(user.data_class),
             purpose="extraction",
             prompt_id=PROMPT_ID,
             prompt_version=PROMPT_VERSION,
             user_id=user_id,
+            usage=usage,
         )
         run_id = uuid7(now)
+        version_id, config = extraction_config(model_key)
+        start_run(
+            session,
+            RunSpec(
+                run_id=run_id,
+                user_id=user_id,
+                workflow="memory_extraction",
+                trigger="system",
+                config_version=version_id,
+                config=config,
+                limits=LIMITS,
+            ),
+            now,
+        )
         session.add(
             ExtractionRun(
                 id=run_id,
@@ -565,23 +611,49 @@ def extract_document_version(
                 model_key=model_key,
                 prompt_id=PROMPT_ID,
                 prompt_version=PROMPT_VERSION,
-                config_version=CONFIG_VERSION,
+                config_version=version_id,
                 status="running",
                 started_at=now,
             )
         )
 
-    outcome = extract(gateway, call, document)
+    steps = Steps()
+    started = time.perf_counter()
+    with steps.step("extract"):
+        outcome = extract(gateway, call, document)
 
     with tenant_transaction(engine, user_id) as session:
         run = session.get(ExtractionRun, run_id)
         item = session.get(SourceItem, ctx.item_id)
-        if run is None:
+        agent_run = session.get(AgentRun, run_id)
+        if run is None or agent_run is None:
             return ExtractOutcome("skipped")
         _record_usage(run, outcome)
         run.finished_at = now
+        tracked: AgentRun = agent_run
+
+        def finish(status: str, error_code: str | None, proposals: dict[str, int]) -> None:
+            finish_run(
+                session,
+                tracked,
+                status=status,
+                termination_reason=error_code,
+                steps=steps.items,
+                usage=usage,
+                latency_ms=round((time.perf_counter() - started) * 1000, 3),
+                trace={
+                    "document_version_id": str(ctx.version_id),
+                    "batches": len(outcome.batches),
+                    "batches_failed": outcome.failed,
+                    "proposals": proposals,
+                    "error_code": error_code,
+                },
+                now=now,
+            )
+
         if item is None or item.status != "active":
             run.status, run.error_code = "failed", "item_deleted"
+            finish("failed", "item_deleted", {})
             return ExtractOutcome("failed", run_id, error_code="item_deleted")
         accepted = pending = rejected = 0
         for batch in outcome.batches:
@@ -599,7 +671,13 @@ def extract_document_version(
             rejected,
         )
         run.proposals_total = accepted + pending + rejected
-        session.flush()
+        with steps.step("persist"):
+            session.flush()
+        finish(
+            run.status,
+            run.error_code,
+            {"accepted": accepted, "pending": pending, "rejected": rejected},
+        )
         add_event(
             session,
             EventEnvelope.create(

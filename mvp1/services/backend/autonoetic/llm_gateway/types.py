@@ -7,7 +7,7 @@ carry IDs, counts and short codes only, so they can be kept and exported without
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from autonoetic_contracts.enums import DataClass
@@ -41,15 +41,24 @@ class Message:
     content: str
 
 
+class RunUsage(Protocol):
+    """Receives the usage of every call made for one run (an answer, an extraction)."""
+
+    def record(self, record: "CallRecord") -> None: ...
+
+
 @dataclass(frozen=True, slots=True)
 class CallContext:
-    """Who a call is for and why. ``data_class`` decides which providers may receive it."""
+    """Who a call is for and why. ``data_class`` decides which providers may receive it.
+    ``usage``, when set, also receives every call's record, so a run counts its own calls
+    even when other requests share the gateway."""
 
     data_class: DataClass
     purpose: str  # for example "extraction", "answer", "judge", "scorecard"
     prompt_id: str
     prompt_version: str
     user_id: UUID | None = None
+    usage: RunUsage | None = field(default=None, compare=False, repr=False)
 
     @classmethod
     def for_user(
