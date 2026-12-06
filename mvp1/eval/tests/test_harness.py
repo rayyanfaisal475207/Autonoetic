@@ -91,6 +91,18 @@ def test_dev01_replays_deterministically_and_runs_are_recorded(
             "memory-extraction": EXTRACTION_VERSION,
         }
         assert (row[4], row[5], row[6], row[7]) == ("succeeded", "worlds_dev", "development", 30)
+    # Every case result links to the answer run that produced it (REQ-4.22-13, MC3).
+    with database.owner.connect() as conn:
+        linked = conn.execute(
+            text(
+                "SELECT count(*), count(DISTINCT a.config_version) FROM eval_case_results c"
+                " JOIN agent_runs a ON a.id = c.run_id"
+                " WHERE c.eval_run_id::text = ANY(:ids) AND a.workflow = 'cross_source_qa'"
+                " AND a.trigger = 'evaluation'"
+            ),
+            {"ids": list(first["run_ids"].values())},
+        ).one()
+    assert linked == (120, 1)
 
     # The application role cannot read evaluation records.
     with pytest.raises(ProgrammingError, match="permission denied"), database.app.begin() as conn:

@@ -141,6 +141,7 @@ def check_claims(
         prompt_id=JUDGE_PROMPT_ID,
         prompt_version=JUDGE_PROMPT_VERSION,
         user_id=ctx.user_id,
+        usage=ctx.usage,
     )
     try:
         verdicts = gateway.generate_structured(

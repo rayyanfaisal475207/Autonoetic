@@ -146,6 +146,7 @@ def judge_sufficiency(
         prompt_id=JUDGE_PROMPT_ID,
         prompt_version=JUDGE_PROMPT_VERSION,
         user_id=ctx.user_id,
+        usage=ctx.usage,
     )
     try:
         verdict = gateway.generate_structured(judge_ctx, "judge", messages, SufficiencyOut).value

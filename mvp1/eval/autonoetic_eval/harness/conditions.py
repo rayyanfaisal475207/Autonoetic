@@ -50,6 +50,7 @@ class CaseOutput:
     reason_code: str | None = None
     first_claims: int = 0  # claims the first draft made
     final_claims: int = 0  # claims that passed grounding
+    run_id: str | None = None  # the answer run (agent_runs) behind this output
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -59,6 +60,7 @@ class CaseOutput:
             "reason_code": self.reason_code,
             "citations": self.citations,
             "retrieved": [{"key": r.key, "kind": r.kind, "id": r.id} for r in self.retrieved],
+            "run_id": self.run_id,
         }
 
 
@@ -169,4 +171,5 @@ def answer(
         reason_code=detail.get("reason_code"),
         first_claims=len(first) if first is not None else final,
         final_claims=final if detail["status"] == "answered" else 0,
+        run_id=detail.get("run_id"),
     )

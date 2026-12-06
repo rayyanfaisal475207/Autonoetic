@@ -923,6 +923,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AgentRunOut
+         * @description The run that produced an answer (REQ-4.22-13): what ran, under which configuration.
+         */
+        AgentRunOut: {
+            /** Condition */
+            condition: string | null;
+            /** Config Version */
+            config_version: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Limits */
+            limits: {
+                [key: string]: unknown;
+            };
+            /** Model Calls */
+            model_calls: number;
+            /** Status */
+            status: string;
+            /** Steps */
+            steps: {
+                [key: string]: unknown;
+            }[];
+            /** Termination Reason */
+            termination_reason: string | null;
+            /** Trigger */
+            trigger: string;
+            /** Workflow */
+            workflow: string;
+        };
         /** CalendarOut */
         CalendarOut: {
             /** Access Role */
@@ -1004,6 +1039,9 @@ export interface components {
             reason_code: string | null;
             /** Role */
             role: string;
+            run?: components["schemas"]["AgentRunOut"] | null;
+            /** Run Id */
+            run_id?: string | null;
             /** Status */
             status: string | null;
             /** Trace */
