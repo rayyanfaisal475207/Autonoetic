@@ -16,15 +16,15 @@ function cover() {
     ...KV([
       ["Project name", "AUTONOETIC: A Cognitive World Model for Human Assistance"],
       ["Document ID", "AUT-TP-001"],
-      ["Version", "1.0"],
-      ["Classification", "Internal (project team, advisors, evaluation committee)"],
+      ["Version", "1.1"],
+      ["Classification", "Internal (project team, supervisor, co-advisor, evaluation committee)"],
       ["Status", "Test baseline for Pre-MVP to MVP 5 and the browser extension"],
       ["Prepared by", "Zarsham Waleed (466539), Muhammad Rayyan Faisal (475207)"],
-      ["Advisor / Co-advisor", "Dr Seemab Latif / Dr Naima Iltaf"],
+      ["Supervisor / Co-advisor", "Dr Seemab Latif / Dr Naima Iltaf"],
       ["Organization", "School of Electrical Engineering and Computer Science (SEECS), NUST, Islamabad"],
-      ["Date", "20 November 2026"],
-      ["Requirements baseline", "Software Requirements Specification v1.3 (28 October 2026)"],
-      ["Design baseline", "Software Design Specification v1.0 (5 October 2026)"],
+      ["Date", "6 December 2026"],
+      ["Requirements baseline", "Software Requirements Specification v1.4 (6 December 2026)"],
+      ["Design baseline", "Software Design Specification v1.1 (6 December 2026)"],
     ], [1, 3]),
   ];
 }
@@ -41,18 +41,19 @@ function control() {
       ["0.5", "15 Nov 2026", AUTH, "Test cases for MVP 3 to MVP 5 and the browser extension; nonfunctional test cases (performance, safety, security, quality, data)"],
       ["0.6", "18 Nov 2026", AUTH, "Evaluation testing; pass/fail, suspension and resumption criteria; defect management; deliverables"],
       ["1.0", "20 Nov 2026", AUTH, "Test baseline: schedule, responsibilities, risks and requirements traceability; consistency review against SRS v1.3 and SDS v1.0"],
+      ["1.1", "6 Dec 2026", AUTH, "Aligned with SRS v1.4 and SDS v1.1: password-reset case (TC-4.1-09); deletion scopes phased (period, all-data and account deletion in MVP 4); six safety invariants; supervisor as locked-test custodian; email only to the account holder; evaluation measures referenced to SRS 6.5; responsibilities aligned with SDS 13.3"],
     ], [0.8, 1.2, 2.2, 4.4]),
     H2("Review and Approval"),
     ...T(["Role", "Name", "Signature", "Date"], [
       ["Author", "Muhammad Rayyan Faisal", "", ""],
       ["Author", "Zarsham Waleed", "", ""],
-      ["Advisor (reviewer)", "Dr Seemab Latif", "", ""],
+      ["Supervisor (reviewer)", "Dr Seemab Latif", "", ""],
       ["Co-advisor (reviewer)", "Dr Naima Iltaf", "", ""],
     ], [2, 2.5, 2, 1.5]),
     H2("Reference Documents"),
     ...T(["ID", "Document", "Use in this plan"], [
-      ["REF-1", "Autonoetic Software Requirements Specification v1.3 (28 October 2026)", "Requirements under test; every requirement ID (REQ, PERF, SAFE, SEC, QUAL, BR, OTH) comes from it"],
-      ["REF-2", "Autonoetic Software Design Specification v1.0 (5 October 2026)", "Components (C01 to C38), interfaces, data model and verification design the tests are built against"],
+      ["REF-1", "Autonoetic Software Requirements Specification v1.4 (6 December 2026)", "Requirements under test; every requirement ID (REQ, PERF, SAFE, SEC, QUAL, BR, OTH) comes from it"],
+      ["REF-2", "Autonoetic Software Design Specification v1.1 (6 December 2026)", "Components (C01 to C38), interfaces, data model and verification design the tests are built against"],
       ["REF-3", "IEEE Std 829-2008, Software and System Test Documentation", "Structure of this master test plan"],
       ["REF-4", "ISO/IEC/IEEE 29119-3:2021, Test Documentation", "Test case, incident and summary report fields"],
       ["REF-5", "OWASP Application Security Verification Standard 4.0", "Security test checklist"],
@@ -82,21 +83,21 @@ function intro() {
   return [
     H1("1. Introduction"),
     H2("1.1 Purpose"),
-    P("This master test plan defines how Autonoetic will be verified against its Software Requirements Specification v1.3 (REF-1) and Software Design Specification v1.0 (REF-2): what is tested, at which level, with which data and tools, in which environment, by whom, and when a test, an increment or a release passes. It also specifies the key test cases for every SRS feature and nonfunctional requirement group."),
+    P("This master test plan defines how Autonoetic will be verified against its Software Requirements Specification v1.4 (REF-1) and Software Design Specification v1.1 (REF-2): what is tested, at which level, with which data and tools, in which environment, by whom, and when a test, an increment or a release passes. It also specifies the key test cases for every SRS feature and nonfunctional requirement group."),
     P("Test results are not part of this plan. They are recorded in the test summary report of each increment and in the evaluation reports (Section 13)."),
     H2("1.2 Scope"),
     P("The plan covers the complete system across the Pre-MVP foundation, MVP 1 to MVP 5 and the browser-extension workstream: the web application, the backend services that maintain the Personal World Model, the connectors, the model gateway and agents, the proactive pipeline, the action executor, the privacy and deletion services, the evaluation harness, the Chrome extension and its /ext/v1 API. Items outside the SRS scope are listed in Section 4."),
     H2("1.3 Test Objectives"),
     B("Show that every SRS requirement is met in the increment that first requires it, and stays met in every later increment."),
-    B("Keep the five safety invariants at zero on every run: cross-user leakage, unauthorised source use, unconfirmed writes, deletion residue, and real data sent to an unapproved model."),
+    B("Keep the six safety invariants of SRS Section 1.2 at zero on every run: cross-user leakage, unauthorised source use, real data sent to a model provider not approved for real data, unconfirmed external writes, confirmation-hash violations and residue after verified deletion."),
     B("Produce the evidence each readiness milestone needs (SRS Section 6.8)."),
     B("Measure the research and component targets of QUAL-04 and QUAL-05 under evaluation conditions A, B, B′, C and D."),
     B("Find regressions before they reach the main branch, and keep every fixed defect covered by a regression test."),
     H2("1.4 Intended Audience"),
     ...T(["Reader", "Sections of most use"], [
-      ["Advisors and evaluation committee", "1, 6, 9, 10, 14 and 17: approach, increment plans, evaluation, criteria, schedule, traceability"],
+      ["Supervisor, co-advisor and evaluation committee", "1, 6, 9, 10, 14 and 17: approach, increment plans, evaluation, criteria, schedule, traceability"],
       ["Developers (both team members)", "5 to 8 and 11: approach, suites, test cases, environments"],
-      ["Locked-test custodian", "9.2, 9.5 and 15: partitions, final runs, custody"],
+      ["Supervisor as locked-test custodian", "9.2, 9.5 and 15: partitions, final runs, custody"],
       ["Pilot ethics and privacy reviewers", "5.4, 8.3, 10 and 11.4: test data rules, security tests, real-data gate"],
     ], [2.6, 6]),
     H2("1.5 Document Organisation"),
@@ -108,7 +109,7 @@ function items() {
   return [
     H1("2. Test Items"),
     H2("2.1 Items Under Test"),
-    P("The items are the components of SDS v1.0, grouped as they are built and tested."),
+    P("The items are the components of SDS v1.1, grouped as they are built and tested."),
     CAP("Test items"),
     ...T(["Test item", "SDS components", "First MVP", "Tested through"], [
       ["Web application", "C01", "1", "Browser (Playwright), generated API client"],
@@ -132,7 +133,7 @@ function items() {
       ["Behaviour observation", "C37", "3", "Activity events, features, observations"],
     ], [2.8, 1.3, 1.3, 3.2]),
     H2("2.2 Baselines and Configuration Under Test"),
-    B("Requirements: SRS v1.3. Design: SDS v1.0."),
+    B("Requirements: SRS v1.4. Design: SDS v1.1."),
     B("Code: the commit and the release-candidate tag of each increment."),
     B("Configuration: the configuration version (models, prompts, thresholds, budgets, retention), the model registry entry and the prompt versions."),
     B("Data: dataset versions and split manifests; mock-provider fixture versions."),
@@ -240,7 +241,7 @@ function approach() {
     ...T(["Data set", "Use", "Rules"], [
       ["Unit and integration fixtures", "Documents, provider payloads, edge cases", "Versioned with the code; no personal data"],
       ["Mock-provider fixtures", "Calendar, Drive, Gmail, Tasks, Contacts, GitHub, extension backend", "Replayable with fault injection; recorded responses for provider behaviour"],
-      ["Synthetic worlds (DEV, VAL, locked TEST)", "Evaluation and demonstrations", "Six to ten worlds, 150 to 300 cases, split by whole world (OTH-24, OTH-25); TEST encrypted and held by the custodian"],
+      ["Synthetic worlds (DEV, VAL, locked TEST)", "Evaluation and demonstrations", "Six to ten worlds, 150 to 300 cases, split by whole world (OTH-24, OTH-25); TEST encrypted and held by the supervisor as custodian"],
       ["RPWC", "Model selection only", "Never for validation, the locked test or demonstrations (OTH-14)"],
       ["Gold sets (extraction, identity, conflicts, proactive)", "Scorecards for E02, E04, E11, E17 to E20", "Double-annotated on at least 20% of cases (OTH-28)"],
       ["Prompt-injection fixture suite", "SAFE-07", "At least 40 cases, including indirect and multilingual"],
@@ -391,8 +392,9 @@ function evaluation() {
     H2("9.2 Datasets and Partitions"),
     B("Six to ten synthetic personal worlds with 150 to 300 evaluation cases in English, covering the case types of OTH-27."),
     B("Worlds split by whole world into model-selection, development (DEV), validation (VAL) and locked-test (TEST) partitions before any tuning, with near-duplicate checks across partitions (OTH-25)."),
-    B("The locked TEST set is encrypted and held by the designated custodian, a team member; implementers never see it, and the supervisor releases its key at the freeze (OTH-26, BR-06). The weaker separation is reported with the results."),
+    B("The locked TEST set is encrypted and held by the supervisor as custodian; implementers never see it before the Configuration Freeze, when the supervisor releases its key (OTH-26, BR-06). The TEST worlds come from the same generator and templates as DEV, and this shared origin is reported with the results (SRS 2.8)."),
     H2("9.3 Evaluation Identifiers and Targets"),
+    P("The evaluation measures E01 to E31 are defined in SRS Section 6.5; the table gives the target each one is checked against and the increment in which it is first scored."),
     CAP("Evaluation identifiers, targets and first increment"),
     ...T(["ID", "Area", "Target or measure (SRS)", "First MVP"], [
       ["E01", "Parsing (char-F1; OCR CER)", "char-F1 ≥ 0.98 (QUAL-05); CER reported from MVP 4", "1"],
@@ -428,7 +430,7 @@ function evaluation() {
       ["E31", "Browser extension", "Extension requirements evidence table complete", "4"],
     ], [0.6, 2.4, 4.6, 1]),
     H2("9.4 Safety Invariants"),
-    P("Five invariants are computed on every evaluation run and every release candidate: cross-user leakage (E29), unauthorised source use (E13), unconfirmed writes (E25), deletion residue (E12) and real data sent to an unapproved model (gateway audit). Each must be exactly 0. A non-zero value is a severity 1 defect and blocks the release (Section 12)."),
+    P("The six invariants of SRS Section 1.2 are computed on every evaluation run and every release candidate: cross-user leakage (E29), unauthorised source use (E13), real data sent to a model provider not approved for real data (gateway audit), unconfirmed external writes (E25), confirmation-hash violations (E25) and residue after verified deletion (E12). Each must be exactly 0. A non-zero value is a severity 1 defect and blocks the release (Section 12)."),
     H2("9.5 Run Cadence"),
     ...T(["Run", "Content", "Partition", "From"], [
       ["Nightly", "30-case DEV subset (E06, E08, E10, E13, E29) with trend alert", "DEV", "MVP 1"],
@@ -460,7 +462,7 @@ function criteria() {
       ["Contract", "Schemas exported; client and extension contracts generated", "No drift; contract suites pass"],
       ["System (end to end)", "Images build; services healthy; seeded synthetic account", "All flows pass with no WCAG 2.2 AA violations"],
       ["Evaluation", "Dataset version, configuration version and model registry recorded; no TEST access before the freeze", "Run completed with every metric and safety invariant stored"],
-      ["Acceptance", "All suites green on the release candidate; demo world loaded", "Demonstration script complete; readiness evidence reviewed with the advisors"],
+      ["Acceptance", "All suites green on the release candidate; demo world loaded", "Demonstration script complete; readiness evidence reviewed with the supervisor and co-advisor"],
     ], [1.6, 3.5, 3.5]),
     H2("10.3 Increment Exit Criteria"),
     ...T(["Readiness milestone (SRS 6.8)", "Required test evidence"], [
@@ -481,7 +483,7 @@ function criteria() {
     H2("10.5 Resumption Requirements"),
     B("The cause is found and fixed, and a regression test for it is merged."),
     B("The suspended suites are re-run in full on the fixed build, not only the failed cases."),
-    B("A suspected TEST exposure is recorded as a deviation and reported with the results; the custodian decides with the advisors whether a fresh locked set is needed."),
+    B("A suspected TEST exposure is recorded as a deviation and reported with the results; the supervisor, as custodian, decides with the co-advisor whether a fresh locked set is needed."),
   ];
 }
 
@@ -513,7 +515,7 @@ function environment() {
     B("Test environments hold synthetic data only; the pilot environment is separate, with its own database and credentials."),
     B("Hosted model providers may receive synthetic test data only (SEC-16)."),
     B("Secrets for staging are stored encrypted and never committed; CI runs a secret scan (SEC-06)."),
-    B("Locked TEST worlds are stored encrypted and accessed only by the custodian, with every access audited."),
+    B("Locked TEST worlds are stored encrypted and accessed only by the supervisor as custodian, with every access audited."),
   ];
 }
 
@@ -523,7 +525,7 @@ function defects() {
     P("Every failed test or reported issue becomes a defect in the project's issue tracker using the bug template (steps, expected and actual result, test case ID, build, configuration version and severity)."),
     CAP("Defect severity"),
     ...T(["Severity", "Meaning", "Examples", "Response"], [
-      ["S1 Critical", "Safety invariant, security or data-loss failure", "Cross-user leak; residue after deletion; unconfirmed write; real data to an unapproved model", "Blocks merge and release; fixed before other work"],
+      ["S1 Critical", "Safety invariant, security or data-loss failure", "Cross-user leak; residue after deletion; unconfirmed write or confirmation-hash violation; real data to an unapproved model", "Blocks merge and release; fixed before other work"],
       ["S2 Major", "A requirement fails with no workaround", "Brief omits missing access; sync loses items; wrong current value", "Fixed within the increment; blocks its readiness milestone"],
       ["S3 Minor", "A requirement fails with a workaround, or a target is missed within tolerance", "Status label wrong; latency slightly above target on one operation", "Scheduled; may be deferred with a recorded reason"],
       ["S4 Trivial", "Cosmetic or wording issue", "Misaligned text; typo", "Fixed when convenient"],
@@ -574,11 +576,11 @@ function responsibilities() {
   return [
     H1("15. Responsibilities"),
     ...T(["Role", "Person", "Testing responsibilities"], [
-      ["Platform, data and integrations", "Zarsham Waleed", "Foundation and isolation suites, connectors and mock providers, staging proofs, deletion and retention, projections, extension tests, drills"],
-      ["Models, reasoning and experience", "Muhammad Rayyan Faisal", "Gateway and agent suites, extraction, answers, briefs, planning and proactive suites, web end-to-end and accessibility, evaluation harness and reports"],
+      ["Extension, connectors, data and operations", "Zarsham Waleed", "Extension and /ext/v1 tests, connectors and mock providers, staging proofs, world-generator and dataset checks, deployment smoke tests, drills"],
+      ["Platform, memory, models and experience", "Muhammad Rayyan Faisal", "Foundation and isolation suites, ingestion, memory and projections, deletion and retention, gateway and agent suites, extraction, answers, briefs, planning and proactive suites, web end-to-end and accessibility, evaluation harness and reports"],
       ["Both team members", "Zarsham Waleed, Muhammad Rayyan Faisal", "Code review of tests, defect triage, demonstration scripts, test summary reports"],
-      ["Locked-test custodian", "Designated team member", "Holds the encrypted TEST worlds, runs only final frozen runs, audits access (OTH-26)"],
-      ["Advisors", "Dr Seemab Latif, Dr Naima Iltaf", "Review readiness evidence; the supervisor releases the locked-test key at the freeze (BR-06)"],
+      ["Supervisor (locked-test custodian)", "Dr Seemab Latif", "Holds the encrypted TEST worlds and their key, releases them only for the final frozen runs and audits access (OTH-26, BR-06); reviews readiness evidence"],
+      ["Co-advisor", "Dr Naima Iltaf", "Reviews readiness evidence"],
       ["Pilot participants", "Five to ten consented users", "Scripted tasks and SUS questionnaire (MVP 5)"],
     ], [2.2, 2.2, 4.2]),
   ];
@@ -634,9 +636,9 @@ function traceability() {
   }
   const reviewWhy = {
     "SEC-18": "Inspection of product text and documentation: no end-to-end encryption claim",
-    "BR-07": "Change-control review: changes to claim, workflows, baselines, test set, safety or privacy boundary approved by the advisors",
+    "BR-07": "Change-control review: changes to claim, workflows, baselines, test set, safety or privacy boundary approved by the supervisor",
     "BR-10": "Review of every published result for anonymisation or aggregation",
-    "BR-13": "Planning review: any scope cut follows the contingency order",
+    "BR-13": "Planning review: any scope cut follows the contingency order of SRS Section 6.8",
     "OTH-16": "Licence review recorded before PyMuPDF is enabled",
     "OTH-18": "Ethics determination and consent records checked at the real-data gate",
     "OTH-19": "Data-protection checklist reviewed before the pilot",
@@ -665,7 +667,7 @@ function appendices() {
       ["Abstention", "Declining to answer when evidence is insufficient, naming what is missing"],
       ["Condition A / B / B′ / C / D", "Evaluation conditions: stateless LLM; conventional RAG; recency baseline; Autonoetic without proactivity; full Autonoetic"],
       ["Counterfactual pair", "The same case run with and without one permission or source, to show the system respects it"],
-      ["Custodian", "The person who holds the locked test set and releases it only for final frozen runs"],
+      ["Custodian", "The supervisor, who holds the locked test set and releases it only for the final frozen runs"],
       ["DEV / VAL / TEST", "Development, validation and locked-test partitions of the synthetic worlds"],
       ["Mock provider", "A local service that imitates a provider API from fixtures, with fault injection"],
       ["Provider-verification record", "The recorded staging proof that a connector works with the real provider"],
