@@ -123,6 +123,9 @@ services:
         AUTONOETIC_API_ORIGIN: http://api:8000
     profiles: ["foundation", "memory"]
     ports: ["127.0.0.1:${WEB_HOST_PORT:-3000}:3000"]
+    environment:
+      # Read at run time by src/proxy.ts: HSTS is sent outside local and test.
+      AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
     depends_on:
       api: { condition: service_started }
 
