@@ -1,0 +1,10 @@
+# Reviewed waivers for the container image scan (SRS SEC-14; MVP 1 Phase 4 MC2).
+#
+# CI scans the API and web images built by the docker-build job with Trivy (HIGH and CRITICAL
+# findings that have a fix). A finding fails CI unless it is listed here, one per line, with an
+# expiry date (exp:YYYY-MM-DD, at most 6 months ahead) and a reason in the comment above it.
+# Policy and review steps: security/README.md.
+#
+# Example:
+#   # base image curl, not reachable from the app; reviewed 2026-12-06 by <name>
+#   CVE-2026-12345 exp:2027-06-01
