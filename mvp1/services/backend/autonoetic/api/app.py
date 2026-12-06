@@ -25,6 +25,7 @@ from autonoetic.api import (
 )
 from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
+from autonoetic.api.rate_limits import RateLimitStore, store_from
 from autonoetic.api.security_headers import install_security_headers
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import Clock, system_clock
@@ -48,6 +49,7 @@ def create_app(
     calendar: CalendarRuntime | None = None,
     answers: AnswerDeps | None = None,
     eval_engine: Engine | None = None,
+    rate_limits: RateLimitStore | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     quiet_http_client_logs()
@@ -102,6 +104,12 @@ def create_app(
         )
 
     application.state.answers = lazy_answers
+
+    @cache
+    def lazy_rate_limits() -> RateLimitStore:
+        return rate_limits or store_from(resolved)
+
+    application.state.rate_limits = lazy_rate_limits
 
     health_router = APIRouter(prefix="/api/v1")
 

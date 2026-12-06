@@ -33,11 +33,19 @@ _STATUS_CODES: dict[int, ErrorCode] = {
 class ProblemError(Exception):
     """Raise from a route to return a specific problem code."""
 
-    def __init__(self, status: int, code: ErrorCode, detail: str | None = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: ErrorCode,
+        detail: str | None = None,
+        *,
+        retry_after_s: int | None = None,
+    ) -> None:
         super().__init__(detail or code.value)
         self.status = status
         self.code = code
         self.detail = detail
+        self.retry_after_s = retry_after_s  # also sent as the Retry-After header
 
 
 def problem_response(
@@ -54,8 +62,16 @@ def problem_response(
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ProblemError)
     async def _problem(request: Request, exc: ProblemError) -> JSONResponse:
+        headers = None if exc.retry_after_s is None else {"Retry-After": str(exc.retry_after_s)}
         return problem_response(
-            ProblemDetails.build(exc.status, exc.code, detail=exc.detail, instance=request.url.path)
+            ProblemDetails.build(
+                exc.status,
+                exc.code,
+                detail=exc.detail,
+                retry_after_s=exc.retry_after_s,
+                instance=request.url.path,
+            ),
+            headers,
         )
 
     @app.exception_handler(StarletteHTTPException)
