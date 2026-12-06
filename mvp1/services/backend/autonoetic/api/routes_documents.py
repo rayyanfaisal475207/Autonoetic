@@ -22,6 +22,7 @@ from starlette.datastructures import UploadFile
 
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Artifact, DocumentVersion, SourceItem
 from autonoetic.ingestion.inspect import MAX_UPLOAD_BYTES, UploadRejectedError
@@ -142,7 +143,7 @@ UPLOAD_ERRORS = (
 )
 
 
-@router.post("/documents", status_code=201)
+@router.post("/documents", status_code=201, dependencies=[IdempotentDep])
 async def upload(
     request: Request, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, store: StoreDep
 ) -> UploadOut:
@@ -163,7 +164,7 @@ async def upload(
     return UploadOut.of(result)
 
 
-@router.post("/documents/{item_id}/versions", status_code=201)
+@router.post("/documents/{item_id}/versions", status_code=201, dependencies=[IdempotentDep])
 async def replace(
     item_id: UUID,
     request: Request,
@@ -309,7 +310,7 @@ class DeletionAccepted(BaseModel):
     status: str
 
 
-@router.delete("/documents/{item_id}", status_code=202)
+@router.delete("/documents/{item_id}", status_code=202, dependencies=[IdempotentDep])
 def delete_document(
     item_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> DeletionAccepted:

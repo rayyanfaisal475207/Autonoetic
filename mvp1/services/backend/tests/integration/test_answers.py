@@ -396,3 +396,28 @@ def test_a_conversation_lists_in_the_order_it_was_written(
         ("user", "Third question?"),
     ]
     assert [m["role"] for m in listed] == ["user", "assistant"] * 3
+
+
+def test_a_retried_question_replays_the_streamed_answer(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """MC1 (SRS SEC-09): the same Idempotency-Key replays the stream instead of asking again."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "Where is the CS-401 midterm",
+        {"claims": [{"text": "It is in Hall B.", "cite": "Hall B"}]},
+    )
+    session = chat.post("/api/v1/chat/sessions", json={}).json()["id"]
+    url = f"/api/v1/chat/sessions/{session}/messages"
+    body = {"content": "Where is the CS-401 midterm?"}
+    key = {"Idempotency-Key": "ask-once"}
+    first = chat.post(url, json=body, headers=key)
+    again = chat.post(url, json=body, headers=key)
+    assert first.status_code == again.status_code == 200
+    assert "answer.completed" in first.text
+    assert again.text == first.text
+    assert again.headers["idempotent-replayed"] == "true"
+    assert again.headers["content-type"].startswith("text/event-stream")
+    messages = chat.get(f"/api/v1/chat/sessions/{session}/messages").json()
+    assert len(messages) == 2  # one question, one answer: the retry stored nothing

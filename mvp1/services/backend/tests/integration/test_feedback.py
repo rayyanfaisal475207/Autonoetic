@@ -72,8 +72,21 @@ def test_correct_and_delete_apply_at_once_and_replay_idempotently(
         target_id=fact["id"],
         feedback_type="correct",
         value="Saturday 28 March 2026, 10:00",
+        note="moved",
+        expected_row_version=fact["row_version"],
     )
-    assert again.json()["replayed"] is True and again.json()["id"] == first.json()["id"]
+    assert again.headers["idempotent-replayed"] == "true"
+    assert again.json() == first.json()
+    # the same key for a different request is refused, not replayed
+    reused = feedback(
+        chat,
+        "k-correct",
+        target_type="fact",
+        target_id=fact["id"],
+        feedback_type="correct",
+        value="Saturday 28 March 2026, 10:00",
+    )
+    assert reused.status_code == 422 and reused.json()["code"] == "idempotency_key_reused"
     versions = chat.get(f"/api/v1/memory/facts/{fact['id']}").json()["versions"]
     assert [v["selection_reason_code"] for v in versions] == ["USER_CORRECTION", "USER_CORRECTION"]
     assert len(versions) == 2  # the replay created nothing

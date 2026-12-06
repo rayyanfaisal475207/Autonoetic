@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from autonoetic.api.deps import AuthDep, ClockDep, EngineDep
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Consent, Source
 from autonoetic.policy.consent import (
@@ -51,7 +52,7 @@ class ConsentGrant(BaseModel):
     consent_text: Annotated[str, Field(min_length=1, max_length=20000)]
 
 
-@router.post("/consents", status_code=201)
+@router.post("/consents", status_code=201, dependencies=[IdempotentDep])
 def grant(body: ConsentGrant, ctx: AuthDep, engine: EngineDep, clock: ClockDep) -> ConsentOut:
     try:
         consent_type = validate_consent_type(body.consent_type)
@@ -88,7 +89,7 @@ def get_consent(consent_id: UUID, ctx: AuthDep, engine: EngineDep) -> ConsentOut
         return ConsentOut.of(consent)
 
 
-@router.post("/consents/{consent_id}/withdraw", status_code=204)
+@router.post("/consents/{consent_id}/withdraw", status_code=204, dependencies=[IdempotentDep])
 def withdraw(consent_id: UUID, ctx: AuthDep, engine: EngineDep, clock: ClockDep) -> None:
     with tenant_transaction(engine, ctx.user_id) as session:
         if not withdraw_consent(session, ctx, consent_id, at=clock.now()):

@@ -365,8 +365,10 @@ def test_dont_suggest_this_blocks_the_topic_and_too_many_means_minimal(
     assert dismissed.status_code == 200
     assert dismissed.json()["result"] == {"notification_mode": "minimal", "status": "dismissed"}
     assert client.get("/api/v1/profile").json()["notification_mode"] == "minimal"
-    # Idempotent: the same event replays its first response.
-    assert feedback(client, card["id"], "dismiss", reason="too_many").json()["replayed"]
+    # Idempotent: the same request replays its first response.
+    again = feedback(client, card["id"], "dismiss", reason="too_many")
+    assert again.headers["idempotent-replayed"] == "true"
+    assert again.json() == dismissed.json()
     with sign_in(pipe, tenant) as other:
         pipe.clock.advance(timedelta(hours=25))
         assert suggest_now(other) == {"suggestion": None, "reason": "duplicate"}  # blocked

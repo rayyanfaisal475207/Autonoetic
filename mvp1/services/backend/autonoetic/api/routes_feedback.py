@@ -11,8 +11,11 @@
 |   | (``reason``; the topic is blocked) | applied at once (MVP1 10) |
 |   | trust: ``convincing``, ``partial``, ``not_convincing`` | stored; MVP 3 handlers |
 
-**Idempotent:** the event is keyed by ``client_event_id`` (or the ``Idempotency-Key`` header);
-repeating a request returns the first response with ``replayed: true`` and changes nothing.
+**Idempotent:** a request with an ``Idempotency-Key`` is replayed by the shared idempotency
+layer (``autonoetic.api.idempotency``, MC1): the same request returns the stored response with
+``Idempotent-Replayed: true``, a different request with the key is refused. The event is also
+unique per ``client_event_id`` (the key when the body gives none): a repeat of a body-keyed
+event returns the first response with ``replayed: true`` and changes nothing.
 **Ownership:** a target that isn't the caller's (or doesn't exist) is a 404, never a 403.
 """
 
@@ -29,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation, Suggestion
 from autonoetic.memory.user_actions import FactDeletedError, StaleFactError, correct, forget
@@ -159,7 +163,7 @@ def _apply(
     return "applied", {"fact_version_id": str(applied.version.id), "row_version": fact.row_version}
 
 
-@router.post("/feedback", response_model=FeedbackOut)
+@router.post("/feedback", response_model=FeedbackOut, dependencies=[IdempotentDep])
 def give_feedback(
     body: FeedbackIn,
     ctx: ConsentedDep,

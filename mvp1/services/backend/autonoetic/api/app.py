@@ -25,6 +25,7 @@ from autonoetic.api import (
 )
 from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
+from autonoetic.api.idempotency import install_idempotency
 from autonoetic.api.rate_limits import RateLimitStore, store_from
 from autonoetic.api.security_headers import install_security_headers
 from autonoetic.calendar.service import CalendarRuntime
@@ -132,6 +133,7 @@ def create_app(
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     install_error_handlers(application)
+    install_idempotency(application)  # inside the CSRF check: refused requests claim nothing
     install_csrf_protection(application)
     install_security_headers(application)  # outermost: also covers CSRF refusals
     return application
