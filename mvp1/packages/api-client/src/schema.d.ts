@@ -1391,6 +1391,16 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** CitedItemOut */
+        CitedItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+        };
         /** CommitmentOut */
         CommitmentOut: {
             /** Confidence */
@@ -1984,6 +1994,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Items
+             * @default []
+             */
+            items?: components["schemas"]["CitedItemOut"][];
             /**
              * Kind
              * @constant

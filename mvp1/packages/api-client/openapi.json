@@ -677,6 +677,25 @@
         "title": "CheckOut",
         "type": "object"
       },
+      "CitedItemOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "CitedItemOut",
+        "type": "object"
+      },
       "CommitmentOut": {
         "properties": {
           "confidence": {
@@ -2354,6 +2373,14 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CitedItemOut"
+            },
+            "title": "Items",
+            "type": "array"
           },
           "kind": {
             "const": "suggestion",

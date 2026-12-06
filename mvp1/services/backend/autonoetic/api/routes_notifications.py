@@ -24,6 +24,7 @@ from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Notification, Snooze, SourceItem
 from autonoetic.notifications.service import (
     active_snoozes,
+    cited_items,
     feed,
     mark_read,
     read_all,
@@ -37,6 +38,11 @@ router = APIRouter(prefix="/api/v1")
 NeedType = Literal["meeting_prep_due", "deadline_at_risk", "commitment_due"]
 
 
+class CitedItemOut(BaseModel):
+    id: UUID
+    title: str
+
+
 class NotificationOut(BaseModel):
     id: UUID
     kind: Literal["suggestion"]
@@ -48,6 +54,8 @@ class NotificationOut(BaseModel):
     status: Literal["unread", "read", "withdrawn"]
     created_at: datetime
     read_at: datetime | None
+    # The source items it rests on (none once withdrawn): the targets of an item snooze.
+    items: list[CitedItemOut] = []
 
 
 class FeedOut(BaseModel):
@@ -74,7 +82,7 @@ class SnoozeOut(BaseModel):
     created_at: datetime
 
 
-def _out(n: Notification) -> NotificationOut:
+def _out(n: Notification, items: list[SourceItem] | None = None) -> NotificationOut:
     return NotificationOut(
         id=n.id,
         kind=n.kind,
@@ -86,6 +94,7 @@ def _out(n: Notification) -> NotificationOut:
         status=n.status,
         created_at=n.created_at,
         read_at=n.read_at,
+        items=[CitedItemOut(id=i.id, title=i.title) for i in items or []],
     )
 
 
@@ -103,7 +112,9 @@ def _snooze_out(s: Snooze) -> SnoozeOut:
 def list_notifications(ctx: ConsentedDep, engine: EngineDep) -> FeedOut:
     """The insight feed, newest first (at most 50), and the unread count."""
     with tenant_transaction(engine, ctx.user_id) as session:
-        return FeedOut(items=[_out(n) for n in feed(session)], unread=unread(session))
+        rows = feed(session)
+        cited = cited_items(session, rows)
+        return FeedOut(items=[_out(n, cited[n.id]) for n in rows], unread=unread(session))
 
 
 @router.post(
@@ -119,7 +130,7 @@ def read_notification(
         if n is None:
             raise ProblemError(404, ErrorCode.NOT_FOUND, "no such notification")
         mark_read(session, n, clock.now())
-        return _out(n)
+        return _out(n, cited_items(session, [n])[n.id])
 
 
 @router.post("/notifications/read-all", response_model=UnreadOut, dependencies=[IdempotentDep])

@@ -450,7 +450,7 @@ def test_deleting_the_cited_document_withdraws_the_card(
     assert report[0] == "completed" and report[1]["residue"]["postgres"] == 0
     # The feed item is redacted the same way, and the item's snooze is gone (MC5).
     [item] = client.get("/api/v1/notifications").json()["items"]
-    assert (item["status"], item["title"]) == ("withdrawn", "Withdrawn insight")
+    assert (item["status"], item["title"], item["items"]) == ("withdrawn", "Withdrawn insight", [])
     assert "proposal" not in item["body"].lower() and "January" not in item["body"]
     assert client.get("/api/v1/snoozes").json() == []
     # The need record keeps no reference to the deleted item.
@@ -509,7 +509,7 @@ def test_a_delivered_card_reaches_the_feed_with_a_live_badge_and_read_state(
     """TC-4.16-01 (REQ-4.16-01, REQ-4.16-11): the delivered card is one unread feed item with
     a deterministic ID and a delivery receipt; the badge stream reports the unread count;
     reading it is saved, receipted once, and the badge drops."""
-    with_proposal(pipe, tenant, script)
+    item_id = with_proposal(pipe, tenant, script)
     with sign_in(pipe, tenant, notification_stream_s=0, notification_poll_s=0) as client:
         assert badge(client) == 0
         card = suggest_now(client)["suggestion"]
@@ -522,6 +522,7 @@ def test_a_delivered_card_reaches_the_feed_with_a_live_badge_and_read_state(
             card["title"],
             "deadline_at_risk",
         )
+        assert [i["id"] for i in item["items"]] == [str(item_id)]  # the item snooze's target
         assert badge(client) == 1
 
         read = client.post(f"/api/v1/notifications/{item['id']}/read")
