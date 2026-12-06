@@ -6,13 +6,14 @@ from uuid import UUID
 
 from autonoetic_contracts.enums import DataClass
 from autonoetic_contracts.errors import ErrorCode
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from autonoetic.api.csrf import new_csrf_token, set_csrf_cookie
 from autonoetic.api.deps import AuthDep, ClockDep, EngineDep, SettingsDep, set_session_cookie
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.rate_limits import client_ip, limit_by_ip
 from autonoetic.auth.passwords import WeakPasswordError
 from autonoetic.auth.service import (
     EmailTakenError,
@@ -65,7 +66,7 @@ class MeResponse(BaseModel):
     demo_world: str | None = None  # set for a demo-data account: the world it was loaded from
 
 
-@router.post("/auth/register", status_code=201)
+@router.post("/auth/register", status_code=201, dependencies=[Depends(limit_by_ip)])
 def register_account(
     body: RegisterRequest, engine: EngineDep, clock: ClockDep, settings: SettingsDep
 ) -> RegisterResponse:
@@ -93,7 +94,7 @@ def register_account(
     return RegisterResponse(user_id=user_id)
 
 
-@router.post("/auth/login", status_code=204)
+@router.post("/auth/login", status_code=204, dependencies=[Depends(limit_by_ip)])
 def login_session(
     body: LoginRequest,
     request: Request,
@@ -113,7 +114,7 @@ def login_session(
             window=timedelta(minutes=settings.login_failure_window_minutes),
             lock=timedelta(minutes=settings.login_lockout_minutes),
         ),
-        ip=request.client.host if request.client else None,
+        ip=client_ip(request, settings),
         user_agent=request.headers.get("user-agent"),
     )
     if issued is None:

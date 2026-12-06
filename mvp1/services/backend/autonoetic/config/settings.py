@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 if TYPE_CHECKING:
@@ -23,6 +23,24 @@ class LlmRouteSetting(BaseModel):
     num_ctx: int | None = Field(default=None, ge=512, le=1_048_576)  # Ollama context window
     think: bool | None = None  # Ollama: false turns a reasoning model's thinking off
     reasoning_effort: str | None = None  # OpenAI-compatible APIs: e.g. "none", "low"
+
+
+class RateLimitSetting(BaseModel):
+    """One route class of ``AUTONOETIC_RATE_LIMITS`` (JSON): a token bucket."""
+
+    capacity: int = Field(ge=1)  # requests allowed in a burst
+    per_minute: float = Field(gt=0)  # refill rate
+
+
+# SRS SEC-08, provisional; RATE_LIMIT_POLICY_VERSION in autonoetic.api.rate_limits names them.
+DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
+    "auth": RateLimitSetting(capacity=20, per_minute=20),  # per client IP
+    "upload": RateLimitSetting(capacity=30, per_minute=30),
+    "chat": RateLimitSetting(capacity=20, per_minute=20),
+    "connector_sync": RateLimitSetting(capacity=6, per_minute=6),
+    "feedback": RateLimitSetting(capacity=60, per_minute=60),
+    "default": RateLimitSetting(capacity=300, per_minute=300),
+}
 
 
 class Settings(BaseSettings):
@@ -141,8 +159,32 @@ class Settings(BaseSettings):
     login_max_failures: int = Field(default=10, ge=1)
     login_failure_window_minutes: int = Field(default=15, ge=1)
     login_lockout_minutes: int = Field(default=15, ge=1)
+    # Rate limits (SRS SEC-08): token buckets per route class, per user (per client IP for
+    # sign-in and registration). Entries given here replace the defaults class by class.
+    rate_limits: dict[str, RateLimitSetting] = Field(
+        default_factory=lambda: dict(DEFAULT_RATE_LIMITS)
+    )
+    # "redis" shares buckets across API processes; "memory" is per process. Unset: memory in
+    # the test environment, Redis everywhere else.
+    rate_limit_store: Literal["redis", "memory"] | None = None
+    # Trusted proxies in front of the API that append to X-Forwarded-For. 0: use the socket
+    # peer address. Never count the web app's proxy, which passes a client's header through.
+    forwarded_for_hops: int = Field(default=0, ge=0, le=5)
     # Secure cookies everywhere except plain-HTTP local development.
     cookie_secure: bool | None = None
+
+    @field_validator("rate_limits")
+    @classmethod
+    def _keep_default_classes(
+        cls, value: dict[str, RateLimitSetting]
+    ) -> dict[str, RateLimitSetting]:
+        return {**DEFAULT_RATE_LIMITS, **value}
+
+    @property
+    def rate_limit_backend(self) -> Literal["redis", "memory"]:
+        if self.rate_limit_store is not None:
+            return self.rate_limit_store
+        return "memory" if self.environment == "test" else "redis"
 
     @property
     def secure_cookies(self) -> bool:

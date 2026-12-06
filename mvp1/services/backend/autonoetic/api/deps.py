@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 
 from autonoetic.api.csrf import new_csrf_token, set_csrf_cookie
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.rate_limits import enforce_rate_limit
 from autonoetic.auth.service import resolve_session
 from autonoetic.clock import Clock
 from autonoetic.config import Settings
@@ -64,6 +65,8 @@ def require_auth(
     )
     if resolved is None:
         raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "sign in to continue")
+    # SRS SEC-08: one token from this user's bucket for the route's class.
+    enforce_rate_limit(request, f"u:{resolved.context.user_id}", now=clock.now())
     set_session_cookie(response, settings, token)  # sliding expiry: renew the cookie too
     csrf = request.cookies.get(settings.csrf_cookie_name)
     set_csrf_cookie(response, settings, csrf or new_csrf_token())
