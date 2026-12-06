@@ -9,8 +9,9 @@ The score is used only after every gate passes, and below 0.50 the state is upda
   and the need is still ahead.
 * **conflict**: no cited fact is disputed.
 * **unresolved**: the need is still open (not done, cancelled or awaiting the user's decision).
-* **duplicate**: the topic is not blocked ("Don't suggest this"), not snoozed, and not shown
-  in the last 24 h for the same state.
+* **duplicate**: the topic is not blocked ("Don't suggest this"), not snoozed (the card, or a
+  scoped snooze of an item it cites, its topic or its need type), and not shown in the last
+  24 h for the same state.
 * **budget**: at most one card per signed-in session and ten per day; Minimal mode shows only
   what is due within 24 h.
 
@@ -27,6 +28,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Suggestion
+from autonoetic.notifications.service import snoozed
 from autonoetic.suggestions.detector import Need
 
 Gate = Literal["authorization", "freshness", "conflict", "unresolved", "duplicate", "budget"]
@@ -95,6 +97,14 @@ def _authorization(session: Session, need: Need, d: Delivery) -> bool:
 
 
 def _duplicate(session: Session, need: Need, d: Delivery) -> bool:
+    if snoozed(
+        session,
+        topic_key=need.topic_key,
+        need_type=need.rule,
+        item_ids=sorted({str(e.source_item_id) for e in need.evidence if e.source_item_id}),
+        now=d.now,
+    ):
+        return False  # held back until the snooze ends, then gated again
     earlier = session.scalars(
         select(Suggestion).where(Suggestion.topic_key == need.topic_key)
     ).all()

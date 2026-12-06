@@ -19,6 +19,7 @@ from autonoetic.api import (
     routes_evidence,
     routes_feedback,
     routes_memory,
+    routes_notifications,
     routes_profile,
     routes_sources,
     routes_suggestions,
@@ -132,6 +133,7 @@ def create_app(
     application.include_router(routes_evidence.router)
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
+    application.include_router(routes_notifications.router)
     install_error_handlers(application)
     install_idempotency(application)  # inside the CSRF check: refused requests claim nothing
     install_csrf_protection(application)

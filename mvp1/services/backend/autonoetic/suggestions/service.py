@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import (
     NeedPrediction,
+    Snooze,
     Suggestion,
     SuggestionCandidate,
     SuggestionEvidence,
@@ -34,6 +35,7 @@ from autonoetic.db.models import (
     UserProfile,
 )
 from autonoetic.db.outbox import add_event
+from autonoetic.notifications.service import forget_item, notify, withdraw_for
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunSpec, Steps, record_run
 from autonoetic.suggestions.detector import HORIZON, LEAD, RULES, Need, detect
@@ -151,6 +153,7 @@ def withdraw(session: Session, s: Suggestion, reason: str, now: datetime) -> Non
     s.action_href = None
     session.execute(delete(SuggestionEvidence).where(SuggestionEvidence.suggestion_id == s.id))
     _set_status(session, s, "withdrawn", now, reason)
+    withdraw_for(session, s.id, s.body, now)  # the feed item goes the same way
 
 
 def _find(session: Session, s: Suggestion, now: datetime, timezone: str) -> Need | None:
@@ -222,6 +225,7 @@ def _deliver(
             )
         )
     add_event(session, _event(EventType.SUGGESTION_DELIVERED, s, d.now), created_at=d.now)
+    notify(session, s, d.now)
     return s
 
 
@@ -463,6 +467,7 @@ def withdraw_item(session: Session, *, item_id: UUID, now: datetime) -> int:
     session.execute(
         update(NeedPrediction).where(_cites_item(item_id)).values(evidence=[], status="withdrawn")
     )
+    forget_item(session, item_id)
     return len(ids)
 
 
@@ -480,4 +485,9 @@ def suggestion_residue(session: Session, item_id: UUID) -> int:
     needs = session.scalar(
         select(func.count()).select_from(NeedPrediction).where(_cites_item(item_id))
     )
-    return int(cited or 0) + int(needs or 0)
+    snoozes = session.scalar(
+        select(func.count())
+        .select_from(Snooze)
+        .where(Snooze.scope == "item", Snooze.target == str(item_id))
+    )
+    return int(cited or 0) + int(needs or 0) + int(snoozes or 0)

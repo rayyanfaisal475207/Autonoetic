@@ -334,6 +334,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "proposal_id": _pending_proposal(database, owner),
         "fact_id": _fact(database, owner),
         **_chat(database, owner),
+        **_insight(database, owner),
         "evidence_kind": "fact_version",
         "evidence_ref": owner_rows(
             database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
@@ -361,6 +362,28 @@ def _chat(database: Database, owner: Tenant) -> dict[str, object]:
             {"u": owner.user_id, "s": chat_id},
         ).scalar_one()
     return {"chat_session_id": chat_id, "message_id": message_id}
+
+
+def _insight(database: Database, owner: Tenant) -> dict[str, object]:
+    """A feed item and a snooze of the owner's, written directly (MC5)."""
+    with database.owner.begin() as conn:
+        notification_id = conn.execute(
+            text(
+                "INSERT INTO notifications (id, user_id, kind, need_type, topic_key, title, body,"
+                " status, created_at) VALUES (gen_random_uuid(), :u, 'suggestion',"
+                " 'deadline_at_risk', 'cs-401', 'Private', 'secret', 'unread', now()) RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+        snooze_id = conn.execute(
+            text(
+                "INSERT INTO snoozes (id, user_id, scope, target, until, created_at)"
+                " VALUES (gen_random_uuid(), :u, 'topic', 'cs-401', now() + interval '1 day',"
+                " now()) RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+    return {"notification_id": notification_id, "snooze_id": snooze_id}
 
 
 def _fact(database: Database, owner: Tenant) -> object:
@@ -462,6 +485,13 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " JOIN chat_messages m ON m.session_id = s.id WHERE s.id = :s GROUP BY s.title",
         s=foreign["chat_session_id"],
     ) == [("Private", 1)]
+    # ...B's feed item is still unread and B's snooze still in effect...
+    assert owner_rows(
+        database, "SELECT status FROM notifications WHERE id = :n", n=foreign["notification_id"]
+    ) == [("unread",)]
+    assert owner_rows(
+        database, "SELECT cancelled_at FROM snoozes WHERE id = :s", s=foreign["snooze_id"]
+    ) == [(None,)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,

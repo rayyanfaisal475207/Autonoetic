@@ -96,6 +96,11 @@ class Settings(BaseSettings):
     relay_db_password: SecretStr | None = None
     sync_db_password: SecretStr | None = None
 
+    # Insight-feed badge stream (MC5): how often it checks the unread count, and how long one
+    # stream stays open before the browser's EventSource reconnects.
+    notification_poll_s: float = 2.0
+    notification_stream_s: float = 55.0
+
     # Object storage (ADR 003): filesystem backend in MVP 1.
     object_store_root: str = ".local/objects"
 
