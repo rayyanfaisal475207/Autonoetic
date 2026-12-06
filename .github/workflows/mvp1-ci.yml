@@ -124,14 +124,53 @@ jobs:
           path: mvp1/apps/web/playwright-report
           retention-days: 7
 
+  # Builds both images, then scans them (SRS SEC-14): HIGH or CRITICAL findings with a fixed
+  # version fail, unless waived with an expiry in mvp1/security/trivyignore.
   docker-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Build the API image from the workspace root
-        run: docker build -f mvp1/services/backend/Dockerfile mvp1
+        run: docker build -t autonoetic-api:ci -f mvp1/services/backend/Dockerfile mvp1
       - name: Build the web image from the workspace root
-        run: docker build -f mvp1/apps/web/Dockerfile mvp1
+        run: docker build -t autonoetic-web:ci -f mvp1/apps/web/Dockerfile mvp1
+      - name: Scan the API image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: autonoetic-api:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: mvp1/security/trivyignore
+      - name: Scan the web image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          skip-setup-trivy: true
+          image-ref: autonoetic-web:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: mvp1/security/trivyignore
+
+  # Dependency vulnerabilities and licences (SRS SEC-14, OTH-15, OTH-16) for both lockfiles.
+  # Licences outside the allow-list and known vulnerabilities fail, unless waived with an
+  # expiry in mvp1/security/osv-scanner.toml. Policy: mvp1/security/README.md.
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Scan uv.lock and package-lock.json (vulnerabilities and licences)
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --config=mvp1/security/osv-scanner.toml
+            --lockfile=mvp1/uv.lock
+            --lockfile=mvp1/package-lock.json
+            --licenses=MIT,MIT-0,Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,0BSD,Python-2.0,PSF-2.0,Unlicense,CC0-1.0,Zlib,BlueOak-1.0.0
 
   secret-scan:
     runs-on: ubuntu-latest

@@ -1,0 +1,23 @@
+# Reviewed waivers for the dependency and licence scan (SRS SEC-14, OTH-15; MVP 1 Phase 4 MC2).
+#
+# CI runs OSV-Scanner over uv.lock and package-lock.json with this file and the licence
+# allow-list in .github/workflows/mvp1-ci.yml (job "security"). A finding fails CI unless it is
+# waived here. Every waiver needs:
+#   - a reason a reviewer can check (why it does not apply, or why it is acceptable for now);
+#   - an expiry date (ignoreUntil / effectiveUntil), at most 6 months ahead; after it the
+#     finding fails CI again and must be fixed or reviewed again.
+# Policy and review steps: security/README.md.
+#
+# Vulnerability waiver:
+#   [[IgnoredVulns]]
+#   id = "GHSA-xxxx-xxxx-xxxx"
+#   ignoreUntil = 2027-06-01
+#   reason = "..."
+#
+# Licence waiver for one package (a reviewed licence outside the allow-list):
+#   [[PackageOverrides]]
+#   name = "package-name"
+#   ecosystem = "PyPI"          # or "npm"
+#   license.ignore = true
+#   effectiveUntil = 2027-06-01
+#   reason = "..."
