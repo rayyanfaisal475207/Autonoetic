@@ -66,6 +66,12 @@ EMPTY_TENANT_TABLES = (
     "idempotency_keys",
     "agent_runs",
     "decision_traces",
+    "need_predictions",
+    "suggestion_candidates",
+    "timing_decisions",
+    "notifications",
+    "delivery_receipts",
+    "snoozes",
 )
 DOCUMENT_TABLES = (
     "source_items",
