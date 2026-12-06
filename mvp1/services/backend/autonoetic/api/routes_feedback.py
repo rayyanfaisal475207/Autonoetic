@@ -2,7 +2,8 @@
 
 | Target | Types | Effect |
 |---|---|---|
-| fact | ``correct`` (with ``value``), ``delete`` | applied at once (the memory service) |
+| fact | ``correct`` (with ``value``), ``confirm``, ``delete`` | applied at once (the memory |
+|   |   | service) |
 | message (an answer) | relevance and trust: ``relevant``, ``not_relevant``, |
 |   | ``convincing``, ``partial``, ``not_convincing`` | stored; MVP 3 handlers |
 | citation (``target_id`` = answer, ``citation_ref`` = item) | ``relevant``, |
@@ -35,13 +36,21 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation, Suggestion
-from autonoetic.memory.user_actions import FactDeletedError, StaleFactError, correct, forget
+from autonoetic.memory.user_actions import (
+    FactDeletedError,
+    NothingToConfirmError,
+    StaleFactError,
+    confirm,
+    correct,
+    forget,
+)
 from autonoetic.suggestions.service import SuggestionClosedError, record_outcome
 
 router = APIRouter(prefix="/api/v1")
 
 FeedbackType = Literal[
     "correct",
+    "confirm",
     "delete",
     "relevant",
     "not_relevant",
@@ -55,7 +64,7 @@ FeedbackType = Literal[
 TargetType = Literal["fact", "message", "citation", "suggestion"]
 OUTCOMES = {"accept", "snooze", "dismiss"}
 ALLOWED: dict[str, set[str]] = {
-    "fact": {"correct", "delete"},
+    "fact": {"correct", "confirm", "delete"},
     "message": {"relevant", "not_relevant", "convincing", "partial", "not_convincing"},
     "citation": {"relevant", "not_relevant"},
     "suggestion": {"accept", "snooze", "dismiss", "convincing", "partial", "not_convincing"},
@@ -69,7 +78,7 @@ class FeedbackIn(BaseModel):
     citation_ref: UUID | None = None
     value: Annotated[str, Field(min_length=1, max_length=500)] | None = None  # for correct
     note: Annotated[str, Field(max_length=300)] | None = None
-    expected_row_version: int | None = None  # for correct: refuse if the fact changed
+    expected_row_version: int | None = None  # for correct, confirm: refuse if the fact changed
     # For dismiss ("Don't suggest this"): why. ``too_many`` also switches to Minimal mode.
     reason: Literal["not_relevant", "wrong_time", "wrong_facts", "too_many"] | None = None
     snooze_hours: Annotated[int, Field(ge=1, le=168)] | None = None  # for snooze
@@ -142,18 +151,29 @@ def _apply(
     fact = target
     if body.feedback_type == "delete":
         return "applied", {"versions_deleted": forget(session, user_id=user_id, fact=fact, now=now)}
-    if body.value is None:
+    if body.feedback_type == "correct" and body.value is None:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "a correction needs a value")
     try:
-        applied = correct(
-            session,
-            user_id=user_id,
-            fact=fact,
-            value=body.value,
-            note=body.note,
-            now=now,
-            expected_row_version=body.expected_row_version,
-        )
+        if body.feedback_type == "confirm":
+            applied = confirm(
+                session,
+                user_id=user_id,
+                fact=fact,
+                now=now,
+                expected_row_version=body.expected_row_version,
+            )
+        else:
+            applied = correct(
+                session,
+                user_id=user_id,
+                fact=fact,
+                value=str(body.value),
+                note=body.note,
+                now=now,
+                expected_row_version=body.expected_row_version,
+            )
+    except NothingToConfirmError as exc:
+        raise ProblemError(409, ErrorCode.CONFLICT, "this fact has no current version") from exc
     except StaleFactError as exc:
         raise ProblemError(
             412, ErrorCode.PRECONDITION_FAILED, "the fact changed; reload it"

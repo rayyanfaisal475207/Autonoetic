@@ -455,12 +455,15 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " JOIN chat_messages m ON m.session_id = s.id WHERE s.id = :s GROUP BY s.title",
         s=foreign["chat_session_id"],
     ) == [("Private", 1)]
-    # ...and B's fact was neither corrected nor deleted.
+    # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,
         "SELECT claim_status, value_display FROM fact_versions WHERE fact_id = :f",
         f=foreign["fact_id"],
     ) == [("current", "CS-401")]
+    assert owner_rows(
+        database, "SELECT pinned_at FROM facts WHERE id = :f", f=foreign["fact_id"]
+    ) == [(None,)]
 
 
 def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, Tenant]) -> None:

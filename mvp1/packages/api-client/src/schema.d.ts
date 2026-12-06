@@ -720,6 +720,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memory/facts/{fact_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Fact
+         * @description The user confirms a memory (REQ-4.11-04): the version becomes ``user_confirmed``, so
+         *     passive evidence can no longer replace it; later documents can only dispute it, or, when
+         *     authoritative and newer, ask the user again. Audited and recorded as ``confirm`` feedback.
+         *     Send ``If-Match`` with the fact's ETag (412 on a mismatch). Confirming a confirmed current
+         *     version changes nothing.
+         */
+        post: operations["confirm_fact_api_v1_memory_facts__fact_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memory/facts/{fact_id}/corrections": {
         parameters: {
             query?: never;
@@ -736,6 +760,47 @@ export interface paths {
          *     change you have not seen (412 on a mismatch).
          */
         post: operations["correct_fact_api_v1_memory_facts__fact_id__corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/facts/{fact_id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin Fact
+         * @description Pin a memory (REQ-4.11-08): it stays durable until it is unpinned or deleted. A pin
+         *     never changes which version is current or what retrieval may use. Audited.
+         */
+        post: operations["pin_fact_api_v1_memory_facts__fact_id__pin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/facts/{fact_id}/unpin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unpin Fact
+         * @description Remove the pin. Audited.
+         */
+        post: operations["unpin_fact_api_v1_memory_facts__fact_id__unpin_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1169,6 +1234,11 @@ export interface components {
          * @enum {string}
          */
         Condition: "A" | "B" | "B_prime" | "C";
+        /** ConfirmIn */
+        ConfirmIn: {
+            /** Version Id */
+            version_id?: string | null;
+        };
         /** ConfirmationOut */
         ConfirmationOut: {
             /** Confidence */
@@ -1447,6 +1517,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Pinned */
+            pinned: boolean;
+            /** Pinned At */
+            pinned_at: string | null;
             /** Predicate */
             predicate: string;
             /** Qualifier */
@@ -1479,6 +1553,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Info Type */
+            info_type: string;
+            /** Retention Tier */
+            retention_tier: string;
             /** Selection Reason Code */
             selection_reason_code: string;
             /** Selection Reason Detail */
@@ -1510,7 +1588,7 @@ export interface components {
              * Feedback Type
              * @enum {string}
              */
-            feedback_type: "correct" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "snooze" | "dismiss";
+            feedback_type: "correct" | "confirm" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "snooze" | "dismiss";
             /** Note */
             note?: string | null;
             /** Reason */
@@ -3422,6 +3500,43 @@ export interface operations {
             };
         };
     };
+    confirm_fact_api_v1_memory_facts__fact_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     correct_fact_api_v1_memory_facts__fact_id__corrections_post: {
         parameters: {
             query?: never;
@@ -3438,6 +3553,72 @@ export interface operations {
                 "application/json": components["schemas"]["CorrectionIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pin_fact_api_v1_memory_facts__fact_id__pin_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unpin_fact_api_v1_memory_facts__fact_id__unpin_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                fact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

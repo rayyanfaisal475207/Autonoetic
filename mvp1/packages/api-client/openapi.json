@@ -630,6 +630,24 @@
         "title": "Condition",
         "type": "string"
       },
+      "ConfirmIn": {
+        "properties": {
+          "version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          }
+        },
+        "title": "ConfirmIn",
+        "type": "object"
+      },
       "ConfirmationOut": {
         "properties": {
           "confidence": {
@@ -1408,6 +1426,22 @@
             "title": "Id",
             "type": "string"
           },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "pinned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned At"
+          },
           "predicate": {
             "title": "Predicate",
             "type": "string"
@@ -1444,6 +1478,8 @@
           "predicate",
           "qualifier",
           "group_status",
+          "pinned",
+          "pinned_at",
           "row_version",
           "versions"
         ],
@@ -1483,6 +1519,14 @@
           "id": {
             "format": "uuid",
             "title": "Id",
+            "type": "string"
+          },
+          "info_type": {
+            "title": "Info Type",
+            "type": "string"
+          },
+          "retention_tier": {
+            "title": "Retention Tier",
             "type": "string"
           },
           "selection_reason_code": {
@@ -1560,9 +1604,11 @@
           "id",
           "value_display",
           "value",
+          "info_type",
           "claim_status",
           "claim_stability",
           "verification",
+          "retention_tier",
           "confidence",
           "source_authority",
           "selection_reason_code",
@@ -1617,6 +1663,7 @@
           "feedback_type": {
             "enum": [
               "correct",
+              "confirm",
               "delete",
               "relevant",
               "not_relevant",
@@ -4936,6 +4983,80 @@
         "summary": "Get Fact"
       }
     },
+    "/api/v1/memory/facts/{fact_id}/confirm": {
+      "post": {
+        "description": "The user confirms a memory (REQ-4.11-04): the version becomes ``user_confirmed``, so\npassive evidence can no longer replace it; later documents can only dispute it, or, when\nauthoritative and newer, ask the user again. Audited and recorded as ``confirm`` feedback.\nSend ``If-Match`` with the fact's ETag (412 on a mismatch). Confirming a confirmed current\nversion changes nothing.",
+        "operationId": "confirm_fact_api_v1_memory_facts__fact_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Fact"
+      }
+    },
     "/api/v1/memory/facts/{fact_id}/corrections": {
       "post": {
         "description": "The user's value becomes current (``user_correction``); every earlier version stays in\nthe history as superseded. Send ``If-Match`` with the fact's ETag to avoid overwriting a\nchange you have not seen (412 on a mismatch).",
@@ -5001,6 +5122,120 @@
           }
         },
         "summary": "Correct Fact"
+      }
+    },
+    "/api/v1/memory/facts/{fact_id}/pin": {
+      "post": {
+        "description": "Pin a memory (REQ-4.11-08): it stays durable until it is unpinned or deleted. A pin\nnever changes which version is current or what retrieval may use. Audited.",
+        "operationId": "pin_fact_api_v1_memory_facts__fact_id__pin_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pin Fact"
+      }
+    },
+    "/api/v1/memory/facts/{fact_id}/unpin": {
+      "post": {
+        "description": "Remove the pin. Audited.",
+        "operationId": "unpin_fact_api_v1_memory_facts__fact_id__unpin_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unpin Fact"
       }
     },
     "/api/v1/profile": {

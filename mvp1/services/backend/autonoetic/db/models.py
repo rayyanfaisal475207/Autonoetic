@@ -592,6 +592,7 @@ class Fact(Base):
     claim_key: Mapped[str] = mapped_column(Text)
     group_status: Mapped[str] = mapped_column(Text)
     current_version_id: Mapped[UUID | None]
+    pinned_at: Mapped[datetime | None] = mapped_column(default=None)
     created_at: Mapped[datetime]
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer, default=1)
