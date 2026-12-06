@@ -248,3 +248,73 @@ def test_semantic_hits_at_the_same_distance_are_ordered_by_content() -> None:
     hits = [(a, 0.25), (b, 0.1), (c, 0.25)]
     assert _stable_ties(Session(), hits) == [(b, 0.1), (c, 0.25), (a, 0.25)]  # type: ignore[arg-type]
     assert _stable_ties(None, hits) == hits
+
+
+def test_a_tie_group_at_the_cutoff_is_completed_before_the_cut() -> None:
+    """The flaky E06 replay (2026-12-07): identical chunks at the k-th place were cut by the
+    vector index's arbitrary choice, which follows the generated IDs. The same data under two
+    sets of IDs must give the same semantic hits."""
+    from autonoetic.retrieval.retrievers import semantic_chunks
+
+    # Three distinct chunks, then twelve versions of one identical chunk; k = 5 cuts the group.
+    content = (
+        [("alpha", 0.1), ("beta", 0.1), ("gamma", 0.15)]
+        + [(f"same-text v{n}", 0.3) for n in range(12, 0, -1)]
+        + [("far", 0.9)]
+    )
+
+    class Index:
+        """Picks among equal distances by ID, like an index that ignores content."""
+
+        def __init__(self, ids: dict[str, str]) -> None:
+            self.rows = [(ids[name], d) for name, d in content]
+            self.fetches: list[int] = []
+
+        def query(self, _collection: str, _embedding: object, k: int) -> list[tuple[str, float]]:
+            self.fetches.append(k)
+            return sorted(self.rows, key=lambda r: (r[1], r[0]))[:k]
+
+    class Rows:
+        def __init__(self, ids: list[str]) -> None:
+            self.ids = ids
+
+        def all(self) -> list[tuple[str]]:
+            return [(i,) for i in self.ids]
+
+    class Session:
+        """The database's content order: newest version first (``_TIE_ORDER``)."""
+
+        def __init__(self, ids: dict[str, str]) -> None:
+            self.order = [ids[name] for name, _ in content]
+
+        def execute(self, _query: object, params: dict[str, list[UUID]]) -> Rows:
+            wanted = {str(i) for i in params["ids"]}
+            return Rows([i for i in self.order if i in wanted])
+
+    class Embedder:
+        model_version = "test"
+
+        def embed(self, texts: list[str]) -> list[list[float]]:
+            return [[0.0] for _ in texts]
+
+    plan = plan_query("anything", now=datetime(2026, 3, 1, tzinfo=UTC), timezone="UTC")
+    results: list[list[str]] = []
+    fetches: list[list[int]] = []
+    for seed in (1, 2):
+        names = [name for name, _ in content]
+        numbers = range(len(names)) if seed == 1 else reversed(range(len(names)))
+        ids = {name: str(UUID(int=n + 1)) for name, n in zip(names, numbers, strict=True)}
+        by_id = {v: k for k, v in ids.items()}
+        index = Index(ids)
+        hits = semantic_chunks(
+            index,  # type: ignore[arg-type]
+            Embedder(),  # type: ignore[arg-type]
+            UUID(int=0),
+            plan,
+            k=5,
+            session=Session(ids),  # type: ignore[arg-type]
+        )
+        results.append([by_id[str(h.id)] for h in hits])
+        fetches.append(index.fetches)
+    assert results[0] == results[1] == ["alpha", "beta", "gamma", "same-text v12", "same-text v11"]
+    assert fetches == [[10, 20]] * 2  # 10 hits ended inside the group; 20 reached its end

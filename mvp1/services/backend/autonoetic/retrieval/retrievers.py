@@ -28,6 +28,7 @@ from autonoetic.retrieval.query import QueryPlan, terms_of
 
 Kind = Literal["chunk", "fact_version", "calendar_event"]
 RRF_K = 60
+SEMANTIC_FETCH_FACTOR = 8  # fetch at most 8 × k hits to complete a tie group at the k-th place
 
 
 @dataclass(frozen=True)
@@ -96,13 +97,29 @@ def semantic_chunks(
     k: int = 20,
     session: Session | None = None,
 ) -> list[Candidate]:
-    """Nearest chunks by embedding; with a session, ties are ordered by content (``_TIE_ORDER``)."""
+    """Nearest chunks by embedding; with a session, ties are ordered by content (``_TIE_ORDER``).
+
+    Identical chunks (the same row in several versions) are at the same distance. When such a
+    group straddles the k-th place, the vector index returns an arbitrary part of it, which
+    depends on the IDs that were generated. So, with a session, more hits are fetched until
+    the group at the k-th place is complete, the group is ordered by content, and only then is
+    the list cut to k: the same data gives the same hits whatever its IDs.
+    """
     collection = chunk_collection(user_id, embedder.model_version)
-    try:
-        hits = vectors.query(collection, embedder.embed([plan.question])[0], k)
-    except Exception:  # noqa: BLE001 - no collection yet (nothing projected) means no hits
-        return []
-    hits = _stable_ties(session, hits)
+    embedding = embedder.embed([plan.question])[0]
+    fetch = k if session is None else 2 * k
+    while True:
+        try:
+            hits = vectors.query(collection, embedding, fetch)
+        except Exception:  # noqa: BLE001 - no collection yet (nothing projected) means no hits
+            return []
+        if session is None or len(hits) < fetch or fetch >= k * SEMANTIC_FETCH_FACTOR:
+            break
+        distances = sorted(round(d, 6) for _, d in hits)
+        if distances[-1] > distances[k - 1]:
+            break  # something beyond the k-th distance came back: its tie group is complete
+        fetch *= 2
+    hits = _stable_ties(session, hits)[:k]
     return [
         Candidate("chunk", UUID(chunk_id), "semantic", i + 1)
         for i, (chunk_id, _) in enumerate(hits)
