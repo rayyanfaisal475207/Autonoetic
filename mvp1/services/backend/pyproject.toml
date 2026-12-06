@@ -27,6 +27,7 @@ dependencies = [
     "packaging>=24",
     "anthropic==2.7.0",
     "dateparser==1.5.0",
+    "pymupdf>=1.24",
 ]
 
 [tool.uv.sources]

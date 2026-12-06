@@ -86,6 +86,8 @@ fastapi==0.165.0
     # via
     #   autonoetic-backend
     #   autonoetic-mock-providers
+flatbuffers==25.12.19
+    # via onnxruntime
 googleapis-common-protos==1.76.0
     # via opentelemetry-exporter-otlp-proto-grpc
 grpcio==1.85.1
@@ -138,8 +140,15 @@ mypy-extensions==1.2.0
     # via
     #   librt
     #   mypy
+networkx==3.7
+    # via pymupdf
 numpy==2.5.4
-    # via chromadb-client
+    # via
+    #   chromadb-client
+    #   onnxruntime
+    #   pymupdf
+onnxruntime==1.32.0
+    # via pymupdf
 opentelemetry-api==1.45.2
     # via
     #   anthropic
@@ -172,6 +181,7 @@ overrides==7.7.0
 packaging==26.3
     # via
     #   autonoetic-backend
+    #   onnxruntime
     #   pytest
 pathspec==1.1.1
     # via mypy
@@ -184,7 +194,10 @@ prompt-toolkit==3.0.53
 protobuf==7.36.2
     # via
     #   googleapis-common-protos
+    #   onnxruntime
     #   opentelemetry-proto
+psutil==7.2.2
+    # via pymupdf
 psycopg==3.3.8
     # via autonoetic-backend
 psycopg-binary==3.3.8 ; implementation_name != 'pypy'
@@ -209,6 +222,19 @@ pydantic-settings==2.16.3
     #   chromadb-client
 pygments==2.21.0
     # via pytest
+pymupdf==2.2
+    # via
+    #   autonoetic-backend
+    #   pymupdf-layout
+    #   pymupdf4llm
+pymupdf-layout==2.2
+    # via
+    #   pymupdf
+    #   pymupdf4llm
+pymupdf4llm==2.2
+    # via
+    #   pymupdf
+    #   pymupdf-layout
 pypdf==7.0.1
     # via autonoetic-backend
 pytest==9.2.0
@@ -238,6 +264,7 @@ pyyaml==6.0.4
     #   autonoetic-eval
     #   autonoetic-worldgen
     #   chromadb-client
+    #   pymupdf
     #   uvicorn
 redis==8.1.0
     # via autonoetic-backend
@@ -266,6 +293,8 @@ sqlalchemy==2.1.8
     #   autonoetic-backend
 starlette==1.10.0
     # via fastapi
+tabulate==0.10.0
+    # via pymupdf
 tenacity==9.2.1
     # via chromadb-client
 testcontainers==4.15.0
