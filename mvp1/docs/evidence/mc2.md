@@ -5,7 +5,7 @@
 | Epic | MC2 — CI scans, accessibility and scheduled evaluation (mvp1/README.md §7, Phase 4) |
 | Lanes | P, E |
 | SRS | SEC-14, OTH-15, OTH-16, QUAL-09, REQ-4.23-06 |
-| Status | **Done.** Dependency, image and licence scans run on every pull request; keyboard-only tests cover sign-in, upload, chat and the evidence inspector; the nightly and weekly evaluations run with a trend alert. Making the `security` check required on `main` is a repository setting (see Still open). |
+| Status | **Done.** Dependency, image and licence scans run on every pull request; keyboard-only tests cover sign-in, upload, chat and the evidence inspector; the nightly and weekly evaluations run with a trend alert. Since 2026-12-07 every `mvp1-ci` job and `commit-policy` are required status checks on `main` (approved by the owner); `mvp1-ci` now reports on every pull request and skips its MVP 1 jobs when nothing under `mvp1/` changed, so pull requests elsewhere (MVP 2) are not blocked. |
 | Recorded | 2026-12-07 |
 | Final commit verified | `b355950` |
 
@@ -44,6 +44,5 @@
 
 ## Still open
 
-- Make `security` (and the other `mvp1-ci` jobs) required status checks on `main`. This is a repository setting and needs the owner's approval.
 - Waivers expire on 2027-06-01; review them before then.
 - A failed scheduled run alerts by GitHub's workflow-failure notification and the job summary; MC6 adds the dashboard alert rule for a nightly drop.
