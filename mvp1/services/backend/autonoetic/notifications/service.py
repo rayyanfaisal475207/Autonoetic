@@ -17,7 +17,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from autonoetic.db.models import DeliveryReceipt, Notification, Snooze, Suggestion
+from autonoetic.db.models import (
+    DeliveryReceipt,
+    Notification,
+    Snooze,
+    SourceItem,
+    Suggestion,
+    SuggestionEvidence,
+)
 
 NAMESPACE = UUID("6f2d1c1e-5b0a-4d3e-9a51-2c8e0f4b7a90")
 FEED_LIMIT = 50
@@ -97,6 +104,25 @@ def feed(session: Session) -> list[Notification]:
             .limit(FEED_LIMIT)
         )
     )
+
+
+def cited_items(session: Session, items: list[Notification]) -> dict[UUID, list[SourceItem]]:
+    """The source items each live (not withdrawn) feed item rests on, for the item snooze."""
+    live = {n.suggestion_id: n.id for n in items if n.status != "withdrawn" and n.suggestion_id}
+    out: dict[UUID, list[SourceItem]] = {n.id: [] for n in items}
+    if not live:
+        return out
+    rows = session.execute(
+        select(SuggestionEvidence.suggestion_id, SourceItem)
+        .join(SourceItem, SourceItem.id == SuggestionEvidence.source_item_id)
+        .where(SuggestionEvidence.suggestion_id.in_(live), SourceItem.status == "active")
+        .order_by(SuggestionEvidence.suggestion_id, SuggestionEvidence.ordinal)
+    ).all()
+    for suggestion_id, item in rows:
+        cited = out[live[suggestion_id]]
+        if all(c.id != item.id for c in cited):
+            cited.append(item)
+    return out
 
 
 def mark_read(session: Session, n: Notification, now: datetime) -> None:
