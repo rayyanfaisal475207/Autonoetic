@@ -424,6 +424,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Batch
+         * @description Upload up to 100 files (form field ``files``, repeated) as new documents; each file is
+         *     checked and stored on its own and gets its own status: ``created``, ``duplicate`` (the
+         *     existing document, ``duplicate_of`` set) or ``rejected`` (with the reason a single upload
+         *     would give). More than 100 files is refused with 413 ``batch_too_large``; a batch that
+         *     would pass the upload limit for the current window is refused with 429 and
+         *     ``Retry-After``, and then nothing is stored.
+         */
+        post: operations["upload_batch_api_v1_documents_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{item_id}": {
         parameters: {
             query?: never;
@@ -1064,6 +1089,40 @@ export interface components {
             trigger: string;
             /** Workflow */
             workflow: string;
+        };
+        /** BatchItemOut */
+        BatchItemOut: {
+            document?: components["schemas"]["UploadOut"] | null;
+            error?: components["schemas"]["BatchProblemOut"] | null;
+            /** Filename */
+            filename: string | null;
+            /** Index */
+            index: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "created" | "duplicate" | "rejected";
+        };
+        /** BatchProblemOut */
+        BatchProblemOut: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string | null;
+            /** Status */
+            status: number;
+        };
+        /** BatchUploadOut */
+        BatchUploadOut: {
+            /** Created */
+            created: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Items */
+            items: components["schemas"]["BatchItemOut"][];
+            /** Rejected */
+            rejected: number;
         };
         /** CalendarOut */
         CalendarOut: {
@@ -3004,6 +3063,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+        };
+    };
+    upload_batch_api_v1_documents_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchUploadOut"];
                 };
             };
         };

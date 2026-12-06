@@ -4,6 +4,7 @@ import json
 import statistics
 import time
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -341,3 +342,70 @@ def test_upload_acknowledgement_latency(
             f"\nupload acknowledgement p95 = {p95 * 1000:.0f} ms over 20 uploads of a 20-page PDF"
         )
     assert p95 < 2.0
+
+
+# --- batches (MC4: REQ-4.3-01, PERF-08) --------------------------------------------------------
+
+
+def batch(client: TestClient, files: list[tuple[str, bytes]]):  # type: ignore[no-untyped-def]
+    return client.post(
+        "/api/v1/documents/batch",
+        files=[("files", (name, data, "application/octet-stream")) for name, data in files],
+    )
+
+
+def test_a_batch_of_100_small_files_gets_a_status_per_file(
+    database: Database, env: Env, tenant: Tenant, capsys: pytest.CaptureFixture[str]
+) -> None:
+    clock = SimulatedClock(START)
+    app = create_app(settings=env.settings, engine=env.db.app, clock=clock, object_store=env.store)
+    with TestClient(app) as client:
+        login = {"email": tenant.email, "password": PASSWORD}
+        assert client.post("/api/v1/auth/login", json=login).status_code == 204
+        files = [(f"note-{i:03}.txt", f"Week {i} reading notes.".encode()) for i in range(98)]
+        files.append(("copy of note-000.txt", files[0][1]))  # the same bytes again
+        files.append(("tool.exe", b"MZ\x90\x00" + b"\x00" * 64))  # not a document
+        started = time.perf_counter()
+        response = batch(client, files)
+        elapsed = time.perf_counter() - started
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert (body["created"], body["duplicates"], body["rejected"]) == (98, 1, 1)
+        items = body["items"]
+        assert [i["index"] for i in items] == list(range(100))
+        assert [i["filename"] for i in items] == [name for name, _ in files]
+        assert {i["status"] for i in items[:98]} == {"created"}
+        assert all(i["document"]["parse_status"] == "queued" for i in items[:98])
+        assert items[98]["status"] == "duplicate"
+        assert items[98]["document"]["duplicate_of"] == items[0]["document"]["item_id"]
+        assert items[99]["status"] == "rejected" and items[99]["document"] is None
+        assert items[99]["error"]["code"] == "unsupported_media_type"
+        assert counts(env.db, tenant.user_id) == (98, 98, 98)
+        with capsys.disabled():
+            print(f"\nbatch of 100 files acknowledged in {elapsed * 1000:.0f} ms")
+
+        # The window held exactly one batch: the next file waits, and nothing is stored.
+        refused = batch(client, [("late.txt", b"One more note.")])
+        assert refused.status_code == 429
+        assert refused.json()["code"] == "rate_limited"
+        retry = int(refused.headers["retry-after"])
+        assert counts(env.db, tenant.user_id) == (98, 98, 98)
+        clock.advance(timedelta(seconds=retry))
+        late = batch(client, [("late.txt", b"One more note."), ("later.txt", b"And another.")])
+        assert late.status_code == 429  # one token refilled, two files asked for
+        assert "this batch of 2" in late.json()["detail"]
+        clock.advance(timedelta(seconds=60))
+        assert batch(client, [("late.txt", b"One more note.")]).json()["created"] == 1
+
+
+def test_a_batch_over_100_files_is_refused_and_stores_nothing(
+    client: TestClient, env: Env, tenant: Tenant
+) -> None:
+    files = [(f"n{i}.txt", f"Note {i}".encode()) for i in range(101)]
+    refused = batch(client, files)
+    assert refused.status_code == 413
+    assert refused.json()["code"] == "batch_too_large"
+    assert "at most 100 files" in refused.json()["detail"]
+    assert counts(env.db, tenant.user_id) == (0, 0, 0)
+    empty = client.post("/api/v1/documents/batch", data={"note": "no files"})
+    assert empty.status_code == 422

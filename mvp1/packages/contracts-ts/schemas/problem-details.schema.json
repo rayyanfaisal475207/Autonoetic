@@ -15,6 +15,7 @@
         "ocr_not_enabled",
         "duplicate_upload",
         "previously_deleted",
+        "batch_too_large",
         "rate_limited",
         "reauth_required",
         "permission_lost",

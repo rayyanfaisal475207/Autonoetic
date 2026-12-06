@@ -5,6 +5,10 @@ at ``per_minute``. Signed-in requests are counted per user inside ``require_auth
 registration have no user yet and are counted per client IP. A request over its limit answers
 429 ``rate_limited`` with ``Retry-After`` (whole seconds until one request is allowed again).
 
+Uploads are counted per file: a batch upload of N files takes N tokens from the ``upload``
+bucket (``take_more`` for the N - 1 beyond the request's own), so the bucket's burst is the
+largest batch allowed in one window (REQ-4.3-01).
+
 Buckets live in Redis so every API process shares them. A Lua script makes each
 take-a-token atomic. Tests and single-process runs can use the in-memory store
 (``AUTONOETIC_RATE_LIMIT_STORE=memory``; the default in the ``test`` environment).
@@ -36,7 +40,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 # Bump when DEFAULT_RATE_LIMITS changes, so evidence and dashboards can name the policy.
-RATE_LIMIT_POLICY_VERSION = "2026-12-06"
+RATE_LIMIT_POLICY_VERSION = "2026-12-07"
 
 AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, DEFAULT = (
     "auth",
@@ -52,6 +56,7 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/auth/login"): AUTH,
     ("POST", "/api/v1/auth/register"): AUTH,
     ("POST", "/api/v1/documents"): UPLOAD,
+    ("POST", "/api/v1/documents/batch"): UPLOAD,
     ("POST", "/api/v1/documents/{item_id}/versions"): UPLOAD,
     ("POST", "/api/v1/chat/sessions/{chat_session_id}/messages"): CHAT,
     ("POST", "/api/v1/connections/{account_id}/sync"): CONNECTOR_SYNC,
@@ -66,7 +71,9 @@ class Decision:
 
 
 class RateLimitStore(Protocol):
-    def take(self, key: str, capacity: int, per_minute: float, now: float) -> Decision: ...
+    def take(
+        self, key: str, capacity: int, per_minute: float, now: float, cost: int = 1
+    ) -> Decision: ...
 
 
 def _refill(
@@ -84,23 +91,26 @@ class MemoryRateLimitStore:
         self._buckets: dict[str, tuple[float, float]] = {}
         self._lock = threading.Lock()
 
-    def take(self, key: str, capacity: int, per_minute: float, now: float) -> Decision:
+    def take(
+        self, key: str, capacity: int, per_minute: float, now: float, cost: int = 1
+    ) -> Decision:
         rate = per_minute / 60.0
         with self._lock:
             tokens, updated = self._buckets.get(key, (float(capacity), now))
             tokens, updated = _refill(tokens, updated, capacity, rate, now)
-            if tokens >= 1.0:
-                self._buckets[key] = (tokens - 1.0, updated)
+            if tokens >= cost:
+                self._buckets[key] = (tokens - cost, updated)
                 return Decision(True)
             self._buckets[key] = (tokens, updated)
-            return Decision(False, max(1, math.ceil((1.0 - tokens) / rate)))
+            return Decision(False, max(1, math.ceil((cost - tokens) / rate)))
 
 
-# KEYS[1] bucket; ARGV capacity, tokens per second, now (seconds). Returns {allowed, wait}.
+# KEYS[1] bucket; ARGV capacity, tokens per second, now (seconds), cost. Returns {allowed, wait}.
 _TAKE_SCRIPT = """
 local cap = tonumber(ARGV[1])
 local rate = tonumber(ARGV[2])
 local now = tonumber(ARGV[3])
+local cost = tonumber(ARGV[4] or "1")
 local state = redis.call('HMGET', KEYS[1], 't', 'ts')
 local tokens = tonumber(state[1])
 local ts = tonumber(state[2])
@@ -114,11 +124,11 @@ if now > ts then
 end
 local allowed = 0
 local wait = 0
-if tokens >= 1 then
-  tokens = tokens - 1
+if tokens >= cost then
+  tokens = tokens - cost
   allowed = 1
 else
-  wait = (1 - tokens) / rate
+  wait = (cost - tokens) / rate
 end
 redis.call('HSET', KEYS[1], 't', tostring(tokens), 'ts', tostring(ts))
 redis.call('EXPIRE', KEYS[1], math.ceil(cap / rate) + 60)
@@ -137,8 +147,10 @@ class RedisRateLimitStore:
 
         return cls(Redis.from_url(url, socket_timeout=0.5, socket_connect_timeout=0.5))
 
-    def take(self, key: str, capacity: int, per_minute: float, now: float) -> Decision:
-        allowed, wait = self._take(keys=[key], args=[capacity, per_minute / 60.0, now])
+    def take(
+        self, key: str, capacity: int, per_minute: float, now: float, cost: int = 1
+    ) -> Decision:
+        allowed, wait = self._take(keys=[key], args=[capacity, per_minute / 60.0, now, cost])
         if int(allowed) == 1:
             return Decision(True)
         return Decision(False, max(1, math.ceil(float(wait))))
@@ -166,25 +178,44 @@ def route_class(request: Request) -> str:
     return ROUTE_CLASSES.get((request.method.upper(), path), DEFAULT)
 
 
-def enforce_rate_limit(request: Request, subject: str, *, now: datetime) -> None:
-    """Take one token for this request's route class; raise 429 when the bucket is empty."""
+def _take(
+    request: Request, subject: str, limit_class: str, cost: int, now: datetime
+) -> Decision | None:
     settings: Settings = request.app.state.settings
-    limit_class = route_class(request)
     limit = settings.rate_limits.get(limit_class) or settings.rate_limits[DEFAULT]
     store: RateLimitStore = request.app.state.rate_limits()
     try:
-        decision = store.take(
-            f"rl:{limit_class}:{subject}", limit.capacity, limit.per_minute, now.timestamp()
+        return store.take(
+            f"rl:{limit_class}:{subject}", limit.capacity, limit.per_minute, now.timestamp(), cost
         )
     except Exception:  # noqa: BLE001 - the limiter failing must not fail the request
         log.warning("rate limiter unavailable; request allowed", exc_info=True)
-        return
-    if not decision.allowed:
+        return None
+
+
+def enforce_rate_limit(request: Request, subject: str, *, now: datetime) -> None:
+    """Take one token for this request's route class; raise 429 when the bucket is empty."""
+    decision = _take(request, subject, route_class(request), 1, now)
+    if decision is not None and not decision.allowed:
         raise ProblemError(
             429,
             ErrorCode.RATE_LIMITED,
             "too many requests; try again shortly",
             retry_after_s=decision.retry_after_s,
+        )
+
+
+def take_more(
+    request: Request, subject: str, *, limit_class: str, cost: int, now: datetime, detail: str
+) -> None:
+    """Take ``cost`` more tokens for a request that counts as several (a batch upload); 429
+    with ``detail`` when the window does not hold them. Nothing is taken on refusal."""
+    if cost <= 0:
+        return
+    decision = _take(request, subject, limit_class, cost, now)
+    if decision is not None and not decision.allowed:
+        raise ProblemError(
+            429, ErrorCode.RATE_LIMITED, detail, retry_after_s=decision.retry_after_s
         )
 
 

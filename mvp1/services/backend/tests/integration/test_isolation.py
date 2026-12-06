@@ -4,6 +4,7 @@ Blocking gate: two synthetic tenants with identical data. Tenant A must never re
 create B's rows, and a transaction with no tenant must see and write nothing.
 """
 
+import hashlib
 import re
 from datetime import timedelta
 from uuid import uuid4
@@ -476,3 +477,47 @@ def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, T
     }
     assert consents and not ({c["id"] for c in consents} & b_consents)
     assert client.get("/api/v1/me").json()["id"] == str(a.user_id)
+
+
+def test_duplicates_and_batches_only_match_own_uploads(
+    database: Database, tenants: tuple[Tenant, Tenant], tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """MC4: ``duplicate_of`` never names another user's document, in a single or batch upload."""
+    a, b = tenants
+    settings = Settings(environment="test", allow_real_data=False)
+    store = FilesystemObjectStore(tmp_path_factory.mktemp("objects-dup"))
+    ctx_b = AuthContext(b.user_id, b.user_id, DataClass.SYNTHETIC)
+    only_b = text_pdf("Uploaded by B first.")
+    b_item = upload_document(database.app, store, ctx_b, only_b, "b.pdf", now=START).item_id
+    client = TestClient(
+        create_app(
+            settings=settings,
+            engine=database.app,
+            clock=SimulatedClock(START),
+            object_store=store,
+        )
+    )
+    login_body = {"email": a.email, "password": PASSWORD}
+    assert client.post("/api/v1/auth/login", json=login_body).status_code == 204
+    a_same = owner_rows(
+        database,
+        "SELECT source_item_id FROM artifacts WHERE user_id = :u AND sha256 = :h",
+        u=a.user_id,
+        h=hashlib.sha256(text_pdf()).hexdigest(),
+    )[0][0]
+
+    single = client.post(
+        "/api/v1/documents", files={"file": ("same.pdf", text_pdf(), "application/pdf")}
+    )
+    assert single.status_code == 200 and single.json()["duplicate_of"] == str(a_same)
+    response = client.post(
+        "/api/v1/documents/batch",
+        files=[
+            ("files", ("same.pdf", text_pdf(), "application/pdf")),
+            ("files", ("b.pdf", only_b, "application/pdf")),
+        ],
+    )
+    assert response.status_code == 200, response.text
+    same, mine = response.json()["items"]
+    assert same["status"] == "duplicate" and same["document"]["duplicate_of"] == str(a_same)
+    assert mine["status"] == "created" and mine["document"]["item_id"] != str(b_item)

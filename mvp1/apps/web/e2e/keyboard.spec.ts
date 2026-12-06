@@ -123,7 +123,7 @@ test("a document is uploaded and deleted with the keyboard alone", async ({ page
 
   await page.goto("/documents");
   await expect(page.getByText(/No documents yet/)).toBeVisible();
-  const choose = page.getByRole("button", { name: "Choose a file" });
+  const choose = page.getByRole("button", { name: "Choose files" });
   await tabTo(page, choose);
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");

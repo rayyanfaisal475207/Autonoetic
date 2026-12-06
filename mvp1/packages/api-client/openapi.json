@@ -92,6 +92,122 @@
         "title": "AgentRunOut",
         "type": "object"
       },
+      "BatchItemOut": {
+        "properties": {
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UploadOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchProblemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "created",
+              "duplicate",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "filename",
+          "status"
+        ],
+        "title": "BatchItemOut",
+        "type": "object"
+      },
+      "BatchProblemOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "detail"
+        ],
+        "title": "BatchProblemOut",
+        "type": "object"
+      },
+      "BatchUploadOut": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BatchItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "created",
+          "duplicates",
+          "rejected"
+        ],
+        "title": "BatchUploadOut",
+        "type": "object"
+      },
       "CalendarOut": {
         "properties": {
           "access_role": {
@@ -4363,6 +4479,25 @@
           }
         },
         "summary": "Upload"
+      }
+    },
+    "/api/v1/documents/batch": {
+      "post": {
+        "description": "Upload up to 100 files (form field ``files``, repeated) as new documents; each file is\nchecked and stored on its own and gets its own status: ``created``, ``duplicate`` (the\nexisting document, ``duplicate_of`` set) or ``rejected`` (with the reason a single upload\nwould give). More than 100 files is refused with 413 ``batch_too_large``; a batch that\nwould pass the upload limit for the current window is refused with 429 and\n``Retry-After``, and then nothing is stored.",
+        "operationId": "upload_batch_api_v1_documents_batch_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Upload Batch"
       }
     },
     "/api/v1/documents/{item_id}": {
