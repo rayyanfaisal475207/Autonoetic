@@ -5,6 +5,8 @@ tombstone check → object store → ``source_item`` + ``artifact`` + ``document
 outbox event ``source_item.changed`` (MVP1 3's parser consumes it).
 
 * The same bytes already uploaded by this user → ``DuplicateUploadError``; nothing is stored.
+  The API answers with the existing document marked ``duplicate_of`` (``existing_upload``,
+  REQ-4.3-05). Only the user's own uploads are compared (RLS).
 * Bytes the user deleted before (content-hash tombstone) → ``PreviouslyDeletedError`` unless the
   user confirms the re-upload.
 * "Replace" adds version n+1; earlier versions are kept for history questions.
@@ -34,9 +36,10 @@ from autonoetic.policy.context import AuthContext
 
 
 class DuplicateUploadError(Exception):
-    def __init__(self, existing_item_id: UUID) -> None:
+    def __init__(self, existing_item_id: UUID, sha256: str) -> None:
         super().__init__("this file was already uploaded")
         self.existing_item_id = existing_item_id
+        self.sha256 = sha256
 
 
 class PreviouslyDeletedError(Exception):
@@ -63,6 +66,7 @@ class UploadResult:
     page_count: int | None
     parse_status: str
     reupload_after_delete: bool
+    duplicate_of: UUID | None = None  # set when these bytes were already uploaded
 
 
 def _upload_source(session: Session) -> Source:
@@ -81,7 +85,7 @@ def _check_new_bytes(session: Session, sha: str, *, confirm_reupload: bool) -> b
     """Raise for duplicates or unconfirmed re-uploads; True if a tombstone was overridden."""
     existing = session.scalar(select(Artifact).where(Artifact.sha256 == sha))
     if existing is not None:
-        raise DuplicateUploadError(existing.source_item_id)
+        raise DuplicateUploadError(existing.source_item_id, sha)
     tombstone = session.scalar(
         select(Tombstone).where(Tombstone.kind == "content_hash", Tombstone.key_hash == sha)
     )
@@ -220,7 +224,7 @@ def upload_document(
             existing = session.scalar(select(Artifact).where(Artifact.sha256 == sha))
         if existing is None:
             raise
-        raise DuplicateUploadError(existing.source_item_id) from None
+        raise DuplicateUploadError(existing.source_item_id, sha) from None
 
 
 def add_version(
@@ -284,7 +288,35 @@ def add_version(
             existing = session.scalar(select(Artifact).where(Artifact.sha256 == sha))
         if existing is None:
             raise
-        raise DuplicateUploadError(existing.source_item_id) from None
+        raise DuplicateUploadError(existing.source_item_id, sha) from None
+
+
+def existing_upload(engine: Engine, ctx: AuthContext, sha256: str) -> UploadResult | None:
+    """The upload that already holds these bytes, marked ``duplicate_of`` its document; None
+    if that document is no longer active (being deleted)."""
+    with tenant_transaction(engine, ctx.user_id) as session:
+        row = session.execute(
+            select(Artifact, DocumentVersion, SourceItem)
+            .join(DocumentVersion, DocumentVersion.artifact_id == Artifact.id)
+            .join(SourceItem, SourceItem.id == Artifact.source_item_id)
+            .where(Artifact.sha256 == sha256)
+        ).first()
+        if row is None or row[2].status != "active":
+            return None
+        artifact, version, item = row
+        return UploadResult(
+            item.id,
+            version.id,
+            version.version_no,
+            artifact.id,
+            sha256,
+            artifact.size_bytes,
+            artifact.mime,
+            version.page_count,
+            version.parse_status,
+            False,
+            duplicate_of=item.id,
+        )
 
 
 def item_exists(engine: Engine, ctx: AuthContext, item_id: UUID) -> bool:

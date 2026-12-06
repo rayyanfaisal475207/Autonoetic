@@ -30,6 +30,11 @@ function doc(overrides: Partial<DocumentSummary["current_version"]> = {}, title 
   };
 }
 
+const UPLOADED = {
+  item_id: ID, version_id: "v1", version_no: 1, sha256: "a", size_bytes: 3, mime: "text/plain",
+  page_count: null, parse_status: "queued", reupload_after_delete: false, duplicate_of: null,
+};
+
 /** uploadDocument uses fetch directly (multipart); record what it sends. */
 function stubUpload(replies: { status: number; body: unknown }[]) {
   const sent: { url: string; form: FormData; key: string | null }[] = [];
@@ -83,13 +88,15 @@ describe("DocumentsView", () => {
     expect((sent[1]?.form.get("file") as File).name).toBe("notes.txt");
   });
 
-  it("names the existing document for a duplicate and refuses unsupported files locally", async () => {
+  it("links to the existing document for a duplicate and refuses unsupported files locally", async () => {
     mockApi({ "GET /api/v1/documents": { status: 200, body: [doc()] }, "GET /api/v1/deletions": { status: 200, body: [] } });
-    const sent = stubUpload([{ status: 409, body: { status: 409, code: "duplicate_upload", detail: `already uploaded as document ${ID}` } }]);
+    const sent = stubUpload([{ status: 200, body: { ...UPLOADED, duplicate_of: ID } }]);
     renderWithQuery(<DocumentsView />);
     await screen.findByText("CS-401 syllabus.pdf");
     await userEvent.upload(screen.getByLabelText("Upload a document"), new File(["%PDF"], "copy.pdf", { type: "application/pdf" }));
-    expect(await screen.findByText(/Already uploaded as “CS-401 syllabus.pdf”/)).toBeInTheDocument();
+    expect(await screen.findByText(/Already uploaded\. Nothing was added\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to “CS-401 syllabus.pdf”" })).toHaveAttribute("href", `#document-${ID}`);
+    expect(document.getElementById(`document-${ID}`)).toHaveAccessibleName("CS-401 syllabus.pdf");
     await userEvent.upload(screen.getByLabelText("Upload a document"), new File(["x"], "image.png", { type: "image/png" }), { applyAccept: false });
     expect(await screen.findByText("Upload a PDF, DOCX or TXT file.")).toBeInTheDocument();
     expect(sent).toHaveLength(1);

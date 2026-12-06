@@ -129,14 +129,39 @@ def test_docx_and_txt_uploads(client: TestClient, data: bytes, name: str) -> Non
 # --- duplicates, replacement, tombstones ------------------------------------------------------
 
 
-def test_duplicate_upload_is_detected_and_not_stored_twice(
+def test_duplicate_upload_returns_the_existing_document(
     client: TestClient, env: Env, tenant: Tenant
 ) -> None:
-    first = upload(client, f.text_pdf(), "a.pdf").json()
+    """REQ-4.3-05 (TC-4.3-03): the same bytes again answer 200 with the existing document,
+    marked ``duplicate_of``, and nothing is stored twice."""
+    first = upload(client, f.text_pdf(), "a.pdf")
+    assert first.status_code == 201 and first.json()["duplicate_of"] is None
     again = upload(client, f.text_pdf(), "a copy.pdf")
-    assert again.status_code == 409 and again.json()["code"] == "duplicate_upload"
-    assert first["item_id"] in again.json()["detail"]
+    assert again.status_code == 200, again.text
+    body = again.json()
+    assert body["duplicate_of"] == first.json()["item_id"]
+    for key in ("item_id", "version_id", "version_no", "sha256", "size_bytes", "mime"):
+        assert body[key] == first.json()[key]
     assert counts(env.db, tenant.user_id) == (1, 1, 1)
+    # Also when the bytes arrive as a "new version" of another document.
+    other = upload(client, f.text_pdf("Something else."), "b.pdf").json()
+    as_version = upload(client, f.text_pdf(), "a again.pdf", item=other["item_id"])
+    assert as_version.status_code == 200
+    assert as_version.json()["duplicate_of"] == first.json()["item_id"]
+    assert counts(env.db, tenant.user_id) == (2, 2, 2)
+
+
+def test_duplicate_of_a_document_being_deleted_is_refused(
+    client: TestClient, env: Env, tenant: Tenant
+) -> None:
+    first = upload(client, f.text_pdf("Going away."), "gone.pdf").json()
+    with env.db.owner.begin() as conn:  # deletion marks the item at once; cleanup follows
+        conn.execute(
+            text("UPDATE source_items SET status = 'deleted' WHERE id = :i"),
+            {"i": first["item_id"]},
+        )
+    again = upload(client, f.text_pdf("Going away."), "gone.pdf")
+    assert again.status_code == 409 and again.json()["code"] == "conflict"
 
 
 def test_same_file_for_two_users_is_two_separate_artifacts(
@@ -170,7 +195,7 @@ def test_replace_creates_version_two_and_keeps_history(client: TestClient, env: 
     same_as_v1 = upload(
         client, f.text_pdf("Final exam: 12 May 2026."), "again.pdf", item=v1["item_id"]
     )
-    assert same_as_v1.status_code == 409
+    assert same_as_v1.status_code == 200 and same_as_v1.json()["version_no"] == 1
     versions = owner_rows(
         env.db,
         "SELECT aggregate_version FROM outbox_events WHERE aggregate_id = :i ORDER BY seq",

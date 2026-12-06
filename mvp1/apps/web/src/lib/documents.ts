@@ -33,8 +33,7 @@ export function formatBytes(bytes: number | null | undefined): string | null {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** The document ID inside a 409 duplicate_upload detail ("already uploaded as document <id>"). */
-export function duplicateOf(detail: string | null | undefined): string | null {
-  const match = detail?.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
-  return match ? match[0] : null;
+/** The element ID of a document's row in the list, the target of "Already uploaded" links. */
+export function documentAnchor(id: string): string {
+  return `document-${id}`;
 }

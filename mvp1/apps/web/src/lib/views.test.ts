@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CalendarEvent, ConnectedCalendar } from "@/lib/api";
 import { dayOf, describeRecurrence, syncView, timeRange } from "@/lib/calendar";
-import { duplicateOf, statusView } from "@/lib/documents";
+import { documentAnchor, statusView } from "@/lib/documents";
 import { precheck } from "@/lib/upload";
 
 describe("document status", () => {
@@ -14,11 +14,8 @@ describe("document status", () => {
     expect(statusView({ parse_status: "queued", error_code: null, searchable: false }).busy).toBe(true);
   });
 
-  it("finds the existing document of a duplicate and pre-checks files", () => {
-    expect(duplicateOf("already uploaded as document 01a20f95-16ab-76b2-9180-bb2be96a17e1")).toBe(
-      "01a20f95-16ab-76b2-9180-bb2be96a17e1",
-    );
-    expect(duplicateOf(null)).toBeNull();
+  it("anchors a document in the list and pre-checks files", () => {
+    expect(documentAnchor("01a20f95-16ab-76b2-9180-bb2be96a17e1")).toBe("document-01a20f95-16ab-76b2-9180-bb2be96a17e1");
     expect(precheck(new File(["x"], "notes.md"))).toMatch(/PDF, DOCX or TXT/);
     expect(precheck(new File(["x"], "Notes.PDF"))).toBeNull();
   });

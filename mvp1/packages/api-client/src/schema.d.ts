@@ -2107,6 +2107,8 @@ export interface components {
         };
         /** UploadOut */
         UploadOut: {
+            /** Duplicate Of */
+            duplicate_of?: string | null;
             /**
              * Item Id
              * Format: uuid
@@ -2972,6 +2974,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Already uploaded: the existing document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
             /** @description Successful Response */
             201: {
                 headers: {
@@ -3118,6 +3129,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Already uploaded: the existing document */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
             /** @description Successful Response */
             201: {
                 headers: {
