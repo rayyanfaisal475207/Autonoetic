@@ -18,6 +18,9 @@ RUN npm run build --workspace @autonoetic/web
 FROM node:22-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# Security fixes published since the base image was built; the standalone server needs only
+# node, so the package managers bundled in the base image are removed (SRS SEC-14, MC2).
+RUN apk upgrade --no-cache     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack               /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-*               /usr/local/bin/yarn /usr/local/bin/yarnpkg
 RUN addgroup -S app && adduser -S -u 10001 -G app app
 COPY --from=build --chown=app:app /app/apps/web/.next/standalone ./
 COPY --from=build --chown=app:app /app/apps/web/.next/static ./apps/web/.next/static
