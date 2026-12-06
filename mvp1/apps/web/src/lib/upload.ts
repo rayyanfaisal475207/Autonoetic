@@ -1,4 +1,4 @@
-import { NetworkError, toApiError, type Upload } from "@/lib/api";
+import { NetworkError, csrfHeaders, toApiError, type Upload } from "@/lib/api";
 
 /**
  * Multipart upload. The API reads the form itself (so its OpenAPI has no request body), hence
@@ -24,7 +24,10 @@ export async function uploadDocument(
       method: "POST",
       body: form,
       credentials: "same-origin",
-      headers: { "Idempotency-Key": options.idempotencyKey ?? crypto.randomUUID() },
+      headers: {
+        "Idempotency-Key": options.idempotencyKey ?? crypto.randomUUID(),
+        ...csrfHeaders(),
+      },
     });
   } catch (cause) {
     throw new NetworkError(cause);

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from autonoetic.api.csrf import new_csrf_token, set_csrf_cookie
 from autonoetic.api.deps import AuthDep, ClockDep, EngineDep, SettingsDep, set_session_cookie
 from autonoetic.api.errors import ProblemError
 from autonoetic.auth.passwords import WeakPasswordError
@@ -119,6 +120,7 @@ def login_session(
         # The same answer for a wrong password, an unknown email and a locked account.
         raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "email or password is incorrect")
     set_session_cookie(response, settings, issued.token)
+    set_csrf_cookie(response, settings, new_csrf_token())
 
 
 @router.post("/auth/logout", status_code=204)
@@ -126,7 +128,10 @@ def logout_session(
     ctx: AuthDep, response: Response, engine: EngineDep, clock: ClockDep, settings: SettingsDep
 ) -> None:
     logout(engine, ctx, now=clock.now())
+    # Drop the renewals require_auth added: a response must not both renew and delete a cookie.
+    del response.headers["set-cookie"]
     response.delete_cookie(settings.session_cookie_name, path="/")
+    response.delete_cookie(settings.csrf_cookie_name, path="/")
 
 
 @router.get("/me")

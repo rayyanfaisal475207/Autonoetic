@@ -7,6 +7,7 @@ from autonoetic_contracts.errors import ErrorCode
 from fastapi import Depends, Request, Response
 from sqlalchemy import Engine
 
+from autonoetic.api.csrf import new_csrf_token, set_csrf_cookie
 from autonoetic.api.errors import ProblemError
 from autonoetic.auth.service import resolve_session
 from autonoetic.clock import Clock
@@ -64,6 +65,8 @@ def require_auth(
     if resolved is None:
         raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "sign in to continue")
     set_session_cookie(response, settings, token)  # sliding expiry: renew the cookie too
+    csrf = request.cookies.get(settings.csrf_cookie_name)
+    set_csrf_cookie(response, settings, csrf or new_csrf_token())
     return resolved.context
 
 

@@ -43,6 +43,7 @@ class ErrorCode(StrEnum):
     PERMISSION_LOST = "permission_lost"
     REAL_DATA_BLOCKED = "real_data_blocked"
     CONSENT_REQUIRED = "consent_required"
+    CSRF_FAILED = "csrf_failed"
     SERVICE_UNAVAILABLE = "service_unavailable"
     INTERNAL_ERROR = "internal_error"
 

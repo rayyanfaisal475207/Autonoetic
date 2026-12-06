@@ -5,6 +5,7 @@
  * - Cookies are sent: the web app proxies `/api` to the API on the same origin.
  * - Every mutating request carries an `Idempotency-Key` (C01), unless the caller set one,
  *   e.g. to reuse the key across retries of the same user action.
+ * - Every mutating request echoes the CSRF cookie in `X-CSRF-Token` (SEC-07).
  * - Problem responses (RFC 9457) become `ApiError` with the stable `code`.
  */
 import createClient, { type Middleware } from "openapi-fetch";
@@ -76,11 +77,43 @@ export function idempotencyMiddleware(newKey: () => string = () => crypto.random
   };
 }
 
+export const CSRF_COOKIE = "autonoetic_csrf";
+export const CSRF_HEADER = "X-CSRF-Token";
+
+/** The CSRF token the API set at sign-in, read from `document.cookie` (absent outside a browser). */
+export function readCsrfToken(cookies: string | undefined = globalThis.document?.cookie): string | undefined {
+  if (!cookies) return undefined;
+  for (const part of cookies.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name === CSRF_COOKIE) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
+}
+
+/** Headers for a hand-written `fetch` that changes something (streaming chat, uploads). */
+export function csrfHeaders(): Record<string, string> {
+  const token = readCsrfToken();
+  return token ? { [CSRF_HEADER]: token } : {};
+}
+
+export function csrfMiddleware(readToken: () => string | undefined = readCsrfToken): Middleware {
+  return {
+    onRequest({ request }) {
+      if (MUTATING.has(request.method.toUpperCase()) && !request.headers.has(CSRF_HEADER)) {
+        const token = readToken();
+        if (token) request.headers.set(CSRF_HEADER, token);
+      }
+      return request;
+    },
+  };
+}
+
 export interface ApiClientOptions {
   /** Origin of the API. Empty (default): same origin, through the web app's `/api` proxy. */
   baseUrl?: string;
   fetch?: typeof globalThis.fetch;
   newIdempotencyKey?: () => string;
+  readCsrfToken?: () => string | undefined;
 }
 
 export function createApiClient(options: ApiClientOptions = {}) {
@@ -90,6 +123,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...(options.fetch ? { fetch: options.fetch } : {}),
   });
   client.use(idempotencyMiddleware(options.newIdempotencyKey));
+  client.use(csrfMiddleware(options.readCsrfToken));
   return client;
 }
 

@@ -1,4 +1,4 @@
-import { NetworkError, toApiError } from "@/lib/api";
+import { NetworkError, csrfHeaders, toApiError } from "@/lib/api";
 
 /** Events of `POST /chat/sessions/{id}/messages` (text/event-stream). */
 export type StreamEvent =
@@ -72,7 +72,11 @@ export async function askStream(
     response = await fetch(`/api/v1/chat/sessions/${encodeURIComponent(sessionId)}/messages`, {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": crypto.randomUUID(),
+        ...csrfHeaders(),
+      },
       body: JSON.stringify({ content }),
       signal,
     });
