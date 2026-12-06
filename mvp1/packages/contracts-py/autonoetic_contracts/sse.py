@@ -1,4 +1,5 @@
-"""Server-sent event types for chat and job status streams (``text/event-stream``)."""
+"""Server-sent event types for chat, job status and notification streams
+(``text/event-stream``)."""
 
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -80,6 +81,13 @@ class JobProgress(_SseEvent):
     pct: Annotated[int, Field(ge=0, le=100)]
 
 
+class NotificationsBadge(_SseEvent):
+    """The insight feed's unread count, sent when the stream opens and whenever it changes."""
+
+    event: Literal["notifications.badge"] = "notifications.badge"
+    unread: Annotated[int, Field(ge=0)]
+
+
 SseEvent = Annotated[
     RunStarted
     | RunStatus
@@ -88,6 +96,7 @@ SseEvent = Annotated[
     | AnswerCompleted
     | AnswerAbstained
     | RunError
-    | JobProgress,
+    | JobProgress
+    | NotificationsBadge,
     Field(discriminator="event"),
 ]

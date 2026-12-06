@@ -137,6 +137,28 @@
       "title": "JobProgress",
       "type": "object"
     },
+    "NotificationsBadge": {
+      "additionalProperties": false,
+      "description": "The insight feed's unread count, sent when the stream opens and whenever it changes.",
+      "properties": {
+        "event": {
+          "const": "notifications.badge",
+          "default": "notifications.badge",
+          "title": "Event",
+          "type": "string"
+        },
+        "unread": {
+          "minimum": 0,
+          "title": "Unread",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "unread"
+      ],
+      "title": "NotificationsBadge",
+      "type": "object"
+    },
     "RunError": {
       "additionalProperties": false,
       "properties": {
@@ -243,6 +265,7 @@
       "answer.completed": "#/$defs/AnswerCompleted",
       "answer.delta": "#/$defs/AnswerDelta",
       "job.progress": "#/$defs/JobProgress",
+      "notifications.badge": "#/$defs/NotificationsBadge",
       "run.error": "#/$defs/RunError",
       "run.started": "#/$defs/RunStarted",
       "run.status": "#/$defs/RunStatus"
@@ -273,6 +296,9 @@
     },
     {
       "$ref": "#/$defs/JobProgress"
+    },
+    {
+      "$ref": "#/$defs/NotificationsBadge"
     }
   ]
 }

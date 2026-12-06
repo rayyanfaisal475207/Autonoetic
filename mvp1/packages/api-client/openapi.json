@@ -1757,6 +1757,27 @@
         "title": "FactVersionOut",
         "type": "object"
       },
+      "FeedOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "unread"
+        ],
+        "title": "FeedOut",
+        "type": "object"
+      },
       "FeedbackIn": {
         "properties": {
           "citation_ref": {
@@ -2318,6 +2339,93 @@
         "title": "ModeOut",
         "type": "object"
       },
+      "NotificationOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "suggestion",
+            "title": "Kind",
+            "type": "string"
+          },
+          "need_type": {
+            "enum": [
+              "meeting_prep_due",
+              "deadline_at_risk",
+              "commitment_due"
+            ],
+            "title": "Need Type",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "status": {
+            "enum": [
+              "unread",
+              "read",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_key": {
+            "title": "Topic Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "suggestion_id",
+          "need_type",
+          "topic_key",
+          "title",
+          "body",
+          "status",
+          "created_at",
+          "read_at"
+        ],
+        "title": "NotificationOut",
+        "type": "object"
+      },
       "ProfileOut": {
         "properties": {
           "critical_opt_in": {
@@ -2859,6 +2967,79 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SnoozeIn": {
+        "properties": {
+          "hours": {
+            "default": 24,
+            "maximum": 720.0,
+            "minimum": 1.0,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "scope": {
+            "enum": [
+              "item",
+              "topic",
+              "need_type"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "target"
+        ],
+        "title": "SnoozeIn",
+        "type": "object"
+      },
+      "SnoozeOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "item",
+              "topic",
+              "need_type"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "target",
+          "until",
+          "created_at"
+        ],
+        "title": "SnoozeOut",
+        "type": "object"
+      },
       "SourceOut": {
         "properties": {
           "collection_started_at": {
@@ -3206,6 +3387,19 @@
           "events"
         ],
         "title": "SyncStatusOut",
+        "type": "object"
+      },
+      "UnreadOut": {
+        "properties": {
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
+        ],
+        "title": "UnreadOut",
         "type": "object"
       },
       "UploadOut": {
@@ -5443,6 +5637,100 @@
         "summary": "Unpin Fact"
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "description": "The insight feed, newest first (at most 50), and the unread count.",
+        "operationId": "list_notifications_api_v1_notifications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Notifications"
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "operationId": "read_all_notifications_api_v1_notifications_read_all_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read All Notifications"
+      }
+    },
+    "/api/v1/notifications/stream": {
+      "get": {
+        "description": "``notifications.badge`` events with the unread count (REQ-4.16-01).",
+        "operationId": "badge_stream_api_v1_notifications_stream_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Badge Stream"
+      }
+    },
+    "/api/v1/notifications/{notification_id}/read": {
+      "post": {
+        "operationId": "read_notification_api_v1_notifications__notification_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Notification"
+      }
+    },
     "/api/v1/profile": {
       "get": {
         "operationId": "get_profile_api_v1_profile_get",
@@ -5572,6 +5860,100 @@
           }
         },
         "summary": "Revoke Session"
+      }
+    },
+    "/api/v1/snoozes": {
+      "get": {
+        "description": "Snoozes still in effect, ending soonest first.",
+        "operationId": "list_snoozes_api_v1_snoozes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SnoozeOut"
+                  },
+                  "title": "Response List Snoozes Api V1 Snoozes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Snoozes"
+      },
+      "post": {
+        "description": "Hold back an item, a topic or a need type (REQ-4.16-05). At the end, what was held\nback is gated again before anything is shown.",
+        "operationId": "create_snooze_api_v1_snoozes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnoozeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnoozeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Snooze"
+      }
+    },
+    "/api/v1/snoozes/{snooze_id}": {
+      "delete": {
+        "description": "End a snooze now; what it held back is gated again at the next pass.",
+        "operationId": "cancel_snooze_api_v1_snoozes__snooze_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "snooze_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Snooze Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Snooze"
       }
     },
     "/api/v1/sources": {

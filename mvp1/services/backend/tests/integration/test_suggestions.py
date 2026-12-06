@@ -5,6 +5,7 @@ Times: the tenant is in Asia/Karachi (UTC+5) and the clock starts on Monday 5 Ja
 09:00 UTC (14:00 local).
 """
 
+import json
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
@@ -21,6 +22,7 @@ from autonoetic.calendar.sink import CalendarSink
 from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
+from autonoetic.notifications.service import notification_id
 from tests.integration.helpers import PASSWORD, START, Tenant, owner_rows
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
     Script,
@@ -76,10 +78,10 @@ def proposal_draft() -> dict[str, Any]:
     }
 
 
-def sign_in(pipe: Pipeline, tenant: Tenant) -> TestClient:
+def sign_in(pipe: Pipeline, tenant: Tenant, **settings: Any) -> TestClient:
     """A new signed-in session (each has its own one-card budget)."""
     app = create_app(
-        settings=Settings(environment="test"),
+        settings=Settings(environment="test", **settings),
         engine=pipe.db.app,
         clock=pipe.clock,
         object_store=pipe.objects,
@@ -431,6 +433,8 @@ def test_deleting_the_cited_document_withdraws_the_card(
     item_id = with_proposal(pipe, tenant, script)
     card = suggest_now(client)["suggestion"]
     assert card is not None
+    held = client.post("/api/v1/snoozes", json={"scope": "item", "target": str(item_id)})
+    assert held.status_code == 201, held.text
 
     request_document_deletion(pipe.db.app, pipe.ctx(tenant), item_id, now=pipe.clock.now())
     pipe.drain()
@@ -444,6 +448,11 @@ def test_deleting_the_cited_document_withdraws_the_card(
         pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(item_id)
     )[0]
     assert report[0] == "completed" and report[1]["residue"]["postgres"] == 0
+    # The feed item is redacted the same way, and the item's snooze is gone (MC5).
+    [item] = client.get("/api/v1/notifications").json()["items"]
+    assert (item["status"], item["title"]) == ("withdrawn", "Withdrawn insight")
+    assert "proposal" not in item["body"].lower() and "January" not in item["body"]
+    assert client.get("/api/v1/snoozes").json() == []
     # The need record keeps no reference to the deleted item.
     assert owner_rows(
         pipe.db,
@@ -479,3 +488,106 @@ def test_a_card_whose_need_changed_or_passed_is_not_shown(
 
 def test_feedback_on_a_missing_suggestion_is_404(client: TestClient) -> None:
     assert feedback(client, str(uuid7(START)), "accept").status_code == 404
+
+
+# --- insight feed, badge and scoped snoozes (MC5) -------------------------------------------
+
+
+def badge(client: TestClient) -> int:
+    """The first ``notifications.badge`` event of the stream."""
+    response = client.get("/api/v1/notifications/stream")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    first = response.text.split("\n\n")[0]
+    assert first.startswith("event: notifications.badge\n")
+    return int(json.loads(first.split("data: ", 1)[1])["unread"])
+
+
+def test_a_delivered_card_reaches_the_feed_with_a_live_badge_and_read_state(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """TC-4.16-01 (REQ-4.16-01, REQ-4.16-11): the delivered card is one unread feed item with
+    a deterministic ID and a delivery receipt; the badge stream reports the unread count;
+    reading it is saved, receipted once, and the badge drops."""
+    with_proposal(pipe, tenant, script)
+    with sign_in(pipe, tenant, notification_stream_s=0, notification_poll_s=0) as client:
+        assert badge(client) == 0
+        card = suggest_now(client)["suggestion"]
+        feed = client.get("/api/v1/notifications").json()
+        [item] = feed["items"]
+        assert feed["unread"] == 1 and item["status"] == "unread"
+        assert item["id"] == str(notification_id(UUID(card["id"])))
+        assert (item["suggestion_id"], item["title"], item["need_type"]) == (
+            card["id"],
+            card["title"],
+            "deadline_at_risk",
+        )
+        assert badge(client) == 1
+
+        read = client.post(f"/api/v1/notifications/{item['id']}/read")
+        assert read.status_code == 200 and read.json()["status"] == "read"
+        assert read.json()["read_at"] is not None
+        again = client.post(f"/api/v1/notifications/{item['id']}/read")
+        assert again.json()["read_at"] == read.json()["read_at"]
+        assert badge(client) == 0
+        assert client.post("/api/v1/notifications/read-all").json() == {"unread": 0}
+        assert owner_rows(
+            pipe.db,
+            "SELECT status FROM delivery_receipts WHERE notification_id = :n ORDER BY at, status",
+            n=item["id"],
+        ) == [("delivered",), ("read",)]
+        # The same card read again later is not delivered twice.
+        assert suggest_now(client)["suggestion"]["id"] == card["id"]
+        assert len(client.get("/api/v1/notifications").json()["items"]) == 1
+
+
+def test_a_snoozed_type_topic_or_item_stays_silent_until_its_end_then_is_gated_again(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """TC-4.16-01, REQ-4.16-05: each snooze scope holds the need back (the duplicate gate);
+    cancelling or reaching its end lets it through the gates again."""
+    item_id = with_proposal(pipe, tenant, script)
+
+    def snooze(scope: str, target: str, hours: int = 2) -> dict[str, Any]:
+        response = client.post(
+            "/api/v1/snoozes", json={"scope": scope, "target": target, "hours": hours}
+        )
+        assert response.status_code == 201, response.text
+        return response.json()  # type: ignore[no-any-return]
+
+    by_type = snooze("need_type", "deadline_at_risk")
+    assert suggest_now(client) == {"suggestion": None, "reason": "duplicate"}
+    [topic] = owner_rows(
+        pipe.db,
+        "SELECT DISTINCT topic_key FROM need_predictions WHERE user_id = :u",
+        u=tenant.user_id,
+    )[0]
+    assert client.delete(f"/api/v1/snoozes/{by_type['id']}").status_code == 204
+    snooze("topic", topic)
+    assert suggest_now(client) == {"suggestion": None, "reason": "duplicate"}
+    snooze("item", str(item_id), hours=1)
+    assert [s["scope"] for s in client.get("/api/v1/snoozes").json()] == ["item", "topic"]
+    assert suggest_now(client) == {"suggestion": None, "reason": "duplicate"}
+    assert [r[2] for r in stages(pipe, tenant)] == ["duplicate"] * 3
+
+    # Bad targets: another user's or an unknown item is 404; an unknown need type is 422.
+    unknown = client.post(
+        "/api/v1/snoozes", json={"scope": "item", "target": str(uuid7(pipe.clock.now()))}
+    )
+    assert unknown.status_code == 404
+    bad_type = client.post("/api/v1/snoozes", json={"scope": "need_type", "target": "nope"})
+    assert bad_type.status_code == 422
+
+    pipe.clock.advance(timedelta(hours=3))  # every snooze is over
+    assert client.get("/api/v1/snoozes").json() == []
+    card = suggest_now(client)["suggestion"]
+    assert card is not None and card["rule"] == "deadline_at_risk"
+    # Gated again from the start: the pass that delivered recorded every gate passing.
+    assert stages(pipe, tenant)[-1] == (
+        "deadline_at_risk",
+        "eligible",
+        None,
+        "deliver_now",
+        "shown",
+        True,
+    )
