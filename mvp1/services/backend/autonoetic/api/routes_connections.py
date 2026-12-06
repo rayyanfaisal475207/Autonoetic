@@ -429,7 +429,9 @@ def google_callback(
     if same_site is None and settings.session_cookie_name not in request.cookies:
         return _same_site_bounce(request)
     try:
-        ctx = require_product_consent(require_auth(request, settings, clock, engine), engine)
+        ctx = require_product_consent(
+            require_auth(request, Response(), settings, clock, engine), engine
+        )
         out = _complete_callback(ctx, engine, clock, settings, runtime, code, state, error)
     except ProblemError as exc:
         if not settings.connections_return_url:

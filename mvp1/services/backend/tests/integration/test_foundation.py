@@ -108,10 +108,15 @@ def test_login_resolve_expire_and_wrong_password(database: Database) -> None:
     assert login(database.app, "nobody@example.edu", PASSWORD, now=START, ttl=TTL) is None
     issued = login(database.app, "Login@Example.edu", PASSWORD, now=START, ttl=TTL)
     assert issued is not None
-    ctx = resolve_session(database.app, issued.token, now=START + timedelta(minutes=5))
-    assert ctx == issued.context
-    assert resolve_session(database.app, issued.token, now=START + TTL) is None  # expired
-    assert resolve_session(database.app, "not-a-real-token", now=START) is None
+    used = START + timedelta(minutes=5)
+    resolved = resolve_session(database.app, issued.token, now=used, ttl=TTL)
+    assert resolved is not None and resolved.context == issued.context
+    assert resolved.expires_at == used + TTL  # sliding: each use moves the expiry ahead
+    still = resolve_session(database.app, issued.token, now=START + TTL, ttl=TTL)
+    assert still is not None  # past the original expiry, but used since
+    last_use = START + TTL
+    assert resolve_session(database.app, issued.token, now=last_use + TTL, ttl=TTL) is None
+    assert resolve_session(database.app, "not-a-real-token", now=START, ttl=TTL) is None
     stored = owner_rows(
         database, "SELECT token_hash FROM sessions WHERE id = :s", s=issued.context.session_id
     )
