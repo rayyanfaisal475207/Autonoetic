@@ -5,6 +5,10 @@
 evidence item and ``answer.completed``, or ``answer.abstained`` with its reason. The answer is
 stored with its citations, its run and a trace of IDs and reason codes.
 
+A conversation can be renamed and deleted (deletion is verified: no messages, citations, runs,
+traces or feedback left), and an answer can be regenerated: the question is answered again as
+a new answer that points at the one it replaces, which stays (REQ-4.9-01, REQ-4.9-13).
+
 The ``condition`` field (A, B, B′, C) exists for the evaluation harness. It is accepted only
 outside production environments; users always get C.
 """
@@ -29,10 +33,10 @@ from autonoetic_contracts.sse import (
     RunStatus,
     Workflow,
 )
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from autonoetic.answers.service import (
@@ -55,6 +59,7 @@ from autonoetic.db.models import (
     MessageCitation,
     User,
 )
+from autonoetic.deletion.chat import ChatSessionNotFoundError, delete_chat_session
 from autonoetic.runs.record import RunSpec, record_run
 
 router = APIRouter(prefix="/api/v1/chat")
@@ -64,6 +69,11 @@ CONDITION_ENVIRONMENTS = frozenset({"local", "test", "eval", "demo"})
 
 class ChatSessionIn(BaseModel):
     title: Annotated[str, Field(min_length=1, max_length=200)] = "New conversation"
+
+
+class ChatSessionRename(BaseModel):
+    # Optional so an unknown or foreign session is a 404 before the body is checked.
+    title: Annotated[str, Field(min_length=1, max_length=200)] | None = None
 
 
 class ChatSessionOut(BaseModel):
@@ -113,6 +123,7 @@ class ChatMessageOut(BaseModel):
     claims: list[str]
     citations: list[ChatCitationOut]
     run_id: UUID | None = None
+    regenerated_from: UUID | None = None
     trace: dict[str, Any] | None = None
     run: AgentRunOut | None = None
 
@@ -156,6 +167,7 @@ def _out(
             for c in sorted(citations, key=lambda c: (c.claim_index, str(c.evidence_ref)))
         ],
         run_id=message.run_id,
+        regenerated_from=message.regenerated_from,
         trace=trace,
         run=AgentRunOut(
             id=run.id,
@@ -202,6 +214,35 @@ def list_sessions(ctx: ConsentedDep, engine: EngineDep) -> list[ChatSessionOut]:
             .order_by(ChatSession.created_at)
         ).all()
         return [ChatSessionOut(id=r.id, title=r.title, created_at=r.created_at) for r in rows]
+
+
+@router.patch(
+    "/sessions/{chat_session_id}", response_model=ChatSessionOut, dependencies=[IdempotentDep]
+)
+def rename_session(
+    chat_session_id: UUID, body: ChatSessionRename, ctx: ConsentedDep, engine: EngineDep
+) -> ChatSessionOut:
+    with tenant_transaction(engine, ctx.user_id) as session:
+        chat = _session(session, chat_session_id)
+        if body.title is None:
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "title is required")
+        chat.title = body.title
+        return ChatSessionOut(id=chat.id, title=chat.title, created_at=chat.created_at)
+
+
+@router.delete("/sessions/{chat_session_id}", status_code=204, dependencies=[IdempotentDep])
+def delete_session(
+    chat_session_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+) -> Response:
+    """Delete the conversation, its answers' runs and traces, and feedback on them."""
+    try:
+        with tenant_transaction(engine, ctx.user_id) as session:
+            delete_chat_session(
+                session, user_id=ctx.user_id, chat_session_id=chat_session_id, now=clock.now()
+            )
+    except ChatSessionNotFoundError:
+        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such conversation") from None
+    return Response(status_code=204)
 
 
 @router.get("/sessions/{chat_session_id}/messages", response_model=list[ChatMessageOut])
@@ -262,9 +303,10 @@ def _store(
     trigger: str,
     config_version: str,
     config: dict[str, Any],
+    regenerated_from: UUID | None = None,
 ) -> UUID:
     """Store the answer with its run (REQ-4.22-13) and, for a new question, the question
-    itself."""
+    itself. A regenerated answer stores no question: it points at the answer it replaces."""
     with tenant_transaction(engine, user_id) as session:
         run = record_run(
             session,
@@ -320,6 +362,7 @@ def _store(
                 claims=[c.text for c in result.claims],
                 created_at=now,
                 run_id=run.id,
+                regenerated_from=regenerated_from,
             )
         )
         session.flush()
@@ -347,29 +390,22 @@ def _sse(event: BaseModel) -> str:
     return f"event: {name}\ndata: {event.model_dump_json()}\n\n"
 
 
-@router.post("/sessions/{chat_session_id}/messages", dependencies=[IdempotentDep])
-def ask(
-    chat_session_id: UUID,
-    body: ChatMessageIn,
+def _answer_stream(
     request: Request,
-    ctx: ConsentedDep,
-    engine: EngineDep,
-    clock: ClockDep,
-    settings: SettingsDep,
+    engine: Any,
+    *,
+    user_id: UUID,
+    data_class: DataClass,
+    timezone: str,
+    chat_session_id: UUID,
+    question: str,
+    condition: Condition,
+    now: datetime,
+    trigger: str,
+    store_question: bool,
+    regenerated_from: UUID | None = None,
 ) -> StreamingResponse:
-    with tenant_transaction(engine, ctx.user_id) as session:
-        _session(session, chat_session_id)
-        user = session.get(User, ctx.user_id)
-        timezone = user.timezone if user else "UTC"
-    if body.content is None:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "content is required")
-    condition = body.condition or Condition.C
-    if body.condition is not None and settings.environment not in CONDITION_ENVIRONMENTS:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "conditions are for evaluation only")
-    now = clock.now()
-    question = body.content
     deps = get_answers(request)
-    data_class = DataClass(ctx.data_class)
 
     def stream() -> Iterator[str]:
         run_id = uuid7(now)
@@ -377,7 +413,7 @@ def ask(
         try:
             result = answer_question(
                 deps,
-                user_id=ctx.user_id,
+                user_id=user_id,
                 data_class=data_class,
                 timezone=timezone,
                 question=question,
@@ -393,16 +429,17 @@ def ask(
         version, config = answer_config(deps.gateway)
         message_id = _store(
             engine,
-            ctx.user_id,
+            user_id,
             chat_session_id,
-            question,
+            question if store_question else None,
             result,
             condition,
             now,
             run_id=run_id,
-            trigger="evaluation" if body.condition is not None else "user",
+            trigger=trigger,
             config_version=version,
             config=config,
+            regenerated_from=regenerated_from,
         )
         if result.status == "answered":
             for index, claim in enumerate(result.claims):
@@ -420,4 +457,86 @@ def ask(
         stream(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Session-Id": str(chat_session_id)},
+    )
+
+
+@router.post("/sessions/{chat_session_id}/messages", dependencies=[IdempotentDep])
+def ask(
+    chat_session_id: UUID,
+    body: ChatMessageIn,
+    request: Request,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    settings: SettingsDep,
+) -> StreamingResponse:
+    with tenant_transaction(engine, ctx.user_id) as session:
+        _session(session, chat_session_id)
+        user = session.get(User, ctx.user_id)
+        timezone = user.timezone if user else "UTC"
+    if body.content is None:
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "content is required")
+    if body.condition is not None and settings.environment not in CONDITION_ENVIRONMENTS:
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "conditions are for evaluation only")
+    return _answer_stream(
+        request,
+        engine,
+        user_id=ctx.user_id,
+        data_class=DataClass(ctx.data_class),
+        timezone=timezone,
+        chat_session_id=chat_session_id,
+        question=body.content,
+        condition=body.condition or Condition.C,
+        now=clock.now(),
+        trigger="evaluation" if body.condition is not None else "user",
+        store_question=True,
+    )
+
+
+@router.post("/messages/{message_id}/regenerate", dependencies=[IdempotentDep])
+def regenerate(
+    message_id: UUID,
+    request: Request,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+) -> StreamingResponse:
+    """Answer the question again (REQ-4.9-13). The new answer is a new message pointing at this
+    one, under the same condition; the question is not repeated and this answer stays."""
+    with tenant_transaction(engine, ctx.user_id) as session:
+        answer = session.get(ChatMessage, message_id)  # RLS: another user's is not found
+        if answer is None or answer.role != "assistant":
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such answer")
+        _session(session, answer.session_id)
+        question = session.scalars(
+            select(ChatMessage)
+            .where(
+                ChatMessage.session_id == answer.session_id,
+                ChatMessage.role == "user",
+                tuple_(ChatMessage.created_at, ChatMessage.seq)
+                < tuple_(answer.created_at, answer.seq),
+            )
+            .order_by(ChatMessage.created_at.desc(), ChatMessage.seq.desc())
+            .limit(1)
+        ).first()
+        if question is None:
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no question for this answer")
+        user = session.get(User, ctx.user_id)
+        timezone = user.timezone if user else "UTC"
+        chat_session_id = answer.session_id
+        condition = Condition(answer.condition) if answer.condition else Condition.C
+        content = question.content
+    return _answer_stream(
+        request,
+        engine,
+        user_id=ctx.user_id,
+        data_class=DataClass(ctx.data_class),
+        timezone=timezone,
+        chat_session_id=chat_session_id,
+        question=content,
+        condition=condition,
+        now=clock.now(),
+        trigger="regenerate",
+        store_question=False,
+        regenerated_from=message_id,
     )

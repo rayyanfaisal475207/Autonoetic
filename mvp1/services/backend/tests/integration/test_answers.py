@@ -494,3 +494,128 @@ def test_a_retried_question_replays_the_streamed_answer(
     assert again.headers["content-type"].startswith("text/event-stream")
     messages = chat.get(f"/api/v1/chat/sessions/{session}/messages").json()
     assert len(messages) == 2  # one question, one answer: the retry stored nothing
+
+
+def events_of(response: Any) -> list[tuple[str, dict[str, Any]]]:
+    return [
+        (block.split("\n")[0].removeprefix("event: "), json.loads(block.split("\ndata: ", 1)[1]))
+        for block in response.text.strip().split("\n\n")
+    ]
+
+
+def test_a_conversation_is_created_renamed_and_deleted_with_nothing_left(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """TC-4.9-01 (REQ-4.9-01): a conversation streams its answer in order, can be renamed,
+    and once deleted leaves no messages, citations, runs, traces or feedback; the deletion is
+    a verified deletion request."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "Where is the CS-401 midterm",
+        {"claims": [{"text": "It is in Hall B.", "cite": "Hall B"}]},
+    )
+    created = chat.post("/api/v1/chat/sessions", json={"title": "Exams"})
+    assert created.status_code == 201
+    session = created.json()["id"]
+    response = chat.post(
+        f"/api/v1/chat/sessions/{session}/messages",
+        json={"content": "Where is the CS-401 midterm?"},
+    )
+    names = [name for name, _ in events_of(response)]
+    assert names[0] == "run.started" and names[-1] == "answer.completed"
+    assert names.index("answer.delta") > max(i for i, n in enumerate(names) if n == "run.status")
+
+    renamed = chat.patch(f"/api/v1/chat/sessions/{session}", json={"title": "CS-401 exams"})
+    assert renamed.status_code == 200 and renamed.json()["title"] == "CS-401 exams"
+    assert [s["title"] for s in chat.get("/api/v1/chat/sessions").json()] == ["CS-401 exams"]
+    assert chat.patch(f"/api/v1/chat/sessions/{session}", json={}).status_code == 422
+    assert chat.patch(f"/api/v1/chat/sessions/{session}", json={"title": ""}).status_code == 422
+
+    answer = chat.get(f"/api/v1/chat/sessions/{session}/messages").json()[-1]
+    rated = chat.post(
+        "/api/v1/feedback",
+        json={"target_type": "message", "target_id": answer["id"], "feedback_type": "relevant"},
+        headers={"Idempotency-Key": "rate-before-delete"},
+    )
+    assert rated.status_code < 300, rated.text
+
+    deleted = chat.delete(f"/api/v1/chat/sessions/{session}")
+    assert deleted.status_code == 204
+    assert chat.get(f"/api/v1/chat/sessions/{session}/messages").status_code == 404
+    assert chat.get(f"/api/v1/chat/messages/{answer['id']}").status_code == 404
+    assert chat.get("/api/v1/chat/sessions").json() == []
+    assert chat.delete(f"/api/v1/chat/sessions/{session}").status_code == 404
+
+    left = owner_rows(
+        pipe.db,
+        "SELECT (SELECT count(*) FROM chat_sessions WHERE id = :s),"
+        " (SELECT count(*) FROM chat_messages WHERE session_id = :s),"
+        " (SELECT count(*) FROM message_citations WHERE message_id = :m),"
+        " (SELECT count(*) FROM agent_runs WHERE id = :r),"
+        " (SELECT count(*) FROM decision_traces WHERE run_id = :r),"
+        " (SELECT count(*) FROM feedback_events WHERE target_id = :m)",
+        s=session,
+        m=answer["id"],
+        r=answer["run_id"],
+    )
+    assert left == [(0, 0, 0, 0, 0, 0)]
+    request = owner_rows(
+        pipe.db,
+        "SELECT status, verified_at IS NOT NULL, report->>'residue', report->>'messages'"
+        " FROM deletion_requests WHERE scope = 'chat_session' AND target = :s",
+        s=session,
+    )
+    assert request == [("completed", True, "0", "2")]
+    audit = owner_rows(
+        pipe.db,
+        "SELECT count(*) FROM audit_log WHERE action = 'chat_session.deleted'"
+        " AND target_id = :s",
+        s=session,
+    )
+    assert audit == [(1,)]
+
+
+def test_an_answer_is_regenerated_as_a_new_answer_without_repeating_the_question(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """TC-4.9-07 (REQ-4.9-13, REQ-4.22-13): regenerating answers the same question again under
+    the same condition as a new answer pointing at the first, which stays; the new run is a
+    ``regenerate`` run under the same configuration version, and its trace holds no text."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE + f"\n\nRoom code {CANARY} for the midterm.", "outline.txt")
+    answers.on(
+        "midterm exam",
+        {
+            "claims": [
+                {"text": "The CS-401 midterm is on Saturday 14 March 2026.", "cite": "14 March"}
+            ]
+        },
+    )
+    _, first = ask(chat, "When is the CS-401 midterm exam?")
+    session = owner_rows(
+        pipe.db, "SELECT session_id FROM chat_messages WHERE id = :m", m=first["id"]
+    )[0][0]
+
+    response = chat.post(f"/api/v1/chat/messages/{first['id']}/regenerate", json={})
+    assert response.status_code == 200, response.text
+    events = events_of(response)
+    assert events[0][0] == "run.started" and events[-1][0] == "answer.completed"
+    second_id = events[-1][1]["message_id"]
+    assert second_id != first["id"]
+
+    second = chat.get(f"/api/v1/chat/messages/{second_id}").json()
+    assert second["regenerated_from"] == first["id"]
+    assert second["content"] == first["content"] and second["condition"] == first["condition"]
+    assert second["run"]["trigger"] == "regenerate"
+    assert second["run"]["config_version"] == first["run"]["config_version"]
+    assert second["run_id"] == events[0][1]["run_id"] != first["run_id"]
+    assert CANARY not in json.dumps(second["trace"])
+
+    listed = chat.get(f"/api/v1/chat/sessions/{session}/messages").json()
+    assert [m["role"] for m in listed] == ["user", "assistant", "assistant"]
+    assert [m["id"] for m in listed[1:]] == [first["id"], second_id]
+    assert listed[1]["regenerated_from"] is None
+
+    question = listed[0]["id"]
+    assert chat.post(f"/api/v1/chat/messages/{question}/regenerate", json={}).status_code == 404

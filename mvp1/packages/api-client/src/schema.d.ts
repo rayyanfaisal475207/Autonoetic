@@ -99,6 +99,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/messages/{message_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate
+         * @description Answer the question again (REQ-4.9-13). The new answer is a new message pointing at this
+         *     one, under the same condition; the question is not repeated and this answer stays.
+         */
+        post: operations["regenerate_api_v1_chat_messages__message_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/sessions": {
         parameters: {
             query?: never;
@@ -115,6 +136,27 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/sessions/{chat_session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Session
+         * @description Delete the conversation, its answers' runs and traces, and feedback on them.
+         */
+        delete: operations["delete_session_api_v1_chat_sessions__chat_session_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Session */
+        patch: operations["rename_session_api_v1_chat_sessions__chat_session_id__patch"];
         trace?: never;
     };
     "/api/v1/chat/sessions/{chat_session_id}/messages": {
@@ -1037,6 +1079,8 @@ export interface components {
             id: string;
             /** Reason Code */
             reason_code: string | null;
+            /** Regenerated From */
+            regenerated_from?: string | null;
             /** Role */
             role: string;
             run?: components["schemas"]["AgentRunOut"] | null;
@@ -1071,6 +1115,11 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+        };
+        /** ChatSessionRename */
+        ChatSessionRename: {
+            /** Title */
+            title?: string | null;
         };
         /** CheckOut */
         CheckOut: {
@@ -2202,6 +2251,37 @@ export interface operations {
             };
         };
     };
+    regenerate_api_v1_chat_messages__message_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_sessions_api_v1_chat_sessions_get: {
         parameters: {
             query?: never;
@@ -2237,6 +2317,70 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_api_v1_chat_sessions__chat_session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_session_api_v1_chat_sessions__chat_session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatSessionRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
