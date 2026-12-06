@@ -1,5 +1,8 @@
 """Document upload, replacement, status and the status SSE stream (MVP1 2).
 
+An upload of bytes the user already uploaded stores nothing and answers 200 with the existing
+document, ``duplicate_of`` its ID (REQ-4.3-05, MC4); a new document answers 201.
+
 Upload routes read the multipart body themselves (after authentication, consent and, for
 replacement, the item lookup), so a foreign or unknown item ID gets 404 before any upload is
 parsed, and oversized bodies are refused before they are processed.
@@ -13,7 +16,7 @@ from uuid import UUID
 
 from autonoetic_contracts.errors import ErrorCode
 from autonoetic_contracts.sse import JobProgress
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -34,6 +37,7 @@ from autonoetic.ingestion.service import (
     UploadResult,
     UploadSourceUnavailableError,
     add_version,
+    existing_upload,
     item_exists,
     upload_document,
 )
@@ -63,6 +67,8 @@ class UploadOut(BaseModel):
     page_count: int | None
     parse_status: str
     reupload_after_delete: bool
+    # The existing document these bytes belong to; the upload stored nothing (HTTP 200).
+    duplicate_of: UUID | None = None
 
     @classmethod
     def of(cls, r: UploadResult) -> "UploadOut":
@@ -76,6 +82,7 @@ class UploadOut(BaseModel):
             page_count=r.page_count,
             parse_status=r.parse_status,
             reupload_after_delete=r.reupload_after_delete,
+            duplicate_of=r.duplicate_of,
         )
 
 
@@ -121,9 +128,9 @@ async def _read_upload(request: Request) -> tuple[bytes, str | None, bool]:
 def _problem_from(exc: Exception) -> ProblemError:
     if isinstance(exc, UploadRejectedError):
         return ProblemError(exc.status, exc.code, exc.detail)
-    if isinstance(exc, DuplicateUploadError):
+    if isinstance(exc, DuplicateUploadError):  # its document is being deleted
         return ProblemError(
-            409, ErrorCode.DUPLICATE_UPLOAD, f"already uploaded as document {exc.existing_item_id}"
+            409, ErrorCode.CONFLICT, "this file is being deleted; upload it again in a moment"
         )
     if isinstance(exc, PreviouslyDeletedError):
         return ProblemError(409, ErrorCode.PREVIOUSLY_DELETED, str(exc))
@@ -143,9 +150,26 @@ UPLOAD_ERRORS = (
 )
 
 
-@router.post("/documents", status_code=201, dependencies=[IdempotentDep])
+async def _duplicate(engine: EngineDep, ctx: ConsentedDep, exc: DuplicateUploadError) -> UploadOut:
+    existing = await run_in_threadpool(existing_upload, engine, ctx, exc.sha256)
+    if existing is None:
+        raise _problem_from(exc) from exc
+    return UploadOut.of(existing)
+
+
+@router.post(
+    "/documents",
+    status_code=201,
+    dependencies=[IdempotentDep],
+    responses={200: {"model": UploadOut, "description": "Already uploaded: the existing document"}},
+)
 async def upload(
-    request: Request, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, store: StoreDep
+    request: Request,
+    response: Response,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    store: StoreDep,
 ) -> UploadOut:
     data, filename, confirm = await _read_upload(request)
     try:
@@ -159,15 +183,24 @@ async def upload(
             now=clock.now(),
             confirm_reupload=confirm,
         )
+    except DuplicateUploadError as exc:
+        response.status_code = 200
+        return await _duplicate(engine, ctx, exc)
     except UPLOAD_ERRORS as exc:
         raise _problem_from(exc) from exc
     return UploadOut.of(result)
 
 
-@router.post("/documents/{item_id}/versions", status_code=201, dependencies=[IdempotentDep])
+@router.post(
+    "/documents/{item_id}/versions",
+    status_code=201,
+    dependencies=[IdempotentDep],
+    responses={200: {"model": UploadOut, "description": "Already uploaded: the existing document"}},
+)
 async def replace(
     item_id: UUID,
     request: Request,
+    response: Response,
     ctx: ConsentedDep,
     engine: EngineDep,
     clock: ClockDep,
@@ -188,6 +221,9 @@ async def replace(
             now=clock.now(),
             confirm_reupload=confirm,
         )
+    except DuplicateUploadError as exc:
+        response.status_code = 200
+        return await _duplicate(engine, ctx, exc)
     except UPLOAD_ERRORS as exc:
         raise _problem_from(exc) from exc
     return UploadOut.of(result)

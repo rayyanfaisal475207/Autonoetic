@@ -3056,6 +3056,18 @@
       },
       "UploadOut": {
         "properties": {
+          "duplicate_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of"
+          },
           "item_id": {
             "format": "uuid",
             "title": "Item Id",
@@ -4291,6 +4303,16 @@
       "post": {
         "operationId": "upload_api_v1_documents_post",
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Already uploaded: the existing document"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -4479,6 +4501,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Already uploaded: the existing document"
+          },
           "201": {
             "content": {
               "application/json": {

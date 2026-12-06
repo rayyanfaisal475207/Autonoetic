@@ -6,8 +6,8 @@ import { useId, useRef, useState, type DragEvent } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ApiError, describeError, type DocumentSummary, queryKeys } from "@/lib/api";
-import { duplicateOf } from "@/lib/documents";
+import { ApiError, describeError, type DocumentSummary, queryKeys, type Upload } from "@/lib/api";
+import { documentAnchor } from "@/lib/documents";
 import { ACCEPTED, precheck, uploadDocument } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 
@@ -21,16 +21,30 @@ export function useUpload(itemId?: string) {
   });
 }
 
-/** Explains a refused upload; for a previously deleted file it offers to upload again. */
-export function UploadProblem({
-  error,
+/** The file was uploaded before (REQ-4.3-05): nothing was added; link to the existing document. */
+export function AlreadyUploaded({
+  upload,
   documents,
-  onConfirmReupload,
 }: {
-  error: unknown;
+  upload: Upload;
   documents: DocumentSummary[] | undefined;
-  onConfirmReupload: () => void;
 }) {
+  const id = upload.duplicate_of ?? upload.item_id;
+  const existing = documents?.find((d) => d.id === id);
+  return (
+    <Alert>
+      <AlertDescription>
+        Already uploaded. Nothing was added.{" "}
+        <a className="font-medium underline underline-offset-2" href={`#${documentAnchor(id)}`}>
+          {existing ? `Go to “${existing.title}”` : "Go to the document"}
+        </a>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/** Explains a refused upload; for a previously deleted file it offers to upload again. */
+export function UploadProblem({ error, onConfirmReupload }: { error: unknown; onConfirmReupload: () => void }) {
   if (error instanceof ApiError && error.code === "previously_deleted") {
     return (
       <Alert variant="warning">
@@ -40,16 +54,6 @@ export function UploadProblem({
           <Button size="sm" variant="outline" onClick={onConfirmReupload}>
             Upload again
           </Button>
-        </AlertDescription>
-      </Alert>
-    );
-  }
-  if (error instanceof ApiError && error.code === "duplicate_upload") {
-    const existing = documents?.find((d) => d.id === duplicateOf(error.problem.detail));
-    return (
-      <Alert>
-        <AlertDescription>
-          Already uploaded{existing ? ` as “${existing.title}”` : ""}. Nothing was added.
         </AlertDescription>
       </Alert>
     );
@@ -122,8 +126,9 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
         </label>
       </div>
       <div role="status" aria-live="polite" className="text-sm">
-        {upload.isSuccess ? `Uploaded “${file?.name}”. Reading it now.` : null}
+        {upload.isSuccess && !upload.data.duplicate_of ? `Uploaded “${file?.name}”. Reading it now.` : null}
       </div>
+      {upload.isSuccess && upload.data.duplicate_of ? <AlreadyUploaded upload={upload.data} documents={documents} /> : null}
       {localError ? (
         <Alert variant="destructive">
           <AlertDescription>{localError}</AlertDescription>
@@ -132,7 +137,6 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
       {upload.isError ? (
         <UploadProblem
           error={upload.error}
-          documents={documents}
           onConfirmReupload={() => file && upload.mutate({ file, confirmReupload: true })}
         />
       ) : null}

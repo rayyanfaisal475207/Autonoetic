@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { useDocumentProgress } from "@/components/documents/use-progress";
-import { UploadProblem, useUpload } from "@/components/documents/upload-panel";
+import { AlreadyUploaded, UploadProblem, useUpload } from "@/components/documents/upload-panel";
 import { PanelError, Pending } from "@/components/panel-state";
 import {
   AlertDialog,
@@ -18,7 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api, describeError, type DocumentSummary, queryKeys, unwrap } from "@/lib/api";
-import { formatBytes, statusView } from "@/lib/documents";
+import { documentAnchor, formatBytes, statusView } from "@/lib/documents";
 import { ACCEPTED, precheck } from "@/lib/upload";
 
 function day(value: string): string {
@@ -81,7 +81,12 @@ export function DocumentRow({
   const titleId = `doc-${document.id}`;
 
   return (
-    <li className="flex flex-col gap-2 px-4 py-3" aria-labelledby={titleId}>
+    <li
+      id={documentAnchor(document.id)}
+      tabIndex={-1}
+      className="flex scroll-mt-4 flex-col gap-2 px-4 py-3 target:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+      aria-labelledby={titleId}
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p id={titleId} className="font-medium">
           {document.title}
@@ -147,10 +152,10 @@ export function DocumentRow({
         </div>
       ) : null}
       {replaceError ? <p role="alert" className="text-sm text-destructive">{replaceError}</p> : null}
+      {replace.isSuccess && replace.data.duplicate_of ? <AlreadyUploaded upload={replace.data} documents={undefined} /> : null}
       {replace.isError ? (
         <UploadProblem
           error={replace.error}
-          documents={undefined}
           onConfirmReupload={() => replacement && replace.mutate({ file: replacement, confirmReupload: true })}
         />
       ) : null}
