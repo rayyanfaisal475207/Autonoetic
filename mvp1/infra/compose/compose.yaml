@@ -27,6 +27,8 @@ x-google-env: &google-env
   AUTONOETIC_CALENDAR_WINDOW_DAYS: ${AUTONOETIC_CALENDAR_WINDOW_DAYS:-90}
   # After the Google callback the browser returns to the web app's Calendar page.
   AUTONOETIC_CONNECTIONS_RETURN_URL: ${AUTONOETIC_CONNECTIONS_RETURN_URL:-http://localhost:3000/calendar}
+  # Browser origins allowed to send changing requests with the session cookie (CSRF check).
+  AUTONOETIC_WEB_ORIGINS: ${AUTONOETIC_WEB_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
 
 # Model gateway and embeddings, shared by the API (answers) and the worker (extraction,
 # projection). Unset, everything uses the deterministic stubs. See mvp1/.env.example.

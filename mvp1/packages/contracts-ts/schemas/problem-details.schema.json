@@ -19,6 +19,7 @@
         "permission_lost",
         "real_data_blocked",
         "consent_required",
+        "csrf_failed",
         "service_unavailable",
         "internal_error"
       ],

@@ -12,6 +12,7 @@ from pathlib import Path
 import httpx
 from autonoetic.answers.service import AnswerDeps
 from autonoetic.api.app import create_app
+from autonoetic.api.csrf import attach_csrf_header
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
@@ -91,7 +92,9 @@ class Stack:
                 embedder=self.embedder,
             ),
         )
-        return TestClient(app)
+        client = TestClient(app)
+        attach_csrf_header(client, self.settings.csrf_cookie_name)
+        return client
 
     def drain(self, max_rounds: int = 50) -> None:
         """Deliver outbox events to the workers until nothing is left."""

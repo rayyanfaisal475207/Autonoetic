@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiError, NetworkError, createApiClient, unwrap } from "./index";
+import { ApiError, NetworkError, createApiClient, readCsrfToken, unwrap } from "./index";
 
 function recorder(status: number, body: unknown) {
   const requests: Request[] = [];
@@ -36,6 +36,30 @@ describe("createApiClient", () => {
     const { requests, fetch } = recorder(200, {});
     await createApiClient({ baseUrl: "http://api.test", fetch }).GET("/api/v1/me");
     expect(requests[0]?.credentials).toBe("include");
+  });
+});
+
+describe("CSRF token", () => {
+  it("echoes the CSRF cookie on mutating requests only", async () => {
+    const { requests, fetch } = recorder(204, undefined);
+    const api = createApiClient({ baseUrl: "http://api.test", fetch, readCsrfToken: () => "t0k" });
+    await api.GET("/api/v1/health");
+    await api.POST("/api/v1/auth/logout");
+    expect(requests[0]?.headers.get("X-CSRF-Token")).toBeNull();
+    expect(requests[1]?.headers.get("X-CSRF-Token")).toBe("t0k");
+  });
+
+  it("sends no header when there is no token (signed out)", async () => {
+    const { requests, fetch } = recorder(204, undefined);
+    const api = createApiClient({ baseUrl: "http://api.test", fetch, readCsrfToken: () => undefined });
+    await api.POST("/api/v1/auth/logout");
+    expect(requests[0]?.headers.has("X-CSRF-Token")).toBe(false);
+  });
+
+  it("reads the token from a cookie string", () => {
+    expect(readCsrfToken("a=1; autonoetic_csrf=abc%3D; b=2")).toBe("abc=");
+    expect(readCsrfToken("a=1")).toBeUndefined();
+    expect(readCsrfToken("")).toBeUndefined();
   });
 });
 

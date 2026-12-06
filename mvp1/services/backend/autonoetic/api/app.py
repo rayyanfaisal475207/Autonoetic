@@ -23,6 +23,7 @@ from autonoetic.api import (
     routes_sources,
     routes_suggestions,
 )
+from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import Clock, system_clock
@@ -122,6 +123,7 @@ def create_app(
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     install_error_handlers(application)
+    install_csrf_protection(application)
     return application
 
 

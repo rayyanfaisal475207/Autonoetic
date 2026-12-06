@@ -2,6 +2,7 @@ import {
   ApiError,
   NetworkError,
   createApiClient,
+  csrfHeaders,
   toApiError,
   unwrap,
   type ApiClient,
@@ -120,7 +121,7 @@ export function isUnauthenticated(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
 }
 
-export { ApiError, NetworkError, toApiError, unwrap };
+export { ApiError, NetworkError, csrfHeaders, toApiError, unwrap };
 
 /** Typed feedback (`POST /feedback`); the client adds the Idempotency-Key. */
 export async function sendFeedback(body: FeedbackIn) {

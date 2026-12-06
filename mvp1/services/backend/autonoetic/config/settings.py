@@ -127,6 +127,12 @@ class Settings(BaseSettings):
     sse_max_duration_s: float = 60.0
 
     session_cookie_name: str = "autonoetic_session"
+    # CSRF protection (SRS SEC-07): the double-submit cookie, and the browser origins allowed
+    # to send unsafe requests (JSON list, e.g. ["https://staging.example.org"]).
+    csrf_cookie_name: str = "autonoetic_csrf"
+    web_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
     # Sliding session expiry: every authenticated request moves it this far ahead (SRS
     # REQ-4.1-04, 14 days, provisional).
     session_ttl_hours: int = Field(default=336, ge=1)
