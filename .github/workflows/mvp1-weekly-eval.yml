@@ -1,0 +1,32 @@
+name: mvp1-weekly-eval
+
+# Weekly validation (REQ-4.23-06, MC2): every case of the development worlds (DEV-01, DEV-02)
+# and the validation world (VAL-01) under conditions A, B, B' and C on the deterministic stub
+# stack, compared with the last successful week. Locked-test worlds are never used.
+on:
+  schedule:
+    - cron: "0 2 * * 0"  # Sundays, 07:00 in Pakistan
+  workflow_dispatch:
+    inputs:
+      rebaseline:
+        description: Skip the comparison (after a reviewed, intended change in the numbers)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - ".github/workflows/mvp1-weekly-eval.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dev-and-val:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mvp1-eval-run.yml
+    with:
+      worlds: dev-01 dev-02 val-01
+      artifact: weekly-eval
+      baseline-workflow: mvp1-weekly-eval.yml
+      rebaseline: ${{ inputs.rebaseline == true }}
