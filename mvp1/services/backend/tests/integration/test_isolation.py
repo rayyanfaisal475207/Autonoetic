@@ -62,6 +62,7 @@ EMPTY_TENANT_TABLES = (
     "fact_version_evidence",
     "commitments",
     "commitment_evidence",
+    "idempotency_keys",
 )
 DOCUMENT_TABLES = (
     "source_items",

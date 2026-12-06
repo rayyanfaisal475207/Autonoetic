@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
     ChunkRow,
@@ -243,7 +244,7 @@ class CorrectionIn(BaseModel):
     note: Annotated[str, Field(max_length=300)] | None = None
 
 
-@router.post("/facts/{fact_id}/corrections", response_model=FactOut)
+@router.post("/facts/{fact_id}/corrections", response_model=FactOut, dependencies=[IdempotentDep])
 def correct_fact(
     fact_id: UUID,
     body: CorrectionIn,
@@ -290,7 +291,7 @@ def correct_fact(
     return out
 
 
-@router.delete("/facts/{fact_id}", status_code=204)
+@router.delete("/facts/{fact_id}", status_code=204, dependencies=[IdempotentDep])
 def delete_fact_route(
     fact_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> Response:
@@ -395,7 +396,9 @@ def _decide(
     )
 
 
-@router.post("/confirmations/{proposal_id}/confirm", response_model=DecisionOut)
+@router.post(
+    "/confirmations/{proposal_id}/confirm", response_model=DecisionOut, dependencies=[IdempotentDep]
+)
 def confirm_proposal(
     proposal_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> DecisionOut:
@@ -403,7 +406,9 @@ def confirm_proposal(
     return _decide(proposal_id, True, ctx, engine, clock)
 
 
-@router.post("/confirmations/{proposal_id}/reject", response_model=DecisionOut)
+@router.post(
+    "/confirmations/{proposal_id}/reject", response_model=DecisionOut, dependencies=[IdempotentDep]
+)
 def reject_proposal(
     proposal_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> DecisionOut:

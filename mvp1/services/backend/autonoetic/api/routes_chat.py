@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 from autonoetic.answers.service import AnswerDeps, AnswerResult, Condition, answer_question
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ChatMessage, ChatSession, MessageCitation, User
 
@@ -121,7 +122,9 @@ def _out(
     )
 
 
-@router.post("/sessions", status_code=201, response_model=ChatSessionOut)
+@router.post(
+    "/sessions", status_code=201, response_model=ChatSessionOut, dependencies=[IdempotentDep]
+)
 def create_session(
     body: ChatSessionIn, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> ChatSessionOut:
@@ -254,7 +257,7 @@ def _sse(event: BaseModel) -> str:
     return f"event: {name}\ndata: {event.model_dump_json()}\n\n"
 
 
-@router.post("/sessions/{chat_session_id}/messages")
+@router.post("/sessions/{chat_session_id}/messages", dependencies=[IdempotentDep])
 def ask(
     chat_session_id: UUID,
     body: ChatMessageIn,
