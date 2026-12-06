@@ -1111,6 +1111,13 @@ export interface components {
              * Format: uuid
              */
             evidence_ref: string;
+            /** Info Type */
+            info_type?: string | null;
+            /**
+             * Markers
+             * @default []
+             */
+            markers?: string[];
             /** Source Item Id */
             source_item_id: string | null;
         };
@@ -1663,6 +1670,8 @@ export interface components {
             ends?: string | null;
             /** Event Status */
             event_status?: string | null;
+            /** Info Type */
+            info_type?: string | null;
             /**
              * Kind
              * @enum {string}
@@ -1670,6 +1679,11 @@ export interface components {
             kind: "chunk" | "fact_version" | "calendar_event";
             /** Location */
             location?: string | null;
+            /**
+             * Markers
+             * @default []
+             */
+            markers?: string[];
             /**
              * Ref
              * Format: uuid

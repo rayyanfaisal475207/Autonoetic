@@ -39,6 +39,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
+from autonoetic.answers.labels import Label, labels
 from autonoetic.answers.service import (
     LIMITS,
     AnswerDeps,
@@ -93,6 +94,10 @@ class ChatCitationOut(BaseModel):
     evidence_kind: str
     evidence_ref: UUID
     source_item_id: UUID | None
+    # What kind of information the evidence is, and its uncertainty, conflict and stale
+    # markers, as it stands now (REQ-4.10-03); None once the evidence is gone.
+    info_type: str | None = None
+    markers: list[str] = []
 
 
 class AgentRunOut(BaseModel):
@@ -140,13 +145,21 @@ def _session(session_db: Session, session_id: UUID) -> ChatSession:
     return chat
 
 
+def _labels(
+    session_db: Session, citations: list[MessageCitation], now: datetime
+) -> dict[tuple[str, UUID], Label]:
+    return labels(session_db, ((c.evidence_kind, c.evidence_ref) for c in citations), now)
+
+
 def _out(
     message: ChatMessage,
     citations: list[MessageCitation],
     *,
     trace: dict[str, Any] | None = None,
     run: AgentRun | None = None,
+    found: dict[tuple[str, UUID], Label] | None = None,
 ) -> ChatMessageOut:
+    found = found or {}
     return ChatMessageOut(
         id=message.id,
         role=message.role,
@@ -163,6 +176,8 @@ def _out(
                 evidence_kind=c.evidence_kind,
                 evidence_ref=c.evidence_ref,
                 source_item_id=c.source_item_id,
+                info_type=found.get((c.evidence_kind, c.evidence_ref), Label(None)).info_type,
+                markers=list(found.get((c.evidence_kind, c.evidence_ref), Label(None)).markers),
             )
             for c in sorted(citations, key=lambda c: (c.claim_index, str(c.evidence_ref)))
         ],
@@ -247,7 +262,7 @@ def delete_session(
 
 @router.get("/sessions/{chat_session_id}/messages", response_model=list[ChatMessageOut])
 def list_messages(
-    chat_session_id: UUID, ctx: ConsentedDep, engine: EngineDep
+    chat_session_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> list[ChatMessageOut]:
     with tenant_transaction(engine, ctx.user_id) as session:
         _session(session, chat_session_id)
@@ -268,11 +283,14 @@ def list_messages(
         by_message: dict[UUID, list[MessageCitation]] = {}
         for c in citations:
             by_message.setdefault(c.message_id, []).append(c)
-        return [_out(m, by_message.get(m.id, [])) for m in messages]
+        found = _labels(session, list(citations), clock.now())
+        return [_out(m, by_message.get(m.id, []), found=found) for m in messages]
 
 
 @router.get("/messages/{message_id}", response_model=ChatMessageOut)
-def get_message(message_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> ChatMessageOut:
+def get_message(
+    message_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+) -> ChatMessageOut:
     """One message with its citations and trace (what was retrieved and why it answered)."""
     with tenant_transaction(engine, ctx.user_id) as session:
         message = session.get(ChatMessage, message_id)
@@ -284,7 +302,8 @@ def get_message(message_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> ChatM
         run = session.get(AgentRun, message.run_id) if message.run_id else None
         stored = session.get(DecisionTrace, message.run_id) if message.run_id else None
         trace = stored.trace if stored is not None else message.trace
-        return _out(message, list(citations), trace=trace, run=run)
+        found = _labels(session, list(citations), clock.now())
+        return _out(message, list(citations), trace=trace, run=run, found=found)
 
 
 RUN_STATUS = {"answered": "succeeded", "abstained": "abstained", "error": "failed"}

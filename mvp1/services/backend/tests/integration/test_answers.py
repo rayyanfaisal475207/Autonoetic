@@ -178,6 +178,9 @@ def test_a_question_is_answered_from_cited_evidence(
     )
     kinds = {c["evidence_kind"] for c in answer["citations"]}
     assert kinds <= {"chunk", "fact_version"} and kinds
+    # Each citation says what kind of information it is (REQ-4.10-03).
+    assert {c["info_type"] for c in answer["citations"]} == {"asserted_fact"}
+    assert all(c["markers"] == [] for c in answer["citations"])
     retrieved = answer["trace"]["retrieved"]
     assert {r["kind"] for r in retrieved} >= {"chunk", "fact_version"}
     assert {r["retriever"] for r in retrieved} <= {"keyword", "semantic", "structured"}

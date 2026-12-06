@@ -1,4 +1,5 @@
-"""MC4: confirm and pin a memory (SRS REQ-4.11-04, REQ-4.11-08; test plan TC-4.11-03).
+"""MC4: confirm and pin a memory, and label evidence (SRS REQ-4.11-04, REQ-4.11-08,
+REQ-4.10-03; test plan TC-4.11-03, TC-4.10-02).
 
 A confirmed fact is not demoted by passive evidence; a pinned fact stays durable until it is
 unpinned or deleted, and pinning never changes what is current or eligible.
@@ -12,12 +13,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from autonoetic.answers.labels import UNCERTAIN_BELOW, Label, labels
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
+from autonoetic.ingestion.service import add_version
 from tests.integration.helpers import Tenant, owner_rows
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
     MIDTERM,
     OUTLINE,
+    OUTLINE_V2,
     Script,
     claim,
     client,
@@ -73,7 +77,7 @@ def test_a_confirmed_fact_is_not_demoted_by_passive_evidence(
             (v["claim_status"], v["selection_reason_code"], v["verification"])
             for v in body["versions"]
         ] == [
-            ("superseded", "CONFIRMED_AS_NEW_VERSION", "unverified"),
+            ("superseded", "RESTATED_AS_CONFIRMED", "unverified"),
             ("current", "USER_CONFIRMED", "user_confirmed"),
         ]
         current = body["versions"][1]
@@ -291,3 +295,69 @@ def test_correcting_a_fact_with_several_disputed_values(
         "superseded",
         "current",
     ]
+
+
+def test_citations_carry_information_type_and_markers(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """REQ-4.10-03 (TC-4.10-02, API part): the label of each kind of evidence, from its state."""
+    draft = outline_draft()
+    for c in draft["claims"]:
+        if c["predicate"] == "event_location":
+            c["confidence"] = 0.65  # accepted, but not certain
+    script.on("CS-401 Machine Learning", draft)
+    item = upload(pipe, tenant, OUTLINE, "outline.txt")
+    script.on(
+        "21 March",
+        outline_draft(MIDTERM.replace("14 March", "21 March"), "Saturday 21 March 2026, 09:00"),
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item,
+        OUTLINE_V2.encode(),
+        "outline.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    rows = owner_rows(
+        pipe.db,
+        "SELECT v.id, f.predicate, v.claim_status, v.confidence, v.info_type FROM fact_versions v"
+        " JOIN facts f ON f.id = v.fact_id WHERE v.user_id = :u",
+        u=tenant.user_id,
+    )
+    old_chunk, new_chunk = (
+        owner_rows(
+            pipe.db,
+            "SELECT c.id FROM chunks c JOIN document_versions d ON d.id = c.document_version_id"
+            " WHERE c.user_id = :u AND d.version_no = :n LIMIT 1",
+            u=tenant.user_id,
+            n=n,
+        )[0][0]
+        for n in (1, 2)
+    )
+    items = [("fact_version", r[0]) for r in rows] + [("chunk", old_chunk), ("chunk", new_chunk)]
+    now = pipe.clock.now()
+    with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+        found = labels(session, items, now)
+        later = labels(session, items, now + timedelta(days=400))
+    midterm = [r for r in rows if r[1] == "event_time"]
+    assert {r[2] for r in midterm} == {"current", "superseded"}
+    for version_id, _predicate, status, confidence, info_type in rows:
+        label = found[("fact_version", version_id)]
+        assert label.info_type == info_type == "asserted_fact"
+        assert ("superseded" in label.markers) == (status == "superseded")
+        assert ("uncertain" in label.markers) == (confidence < UNCERTAIN_BELOW)
+    location = next(r for r in rows if r[1] == "event_location" and r[2] == "current")
+    assert "uncertain" in found[("fact_version", location[0])].markers
+    supervisor = next(r for r in rows if r[1] == "supervised_by" and r[2] == "current")
+    assert "stale" not in found[("fact_version", supervisor[0])].markers
+    assert "stale" in later[("fact_version", supervisor[0])].markers  # role: check after 180 days
+    assert found[("chunk", old_chunk)].markers == ("superseded",)  # an older document version
+    assert found[("chunk", new_chunk)] == Label("asserted_fact", ())
+
+    # Chat citations and the evidence inspector carry the same label.
+    current = next(r for r in midterm if r[2] == "current")
+    inspected = client.get(f"/api/v1/evidence/fact_version/{current[0]}").json()
+    assert inspected["info_type"] == "asserted_fact" and inspected["markers"] == []

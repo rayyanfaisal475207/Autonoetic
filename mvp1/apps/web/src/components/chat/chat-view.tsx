@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
+import { InfoTypeBadge, Markers } from "@/components/memory/info-type";
 import { PanelError, Pending } from "@/components/panel-state";
 import {
   AlertDialog,
@@ -20,10 +21,33 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, type ChatMessage, describeError, queryKeys, sendFeedback, unwrap } from "@/lib/api";
 import { abstention, askStream, regenerateStream, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
+import { infoTypeLabel, markerView } from "@/lib/memory";
 import { cn } from "@/lib/utils";
 
 type Kind = EvidenceTarget["kind"];
 type Session = { id: string; title: string; created_at: string };
+type Cited = { claim: number; ref: string; kind: Kind; infoType?: string | null; markers?: string[] };
+
+/** "stated fact, may be out of date": what a citation is, for its accessible name. */
+function describeCited(c: Cited): string {
+  const parts = [infoTypeLabel(c.infoType)?.label.toLowerCase(), ...(c.markers ?? []).map((m) => markerView(m).text.toLowerCase())];
+  return parts.filter(Boolean).join(", ");
+}
+
+/** The kinds of information behind one statement, and anything to be careful about. */
+function ClaimLabels({ cited }: { cited: Cited[] }) {
+  const types = [...new Set(cited.map((c) => c.infoType).filter((t): t is string => Boolean(t)))];
+  const markers = [...new Set(cited.flatMap((c) => c.markers ?? []))];
+  if (!types.length && !markers.length) return null;
+  return (
+    <span className="mx-1 inline-flex flex-wrap items-center gap-1 align-middle">
+      {types.map((t) => (
+        <InfoTypeBadge key={t} infoType={t} />
+      ))}
+      <Markers markers={markers} />
+    </span>
+  );
+}
 
 interface Live {
   question: string;
@@ -43,7 +67,7 @@ function Chips({
   onOpen,
 }: {
   claim: number;
-  citations: { claim: number; ref: string; kind: Kind }[];
+  citations: Cited[];
   numbering: Map<string, number>;
   onOpen: (ref: string, kind: Kind, label: string) => void;
 }) {
@@ -53,12 +77,13 @@ function Chips({
         .filter((c) => c.claim === claim)
         .map((c) => {
           const n = numbering.get(c.ref) ?? 0;
+          const about = describeCited(c);
           return (
             <button
               key={c.ref}
               type="button"
               onClick={() => onOpen(c.ref, c.kind, `Citation ${n}`)}
-              aria-label={`Citation ${n}: open the evidence`}
+              aria-label={`Citation ${n}${about ? ` (${about})` : ""}: open the evidence`}
               className="mx-0.5 inline-flex min-w-6 items-center justify-center rounded border px-1 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             >
               {n}
@@ -129,7 +154,13 @@ function AnswerBody({ message, onOpen }: { message: ChatMessage; onOpen: Open })
   if (message.status === "error") {
     return <p role="alert" className="text-sm text-destructive">The answer couldn&apos;t be completed. Try asking again.</p>;
   }
-  const citations = message.citations.map((c) => ({ claim: c.claim_index, ref: c.evidence_ref, kind: c.evidence_kind as Kind }));
+  const citations: Cited[] = message.citations.map((c) => ({
+    claim: c.claim_index,
+    ref: c.evidence_ref,
+    kind: c.evidence_kind as Kind,
+    infoType: c.info_type,
+    markers: c.markers,
+  }));
   const numbering = new Map<string, number>();
   for (const c of citations) if (!numbering.has(c.ref)) numbering.set(c.ref, numbering.size + 1);
   const claims = message.claims.length ? message.claims : [message.content];
@@ -144,7 +175,8 @@ function AnswerBody({ message, onOpen }: { message: ChatMessage; onOpen: Open })
               citations={citations}
               numbering={numbering}
               onOpen={(ref, kind, label) => onOpen(ref, kind, label, message.id)}
-            />{" "}
+            />
+            <ClaimLabels cited={citations.filter((c) => c.claim === index)} />{" "}
           </span>
         ))}
       </p>

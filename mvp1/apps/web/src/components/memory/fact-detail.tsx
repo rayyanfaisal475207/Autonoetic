@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
+import { InfoTypeBadge } from "@/components/memory/info-type";
 import { PanelError, Pending } from "@/components/panel-state";
 import {
   AlertDialog,
@@ -21,7 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError, describeError, queryKeys, sendFeedback, unwrap } from "@/lib/api";
-import { basis, factTitle, formatWhen, reasonText, versionStatus } from "@/lib/memory";
+import { basis, factTitle, formatWhen, infoTypeLabel, isUncertain, reasonText, versionStatus } from "@/lib/memory";
+
+function changedWhileOpen(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 412;
+}
 
 export function FactDetail({ factId }: { factId: string }) {
   const router = useRouter();
@@ -55,6 +60,29 @@ export function FactDetail({ factId }: { factId: string }) {
       refresh();
     },
   });
+  // If-Match: refuse to act on a version of the fact the user has not seen (412).
+  const ifMatch = () => ({ "if-match": `"${fact.data?.row_version ?? ""}"` });
+  const confirm = useMutation({
+    mutationFn: (versionId?: string) =>
+      unwrap(
+        api().POST("/api/v1/memory/facts/{fact_id}/confirm", {
+          params: { path: { fact_id: factId }, header: ifMatch() },
+          body: versionId ? { version_id: versionId } : null,
+        }),
+      ),
+    onSuccess: refresh,
+    onError: refresh,
+  });
+  const pin = useMutation({
+    mutationFn: (pinned: boolean) =>
+      unwrap(
+        pinned
+          ? api().POST("/api/v1/memory/facts/{fact_id}/pin", { params: { path: { fact_id: factId }, header: ifMatch() } })
+          : api().POST("/api/v1/memory/facts/{fact_id}/unpin", { params: { path: { fact_id: factId }, header: ifMatch() } }),
+      ),
+    onSuccess: refresh,
+    onError: refresh,
+  });
   const remove = useMutation({
     mutationFn: () => sendFeedback({ target_type: "fact", target_id: factId, feedback_type: "delete" }),
     onSuccess: () => {
@@ -79,7 +107,10 @@ export function FactDetail({ factId }: { factId: string }) {
   const data = fact.data;
   const versions = [...data.versions].reverse(); // newest first
   const current = data.versions.find((v) => v.claim_status === "current");
-  const stale = correct.error instanceof ApiError && correct.error.status === 412;
+  const stale = changedWhileOpen(correct.error);
+  const kind = current ? infoTypeLabel(current.info_type) : null;
+  const confirmedNow = current?.verification === "user_confirmed";
+  const chooseOne = !current && data.versions.some((v) => v.claim_status === "disputed");
 
   return (
     <div className="flex flex-col gap-6">
@@ -87,7 +118,9 @@ export function FactDetail({ factId }: { factId: string }) {
         <Link href="/memory" className="w-fit text-sm underline underline-offset-4">Memory</Link>
         <h1 className="text-2xl font-semibold tracking-tight">{factTitle(data)}</h1>
         {data.group_status === "disputed" ? (
-          <p className="text-sm text-warning">Your sources disagree about this. Correct it to settle which is right.</p>
+          <p className="text-sm text-warning">
+            Your sources disagree about this. Confirm the value that is right, or correct it.
+          </p>
         ) : null}
       </div>
       <section aria-labelledby="now-title" className="flex flex-col gap-2 rounded-md border p-4">
@@ -96,8 +129,18 @@ export function FactDetail({ factId }: { factId: string }) {
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">Value</dt>
             <dd className="font-medium">{current.value_display}</dd>
+            <dt className="text-muted-foreground">Kind</dt>
+            <dd>{kind ? `${kind.label}: ${kind.hint.charAt(0).toLowerCase()}${kind.hint.slice(1)}` : "Unknown"}</dd>
             <dt className="text-muted-foreground">How I know</dt>
             <dd>{basis(current)}</dd>
+            <dt className="text-muted-foreground">Certainty</dt>
+            <dd>
+              {confirmedNow
+                ? "Confirmed by you"
+                : isUncertain(current)
+                  ? `Uncertain (${Math.round(current.confidence * 100)}% confident)`
+                  : `${Math.round(current.confidence * 100)}% confident`}
+            </dd>
             {current.valid_until ? (
               <>
                 <dt className="text-muted-foreground">Valid until</dt>
@@ -115,6 +158,39 @@ export function FactDetail({ factId }: { factId: string }) {
           <p className="text-sm">No current value: {data.group_status === "disputed" ? "sources disagree" : "its sources changed or were removed"}.</p>
         )}
       </section>
+      <section aria-labelledby="keep-title" className="flex flex-col gap-3 rounded-md border p-4">
+        <h2 id="keep-title" className="text-base font-semibold">Keep this</h2>
+        <p className="text-sm text-muted-foreground">
+          Confirming tells Autonoetic the value is right, so later documents can only question it, never quietly
+          replace it. Pinning keeps this memory until you unpin or delete it.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {current && !confirmedNow ? (
+            <Button onClick={() => confirm.mutate(undefined)} disabled={confirm.isPending}>
+              {confirm.isPending ? "Confirming…" : "Confirm it's right"}
+            </Button>
+          ) : null}
+          {confirmedNow ? <p className="text-sm">You confirmed this value.</p> : null}
+          <Button
+            variant="outline"
+            aria-pressed={data.pinned}
+            onClick={() => pin.mutate(!data.pinned)}
+            disabled={pin.isPending}
+          >
+            {data.pinned ? "Unpin" : "Pin"}
+          </Button>
+          {data.pinned ? (
+            <p className="text-sm">Pinned{data.pinned_at ? ` since ${formatWhen(data.pinned_at)}` : ""}.</p>
+          ) : null}
+        </div>
+        {confirm.isError || pin.isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {changedWhileOpen(confirm.error) || changedWhileOpen(pin.error)
+              ? "This fact changed while you were looking at it. Review it and try again."
+              : describeError(confirm.error ?? pin.error)}
+          </p>
+        ) : null}
+      </section>
       <section aria-labelledby="history-title" className="flex flex-col gap-2">
         <h2 id="history-title" className="text-base font-semibold">History</h2>
         <ol className="flex flex-col divide-y rounded-md border">
@@ -125,6 +201,8 @@ export function FactDetail({ factId }: { factId: string }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{version.value_display}</span>
                   <Badge tone={status.tone}>{status.text}</Badge>
+                  <InfoTypeBadge infoType={version.info_type} />
+                  {isUncertain(version) && version.claim_status !== "superseded" ? <Badge tone="warning">Uncertain</Badge> : null}
                   <span className="text-muted-foreground">
                     {reasonText(version.selection_reason_code)} · {formatWhen(version.evidence_time)}
                   </span>
@@ -143,6 +221,18 @@ export function FactDetail({ factId }: { factId: string }) {
                     {e.document_title} (version {e.version_no}): “{e.quote}”
                   </button>
                 ))}
+                {chooseOne && version.claim_status === "disputed" ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-fit"
+                    aria-label={`Confirm ${version.value_display} is right`}
+                    onClick={() => confirm.mutate(version.id)}
+                    disabled={confirm.isPending}
+                  >
+                    This one is right
+                  </Button>
+                ) : null}
               </li>
             );
           })}

@@ -12,6 +12,7 @@ export interface Call {
   path: string;
   body: unknown;
   idempotencyKey: string | null;
+  headers: Headers;
 }
 
 type Reply = { status: number; body?: unknown };
@@ -27,6 +28,7 @@ export function mockApi(routes: Record<string, Reply | ((call: Call) => Reply)>)
       path: url.pathname,
       body: text ? JSON.parse(text) : undefined,
       idempotencyKey: request.headers.get("Idempotency-Key"),
+      headers: request.headers,
     };
     calls.push(call);
     const route = routes[`${request.method} ${url.pathname}`];

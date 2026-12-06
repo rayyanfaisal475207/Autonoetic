@@ -4,13 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { InfoTypeBadge } from "@/components/memory/info-type";
 import { PanelError, Pending } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, describeError, type Fact, queryKeys, unwrap } from "@/lib/api";
-import { basis, currentVersion, factTitle, formatWhen, needsAttention, versionStatus } from "@/lib/memory";
+import {
+  basis,
+  currentVersion,
+  factTitle,
+  formatWhen,
+  isUncertain,
+  needsAttention,
+  versionStatus,
+} from "@/lib/memory";
 
 function Insights({ facts, pending }: { facts: Fact[]; pending: number }) {
   const known = facts.filter((f) => currentVersion(f)).length;
@@ -51,9 +60,12 @@ function FactRow({ fact }: { fact: Fact }) {
       </Link>
       <span className="text-sm">{value}</span>
       <span className="text-xs text-muted-foreground">{basis(shown)}</span>
-      <Badge tone={status.tone} className="ml-auto">
-        {status.text}
-      </Badge>
+      <span className="ml-auto flex flex-wrap items-center gap-1">
+        <InfoTypeBadge infoType={shown.info_type} />
+        {isUncertain(shown) ? <Badge tone="warning">Uncertain</Badge> : null}
+        {fact.pinned ? <Badge>Pinned</Badge> : null}
+        <Badge tone={status.tone}>{status.text}</Badge>
+      </span>
     </li>
   );
 }
