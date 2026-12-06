@@ -827,3 +827,97 @@ class DecisionTrace(Base):
     user_id: Mapped[UUID]
     trace: Mapped[dict[str, Any]]
     created_at: Mapped[datetime]
+
+
+class NeedPrediction(Base):
+    """A need detected in a suggestion pass (migration 0023; REQ-4.15-17)."""
+
+    __tablename__ = "need_predictions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    need_type: Mapped[str] = mapped_column(Text)
+    topic_key: Mapped[str] = mapped_column(Text)
+    state_hash: Mapped[str] = mapped_column(Text)
+    components: Mapped[dict[str, Any]]
+    evidence: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    due_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class SuggestionCandidate(Base):
+    """A need scored and gated (migration 0023)."""
+
+    __tablename__ = "suggestion_candidates"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    need_id: Mapped[UUID]
+    score: Mapped[float] = mapped_column(Float)
+    components: Mapped[dict[str, Any]]
+    gate: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class TimingDecision(Base):
+    """Deliver a candidate now or suppress it, with the reason (migration 0023)."""
+
+    __tablename__ = "timing_decisions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    candidate_id: Mapped[UUID]
+    decision: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    suggestion_id: Mapped[UUID | None]
+    decided_at: Mapped[datetime]
+
+
+class Notification(Base):
+    """An insight-feed item (migration 0023; REQ-4.16-01)."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    suggestion_id: Mapped[UUID | None]
+    need_type: Mapped[str] = mapped_column(Text)
+    topic_key: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    channel: Mapped[str] = mapped_column(Text, default="in_app")
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    read_at: Mapped[datetime | None] = mapped_column(default=None)
+    withdrawn_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class DeliveryReceipt(Base):
+    __tablename__ = "delivery_receipts"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    notification_id: Mapped[UUID]
+    channel: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime]
+
+
+class Snooze(Base):
+    """Hold back an item, a topic or a need type until a time (migration 0023; REQ-4.16-05)."""
+
+    __tablename__ = "snoozes"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    scope: Mapped[str] = mapped_column(Text)
+    target: Mapped[str] = mapped_column(Text)
+    until: Mapped[datetime]
+    created_at: Mapped[datetime]
+    cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
