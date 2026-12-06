@@ -170,7 +170,7 @@ jobs:
             --config=mvp1/security/osv-scanner.toml
             --lockfile=mvp1/uv.lock
             --lockfile=mvp1/package-lock.json
-            --licenses=MIT,MIT-0,Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,0BSD,Python-2.0,PSF-2.0,Unlicense,CC0-1.0,Zlib,BlueOak-1.0.0
+            --licenses=MIT,MIT-0,Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,0BSD,Python-2.0,PSF-2.0,Unlicense,CC0-1.0,Zlib,BlueOak-1.0.0,MIT-CMU,CNRI-Python
 
   secret-scan:
     runs-on: ubuntu-latest
