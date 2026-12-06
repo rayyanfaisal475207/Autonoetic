@@ -40,6 +40,6 @@
 
 ## Still open
 
-- **A flaky evaluation determinism check.** `test_dev01_replays_deterministically_and_runs_are_recorded` failed once locally (E06 MRR 0.4708 on the first replay, 0.4167 on the second; the state digests matched) and passed on a rerun of the same code. MC3 changes no retrieval or ranking code, so this is ordering that is not fully stable under load; it needs its own investigation.
+- ~~A flaky evaluation determinism check~~ **fixed after MC3** by `fix(retrieval): complete a tie group at the cutoff before cutting semantic hits`. `test_dev01_replays_deterministically_and_runs_are_recorded` had failed once (E06 MRR 0.4708 on one replay, 0.4167 on the other). The cause: identical chunks tied at the 20th place, and the vector index kept a part of the group chosen by the generated IDs. MC3 itself changed no retrieval code.
 
 - MC5 adds per-stage suggestion records on top of these runs; MC6 reads run latency and model calls for its dashboards.
