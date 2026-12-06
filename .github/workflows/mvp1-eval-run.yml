@@ -1,0 +1,109 @@
+name: mvp1-eval-run
+
+# One scheduled evaluation (REQ-4.23-06, MC2), called by mvp1-nightly-eval and mvp1-weekly-eval.
+# It builds the worlds, replays them on the deterministic stub stack against a fresh database,
+# records eval_runs rows and exports them (results.json), and compares every tracked metric
+# with the last successful run on main. A drop, or a broken invariant, fails the job: the
+# alert. Results and the Markdown report are kept as an artifact and in the job summary.
+on:
+  workflow_call:
+    inputs:
+      worlds:
+        description: world names under mvp1/datasets/worlds, space-separated
+        type: string
+        required: true
+      limit:
+        description: stratified case subset per world; empty for every case
+        type: string
+        default: ""
+      artifact:
+        description: artifact name; the next run of the same workflow reads it as its baseline
+        type: string
+        required: true
+      baseline-workflow:
+        description: workflow file whose last successful run on main is the baseline
+        type: string
+        required: true
+      rebaseline:
+        description: skip the comparison (after a reviewed, intended change in the numbers)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: eval-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      chroma:
+        image: chromadb/chroma:1.5.9
+        env:
+          ANONYMIZED_TELEMETRY: "FALSE"
+        ports: ["8000:8000"]
+    defaults:
+      run:
+        working-directory: mvp1
+    env:
+      WORLDS: ${{ inputs.worlds }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - run: uv sync --frozen --all-packages
+      - name: Build the worlds
+        run: |
+          for w in $WORLDS; do
+            mkdir -p "$RUNNER_TEMP/worlds/$w"
+            cp -r "datasets/worlds/$w/spec" "$RUNNER_TEMP/worlds/$w/"
+            uv run autonoetic-worldgen build "$RUNNER_TEMP/worlds/$w"
+          done
+      - name: Fetch the baseline (last successful run on main)
+        if: ${{ !inputs.rebaseline }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ inputs.baseline-workflow }}
+          ARTIFACT: ${{ inputs.artifact }}
+        run: |
+          id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$WORKFLOW" --branch main \
+                 --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$id" ] && gh run download "$id" --repo "$GITHUB_REPOSITORY" \
+               --name "$ARTIFACT" --dir "$RUNNER_TEMP/baseline"; then
+            echo "BASELINE_LABEL=run $id ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id)" >> "$GITHUB_ENV"
+          else
+            echo "No earlier successful run on main: invariants only."
+          fi
+      - name: Evaluate and compare with the baseline
+        working-directory: mvp1/eval
+        env:
+          AUTONOETIC_SCHEDULED_OWNER_URL: postgresql+psycopg://postgres:eval-ci@localhost:5432/postgres
+          AUTONOETIC_SCHEDULED_CHROMA_URL: http://localhost:8000
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=()
+          for w in $WORLDS; do args+=("$RUNNER_TEMP/worlds/$w"); done
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          uv run python -m autonoetic_eval.scheduled "${args[@]}" --out-dir "$RUNNER_TEMP/eval-out" \
+            --baseline "$RUNNER_TEMP/baseline/results.json" \
+            --baseline-label "${BASELINE_LABEL:-the previous run}"
+      - name: Report in the job summary
+        if: always()
+        run: cat "$RUNNER_TEMP/eval-out/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/eval-out
+          if-no-files-found: ignore
+          retention-days: 90

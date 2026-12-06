@@ -1,37 +1,52 @@
 name: mvp1-nightly-eval
 
-# Nightly regression on the 30-case DEV-01 development subset (F10). It replays the world
-# through the API and runs conditions A, B, B' and C with the deterministic stub model, then
-# keeps the Markdown report. The schedule is switched on when MVP1 6 lands (real answers);
-# until then it runs on demand. It never touches validation or locked-test worlds.
+# Nightly regression (REQ-4.23-06, MC2): the 30-case DEV-01 subset under conditions A, B, B'
+# and C on the deterministic stub stack (E06 retrieval, E08 grounding, E12 deletion residue,
+# E13), compared with the last successful night, plus the cross-user isolation suite (E29).
+# E10 (forgetting-aware) arrives with MVP 2. It never touches locked-test worlds. A failed
+# run is the alert: GitHub notifies the workflow's owner, and the summary names each drop.
 on:
+  schedule:
+    - cron: "30 1 * * *"  # 06:30 in Pakistan
   workflow_dispatch:
-  # schedule:
-  #   - cron: "30 1 * * *"
+    inputs:
+      rebaseline:
+        description: Skip the comparison (after a reviewed, intended change in the numbers)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "mvp1/eval/**"
+      - ".github/workflows/mvp1-nightly-eval.yml"
+      - ".github/workflows/mvp1-eval-run.yml"
 
 permissions:
   contents: read
 
 jobs:
   dev-subset:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/mvp1-eval-run.yml
+    with:
+      worlds: dev-01
+      limit: "30"
+      artifact: nightly-eval
+      baseline-workflow: mvp1-nightly-eval.yml
+      rebaseline: ${{ inputs.rebaseline == true }}
+
+  isolation:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
-        working-directory: mvp1/eval
+        working-directory: mvp1/services/backend
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.11.24"
       - run: uv sync --frozen --all-packages
-      - name: Replay DEV-01 and evaluate A, B, B' and C
-        env:
-          AUTONOETIC_EVAL_REPORT: ${{ github.workspace }}/mvp1/eval/nightly-report.md
-        run: uv run pytest -m integration -k replays -s
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: nightly-eval-report
-          path: mvp1/eval/nightly-report.md
-          if-no-files-found: ignore
-          retention-days: 30
+      - name: Cross-user isolation suite (E29)
+        run: uv run pytest -m integration tests/integration/test_isolation.py -q
