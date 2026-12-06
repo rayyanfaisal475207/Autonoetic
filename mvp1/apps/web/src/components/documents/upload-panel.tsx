@@ -4,11 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Upload as UploadIcon } from "lucide-react";
 import { useId, useRef, useState, type DragEvent } from "react";
 
+import { BatchList, useBatchUpload } from "@/components/documents/batch-upload";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ApiError, describeError, type DocumentSummary, queryKeys, type Upload } from "@/lib/api";
 import { documentAnchor } from "@/lib/documents";
-import { ACCEPTED, precheck, uploadDocument } from "@/lib/upload";
+import { ACCEPTED, MAX_BATCH_FILES, precheck, uploadDocument } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 
 /** Upload a new document, or a new version when ``itemId`` is given (wireframe §2). */
@@ -72,20 +73,35 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
   const [file, setFile] = useState<File | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const upload = useUpload();
+  const batch = useBatchUpload();
+  const busy = upload.isPending || batch.running;
 
-  function start(chosen: File | undefined) {
-    if (!chosen) return;
+  /** One file: a single upload. Several: a batch with a status per file (up to 100). */
+  function start(chosen: File[]) {
+    if (!chosen.length || busy) return;
     upload.reset();
-    const problem = precheck(chosen);
+    batch.clear();
+    setFile(null);
+    if (chosen.length > MAX_BATCH_FILES) {
+      setLocalError(`Choose up to ${MAX_BATCH_FILES} files at a time. You chose ${chosen.length}.`);
+      return;
+    }
+    if (chosen.length > 1) {
+      setLocalError(null);
+      void batch.start(chosen);
+      return;
+    }
+    const only = chosen[0]!;
+    const problem = precheck(only);
     setLocalError(problem);
-    setFile(chosen);
-    if (!problem) upload.mutate({ file: chosen });
+    setFile(only);
+    if (!problem) upload.mutate({ file: only });
   }
 
   function onDrop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
-    start(event.dataTransfer.files[0]);
+    start(Array.from(event.dataTransfer.files));
   }
 
   return (
@@ -103,32 +119,34 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
         )}
       >
         <UploadIcon aria-hidden className="size-5 text-muted-foreground" />
-        <p>Drop a PDF, DOCX or TXT file here (up to 50 MB), or</p>
+        <p>Drop PDF, DOCX or TXT files here (up to 50 MB each, 100 at a time), or</p>
         <input
           ref={input}
           id={inputId}
           type="file"
           accept={ACCEPTED}
+          multiple
           className="sr-only"
-          // The visible "Choose a file" button opens it; a hidden second Tab stop would be
+          // The visible "Choose files" button opens it; a hidden second Tab stop would be
           // invisible to keyboard users (WCAG 2.4.7).
           tabIndex={-1}
           onChange={(e) => {
-            start(e.target.files?.[0]);
+            start(Array.from(e.target.files ?? []));
             e.target.value = "";
           }}
         />
-        <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={upload.isPending}>
-          {upload.isPending ? `Uploading ${file?.name ?? ""}…` : "Choose a file"}
+        <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={busy}>
+          {upload.isPending ? `Uploading ${file?.name ?? ""}…` : batch.running ? "Uploading…" : "Choose files"}
         </Button>
         <label htmlFor={inputId} className="sr-only">
-          Upload a document
+          Upload documents
         </label>
       </div>
       <div role="status" aria-live="polite" className="text-sm">
         {upload.isSuccess && !upload.data.duplicate_of ? `Uploaded “${file?.name}”. Reading it now.` : null}
       </div>
       {upload.isSuccess && upload.data.duplicate_of ? <AlreadyUploaded upload={upload.data} documents={documents} /> : null}
+      <BatchList entries={batch.entries} running={batch.running} documents={documents} onUploadAgain={(i) => void batch.uploadAgain(i)} />
       {localError ? (
         <Alert variant="destructive">
           <AlertDescription>{localError}</AlertDescription>

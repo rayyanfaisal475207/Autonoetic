@@ -76,7 +76,7 @@ test("documents: upload, follow processing, delete and see it verified", async (
   await page.goto("/documents");
   await expect(page.getByText(/No documents yet/)).toBeVisible();
   await expectAccessible(page);
-  await page.getByLabel("Upload a document").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Week 1: data structures.") });
+  await page.getByLabel("Upload documents").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Week 1: data structures.") });
   await expect(page.getByText("Uploaded “notes.txt”. Reading it now.")).toBeVisible();
   const row = page.getByRole("listitem").filter({ hasText: "notes.txt" }).first();
   await expect(row.getByText("Ready")).toBeVisible();
@@ -90,6 +90,41 @@ test("documents: upload, follow processing, delete and see it verified", async (
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Deleted and verified")).toBeVisible({ timeout: 8000 });
   await expect(page.getByText(/chroma ✓ · object ✓ · postgres ✓/)).toBeVisible();
+});
+
+test("documents: upload a batch of 100 files and see a status for each", async ({ page }) => {
+  const batches: number[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/v1/me") return json(route, 200, ME);
+    if (path === "/api/v1/consents") return json(route, 200, CONSENTS);
+    if (path === "/api/v1/documents" && request.method() === "GET") return json(route, 200, []);
+    if (path === "/api/v1/deletions") return json(route, 200, []);
+    if (path === "/api/v1/documents/batch" && request.method() === "POST") {
+      expect(request.headers()["idempotency-key"]).toBeTruthy();
+      const names = [...(request.postData() ?? "").matchAll(/filename="([^"]+)"/g)].map((m) => m[1]!);
+      batches.push(names.length);
+      const items = names.map((filename, index) => filename === "week-50.txt"
+        ? { index, filename, status: "rejected", document: null, error: { status: 422, code: "unsupported_type", detail: "This file is not a PDF, DOCX or TXT file." } }
+        : { index, filename, status: "created", error: null, document: { item_id: `d-${filename}`, version_id: "v1", version_no: 1, sha256: filename,
+            size_bytes: 10, mime: "text/plain", page_count: null, parse_status: "queued", reupload_after_delete: false, duplicate_of: null } });
+      return json(route, 200, { items, created: items.filter((i) => i.status === "created").length, duplicates: 0,
+        rejected: items.filter((i) => i.status === "rejected").length });
+    }
+    return json(route, 404, { status: 404, code: "not_found" });
+  });
+
+  await page.goto("/documents");
+  await expect(page.getByText(/No documents yet/)).toBeVisible();
+  const files = Array.from({ length: 100 }, (_, i) => ({ name: `week-${i + 1}.txt`, mimeType: "text/plain", buffer: Buffer.from(`Week ${i + 1}`) }));
+  await page.getByLabel("Upload documents").setInputFiles(files);
+  await expect(page.getByText("Uploaded 99 of 100 files. 1 refused.")).toBeVisible();
+  expect(batches).toEqual(Array(10).fill(10));
+  const list = page.getByRole("list", { name: "Files in this upload" });
+  await expect(list.getByRole("listitem")).toHaveCount(100);
+  await expect(list.getByRole("listitem").filter({ hasText: "week-50.txt" })).toContainText("This file is not a PDF, DOCX or TXT file.");
+  await expectAccessible(page);
 });
 
 test("calendar: return from Google, choose calendars and see the week", async ({ page }) => {

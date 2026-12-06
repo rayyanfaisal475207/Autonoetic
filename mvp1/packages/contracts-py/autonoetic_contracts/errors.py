@@ -39,6 +39,7 @@ class ErrorCode(StrEnum):
     OCR_NOT_ENABLED = "ocr_not_enabled"
     DUPLICATE_UPLOAD = "duplicate_upload"
     PREVIOUSLY_DELETED = "previously_deleted"
+    BATCH_TOO_LARGE = "batch_too_large"
     RATE_LIMITED = "rate_limited"
     REAUTH_REQUIRED = "reauth_required"
     PERMISSION_LOST = "permission_lost"

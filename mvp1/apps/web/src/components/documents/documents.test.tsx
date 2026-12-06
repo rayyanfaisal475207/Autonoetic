@@ -77,7 +77,7 @@ describe("DocumentsView", () => {
     ]);
     renderWithQuery(<DocumentsView />);
     await screen.findByText(/No documents yet/);
-    await userEvent.upload(screen.getByLabelText("Upload a document"), new File(["abc"], "notes.txt", { type: "text/plain" }));
+    await userEvent.upload(screen.getByLabelText("Upload documents"), new File(["abc"], "notes.txt", { type: "text/plain" }));
     expect(await screen.findByText("You deleted this file before")).toBeInTheDocument();
     expect(sent[0]?.url).toBe("/api/v1/documents");
     expect(sent[0]?.form.get("confirm_reupload")).toBeNull();
@@ -93,13 +93,78 @@ describe("DocumentsView", () => {
     const sent = stubUpload([{ status: 200, body: { ...UPLOADED, duplicate_of: ID } }]);
     renderWithQuery(<DocumentsView />);
     await screen.findByText("CS-401 syllabus.pdf");
-    await userEvent.upload(screen.getByLabelText("Upload a document"), new File(["%PDF"], "copy.pdf", { type: "application/pdf" }));
+    await userEvent.upload(screen.getByLabelText("Upload documents"), new File(["%PDF"], "copy.pdf", { type: "application/pdf" }));
     expect(await screen.findByText(/Already uploaded\. Nothing was added\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Go to “CS-401 syllabus.pdf”" })).toHaveAttribute("href", `#document-${ID}`);
     expect(document.getElementById(`document-${ID}`)).toHaveAccessibleName("CS-401 syllabus.pdf");
-    await userEvent.upload(screen.getByLabelText("Upload a document"), new File(["x"], "image.png", { type: "image/png" }), { applyAccept: false });
+    await userEvent.upload(screen.getByLabelText("Upload documents"), new File(["x"], "image.png", { type: "image/png" }), { applyAccept: false });
     expect(await screen.findByText("Upload a PDF, DOCX or TXT file.")).toBeInTheDocument();
     expect(sent).toHaveLength(1);
+  });
+
+  it("uploads several files as a batch and shows a status for each file", async () => {
+    mockApi({ "GET /api/v1/documents": { status: 200, body: [doc()] }, "GET /api/v1/deletions": { status: 200, body: [] } });
+    const item = (index: number, name: string, status: string, extra: object = {}) => ({
+      index, filename: name, status, document: status === "rejected" ? null : { ...UPLOADED, item_id: `n${index}` }, error: null, ...extra,
+    });
+    const names = Array.from({ length: 11 }, (_, i) => `week-${i + 1}.txt`);
+    const sent = stubUpload([
+      {
+        status: 200,
+        body: {
+          items: names.slice(0, 10).map((n, i) => (i === 3 ? item(i, n, "duplicate", { document: { ...UPLOADED, duplicate_of: ID } }) : item(i, n, "created"))),
+          created: 9, duplicates: 1, rejected: 0,
+        },
+      },
+      {
+        status: 200,
+        body: {
+          items: [item(0, names[10]!, "rejected", { error: { status: 409, code: "previously_deleted", detail: "You deleted this file before." } })],
+          created: 0, duplicates: 0, rejected: 1,
+        },
+      },
+      { status: 201, body: { ...UPLOADED, reupload_after_delete: true } },
+    ]);
+    renderWithQuery(<DocumentsView />);
+    await screen.findByText("CS-401 syllabus.pdf");
+    const files = [...names.map((n) => new File([n], n, { type: "text/plain" })), new File(["x"], "image.png", { type: "image/png" })];
+    await userEvent.upload(screen.getByLabelText("Upload documents"), files, { applyAccept: false });
+
+    expect(await screen.findByText("Uploaded 9 of 12 files. 1 already uploaded. 2 refused.")).toBeInTheDocument();
+    // sent in requests of 10; the unsupported file never left the browser
+    expect(sent.map((s) => s.url)).toEqual(["/api/v1/documents/batch", "/api/v1/documents/batch"]);
+    expect(sent.map((s) => s.form.getAll("files").length)).toEqual([10, 1]);
+    expect(sent[0]?.key).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Files in this upload" });
+    const row = (name: string) => within(list).getByText(name).closest("li") as HTMLElement;
+    expect(within(row("week-1.txt")).getByText("Uploaded")).toBeInTheDocument();
+    expect(within(row("week-4.txt")).getByText("Already uploaded")).toBeInTheDocument();
+    expect(within(row("week-4.txt")).getByRole("link", { name: "Go to “CS-401 syllabus.pdf”" })).toHaveAttribute("href", `#document-${ID}`);
+    expect(within(row("image.png")).getByText("Upload a PDF, DOCX or TXT file.")).toBeInTheDocument();
+    expect(within(row("week-11.txt")).getByText("You deleted this file before.")).toBeInTheDocument();
+
+    await userEvent.click(within(row("week-11.txt")).getByRole("button", { name: "Upload week-11.txt again" }));
+    expect(await screen.findByText("Uploaded 10 of 12 files. 1 already uploaded. 1 refused.")).toBeInTheDocument();
+    expect(sent[2]?.url).toBe("/api/v1/documents");
+    expect(sent[2]?.form.get("confirm_reupload")).toBe("true");
+  });
+
+  it("refuses more than 100 files locally and marks the rest of a refused batch as not uploaded", async () => {
+    mockApi({ "GET /api/v1/documents": { status: 200, body: [] }, "GET /api/v1/deletions": { status: 200, body: [] } });
+    const sent = stubUpload([
+      { status: 429, body: { status: 429, code: "rate_limited", detail: "Up to 100 files can be uploaded at a time." } },
+    ]);
+    renderWithQuery(<DocumentsView />);
+    await screen.findByText(/No documents yet/);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => new File([`${i}`], `f${i}.txt`, { type: "text/plain" }));
+    await userEvent.upload(screen.getByLabelText("Upload documents"), many(101));
+    expect(await screen.findByText("Choose up to 100 files at a time. You chose 101.")).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+
+    await userEvent.upload(screen.getByLabelText("Upload documents"), many(12));
+    expect(await screen.findByText("Uploaded 0 of 12 files. 12 not uploaded.")).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+    expect(screen.queryByText("Choose up to 100 files at a time. You chose 101.")).not.toBeInTheDocument();
   });
 
   it("deletes after confirming and shows verification, never 'done' before it", async () => {

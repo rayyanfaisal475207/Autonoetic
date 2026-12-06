@@ -3,6 +3,10 @@
 An upload of bytes the user already uploaded stores nothing and answers 200 with the existing
 document, ``duplicate_of`` its ID (REQ-4.3-05, MC4); a new document answers 201.
 
+``POST /documents/batch`` takes up to 100 files in one request and answers with a status per
+file (REQ-4.3-01, PERF-08). Each file counts against the upload rate limit, whose burst is one
+full batch, so at most 100 files are accepted per window.
+
 Upload routes read the multipart body themselves (after authentication, consent and, for
 replacement, the item lookup), so a foreign or unknown item ID gets 404 before any upload is
 parsed, and oversized bodies are refused before they are processed.
@@ -11,7 +15,7 @@ parsed, and oversized bodies are refused before they are processed.
 import time
 from collections.abc import Iterator
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from autonoetic_contracts.errors import ErrorCode
@@ -22,10 +26,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
 
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
+from autonoetic.api.rate_limits import UPLOAD, take_more
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Artifact, DocumentVersion, SourceItem
 from autonoetic.ingestion.inspect import MAX_UPLOAD_BYTES, UploadRejectedError
@@ -44,6 +50,7 @@ from autonoetic.ingestion.service import (
 
 router = APIRouter(prefix="/api/v1")
 
+MAX_BATCH_FILES = 100  # SRS REQ-4.3-01, PERF-08
 TERMINAL = frozenset({"parsed", "partial", "failed", "too_large"})
 PROGRESS = {"queued": 0, "parsing": 50}
 MULTIPART_OVERHEAD = 1024 * 1024
@@ -227,6 +234,121 @@ async def replace(
     except UPLOAD_ERRORS as exc:
         raise _problem_from(exc) from exc
     return UploadOut.of(result)
+
+
+class BatchProblemOut(BaseModel):
+    status: int
+    code: str
+    detail: str | None
+
+
+class BatchItemOut(BaseModel):
+    index: int  # the file's position in the request
+    filename: str | None
+    status: Literal["created", "duplicate", "rejected"]
+    document: UploadOut | None = None  # the new document, or the existing one for a duplicate
+    error: BatchProblemOut | None = None  # why a rejected file was refused
+
+
+class BatchUploadOut(BaseModel):
+    items: list[BatchItemOut]
+    created: int
+    duplicates: int
+    rejected: int
+
+
+def _rejected(index: int, filename: str | None, problem: ProblemError) -> BatchItemOut:
+    error = BatchProblemOut(status=problem.status, code=problem.code.value, detail=problem.detail)
+    return BatchItemOut(index=index, filename=filename, status="rejected", error=error)
+
+
+async def _batch_item(
+    index: int,
+    upload: UploadFile,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    store: StoreDep,
+) -> BatchItemOut:
+    data = await upload.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        problem = ProblemError(413, ErrorCode.PAYLOAD_TOO_LARGE, "files must be 50 MB or smaller")
+        return _rejected(index, upload.filename, problem)
+    try:
+        result = await run_in_threadpool(
+            upload_document, engine, store, ctx, data, upload.filename, now=clock.now()
+        )
+    except DuplicateUploadError as exc:
+        try:
+            existing = await _duplicate(engine, ctx, exc)
+        except ProblemError as problem:
+            return _rejected(index, upload.filename, problem)
+        return BatchItemOut(
+            index=index, filename=upload.filename, status="duplicate", document=existing
+        )
+    except UPLOAD_ERRORS as exc:
+        return _rejected(index, upload.filename, _problem_from(exc))
+    return BatchItemOut(
+        index=index, filename=upload.filename, status="created", document=UploadOut.of(result)
+    )
+
+
+@router.post("/documents/batch", response_model=BatchUploadOut, dependencies=[IdempotentDep])
+async def upload_batch(
+    request: Request, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, store: StoreDep
+) -> BatchUploadOut:
+    """Upload up to 100 files (form field ``files``, repeated) as new documents; each file is
+    checked and stored on its own and gets its own status: ``created``, ``duplicate`` (the
+    existing document, ``duplicate_of`` set) or ``rejected`` (with the reason a single upload
+    would give). More than 100 files is refused with 413 ``batch_too_large``; a batch that
+    would pass the upload limit for the current window is refused with 429 and
+    ``Retry-After``, and then nothing is stored."""
+    length = request.headers.get("content-length")
+    if (
+        length
+        and length.isdigit()
+        and int(length) > MAX_BATCH_FILES * (MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD)
+    ):
+        raise ProblemError(413, ErrorCode.PAYLOAD_TOO_LARGE, "files must be 50 MB or smaller")
+    too_many = ProblemError(
+        413, ErrorCode.BATCH_TOO_LARGE, f"upload at most {MAX_BATCH_FILES} files at a time"
+    )
+    try:
+        form = await request.form(max_files=MAX_BATCH_FILES + 1, max_fields=4)
+    except HTTPException as exc:  # more parts than allowed
+        raise too_many from exc
+    try:
+        files = [f for f in form.getlist("files") if isinstance(f, UploadFile)]
+        if not files:
+            raise ProblemError(
+                422, ErrorCode.VALIDATION_FAILED, "send the documents as form field 'files'"
+            )
+        if len(files) > MAX_BATCH_FILES:
+            raise too_many
+        burst = request.app.state.settings.rate_limits[UPLOAD].capacity
+        take_more(  # the request itself took one token when it was authenticated
+            request,
+            f"u:{ctx.user_id}",
+            limit_class=UPLOAD,
+            cost=len(files) - 1,
+            now=clock.now(),
+            detail=(
+                f"up to {burst} files can be uploaded at a time; this batch of {len(files)}"
+                " would pass that. Try again in a moment."
+            ),
+        )
+        items = [
+            await _batch_item(index, upload, ctx, engine, clock, store)
+            for index, upload in enumerate(files)
+        ]
+    finally:
+        await form.close()
+    return BatchUploadOut(
+        items=items,
+        created=sum(1 for i in items if i.status == "created"),
+        duplicates=sum(1 for i in items if i.status == "duplicate"),
+        rejected=sum(1 for i in items if i.status == "rejected"),
+    )
 
 
 def _versions(session: object, item_id: UUID) -> list[VersionOut]:

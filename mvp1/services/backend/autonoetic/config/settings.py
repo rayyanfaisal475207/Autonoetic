@@ -35,7 +35,8 @@ class RateLimitSetting(BaseModel):
 # SRS SEC-08, provisional; RATE_LIMIT_POLICY_VERSION in autonoetic.api.rate_limits names them.
 DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
     "auth": RateLimitSetting(capacity=20, per_minute=20),  # per client IP
-    "upload": RateLimitSetting(capacity=30, per_minute=30),
+    # Counted per file: a burst of 100 is one full batch (REQ-4.3-01, PERF-08).
+    "upload": RateLimitSetting(capacity=100, per_minute=30),
     "chat": RateLimitSetting(capacity=20, per_minute=20),
     "connector_sync": RateLimitSetting(capacity=6, per_minute=6),
     "feedback": RateLimitSetting(capacity=60, per_minute=60),
