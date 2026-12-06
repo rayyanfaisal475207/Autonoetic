@@ -36,6 +36,10 @@ export type Commitment = components["schemas"]["CommitmentOut"];
 export type FeedbackIn = components["schemas"]["FeedbackIn"];
 export type Suggestion = components["schemas"]["SuggestionOut"];
 export type CurrentSuggestion = components["schemas"]["CurrentSuggestionOut"];
+export type Insight = components["schemas"]["NotificationOut"];
+export type InsightFeed = components["schemas"]["FeedOut"];
+export type InsightSnooze = components["schemas"]["SnoozeOut"];
+export type SnoozeScope = components["schemas"]["SnoozeIn"]["scope"];
 export type EvalRun = components["schemas"]["RunOut"];
 export type EvalRunDetail = components["schemas"]["RunDetailOut"];
 export type EvalCheck = components["schemas"]["CheckOut"];
@@ -77,6 +81,9 @@ export const queryKeys = {
   commitments: ["commitments"] as const,
   suggestion: ["suggestion", "current"] as const,
   suggestions: ["suggestions"] as const,
+  notifications: ["notifications"] as const,
+  unread: ["notifications-unread"] as const,
+  snoozes: ["snoozes"] as const,
   evalRuns: ["eval-runs"] as const,
   evalRun: (id: string) => ["eval-runs", id] as const,
 };
