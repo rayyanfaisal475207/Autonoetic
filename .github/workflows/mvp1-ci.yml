@@ -4,14 +4,40 @@ on:
   push:
     branches: [main]
     paths: ["mvp1/**", ".github/workflows/mvp1-ci.yml"]
+  # Every pull request, so the required checks always report: the jobs below skip themselves
+  # (a skipped required check passes) when nothing under mvp1/ or this workflow changed.
   pull_request:
-    paths: ["mvp1/**", ".github/workflows/mvp1-ci.yml"]
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      mvp1: ${{ steps.diff.outputs.mvp1 }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "mvp1=true" >> "$GITHUB_OUTPUT"  # pushes to main are already path-filtered
+          elif git diff --name-only "$BASE...$HEAD" | grep -qE '^(mvp1/|\.github/workflows/mvp1-ci\.yml$)'; then
+            echo "mvp1=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mvp1=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing under mvp1/ changed: the MVP 1 jobs are skipped."
+          fi
+
   python:
+    needs: changes
+    if: needs.changes.outputs.mvp1 == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -43,6 +69,8 @@ jobs:
           (cd eval && uv run pytest)
 
   contract-drift:
+    needs: changes
+    if: needs.changes.outputs.mvp1 == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -63,6 +91,8 @@ jobs:
   # Blocking gate: migrations, RLS and the cross-user isolation suite against real PostgreSQL
   # (testcontainers starts postgres:16-alpine on the runner's Docker).
   isolation:
+    needs: changes
+    if: needs.changes.outputs.mvp1 == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -82,6 +112,8 @@ jobs:
   # Web app (MVP1 0): generated API client in sync with the API, lint, types, component tests,
   # production build, then Playwright end-to-end and axe accessibility checks.
   web:
+    needs: changes
+    if: needs.changes.outputs.mvp1 == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -127,6 +159,8 @@ jobs:
   # Builds both images, then scans them (SRS SEC-14): HIGH or CRITICAL findings with a fixed
   # version fail, unless waived with an expiry in mvp1/security/trivyignore.
   docker-build:
+    needs: changes
+    if: needs.changes.outputs.mvp1 == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -160,6 +194,8 @@ jobs:
   # Licences outside the allow-list and known vulnerabilities fail, unless waived with an
   # expiry in mvp1/security/osv-scanner.toml. Policy: mvp1/security/README.md.
   security:
+    needs: changes
+    if: needs.changes.outputs.mvp1 == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
