@@ -149,7 +149,8 @@ def confirm(
     """Restate the chosen version as ``user_confirmed`` (see the module docstring). Confirming
     a version that is already confirmed and current changes nothing (``ALREADY_CONFIRMED``)."""
     _check(session, fact, expected_row_version)
-    target = session.get(FactVersion, version_id or fact.current_version_id)
+    chosen = version_id or fact.current_version_id
+    target = session.get(FactVersion, chosen) if chosen is not None else None
     if (
         target is None
         or target.fact_id != fact.id
