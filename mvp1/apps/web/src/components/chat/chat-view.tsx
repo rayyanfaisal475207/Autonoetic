@@ -6,16 +6,29 @@ import { useState } from "react";
 
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
 import { PanelError, Pending } from "@/components/panel-state";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, type ChatMessage, describeError, queryKeys, sendFeedback, unwrap } from "@/lib/api";
-import { abstention, askStream, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
+import { abstention, askStream, regenerateStream, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
 import { cn } from "@/lib/utils";
 
 type Kind = EvidenceTarget["kind"];
+type Session = { id: string; title: string; created_at: string };
 
 interface Live {
   question: string;
+  /** Answering an earlier question again: the question is already in the thread. */
+  regenerating: boolean;
   stage: Stage | null;
   claims: string[];
   citations: { claim: number; ref: string }[];
@@ -94,7 +107,21 @@ function Abstained({ reason }: { reason: string | null | undefined }) {
 
 type Open = (ref: string, kind: Kind, label: string, messageId?: string) => void;
 
-function Answer({ message, onOpen }: { message: ChatMessage; onOpen: Open }) {
+function Answer({ message, onOpen, onRegenerate }: { message: ChatMessage; onOpen: Open; onRegenerate?: () => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {message.regenerated_from ? <p className="text-xs text-muted-foreground">Regenerated answer</p> : null}
+      <AnswerBody message={message} onOpen={onOpen} />
+      {onRegenerate ? (
+        <Button size="sm" variant="outline" className="w-fit" onClick={onRegenerate}>
+          Regenerate
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function AnswerBody({ message, onOpen }: { message: ChatMessage; onOpen: Open }) {
   if (message.status === "redacted") {
     return <p className="text-sm text-muted-foreground">{message.content}</p>;
   }
@@ -129,13 +156,26 @@ function Answer({ message, onOpen }: { message: ChatMessage; onOpen: Open }) {
   );
 }
 
-function Thread({ sessionId, live, onOpen }: { sessionId: string | null; live: Live | null; onOpen: Open }) {
+function Thread({
+  sessionId,
+  live,
+  onOpen,
+  onRegenerate,
+}: {
+  sessionId: string | null;
+  live: Live | null;
+  onOpen: Open;
+  onRegenerate: ((messageId: string) => void) | null;
+}) {
   const messages = useQuery({
     queryKey: queryKeys.chatMessages(sessionId ?? "none"),
     queryFn: () =>
       unwrap(api().GET("/api/v1/chat/sessions/{chat_session_id}/messages", { params: { path: { chat_session_id: sessionId! } } })),
     enabled: sessionId !== null,
   });
+  // Only the latest answer can be regenerated; earlier answers stay as they were.
+  const last = messages.data?.at(-1);
+  const regenerable = last && last.role === "assistant" && last.status !== "redacted" ? last.id : null;
   return (
     <div className="flex flex-col gap-4">
       {messages.isPending && sessionId ? <Pending label="Loading the conversation" /> : null}
@@ -147,17 +187,23 @@ function Thread({ sessionId, live, onOpen }: { sessionId: string | null; live: L
             <p className="max-w-[80%] rounded-md bg-muted px-3 py-2 text-sm">{message.content}</p>
           ) : (
             <div className="max-w-[90%]">
-              <Answer message={message} onOpen={onOpen} />
+              <Answer
+                message={message}
+                onOpen={onOpen}
+                onRegenerate={onRegenerate && message.id === regenerable && !live ? () => onRegenerate(message.id) : undefined}
+              />
             </div>
           )}
         </div>
       ))}
       {live ? (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-xs font-medium text-muted-foreground">You</span>
-            <p className="max-w-[80%] rounded-md bg-muted px-3 py-2 text-sm">{live.question}</p>
-          </div>
+          {live.regenerating ? null : (
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-xs font-medium text-muted-foreground">You</span>
+              <p className="max-w-[80%] rounded-md bg-muted px-3 py-2 text-sm">{live.question}</p>
+            </div>
+          )}
           <div className="flex flex-col gap-1" aria-live="polite" aria-busy={!live.abstained && !live.error}>
             <span className="text-xs font-medium text-muted-foreground">Autonoetic</span>
             {live.error ? <p role="alert" className="text-sm text-destructive">{live.error}</p> : null}
@@ -173,6 +219,110 @@ function Thread({ sessionId, live, onOpen }: { sessionId: string | null; live: L
   );
 }
 
+/** The open conversation's name, with rename and delete (REQ-4.9-01). */
+function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: () => void }) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(session.title);
+  const [confirming, setConfirming] = useState(false);
+  const rename = useMutation({
+    mutationFn: (next: string) =>
+      unwrap(
+        api().PATCH("/api/v1/chat/sessions/{chat_session_id}", {
+          params: { path: { chat_session_id: session.id } },
+          body: { title: next },
+        }),
+      ),
+    onSuccess: async () => {
+      setEditing(false);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.chatSessions });
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(api().DELETE("/api/v1/chat/sessions/{chat_session_id}", { params: { path: { chat_session_id: session.id } } })),
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: queryKeys.chatMessages(session.id) });
+      onDeleted();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.chatSessions });
+    },
+  });
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {editing ? (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const next = title.trim();
+            if (next) rename.mutate(next);
+          }}
+        >
+          <Label htmlFor="conversation-name" className="sr-only">
+            Conversation name
+          </Label>
+          <Input
+            id="conversation-name"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            autoFocus
+            className="w-64"
+          />
+          <Button type="submit" size="sm" disabled={rename.isPending || !title.trim()}>
+            Save
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setTitle(session.title);
+              setEditing(false);
+            }}
+          >
+            Cancel
+          </Button>
+        </form>
+      ) : (
+        <>
+          <h2 className="text-base font-medium">{session.title}</h2>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setTitle(session.title);
+              setEditing(true);
+            }}
+          >
+            Rename
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+            Delete
+          </Button>
+        </>
+      )}
+      {rename.isError ? <span role="alert" className="text-sm text-destructive">{describeError(rename.error)}</span> : null}
+      {remove.isError ? <span role="alert" className="text-sm text-destructive">{describeError(remove.error)}</span> : null}
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete “{session.title}”?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Its questions, answers and your feedback on them are deleted, and this can&apos;t be undone. Your
+            documents, calendar and memory are not affected.
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep</AlertDialogCancel>
+            <AlertDialogAction destructive onClick={() => remove.mutate()}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
 export function ChatView() {
   const queryClient = useQueryClient();
   const sessions = useQuery({ queryKey: queryKeys.chatSessions, queryFn: () => unwrap(api().GET("/api/v1/chat/sessions")) });
@@ -181,12 +331,45 @@ export function ChatView() {
   const [live, setLive] = useState<Live | null>(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<EvidenceTarget | null>(null);
-  const sessionId = selected ?? sessions.data?.at(-1)?.id ?? null;
+  const current = sessions.data?.find((s) => s.id === selected) ?? sessions.data?.at(-1) ?? null;
+  const sessionId = current?.id ?? null;
 
-  async function ask(question: string) {
+  function onEvent(event: StreamEvent) {
+    setLive((state) => {
+      if (!state) return state;
+      switch (event.event) {
+        case "run.status":
+          return { ...state, stage: event.stage };
+        case "answer.delta":
+          return { ...state, claims: [...state.claims, event.text.trim()] };
+        case "answer.citation":
+          return { ...state, citations: [...state.citations, { claim: event.claim_index, ref: event.evidence_id }] };
+        case "answer.abstained":
+          return { ...state, abstained: event.reason_code };
+        case "run.error":
+          return { ...state, error: "The answer couldn't be completed. Try again." };
+        default:
+          return state;
+      }
+    });
+  }
+
+  async function run(question: string, regenerating: boolean, start: () => Promise<string>) {
     setBusy(true);
-    setLive({ question, stage: null, claims: [], citations: [], abstained: null, error: null });
+    setLive({ question, regenerating, stage: null, claims: [], citations: [], abstained: null, error: null });
     try {
+      const id = await start();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.chatMessages(id) });
+      setLive(null);
+    } catch (error) {
+      setLive((state) => (state ? { ...state, error: describeError(error) } : state));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function ask(question: string) {
+    return run(question, false, async () => {
       let id = sessionId;
       if (!id) {
         const created = await unwrap(api().POST("/api/v1/chat/sessions", { body: { title: question.slice(0, 80) } }));
@@ -194,32 +377,17 @@ export function ChatView() {
         setSelected(id);
         await queryClient.invalidateQueries({ queryKey: queryKeys.chatSessions });
       }
-      await askStream(id, question, (event: StreamEvent) => {
-        setLive((current) => {
-          if (!current) return current;
-          switch (event.event) {
-            case "run.status":
-              return { ...current, stage: event.stage };
-            case "answer.delta":
-              return { ...current, claims: [...current.claims, event.text.trim()] };
-            case "answer.citation":
-              return { ...current, citations: [...current.citations, { claim: event.claim_index, ref: event.evidence_id }] };
-            case "answer.abstained":
-              return { ...current, abstained: event.reason_code };
-            case "run.error":
-              return { ...current, error: "The answer couldn't be completed. Try again." };
-            default:
-              return current;
-          }
-        });
-      });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.chatMessages(id) });
-      setLive(null);
-    } catch (error) {
-      setLive((current) => (current ? { ...current, error: describeError(error) } : current));
-    } finally {
-      setBusy(false);
-    }
+      await askStream(id, question, onEvent);
+      return id;
+    });
+  }
+
+  function regenerate(messageId: string) {
+    const id = sessionId!;
+    return run("", true, async () => {
+      await regenerateStream(messageId, onEvent);
+      return id;
+    });
   }
 
   return (
@@ -241,7 +409,8 @@ export function ChatView() {
           ))}
         </nav>
       ) : null}
-      <section aria-label="Conversation" className="min-h-48 rounded-md border p-4">
+      <section aria-label="Conversation" className="flex min-h-48 flex-col gap-4 rounded-md border p-4">
+        {current ? <ConversationBar key={current.id} session={current} onDeleted={() => setSelected(null)} /> : null}
         {sessionId === null && !live ? (
           <p className="text-sm text-muted-foreground">No questions yet. Try “When is my next deadline?”</p>
         ) : (
@@ -249,6 +418,7 @@ export function ChatView() {
             sessionId={sessionId}
             live={live}
             onOpen={(ref, kind, label, messageId) => setTarget({ ref, kind, label, messageId })}
+            onRegenerate={busy ? null : (messageId) => void regenerate(messageId)}
           />
         )}
       </section>

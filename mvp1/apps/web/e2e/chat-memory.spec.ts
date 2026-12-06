@@ -132,6 +132,65 @@ test("chat: streams a cited answer, opens the evidence at its span, and records 
   await expectAccessible(page);
 });
 
+test("chat: rename a conversation, regenerate its answer, then delete it after confirming", async ({ page }) => {
+  const answerText = "The midterm is on Saturday 14 March 2026 at 09:00.";
+  const state = {
+    sessions: [{ id: "s1", title: "Midterm", created_at: "2026-11-27T08:00:00Z" }],
+    messages: [
+      message("q1", "user", { content: "When is the CS-401 midterm?" }),
+      message("a1", "assistant", { content: answerText, claims: [answerText] }),
+    ] as object[],
+    deleted: 0,
+  };
+  await mockApp(page, async (route, path, method) => {
+    if (path === "/api/v1/chat/sessions" && method === "GET") return json(route, 200, state.sessions).then(() => true);
+    if (path === "/api/v1/chat/sessions/s1" && method === "PATCH") {
+      expect(route.request().headers()["idempotency-key"]).toBeTruthy();
+      state.sessions[0]!.title = (route.request().postDataJSON() as { title: string }).title;
+      return json(route, 200, state.sessions[0]).then(() => true);
+    }
+    if (path === "/api/v1/chat/sessions/s1" && method === "DELETE") {
+      state.deleted += 1;
+      state.sessions = [];
+      state.messages = [];
+      return json(route, 204).then(() => true);
+    }
+    if (path === "/api/v1/chat/sessions/s1/messages" && method === "GET") return json(route, 200, state.messages).then(() => true);
+    if (path === "/api/v1/chat/messages/a1/regenerate" && method === "POST") {
+      state.messages.push(message("a2", "assistant", { content: answerText, claims: [answerText], regenerated_from: "a1" }));
+      await route.fulfill({ status: 200, contentType: "text/event-stream", body: sse([
+        { event: "run.started", run_id: "r2", workflow: "cross_source_qa" },
+        { event: "run.status", stage: "retrieving" },
+        { event: "answer.delta", text: `${answerText} ` },
+        { event: "answer.completed", message_id: "a2", grounding: "pass" },
+      ]) });
+      return true;
+    }
+    return false;
+  });
+
+  await page.goto("/chat");
+  await expect(page.getByRole("heading", { name: "Midterm" })).toBeVisible();
+  await page.getByRole("button", { name: "Rename" }).click();
+  await page.getByLabel("Conversation name").fill("CS-401 exams");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "CS-401 exams" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Regenerate" }).click();
+  await expect(page.getByText("Regenerated answer")).toBeVisible();
+  await expect(page.getByText(answerText)).toHaveCount(2);
+  await expect(page.getByText("When is the CS-401 midterm?")).toHaveCount(1);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("can't be undone");
+  await expectAccessible(page);
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText(/No questions yet/)).toBeVisible();
+  expect(state.deleted).toBe(1);
+});
+
 test("memory: list, detail, correct with the version read, and delete after confirmation", async ({ page }) => {
   const state = { corrected: false, deleted: false, posts: [] as Record<string, unknown>[] };
   await mockApp(page, async (route, path, method) => {

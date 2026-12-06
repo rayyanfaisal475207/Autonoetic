@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -110,5 +110,75 @@ describe("ChatView", () => {
     await user.type(await screen.findByLabelText("Your question"), "Anything?");
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Answers are unavailable.");
+  });
+  it("renames the conversation", async () => {
+    let title = SESSION.title;
+    const calls = mockApi({
+      "GET /api/v1/chat/sessions": () => ({ status: 200, body: [{ ...SESSION, title }] }),
+      "GET /api/v1/chat/sessions/s1/messages": { status: 200, body: [question, answer()] },
+      "PATCH /api/v1/chat/sessions/s1": (call) => {
+        title = (call.body as { title: string }).title;
+        return { status: 200, body: { ...SESSION, title } };
+      },
+    });
+    renderWithQuery(<ChatView />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Rename" }));
+    const field = screen.getByLabelText("Conversation name");
+    await user.clear(field);
+    await user.type(field, "CS-401 exams");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("heading", { name: "CS-401 exams" })).toBeInTheDocument();
+    const patch = calls.find((c) => c.method === "PATCH")!;
+    expect(patch.body).toEqual({ title: "CS-401 exams" });
+    expect(patch.idempotencyKey).toBeTruthy();
+  });
+
+  it("deletes the conversation only after confirming", async () => {
+    let sessions = [SESSION];
+    const calls = mockApi({
+      "GET /api/v1/chat/sessions": () => ({ status: 200, body: sessions }),
+      "GET /api/v1/chat/sessions/s1/messages": { status: 200, body: [question, answer()] },
+      "DELETE /api/v1/chat/sessions/s1": () => {
+        sessions = [];
+        return { status: 204 };
+      },
+    });
+    renderWithQuery(<ChatView />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("can't be undone");
+    await user.click(within(dialog).getByRole("button", { name: "Keep" }));
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText(/No questions yet/)).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+  });
+
+  it("regenerates the latest answer and labels the new one, keeping the earlier answer", async () => {
+    let messages: ChatMessage[] = [question, answer()];
+    mockApi({
+      "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
+      "GET /api/v1/chat/sessions/s1/messages": () => ({ status: 200, body: messages }),
+    });
+    stubStream([
+      { event: "run.started", run_id: "r2", workflow: "cross_source_qa" },
+      { event: "answer.delta", text: "The midterm is on Saturday 14 March 2026. " },
+      { event: "answer.completed", message_id: "m3", grounding: "pass" },
+    ]);
+    renderWithQuery(<ChatView />);
+    const user = userEvent.setup();
+    const regenerate = await screen.findByRole("button", { name: "Regenerate" });
+    messages = [question, answer(), answer({ id: "m3", regenerated_from: "m2" })];
+    await user.click(regenerate);
+
+    expect(await screen.findByText("Regenerated answer")).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls[0]![0]).toBe("/api/v1/chat/messages/m2/regenerate");
+    expect(screen.getAllByText("The midterm is on Saturday 14 March 2026.")).toHaveLength(2);
+    expect(screen.getAllByText("When is the midterm?", { selector: "p" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Regenerate" })).toHaveLength(1);
   });
 });
