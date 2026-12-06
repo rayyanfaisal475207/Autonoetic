@@ -1142,7 +1142,7 @@ Update this table in every epic evidence commit.
 | MVP1 10 Suggestion v0 | I | | **Done**: three need rules, the six gates, the §8.3 score, one card per session, Suggest now, Fewer suggestions, history, withdrawal on deletion | [mvp1-10.md](docs/evidence/mvp1-10.md) |
 | MVP1 11 Demo mode and evaluation view | E | | **Done**: offline load and reset of a world into a demo account, Demo data banner, evaluator-only evaluation view of the latest run | [mvp1-11.md](docs/evidence/mvp1-11.md) |
 | MC1 Account and request security | P | rayyanfaisal475207 | **Done**: sign-in lockout and sliding sessions, CSRF token and Origin check, security headers on API and web, Redis rate limits with `Retry-After`, 24-hour `Idempotency-Key` replay | [mc1.md](docs/evidence/mc1.md) |
-| MC2 CI scans, accessibility, scheduled evaluation | P, E | rayyanfaisal475207 | Not started | |
+| MC2 CI scans, accessibility, scheduled evaluation | P, E | rayyanfaisal475207 | **Done**: dependency, image and licence scans with expiring waivers, keyboard-only end-to-end flows and their fixes, nightly DEV and weekly DEV+VAL evaluation with a trend alert | [mc2.md](docs/evidence/mc2.md) |
 | MC3 Chat completeness and run records | E/I | rayyanfaisal475207 | Not started | |
 | MC4 Memory controls and upload behaviour | E/I, P | rayyanfaisal475207 | Not started | |
 | MC5 Insight feed, notifications, stage records | E/I | rayyanfaisal475207 | Not started | |
