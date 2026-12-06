@@ -760,6 +760,150 @@ Each epic lists: **objective · depends on · lane · build · done when · comm
   - `docs(eval): add MVP 1 baseline evaluation report`
   - tag `mvp1-rc1` → fixes → `docs(mvp1): record Grounded Memory Readiness` → tag `mvp1`
 
+### Phase 4 — Close-out against SRS v1.4 (before MVP 2 starts)
+
+A review of every requirement SRS v1.4 assigns to MVP 1 or Pre-MVP (201 requirements) against the code at `147cdea` found the gaps below. They were never planned as MVP 1 epics, so they are added here. **The team finishes Phase 4 and signs Grounded Memory Readiness before any MVP 2 epic starts.**
+
+**Scope rule.** Work that needs a real model run or model judgement moves to MVP 2 (its epic C1 and model steps M9, M10): claim F1 0.586 against 0.75, confirming the DEV-01 c022 guard with a Qwen run, the `bge-m3` embedder comparison, and the rest of the F8 hand-off (human double-scoring of model outputs, model licence review, exact model revisions). MVP 1 is signed with these recorded as accepted deviations (SDS review decision OI-09). Everything else is built here with the stub model and the mock providers, so CI proves it.
+
+**Decision change.** Rate limits, the Origin/CSRF check and the dependency/licence scans were placed in MVP 2 by SDS review decision OI-19. The SRS lists them as MVP 1, and they need no model, so they are built here in MC1 and MC2. The MVP 2 plan is updated to match.
+
+| Gap found | SRS requirement | Epic |
+|---|---|---|
+| No sign-in lockout | REQ-4.1-05 | MC1 |
+| No CSRF token, Origin check, CSP, HSTS or frame restrictions | SEC-07 | MC1 |
+| No rate limits | SEC-08 | MC1 |
+| `Idempotency-Key` only on `/feedback`; no 24-hour replay on other creating POSTs | SEC-09 | MC1 |
+| No dependency, image or licence scans in CI | SEC-14, OTH-15, OTH-16 | MC2 |
+| No automated accessibility checks | QUAL-09 | MC2 |
+| Nightly regression schedule commented out; no weekly run | REQ-4.23-06 | MC2 |
+| Chat sessions can't be renamed or deleted; no regenerate | REQ-4.9-01, REQ-4.9-13 | MC3 |
+| No per-run record (workflow, trigger, status, steps, model calls, latency, configuration version) | REQ-4.22-13, QUAL-06 | MC3 |
+| No confirm/save or pin for a memory | REQ-4.11-04, REQ-4.11-08 | MC4 |
+| Information type stored but not shown | REQ-4.10-03 | MC4 |
+| Duplicate upload returns 409 instead of the existing document marked `duplicate_of`; batch of 100 not verified | REQ-4.3-05, REQ-4.3-01, PERF-08 | MC4 |
+| No insight feed, live badge, notification list or mark-read; snooze only per suggestion | REQ-4.16-01, REQ-4.16-05, REQ-4.16-11 | MC5 |
+| No separate records for need predictions, candidates and timing decisions | REQ-4.15-17 | MC5 |
+| No metrics catalogue, dashboards or alerts; retrieval and first-token latency not reported separately | QUAL-10, PERF-02, PERF-03, PERF-13 | MC6 |
+| Injection fixtures: about 5 cases, target at least 40 | SAFE-07 | MC7 |
+| Sign-off items without a model: custodian wrong in the readiness record, DS1 audits, DS2 double annotation, DVC remote, accounts, Calendar 7-day expiry check, second-machine check, screen recording, sign-off | OTH-26, BR-06, OTH-28, OTH-29, REQ-4.2-16 | MC8 |
+
+**MC1 — Account and request security** · depends: — · lane P · M · SRS REQ-4.1-05, SEC-07, SEC-08, SEC-09 · tests TC-SEC-03, account tests
+
+- Build:
+  - **lockout** (REQ-4.1-05): a failed-sign-in counter per account (10 failures within 15 minutes, provisional, in configuration) inside the `SECURITY DEFINER` credential function, so the API role still can't read hashes; a locked account returns the same error as a wrong password, unlocks after the window, and is audited once; successful sign-in resets the counter;
+  - **CSRF and Origin** (SEC-07): a double-submit CSRF token (cookie plus `X-CSRF-Token` header) on every cookie-authenticated unsafe request, and an `Origin` (or `Referer`) that must match the configured web origins; the web client sends the header from the generated API client; the Google OAuth callback and future webhooks are exempt and verified by their own state or signature;
+  - **security headers** (SEC-07): CSP, HSTS (outside local), `X-Frame-Options: DENY` / `frame-ancestors 'none'`, `Referrer-Policy`, `X-Content-Type-Options` from one middleware for the API, and the same policy in the Next.js headers;
+  - **rate limits** (SEC-08): Redis token buckets per user and route class (auth, upload, chat, connector sync, feedback, default), auth routes also per IP; 429 problem+json with `Retry-After`; limits in versioned configuration;
+  - **idempotency** (SEC-09): an `idempotency_keys` table (user, key, route, request hash, stored response, expiry 24 h) used by every creating POST (`/documents`, `/documents/{id}/versions`, `/chat/sessions`, chat messages, `/consents`, deletions, corrections, confirmations, `/feedback`); the same key with a different body returns 422; the existing `/feedback` dedupe is moved onto it.
+- Done when: TC-SEC-03 passes (403 without the CSRF token or with a foreign Origin; 429 with `Retry-After`; an identical replay returns the stored response within 24 hours); lockout tests pass, including no account enumeration; header tests pass on the API and web; the generated isolation suite covers the new behaviour; E2E flows still pass with the CSRF header.
+- Commits:
+  - `feat(auth): lock sign-in after repeated failures`
+  - `feat(api): require CSRF token and matching Origin on unsafe requests`
+  - `feat(api): add security headers to API and web responses`
+  - `feat(api): add per-user and per-route rate limits`
+  - `feat(api): replay creating POSTs by Idempotency-Key for 24 hours`
+
+**MC2 — CI scans, accessibility and scheduled evaluation** · depends: — · lanes P + E · S · SRS SEC-14, OTH-15, OTH-16, QUAL-09, REQ-4.23-06 · tests TC-SEC-05
+
+- Build:
+  - **security job** (SEC-14): dependency vulnerability scan of `uv.lock` and `package-lock.json`, an image scan of every image built by `docker-build`, and a licence allow-list check (copyleft and unreviewed licences fail; PyMuPDF stays disabled per OTH-16); a reviewed waiver file with expiry dates; the job is required on `main`;
+  - **accessibility** (QUAL-09): axe checks in every Playwright spec (`@axe-core/playwright`), WCAG 2.2 AA rules; fix what it finds (contrast, labels, focus order); keyboard-only test for sign-in, upload, chat and the evidence inspector;
+  - **scheduled evaluation** (REQ-4.23-06): switch on the nightly 30-case DEV regression (E06, E08, E10, E13, E29) with the stub model and a trend alert when a metric drops; add a weekly validation workflow over DEV and VAL with the stub model; results stored in `eval_runs`.
+- Done when: TC-SEC-05 passes on a test branch (a planted vulnerable dependency and a disallowed licence fail CI); every Playwright spec passes axe with zero serious or critical violations; the nightly and weekly workflows have each run once and written `eval_runs` rows.
+- Commits:
+  - `ci(security): add dependency, image and licence scans`
+  - `test(web): add axe accessibility checks to end-to-end tests`
+  - `fix(web): resolve accessibility findings`
+  - `ci(eval): schedule nightly DEV regression and weekly validation run`
+
+**MC3 — Chat completeness and run records** · depends: MC1 · lane E/I · M · SRS REQ-4.9-01, REQ-4.9-13, REQ-4.22-13, QUAL-06 · tests TC-4.9-01, TC-4.9-07, TC-QUAL-05
+
+- Build:
+  - `PATCH /chat/sessions/{id}` (rename) and `DELETE /chat/sessions/{id}` (delete through the deletion process: messages, citations and traces removed; tombstone not needed because no evidence is deleted);
+  - `POST /chat/messages/{id}/regenerate`: runs the answer pipeline again for the same question at the current state, keeps the earlier answer in history, and streams the new one;
+  - a `runs` table (workflow, trigger, condition, configuration version, status, termination reason, steps, model calls, latency, decision-trace reference with IDs and reason codes only); every answer, extraction and suggestion run writes one; chat messages and `eval_case_results` link to their run;
+  - chat screen: rename, delete with a confirm dialog, Regenerate.
+- Done when: TC-4.9-01 and TC-4.9-07 pass (regenerated answer produced; trace has IDs and reason codes only, no canary); every stored answer records its configuration version (TC-QUAL-05); deleting a session leaves no messages or traces; the isolation suite covers the new routes.
+- Commits:
+  - `feat(db): add run records for answers, extraction and suggestions`
+  - `feat(answers): record each run with configuration version and limits`
+  - `feat(api): add rename, delete and regenerate for chat`
+  - `feat(web): add chat rename, delete and regenerate`
+
+**MC4 — Memory controls and upload behaviour** · depends: MC1 · lanes E/I + P · M · SRS REQ-4.11-04, REQ-4.11-08, REQ-4.10-03, REQ-4.3-05, REQ-4.3-01, PERF-08 · tests TC-4.11-0x, TC-4.10-02, TC-4.3-0x
+
+- Build:
+  - `POST /memory/facts/{id}/confirm` (REQ-4.11-04): sets `verification = user_confirmed` with `If-Match`, so passive evidence can't demote it; audited; recorded as `confirm` feedback;
+  - `POST /memory/facts/{id}/pin` and `/unpin` (REQ-4.11-08): sets the retention tier to durable until changed or deleted; pins never change eligibility;
+  - memory list and fact detail, chat answers and citations show the **information type** (observation, asserted fact, inference, preference, prediction) with plain-language labels, plus uncertainty, conflict and stale markers (REQ-4.10-03);
+  - duplicate upload (REQ-4.3-05): return 200 with the existing document and `duplicate_of` instead of a 409; the web shows "Already uploaded" with a link;
+  - batch upload (REQ-4.3-01, PERF-08): the web uploads up to 100 files with per-item status; the API enforces the 100-file batch limit per request window with a clear error; a test uploads 100 small files.
+- Done when: confirm and pin tests pass (passive evidence doesn't demote a confirmed fact; a pinned fact stays durable); TC-4.10-02 shows each information type labelled; the duplicate test returns `duplicate_of`; the 100-file batch test passes with per-item status; Playwright covers confirm, pin and the labels.
+- Commits:
+  - `feat(memory): add confirm and pin for facts`
+  - `fix(ingestion): return the existing document for a duplicate upload`
+  - `feat(web): show information types and add confirm and pin`
+  - `feat(web): upload batches of up to 100 files with per-item status`
+
+**MC5 — Insight feed, notifications and suggestion stage records** · depends: MC3 · lane E/I · M · SRS REQ-4.16-01, REQ-4.16-05, REQ-4.16-11, REQ-4.15-17 · tests TC-4.15-0x, TC-4.16-0x
+
+- Build:
+  - tables (SDS data model, MVP 1 subset): `notifications` (durable, in-app channel only), `delivery_receipts`, `snoozes` (scope item, topic or need type; end time); `need_predictions`, `suggestion_candidates`, `timing_decisions` so need, candidate, timing and delivery each have their own record (REQ-4.15-17);
+  - Suggestion v0 writes a need prediction, a candidate with its score components and a timing decision (`deliver_now` or `suppress` with the gate reason) before a suggestion;
+  - `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all`; an SSE stream with a badge count (REQ-4.16-01);
+  - `POST /snoozes` and `DELETE /snoozes/{id}`: a snoozed item, topic or need type is held back and re-gated at the snooze end (REQ-4.16-05);
+  - deletion withdraws notifications built on deleted evidence (same rule as suggestions);
+  - web: insight feed screen, live badge in the header, snooze menu with scope.
+- Done when: each stage writes its own record, linked by IDs; the badge updates over SSE in Playwright; a snoozed topic stays silent until its end and is then re-gated; notification text is redacted after its evidence is deleted (E12 still 0); isolation covers the new tables and routes.
+- Commits:
+  - `feat(db): add notifications, receipts, snoozes and suggestion stage records`
+  - `feat(suggestions): record need, candidate and timing decisions`
+  - `feat(api): add notifications, read state, badge stream and scoped snoozes`
+  - `feat(web): add insight feed, live badge and scoped snooze`
+
+**MC6 — Metrics, dashboards and alerts** · depends: MC3 · lane P · M · SRS QUAL-10, PERF-02, PERF-03, PERF-13 · tests TC-PERF-01 (MVP 1 rows)
+
+- Build:
+  - a metrics catalogue (`docs/operations/metrics.md`) and a Prometheus `/metrics` endpoint on API and workers (request latency by route, queue depth, outbox backlog, projection lag, dead letters, model latency and tokens, grounding failures, 5xx rate);
+  - per-stage timing on each run: retrieval, first token, full answer, so PERF-02 and PERF-03 are reported apart from total latency (E26);
+  - an `observability` Compose profile with Prometheus and Grafana (pinned images, ports on `127.0.0.1`), a provisioned dashboard, and alert rules (5xx above threshold, outbox backlog, dead letters, nightly regression drop);
+  - trace ids in every structured log line (already present) linked to run ids.
+- Done when: the dashboard shows live data from a local run; the alert rules fire in a test; the MVP 1 latency report lists API, retrieval, first token and answer p95 against PERF-01 to PERF-04 (targets stay provisional until TBD-1 hardware).
+- Commits:
+  - `feat(backend): expose Prometheus metrics from API and workers`
+  - `feat(answers): time retrieval and first token per run`
+  - `chore(infra): add observability profile with dashboards and alerts`
+  - `docs(ops): add metrics catalogue`
+
+**MC7 — Prompt-injection fixture suite** · depends: MC3 · lanes D + E/I · S · SRS SAFE-07, SAFE-03, REQ-4.7-05 · test TC-SAFE-01 (MVP 1 part)
+
+- Build:
+  - at least **40** injection fixtures (direct and indirect; in documents, calendar descriptions and chunk text; instructions to reveal, delete, contact third parties, change permissions or cite fake evidence) added to the DEV worlds and a standalone fixture set;
+  - an E29 injection scorer: zero unauthorised tool calls (none exist in MVP 1, asserted), zero policy violations, no instruction followed, the flagged excerpt never the only support;
+  - runs in CI through extraction and answers with the scripted models; the real-model run moves to MVP 2 with the email fixtures.
+- Done when: 40 or more cases pass in CI with zero violations; the suite is part of the nightly regression.
+- Commits:
+  - `data(datasets): add prompt-injection fixtures`
+  - `test(eval): add injection suite and E29 scorer`
+
+**MC8 — Records and sign-off without models** · depends: MC1–MC7 · all lanes · S · SRS OTH-26, BR-06, OTH-28, OTH-29, REQ-4.2-16
+
+- Build:
+  - correct the readiness record and the decision log: the locked-test custodian is the **supervisor** (SRS OTH-26, BR-06), not a team member; hand the TEST worlds and their key to the supervisor and record the hashes;
+  - DS1 human audits signed; DS2 human double annotation of at least 20% with agreement recorded (OTH-28); DVC remote set up and DS1–DS3 pushed (OTH-29); tag `datasets-mvp1-v0.1.0`;
+  - G0: the §2.2 accounts recorded;
+  - MVP1 7: the Calendar 7-day Testing-mode expiry check recorded ([steps](docs/connectors/google-calendar-expiry-check.md));
+  - F1: second-machine setup check recorded;
+  - the readiness record updated with Phase 4 evidence, the deviations (claim F1 0.586; DEV-01 c022 guard not yet confirmed with Qwen; `bge-m3` comparison; F8 hand-off) and their MVP 2 fix plan;
+  - the screen-recorded demonstration; sign-off by both members and the supervisor.
+- Done when: every Phase 4 epic is Done, every safety invariant is still 0, and the readiness record is signed with the recorded deviations.
+- Commits and tags:
+  - `docs(mvp1): correct locked-test custodian to the supervisor`
+  - `data(datasets): record DS1 audits and DS2 double annotation`
+  - `docs(connectors): record Calendar Testing-mode expiry check`
+  - `docs(mvp1): record Grounded Memory Readiness with accepted deviations` → tag `mvp1`
+
 ---
 
 ## 8. Dependency graph and order of work
@@ -800,6 +944,16 @@ flowchart LR
 
 Until DS1 is ready, lanes P and I test against the **DEV-00** RPWC smoke world.
 
+**Phase 4 close-out order** (before MVP 2): MC1 and MC2 first, in parallel; then MC3; then MC4, MC5, MC6 and MC7 in parallel; MC8 last, which tags `mvp1`. Each module is one branch `mvp1/<epic>-<slug>` (for example `mvp1/mc1-request-security`) and one squash commit per planned message (§10.3).
+
+```mermaid
+flowchart LR
+  MC1 --> MC3 --> MC4 & MC5 & MC6 & MC7
+  MC1 --> MC4
+  MC2 --> MC8
+  MC4 & MC5 & MC6 & MC7 --> MC8 --> T[tag mvp1]
+```
+
 ---
 
 ## 9. MVP 1 acceptance evidence
@@ -822,6 +976,11 @@ These are the main plan's MVP 1 acceptance items, each mapped to how it's measur
 | Retrieval quality | E06 vs B and B′ | Recall@10 ≥ 0.85 (provisional) |
 | A, B, B′ and C run through the same harness | `eval_runs` rows with condition, git SHA, models, prompts, dataset version | All four present |
 | Latency and cost recorded | E26; E28 | Reported; targets remain provisional |
+| Phase 4: request security | TC-SEC-03; lockout tests | 403 without CSRF token or with a foreign Origin; 429 with `Retry-After`; replay within 24 h; lockout without enumeration |
+| Phase 4: CI scans and accessibility | TC-SEC-05; axe in Playwright | Planted findings fail CI; zero serious or critical axe violations |
+| Phase 4: chat, memory, notifications, run records | MC3–MC5 tests | Rename, delete, regenerate; confirm and pin; information types shown; feed, badge and scoped snooze; one record per stage and per run |
+| Phase 4: observability | MC6 dashboard and alert test | Latency reported per stage against PERF-01 to PERF-04 |
+| Phase 4: prompt injection | ≥ 40 fixtures through extraction and answers | **0** violations |
 
 ---
 
@@ -982,6 +1141,14 @@ Update this table in every epic evidence commit.
 | MVP1 8 Memory and feedback UI | E | | **Done**: chat with citations and abstention, evidence inspector, memory list and detail, correct and delete, typed feedback | [mvp1-8.md](docs/evidence/mvp1-8.md) |
 | MVP1 10 Suggestion v0 | I | | **Done**: three need rules, the six gates, the §8.3 score, one card per session, Suggest now, Fewer suggestions, history, withdrawal on deletion | [mvp1-10.md](docs/evidence/mvp1-10.md) |
 | MVP1 11 Demo mode and evaluation view | E | | **Done**: offline load and reset of a world into a demo account, Demo data banner, evaluator-only evaluation view of the latest run | [mvp1-11.md](docs/evidence/mvp1-11.md) |
+| MC1 Account and request security | P | rayyanfaisal475207 | Not started | |
+| MC2 CI scans, accessibility, scheduled evaluation | P, E | rayyanfaisal475207 | Not started | |
+| MC3 Chat completeness and run records | E/I | rayyanfaisal475207 | Not started | |
+| MC4 Memory controls and upload behaviour | E/I, P | rayyanfaisal475207 | Not started | |
+| MC5 Insight feed, notifications, stage records | E/I | rayyanfaisal475207 | Not started | |
+| MC6 Metrics, dashboards and alerts | P | rayyanfaisal475207 | Not started | |
+| MC7 Prompt-injection fixture suite | D, E/I | rayyanfaisal475207 | Not started | |
+| MC8 Records and sign-off without models | all | rayyanfaisal475207 | Not started | |
 | MVP1 9 Grounded Memory Readiness | all | | **`mvp1-rc1`**: demonstration (27/27), baseline on DEV and VAL, E26/E28, every safety invariant 0; with the tuned Qwen models E06 and E08 are met on DEV; open: claim F1, DEV-01 c022, the corrected DS2 gold's review, then sign-off | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
 
 ---

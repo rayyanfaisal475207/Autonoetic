@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Working plan v1.1 — 6 December 2026 (aligned with SRS v1.4, SDS v1.1, Test Plan v1.1 and the 5 December SDS review decisions; see [§18 Change log](#18-change-log)) |
+| Status | Working plan v1.2 — 6 December 2026 (aligned with SRS v1.4, SDS v1.1, Test Plan v1.1 and the 5 December SDS review decisions; see [§18 Change log](#18-change-log)) |
 | Scope authority | [`Autonoetic_Project_Specification.docx`](../Autonoetic_Project_Specification.docx) (final scope) |
 | Requirements, design and tests | [`MD/Autonoetic_SRS_v1.4.docx`](../MD/Autonoetic_SRS_v1.4.docx) (requirement IDs `REQ-…`, `SEC-…`, `PERF-…`, `SAFE-…`, `QUAL-…`, `OTH-…`, `BR-…`), [`MD/Autonoetic_SDS_v1.1.docx`](../MD/Autonoetic_SDS_v1.1.docx) (component IDs C01–C36, API, ADRs, open issues OI-xx) and [`MD/18080_Autonoetic_Test_Plan_v1.1.docx`](../MD/18080_Autonoetic_Test_Plan_v1.1.docx) (test cases `TC-…`, MVP 2 suites in its §6.3). Where this plan and those documents differ, the documents win and this plan is corrected. |
 | Schedule | Project weeks **W8–W12** (SDS Table 23); week numbers only, no calendar dates |
@@ -36,7 +36,7 @@
 - tag an uploaded document as **authoritative** so it wins conflicts with a recorded reason (REQ-4.3-17), and **undo a correction** within 10 minutes (REQ-4.7-17);
 - view a **person** entity with its aliases and sources and delete it, with the deletion cascading to every store (REQ-4.8-12).
 
-**Also delivered in MVP 2 (moved from MVP 1, SDS review decision OI-19):** per-user, per-route **rate limits** answered with 429 and `Retry-After` (SEC-08), the **Origin/CSRF check** on cookie-authenticated unsafe requests (SEC-07), and **dependency, container-image and licence scanning** in CI (SEC-14). Built in epic **H1** (§8).
+**Prerequisite: MVP 1 Phase 4.** Before any MVP 2 epic starts, the team finishes the MVP 1 close-out epics MC1–MC8 ([MVP 1 plan, Phase 4](../mvp1/README.md#phase-4--close-out-against-srs-v14-before-mvp-2-starts)) and signs Grounded Memory Readiness. That includes the rate limits, Origin/CSRF check and dependency/image/licence scans that SDS review decision OI-19 had placed in MVP 2 (now built in MVP 1 MC1 and MC2), and the base prompt-injection suite of at least 40 cases (MC7). Only the **model** work of the close-out moves into MVP 2 (C1 below).
 
 **What this proves (Gate 4 / Primary Workflow Readiness evidence, main plan):**
 
@@ -74,20 +74,19 @@ MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is ze
 |---|---|---|---|
 | OI-08 | Google Sign-In (OIDC), separate from connector authorization | REQ-4.1-15 (ADR 008) | **AU1** (new epic) |
 | OI-09 | Fix plan for claim F1 0.586 and DEV-01 c022 | QUAL-05 | C1 items 1–2, M9 |
-| OI-19 | Rate limiting; Origin/CSRF check; dependency, container-image and licence scan | SEC-08, SEC-07, SEC-14 | **H1** (new epic) |
+| OI-19 | Rate limiting; Origin/CSRF check; dependency, container-image and licence scan | SEC-08, SEC-07, SEC-14 | **Built earlier, in MVP 1 Phase 4** (MC1, MC2), because the SRS lists them as MVP 1 and they need no model |
 | OI-07 | Embedder comparison `qwen3-embedding:0.6b` vs `bge-m3` at MVP 2 start; re-embed job if it changes | REQ-4.8-11, REQ-4.3-13 | C1 item 4, M10 |
 | A5 (MVP 1) | Push channels for Calendar, Drive and Gmail | REQ-4.2-18, REQ-4.2-19, REQ-4.5-09 | MVP2 11 (conditional on a staging VM, TBD-1) |
 
-| # | Open MVP 1 item | Why it matters for MVP 2 | Owner lane |
+**Open MVP 1 items.** Everything that needs no model is closed in MVP 1 Phase 4 (MC1–MC8) before MVP 2 starts. What remains for MVP 2 is the model work, carried as recorded deviations:
+
+| # | Open MVP 1 item (model work, moved to MVP 2) | Why it matters for MVP 2 | Owner lane |
 |---|---|---|---|
 | 1 | Claim F1 0.586 against 0.75 (recall 0.518 is the main loss) | MVP 2 relations (E05), commitments (F1 ≥ 0.7) and briefs are built on extracted claims; email is harder than documents (main-plan risk R6) | M |
-| 2 | Forbidden claim on DEV-01 c022 (exam room) | Same failure class (plausible but unsupported value) would appear in briefs | M, I |
-| 3 | Corrected DS2 gold on branch `claude/funny-hermann-deeece` not reviewed or merged | E02 numbers in MVP 2 must be computed against one agreed gold | D |
-| 4 | Embedder not confirmed (`qwen3-embedding:0.6b` vs `bge-m3`); SDS OI-02 targets W8 | Re-embedding after MVP 2 data lands is more expensive; decide before DS4 is loaded | M |
-| 5 | Gate 1 decisions open: plan approval, D-04, E-03, E-05, A1–A12 (D-07 is now decided by ADR 005; E-06 by the SRS: the supervisor is custodian) | Remaining decisions need recording before MVP 2 sign-off | all |
-| 6 | DS1 human audits, DS3 RPWC renders, DVC remote | MVP 2 adds two worlds and four gold sets on top; they need the same governance | D |
-| 7 | Calendar 7-day Testing-mode expiry check (due 2026-12-06) | Gmail and Drive use the same Testing-mode route and expiry handling | P |
-| 8 | Screen-recorded demonstration; sign-off record with the OI-09 deviations | Milestone evidence | E, all |
+| 2 | Forbidden claim on DEV-01 c022 (exam room): the deterministic guard is in place but not yet confirmed with a Qwen run | Same failure class (plausible but unsupported value) would appear in briefs | M |
+| 3 | Embedder not confirmed (`qwen3-embedding:0.6b` vs `bge-m3`); SDS OI-02 targets W8 | Re-embedding after MVP 2 data lands is more expensive; decide before DS4 is loaded | M |
+| 4 | F8 hand-off: human double-scoring of model outputs, model licence review (OTH-15), exact model revisions in the registry | Model choices for MVP 2 must rest on a signed selection record | M |
+| 5 | Real-model run of the injection suite (MC7 runs it with scripted models) | Email adds the most hostile input; SAFE-07 must hold with the real model | M |
 
 **What MVP 1 already gives MVP 2** (reused, not rebuilt): accounts, consent, sources and the `PolicyEnforcer`; RLS and the isolation suite; the transactional outbox, relay and Celery workers; upload, parse, chunk and Chroma projection; extraction with evidence spans; `facts`/`fact_versions` with the four memory dimensions and the MVP 1 conflict subset (`memory/world_state.py`); `retrieval_eligible`; the deletion coordinator; the connector SDK (OAuth PKCE, encrypted tokens, retries, dead letters, status); the Calendar connector; structured/keyword/semantic/recency retrieval with RRF; grounding and abstention; typed feedback **capture**; Suggestion v0 with `meeting_prep_due`; the evaluation harness (A, B, B′, C), demo mode and evaluation view; the mock Calendar provider and the world generator.
 
@@ -144,7 +143,7 @@ The team has **two members** (SRS AS-07; SDS §13.3; SDS review decision OI-02).
 | **P — Connectors, deployment and operations** | Zarsham Waleed (`zarshamwaleed`) | F11 mock providers; MVP2 4 Drive (C31), MVP2 5 Gmail (C31), MVP2 11 staging/push; Neo4j service and Compose profiles; CI jobs; MVP 1 item 7 |
 | **D — Data and datasets** | Zarsham Waleed (`zarshamwaleed`) | F12 generator and seeding tools, DS4–DS6 worlds and gold sets, dataset versioning; MVP 1 items 3 and 6 |
 | **X — Browser extension** | Zarsham Waleed (`zarshamwaleed`) | Independent workstream: keeps the extension green against the mock backend; reviews the identity and deletion contracts MVP 2 builds (§3.1); optional B1 + B2 only if D-15 is approved and P and D are on schedule |
-| **B — Backend core and security** | Muhammad Rayyan Faisal (`rayyanfaisal475207`) | AU1 Google Sign-In, H1 security hardening; MVP2 1 identity (C14), MVP2 2 conflicts and relationships, MVP2 3 projection logic (C15) |
+| **B — Backend core and security** | Muhammad Rayyan Faisal (`rayyanfaisal475207`) | AU1 Google Sign-In; MVP2 1 identity (C14), MVP2 2 conflicts and relationships, MVP2 3 projection logic (C15) |
 | **M — Models and model evaluation** | Muhammad Rayyan Faisal (`rayyanfaisal475207`) | Email-aware extraction and relation/commitment prompts, brief generation and judges, model checks (D-14), embedder comparison; MVP 1 items 1, 2, 4 |
 | **E/I — Experience and intelligence** | Muhammad Rayyan Faisal (`rayyanfaisal475207`) | MVP2 0 UX, MVP2 6 retrieval and explanations (C16, C17), MVP2 7 commitments and conflict cards, MVP2 8 briefs (C18) and agent limits (C19–C21 groundwork), MVP2 10 feedback reranking; F13 scorers (with D); all MVP 2 screens |
 
@@ -332,7 +331,7 @@ Earlier drafts of this plan used the main plan's component numbers; from v1.1 it
 | SDS component | MVP 2 change | Backend package |
 |---|---|---|
 | C01 Web app | Connections (Drive Picker, Gmail labels), Identity review and Conflicts, Brief screens (SDS Table 12); Google Sign-In button | `apps/web` |
-| C02 API gateway | Rate limits per user and route class in Redis (429 + `Retry-After`), Origin check alongside the CSRF token (H1) | `api/` |
+| C02 API gateway | Rate limits and the Origin/CSRF check arrive in MVP 1 Phase 4 (MC1); MVP 2 adds route classes for briefs, identity review and webhooks | `api/` |
 | C03 Auth and sessions | **Google Sign-In (OIDC)** as an identity separate from connector authorization (ADR 008, AU1) | `auth/` |
 | C06–C08 Upload, ingestion, parsing | Google Docs/Sheets export, `.eml` and Gmail message normalization (quoted replies, signatures, HTML → text); authoritative tag on upload (REQ-4.3-17) | `ingestion`, `parsing`, new `email/` |
 | C09–C10 Extraction | Email-aware extraction, relations, full commitments | `extraction` |
@@ -420,15 +419,15 @@ Each epic lists: **objective · depends on · lane · size · build · done when
   - `docs(mvp2): record MVP 2 decisions`
   - `chore(repo): add extension lane and MVP 2 labels to issue templates`
 
-**C1 — Close MVP 1** · depends: — · lanes M, E (Rayyan); D, P (Zarsham) · M
+**C1 — MVP 1 model work carried into MVP 2** · depends: MVP 1 tagged `mvp1` (Phase 4, MC8) · lane M (Rayyan) · M
 
-- Build: the eight items in §2.1 — claim F1 and c022 (M9), corrected DS2 gold review and merge, embedder decision (M10), DS1 audits, DS3 RPWC renders, DVC remote, the Calendar 7-day expiry check, the screen-recorded demonstration, and the sign-off of Grounded Memory Readiness **with the recorded deviation** (SDS review decision OI-09: claim F1 0.586 and DEV-01 c022 accepted, fixed in MVP 2 by M9).
-- Done when: `mvp1/docs/evidence/grounded-memory-readiness.md` is signed with the deviation and its fix plan, and the tag `mvp1` exists; M9 then closes the deviation inside MVP 2 and MVP2 9 reports it. **MVP2 9 can't be signed before the deviation is closed or re-accepted.**
+- Build: the five items in §2.1 — claim recall (M9, prompt v3 and the 9B comparison), confirm the c022 guard with a Qwen run of DEV-01 condition C, the embedder decision (M10), the F8 hand-off (double-scoring, licence review, model revisions), and a real-model run of the MC7 injection suite.
+- Done when: each deviation recorded at MVP 1 sign-off is closed with measured numbers or re-accepted in the MVP 2 readiness record. **MVP2 9 can't be signed before that.**
 - Commits (in `mvp1/`, following the MVP 1 plan's rules):
   - `feat(extraction): add prompt v3 for claim recall`
-  - `data(datasets): adopt corrected DS2 gold`
+  - `docs(eval): confirm DEV-01 c022 guard with the tuned model`
   - `docs(eval): record embedder decision and re-run baseline`
-  - `docs(mvp1): record Grounded Memory Readiness with accepted deviations` → tag `mvp1`
+  - `docs(eval): sign provisional model selection hand-off`
 
 ### Phase 1 — MVP 2 foundations
 
@@ -519,18 +518,6 @@ Each epic lists: **objective · depends on · lane · size · build · done when
   - `feat(db): add linked Google identities`
   - `feat(auth): add Google Sign-In separate from connector authorization`
   - `feat(web): add Continue with Google and linked identity settings`
-
-**H1 — Security hardening moved from MVP 1** *(SDS review decision OI-19)* · depends: — · lane B (CI part with P) · S · SRS SEC-07, SEC-08, SEC-14, OTH-15 · tests TC-SEC-03, TC-SEC-05
-
-- Build:
-  - **rate limits** (SEC-08, C02): Redis token buckets per user and per route class (auth, upload, chat/brief generation, connector actions, webhooks per channel); 429 problem+json with `Retry-After`; limits in versioned configuration; auth routes also limited per IP;
-  - **Origin/CSRF check** (SEC-07): on every cookie-authenticated unsafe request, require the double-submit CSRF token **and** an `Origin` (or `Referer`) matching the configured web origins; webhooks are exempt and verified by their own signatures;
-  - **security CI job** (SEC-14, OTH-15): dependency vulnerability scan for `uv.lock` and `package-lock.json`, container-image scan of every built image, and a licence allow-list check; fails the build on high/critical findings or a disallowed licence, with a documented waiver file.
-- Done when: TC-SEC-03 (403 without CSRF token or with a foreign Origin; 429 with `Retry-After`; idempotent replay) and TC-SEC-05 (a planted vulnerable dependency and a disallowed licence fail CI) pass; the `security` job is required on `main`.
-- Commits:
-  - `feat(api): add per-user and per-route rate limits`
-  - `feat(api): enforce Origin check alongside the CSRF token`
-  - `ci(security): add dependency, image and licence scans`
 
 ### Phase 2 — MVP 2 epics
 
@@ -760,7 +747,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
 
 ### Phase 3 — Readiness
 
-**MVP2 9 — Demonstrate Primary Workflow Readiness (Gate 4, mid-defense)** · depends: MVP2 1–8, 10 (or its recorded cut), 11 (or its recorded cut), AU1, H1, DS4–DS6, F13, C1 · both members · M · Test Plan §6.3 Table 10
+**MVP2 9 — Demonstrate Primary Workflow Readiness (Gate 4, mid-defense)** · depends: MVP2 1–8, 10 (or its recorded cut), 11 (or its recorded cut), AU1, DS4–DS6, F13, C1 · both members · M · Test Plan §6.3 Table 10
 
 - Build:
   - the deterministic cross-source demonstration (§1) as `eval/autonoetic_eval/demonstration_mvp2.py`, through the real API and workers with scripted models (and `--model gateway` for the real ones), including Neo4j stopped mid-run and the Gmail Stop-and-Exclude step;
@@ -794,16 +781,17 @@ flowchart LR
   D4 & G5 & C7 --> B8[MVP2 8 Briefs]
   R6 --> F10[MVP2 10 Reranking]
   D4 & G5 --> S11[MVP2 11 Staging and push]
-  G1 --> AU1[AU1 Google Sign-In] & H1[H1 Security hardening]
-  B8 & F10 & S11 & AU1 & H1 & DS56 & F13 & C1 --> R9[MVP2 9 Readiness]
+  P4[MVP 1 Phase 4 signed] --> G1 & C1
+  G1 --> AU1[AU1 Google Sign-In]
+  B8 & F10 & S11 & AU1 & DS56 & F13 & C1 --> R9[MVP2 9 Readiness]
 ```
 
 **Order of work per member** (the two members work in parallel):
 
 | Member (lanes) | Order |
 |---|---|
-| Zarsham Waleed (P, D, X) | G1 accounts → C1 items 3, 6, 7 → F11 → F12 → DS4 (DEV-02 first: it is the demonstration world) → MVP2 4 (Drive) → MVP2 5 (Gmail) → MVP2 3 infra (Neo4j Compose, isolation) → DS5/DS6 → MVP2 11 → H1 CI scans; extension (X) only when these are on schedule |
-| Muhammad Rayyan Faisal (B, M, E/I) | C1 items 1, 2, 4 (M9, M10) → MVP2 0 → AU1 → H1 rate limits and Origin check → MVP2 1 → MVP2 2 → MVP2 3 projector → M11 → MVP2 6 → MVP2 7 → M12/M13 → MVP2 8 → MVP2 10 → F13 scorers (with D) → M14 |
+| Zarsham Waleed (P, D, X) | G1 accounts → F11 → F12 → DS4 (DEV-02 first: it is the demonstration world) → MVP2 4 (Drive) → MVP2 5 (Gmail) → MVP2 3 infra (Neo4j Compose, isolation) → DS5/DS6 → MVP2 11; extension (X) only when these are on schedule |
+| Muhammad Rayyan Faisal (B, M, E/I) | C1 (M9, M10, F8 hand-off) → MVP2 0 → AU1 → MVP2 1 → MVP2 2 → MVP2 3 projector → M11 → MVP2 6 → MVP2 7 → M12/M13 → MVP2 8 → MVP2 10 → F13 scorers (with D) → M14 |
 
 **Where the lanes meet:**
 
@@ -814,11 +802,11 @@ flowchart LR
 
 Until DS4 is ready, both members develop against **DEV-01 with Gmail/Drive** rendered by F12 (generated first), and the mock providers' hand-written smoke fixtures.
 
-**Waves by project week** (SDS Table 23: MVP 2 = W8–W12; week numbers only):
+**Waves by project week** (SDS Table 23: MVP 2 = W8–W12; week numbers only). W8 starts only after MVP 1 Phase 4 is signed; if Phase 4 runs past the end of W7, the waves shift and the cut order in §15 is applied to protect Gate 4:
 
 | Week | Wave | Content | Exit |
 |---|---|---|---|
-| W8 | 1 | G1, C1 (finish, `mvp1` tag with deviation), M10 embedder decision, F11, F12, MVP2 0, AU1, H1, MVP2 1 (start) | Mocks serve a world; Google Sign-In on the mock IdP; rate limits and Origin check on; identity merges/unmerges on MVP 1 data |
+| W8 | 1 | G1, C1 (M10 embedder decision first), F11, F12, MVP2 0, AU1, MVP2 1 (start) | Mocks serve a world; Google Sign-In on the mock IdP; identity merges/unmerges on MVP 1 data |
 | W9 | 2 | MVP2 1 (finish), MVP2 2, MVP2 4, MVP2 5, DS4, M9, M11 | Drive and Gmail sync on mocks; conflicts across sources; DEV-03/VAL-02 audited; weekly validation starts |
 | W10 | 3 | MVP2 3, MVP2 6, DS5/DS6, F13, MVP2 11 (webhook verification on mocks; staging if TBD-1 is met) | Hybrid retrieval with graph and fallback; scorers live; Drive/Gmail staging proofs |
 | W11 | 4 | MVP2 7, MVP2 8, MVP2 10, M12, M13 | Briefs pass on DEV; agent guardrail tests green |
@@ -894,7 +882,7 @@ No pilot or production environment exists in MVP 2.
 | `isolation` | Adds a Neo4j testcontainer; the isolation suite covers Neo4j; SDK contract suites run against the Gmail and Drive mocks; Neo4j-off ingestion test |
 | `web` | Playwright for Google Sign-In (mock IdP), Drive Picker (stub), Gmail labels, identity review, conflicts, commitments, brief and explanation panel; axe checks on each (WCAG 2.2 AA, QUAL-09) |
 | `commit-policy` | Unchanged |
-| **`security`** | Secret scan (existing) **plus** dependency, container-image and licence scans (H1; SEC-14, OTH-15); required on `main` |
+| `security` | From MVP 1 Phase 4 (MC2): secret, dependency, image and licence scans; MVP 2 adds the Neo4j and mock-IdP images to the image scan |
 | `mvp1-nightly-eval` | **Schedule switched on**; DEV subset with Gmail/Drive; E06, E08, E10, E13, E29 trend |
 | **`mvp2-weekly-validation`** (new) | Full DEV + VAL suite weekly on mocks with the stub model; gateway-model runs stay manual on the evaluation PC |
 | Image build | Build backend and web images on `main`; push to GHCR only when staging exists (D-13) |
@@ -916,13 +904,13 @@ All MVP 1 rules continue (main plan *Policies*, *Appendix B Guardrails*, MVP 1 p
 - **Logs:** no subject lines, bodies, email addresses, file names or URLs in logs (the redaction processor's deny-list is extended with `subject`, `snippet`, `from`, `to`, `filename`); request URLs with query strings stay out of logs (MVP 1 fix `f693122`).
 - **Disconnect and deletion:** Drive and Gmail support all three choices; Stop and Exclude must block retrieval immediately (E13); Stop and Delete must leave **E12 = 0** across PostgreSQL, objects, Chroma and **Neo4j**; a provider-side permission loss always blocks.
 
-**Security (moved from MVP 1, H1)**
+**Security (controls from MVP 1 Phase 4, extended in MVP 2)**
 
-- Rate limits on every route class; 429 with `Retry-After` (SEC-08).
+- Rate limits (MC1) cover the new MVP 2 route classes: brief generation, identity review, connector picker/labels and webhooks per channel (SEC-08).
 - Cookie-authenticated unsafe requests need the CSRF token **and** a matching `Origin` (SEC-07); webhooks are verified by channel token, OIDC JWT or HMAC instead, deduplicated by delivery id, and only enqueue a sync.
-- Dependency, image and licence scans block merges on high/critical findings (SEC-14, OTH-15).
+- Dependency, image and licence scans (MC2) cover the new images and packages (SEC-14, OTH-15).
 - Google Sign-In never grants connector scopes; connector consent stays per source and per purpose (ADR 008).
-- The prompt-injection fixture suite has at least 40 cases and runs through answers, briefs and agent guardrails (SAFE-07).
+- The prompt-injection suite from MC7 (at least 40 cases) is extended with email and Drive fixtures and runs through answers, briefs and agent guardrails, with the real model as well as scripted ones (SAFE-07).
 
 **Correctness**
 
@@ -974,7 +962,7 @@ The main plan's MVP 2 acceptance items, each mapped to how it is measured. They 
 | End-to-end demonstration | §1 scenario: changed deadline, open commitment, evidence conflict, name collision, disclosed missing access, Neo4j down | All checks pass; screen recording |
 | Latency and cost | E26 (brief p95), E28; reranker overhead | Brief p95 < 30 s (PERF-04, provisional); reranker ≤ 300 ms (PERF-11); cost reported |
 | Google Sign-In separate from connector authorization | TC-4.1-07 | Signed in; **no** connector scope or token granted |
-| Security controls moved from MVP 1 | TC-SEC-03, TC-SEC-05 | 403 without CSRF token or with a foreign Origin; 429 with `Retry-After`; CI scans fail on planted findings |
+| Security controls from MVP 1 Phase 4 still hold on MVP 2 routes | TC-SEC-03, TC-SEC-05 re-run | 403 without CSRF token or with a foreign Origin; 429 with `Retry-After`; CI scans fail on planted findings |
 | Prompt injection | TC-SAFE-01 (≥ 40 cases through answers, briefs and agents); TC-4.10-04 | **0** unauthorised tool calls; flagged evidence shown with a warning, never sole support |
 | Agent guardrails | TC-4.22-04, TC-4.22-05 | `ToolNotAllowed` raised; run limits enforced; checkpoint resume works |
 | Push and webhooks (if TBD-1 is met) | TC-4.2-07 | Forged and replayed deliveries rejected; channels renewed; polling fallback catches missed pushes |
@@ -1064,7 +1052,7 @@ Refs: <epic id>, <decision id if any>
 
 | Tag | When |
 |---|---|
-| `mvp1` | Grounded Memory Readiness signed (C1) |
+| `mvp1` | Grounded Memory Readiness signed (MVP 1 Phase 4, MC8) |
 | `datasets-mvp2-v0.1.0` | DS4 audited |
 | `mvp2-rc1` | All MVP 2 epics merged; MVP2 9 evaluation running |
 | `mvp2` | Primary Workflow Readiness signed (Gate 4) |
@@ -1144,7 +1132,7 @@ A requirement is not implemented merely because code exists (main plan): its row
 4. **MVP2 10** feedback reranking and trust calibration → feedback stays captured, handlers move to MVP 3.
 5. **Live push in staging** → only if TBD-1 is not met; verification and renewal stay tested on mocks (push is High in the SRS, so it is not cut on its own).
 
-**Never cut:** identity with reversible unmerge, the conflict hierarchy, the graph retriever (Neo4j or its PostgreSQL fallback) with the graph ablation, the brief with full citations and `missing_access`, Google Sign-In and the H1 security controls (approved into MVP 2), agent guardrails, permission counterfactuals, deletion and isolation invariants.
+**Never cut:** identity with reversible unmerge, the conflict hierarchy, the graph retriever (Neo4j or its PostgreSQL fallback) with the graph ablation, the brief with full citations and `missing_access`, Google Sign-In (approved into MVP 2), agent guardrails, permission counterfactuals, deletion and isolation invariants.
 
 ---
 
@@ -1155,9 +1143,8 @@ Update this table in every epic evidence commit.
 | Epic | Lane | Owner | Week | Status | Evidence |
 |---|---|---|---|---|---|
 | G1 MVP 2 decisions and accounts | all | Both | W8 | Not started | |
-| C1 Close MVP 1 | M, E, D, P | rayyanfaisal475207 (M, E items), zarshamwaleed (D, P items) | W8 | **In progress** (started end of W7): the items that need no model (§2.1 items 3, 5–8) first; model items 1, 2 and 4 follow; sign-off with the OI-09 deviation | |
+| C1 MVP 1 model work carried into MVP 2 | M | rayyanfaisal475207 | W8 | Not started (MVP 1 Phase 4 first: MC1–MC8 in the [MVP 1 plan](../mvp1/README.md#12-status-tracker)) | |
 | AU1 Google Sign-In | B | rayyanfaisal475207 | W8 | Not started | |
-| H1 Security hardening (rate limits, Origin/CSRF, scans) | B, P | rayyanfaisal475207 (CI scans with zarshamwaleed) | W8 | Not started | |
 | F11 Mock Gmail, Drive, Picker | P | zarshamwaleed | W8 | Not started | |
 | F12 Generator: email, Drive, meetings | D | zarshamwaleed | W8 | Not started | |
 | DS4 MVP 2 worlds | D | zarshamwaleed | W9 | Not started | |
@@ -1196,7 +1183,6 @@ Update this table in every epic evidence commit.
 | `mvp1/services/backend/autonoetic/briefs/` | **New**: meeting/project preparation | MVP2 8 |
 | `mvp1/services/backend/autonoetic/agents/` | **New**: agent role registry, allow-lists, run limits, checkpoints | MVP2 8 |
 | `mvp1/services/backend/autonoetic/auth/` | Google Sign-In (OIDC) | AU1 |
-| `mvp1/services/backend/autonoetic/api/` | Rate limits, Origin check | H1 |
 | `mvp1/services/backend/autonoetic/feedback/` | **New**: reranking and trust handlers | MVP2 10 |
 | `mvp1/services/backend/autonoetic/api/webhooks/` | **New**: `/webhooks/google` and `/webhooks/pubsub` | MVP2 11 |
 | `mvp1/apps/web/` | People, identity review, conflicts, commitments, briefs, explanations, Drive/Gmail sources | MVP2 0, 1, 4–8 |
@@ -1217,3 +1203,4 @@ Update this table in every epic evidence commit.
 |---|---|---|
 | v1.0 | W7 | First MVP 2 plan. |
 | v1.1 | W7 | Aligned with SRS v1.4, SDS v1.1, Test Plan v1.1 and the 5 December SDS review decisions: two-member team and ownership (§3); schedule W8–W12 with weekly waves and Gate 4 at mid-defense (§9); English only, E32 and Roman Urdu removed (§5, §6); supervisor as locked-test custodian (E-06 decided); MVP 1 signed with recorded deviation, fix in MVP 2 (§2.1, C1, M9); D-07 decided by ADR 005 with agent guardrails in MVP2 8; MVP 1 items approved into MVP 2 added as epics **AU1** Google Sign-In and **H1** rate limits, Origin/CSRF check and dependency/image/licence scans; missing SRS requirements added (REQ-4.3-17, REQ-4.7-17, REQ-4.8-11, REQ-4.8-12, REQ-4.10-07, REQ-4.12-01/14/15/17, REQ-4.17-08/09, REQ-4.19-03, PERF-11, SAFE-07); SDS component IDs, API paths, queue names and `push_channels` adopted (§7); push treated as High but conditional on TBD-1; cut order follows SRS BR-13 (§15); Test Plan cases mapped in §12; ADR numbering shifted (§14); note on keeping code in `mvp1/` (§17). |
+| v1.2 | W7 | MVP 1 close-out moved ahead of MVP 2: the non-model gaps found in the SRS v1.4 review are built as MVP 1 Phase 4 epics MC1–MC8 (including rate limits, Origin/CSRF check and CI scans, which removes epic H1 from this plan, and the base injection suite). C1 now holds only the model work carried as deviations: claim F1, the c022 confirmation, the embedder decision, the F8 hand-off and the real-model injection run. |
