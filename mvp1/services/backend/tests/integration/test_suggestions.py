@@ -167,6 +167,23 @@ def feedback(client: TestClient, suggestion_id: str, kind: str, **extra: Any) ->
     )
 
 
+def stages(pipe: Pipeline, tenant: Tenant) -> list[tuple[Any, ...]]:
+    """Each need's stage records (REQ-4.15-17), oldest pass first: need type, candidate
+    status, first gate failed, timing decision, its reason, and whether all three records
+    and the delivered suggestion share the pass's run."""
+    return owner_rows(
+        pipe.db,
+        "SELECT n.need_type, c.status, c.gate, t.decision, t.reason,"
+        " n.run_id = c.run_id AND c.run_id = t.run_id"
+        " AND (t.suggestion_id IS NULL OR (SELECT s.run_id FROM suggestions s"
+        " WHERE s.id = t.suggestion_id) = n.run_id)"
+        " FROM need_predictions n JOIN suggestion_candidates c ON c.need_id = n.id"
+        " JOIN timing_decisions t ON t.candidate_id = c.id"
+        " WHERE n.user_id = :u ORDER BY n.created_at, n.id",
+        u=tenant.user_id,
+    )
+
+
 def upload_source(pipe: Pipeline, tenant: Tenant) -> UUID:
     return UUID(
         str(
@@ -243,6 +260,11 @@ def test_timing_suggest_now_and_the_session_budget(
     assert runs[0][3] == runs[1][3] and runs[0][3].startswith("suggestion-")
     assert runs[1][4] == card["id"] and runs[1][6] is True
     assert runs[1][5] == {"deadline_at_risk": 1}
+    # Stage records (REQ-4.15-17): the silent pass detected nothing; the delivering pass
+    # recorded the need, its eligible candidate and the decision to deliver it now.
+    assert stages(pipe, tenant) == [
+        ("deadline_at_risk", "eligible", None, "deliver_now", "shown", True)
+    ]
 
     # "Not now" for 2 h: the session's one card is used, so nothing else appears.
     snoozed = feedback(client, card["id"], "snooze", snooze_hours=2)
@@ -312,6 +334,10 @@ def test_silence_when_the_source_may_not_be_used_for_suggestions(
     denied = client.post(f"/api/v1/sources/{source}/permissions/proactive/deny")
     assert denied.status_code in (200, 204), denied.text
     assert suggest_now(client) == {"suggestion": None, "reason": "authorization"}
+    # TC-4.15-02: the candidate is suppressed with the gate that failed, and so is timing.
+    assert stages(pipe, tenant) == [
+        ("deadline_at_risk", "suppressed", "authorization", "suppress", "authorization", True)
+    ]
 
 
 def test_silence_when_sources_disagree(
@@ -324,6 +350,9 @@ def test_silence_when_sources_disagree(
             {"u": tenant.user_id},
         )
     assert suggest_now(client) == {"suggestion": None, "reason": "conflict"}
+    assert stages(pipe, tenant) == [
+        ("deadline_at_risk", "suppressed", "conflict", "suppress", "conflict", True)
+    ]
 
 
 def test_silence_for_unconfirmed_uncertain_or_finished_commitments(
@@ -415,6 +444,12 @@ def test_deleting_the_cited_document_withdraws_the_card(
         pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(item_id)
     )[0]
     assert report[0] == "completed" and report[1]["residue"]["postgres"] == 0
+    # The need record keeps no reference to the deleted item.
+    assert owner_rows(
+        pipe.db,
+        "SELECT status, evidence FROM need_predictions WHERE user_id = :u",
+        u=tenant.user_id,
+    ) == [("withdrawn", [])]
     # A withdrawn card can't be acted on.
     assert feedback(client, card["id"], "accept").status_code == 409
 

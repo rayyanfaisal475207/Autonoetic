@@ -1,5 +1,10 @@
 """Suggestion delivery: detect → time → gate → score → show at most one in-app card.
 
+Each stage of a pass is recorded on its own, linked by IDs and to the pass's run
+(REQ-4.15-17): a ``need_predictions`` row per need detected, a ``suggestion_candidates`` row
+with its score and the first gate it failed, and a ``timing_decisions`` row that delivers it
+now or suppresses it with the reason. So need, suggestion and timing can be evaluated apart.
+
 The card is pulled when the app asks for it (``current``), so delivery is in-app only and
 needs no worker. A card that was shown is **revalidated every time it is read**: the need is
 derived again and the gates that protect correctness run again (authorization, freshness,
@@ -16,10 +21,18 @@ from uuid import UUID
 
 from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from autonoetic.db.models import Suggestion, SuggestionEvidence, User, UserProfile
+from autonoetic.db.models import (
+    NeedPrediction,
+    Suggestion,
+    SuggestionCandidate,
+    SuggestionEvidence,
+    TimingDecision,
+    User,
+    UserProfile,
+)
 from autonoetic.db.outbox import add_event
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunSpec, Steps, record_run
@@ -76,6 +89,21 @@ def suggestion_config() -> tuple[str, dict[str, Any]]:
             "limits": LIMITS,
         },
     )
+
+
+@dataclass(frozen=True)
+class Gated:
+    """One need through the gates: the first gate it failed, if any, and its score."""
+
+    need: Need
+    gate: Gate | None
+    value: float
+
+    @property
+    def status(self) -> str:
+        if self.gate is not None:
+            return "suppressed"
+        return "below_threshold" if self.value < SILENT_BELOW else "eligible"
 
 
 @dataclass(frozen=True)
@@ -219,29 +247,23 @@ def current(
     steps = Steps()
     with steps.step("detect"):
         needs = detect(session, now, timezone, requested=requested)
-    candidates: list[tuple[float, Need]] = []
-    failures: list[str] = []
     with steps.step("gate"):
-        for need in needs:
-            gate = first_failure(session, need, d)
-            if gate is not None:
-                failures.append(gate)
-                continue
-            value = score(need)
-            if value < SILENT_BELOW:
-                failures.append("low_score")
-                continue
-            candidates.append((value, need))
+        gated = [Gated(need, first_failure(session, need, d), score(need)) for need in needs]
+    failures = [g.gate or "low_score" for g in gated if g.status != "eligible"]
+    candidates = sorted(
+        (g for g in gated if g.status == "eligible"),
+        key=lambda g: (-g.value, g.need.due_at, g.need.topic_key),
+    )
     delivered: Suggestion | None = None
     if not needs:
         reason = "nothing_due"
     elif not candidates:
         reason = "budget" if "budget" in failures else failures[0]
     else:
-        candidates.sort(key=lambda c: (-c[0], c[1].due_at, c[1].topic_key))
-        value, need = candidates[0]
         with steps.step("deliver"):
-            delivered = _deliver(session, need, user_id=user_id, d=d, value=value)
+            delivered = _deliver(
+                session, candidates[0].need, user_id=user_id, d=d, value=candidates[0].value
+            )
         reason = "shown"
     version, config = suggestion_config()
     run = record_run(
@@ -273,7 +295,83 @@ def current(
     )
     if delivered is not None:
         delivered.run_id = run.id
+    _record_stages(
+        session,
+        gated,
+        run_id=run.id,
+        user_id=user_id,
+        chosen=candidates[0] if delivered else None,
+        delivered=delivered,
+        now=now,
+    )
     return Decision(delivered, reason)
+
+
+def _record_stages(
+    session: Session,
+    gated: list[Gated],
+    *,
+    run_id: UUID,
+    user_id: UUID,
+    chosen: Gated | None,
+    delivered: Suggestion | None,
+    now: datetime,
+) -> None:
+    """One record per stage and need: the need, its candidate, and the timing decision."""
+    for g in gated:
+        need = NeedPrediction(
+            id=uuid7(now),
+            user_id=user_id,
+            run_id=run_id,
+            need_type=g.need.rule,
+            topic_key=g.need.topic_key,
+            state_hash=g.need.state_hash,
+            components={k: round(v, 4) for k, v in g.need.components.items()},
+            evidence=[
+                {
+                    "kind": e.kind,
+                    "ref": str(e.ref),
+                    "source_item_id": str(e.source_item_id) if e.source_item_id else None,
+                }
+                for e in g.need.evidence
+            ],
+            due_at=g.need.due_at,
+            status="detected",
+            created_at=now,
+        )
+        candidate = SuggestionCandidate(
+            id=uuid7(now),
+            user_id=user_id,
+            run_id=run_id,
+            need_id=need.id,
+            score=g.value,
+            components=need.components,
+            gate=g.gate,
+            status=g.status,
+            created_at=now,
+        )
+        if g is chosen and delivered is not None:
+            decision, why, suggestion_id = "deliver_now", "shown", delivered.id
+        else:
+            why = g.gate or ("low_score" if g.status == "below_threshold" else "lower_rank")
+            decision, suggestion_id = "suppress", None
+        session.add(need)
+        session.flush()
+        session.add(candidate)
+        session.flush()
+        session.add(
+            TimingDecision(
+                id=uuid7(now),
+                user_id=user_id,
+                run_id=run_id,
+                candidate_id=candidate.id,
+                decision=decision,
+                reason=why,
+                suggestion_id=suggestion_id,
+                decided_at=now,
+            )
+        )
+    session.flush()
 
 
 def history(session: Session, *, user_id: UUID, now: datetime) -> list[Suggestion]:
@@ -361,15 +459,25 @@ def withdraw_item(session: Session, *, item_id: UUID, now: datetime) -> int:
         s = session.get(Suggestion, suggestion_id)
         if s is not None:
             withdraw(session, s, "evidence_deleted", now)
+    # Stage records keep only IDs, but no record may still point at a deleted item.
+    session.execute(
+        update(NeedPrediction).where(_cites_item(item_id)).values(evidence=[], status="withdrawn")
+    )
     return len(ids)
 
 
+def _cites_item(item_id: UUID) -> Any:
+    return NeedPrediction.evidence.contains([{"source_item_id": str(item_id)}])
+
+
 def suggestion_residue(session: Session, item_id: UUID) -> int:
-    return int(
-        session.scalar(
-            select(func.count())
-            .select_from(SuggestionEvidence)
-            .where(SuggestionEvidence.source_item_id == item_id)
-        )
-        or 0
+    """Suggestion evidence rows and need records that still cite the item (E12)."""
+    cited = session.scalar(
+        select(func.count())
+        .select_from(SuggestionEvidence)
+        .where(SuggestionEvidence.source_item_id == item_id)
     )
+    needs = session.scalar(
+        select(func.count()).select_from(NeedPrediction).where(_cites_item(item_id))
+    )
+    return int(cited or 0) + int(needs or 0)
