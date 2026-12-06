@@ -46,6 +46,26 @@ function Span({ span }: { span: NonNullable<InspectedEvidence["spans"]>[number] 
   );
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Tab and Shift+Tab wrap inside the open inspector instead of leaving for the browser's own
+ * controls (WAI-ARIA modal dialog pattern). */
+function keepFocusInside(event: React.KeyboardEvent, node: HTMLElement | null) {
+  if (event.key !== "Tab" || !node) return;
+  const items = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
+  if (items.length === 0) return;
+  const first = items[0]!;
+  const last = items[items.length - 1]!;
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 /**
  * The evidence inspector (wireframe §5): fetched when opened and never cached, so text from a
  * deleted or no-longer-eligible source is never shown again.
@@ -92,6 +112,7 @@ export function EvidenceDrawer({ target, onClose }: { target: EvidenceTarget | n
     <dialog
       ref={dialog}
       onClose={onClose}
+      onKeyDown={(event) => keepFocusInside(event, dialog.current)}
       aria-labelledby="evidence-title"
       className="m-0 ml-auto h-full max-h-none w-full max-w-xl bg-background p-0 text-foreground backdrop:bg-black/40"
     >

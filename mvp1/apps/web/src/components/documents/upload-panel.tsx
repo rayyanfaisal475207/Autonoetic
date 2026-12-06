@@ -106,6 +106,9 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
           type="file"
           accept={ACCEPTED}
           className="sr-only"
+          // The visible "Choose a file" button opens it; a hidden second Tab stop would be
+          // invisible to keyboard users (WCAG 2.4.7).
+          tabIndex={-1}
           onChange={(e) => {
             start(e.target.files?.[0]);
             e.target.value = "";
