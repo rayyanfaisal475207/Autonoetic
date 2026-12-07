@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Purpose | Close the last open item of MVP1 7: confirm what happens when Google expires a Testing-mode refresh token after 7 days, and record the exact error |
-| Due | **After 7 Dec 2026, 00:13 PKT** (6 Dec, 19:13 UTC): the connected account's `reauth_by`, read from the staging database on 4 Dec. Step 1 shows it again |
+| Due | **After 14 Dec 2026, 17:24 PKT** (12:24 UTC): the `reauth_by` of the account connected again on 7 Dec, 17:24 PKT (see [Reset on 7 Dec](#reset-on-7-dec-2026)). Step 1 shows it again |
 | Who | Whoever ran the staging proof, with the same **synthetic test account** (never a personal account) |
 | Takes | About 20 minutes |
 | Records go to | `docs/evidence/mvp1-7.md` (Staging proof table, row 10) and step 8 of [google-calendar-checklist.md](google-calendar-checklist.md) |
@@ -11,6 +11,10 @@
 ## Why
 
 In Testing mode with the External user type, Google expires refresh tokens 7 days after they are issued ([checklist](google-calendar-checklist.md), "Token lifecycle"). The staging proof on 29 Nov reconnected the test account (step 8), so its refresh token was issued then and should expire 7 days later: **7 Dec, 00:13 Pakistan time** (6 Dec, 19:13 UTC, which is why earlier notes say "6 Dec"). Google doesn't document which error the token endpoint gives for this expiry. We handle it as `invalid_grant`, and this check confirms that, along with the move to `reauth_required`, its audit row, and a clean reconnect.
+
+## Reset on 7 Dec 2026
+
+The check was first due after 7 Dec, 00:13 PKT. Before it ran, Docker's data disk was lost on 7 Dec, and with it the local database that held the connected account, so the token under test was gone. The stack was rebuilt from git the same day (Docker's disks now in `D:\DockerDesktop`), a new app account was created, and the same synthetic test account was connected at **17:24 PKT**: `status` `connected`, `oauth_mode` `testing`, `reauth_by` **14 Dec, 17:24 PKT**. Two calendars are selected: the primary (7 events) and Family (1). The audit log has `connection.authorization_started`, `connection.connected` and `connection.calendars_selected`. The check now runs after 14 Dec, 17:24 PKT.
 
 ## Until the check: don't reset the clock
 
@@ -37,16 +41,16 @@ docker compose --env-file .env -f infra/compose/compose.yaml exec postgres psql 
 
 ## Steps
 
-1. **Check the expiry time.** Run the query above. Record `status` (expect `connected`) and `reauth_by_pkt` (on 4 Dec it was 7 Dec, 00:13). If it is still in the future, wait until after it.
+1. **Check the expiry time.** Run the query above. Record `status` (expect `connected`) and `reauth_by_pkt` (after the reconnect on 7 Dec it was 14 Dec, 17:24). If it is still in the future, wait until after it.
    - If `status` is already `reauth_required` with `last_error_code = token_unreadable`, the token key changed: record it, and don't count it as the expiry result.
    - If there is no row, or its `status` is `disconnected`, the database was reset or the account was disconnected. Record that, reconnect, and plan the check 7 days later.
-2. **Before the expiry is noticed, count the events** (on 4 Dec: primary 8, Holidays in Pakistan 14, FYP Group 1, Family 1) (to check later that reconnecting adds no duplicates):
+2. **Before the expiry is noticed, count the events** (on 7 Dec after the reconnect: primary 7, Family 1; only these two calendars are selected) (to check later that reconnecting adds no duplicates):
 
    ```powershell
    docker compose --env-file .env -f infra/compose/compose.yaml exec postgres psql -U autonoetic -d autonoetic -c "SELECT s.display_name, s.connection_status, count(e.id) AS events FROM sources s LEFT JOIN calendar_events e ON e.source_id = s.id WHERE s.connected_account_id = (SELECT id FROM connected_accounts WHERE provider = 'google' ORDER BY reauth_by DESC LIMIT 1) GROUP BY 1, 2 ORDER BY 1;"
    ```
 
-3. **Trigger a sync.** After `reauth_by`, sign in at `http://localhost:3000` with the app account used on 29 Nov, open **Calendar** and press **Sync now** (or wait up to 15 minutes for the next poll). The first refresh of the access token should fail.
+3. **Trigger a sync.** After `reauth_by`, sign in at `http://localhost:3000` with the app account created on 7 Dec, open **Calendar** and press **Sync now** (or wait up to 15 minutes for the next poll). The first refresh of the access token should fail.
 4. **Check what the user sees.** The connection card should show the **Reconnect needed** badge and "Syncing has stopped. What was synced is kept. Reconnect to continue." *Sync now* should be refused. Take a screenshot.
 5. **Check the record.** Run the step-1 query again: expect `status = reauth_required`. **Record `last_error_code` exactly** (expected `invalid_grant`; anything else is a finding). Then the audit row, which should exist exactly once, with actor `system`:
 
@@ -67,7 +71,7 @@ docker compose --env-file .env -f infra/compose/compose.yaml exec postgres psql 
 Add this row to the **Staging proof** table in `docs/evidence/mvp1-7.md`, change the Status line's "Open: the 7-day Testing-mode expiry" to done, and tick step 8 in `google-calendar-checklist.md`:
 
 ```
-| 10 Testing-mode expiry (YYYY-MM-DD HH:MM PKT) | `reauth_by` was 2026-12-07 00:13 PKT; after it, *Sync now*: the token endpoint answered `...`
+| 10 Testing-mode expiry (YYYY-MM-DD HH:MM PKT) | `reauth_by` was 2026-12-14 17:24 PKT; after it, *Sync now*: the token endpoint answered `...`
   (`last_error_code`); account and sources `reauth_required`, polling stopped, events kept; audited once as
   `connection.reauth_required` (actor `system`). Reconnect: `connected`, `reauth_by` +7 days, incremental sync,
   event counts unchanged (... / ... / ...); audited `connection.reauthorized`. |

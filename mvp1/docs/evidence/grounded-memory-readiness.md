@@ -90,14 +90,14 @@ MVP 1 is to be signed with these deviations (SDS review decision OI-09). Their f
      - finish the F8 hand-off: [model-selection-v1.md](../../eval/reports/model-selection-v1.md) lists what signing needs (human double-scoring, licence review, model revisions).
 2. **Gate 1:** every decision recorded (plan approved, D-04 accepted, E-03 accepted, E-05 hand-written seeds, A1–A12 approved on 2026-12-03; D-07 option (b) on 2026-12-04, [ADR 005](../adr/005-agents-only-where-a-workflow-needs-them.md)). **E-06 corrected on 2026-12-07:** the locked-test custodian is the supervisor (SRS v1.4 OTH-26, BR-06), not rayyanfaisal475207 as recorded on 2026-12-03. Still open: the §2.2 accounts, and the handover to the supervisor of anything made under the earlier assignment, with hashes recorded.
 3. **Dataset lane:** DS1 human audits signed, the DVC remote. DS3 is complete at 60 files, the layout-hard files and the RPWC renders included ([ds3.md](ds3.md)).
-4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (after 2026-12-07 00:13 PKT, which is 2026-12-06 19:13 UTC; [steps](../connectors/google-calendar-expiry-check.md)). The request-URL logging and unreadable-token findings are fixed.
+4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (after 2026-12-14 17:24 PKT, which is 12:24 UTC; the local database was lost on 2026-12-07 and the test account was connected again then; [steps](../connectors/google-calendar-expiry-check.md)). The request-URL logging and unreadable-token findings are fixed.
 5. **The screen-recorded demonstration** and the team's sign-off below.
 6. **MC8 items that need people:**
    - the supervisor receives anything made for TEST-01 to TEST-03 under the earlier custodian assignment, with its hashes recorded;
    - DS1 human audits signed; DS2 double annotation of at least 20% with agreement recorded (OTH-28);
    - the DVC remote set up and DS1–DS3 pushed (OTH-29); tag `datasets-mvp1-v0.1.0`;
    - the §2.2 accounts recorded (G0);
-   - the Calendar 7-day Testing-mode expiry check (due since 2026-12-06 19:13 UTC; [steps](../connectors/google-calendar-expiry-check.md));
+   - the Calendar 7-day Testing-mode expiry check (due after 2026-12-14 17:24 PKT, 12:24 UTC, after the reconnect on 2026-12-07; [steps](../connectors/google-calendar-expiry-check.md));
    - the second-machine setup check (F1);
    - sign-off by both members and the supervisor, then the final MC8 commit and the tag `mvp1`.
 
