@@ -1,0 +1,91 @@
+# promtool test rules alerts.test.yml — each alert fires on a synthetic series and stays quiet
+# on a healthy one.
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      # 10 requests a minute, 1 of them a 500 (10%).
+      - series: 'autonoetic_http_requests_total{method="GET",route="/api/v1/health",status="200"}'
+        values: "0+9x20"
+      - series: 'autonoetic_http_requests_total{method="POST",route="/api/v1/chat/ask",status="500"}'
+        values: "0+1x20"
+      - series: "autonoetic_outbox_oldest_unpublished_seconds"
+        values: "0 0 0 180x15"
+      - series: 'autonoetic_dead_letters_total{event_type="chunks.created"}'
+        values: "0 0 0 0 1 1 1 1 1 1"
+      - series: 'autonoetic_eval_regressions{world="DEV-01"}'
+        values: "0 0 2"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ApiServerErrors
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "More than 2% of API requests failed with a 5xx for 5 minutes" }
+      - eval_time: 5m
+        alertname: OutboxBacklog
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: OutboxBacklog
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "An outbox event has waited over 2 minutes to be published" }
+      - eval_time: 3m
+        alertname: DeadLetters
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: DeadLetters
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "An event failed for the last time; its work was not done" }
+      - eval_time: 1m
+        alertname: EvaluationRegression
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: EvaluationRegression
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "The latest evaluation run dropped a tracked metric or broke an invariant" }
+
+  - interval: 1m
+    input_series:
+      # Healthy: no errors, nothing waiting, first token well under 3 s.
+      - series: 'autonoetic_http_requests_total{method="GET",route="/api/v1/health",status="200"}'
+        values: "0+10x30"
+      - series: "autonoetic_outbox_oldest_unpublished_seconds"
+        values: "0x30"
+      - series: 'autonoetic_answer_stage_seconds_bucket{stage="first_token",trigger="user",le="1"}'
+        values: "0+10x30"
+      - series: 'autonoetic_answer_stage_seconds_bucket{stage="first_token",trigger="user",le="+Inf"}'
+        values: "0+10x30"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ApiServerErrors
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: OutboxBacklog
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: FirstTokenSlow
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      # Slow: every first token between 3 and 5 s.
+      - series: 'autonoetic_answer_stage_seconds_bucket{stage="first_token",trigger="user",le="3"}'
+        values: "0x40"
+      - series: 'autonoetic_answer_stage_seconds_bucket{stage="first_token",trigger="user",le="5"}'
+        values: "0+10x40"
+      - series: 'autonoetic_answer_stage_seconds_bucket{stage="first_token",trigger="user",le="+Inf"}'
+        values: "0+10x40"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: FirstTokenSlow
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: FirstTokenSlow
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "Answer first-token p95 is above the provisional 3 s target (PERF-03)" }

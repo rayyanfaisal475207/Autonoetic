@@ -158,6 +158,21 @@ jobs:
 
   # Builds both images, then scans them (SRS SEC-14): HIGH or CRITICAL findings with a fixed
   # version fail, unless waived with an expiry in mvp1/security/trivyignore.
+  # MC6: the Prometheus configuration loads, every alert rule fires on its synthetic failure
+  # and stays quiet on healthy series (promtool), and the dashboard is valid JSON.
+  observability:
+    needs: changes
+    if: needs.changes.outputs.mvp1 == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Prometheus configuration and alert rule tests
+        run: |
+          docker run --rm -v "$PWD/mvp1/infra/observability:/w:ro" -w /w             --entrypoint promtool prom/prometheus:v3.5.0 check rules alerts.yml
+          docker run --rm -v "$PWD/mvp1/infra/observability:/w:ro" -w /w             --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
+      - name: Dashboard JSON
+        run: python3 -m json.tool mvp1/infra/observability/grafana/dashboards/autonoetic-overview.json > /dev/null
+
   docker-build:
     needs: changes
     if: needs.changes.outputs.mvp1 == 'true'
