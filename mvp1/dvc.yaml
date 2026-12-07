@@ -1,0 +1,52 @@
+# Datasets pipeline (OTH-29). Git keeps each world's specification and the generator; DVC keeps
+# what they produce. `dvc repro` rebuilds only the stages whose dependencies changed (generation
+# is deterministic, so a rebuild gives byte-identical files), `dvc push` stores the outputs in the
+# team's remote and `dvc pull` fetches them. The locked test worlds are never in this pipeline:
+# they are held by the custodian (datasets/README.md, "Versioning and DVC").
+stages:
+  world:
+    foreach:
+      - dev-01
+      - dev-02
+      - val-01
+    do:
+      cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen build datasets/worlds/${item}
+      deps:
+        - datasets/worlds/${item}/spec
+        - tools/world-generator/autonoetic_worldgen
+      outs:
+        - datasets/worlds/${item}/audit
+        - datasets/worlds/${item}/calendar
+        - datasets/worlds/${item}/cases
+        - datasets/worlds/${item}/documents
+        - datasets/worlds/${item}/gold
+        - datasets/worlds/${item}/ledger
+        - datasets/worlds/${item}/robustness
+        - datasets/worlds/${item}/timeline
+        - datasets/worlds/${item}/transcripts
+        - datasets/worlds/${item}/manifest.json
+        - datasets/worlds/${item}/persona.yaml
+        - datasets/worlds/${item}/world.yaml
+
+  ds3-layout-hard:
+    cmd: >-
+      uv run --package autonoetic-worldgen python -m autonoetic_worldgen.layout
+      datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01
+      --out datasets/ds3/layout-hard
+    deps:
+      - datasets/worlds/dev-01/spec
+      - datasets/worlds/dev-02/spec
+      - datasets/worlds/val-01/spec
+      - tools/world-generator/autonoetic_worldgen
+    outs:
+      - datasets/ds3/layout-hard
+
+  ds3-rpwc:
+    cmd: >-
+      uv run --package autonoetic-worldgen python -m autonoetic_worldgen.rpwc
+      ../model-eval/datasets/RPWC_v2 --out datasets/ds3/rpwc
+    deps:
+      - ../model-eval/datasets/RPWC_v2
+      - tools/world-generator/autonoetic_worldgen
+    outs:
+      - datasets/ds3/rpwc

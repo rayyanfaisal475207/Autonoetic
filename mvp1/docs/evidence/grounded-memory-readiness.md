@@ -89,14 +89,14 @@ MVP 1 is to be signed with these deviations (SDS review decision OI-09). Their f
      - confirm the embedder (a `bge-m3` comparison);
      - finish the F8 hand-off: [model-selection-v1.md](../../eval/reports/model-selection-v1.md) lists what signing needs (human double-scoring, licence review, model revisions).
 2. **Gate 1:** every decision recorded (plan approved, D-04 accepted, E-03 accepted, E-05 hand-written seeds, A1–A12 approved on 2026-12-03; D-07 option (b) on 2026-12-04, [ADR 005](../adr/005-agents-only-where-a-workflow-needs-them.md)). **E-06 corrected on 2026-12-07:** the locked-test custodian is the supervisor (SRS v1.4 OTH-26, BR-06), not rayyanfaisal475207 as recorded on 2026-12-03. Still open: the §2.2 accounts, and the handover to the supervisor of anything made under the earlier assignment, with hashes recorded.
-3. **Dataset lane:** the DS1 human audits are signed and their fixes merged (2026-12-07, [ds1.md](ds1.md)); still open: the DVC remote. DS3 is complete at 60 files, the layout-hard files and the RPWC renders included ([ds3.md](ds3.md)).
+3. **Dataset lane:** the DS1 human audits are signed and their fixes merged (2026-12-07, [ds1.md](ds1.md)); the DVC pipeline and the shared Drive remote are set up (2026-12-07); still open: the first push. DS3 is complete at 60 files, the layout-hard files and the RPWC renders included ([ds3.md](ds3.md)).
 4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (after 2026-12-14 17:24 PKT, which is 12:24 UTC; the local database was lost on 2026-12-07 and the test account was connected again then; [steps](../connectors/google-calendar-expiry-check.md)). The request-URL logging and unreadable-token findings are fixed.
 5. **The screen-recorded demonstration** and the team's sign-off below.
 6. **MC8 items that need people:**
    - the supervisor receives anything made for TEST-01 to TEST-03 under the earlier custodian assignment, with its hashes recorded;
    - **done 2026-12-07:** DS1 human audits signed; DS2 double annotation of at least 20% with agreement recorded (OTH-28): 130 of 602 spans (22%), kappa 0.82 / 0.80 / 0.39, adjudicated, fixes merged;
    - the DVC remote set up and DS1–DS3 pushed (OTH-29); tag `datasets-mvp1-v0.1.0`;
-   - the §2.2 accounts recorded (G0): the Cloud project and branch protection are recorded (2026-12-07); still open are the DVC remotes, loading DEV-02's and VAL-01's calendars into test accounts, and Docker on the second machine;
+   - the §2.2 accounts recorded (G0): the Cloud project and branch protection are recorded (2026-12-07); the DVC development remote is set up (a shared Google Drive folder, 2026-12-07); still open are its first push, the locked-test remote (the supervisor's), loading DEV-02's and VAL-01's calendars into test accounts, and Docker on the second machine;
    - the Calendar 7-day Testing-mode expiry check (due after 2026-12-14 17:24 PKT, 12:24 UTC, after the reconnect on 2026-12-07; [steps](../connectors/google-calendar-expiry-check.md));
    - the second-machine setup check (F1);
    - sign-off by both members and the supervisor, then the final MC8 commit and the tag `mvp1`.

@@ -11,6 +11,7 @@ This guide gets a team member from a fresh clone to a running stack with passing
 | Node.js | **22.12 or newer 22.x** (CI uses the latest 22) | web app and API client |
 | Docker Desktop | recent, running | Compose stack and integration tests (testcontainers) |
 | uv | 0.11.24 (optional, recommended) | the locked Python workspace (`uv.lock`) |
+| DVC | 3.67 or newer (`uv tool install dvc`) | fetching the generated datasets; only for dataset work ([set-up](datasets/README.md#versioning-and-dvc)) |
 
 ## 2. Clone and configure
 

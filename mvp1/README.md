@@ -70,7 +70,7 @@ Recorded 2026-12-03 and 2026-12-04, decided by rayyanfaisal475207 (repository ow
 
 - [x] Google Cloud **dev/staging project**: OAuth consent screen in Testing mode, Calendar API enabled, redirect URIs for local and staging. *Done 2026-11-29: the team's dev project (Testing, External) with a web client; the registered redirect URI is the local one (`localhost:3000`), and a staging one is added when a staging host exists ([mvp1-7.md](docs/evidence/mvp1-7.md)).*
 - [ ] **Synthetic Google test accounts** created by the team (never personal accounts), registered as test users, with each MVP 1 world's calendars loaded into them for the staging proof of MVP1 7. *One account with DEV-01's calendars was used for the staging proof on 2026-11-29 and connected again on 2026-12-07 for the expiry check; the other worlds are not loaded.*
-- [ ] **DVC remotes:** one for development and validation worlds, and a separate **encrypted, custodian-only** remote for the locked test. *Not set up (2026-12-07): the team chooses the development remote; the supervisor, as custodian, the locked one.*
+- [ ] **DVC remotes:** one for development and validation worlds, and a separate **encrypted, custodian-only** remote for the locked test. *Development remote set up 2026-12-07: `team-drive`, a Google Drive folder shared by both members and synced by Drive for Desktop, with the `dvc.yaml` pipeline for DS1 and DS3 ([datasets/README.md](datasets/README.md#versioning-and-dvc)); the first push waits for the shared folder. The locked one is the supervisor's, as custodian.*
 - [ ] **Docker Desktop** on every developer machine (16 GB RAM recommended). Celery workers run inside Docker, because Celery does not officially support Windows. *The main machine runs it (engine 29.5.3, 2026-12-07); the second machine is confirmed with the second-machine check (F1).*
 - [x] Branch protection on `main`, so that pull requests and passing CI are required (repository owner, optional but recommended). *Checked 2026-12-07: nine required checks (`changes`, `python`, `contract-drift`, `isolation`, `web`, `docker-build`, `security`, `secret-scan`, `commit-policy`); reviews are not required and admins are not held to it, which suits a two-member team.*
 
@@ -209,7 +209,7 @@ There are about **24 logical documents per world**, and about **34 files** once 
 **Of the dataset itself:**
 
 - **Git** holds generator code, world specifications (`world.yaml`), seeds, case schemas, the split manifest and audit reports.
-- **DVC** holds the rendered outputs (PDF, DOCX, TXT, Calendar JSON) behind `.dvc` pointer files.
+- **DVC** holds the rendered outputs (PDF, DOCX, TXT, Calendar JSON); `dvc.yaml` and `dvc.lock`, in git, say how each is built and pin its hashes.
 - The locked test goes to the **custodian-only encrypted remote** and never into this repository.
 - **Dataset versions** use semantic tags: `datasets-mvp1-v0.1.0` after DS1 passes audit, with minor and patch versions for additions and corrections. Every correction to a frozen world creates a new version plus a `CHANGELOG.md` entry; files are never replaced silently.
 - Each world's `manifest.json` records:
@@ -1120,7 +1120,7 @@ Update this table in every epic evidence commit.
 | G0 Decisions and accounts | all | | **In progress**: Gate 1 decisions recorded 2026-12-03 and 2026-12-04 (plan, D-04, D-07, E-03, E-05, E-06, A1–A12); open: the §2.2 accounts | §2.1 |
 | F1 Repository and quality controls | P | | **Done** (second-machine check pending) | [f1.md](docs/evidence/f1.md) |
 | F2 Evaluation and world schemas | D | | **Done** (contracts 1.2.0) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
-| F3 Dataset governance | D | | **Done**; DVC remote waits for team storage | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
+| F3 Dataset governance | D | | **Done**; DVC pipeline and team remote set up (2026-12-07), first push to do | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | F4 World generator | D | | **Done** (templates; LLM drafting after F5) | [datasets-f2-f4-dev01.md](docs/evidence/datasets-f2-f4-dev01.md) |
 | DS1 MVP 1 worlds | D | | **Audited**: DEV-01, DEV-02, VAL-01 built, checked and human-audited (2026-12-07); the audit's fixes applied (generator 0.3.0, `datasets-mvp1-v0.1.0-dev.3`); DVC push to do | [ds1.md](docs/evidence/ds1.md) |
 | DS2 / DS3 Gold sets | D, M | | **In progress**: DS2 gold completed and merged, 602 spans (was 434) with a model-free coverage check at 0 open flags ([ds2-coverage.md](docs/evidence/ds2-coverage.md)); 96 transcripts; DS3 complete at 60 files: 15 layout-hard files and the 15 RPWC renders (2026-12-03) built, E01 mean and min 1.0000 for both (PDF table cells, one-page headers and repeated table headers fixed 2026-12-03); double annotation and adjudication done on 130 spans (kappa 0.82 / 0.80 / 0.39) and its fixes applied: 547 spans (2026-12-07) | [ds1.md](docs/evidence/ds1.md), [ds3.md](docs/evidence/ds3.md) |
@@ -1148,7 +1148,7 @@ Update this table in every epic evidence commit.
 | MC5 Insight feed, notifications, stage records | E/I | rayyanfaisal475207 | **Done**: need, candidate and timing records per pass; insight feed with read state and receipts; live badge over SSE; snoozes by item, topic or need type, gated again at the end; redaction on deletion | [mc5.md](docs/evidence/mc5.md) |
 | MC6 Metrics, dashboards and alerts | P | rayyanfaisal475207 | **Done**: Prometheus metrics from API, worker, relay and scheduler with code-only labels; retrieval and first-token times per run; trace IDs from request to outbox to worker in JSON logs, linked to run IDs; observability profile with a live dashboard and five alerts tested by promtool; latency report against PERF-01 to PERF-04 (provisional) | [mc6.md](docs/evidence/mc6.md) |
 | MC7 Prompt-injection fixture suite | D, E/I | rayyanfaisal475207 | **Done**: 43 fixtures (documents and calendar descriptions; direct and indirect; English, Roman Urdu, Urdu, mixed; six goals) through the real API and workers with scripted models; E29 0; no tools, provider writes or state changes; a model that obeys injections is caught; in CI and nightly | [mc7.md](docs/evidence/mc7.md) |
-| MC8 Records and sign-off without models | all | rayyanfaisal475207 | **In progress**: locked-test custodian corrected to the supervisor; Phase 4 evidence and deviations with their MVP 2 fix plan in the readiness record. DS1 audits and DS2 double annotation recorded, and their fixes applied (2026-12-07). Waiting on people: TEST handover, DVC remote, §2.2 accounts, Calendar expiry check, second-machine check, screen recording, sign-off, tag `mvp1` | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
+| MC8 Records and sign-off without models | all | rayyanfaisal475207 | **In progress**: locked-test custodian corrected to the supervisor; Phase 4 evidence and deviations with their MVP 2 fix plan in the readiness record. DS1 audits and DS2 double annotation recorded, and their fixes applied (2026-12-07). Waiting on people: TEST handover, the first DVC push, §2.2 accounts, Calendar expiry check, second-machine check, screen recording, sign-off, tag `mvp1` | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
 | MVP1 9 Grounded Memory Readiness | all | | **`mvp1-rc1`**: demonstration (27/27), baseline on DEV and VAL, E26/E28, every safety invariant 0; with the tuned Qwen models E06 and E08 are met on DEV; open: claim F1 (to re-measure on the audited gold `v0.1.0-dev.3`), DEV-01 c022, then sign-off; the DS2 gold's human review is done (2026-12-07) | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
 
 ---
@@ -1167,7 +1167,7 @@ Update this table in every epic evidence commit.
 | `prompts/` | Versioned prompts (`prompts/{task}/v{n}.md`) | F5, F8; MVP1 4, 6 |
 | `config/` | Versioned configuration seeds, including `config/models/registry.yaml` | F6, F8 |
 | `fixtures/` | Provider fixtures rendered from **development** worlds only | F4, F9 |
-| `datasets/` | DVC pointers only. **No raw data in git, and never the locked test.** | F3, DS1–DS3 |
+| `datasets/` | Specifications, rules and audit sheets; generated files are DVC-tracked through `dvc.yaml` and `dvc.lock`. **No raw data in git, and never the locked test.** | F3, DS1–DS3 |
 | `infra/compose/` | Docker Compose stacks by deployment profile (uploads live in the `objects` volume) | F1, MVP1 2, MVP1 3 |
 | `docs/` | ADRs, runbooks, design, dataset handbook, epic evidence | All |
 
