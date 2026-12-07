@@ -4,7 +4,7 @@
 |---|---|
 | Epic | DS1 Produce MVP 1 worlds · DS2 / DS3 generated gold (partly) |
 | Lane | D — Dataset |
-| Status | **All three worlds generated and checked.** Waiting on: the human audits, the DVC remote, and 20% double annotation for DS2. DS3 is complete at 60 files: the layout-hard files and the 15 RPWC renders are built ([ds3.md](ds3.md)). Not tagged `datasets-mvp1-v0.1.0` yet. |
+| Status | **All three worlds generated, checked and human-audited** (2026-12-07); the audit's fixes are applied (generator 0.3.0). Waiting on: the DVC remote. DS3 is complete at 60 files: the layout-hard files and the 15 RPWC renders are built ([ds3.md](ds3.md)). Not tagged `datasets-mvp1-v0.1.0` yet. |
 | Recorded | 2026-11-25 |
 | Final commit verified | `a09404b` |
 
@@ -68,9 +68,29 @@ VAL-01 shares no person names with the two development worlds, so validation res
 - **Authoritative-vs-informal conflicts added after review.** In the first drafts of DEV-02 and VAL-01, the informal copy (stand-up notes, reading-group notes) repeated the official date, so nothing conflicted. Each world now has an informal source with a different, outranked value. Its multi-document case forbids that value.
 - Everything in the F2–F4 evidence still applies: template drafting (no LLM yet), hand-written CC0 personas, generator-annotated DS2, no layout-hard DS3 files, no DVC remote.
 
+## Human audit and fixes (2026-12-07)
+
+The audits of DEV-01, DEV-02 and VAL-01 are recorded in [datasets/audit](../../datasets/audit/): auditor and Roman Urdu reviewer Muhammad Rayyan Faisal; DS2 annotators Muhammad Rayyan Faisal (A) and Zarsham Waleed (B). Each world's `summary.md` holds the scores and the sign-off.
+
+| Item | DEV-01 | DEV-02 | VAL-01 |
+|---|---|---|---|
+| Dates (item 1), rows with an N | 0 of 42 | 0 of 37 | 0 of 32 |
+| Cases (items 2 and 3), with an N | 2 of 30 | 2 of 30 | 1 of 30 |
+| Roman Urdu (item 4), rows with an N | 0 of 7 | 1 of 6 | 0 of 6 |
+| DS2 agreement / kappa | 94.1% / 0.82 | 94.6% / 0.80 | 88.1% / 0.39 |
+| DS2 gold rejected / missing accepted | 11 / 3 | 7 / 1 | 7 / 2 |
+
+Fixes, in a separate change as the audit guide asks (the filled sheets stay as the record):
+
+- **c008 in all three worlds** (two sources disagree; the answer should ask): the eval scorer now grades `clarify` cases. The answer is correct only if it names every conflicting value, the quotes of the case's gold evidence, so picking one person fails.
+- **DEV-02 c020** (false premise "the limit is £500"): the gold answer says "it was £500", and the generated forbidden claim "£500" failed it. A stale value that the written answer names is no longer added as a forbidden claim.
+- **DEV-01 c010** asks for the lecture time only: the gold is now "Mondays 09:00-10:30" (the room was required before), with three wordings of the time as variants.
+- **Roman Urdu, DEV-02 `team-chat-note`:** "Somvaar" → "Peer", as the reviewer wrote.
+- **DS2 gold:** see [ds2-coverage.md](ds2-coverage.md#after-the-ds1-audit-2026-12-07). 602 → 547 spans.
+
+Item 6 (no real data): the pre-check flags `example.edu`, `student.example.edu`, `grad.example.edu` and `group.calendar.example.edu`, which are not RFC 2606 reserved names. **Decided 2026-12-03 (rayyanfaisal475207): keep them**, because university addresses should read as real ones in the student worlds; the pre-check lists them as accepted. The auditor found no other unreserved domain and no real people, organisations or addresses.
+
 ## Still open
 
-- **Human audits** of all three worlds: the checklist in each `audit/audit-report.md`, including a fluent speaker reading the Roman Urdu. Worksheets are ready in `datasets/audit/<world>/` (2026-12-03; how-to in [datasets/README.md](../../datasets/README.md#human-audit)). Their automatic pre-check flags `example.edu`, `student.example.edu`, `grad.example.edu` and `group.calendar.example.edu`: these are not RFC 2606 reserved names. **Decided 2026-12-03 (rayyanfaisal475207): keep them**, because university addresses should read as real ones in the student worlds; the pre-check lists them as accepted, and only other unreserved domains still need the audit's attention.
-- **DS2:** 20% double annotation and adjudication.
 - **DS3:** complete at 60 files. The 15 layout-hard files (real tables, two-column pages, running headers and footers) and the 15 RPWC renders (M2, 2026-12-03) are built and scored: E01 mean and min 1.0000 for both after the parser fixes of 2026-12-03 ([ds3.md](ds3.md)).
 - **DVC:** remote, `dvc add`, `dvc push`, then tag `datasets-mvp1-v0.1.0`.
