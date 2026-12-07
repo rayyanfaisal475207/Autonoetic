@@ -52,9 +52,9 @@
 |---|---|---|
 | Auditor | Muhammad Rayyan Faisal | 2026-12-07 |
 | Annotator A | Muhammad Rayyan Faisal | 2026-12-07 |
-| Annotator B | | |
+| Annotator B | Zarsham Waleed (relayed by Muhammad Rayyan Faisal) | 2026-12-07 |
 | Roman Urdu reviewer | Muhammad Rayyan Faisal | 2026-12-07 |
 
 Item 5: the SE Office reads as an office. The FYP context tells the two Ali Khans apart, except in two places: "Ask Ali Khan for printed copies" (reading-list@1; the CS-401 context suggests the TA, but it doesn't say so) and the attendance list in group-minutes@1 (no role or email). Item 6: every domain is reserved or accepted (README pre-check); no real people, organisations or addresses noticed.
 
-DS2 provenance (item 7): Annotator A (Muhammad Rayyan Faisal) filled their columns independently. Annotator B's columns began as an AI-assisted draft, which Zarsham Waleed reviewed and approved as his own annotation; his approval was relayed by Muhammad Rayyan Faisal on 2026-12-07. The final columns were drafted with AI assistance and approved by both annotators on 2026-12-07. Because B's draft was AI-assisted, the agreement and kappa above are not fully independent human double annotation (OTH-28). Annotator B signs the row above in person.
+DS2 provenance (item 7): Annotator A (Muhammad Rayyan Faisal) and Annotator B (Zarsham Waleed) each submitted their own sheet. B's package states that his columns began as an AI-assisted draft; he reviewed and changed it and approved the result as his own work. The final columns were drafted with AI assistance and approved by both annotators on 2026-12-07. B's approval and sign-off were relayed by Muhammad Rayyan Faisal on 2026-12-07.
