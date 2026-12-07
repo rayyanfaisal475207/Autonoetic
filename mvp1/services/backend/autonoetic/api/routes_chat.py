@@ -14,6 +14,7 @@ outside production environments; users always get C.
 """
 
 import logging
+import time
 from collections.abc import Iterator
 from datetime import datetime
 from typing import Annotated, Any
@@ -61,6 +62,8 @@ from autonoetic.db.models import (
     User,
 )
 from autonoetic.deletion.chat import ChatSessionNotFoundError, delete_chat_session
+from autonoetic.metrics import ANSWER_STAGE_SECONDS, GROUNDING_FAILURES
+from autonoetic.observability import run_scope
 from autonoetic.runs.record import RunSpec, record_run
 
 router = APIRouter(prefix="/api/v1/chat")
@@ -114,6 +117,8 @@ class AgentRunOut(BaseModel):
     model_calls: int
     limits: dict[str, Any]
     latency_ms: float | None
+    retrieval_ms: float | None = None  # PERF-02
+    first_token_ms: float | None = None  # PERF-03: to the first answer content sent
 
 
 class ChatMessageOut(BaseModel):
@@ -196,6 +201,8 @@ def _out(
             model_calls=run.model_calls,
             limits=dict(run.limits),
             latency_ms=run.latency_ms,
+            retrieval_ms=run.retrieval_ms,
+            first_token_ms=run.first_token_ms,
         )
         if run is not None
         else None,
@@ -349,6 +356,7 @@ def _store(
             started_at=now,
             now=now,
         )
+        run.retrieval_ms = result.retrieval_ms
         if question is not None:
             session.add(
                 ChatMessage(
@@ -404,6 +412,36 @@ def _store(
     return answer_id
 
 
+def _first_token(engine: Any, user_id: UUID, run_id: UUID, ms: float) -> None:
+    """Record PERF-03 on the run once the first answer content is about to be sent."""
+    with tenant_transaction(engine, user_id) as session:
+        run = session.get(AgentRun, run_id)
+        if run is not None:
+            run.first_token_ms = round(ms, 3)
+
+
+def _log_run(run_id: UUID, result: AnswerResult, trigger: str, started: float) -> None:
+    """One JSON line per answer run, under its run ID and the request's trace (codes only)."""
+    with run_scope(run_id):
+        log.info(
+            "answer run %s reason=%s grounding=%s trigger=%s %.0fms",
+            result.status,
+            result.reason_code or "-",
+            result.grounding or "-",
+            trigger,
+            (time.perf_counter() - started) * 1000,
+        )
+
+
+def _observe(result: AnswerResult, trigger: str) -> None:
+    if result.retrieval_ms is not None:
+        ANSWER_STAGE_SECONDS.labels("retrieval", trigger).observe(result.retrieval_ms / 1000)
+    if result.grounding == "partial":
+        GROUNDING_FAILURES.labels("partial").inc()
+    elif result.status == "abstained" and result.reason_code == "unsupported":
+        GROUNDING_FAILURES.labels("unsupported").inc()
+
+
 def _sse(event: BaseModel) -> str:
     name = event.model_dump()["event"]
     return f"event: {name}\ndata: {event.model_dump_json()}\n\n"
@@ -427,22 +465,25 @@ def _answer_stream(
     deps = get_answers(request)
 
     def stream() -> Iterator[str]:
+        started = time.perf_counter()
         run_id = uuid7(now)
         yield _sse(RunStarted(run_id=run_id, workflow=Workflow.CROSS_SOURCE_QA))
         try:
-            result = answer_question(
-                deps,
-                user_id=user_id,
-                data_class=data_class,
-                timezone=timezone,
-                question=question,
-                condition=condition,
-                now=now,
-            )
+            with run_scope(run_id):
+                result = answer_question(
+                    deps,
+                    user_id=user_id,
+                    data_class=data_class,
+                    timezone=timezone,
+                    question=question,
+                    condition=condition,
+                    now=now,
+                )
         except Exception:  # noqa: BLE001 - reported to the client as a retryable run error
             log.exception("answer pipeline failed")
             yield _sse(RunError(code="internal_error", retryable=True))
             return
+        _observe(result, trigger)
         for stage in result.stages:
             yield _sse(RunStatus(stage=RunStage(stage)))
         version, config = answer_config(deps.gateway)
@@ -460,6 +501,10 @@ def _answer_stream(
             config=config,
             regenerated_from=regenerated_from,
         )
+        if result.status in ("answered", "abstained"):
+            first_ms = (time.perf_counter() - started) * 1000
+            _first_token(engine, user_id, run_id, first_ms)
+            ANSWER_STAGE_SECONDS.labels("first_token", trigger).observe(first_ms / 1000)
         if result.status == "answered":
             for index, claim in enumerate(result.claims):
                 yield _sse(AnswerDelta(text=claim.text + " "))
@@ -471,6 +516,10 @@ def _answer_stream(
             yield _sse(AnswerAbstained(reason_code=result.reason_code or "not_stated"))
         else:
             yield _sse(RunError(code=result.reason_code or "model_error", retryable=True))
+            _log_run(run_id, result, trigger, started)
+            return
+        ANSWER_STAGE_SECONDS.labels("answer", trigger).observe(time.perf_counter() - started)
+        _log_run(run_id, result, trigger, started)
 
     return StreamingResponse(
         stream(),

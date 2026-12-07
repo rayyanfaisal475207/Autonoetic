@@ -108,6 +108,11 @@ class AnswerResult:
     steps: Steps = field(default_factory=Steps)  # timed steps of the run
     usage: RunUsage = field(default_factory=RunUsage)  # the run's model calls
 
+    @property
+    def retrieval_ms(self) -> float | None:
+        """PERF-02: planning, retrieval and the evidence package (the ``retrieve`` step)."""
+        return next((s["ms"] for s in self.steps.items if s["name"] == "retrieve"), None)
+
 
 @dataclass(frozen=True)
 class AnswerDeps:

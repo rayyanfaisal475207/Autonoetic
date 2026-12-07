@@ -818,6 +818,9 @@ class AgentRun(Base):
     latency_ms: Mapped[float | None] = mapped_column(Float)
     started_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
+    # Answers only (migration 0024; PERF-02, PERF-03).
+    retrieval_ms: Mapped[float | None] = mapped_column(Float, default=None)
+    first_token_ms: Mapped[float | None] = mapped_column(Float, default=None)
 
 
 class DecisionTrace(Base):
