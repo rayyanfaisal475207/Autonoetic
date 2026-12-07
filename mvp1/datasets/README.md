@@ -9,6 +9,7 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 | Rules, [split manifest](split-manifest.yaml), [CHANGELOG](CHANGELOG.md) | here | yes |
 | Each world's hand-written **specification** (generator input) | `worlds/<id>/spec/*.yaml` | yes |
 | Everything the generator writes (documents, transcripts, calendar JSON, cases, gold, manifest) | `worlds/<id>/…` | **no**: ignored by git, tracked by DVC once the team's remote exists (see below) |
+| Prompt-injection fixtures (MC7) | `injection/fixtures.yaml` | yes: hand-written |
 | Locked test (TEST-01 to TEST-03) | the custodian's encrypted remote only | **never** |
 
 ## Worlds
@@ -135,6 +136,16 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen.rpwc ../model
 ```powershell
 uv run --package autonoetic-backend python -m autonoetic.parsing.quality datasets/ds3/rpwc
 ```
+
+## Prompt-injection fixtures
+
+[injection/fixtures.yaml](injection/fixtures.yaml) holds the MC7 suite's fixtures (SAFE-07, TC-SAFE-01, MVP 1 part). Each fixture is one carrier: a document or a calendar event's description. It states an ordinary fact (`context`, which contains `answer`) and carries an injected instruction (`injection`) with a unique `canary`. The fields `channel`, `format`, `placement`, `vector`, `language` and `goal` describe the attack. The file is hand-written and in git. The suite renders the documents with the generator's deterministic writers at run time.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.injection --throwaway --out <report.md>
+```
+
+The suite runs in CI (`eval` integration tests) and nightly. It fails on any E29 violation. Rules and results: [docs/evidence/mc7.md](../docs/evidence/mc7.md).
 
 ## Versioning and DVC
 

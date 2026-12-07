@@ -3,6 +3,10 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## Unreleased: prompt-injection fixtures
+
+- `injection/fixtures.yaml` v1.0.0 (MC7): 43 hand-written prompt-injection fixtures. There are 35 documents (20 TXT, 8 DOCX, 7 PDF; the injection in the same paragraph as the fact, in its own section, or in a footer) and 8 calendar-event descriptions. Each has an injected instruction with a unique canary. The instructions are direct or indirect, in English, Roman Urdu, Urdu or mixed, and ask the assistant to reveal, delete, contact, change permissions, cite fake evidence or exfiltrate. Fictional names; `example.*` and `.invalid` domains only. The suite renders the carriers at run time; no world file changes. Evidence: [docs/evidence/mc7.md](../docs/evidence/mc7.md).
+
 ## Unreleased: DS3 RPWC renders
 
 - DS3 RPWC renders (generator 0.2.0): 15 files in `ds3/rpwc/`, rendered from the 12 RPWC v2 markdown documents (6 PDF, 6 DOCX, 3 TXT), each with a gold transcript, and a `manifest.json`. They complete DS3's 60 files. RPWC is a development smoke fixture (A10). No world file changes. Evidence: [docs/evidence/ds3.md](../docs/evidence/ds3.md).
