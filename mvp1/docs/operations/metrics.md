@@ -1,0 +1,86 @@
+# Metrics catalogue (MVP 1)
+
+| Field | Value |
+|---|---|
+| Epic | MC6 — Metrics, dashboards and alerts (mvp1/README.md §7, Phase 4) |
+| SRS | QUAL-10, PERF-01 to PERF-04, PERF-13 |
+| Code | `services/backend/autonoetic/metrics.py`, `autonoetic/observability.py`, `autonoetic/api/observability.py` |
+| Stack | `infra/compose/compose.yaml` profile `observability`; `infra/observability/` |
+
+## Where metrics come from
+
+| Process | Endpoint | How |
+|---|---|---|
+| API | `GET /metrics` on the API port (8000) | The default registry. Not under `/api`, so the web app's proxy never forwards it; not in the OpenAPI description. Off with `AUTONOETIC_METRICS_ENABLED=false`. |
+| Worker (Celery) | `:9101` | Prefork children write `PROMETHEUS_MULTIPROC_DIR` (a tmpfs); the parent serves the merged values. The directory's contents are removed when the worker starts (the directory itself is the mount point and stays). |
+| Relay | `:9102` | Its own registry. Reads the outbox and the Redis queue after every batch. |
+| Scheduler | `:9103` | Its own registry (process liveness for now). |
+
+**No label carries user data.** Routes are path templates (`/api/v1/documents/{item_id}`), never the requested path. Every other label is a code: method, status, stage, trigger, route of the model gateway, adapter, outcome, event type, consumer or world ID. The integration test `test_the_scrape_counts_requests_by_route_template_and_never_by_id` requests a document by a fresh UUID and checks the scrape contains neither that UUID nor the user's email.
+
+## Metrics
+
+| Metric | Type | Labels | Meaning | Read by |
+|---|---|---|---|---|
+| `autonoetic_http_requests_total` | counter | method, route, status | API responses, refusals included (the middleware is outermost) | ApiServerErrors; dashboard "API requests by status", "5xx share" |
+| `autonoetic_http_request_duration_seconds` | histogram | method, route | Time to the response headers. A stream (chat, badge) counts until its headers, not its body | Dashboard "API p95 by route" (PERF-01) |
+| `autonoetic_answer_stage_seconds` | histogram | stage (`retrieval`, `first_token`, `answer`), trigger | Per answer run: retrieval; the first answer content sent (a claim or the abstention); the whole answer stream | FirstTokenSlow; dashboard "Answer stages p95" (PERF-02 to PERF-04) |
+| `autonoetic_grounding_failures_total` | counter | outcome (`partial`, `unsupported`) | Answers shown with only some claims grounded, or withheld because none was | Dashboard "Grounding failures" |
+| `autonoetic_model_calls_total` | counter | route, adapter, outcome | Gateway calls: `ok`, `repaired`, `invalid`, `blocked`, `over_budget`, `error` | Dashboard |
+| `autonoetic_model_call_duration_seconds` | histogram | route, adapter | Gateway call latency, retries included (refused calls are not timed) | Dashboard "Model call p95 by route" |
+| `autonoetic_model_tokens_total` | counter | route, direction | Input and output tokens | Dashboard "Model tokens per minute"; E28 cost |
+| `autonoetic_worker_events_total` | counter | event_type, consumer, outcome (`done`, `skipped`, `failed`) | Each consumer's handling of an outbox event. `skipped` = already processed (redelivery) | Dashboard "Worker events" |
+| `autonoetic_projection_lag_seconds` | histogram | consumer | From the event's commit to its consumer finishing it | Dashboard "Projection lag p95" |
+| `autonoetic_dead_letters_total` | counter | event_type | A task failed after its last retry: the work was not done | DeadLetters |
+| `autonoetic_outbox_backlog` | gauge | – | Committed outbox events not yet published | Dashboard |
+| `autonoetic_outbox_oldest_unpublished_seconds` | gauge | – | Age of the oldest unpublished event (0 when none) | OutboxBacklog |
+| `autonoetic_outbox_publish_failures_total` | counter | – | Publish attempts that failed (each is retried) | Dashboard |
+| `autonoetic_queue_depth` | gauge | queue | Tasks waiting in the Celery queue (Redis list `celery`) | Dashboard "Outbox and queue" |
+| `autonoetic_eval_regressions` | gauge | world | In the latest recorded evaluation run of each condition: tracked metrics that dropped against the run before, plus invariants (errors, E12, E13) that are not zero. Same metrics and tolerance as the nightly comparison | EvaluationRegression |
+
+The client library adds process metrics (`process_*`, `python_gc_*`) on the API, relay and scheduler.
+
+Only the relay updates the outbox and queue gauges. The API and the scheduler define them too and report 0, so the alert and the dashboard take the maximum across processes.
+
+## Alerts
+
+Rules: `infra/observability/alerts.yml`. Tests: `infra/observability/alerts.test.yml`, run by `promtool test rules` in the `observability` CI job. Each rule fires on its synthetic failure, and stays quiet on a healthy series. Thresholds are provisional until TBD-1 hardware.
+
+| Alert | Condition | Severity |
+|---|---|---|
+| ApiServerErrors | 5xx share above 2% for 5 minutes | page |
+| OutboxBacklog | oldest unpublished event older than 2 minutes, for 5 minutes | page |
+| DeadLetters | any new dead letter in 15 minutes | page |
+| EvaluationRegression | any regression in the latest recorded evaluation run | ticket |
+| FirstTokenSlow | first-token p95 above 3 s for 15 minutes (PERF-03) | ticket |
+
+MVP 1 has no notification channel for alerts: they show on Prometheus's Alerts page (`http://127.0.0.1:19090/alerts`). The nightly evaluation workflow keeps its own failure as the CI alert (MC2).
+
+## Trace and run IDs in logs
+
+- Every API request has a trace ID. It is the caller's `X-Trace-Id` when that is a plain token of 8–64 characters; otherwise it is a new ID. The response returns it in `X-Trace-Id`.
+- Outbox events committed during the request carry the same trace ID (`outbox_events.trace_id`). The worker handles each event under its trace, so the events the worker writes carry it too. One ID therefore follows an upload through parsing, projection and extraction.
+- While an answer runs, the run's ID is set as well.
+- The API (outside tests), the worker, the relay and the scheduler write JSON lines with these fields: `at`, `level`, `logger`, `message`, `trace_id`, `run_id`, and `error` (the exception's class name only, never its text).
+- Three kinds of line carry the IDs, and all of them hold codes only (never a question, a title or an item ID):
+
+| Logger | When | Message |
+|---|---|---|
+| `autonoetic.access` | each API response | `POST /api/v1/documents 201 380ms` (method, route template, status, time). It replaces uvicorn's access log, which is off (`--no-access-log`) because it shows the raw path |
+| `autonoetic.workers.dispatch` | each consumer that handles an event | `parser handled source_item.changed (lag 2115 ms)`, or a warning when it fails |
+| `autonoetic.api.routes_chat` | each answer run, with its `run_id` | `answer run abstained reason=not_stated grounding=not_checked trigger=user 247ms` |
+
+To follow one upload: `docker compose logs api worker | grep <trace ID>`.
+
+## Running it
+
+```
+docker compose -f infra/compose/compose.yaml --profile memory --profile observability up -d --build
+```
+
+- Prometheus: `http://127.0.0.1:19090`. Grafana: `http://127.0.0.1:13000`, with the "Autonoetic overview" dashboard as the home page. Both bind to this machine only.
+- Grafana has no login form; anonymous viewers can read only. The dashboard is provisioned from `infra/observability/grafana/dashboards/autonoetic-overview.json` and cannot be edited in the UI. Change the file instead.
+
+## Latency (TC-PERF-01, MVP 1 rows)
+
+See [latency-mvp1.md](latency-mvp1.md) for E26 by stage against PERF-01 to PERF-04.
