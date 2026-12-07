@@ -1,11 +1,11 @@
 ﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
-cs201-outline@3,transcripts/cs201-outline/v3.txt,documents/cs201-outline/v3.docx,11,,,,
-ethics-approval@1,transcripts/ethics-approval/v1.txt,documents/ethics-approval/v1.pdf,6,yes,,,
-reading-group-notes@1,transcripts/reading-group-notes/v1.txt,documents/reading-group-notes/v1.docx,2,,,,
+cs201-outline@3,transcripts/cs201-outline/v3.txt,documents/cs201-outline/v3.docx,11,,,,none
+ethics-approval@1,transcripts/ethics-approval/v1.txt,documents/ethics-approval/v1.pdf,6,yes,,,none
+reading-group-notes@1,transcripts/reading-group-notes/v1.txt,documents/reading-group-notes/v1.docx,2,,,,none
 research-note-data@1,transcripts/research-note-data/v1.txt,documents/research-note-data/v1.txt,1,,,"""written by native speakers"" → claim / topic_of → written by native speakers
-""Each pair links to the passage that answers it."" → claim / topic_of → Each pair links to the passage that answers it.",
-research-note-model@1,transcripts/research-note-model/v1.txt,documents/research-note-model/v1.docx,2,,,,
-ta-brief-1@2,transcripts/ta-brief-1/v2.txt,documents/ta-brief-1/v2.docx,6,,,"""linked-list and stack implementations"" → claim / topic_of → linked-list and stack implementations",
-ta-brief-2@1,transcripts/ta-brief-2/v1.txt,documents/ta-brief-2/v1.pdf,3,yes,,,
-thesis-plan@3,transcripts/thesis-plan/v3.txt,documents/thesis-plan/v3.pdf,9,,,"""approved by the supervisor"" → claim / project_status → approved by the supervisor",
-travel-grant@2,transcripts/travel-grant/v2.txt,documents/travel-grant/v2.docx,2,,,,
+""Each pair links to the passage that answers it."" → claim / topic_of → Each pair links to the passage that answers it.",none
+research-note-model@1,transcripts/research-note-model/v1.txt,documents/research-note-model/v1.docx,2,,,,none
+ta-brief-1@2,transcripts/ta-brief-1/v2.txt,documents/ta-brief-1/v2.docx,6,,,"""linked-list and stack implementations"" → claim / topic_of → linked-list and stack implementations","""linked-list and stack implementations"" → claim / topic_of → linked-list and stack implementations"
+ta-brief-2@1,transcripts/ta-brief-2/v1.txt,documents/ta-brief-2/v1.pdf,3,yes,,,none
+thesis-plan@3,transcripts/thesis-plan/v3.txt,documents/thesis-plan/v3.pdf,9,,,"""approved by the supervisor"" → claim / project_status → approved by the supervisor","""approved by the supervisor"" → claim / project_status → approved by the supervisor"
+travel-grant@2,transcripts/travel-grant/v2.txt,documents/travel-grant/v2.docx,2,,,,none
