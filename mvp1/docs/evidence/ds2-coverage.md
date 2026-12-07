@@ -113,7 +113,7 @@ Judgement calls a reviewer should look at first:
 
 ## Known gaps (not fixed here)
 
-- **Organisation mentions** ("Brightline", "Nexa Labs", "Northwind Health", "CloudForge") have no entity spans. The personas have no organisation entities, so covering them needs a persona schema change. A model that extracts them as `organization` entities still scores an entity false positive.
+- **Organisation mentions** ("Brightline", "Nexa Labs", "Northwind Health", "CloudForge") have no entity spans (offices with a shared inbox are `organization` entities since generator 0.3.0). The personas have no organisation entities, so covering them needs a persona schema change. A model that extracts them as `organization` entities still scores an entity false positive.
 - The check finds statements by pattern. A fact stated with none of its cues would be missed. The documents were also read in full for this change, so the three worlds are complete as far as one reviewer can tell, which is why human review comes next.
 
 ## Merge review (2026-12-03)
@@ -147,6 +147,27 @@ These additions are generator gold (`annotator: generator`, `adjudicated: false`
 
   These were built at the parent commit, so a rebuild after merge records a different `git_sha`, and only `manifest.json` changes.
 - **Locked test (TEST-01 to TEST-03):** not touched. The coverage check refuses that partition. Its custodian (E-06) must apply the same rule and the same check to those worlds.
+
+## After the DS1 audit (2026-12-07)
+
+DS2 double annotation is done: 130 of 602 spans (22%) in the three worlds, annotated by A (Muhammad Rayyan Faisal) and B (Zarsham Waleed) and adjudicated by both. B's columns began as an AI-assisted draft that he reviewed, changed and approved as his own work ([datasets/audit](../../datasets/audit/)). Agreement 94.1% / 94.6% / 88.1%, kappa 0.82 / 0.80 / 0.39. The adjudication rejected 25 gold spans and proposed 8 missing ones (6 accepted). Generator 0.3.0 applies the result to the specification, so it holds for every version and every document, not only the sample.
+
+**Rule clarified**
+
+- **Names that only refer are not gold, not even as entity spans.** Attendance and address lists, "Prepared by", "Issued by", greetings and instructions with no role word ("Ask X …", "Questions go to X") write the name with the new `{{@person_id:mention}}` placeholder: the text is unchanged and no span is emitted. The earlier review entries said "the names are entity spans"; both annotators read the rule the other way, and the entries now say they are not gold.
+- **An office is an organisation, not a person.** A persona entry with `role_mailbox: true` (SE Office, Finance Team, Graduate Office) is an `organization` entity.
+- **Scheduled events are `event_time`, not `has_deadline`:** examinations, quizzes, a contract's automatic renewal and an approval's expiry. A deliverable that is due ("the camera-ready version is due") is `due_date`.
+- **Policy wording is not a role:** "Late work is not accepted without approval from Dr. Sana Javed" keeps the entity span only. "Rail travel is booked in standard class" is not gold.
+- **A quote is the name alone:** the UAT lead is "James Carter"; "from Brightline" says which one.
+- **A commitment's due date is also a date span** (`due_date`), when the commitment states it ("… by Friday 6 February").
+
+**Gold after the fixes:** DEV-01 239 → 218, DEV-02 185 → 162, VAL-01 178 → 167 (602 → 547). The coverage check reports 0 open flags (52 / 26 / 28 reviewed). Rendered documents and transcripts are unchanged except the Roman Urdu line in DEV-02's `team-chat-note` ("Somvaar" → "Peer").
+
+**Left as they are, with reasons**
+
+- **"TA office hours: Wednesday 15:00-16:00"** (VAL-01) was rejected because it should be a `date` with `event_time`. A recurring weekly slot has no single date, so the generator keeps it as a `claim` with `event_time`, as for the other recurring slots. The rule needs one line on recurring slots before MVP 2.
+- **"president" and "events secretary"** (DEV-01) were rejected because a `member_of` quote is the person's name and the value is the society. The two role facts are removed. The names already carry the Code Sprint organiser claim, and one quote holds one span, so no `member_of` span was added.
+- **"the first two weeks"** (DEV-02, hiring note) was accepted as missing gold, but it sits inside a commitment ("Pair the new starter with Aisha Rahman for the first two weeks"), and the generator cannot nest a claim in a commitment. Not added; the adjudication itself called it borderline.
 
 ## How to reproduce
 
