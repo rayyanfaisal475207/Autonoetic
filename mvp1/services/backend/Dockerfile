@@ -34,4 +34,6 @@ WORKDIR /app
 USER app
 
 EXPOSE 8000
-CMD ["/app/.venv/bin/uvicorn", "autonoetic.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+# Our middleware writes the access log as JSON lines with the trace ID and the route
+# template (MC6); uvicorn's own would repeat each request with its raw path.
+CMD ["/app/.venv/bin/uvicorn", "autonoetic.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

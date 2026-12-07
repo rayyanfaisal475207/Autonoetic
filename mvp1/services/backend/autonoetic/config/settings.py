@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     # enabled for an environment that has passed the real-data security gate.
     allow_real_data: bool = False
 
+    # Prometheus (MC6). The API serves /metrics on its own port; the workers serve theirs.
+    metrics_enabled: bool = True
+    worker_metrics_port: int = 9101
+    relay_metrics_port: int = 9102
+    scheduler_metrics_port: int = 9103
+
     # The API connects as a member of app_rw (RLS applies). Migrations use the owner URL.
     database_url: str = (
         "postgresql+psycopg://autonoetic_api:autonoetic_api@localhost:55432/autonoetic"

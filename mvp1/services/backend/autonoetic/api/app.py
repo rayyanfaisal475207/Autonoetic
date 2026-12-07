@@ -2,7 +2,7 @@
 
 from functools import cache
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
@@ -27,6 +27,7 @@ from autonoetic.api import (
 from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
 from autonoetic.api.idempotency import install_idempotency
+from autonoetic.api.observability import install_observability
 from autonoetic.api.rate_limits import RateLimitStore, store_from
 from autonoetic.api.security_headers import install_security_headers
 from autonoetic.calendar.service import CalendarRuntime
@@ -35,6 +36,8 @@ from autonoetic.config import Settings, get_settings
 from autonoetic.db.engine import make_engine
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.logging_policy import quiet_http_client_logs
+from autonoetic.metrics import CONTENT_TYPE_LATEST, exposition, refresh_eval_regressions
+from autonoetic.observability import configure_logging
 
 
 class HealthResponse(BaseModel):
@@ -54,8 +57,10 @@ def create_app(
     rate_limits: RateLimitStore | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
-    quiet_http_client_logs()
     resolved = settings or get_settings()
+    if resolved.environment != "test":
+        configure_logging()  # JSON lines with trace and run IDs (MC6)
+    quiet_http_client_logs()
     application = FastAPI(title="Autonoetic API", version=__version__)
     application.state.settings = resolved
     application.state.clock = clock or system_clock
@@ -120,6 +125,16 @@ def create_app(
         return HealthResponse(status="ok", version=__version__, environment=resolved.environment)
 
     application.include_router(health_router)
+
+    @application.get("/metrics", include_in_schema=False)
+    def metrics() -> Response:
+        """Prometheus scrape endpoint. Served on the API port only; the web app's /api proxy
+        does not forward it."""
+        if not resolved.metrics_enabled:
+            return Response(status_code=404)
+        refresh_eval_regressions(lazy_eval_engine())
+        return Response(exposition(), media_type=CONTENT_TYPE_LATEST)
+
     application.include_router(routes_auth.router)
     application.include_router(routes_consents.router)
     application.include_router(routes_profile.router)
@@ -137,7 +152,8 @@ def create_app(
     install_error_handlers(application)
     install_idempotency(application)  # inside the CSRF check: refused requests claim nothing
     install_csrf_protection(application)
-    install_security_headers(application)  # outermost: also covers CSRF refusals
+    install_security_headers(application)  # also covers CSRF refusals
+    install_observability(application)  # outermost: times and counts every response
     return application
 
 

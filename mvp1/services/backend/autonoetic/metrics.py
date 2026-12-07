@@ -1,0 +1,234 @@
+"""Prometheus metrics for the API and the worker processes (MC6; QUAL-10, PERF-01 to PERF-04,
+PERF-13). The catalogue, with what each metric means and which alert reads it, is
+``docs/operations/metrics.md``.
+
+No label carries user data: routes are path templates (``/api/v1/documents/{item_id}``), never
+the requested path, and every other label is a code (event type, consumer, outcome, stage).
+
+* The API serves ``GET /metrics`` (not proxied by the web app, not in the OpenAPI schema).
+* The Celery worker runs prefork children, so it uses the client's multiprocess mode
+  (``PROMETHEUS_MULTIPROC_DIR``) and serves the merged values from the parent process.
+* The relay and the scheduler are single processes and serve their own registry.
+"""
+
+import os
+import shutil
+import time
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    REGISTRY,
+    CollectorRegistry,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+    multiprocess,
+    start_http_server,
+)
+from sqlalchemy import Engine, text
+
+__all__ = [
+    "CONTENT_TYPE_LATEST",
+    "exposition",
+    "refresh_eval_regressions",
+    "reset_multiprocess_dir",
+    "serve",
+]
+
+# Seconds, around the PERF targets: 1 s (API), 2 s (retrieval), 3 s (first token), 10 s
+# (simple answer) and 30 s (complex answer).
+LATENCY_BUCKETS = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 10, 20, 30, 60, 120)
+
+HTTP_REQUESTS = Counter(
+    "autonoetic_http_requests",
+    "API requests by method, route template and status code.",
+    ["method", "route", "status"],
+)
+HTTP_SECONDS = Histogram(
+    "autonoetic_http_request_duration_seconds",
+    "API time to the response headers (a stream's body is not included).",
+    ["method", "route"],
+    buckets=LATENCY_BUCKETS,
+)
+ANSWER_STAGE_SECONDS = Histogram(
+    "autonoetic_answer_stage_seconds",
+    "Answer timing per stage: retrieval (PERF-02), first_token (PERF-03), answer (PERF-04).",
+    ["stage", "trigger"],
+    buckets=LATENCY_BUCKETS,
+)
+GROUNDING_FAILURES = Counter(
+    "autonoetic_grounding_failures",
+    "Answers whose claims failed grounding, by outcome (partial or unsupported).",
+    ["outcome"],
+)
+MODEL_CALLS = Counter(
+    "autonoetic_model_calls",
+    "Model gateway calls by route, adapter and outcome.",
+    ["route", "adapter", "outcome"],
+)
+MODEL_SECONDS = Histogram(
+    "autonoetic_model_call_duration_seconds",
+    "Model gateway call latency, retries included.",
+    ["route", "adapter"],
+    buckets=LATENCY_BUCKETS,
+)
+MODEL_TOKENS = Counter(
+    "autonoetic_model_tokens",
+    "Model tokens by route and direction (input or output).",
+    ["route", "direction"],
+)
+WORKER_EVENTS = Counter(
+    "autonoetic_worker_events",
+    "Outbox events handled by a consumer, by event type and outcome.",
+    ["event_type", "consumer", "outcome"],
+)
+PROJECTION_LAG = Histogram(
+    "autonoetic_projection_lag_seconds",
+    "Time from an event's commit to its consumer finishing it.",
+    ["consumer"],
+    buckets=(0.1, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800),
+)
+DEAD_LETTERS = Counter(
+    "autonoetic_dead_letters",
+    "Events whose task failed for the last time (retries exhausted), by event type.",
+    ["event_type"],
+)
+OUTBOX_BACKLOG = Gauge(
+    "autonoetic_outbox_backlog",
+    "Outbox events committed but not yet published.",
+    multiprocess_mode="max",
+)
+OUTBOX_OLDEST_SECONDS = Gauge(
+    "autonoetic_outbox_oldest_unpublished_seconds",
+    "Age of the oldest unpublished outbox event (0 when none).",
+    multiprocess_mode="max",
+)
+OUTBOX_PUBLISH_FAILURES = Counter(
+    "autonoetic_outbox_publish_failures",
+    "Outbox events the relay failed to publish (each is retried).",
+)
+QUEUE_DEPTH = Gauge(
+    "autonoetic_queue_depth",
+    "Tasks waiting in the worker queue.",
+    ["queue"],
+    multiprocess_mode="max",
+)
+EVAL_REGRESSIONS = Gauge(
+    "autonoetic_eval_regressions",
+    "Tracked metrics that dropped, or invariants not zero, in the latest recorded evaluation"
+    " run of a world against the run before it (the nightly comparison's rule).",
+    ["world"],
+    multiprocess_mode="max",
+)
+
+# The nightly comparison's metrics and tolerance (eval/autonoetic_eval/scheduled.py), applied to
+# the evaluation runs recorded in this database.
+HIGHER_IS_BETTER = (
+    "e06_recall_at_10",
+    "e06_mrr",
+    "e06_ndcg_at_10",
+    "behaviour_accuracy",
+    "answer_match_rate",
+    "e08_grounded_rate",
+    "citation_accuracy",
+)
+LOWER_IS_BETTER = ("e08_unsupported_rate", "forbidden_claims")
+MUST_BE_ZERO = ("errors", "e12_residue", "e13_violations")
+TOLERANCE = 0.005
+EVAL_REFRESH_S = 60.0
+
+
+def _worse(metric: str, before: Any, now: Any) -> bool:
+    if not isinstance(before, int | float):
+        return False
+    if not isinstance(now, int | float):
+        return True
+    if metric in HIGHER_IS_BETTER:
+        return now < before - TOLERANCE
+    return now > before + TOLERANCE
+
+
+def regressions(runs: Iterable[Mapping[Any, Any]]) -> dict[str, int]:
+    """Findings per world: each condition's latest run against the one before it.
+
+    ``runs`` are succeeded ``eval_runs`` rows (``world_id``, ``condition``, ``metrics``,
+    ``started_at``) in any order."""
+    by_key: dict[tuple[str, str], list[Mapping[Any, Any]]] = {}
+    for run in runs:
+        by_key.setdefault((run["world_id"], run["condition"]), []).append(run)
+    found: dict[str, int] = {}
+    for (world, _condition), rows in sorted(by_key.items()):
+        rows = sorted(rows, key=lambda r: r["started_at"], reverse=True)
+        latest = rows[0]["metrics"] or {}
+        count = sum(1 for m in MUST_BE_ZERO if latest.get(m))
+        if len(rows) > 1:
+            before = rows[1]["metrics"] or {}
+            count += sum(
+                1
+                for m in (*HIGHER_IS_BETTER, *LOWER_IS_BETTER)
+                if _worse(m, before.get(m), latest.get(m))
+            )
+        found[world] = found.get(world, 0) + count
+    return found
+
+
+_eval_refreshed_at: list[float] = []
+
+
+def refresh_eval_regressions(engine: Engine | None, *, force: bool = False) -> None:
+    """Update ``autonoetic_eval_regressions`` from ``eval_runs`` (at most once a minute)."""
+    if engine is None:
+        return
+    now = time.monotonic()
+    if not force and _eval_refreshed_at and now - _eval_refreshed_at[-1] < EVAL_REFRESH_S:
+        return
+    _eval_refreshed_at[:] = [now]
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT world_id, condition, metrics, started_at FROM eval_runs"
+                " WHERE status = 'succeeded'"
+            )
+        ).mappings()
+        found = regressions(list(rows))
+    EVAL_REGRESSIONS.clear()
+    for world, count in found.items():
+        EVAL_REGRESSIONS.labels(world=world).set(count)
+
+
+def _registry() -> CollectorRegistry:
+    directory = os.environ.get("PROMETHEUS_MULTIPROC_DIR")
+    if not directory:
+        return REGISTRY
+    registry = CollectorRegistry()
+    multiprocess.MultiProcessCollector(registry, path=directory)  # type: ignore[no-untyped-call]
+    return registry
+
+
+def exposition() -> bytes:
+    """The current values in the Prometheus text format."""
+    return generate_latest(_registry())
+
+
+def reset_multiprocess_dir() -> None:
+    """Start a worker with no values left from an earlier run (multiprocess mode only)."""
+    directory = os.environ.get("PROMETHEUS_MULTIPROC_DIR")
+    if not directory:
+        return
+    # Empty it, never remove it: in Compose it is a tmpfs mount point, which cannot be removed.
+    path = Path(directory)
+    path.mkdir(parents=True, exist_ok=True)
+    for entry in path.iterdir():
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+
+
+def serve(port: int) -> None:
+    """Serve ``/metrics`` on ``port`` from a background thread (worker, relay, scheduler)."""
+    start_http_server(port, registry=_registry())
