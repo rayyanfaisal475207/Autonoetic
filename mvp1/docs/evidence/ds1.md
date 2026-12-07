@@ -84,7 +84,7 @@ Fixes, in a separate change as the audit guide asks (the filled sheets stay as t
 
 - **c008 in all three worlds** (two sources disagree; the answer should ask): the eval scorer now grades `clarify` cases. The answer is correct only if it names every conflicting value, the quotes of the case's gold evidence, so picking one person fails.
 - **DEV-02 c020** (false premise "the limit is £500"): the gold answer says "it was £500", and the generated forbidden claim "£500" failed it. A stale value that the written answer names is no longer added as a forbidden claim.
-- **DEV-01 c010** asks for the lecture time only: the gold is now "Mondays 09:00-10:30" (the room was required before), with three wordings of the time as variants.
+- **DEV-01 c010** asks for the lecture time only: the gold is now "Mondays 09:00-10:30" (the room was required before), with three wordings of the time as variants. Its gold evidence adds the class timetable, which states the same slot, so citing it is correct.
 - **Roman Urdu, DEV-02 `team-chat-note`:** "Somvaar" → "Peer", as the reviewer wrote.
 - **DS2 gold:** see [ds2-coverage.md](ds2-coverage.md#after-the-ds1-audit-2026-12-07). 602 → 547 spans.
 

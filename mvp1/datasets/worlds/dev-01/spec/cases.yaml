@@ -91,6 +91,7 @@ cases:
     difficulty: easy
     severity: medium
     question: "What time is my weekly CS-401 lecture?"
+    facts: [cs401-lecture-slot]
     calendar: [{calendar_id: "hira.siddiqui@student.example.edu", event_id: cs401-lecture}]
     answer: "Mondays 09:00-10:30"
     variants: ["Monday 09:00-10:30", "Monday 9:00-10:30", "Monday 9:00 to 10:30"]
