@@ -1,0 +1,41 @@
+# Alert rules (MC6; QUAL-10). Thresholds are provisional until TBD-1 hardware; each rule names
+# the metric it reads in docs/operations/metrics.md. Tested by alerts.test.yml (promtool).
+groups:
+  - name: autonoetic
+    rules:
+      - alert: ApiServerErrors
+        expr: |
+          sum(rate(autonoetic_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(autonoetic_http_requests_total[5m])), 1e-9) > 0.02
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 2% of API requests failed with a 5xx for 5 minutes"
+
+      - alert: OutboxBacklog
+        expr: autonoetic_outbox_oldest_unpublished_seconds > 120
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "An outbox event has waited over 2 minutes to be published"
+
+      - alert: DeadLetters
+        expr: sum(increase(autonoetic_dead_letters_total[15m])) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "An event failed for the last time; its work was not done"
+
+      - alert: EvaluationRegression
+        expr: max(autonoetic_eval_regressions) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: "The latest evaluation run dropped a tracked metric or broke an invariant"
+
+      - alert: FirstTokenSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(autonoetic_answer_stage_seconds_bucket{stage="first_token"}[15m]))) > 3
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Answer first-token p95 is above the provisional 3 s target (PERF-03)"
