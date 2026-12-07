@@ -9,7 +9,7 @@ Recorded in eval runs as `datasets-mvp1-v0.1.0-dev.3`. Generator 0.3.0. Evidence
 
 - DS1 human audit of DEV-01, DEV-02 and VAL-01 and DS2 double annotation (130 spans) recorded in `audit/`. The fixes they found are applied to the specifications; the filled sheets are not regenerated.
 - Gold spans: DEV-01 239 → 218, DEV-02 185 → 162, VAL-01 178 → 167 (602 → 547). Names that only refer (attendance and address lists, issuer lines, greetings, "Ask X") are no longer gold; offices are `organization` entities; examinations, a renewal and an expiry are `event_time`; the camera-ready version is `due_date`; two policy statements and two role words are removed; four missing facts and the due dates inside four commitments are added.
-- Cases: DEV-01 c010's gold is the time only; DEV-02 c020 no longer forbids the old limit its own answer names. The eval scorer grades `clarify` cases (c008 in each world): every conflicting value must be named.
+- Cases: DEV-01 c010's gold is the time only, and its evidence adds the class timetable, which states it; DEV-02 c020 no longer forbids the old limit its own answer names. The eval scorer grades `clarify` cases (c008 in each world): every conflicting value must be named.
 - Roman Urdu: DEV-02 `team-chat-note` says "Peer" instead of "Somvaar". It is the only rendered document that changes.
 - Generator: the `{{@person_id:mention}}` placeholder writes a name with no gold span; `role_mailbox` people are `organization` entities; a commitment that states its due date gets a `due_date` span.
 
