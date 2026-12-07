@@ -138,9 +138,9 @@ Each row is one line of a Roman Urdu document, or a Roman Urdu question. **`natu
 
 | Predicate | Use for |
 |---|---|
-| `has_deadline` | a deadline or milestone date (submission, application, freeze) |
-| `due_date` | when an assignment, payment or deliverable is due |
-| `event_time` | when an event, exam, meeting or recurring slot happens |
+| `has_deadline` | the last day for an action (submission, application, notice, freeze) |
+| `due_date` | when an assignment, payment or deliverable is due (also a due date inside a commitment) |
+| `event_time` | when an event, exam, meeting, renewal or expiry happens; a recurring slot with no single date is a `claim` with `event_time` |
 | `event_location` | where an event, exam or meeting happens |
 | `assessment_weight` | how much an assessment counts ("30%") |
 | `supervised_by` | who supervises, leads, examines or approves (the value is a person) |
