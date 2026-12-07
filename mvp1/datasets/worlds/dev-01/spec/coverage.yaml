@@ -27,7 +27,7 @@ not_facts:
   - doc: cs403-syllabus
     rule: role
     match: "SE Office"
-    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is an entity span."
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is written as a mention ({{@id:mention}}) and is not gold."
   - doc: cs405-lab-brief
     rule: place
     match: "Lab Report"
@@ -43,7 +43,7 @@ not_facts:
   - doc: exam-hall-notice
     rule: role
     match: "SE Office"
-    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: fyp-proposal
     rule: commitment
     match: "will"
@@ -57,7 +57,7 @@ not_facts:
   - doc: fyp-schedule
     rule: role
     match: "SE Office"
-    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: group-chat-summary
     rule: commitment
     match: "hogi"
@@ -69,19 +69,19 @@ not_facts:
   - doc: meeting-notes-1
     rule: role
     match: "Dr. Ayesha Malik"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-1
     rule: role
     match: "Hira Siddiqui"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-1
     rule: role
     match: "Zara Hussain"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-1
     rule: role
     match: "Ali Khan"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-1
     rule: commitment
     match: "will"
@@ -89,15 +89,15 @@ not_facts:
   - doc: meeting-notes-2
     rule: role
     match: "Dr. Ayesha Malik"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-2
     rule: role
     match: "Hira Siddiqui"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-2
     rule: role
     match: "Zara Hussain"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-2
     rule: commitment
     match: "will"
@@ -105,15 +105,15 @@ not_facts:
   - doc: meeting-notes-3
     rule: role
     match: "Dr. Ayesha Malik"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-3
     rule: role
     match: "Hira Siddiqui"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-3
     rule: role
     match: "Ali Khan"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: meeting-notes-3
     rule: place
     match: "Room update"
@@ -125,12 +125,28 @@ not_facts:
   - doc: progress-report
     rule: role
     match: "Dr. Ayesha Malik"
-    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: progress-report
     rule: role
     match: "Hira Siddiqui"
-    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: reading-list
     rule: role
     match: "Ali Khan"
-    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is an entity span."
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is written as a mention ({{@id:mention}}) and is not gold."
+  - doc: cs403-a2-brief
+    rule: role
+    match: "Dr. Sana Javed"
+    reason: "Policy wording (DS1 audit, DEV-01): a conditional late-work rule names who approves exceptions but sets no course role. The name is an entity span."
+  - doc: cs403-syllabus
+    rule: place
+    match: "Office at"
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The office is written as a mention ({{@id:mention}}); the email is gold."
+  - doc: exam-hall-notice
+    rule: place
+    match: "Office"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: fyp-schedule
+    rule: place
+    match: "Office for"
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."

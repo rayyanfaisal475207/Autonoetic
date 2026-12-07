@@ -54,7 +54,7 @@ facts:
     notes: "equal-authority contradiction between two sets of minutes: must become a dispute (clarify)"
     statements:
       - {value: grace, display: "Grace Liu", stated_in: [minutes-2@1], authority: direct_participant}
-      - {value: james-client, display: "James Carter from Brightline", stated_in: [minutes-3@1], authority: direct_participant}
+      - {value: james-client, display: "James Carter", stated_in: [minutes-3@1], authority: direct_participant}
   - fact_id: blp-status
     subject: brightline
     predicate: project_status
@@ -140,7 +140,7 @@ facts:
   # --- CloudForge vendor contract ----------------------------------------------------------------
   - fact_id: cf-renewal
     subject: cloudforge
-    predicate: has_deadline
+    predicate: event_time
     qualifier: contract renewal
     statements:
       - {value: 2026-07-01, display: "Wednesday 1 July 2026", stated_in: [vendor-contract@1], authority: authoritative_issuer}
@@ -166,12 +166,6 @@ facts:
     statements:
       - {value: "£500", display: "£500", stated_in: [expenses-policy@1], authority: authoritative_issuer}
       - {value: "£750", display: "£750", stated_in: [expenses-policy@2], authority: authoritative_issuer}
-  - fact_id: rail-class
-    subject: larkspur
-    predicate: topic_of
-    qualifier: rail travel class
-    statements:
-      - {value: "standard class", display: "standard class", stated_in: [expenses-policy@1, expenses-policy@2], authority: authoritative_issuer}
   - fact_id: qa-start
     subject: larkspur
     predicate: event_time
@@ -383,7 +377,7 @@ commitments:
     counterparty: marcus
     stated_in: [vendor-email@1]
   - commitment_id: regression-report
-    description: "Aisha regression report Somvaar tak bhejegi"
+    description: "Aisha regression report Peer tak bhejegi"
     owner: aisha
     stated_in: [team-chat-note@1]
   - commitment_id: runbook

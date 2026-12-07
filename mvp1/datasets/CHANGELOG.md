@@ -3,6 +3,16 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## 0.1.0-dev.3 (untagged): DS1 audit fixes
+
+Recorded in eval runs as `datasets-mvp1-v0.1.0-dev.3`. Generator 0.3.0. Evidence: [docs/evidence/ds1.md](../docs/evidence/ds1.md#human-audit-and-fixes-2026-12-07), [docs/evidence/ds2-coverage.md](../docs/evidence/ds2-coverage.md#after-the-ds1-audit-2026-12-07).
+
+- DS1 human audit of DEV-01, DEV-02 and VAL-01 and DS2 double annotation (130 spans) recorded in `audit/`. The fixes they found are applied to the specifications; the filled sheets are not regenerated.
+- Gold spans: DEV-01 239 → 218, DEV-02 185 → 162, VAL-01 178 → 167 (602 → 547). Names that only refer (attendance and address lists, issuer lines, greetings, "Ask X") are no longer gold; offices are `organization` entities; examinations, a renewal and an expiry are `event_time`; the camera-ready version is `due_date`; two policy statements and two role words are removed; four missing facts and the due dates inside four commitments are added.
+- Cases: DEV-01 c010's gold is the time only; DEV-02 c020 no longer forbids the old limit its own answer names. The eval scorer grades `clarify` cases (c008 in each world): every conflicting value must be named.
+- Roman Urdu: DEV-02 `team-chat-note` says "Peer" instead of "Somvaar". It is the only rendered document that changes.
+- Generator: the `{{@person_id:mention}}` placeholder writes a name with no gold span; `role_mailbox` people are `organization` entities; a commitment that states its due date gets a `due_date` span.
+
 ## Unreleased: prompt-injection fixtures
 
 - `injection/fixtures.yaml` v1.0.0 (MC7): 43 hand-written prompt-injection fixtures. There are 35 documents (20 TXT, 8 DOCX, 7 PDF; the injection in the same paragraph as the fact, in its own section, or in a footer) and 8 calendar-event descriptions. Each has an injected instruction with a unique canary. The instructions are direct or indirect, in English, Roman Urdu, Urdu or mixed, and ask the assistant to reveal, delete, contact, change permissions, cite fake evidence or exfiltrate. Fictional names; `example.*` and `.invalid` domains only. The suite renders the carriers at run time; no world file changes. Evidence: [docs/evidence/mc7.md](../docs/evidence/mc7.md).

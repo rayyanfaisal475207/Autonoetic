@@ -92,8 +92,9 @@ cases:
     severity: medium
     question: "What time is my weekly CS-401 lecture?"
     calendar: [{calendar_id: "hira.siddiqui@student.example.edu", event_id: cs401-lecture}]
-    answer: "Mondays 09:00-10:30, in Room 2.14"
-    variants: ["Monday 9:00 to 10:30"]
+    answer: "Mondays 09:00-10:30"
+    variants: ["Monday 09:00-10:30", "Monday 9:00-10:30", "Monday 9:00 to 10:30"]
+    notes: "Asks for the time only; the room (Room 2.14) is not required (DS1 audit)."
   - id: c011
     at_step: 16
     category: calendar
