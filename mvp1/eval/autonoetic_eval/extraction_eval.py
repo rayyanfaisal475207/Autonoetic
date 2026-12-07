@@ -14,6 +14,12 @@ Targets (provisional, mvp1/README.md MVP1 4): claim F1 ≥ 0.75, date F1 ≥ 0.9
 
     uv run --package autonoetic-eval python -m autonoetic_eval.extraction_eval \
         datasets/worlds/dev-01
+
+The report keeps every prediction, so it can be re-scored against a corrected gold without
+calling a model again (``--rescore``):
+
+    uv run --package autonoetic-eval python -m autonoetic_eval.extraction_eval \
+        datasets/worlds/dev-01 --rescore eval/reports/<run>/extraction-dev-01.json --out …
 """
 
 import argparse
@@ -22,7 +28,7 @@ import time
 import uuid
 from collections import defaultdict
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -144,6 +150,53 @@ def _f1(c: dict[str, int]) -> dict[str, float | int]:
     return {**c, "precision": round(precision, 4), "recall": round(recall, 4), "f1": round(f1, 4)}
 
 
+def _gold_by_version(world: Path) -> dict[tuple[str, int], list[ExtractionGoldSpan]]:
+    by_version: dict[tuple[str, int], list[ExtractionGoldSpan]] = defaultdict(list)
+    for row in _jsonl(world / "gold" / "extraction.jsonl"):
+        span = ExtractionGoldSpan.model_validate(row)
+        by_version[(span.doc_id, span.version)].append(span)
+    return by_version
+
+
+def _scores(documents: list[dict[str, Any]]) -> dict[str, dict[str, float | int]]:
+    totals = {kind: {"tp": 0, "fp": 0, "fn": 0} for kind in KINDS}
+    for document in documents:
+        for kind in KINDS:
+            for key in ("tp", "fp", "fn"):
+                totals[kind][key] += document["counts"][kind][key]
+    return {kind: _f1(totals[kind]) for kind in KINDS}
+
+
+def rescore(report: dict[str, Any], world: Path) -> dict[str, Any]:
+    """Score a saved report's predictions against the world's current gold, with no model call.
+
+    E03 and usage stay as measured. A report saved before predictions were kept raises
+    ``ValueError``."""
+    by_version = _gold_by_version(world)
+    documents = []
+    for document in report["documents"]:
+        if "predictions" not in document:
+            raise ValueError(
+                f"{document['doc_id']}@{document['version']}: the report has no predictions"
+                " (saved before they were kept); run the extraction again"
+            )
+        predictions = [Prediction(**p) for p in document["predictions"]]
+        counts = match(predictions, by_version[(document["doc_id"], document["version"])])
+        documents.append({**document, "counts": counts})
+    scores = _scores(documents)
+    return {
+        **report,
+        "documents": documents,
+        "e02": scores,
+        "targets": {
+            **report["targets"],
+            "claim_f1": scores["claim"]["f1"] >= TARGETS["claim"],
+            "date_f1": scores["date"]["f1"] >= TARGETS["date"],
+        },
+        "rescored": {"gold_spans": sum(len(v) for v in by_version.values())},
+    }
+
+
 def predictions_of(outcome: Any) -> list[Prediction]:
     out: list[Prediction] = []
     for batch in outcome.batches:
@@ -181,14 +234,7 @@ def evaluate(
     persona = yaml.safe_load((world / "spec" / "persona.yaml").read_text(encoding="utf-8"))
     me = next(p for p in persona["people"] if p.get("is_self"))
     world_id, timezone = spec["world_id"], spec["timezone"]
-    gold = [
-        ExtractionGoldSpan.model_validate(g) for g in _jsonl(world / "gold" / "extraction.jsonl")
-    ]
-    by_version: dict[tuple[str, int], list[ExtractionGoldSpan]] = defaultdict(list)
-    for span in gold:
-        by_version[(span.doc_id, span.version)].append(span)
-
-    totals = {kind: {"tp": 0, "fp": 0, "fn": 0} for kind in KINDS}
+    by_version = _gold_by_version(world)
     usage = []
     documents = []
     for document in world_documents(world):
@@ -216,10 +262,8 @@ def evaluate(
             retries += 1
             outcome = extract(gateway, ctx, request)
         usage += outcome.usage
-        counts = match(predictions_of(outcome), by_version[(document.doc_id, document.version)])
-        for kind in KINDS:
-            for key in ("tp", "fp", "fn"):
-                totals[kind][key] += counts[kind][key]
+        predictions = predictions_of(outcome)
+        counts = match(predictions, by_version[(document.doc_id, document.version)])
         documents.append(
             {
                 "doc_id": document.doc_id,
@@ -228,11 +272,12 @@ def evaluate(
                 "error_code": outcome.error_code,
                 "provider_retries": retries,
                 "counts": counts,
+                "predictions": [asdict(p) for p in predictions],
             }
         )
 
     calls, valid, repaired = schema_validity(usage)
-    scores = {kind: _f1(totals[kind]) for kind in KINDS}
+    scores = _scores(documents)
     validity = round(valid / calls, 4) if calls else None
     route = gateway.routes["extraction"]
     return {
@@ -267,9 +312,18 @@ def main(argv: list[str] | None = None) -> int:
         "world", type=Path, help="a built world folder, e.g. datasets/worlds/dev-01"
     )
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument(
+        "--rescore",
+        type=Path,
+        default=None,
+        help="a saved report: score its predictions against the world's gold, no model call",
+    )
     args = parser.parse_args(argv)
-    gateway = build_gateway(get_settings(), clock=SimulatedClock(system_clock.now()))
-    report = evaluate(args.world, gateway)
+    if args.rescore is not None:
+        report = rescore(json.loads(args.rescore.read_text(encoding="utf-8")), args.world)
+    else:
+        gateway = build_gateway(get_settings(), clock=SimulatedClock(system_clock.now()))
+        report = evaluate(args.world, gateway)
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

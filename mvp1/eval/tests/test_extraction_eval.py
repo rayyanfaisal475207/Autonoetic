@@ -17,7 +17,7 @@ from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from autonoetic_contracts.worlds import ExtractionGoldSpan
 from autonoetic_worldgen.build import build_world
 
-from autonoetic_eval.extraction_eval import chunks_for, evaluate, world_documents
+from autonoetic_eval.extraction_eval import chunks_for, evaluate, rescore, world_documents
 
 DATASETS = Path(__file__).resolve().parents[2] / "datasets"
 LABEL = re.compile(r"^\[(C\d+)\]$", re.M)
@@ -135,6 +135,28 @@ def test_the_oracle_scores_through_the_real_extraction_code(world: Path) -> None
     assert e02["commitment"]["f1"] == 1.0, e02["commitment"]
     assert report["e03"]["rate"] == 1.0
     assert report["targets"] == {"claim_f1": True, "date_f1": True, "schema_validity": True}
+
+
+def test_a_saved_report_is_rescored_against_a_changed_gold(world: Path, tmp_path: Path) -> None:
+    report = evaluate(world, _gateway(oracle_for(world)), only={"cs401-syllabus"})
+    assert all("predictions" in d for d in report["documents"])
+    assert rescore(report, world)["e02"] == report["e02"]  # same gold, same scores
+
+    changed = tmp_path / "dev-01"
+    shutil.copytree(world, changed)
+    gold_file = changed / "gold" / "extraction.jsonl"
+    rows = gold_file.read_text(encoding="utf-8").splitlines()
+    dropped = next(
+        r for r in rows if json.loads(r)["doc_id"] == "cs401-syllabus" and '"claim"' in r
+    )
+    gold_file.write_text("\n".join(r for r in rows if r != dropped) + "\n", encoding="utf-8")
+    claim = rescore(report, changed)["e02"]["claim"]
+    assert claim["fp"] == report["e02"]["claim"]["fp"] + 1
+    assert claim["tp"] == report["e02"]["claim"]["tp"] - 1
+
+    documents = [{k: v for k, v in d.items() if k != "predictions"} for d in report["documents"]]
+    with pytest.raises(ValueError, match="no predictions"):
+        rescore({**report, "documents": documents}, world)
 
 
 def test_the_plain_stub_extracts_nothing(world: Path) -> None:
