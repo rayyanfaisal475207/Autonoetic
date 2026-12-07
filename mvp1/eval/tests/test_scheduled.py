@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from autonoetic_eval.scheduled import compare, summary
+from autonoetic_eval.scheduled import compare, dataset_change, summary
 
 
 def results(**overrides: Any) -> dict[str, Any]:
@@ -65,3 +65,18 @@ def test_summary_names_each_regression() -> None:
     text = summary({**results(), "git_sha": "abc"}, findings, "run 7")
     assert "Alert: 1 regression" in text and "0.8 → **0.5**" in text and "run 7" in text
     assert "No baseline" in summary(results(), [], None)
+
+
+def test_a_baseline_on_another_dataset_version_is_not_compared() -> None:
+    def on(version: str, **overrides: Any) -> dict[str, Any]:
+        return {**results(**overrides), "eval_runs": [{"dataset_version": version}]}
+
+    current = on("v0.1.0-dev.3", e06_recall_at_10=0.5, errors=1)
+    baseline = on("v0.1.0-dev.2")
+    assert dataset_change(current, baseline) == "v0.1.0-dev.2 → v0.1.0-dev.3"
+    findings = compare(current, baseline)
+    assert [f.kind for f in findings] == ["invariant"]  # the drop is not an alert
+    text = summary(current, findings, "run 7", dataset_change(current, baseline))
+    assert "Not compared with run 7" in text and "dev.2 → v0.1.0-dev.3" in text
+    assert dataset_change(on("v0.1.0-dev.3"), on("v0.1.0-dev.3")) is None
+    assert len(compare(on("v0.1.0-dev.3", e06_recall_at_10=0.5), on("v0.1.0-dev.3"))) == 1

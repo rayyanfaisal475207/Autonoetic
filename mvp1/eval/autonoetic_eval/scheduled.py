@@ -14,7 +14,9 @@ and the exported ``eval_runs`` rows, the next run's baseline) and ``report.md``.
 The alert: exit status 1 when a tracked metric dropped against the baseline, or an invariant
 (errors, E12 deletion residue, E13 violations) is not zero. The stub stack is deterministic,
 so any move is a change in what the pipeline does, not noise. Latency and cost are reported
-but not compared (runner timing varies).
+but not compared (runner timing varies). A baseline recorded on another dataset version (the
+gold or the cases changed) is not compared either: its numbers move by design, so only the
+invariants are checked, and the run becomes the next baseline.
 """
 
 import argparse
@@ -83,8 +85,24 @@ def _worse(metric: str, before: Any, now: Any) -> bool:
     return bool(now > before + TOLERANCE)
 
 
+def dataset_change(current: dict[str, Any], baseline: dict[str, Any] | None) -> str | None:
+    """``"old → new"`` when the baseline was recorded on another dataset version, else None."""
+    if baseline is None:
+        return None
+
+    def versions(document: dict[str, Any]) -> str:
+        found = {r.get("dataset_version") for r in document.get("eval_runs", [])}
+        return ", ".join(sorted(v for v in found if v))
+
+    before, now = versions(baseline), versions(current)
+    return f"{before} → {now}" if before and now and before != now else None
+
+
 def compare(current: dict[str, Any], baseline: dict[str, Any] | None) -> list[Finding]:
-    """Invariants for every run; drops against the baseline for worlds and conditions in both."""
+    """Invariants for every run; drops against the baseline for worlds and conditions in both,
+    unless the baseline was recorded on another dataset version."""
+    if dataset_change(current, baseline):
+        baseline = None
     findings: list[Finding] = []
     for world, entry in current["worlds"].items():
         for condition, metrics in entry["conditions"].items():
@@ -154,7 +172,12 @@ def run(worlds: list[Path], *, limit: int | None, owner_url: str, chroma_url: st
     return document, reports
 
 
-def summary(document: dict[str, Any], findings: list[Finding], baseline_from: str | None) -> str:
+def summary(
+    document: dict[str, Any],
+    findings: list[Finding],
+    baseline_from: str | None,
+    changed: str | None = None,
+) -> str:
     lines = ["# Scheduled evaluation", ""]
     lines.append(
         f"Commit `{document.get('git_sha', '?')}`, stub model (scripted answers),"
@@ -163,6 +186,11 @@ def summary(document: dict[str, Any], findings: list[Finding], baseline_from: st
     lines.append("")
     if baseline_from is None:
         lines.append("No baseline (first run): invariants checked, nothing compared.")
+    elif changed:
+        lines.append(
+            f"Not compared with {baseline_from}: the dataset changed ({changed}), so the numbers"
+            " move by design. Invariants checked; this run is the next baseline."
+        )
     else:
         lines.append(f"Compared with {baseline_from}.")
     lines.append("")
@@ -196,7 +224,10 @@ def main(argv: list[str] | None = None) -> int:
         baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
     findings = compare(document, baseline)
     head = summary(
-        document, findings, (args.baseline_label or "the baseline") if baseline else None
+        document,
+        findings,
+        (args.baseline_label or "the baseline") if baseline else None,
+        dataset_change(document, baseline),
     )
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
