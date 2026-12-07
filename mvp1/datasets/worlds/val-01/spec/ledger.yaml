@@ -40,7 +40,7 @@ facts:
   # --- CS-201 (TA) ------------------------------------------------------------------------------
   - fact_id: cs201-midterm
     subject: cs201
-    predicate: has_deadline
+    predicate: event_time
     qualifier: midterm exam
     material: true
     statements:
@@ -48,7 +48,7 @@ facts:
       - {value: 2026-03-25T09:00:00+05:00, display: "Wednesday 25 March 2026, 09:00", stated_in: [cs201-outline@2, cs201-outline@3], authority: authoritative_issuer}
   - fact_id: cs201-final
     subject: cs201
-    predicate: has_deadline
+    predicate: event_time
     qualifier: final exam
     statements:
       - {value: 2026-05-29T09:00:00+05:00, display: "Friday 29 May 2026, 09:00", stated_in: [cs201-outline@1, cs201-outline@2], authority: authoritative_issuer}
@@ -89,7 +89,7 @@ facts:
       - {value: "a human evaluation with 30 annotators", display: "a human evaluation with 30 annotators", stated_in: [paper-outline@1], authority: user_explicit}
   - fact_id: camera-ready
     subject: paper
-    predicate: has_deadline
+    predicate: due_date
     qualifier: camera-ready
     material: true
     notes: "also in the reading-group notes, which are deleted later: the fact survives from the notice"
@@ -148,7 +148,7 @@ facts:
       - {value: "ERC-2026-041", display: "ERC-2026-041", stated_in: [ethics-approval@1], authority: authoritative_issuer}
   - fact_id: ethics-expiry
     subject: thesis
-    predicate: has_deadline
+    predicate: event_time
     qualifier: ethics approval expiry
     statements:
       - {value: 2026-09-30, display: "Wednesday 30 September 2026", stated_in: [ethics-approval@1], authority: authoritative_issuer}
@@ -240,6 +240,13 @@ facts:
     qualifier: assignment 2 moderation
     statements:
       - {value: dr-tariq, display: "Dr. Tariq Mehmood", stated_in: [ta-brief-1@1, ta-brief-1@2], authority: authoritative_issuer}
+  - fact_id: a2-marking-scope
+    subject: cs201
+    predicate: topic_of
+    qualifier: assignment 2 marking scope
+    notes: "added after the DS1 audit (missing gold, VAL-01)"
+    statements:
+      - {value: "linked-list and stack implementations", display: "linked-list and stack implementations", stated_in: [ta-brief-1@1, ta-brief-1@2], authority: authoritative_issuer}
   - fact_id: a2-marker-farah
     subject: farah
     predicate: works_on
@@ -287,6 +294,13 @@ facts:
     predicate: project_status
     statements:
       - {value: "Chapters 1 to 3 are drafted; the retrieval experiments are running on the lab GPUs", display: "Chapters 1 to 3 are drafted; the retrieval experiments are running on the lab GPUs", stated_in: [progress-report@1], authority: user_explicit}
+  - fact_id: thesis-plan-approval
+    subject: thesis
+    predicate: project_status
+    qualifier: thesis plan approval
+    notes: "added after the DS1 audit (missing gold, VAL-01)"
+    statements:
+      - {value: "approved by the supervisor", display: "approved by the supervisor", stated_in: [thesis-plan@1, thesis-plan@2, thesis-plan@3], authority: authoritative_issuer}
   - fact_id: paper-status
     subject: paper
     predicate: project_status

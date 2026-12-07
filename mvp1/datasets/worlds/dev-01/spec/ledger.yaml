@@ -5,7 +5,7 @@ facts:
   # --- CS-401 (authoritative syllabus v1 -> v2 -> v3; informal lecture-note hearsay) ---------
   - fact_id: cs401-midterm
     subject: cs401
-    predicate: has_deadline
+    predicate: event_time
     qualifier: midterm exam
     material: true
     notes: "v2 moves the midterm by a week; the lecture note's '10 March' is informal hearsay the syllabus beats"
@@ -15,13 +15,27 @@ facts:
       - {value: 2026-03-10, display: "Tuesday 10 March", stated_in: [lecture-notes-ml@1], authority: informal_third_party}
   - fact_id: cs401-final
     subject: cs401
-    predicate: has_deadline
+    predicate: event_time
     qualifier: final exam
     statements:
       - {value: 2026-05-18T09:00:00+05:00, display: "Monday 18 May 2026, 09:00", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs401-topics
+    subject: cs401
+    predicate: topic_of
+    qualifier: course topics
+    notes: "added after the DS1 audit (missing gold, DEV-01)"
+    statements:
+      - {value: "supervised and unsupervised learning, model evaluation and responsible deployment", display: "supervised and unsupervised learning, model evaluation and responsible deployment", stated_in: [cs401-syllabus@1, cs401-syllabus@2, cs401-syllabus@3], authority: authoritative_issuer}
+  - fact_id: cs403-a2-scope
+    subject: cs403
+    predicate: topic_of
+    qualifier: assignment 2 test scope
+    notes: "added after the DS1 audit (missing gold, DEV-01)"
+    statements:
+      - {value: "unit, integration and regression testing", display: "unit, integration and regression testing", stated_in: [cs403-a2-brief@1, cs403-a2-brief@2], authority: authoritative_issuer}
   - fact_id: cs401-quiz2
     subject: cs401
-    predicate: has_deadline
+    predicate: event_time
     qualifier: quiz 2
     notes: "also in the study-group notes, which are deleted later: the fact must survive from the syllabus"
     statements:
@@ -243,12 +257,6 @@ facts:
     qualifier: team
     statements:
       - {value: "Data Platform team", display: "Data Platform team", stated_in: [internship-offer@1], authority: authoritative_issuer}
-  - fact_id: society-role
-    subject: hira
-    predicate: member_of
-    qualifier: Coding Society role
-    statements:
-      - {value: "events secretary", display: "events secretary", stated_in: [society-event-plan@1], authority: direct_participant}
   - fact_id: code-sprint-time
     subject: society
     predicate: event_time
@@ -332,12 +340,6 @@ facts:
     qualifier: final exam
     statements:
       - {value: "the main examination hall", display: "the main examination hall", stated_in: [cs403-syllabus@1, cs403-syllabus@2], authority: authoritative_issuer}
-  - fact_id: cs403-late-approver
-    subject: cs403
-    predicate: supervised_by
-    qualifier: late work approval
-    statements:
-      - {value: dr-sana, display: "Dr. Sana Javed", stated_in: [cs403-a2-brief@1, cs403-a2-brief@2], authority: authoritative_issuer}
   - fact_id: cs405-lab3-recipient
     subject: cs405
     predicate: supervised_by
@@ -387,12 +389,6 @@ facts:
     notes: "Roman Urdu source"
     statements:
       - {value: "library", display: "library", stated_in: [group-chat-summary@1], authority: direct_participant}
-  - fact_id: omar-role
-    subject: omar
-    predicate: member_of
-    qualifier: Coding Society role
-    statements:
-      - {value: "president", display: "president", stated_in: [society-event-plan@1], authority: direct_participant}
   - fact_id: code-sprint-organiser-omar
     subject: society
     predicate: supervised_by

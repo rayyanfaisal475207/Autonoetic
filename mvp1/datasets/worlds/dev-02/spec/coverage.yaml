@@ -7,15 +7,15 @@ not_facts:
   - doc: brightline-sow
     rule: role
     match: "Hannah Whitfield"
-    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: brightline-sow
     rule: role
     match: "Raj Patel"
-    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: brightline-sow
     rule: role
     match: "Finance Team"
-    reason: "Who issues the invoices; issuing is not a predicate (as with 'Issued by'). The name is an entity span."
+    reason: "Who issues the invoices; issuing is not a predicate (as with 'Issued by'). The name is written as a mention ({{@id:mention}}) and is not gold."
   - doc: client-brief
     rule: status
     match: "Agreed"

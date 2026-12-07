@@ -7,15 +7,15 @@ not_facts:
   - doc: coauthor-email
     rule: role
     match: "Mehwish Anjum"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: coauthor-email
     rule: role
     match: "Dr. Lin Zhou"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: coauthor-email
     rule: role
     match: "Usama Qadir"
-    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are entity spans."
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: cs201-outline
     rule: place
     match: "office hours"
@@ -55,7 +55,7 @@ not_facts:
   - doc: progress-report
     rule: role
     match: "Usama Qadir"
-    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are entity spans."
+    reason: "Who wrote or issued the document itself (Prepared by, Issued by); no predicate covers it. The names are written as mentions ({{@id:mention}}) and are not gold."
   - doc: roman-urdu-note
     rule: place
     match: "Lab Group"
@@ -67,7 +67,7 @@ not_facts:
   - doc: stipend-notice
     rule: role
     match: "Graduate Office"
-    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is an entity span."
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The name is written as a mention ({{@id:mention}}) and is not gold."
   - doc: ta-brief-1
     rule: place
     match: "office"
@@ -84,3 +84,7 @@ not_facts:
     rule: amount
     match: "two weeks"
     reason: "Describes a change between versions; the new value it refers to is gold where the document states it."
+  - doc: stipend-notice
+    rule: place
+    match: "Office at"
+    reason: "An instruction to the reader with no role word (Ask X, Questions go to X); it states no role or other predicate value. The office is written as a mention ({{@id:mention}}); the email is gold."

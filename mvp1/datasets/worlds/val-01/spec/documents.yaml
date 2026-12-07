@@ -21,7 +21,7 @@ documents:
         versions: [2, 3]
       - p: "Revision: submission moved after the committee asked for an extra chapter."
         versions: [3]
-      - p: "The plan is approved by the supervisor and filed with the {{@grad-office}}."
+      - p: "The plan is {{thesis-plan-approval}} and filed with the {{@grad-office}}."
 
   # --- TA marking briefs -------------------------------------------------------------------------
   - doc_id: ta-brief-1
@@ -34,7 +34,7 @@ documents:
       - {version: 2, file_name: "CS201_A2_Marking_Brief_rev.docx", changes: [a2-grading-due], text_changes: true}
     blocks:
       - h: "{{@cs201}} Marking Brief: Assignment 2"
-      - p: "Mark the linked-list and stack implementations with the shared rubric. Moderation by {{a2-moderator}}."
+      - p: "Mark the {{a2-marking-scope}} with the shared rubric. Moderation by {{a2-moderator}}."
       - p: "Upload marks to the course portal by {{a2-grading-due}}. Split the scripts with {{a2-marker-farah}}."
       - p: "Extended: some submissions arrived late through the accessibility office."
         versions: [2]
@@ -80,7 +80,7 @@ documents:
       - {version: 1, file_name: "Lab_Meeting_1.docx"}
     blocks:
       - h: "Lab Meeting Notes 1"
-      - p: "Present: {{@dr-rubina}}, {{@usama}}, {{@mehwish}} and {{@hamza-lab}}."
+      - p: "Present: {{@dr-rubina:mention}}, {{@usama:mention}}, {{@mehwish:mention}} and {{@hamza-lab:mention}}."
       - p: "The external examiner for the thesis will be {{external-examiner}}."
 
   - doc_id: lab-notes-2
@@ -92,7 +92,7 @@ documents:
       - {version: 1, file_name: "Lab_Meeting_2.pdf"}
     blocks:
       - h: "Lab Meeting Notes 2"
-      - p: "Present: {{@dr-rubina}}, {{@usama}} and {{@noor}}."
+      - p: "Present: {{@dr-rubina:mention}}, {{@usama:mention}} and {{@noor:mention}}."
       - p: "Committee update: external examiner {{external-examiner}}."
       - p: "The reading group meets in {{reading-group-room}}."
 
@@ -105,7 +105,7 @@ documents:
       - {version: 1, file_name: "Lab_Meeting_3.docx"}
     blocks:
       - h: "Lab Meeting Notes 3"
-      - p: "Present: {{@dr-rubina}}, {{@usama}}, {{@hamza-lab}} and {{@noor}}."
+      - p: "Present: {{@dr-rubina:mention}}, {{@usama:mention}}, {{@hamza-lab:mention}} and {{@noor:mention}}."
       - p: "Room change: the reading group moves to {{reading-group-room}}."
       - li: "{{commit:share-split}}"
 
@@ -119,7 +119,7 @@ documents:
       - {version: 1, file_name: "Thesis_Progress_Report.pdf"}
     blocks:
       - h: "Thesis Progress Report"
-      - p: "Prepared by {{@usama}} for {{thesis-supervisor}}."
+      - p: "Prepared by {{@usama:mention}} for {{thesis-supervisor}}."
       - p: "{{thesis-status}}."
 
   # --- Research notes (stable facts) ---------------------------------------------------------------------
@@ -182,7 +182,7 @@ documents:
       - {version: 1, file_name: "WNLPR_Acceptance.pdf"}
     blocks:
       - h: "WNLPR 2026: Notification of Acceptance"
-      - p: "Dear {{@usama}}, your paper has been {{paper-status}} for {{presentation-format}}."
+      - p: "Dear {{@usama:mention}}, your paper has been {{paper-status}} for {{presentation-format}}."
       - p: "The workshop takes place on {{workshop-date}}. The camera-ready version is due by {{camera-ready}}."
       - p: "Programme chair: {{programme-chair}} ({{email:dr-elif}})."
 
@@ -208,7 +208,7 @@ documents:
     blocks:
       - h: "Research Stipend Notice"
       - p: "Your research stipend is {{stipend-amount}}, paid on {{stipend-day}}."
-      - p: "Questions go to the {{@grad-office}} at {{email:grad-office}}."
+      - p: "Questions go to the {{@grad-office:mention}} at {{email:grad-office}}."
 
   - doc_id: travel-grant
     title: "Conference Travel Grant"
@@ -292,7 +292,7 @@ documents:
       - {version: 1, file_name: "Camera_Ready_Plan_Email.docx"}
     blocks:
       - h: "Email Export: Camera-ready Plan"
-      - p: "From {{@mehwish}} to {{@usama}} and {{@dr-lin}}: notes on the reviewers' comments."
+      - p: "From {{@mehwish:mention}} to {{@usama:mention}} and {{@dr-lin:mention}}: notes on the reviewers' comments."
       - p: "Someone in the reading group said our session is on {{workshop-date}}; I haven't checked."
       - li: "{{commit:ablations}}"
 
