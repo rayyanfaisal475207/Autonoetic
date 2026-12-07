@@ -1,0 +1,6 @@
+[core]
+    autostage = true
+    analytics = false
+    remote = team-drive
+['remote "team-drive"']
+    url = G:/My Drive/Autonoetic-DVC

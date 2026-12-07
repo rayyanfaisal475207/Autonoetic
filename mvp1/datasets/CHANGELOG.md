@@ -7,6 +7,7 @@ version with an entry here; files are never replaced silently.
 
 Recorded in eval runs as `datasets-mvp1-v0.1.0-dev.3`. Generator 0.3.0. Evidence: [docs/evidence/ds1.md](../docs/evidence/ds1.md#human-audit-and-fixes-2026-12-07), [docs/evidence/ds2-coverage.md](../docs/evidence/ds2-coverage.md#after-the-ds1-audit-2026-12-07).
 
+- Versioned with DVC (2026-12-07): `dvc.yaml` rebuilds the three worlds and DS3, and `dvc.lock` pins every input and output hash. No file changes. The team remote is a shared Google Drive folder ([README](README.md#versioning-and-dvc)).
 - DS1 human audit of DEV-01, DEV-02 and VAL-01 and DS2 double annotation (130 spans) recorded in `audit/`. The fixes they found are applied to the specifications; the filled sheets are not regenerated.
 - Gold spans: DEV-01 239 → 218, DEV-02 185 → 162, VAL-01 178 → 167 (602 → 547). Names that only refer (attendance and address lists, issuer lines, greetings, "Ask X") are no longer gold; offices are `organization` entities; examinations, a renewal and an expiry are `event_time`; the camera-ready version is `due_date`; two policy statements and two role words are removed; four missing facts and the due dates inside four commitments are added.
 - Cases: DEV-01 c010's gold is the time only, and its evidence adds the class timetable, which states it; DEV-02 c020 no longer forbids the old limit its own answer names. The eval scorer grades `clarify` cases (c008 in each world): every conflicting value must be named.

@@ -8,7 +8,7 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 |---|---|---|
 | Rules, [split manifest](split-manifest.yaml), [CHANGELOG](CHANGELOG.md) | here | yes |
 | Each world's hand-written **specification** (generator input) | `worlds/<id>/spec/*.yaml` | yes |
-| Everything the generator writes (documents, transcripts, calendar JSON, cases, gold, manifest) | `worlds/<id>/…` | **no**: ignored by git, tracked by DVC once the team's remote exists (see below) |
+| Everything the generator writes (documents, transcripts, calendar JSON, cases, gold, manifest) | `worlds/<id>/…` | **no**: ignored by git, tracked by DVC through `dvc.yaml` and `dvc.lock` (see below) |
 | Prompt-injection fixtures (MC7) | `injection/fixtures.yaml` | yes: hand-written |
 | Locked test (TEST-01 to TEST-03) | the custodian's encrypted remote only | **never** |
 
@@ -151,4 +151,45 @@ The suite runs in CI (`eval` integration tests) and nightly. It fails on any E29
 
 - **Dataset versions** use semantic tags: `datasets-mvp1-vMAJOR.MINOR.PATCH`. `v0.1.0` is tagged after DS1 (DEV-01, DEV-02, VAL-01) passes its human audit.
 - **Corrections:** every correction to a frozen world creates a new version and a [CHANGELOG](CHANGELOG.md) entry.
-- **DVC:** the rendered outputs are reproducible from git (specification + generator + seed), so a rebuild plus `verify` restores them exactly. Tracking them with DVC needs a team storage remote. Once chosen, run `dvc init`, then `dvc add datasets/worlds/<id>` for each world, then `dvc push`. Only the `.dvc` pointer files go into git (the ignore rules already allow them).
+- **DVC:** [`dvc.yaml`](../dvc.yaml) is the datasets pipeline. It has one stage per world (`world@dev-01`, `world@dev-02`, `world@val-01`) and one per DS3 part (`ds3-layout-hard`, `ds3-rpwc`). Each stage names what it reads (the world's `spec/`, the generator, the RPWC sources) and what it writes. `dvc.lock`, which git keeps, records the hash of every input and output, so each commit pins the exact dataset files. The rendered outputs can also be rebuilt from git alone (generation is deterministic), so DVC is the shared, versioned copy, not the only one.
+- **Team remote `team-drive`:** a Google Drive folder, `Autonoetic-DVC`, shared by the two team members and synced by Google Drive for Desktop. DVC sees it as an ordinary folder, so there is no Google sign-in, key or token in DVC. The default path is `G:/My Drive/Autonoetic-DVC` (in [.dvc/config](../.dvc/config)).
+- **The locked test is never in this pipeline or remote.** The supervisor, as custodian, keeps TEST-01 to TEST-03 in a separate encrypted remote and records their hashes.
+
+### One-time set-up (each team member)
+
+1. Install DVC. If uv fails with "cannot move the file to a different disk drive" (AppData redirected to another drive), set `UV_TOOL_DIR` to a folder on the same drive first.
+
+   ```powershell
+   uv tool install dvc
+   ```
+
+2. Install [Google Drive for Desktop](https://www.google.com/drive/download/) and sign in. One member creates the folder `Autonoetic-DVC` in My Drive and shares it with the other as **Editor**; the other adds a shortcut to it in their own My Drive. Each member right-clicks the folder in File Explorer and chooses **Offline access → Available offline**, so DVC reads real files rather than placeholders.
+3. If the folder is not at `G:/My Drive/Autonoetic-DVC` on your machine, point DVC at it. This writes `.dvc/config.local`, which git ignores:
+
+   ```powershell
+   dvc remote modify --local team-drive url "<path to Autonoetic-DVC>"
+   ```
+
+### Everyday use (run in `mvp1/`)
+
+After changing a world's specification or the generator, rebuild what changed, store it, and commit `dvc.lock` with the change:
+
+```powershell
+dvc repro
+```
+
+```powershell
+dvc push
+```
+
+To get the files on another machine, after `git pull` (and once Drive for Desktop shows the other member's push as synced):
+
+```powershell
+dvc pull
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify datasets/worlds/dev-01
+```
+
+`dvc status` says whether the files on disk match `dvc.lock`.
