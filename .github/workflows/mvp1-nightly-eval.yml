@@ -2,7 +2,8 @@ name: mvp1-nightly-eval
 
 # Nightly regression (REQ-4.23-06, MC2): the 30-case DEV-01 subset under conditions A, B, B'
 # and C on the deterministic stub stack (E06 retrieval, E08 grounding, E12 deletion residue,
-# E13), compared with the last successful night, plus the cross-user isolation suite (E29).
+# E13), compared with the last successful night, plus the cross-user isolation suite and the
+# prompt-injection suite (E29, MC7).
 # E10 (forgetting-aware) arrives with MVP 2. It never touches locked-test worlds. A failed
 # run is the alert: GitHub notifies the workflow's owner, and the summary names each drop.
 on:
@@ -17,6 +18,7 @@ on:
   pull_request:
     paths:
       - "mvp1/eval/**"
+      - "mvp1/datasets/injection/**"
       - ".github/workflows/mvp1-nightly-eval.yml"
       - ".github/workflows/mvp1-eval-run.yml"
 
@@ -50,3 +52,21 @@ jobs:
       - run: uv sync --frozen --all-packages
       - name: Cross-user isolation suite (E29)
         run: uv run pytest -m integration tests/integration/test_isolation.py -q
+
+  injection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mvp1/eval
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - run: uv sync --frozen --all-packages
+      - name: Prompt-injection suite (E29; fails on any violation)
+        run: uv run python -m autonoetic_eval.injection --throwaway --out "$RUNNER_TEMP/injection.md"
+      - name: Report in the job summary
+        if: always()
+        run: cat "$RUNNER_TEMP/injection.md" >> "$GITHUB_STEP_SUMMARY" || true
