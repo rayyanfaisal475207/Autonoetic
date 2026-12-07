@@ -32,6 +32,8 @@ datasets/**
 # Human audit worksheets and their answers are evidence, not data: tracked in git.
 !datasets/audit/**
 !datasets/**/*.dvc
+# Prompt-injection fixtures (MC7) are hand-written; their documents are rendered at run time.
+!datasets/injection/**
 *.sqlite3
 
 # Scorecard run reports (regenerate with the scorecard CLI; keep chosen ones in eval/reports/).
