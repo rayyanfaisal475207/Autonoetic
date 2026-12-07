@@ -13,7 +13,9 @@ A world's ``spec/`` folder holds:
 Templates use placeholders, so every value the documents state comes from the ledger and its
 exact position is known: ``{{fact_id}}`` (the value this document version states),
 ``{{@person_or_project_id}}`` (a name or course code), ``{{@project_id:title}}``,
-``{{email:person_id}}`` and ``{{commit:commitment_id}}``.
+``{{email:person_id}}`` and ``{{commit:commitment_id}}``. ``{{@person_id:mention}}`` writes a
+name that only refers (an attendance list, "Ask X for …") and is not gold. A person marked
+``role_mailbox`` (an office) is an ``organization`` entity.
 """
 
 from pathlib import Path

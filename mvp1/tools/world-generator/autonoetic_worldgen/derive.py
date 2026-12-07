@@ -73,7 +73,12 @@ def build_case(
             stale = [s.display for s, _ in resolution.outranked + resolution.previous]
             if resolution.correction is not None:
                 stale += [s.display for s, _ in resolution.current]
-            forbidden += [v for v in stale if v not in answers and v not in forbidden]
+            # A written answer that names the old value ("it was £500") must not fail on it.
+            forbidden += [
+                v
+                for v in stale
+                if v not in answers and v not in forbidden and v not in (spec.answer or "")
+            ]
     for ref in spec.calendar:
         evidence.append(CalendarEvidence(calendar_id=ref["calendar_id"], event_id=ref["event_id"]))
     if spec.expect == "abstain":
@@ -113,6 +118,12 @@ def _value_text(value: object) -> str:
 
 _TITLES = ("Dr. ", "Prof. ", "Mr. ", "Ms. ", "Mrs. ")
 
+_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+_DUE_TEXT = re.compile(
+    rf"(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) )?"
+    rf"\d{{1,2}} (?:{_MONTHS})(?: \d{{4}})?"
+)
+
 
 def _mentions(
     bundle: WorldSpecBundle, text: str, refs: list[str | None]
@@ -133,7 +144,10 @@ def _mentions(
             for name in (person.name, bare, bare.split()[0]):
                 match = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text)
                 if match:
-                    found.append((match.start(), match.end(), ref, EntityType.PERSON))
+                    entity_type = (
+                        EntityType.ORGANIZATION if person.role_mailbox else EntityType.PERSON
+                    )
+                    found.append((match.start(), match.end(), ref, entity_type))
                     break
             continue
         project = next((p for p in bundle.persona.projects if p.project_id == ref), None)
@@ -163,8 +177,13 @@ def build_gold(bundle: WorldSpecBundle, transcripts: Transcripts) -> list[Extrac
                 "char_end": span.end,
                 "quote": span.text,
             }
+            if span.kind == "mention":  # a name that only refers (attendance, "Ask X"): no gold
+                continue
             if span.kind == "entity":
-                entity_type = EntityType.PERSON if span.detail == "person" else EntityType.PROJECT
+                entity_type = {
+                    "person": EntityType.PERSON,
+                    "organization": EntityType.ORGANIZATION,
+                }.get(span.detail or "", EntityType.PROJECT)
                 spans.append(
                     ExtractionGoldSpan(
                         **base,
@@ -196,6 +215,24 @@ def build_gold(bundle: WorldSpecBundle, transcripts: Transcripts) -> list[Extrac
                     )
                 )
                 refs = [commitment.owner, commitment.counterparty]
+                due_text = _DUE_TEXT.findall(span.text) if commitment.due else []
+                if len(due_text) == 1:  # "… by Friday 6 February": the due date is a date span
+                    start = span.text.index(due_text[0])
+                    spans.append(
+                        ExtractionGoldSpan(
+                            **{
+                                **base,
+                                "span_id": f"{source}#{index:03d}.d1",
+                                "char_start": span.start + start,
+                                "char_end": span.start + start + len(due_text[0]),
+                                "quote": due_text[0],
+                            },
+                            kind=GoldSpanKind.DATE,
+                            entity_ref=commitment.owner or bundle.persona.self_id,
+                            predicate=Predicate.DUE_DATE,
+                            value=commitment.due,
+                        )
+                    )
             else:
                 fact = bundle.fact(span.ref)
                 statement = next(s for s in fact.statements if source in s.stated_in)

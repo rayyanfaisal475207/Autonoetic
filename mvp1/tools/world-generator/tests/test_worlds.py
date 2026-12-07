@@ -25,7 +25,7 @@ from autonoetic_worldgen.build import BuildError, build_world, check_world, veri
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 WORLDS = ("dev-01", "dev-02", "val-01")
 # Per world: (logical documents, files including versions, minimum extraction gold spans).
-PLAN = {"dev-01": (24, 33, 235), "dev-02": (25, 32, 180), "val-01": (24, 31, 175)}
+PLAN = {"dev-01": (24, 33, 218), "dev-02": (25, 32, 162), "val-01": (24, 31, 167)}
 CASE_FAMILIES = {
     "single_document": 6,
     "multi_document": 3,
