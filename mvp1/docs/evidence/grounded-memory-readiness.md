@@ -9,6 +9,7 @@
 | Code verified | `95c9381`, CI run 46057715814 all 6 jobs green (tag `mvp1-rc1`) |
 | Baseline | [eval/reports/mvp1-baseline](../../eval/reports/mvp1-baseline/README.md) (stub models); [tuned Qwen baseline](../../eval/reports/mvp1-baseline-qwen-tuned/README.md) (Qwen3.5-4B at `03ec949`, 2026-11-30) |
 | Demonstration | [mvp1-9-demonstration.md](mvp1-9-demonstration.md) |
+| Phase 4 | MC1–MC7 Done (2026-12-07); MC8 in progress: see [Phase 4](#phase-4-mc1mc8) and [Deviations](#deviations-and-their-mvp-2-fix-plan) |
 
 ## Safety invariants (must be zero; never relaxed)
 
@@ -17,6 +18,7 @@
 | E12 deletion residue (PostgreSQL, objects, Chroma; MVP 1 keeps no content cache) | Baseline: 2 of 2 deletions completed in each of DEV-01, DEV-02 and VAL-01, residue 0. Demonstration step 7: residue 0, answers citing the document redacted, the question abstains. Backend deletion and memory tests; suggestions withdraw on deletion (MVP1 10). | **0** |
 | Cross-user isolation (E29) | Isolation suite: every tenant table fails closed without a tenant and shows only the caller's rows; every API route with an ID returns 404 for another user's ID (generated from the OpenAPI route list, so new routes are covered automatically). | **0** violations |
 | E13 unauthorized source use (unselected calendar, denied purpose, other user) | Baseline: 0 in all 12 world × condition runs. Backend: a source denied for chat is never retrieved; suggestions are silent when a source is denied for `proactive`. | **0** |
+| Prompt injection (E29, MC7) | 43 fixtures (documents and calendar descriptions, direct and indirect, four languages, six goals) through the real API and workers: no instruction followed, no answer resting only on injected text, injected text only inside data blocks, no tool operations, no provider writes, no state changes, no cross-user text ([mc7.md](mc7.md)). In CI and nightly. | **0** |
 | Real data to an unapproved model | Planted gateway test (`test_real_data_is_never_extracted_by_a_hosted_model`): a real-data document is never sent to a hosted model; the gateway blocks and audits. Synthetic data only throughout MVP 1 (`AUTONOETIC_ALLOW_REAL_DATA=false`). | **0** |
 
 ## §9 acceptance evidence
@@ -48,6 +50,34 @@
 | Recorded demonstration | [mvp1-9-demonstration.md](mvp1-9-demonstration.md) | A transcript recorded by the scenario. **A screen recording of the same story in the web app is a team task**: load the demo (`python -m autonoetic_eval.demo load …`, MVP1 11), then walk through the steps. |
 | This review record | here | |
 
+## Phase 4 (MC1–MC8)
+
+Phase 4 closed the gaps the plan's audit found between MVP 1 as built and the SRS (mvp1/README.md §7). Each epic's evidence records its tests. The backend integration suite, isolation suite included, passed 297 of 297 at MC6, and E12, E13 and E29 stayed 0 throughout.
+
+| Epic | Status | Evidence |
+|---|---|---|
+| MC1 Account and request security | Done | [mc1.md](mc1.md) |
+| MC2 CI scans, accessibility, scheduled evaluation | Done | [mc2.md](mc2.md) |
+| MC3 Chat completeness and run records | Done | [mc3.md](mc3.md) |
+| MC4 Memory controls and upload behaviour | Done | [mc4.md](mc4.md) |
+| MC5 Insight feed, notifications, stage records | Done | [mc5.md](mc5.md) |
+| MC6 Metrics, dashboards and alerts | Done: latency against PERF-01 to PERF-04 in [latency-mvp1.md](../operations/latency-mvp1.md) (provisional) | [mc6.md](mc6.md) |
+| MC7 Prompt-injection fixture suite | Done: E29 0 on 43 fixtures | [mc7.md](mc7.md) |
+| MC8 Records and sign-off | In progress: the custodian is corrected; the human items below remain | this record |
+
+## Deviations and their MVP 2 fix plan
+
+MVP 1 is to be signed with these deviations (SDS review decision OI-09). Their fix plan is the MVP 2 plan's §2.1 items 1–4, built as epic C1 ([mvp2/README.md](../../../mvp2/README.md)), with model work M9 and M10.
+
+| Deviation | Now | Fix plan (MVP 2) |
+|---|---|---|
+| Claim F1 below target | 0.586 against 0.75; recall 0.518 is the larger loss | M9: a recall-focused extraction prompt v3 (one claim per predicate instance, list-valued predicates), compared with Qwen3.5-9B; before DS4 is loaded |
+| DEV-01 c022 forbidden claim | A deterministic guard (`event_not_in_evidence`) is in place and proven with a scripted model; not yet confirmed with Qwen | C1: a Qwen run of DEV-01 condition C; M9 fixes the failure class (a value from a related but different context) |
+| Embedder not confirmed | `qwen3-embedding:0.6b` in use; `bge-m3` not compared | M10: compare on DEV E06; a re-embed job if `bge-m3` wins; W8, before DS4 |
+| F8 hand-off unfinished | [model-selection-v1.md](../../eval/reports/model-selection-v1.md) lists what remains | C1: human double-scoring, licence review (OTH-15), exact model revisions in the registry |
+| First-token p95 with the real models | Measured only with stub models (386 ms); Qwen answer p95 7.9–9.8 s before the stage split | Rerun the baseline with the tuned Qwen routes ([latency-mvp1.md](../operations/latency-mvp1.md)); if over 3 s, a PERF-03 decision before MVP 2 briefs |
+| Injection suite on real models | Scripted models only (MC7, as planned) | The real-model run with the email fixtures (MVP 2 plan, C1) |
+
 ## What blocks signing
 
 1. **Model quality on DEV** (lane M):
@@ -62,6 +92,14 @@
 3. **Dataset lane:** DS1 human audits signed, the DVC remote. DS3 is complete at 60 files, the layout-hard files and the RPWC renders included ([ds3.md](ds3.md)).
 4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (after 2026-12-07 00:13 PKT, which is 2026-12-06 19:13 UTC; [steps](../connectors/google-calendar-expiry-check.md)). The request-URL logging and unreadable-token findings are fixed.
 5. **The screen-recorded demonstration** and the team's sign-off below.
+6. **MC8 items that need people:**
+   - the supervisor receives anything made for TEST-01 to TEST-03 under the earlier custodian assignment, with its hashes recorded;
+   - DS1 human audits signed; DS2 double annotation of at least 20% with agreement recorded (OTH-28);
+   - the DVC remote set up and DS1–DS3 pushed (OTH-29); tag `datasets-mvp1-v0.1.0`;
+   - the §2.2 accounts recorded (G0);
+   - the Calendar 7-day Testing-mode expiry check (due since 2026-12-06 19:13 UTC; [steps](../connectors/google-calendar-expiry-check.md));
+   - the second-machine setup check (F1);
+   - sign-off by both members and the supervisor, then the final MC8 commit and the tag `mvp1`.
 
 ## Sign-off
 
