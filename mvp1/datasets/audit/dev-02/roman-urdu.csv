@@ -1,7 +1,7 @@
 ﻿source,text,natural_Y_N,suggested_wording
-team-chat-note@1,QA Team Chat Note,,
-team-chat-note@1,"Regression testing Jumma 20 March, shaam 5 baje tak mukammal hogi.",,
-team-chat-note@1,- Aisha regression report Somvaar tak bhejegi,,
-question dev-02-c005,Brightline ki regression testing kab tak mukammal hogi?,,
-question dev-02-c016,Expense approval limit kitni hai?,,
-question dev-02-c021,Brightline ki saalana aamdani kitni hai?,,
+team-chat-note@1,QA Team Chat Note,Y,
+team-chat-note@1,"Regression testing Jumma 20 March, shaam 5 baje tak mukammal hogi.",Y,
+team-chat-note@1,- Aisha regression report Somvaar tak bhejegi,N,- Aisha regression report Peer tak bhejegi
+question dev-02-c005,Brightline ki regression testing kab tak mukammal hogi?,Y,
+question dev-02-c016,Expense approval limit kitni hai?,Y,
+question dev-02-c021,Brightline ki saalana aamdani kitni hai?,Y,

@@ -1,6 +1,6 @@
 ﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
 expenses-policy@2,transcripts/expenses-policy/v2.txt,documents/expenses-policy/v2.pdf,4,,,,
-hiring-note@1,transcripts/hiring-note/v1.txt,documents/hiring-note/v1.txt,4,,,,
+hiring-note@1,transcripts/hiring-note/v1.txt,documents/hiring-note/v1.txt,4,,,"""the first two weeks"" → claim / topic_of → the first two weeks (pairing duration)",
 minutes-3@1,transcripts/minutes-3/v1.txt,documents/minutes-3/v1.docx,5,,,,
 offsite-invite@1,transcripts/offsite-invite/v1.txt,documents/offsite-invite/v1.txt,3,,,,
 release-checklist@1,transcripts/release-checklist/v1.txt,documents/release-checklist/v1.docx,2,,,,
