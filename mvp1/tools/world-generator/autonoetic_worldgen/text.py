@@ -14,7 +14,7 @@ PLACEHOLDER = re.compile(r"\{\{([^{}]+)\}\}")
 BLOCK_SEPARATOR = "\n\n"
 CELL_SEPARATOR = " | "
 
-SpanKind = Literal["fact", "entity", "email", "commitment"]
+SpanKind = Literal["fact", "entity", "email", "commitment", "mention"]
 
 
 class TemplateError(ValueError):
@@ -28,7 +28,7 @@ class Span:
     start: int
     end: int
     text: str
-    detail: str | None = None  # "title" / "code" for projects, "person" / "project" for entities
+    detail: str | None = None  # "person" / "organization" / "project_title" / "project_code"
 
 
 @dataclass(frozen=True)
@@ -69,8 +69,10 @@ def _resolve(
     if key.startswith("@"):
         ref, _, part = key.removeprefix("@").partition(":")
         person = next((p for p in bundle.persona.people if p.person_id == ref), None)
+        if person is not None and part == "mention":
+            return person.name, "mention", ref, None
         if person is not None:
-            return person.name, "entity", ref, "person"
+            return person.name, "entity", ref, "organization" if person.role_mailbox else "person"
         project = next((p for p in bundle.persona.projects if p.project_id == ref), None)
         if project is None:
             raise TemplateError(f"{source}: unknown entity {ref!r}")

@@ -1,6 +1,6 @@
 [project]
 name = "autonoetic-worldgen"
-version = "0.2.0"
+version = "0.3.0"
 description = "Seeded synthetic world generator: personas, ledgers, timelines, documents, calendars, evaluation cases and extraction gold (F4)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

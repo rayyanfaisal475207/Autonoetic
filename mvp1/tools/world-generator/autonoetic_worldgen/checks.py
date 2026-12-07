@@ -116,7 +116,10 @@ def check_text(bundle: WorldSpecBundle, transcripts: Transcripts) -> list[str]:
         for name in names | codes:
             for match in re.finditer(re.escape(name), transcript.text):
                 if not _covered(
-                    transcript, match.start(), match.end(), ("entity", "commitment", "fact")
+                    transcript,
+                    match.start(),
+                    match.end(),
+                    ("entity", "mention", "commitment", "fact"),
                 ):
                     problems.append(f"{where}: {name!r} written literally; use a placeholder")
         for block in transcript.blocks:

@@ -38,7 +38,7 @@ from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError,
 from autonoetic_worldgen.spec import WorldSpecBundle
 from autonoetic_worldgen.text import RenderedBlock, Transcript
 
-ROMAN_URDU_DAYS = "Somvaar|Mangal|Budh|Jumeraat|Jumma|Hafta|Itwaar|kal|parson|baje|subah|shaam"
+ROMAN_URDU_DAYS = "Peer|Somvaar|Mangal|Budh|Jumeraat|Jumma|Hafta|Itwaar|kal|parson|baje|subah|shaam"
 NUMBER_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty"
 UNITS = (
     r"pages?|words?|days?|nights?|weeks?|months?|hours?|minutes?|members?|people|clinics?|sites?|"
