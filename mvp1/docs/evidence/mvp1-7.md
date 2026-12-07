@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP1 7 — Google Calendar read (mvp1/README.md §7) |
 | Lane | P — Platform / backend (screens: lane E) |
-| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9; its four findings fixed). Open: the 7-day Testing-mode expiry (check after 2026-12-07 00:13 PKT, which is 2026-12-06 19:13 UTC; steps: [google-calendar-expiry-check.md](../connectors/google-calendar-expiry-check.md)) |
+| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9; its four findings fixed). Open: the 7-day Testing-mode expiry (check after 2026-12-14 17:24 PKT, which is 12:24 UTC; the local database was lost on 2026-12-07 and the test account was connected again then; steps: [google-calendar-expiry-check.md](../connectors/google-calendar-expiry-check.md)) |
 | Recorded | 2026-11-25 |
 | Final commit verified | `2bcf6fa` |
 
@@ -129,7 +129,7 @@ Screen decisions:
 ## Still open
 
 - **Staging proof leftovers:**
-  - after 2026-12-07 00:13 PKT, which is 2026-12-06 19:13 UTC, confirm the 7-day Testing-mode expiry and record the token endpoint's error ([steps](../connectors/google-calendar-expiry-check.md));
+  - after 2026-12-14 17:24 PKT (12:24 UTC; reconnected on 2026-12-07 after the local database was lost), confirm the 7-day Testing-mode expiry and record the token endpoint's error ([steps](../connectors/google-calendar-expiry-check.md));
   - optionally, read a private calendar shared from a second synthetic account.
 - All four staging-proof findings are fixed. One observation stays as designed: a manual *Sync now* retries a `permission_lost` calendar, which lets it recover if access returns.
 - **Later epics:**
