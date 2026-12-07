@@ -68,11 +68,11 @@ Recorded 2026-12-03 and 2026-12-04, decided by rayyanfaisal475207 (repository ow
 
 ### 2.2 Accounts and environment
 
-- [ ] Google Cloud **dev/staging project**: OAuth consent screen in Testing mode, Calendar API enabled, redirect URIs for local and staging.
-- [ ] **Synthetic Google test accounts** created by the team (never personal accounts), registered as test users, with each MVP 1 world's calendars loaded into them for the staging proof of MVP1 7. *One account with DEV-01's calendars was used for the staging proof on 2026-11-29; the other worlds are not loaded.*
-- [ ] **DVC remotes:** one for development and validation worlds, and a separate **encrypted, custodian-only** remote for the locked test.
-- [ ] **Docker Desktop** on every developer machine (16 GB RAM recommended). Celery workers run inside Docker, because Celery does not officially support Windows.
-- [ ] Branch protection on `main`, so that pull requests and passing CI are required (repository owner, optional but recommended).
+- [x] Google Cloud **dev/staging project**: OAuth consent screen in Testing mode, Calendar API enabled, redirect URIs for local and staging. *Done 2026-11-29: the team's dev project (Testing, External) with a web client; the registered redirect URI is the local one (`localhost:3000`), and a staging one is added when a staging host exists ([mvp1-7.md](docs/evidence/mvp1-7.md)).*
+- [ ] **Synthetic Google test accounts** created by the team (never personal accounts), registered as test users, with each MVP 1 world's calendars loaded into them for the staging proof of MVP1 7. *One account with DEV-01's calendars was used for the staging proof on 2026-11-29 and connected again on 2026-12-07 for the expiry check; the other worlds are not loaded.*
+- [ ] **DVC remotes:** one for development and validation worlds, and a separate **encrypted, custodian-only** remote for the locked test. *Not set up (2026-12-07): the team chooses the development remote; the supervisor, as custodian, the locked one.*
+- [ ] **Docker Desktop** on every developer machine (16 GB RAM recommended). Celery workers run inside Docker, because Celery does not officially support Windows. *The main machine runs it (engine 29.5.3, 2026-12-07); the second machine is confirmed with the second-machine check (F1).*
+- [x] Branch protection on `main`, so that pull requests and passing CI are required (repository owner, optional but recommended). *Checked 2026-12-07: nine required checks (`changes`, `python`, `contract-drift`, `isolation`, `web`, `docker-build`, `security`, `secret-scan`, `commit-policy`); reviews are not required and admins are not held to it, which suits a two-member team.*
 
 ### 2.3 Foundations (main plan Appendix A) — the critical path
 
@@ -1149,7 +1149,7 @@ Update this table in every epic evidence commit.
 | MC6 Metrics, dashboards and alerts | P | rayyanfaisal475207 | **Done**: Prometheus metrics from API, worker, relay and scheduler with code-only labels; retrieval and first-token times per run; trace IDs from request to outbox to worker in JSON logs, linked to run IDs; observability profile with a live dashboard and five alerts tested by promtool; latency report against PERF-01 to PERF-04 (provisional) | [mc6.md](docs/evidence/mc6.md) |
 | MC7 Prompt-injection fixture suite | D, E/I | rayyanfaisal475207 | **Done**: 43 fixtures (documents and calendar descriptions; direct and indirect; English, Roman Urdu, Urdu, mixed; six goals) through the real API and workers with scripted models; E29 0; no tools, provider writes or state changes; a model that obeys injections is caught; in CI and nightly | [mc7.md](docs/evidence/mc7.md) |
 | MC8 Records and sign-off without models | all | rayyanfaisal475207 | **In progress**: locked-test custodian corrected to the supervisor; Phase 4 evidence and deviations with their MVP 2 fix plan in the readiness record. DS1 audits and DS2 double annotation recorded, and their fixes applied (2026-12-07). Waiting on people: TEST handover, DVC remote, §2.2 accounts, Calendar expiry check, second-machine check, screen recording, sign-off, tag `mvp1` | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
-| MVP1 9 Grounded Memory Readiness | all | | **`mvp1-rc1`**: demonstration (27/27), baseline on DEV and VAL, E26/E28, every safety invariant 0; with the tuned Qwen models E06 and E08 are met on DEV; open: claim F1, DEV-01 c022, the corrected DS2 gold's review, then sign-off | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
+| MVP1 9 Grounded Memory Readiness | all | | **`mvp1-rc1`**: demonstration (27/27), baseline on DEV and VAL, E26/E28, every safety invariant 0; with the tuned Qwen models E06 and E08 are met on DEV; open: claim F1 (to re-measure on the audited gold `v0.1.0-dev.3`), DEV-01 c022, then sign-off; the DS2 gold's human review is done (2026-12-07) | [grounded-memory-readiness.md](docs/evidence/grounded-memory-readiness.md) |
 
 ---
 

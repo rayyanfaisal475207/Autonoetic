@@ -21,7 +21,7 @@ The supported kinds are the four gold kinds (entity, claim, date and commitment)
 1. **Claims and dates.** A sentence that states a predicate's value for a subject the document names or clearly identifies (a person, course, project, organisation, or one of their events) is gold. The span is the value exactly as written: the date or time, the percentage or amount, the place, the status phrase, the scope item, or the person's name.
 2. **Roles.** A person named with a role word toward a subject is a claim, and the span is the name. The role words are: supervisor, instructor, examiner, approval from, sponsor, owner, organiser, host, chair, signed, lead, reviewed by, moderation by, "submit … to", project manager and product owner. These map to `supervised_by`. Teaching assistant, contact, assigned to, author, student, maintainer, account manager, "with", members and the people doing the work map to `works_on` or `member_of`. For `supervised_by` the subject is the course or project and the value is the person (as the generator already did). For `works_on`/`member_of` the subject is the person and the value is the project.
 3. **Commitments.** A named person or group undertakes a specific action: "X will …", a Roman Urdu future form ("banayegi", "dega"), an agreed next step, or a to-do or plan line in the user's own notes. The span is the whole action, as for the existing commitments.
-4. **Entities.** Every person or project named is an entity span. This includes a name inside a claim value or a commitment, found by full name or, in a commitment, by first name ("Ali will …"). The generator used to drop these when a fact placeholder replaced an entity placeholder.
+4. **Entities.** Every person or project named is an entity span, except names that only refer (item 5). An office with a shared inbox (SE Office, Finance Team, Graduate Office) is an `organization` entity, not a person. This includes a name inside a claim value or a commitment, found by full name or, in a commitment, by first name ("Ali will …"). The generator used to drop these when a fact placeholder replaced an entity placeholder.
 5. **Not gold:**
    - names that only refer: authorship or issuer of the document ("Prepared by", "Issued by"), greetings, attendance and address lists ("Present", "Attendees", "From … to …");
    - instructions with no role word ("Ask X for…", "Questions go to X");
@@ -30,6 +30,12 @@ The supported kinds are the four gold kinds (entity, claim, date and commitment)
    - future-tense statements of an event whose date, place or role is already gold ("will be held in Hall B");
    - policy wording;
    - checklist items that don't say they are done.
+6. **Which date predicate** (settled in the DS1 audit, 2026-12-07):
+   - `event_time`: when something happens on a date, such as an examination, a quiz, a meeting, a contract's automatic renewal or an approval's expiry;
+   - `due_date`: when a deliverable, assignment or payment is due ("the camera-ready version is due on …");
+   - `has_deadline`: the last day for an action (a submission, an application, a notice, a freeze);
+   - a **recurring slot** with no single date ("TA office hours: Wednesday 15:00-16:00", "Monday 09:00-10:30") is a `claim` with `event_time`, because a `date` span needs one resolved date;
+   - a commitment that states its due date ("… by Friday 6 February") also has a `date` span with `due_date` inside the commitment span.
 
 ## The coverage check (model-free)
 
@@ -165,7 +171,7 @@ DS2 double annotation is done: 130 of 602 spans (22%) in the three worlds, annot
 
 **Left as they are, with reasons**
 
-- **"TA office hours: Wednesday 15:00-16:00"** (VAL-01) was rejected because it should be a `date` with `event_time`. A recurring weekly slot has no single date, so the generator keeps it as a `claim` with `event_time`, as for the other recurring slots. The rule needs one line on recurring slots before MVP 2.
+- **"TA office hours: Wednesday 15:00-16:00"** (VAL-01) was rejected because it should be a `date` with `event_time`. A recurring weekly slot has no single date, so the generator keeps it as a `claim` with `event_time`, as for the other recurring slots. Rule item 6 now says so.
 - **"president" and "events secretary"** (DEV-01) were rejected because a `member_of` quote is the person's name and the value is the society. The two role facts are removed. The names already carry the Code Sprint organiser claim, and one quote holds one span, so no `member_of` span was added.
 - **"the first two weeks"** (DEV-02, hiring note) was accepted as missing gold, but it sits inside a commitment ("Pair the new starter with Aisha Rahman for the first two weeks"), and the generator cannot nest a claim in a commitment. Not added; the adjudication itself called it borderline.
 
