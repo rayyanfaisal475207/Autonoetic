@@ -20,6 +20,9 @@ COLUMNS = [
 COST_COLUMNS = [
     ("e26_latency_ms_p50", "E26 p50 ms"),
     ("e26_latency_ms_p95", "E26 p95 ms"),
+    ("e26_retrieval_ms_p95", "E26 retrieval p95 ms"),
+    ("e26_first_token_ms_p95", "E26 first token p95 ms"),
+    ("e26_api_ms_p95", "E26 API p95 ms"),
     ("e28_model_calls", "E28 model calls"),
     ("e28_tokens", "E28 tokens"),
     ("e28_cost_usd", "E28 cost (USD)"),

@@ -176,10 +176,22 @@ def test_latency_percentiles_and_cost_are_reported_per_condition() -> None:
             cost_usd=0.0,
         )  # fmt: skip
     )
-    metrics = cost_metrics([{"latency_ms": 12.0}, {"latency_ms": 18.0}], log)
+    metrics = cost_metrics(
+        [
+            {"latency_ms": 12.0, "retrieval_ms": 2.0, "first_token_ms": 9.0},
+            {"latency_ms": 18.0, "retrieval_ms": 3.0, "first_token_ms": None},
+        ],
+        log,
+        api_ms=[1.0, 4.0, 2.0],
+    )
     assert metrics == {
         "e26_latency_ms_p50": 12.0,
         "e26_latency_ms_p95": 18.0,
+        "e26_retrieval_ms_p50": 2.0,
+        "e26_retrieval_ms_p95": 3.0,
+        "e26_first_token_ms_p50": 9.0,
+        "e26_first_token_ms_p95": 9.0,
+        "e26_api_ms_p95": 4.0,
         "e28_model_calls": 1,
         "e28_tokens": 150,
         "e28_cost_usd": 0.0,

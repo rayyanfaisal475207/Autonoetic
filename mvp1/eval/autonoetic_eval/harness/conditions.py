@@ -51,6 +51,8 @@ class CaseOutput:
     first_claims: int = 0  # claims the first draft made
     final_claims: int = 0  # claims that passed grounding
     run_id: str | None = None  # the answer run (agent_runs) behind this output
+    retrieval_ms: float | None = None  # PERF-02, from the run
+    first_token_ms: float | None = None  # PERF-03, from the run
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -172,4 +174,6 @@ def answer(
         first_claims=len(first) if first is not None else final,
         final_claims=final if detail["status"] == "answered" else 0,
         run_id=detail.get("run_id"),
+        retrieval_ms=(detail.get("run") or {}).get("retrieval_ms"),
+        first_token_ms=(detail.get("run") or {}).get("first_token_ms"),
     )

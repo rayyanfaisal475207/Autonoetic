@@ -3,6 +3,7 @@ case's own step. Records one ``eval_runs`` row per condition with its case resul
 
 import json
 import math
+import time
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -44,17 +45,66 @@ def percentile(values: list[float], q: float) -> float | None:
     return round(ordered[max(0, math.ceil(q * len(ordered)) - 1)], 3)
 
 
-def cost_metrics(results: list[dict[str, Any]], usage: UsageLog) -> dict[str, Any]:
-    """E26 end-to-end answer latency (API time per question) and E28 model use and cost."""
-    latencies = [float(r["latency_ms"]) for r in results if r["latency_ms"] is not None]
+def _values(results: list[dict[str, Any]], key: str) -> list[float]:
+    return [float(r[key]) for r in results if r.get(key) is not None]
+
+
+def cost_metrics(
+    results: list[dict[str, Any]], usage: UsageLog, api_ms: list[float] | None = None
+) -> dict[str, Any]:
+    """E26 latency and E28 model use and cost.
+
+    E26 is the end-to-end answer (API time per question, PERF-04), and apart from it retrieval
+    (PERF-02) and the first answer content (PERF-03) as each answer run recorded them, and
+    every other API request of the replay (PERF-01)."""
+    latencies = _values(results, "latency_ms")
+    retrieval = _values(results, "retrieval_ms")
+    first_token = _values(results, "first_token_ms")
     summary = usage.summary()
+    stages = {
+        "e26_retrieval_ms_p50": percentile(retrieval, 0.50),
+        "e26_retrieval_ms_p95": percentile(retrieval, 0.95),
+        "e26_first_token_ms_p50": percentile(first_token, 0.50),
+        "e26_first_token_ms_p95": percentile(first_token, 0.95),
+    }
+    if api_ms is not None:
+        stages["e26_api_ms_p95"] = percentile(api_ms, 0.95)
     return {
         "e26_latency_ms_p50": percentile(latencies, 0.50),
         "e26_latency_ms_p95": percentile(latencies, 0.95),
+        **stages,
         "e28_model_calls": summary["calls"],
         "e28_tokens": sum(r.input_tokens + r.output_tokens for r in usage.records),
         "e28_cost_usd": round(float(summary["cost_usd"]), 6),
     }
+
+
+class ApiTimer:
+    """Times every replay request except asking a question (PERF-01: API and database)."""
+
+    def __init__(self) -> None:
+        self.values: list[float] = []
+
+    def attach(self, client: Any) -> None:
+        client.event_hooks["request"].append(self._start)
+        client.event_hooks["response"].append(self._stop)
+
+    @staticmethod
+    def _is_answer(request: Any) -> bool:
+        path = str(request.url.path)
+        return (
+            str(request.method) == "POST"
+            and path.startswith("/api/v1/chat/")
+            and (path.endswith("/messages") or path.endswith("/regenerate"))
+        )
+
+    def _start(self, request: Any) -> None:
+        request.extensions["autonoetic_started"] = time.perf_counter()
+
+    def _stop(self, response: Any) -> None:
+        started = response.request.extensions.get("autonoetic_started")
+        if started is not None and not self._is_answer(response.request):
+            self.values.append(round((time.perf_counter() - started) * 1000, 3))
 
 
 def evaluate_world(
@@ -70,6 +120,8 @@ def evaluate_world(
     for case in cases:
         by_step[case.time_point].append(case)
     replay = WorldReplay(world, stack, tag=tag)
+    timer = ApiTimer()
+    timer.attach(replay.client)
     user_id = replay.start()
     started = stack.clock.now()
     unselected = {calendar for calendar, chosen in replay.selection.items() if not chosen}
@@ -94,6 +146,8 @@ def evaluate_world(
                         "output": out.as_json(),
                         "scores": scores,
                         "latency_ms": round(out.latency_ms, 3),
+                        "retrieval_ms": out.retrieval_ms,
+                        "first_token_ms": out.first_token_ms,
                         "error": out.error,
                     }
                 )
@@ -135,7 +189,7 @@ def evaluate_world(
     for condition in conditions:
         metrics = aggregate([r["scores"] for r in results[condition]])
         metrics["e12_residue"] = e12["residue"]
-        metrics.update(cost_metrics(results[condition], usage.logs[condition.value]))
+        metrics.update(cost_metrics(results[condition], usage.logs[condition.value], timer.values))
         evaluation["conditions"][condition.value] = metrics
         if stack.engines.eval is not None and dataset_id is not None:
             evaluation["run_ids"][condition.value] = str(

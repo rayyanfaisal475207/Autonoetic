@@ -19,6 +19,17 @@
             "title": "Config Version",
             "type": "string"
           },
+          "first_token_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Token Ms"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -43,6 +54,17 @@
           "model_calls": {
             "title": "Model Calls",
             "type": "integer"
+          },
+          "retrieval_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Ms"
           },
           "status": {
             "title": "Status",

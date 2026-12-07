@@ -211,3 +211,55 @@ def test_a_drop_in_the_latest_evaluation_run_raises_the_regression_gauge(
     _eval_run(pipe.db, world, 10, {"e06_mrr": 0.4, "errors": 0})
     refresh_eval_regressions(pipe.db.eval, force=True)
     assert sample("autonoetic_eval_regressions", world=world) == 1
+
+
+def test_an_answer_reports_retrieval_first_token_and_whole_answer_times(
+    pipe: Pipeline, tenant: Tenant
+) -> None:
+    """E26 by stage (PERF-02, PERF-03, PERF-04): each answer observes all three histograms."""
+    from autonoetic.answers.service import AnswerDeps
+    from autonoetic.llm_gateway import build_gateway
+
+    client = TestClient(
+        create_app(
+            settings=Settings(environment="test"),
+            engine=pipe.db.app,
+            clock=pipe.clock,
+            object_store=pipe.objects,
+            answers=AnswerDeps(
+                engine=pipe.db.app,
+                gateway=build_gateway(Settings(environment="test"), clock=pipe.clock),
+                vectors=pipe.vectors,
+                embedder=pipe.embedder,
+            ),
+        )
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD}
+        ).status_code
+        == 204
+    )
+    counts = {
+        stage: sample("autonoetic_answer_stage_seconds_count", stage=stage, trigger="user")
+        for stage in ("retrieval", "first_token", "answer")
+    }
+    chat = client.post("/api/v1/chat/sessions", json={"title": "timing"}).json()["id"]
+    question = "When is the final exam?"
+    with json_lines("autonoetic.api.routes_chat") as runs:
+        streamed = client.post(f"/api/v1/chat/sessions/{chat}/messages", json={"content": question})
+    assert streamed.status_code == 200
+    assert "answer.abstained" in streamed.text or "answer.completed" in streamed.text
+    # One line for the run, under its run ID and the request's trace; never the question.
+    run_id = re.search(r'"run_id":"([0-9a-f-]{36})"', streamed.text)
+    assert run_id is not None
+    assert [(line["run_id"], line["trace_id"]) for line in runs] == [
+        (run_id.group(1), streamed.headers["X-Trace-Id"])
+    ]
+    assert str(runs[0]["message"]).startswith("answer run ")
+    assert question not in json.dumps(runs)
+    for stage, before in counts.items():
+        assert (
+            sample("autonoetic_answer_stage_seconds_count", stage=stage, trigger="user")
+            == before + 1
+        ), stage

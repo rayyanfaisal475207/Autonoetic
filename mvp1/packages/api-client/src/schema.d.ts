@@ -1183,6 +1183,8 @@ export interface components {
             condition: string | null;
             /** Config Version */
             config_version: string;
+            /** First Token Ms */
+            first_token_ms?: number | null;
             /**
              * Id
              * Format: uuid
@@ -1196,6 +1198,8 @@ export interface components {
             };
             /** Model Calls */
             model_calls: number;
+            /** Retrieval Ms */
+            retrieval_ms?: number | null;
             /** Status */
             status: string;
             /** Steps */
