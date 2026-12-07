@@ -34,7 +34,8 @@ worlds:
     built_for: MVP 2-3
     timezone: America/New_York
     status: planned
-  # Locked test: chosen, generated and held by the custodian only (Gate 1 decision record E-06).
+  # Locked test: chosen, generated and held by the custodian (the supervisor; decision E-06,
+  # SRS OTH-26, BR-06) only.
   # Nothing about these worlds beyond their IDs is ever stored in this repository.
   - world_id: test-01
     partition: locked_test

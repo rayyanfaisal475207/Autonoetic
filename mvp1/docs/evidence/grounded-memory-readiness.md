@@ -58,7 +58,7 @@
      - human double annotation of the DS2 gold (the corrected gold is merged; [ds2-coverage.md](ds2-coverage.md));
      - confirm the embedder (a `bge-m3` comparison);
      - finish the F8 hand-off: [model-selection-v1.md](../../eval/reports/model-selection-v1.md) lists what signing needs (human double-scoring, licence review, model revisions).
-2. **Gate 1:** every decision recorded (plan approved, D-04 accepted, E-03 accepted, E-05 hand-written seeds, E-06 custodian rayyanfaisal475207, A1–A12 approved on 2026-12-03; D-07 option (b) on 2026-12-04, [ADR 005](../adr/005-agents-only-where-a-workflow-needs-them.md)). Still open: the §2.2 accounts.
+2. **Gate 1:** every decision recorded (plan approved, D-04 accepted, E-03 accepted, E-05 hand-written seeds, A1–A12 approved on 2026-12-03; D-07 option (b) on 2026-12-04, [ADR 005](../adr/005-agents-only-where-a-workflow-needs-them.md)). **E-06 corrected on 2026-12-07:** the locked-test custodian is the supervisor (SRS v1.4 OTH-26, BR-06), not rayyanfaisal475207 as recorded on 2026-12-03. Still open: the §2.2 accounts, and the handover to the supervisor of anything made under the earlier assignment, with hashes recorded.
 3. **Dataset lane:** DS1 human audits signed, the DVC remote. DS3 is complete at 60 files, the layout-hard files and the RPWC renders included ([ds3.md](ds3.md)).
 4. **MVP1 7 staging proof:** steps 1–9 passed against real Google on 2026-11-29 ([mvp1-7.md](mvp1-7.md)). Still open: the 7-day Testing-mode expiry check (after 2026-12-07 00:13 PKT, which is 2026-12-06 19:13 UTC; [steps](../connectors/google-calendar-expiry-check.md)). The request-URL logging and unreadable-token findings are fixed.
 5. **The screen-recorded demonstration** and the team's sign-off below.
