@@ -1,8 +1,8 @@
 ﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
-cs401-syllabus@3,transcripts/cs401-syllabus/v3.txt,documents/cs401-syllabus/v3.pdf,16,yes,,"""supervised and unsupervised learning, model evaluation and responsible deployment"" → claim / topic_of → supervised and unsupervised learning, model evaluation and responsible deployment",
-cs403-a2-brief@2,transcripts/cs403-a2-brief/v2.txt,documents/cs403-a2-brief/v2.pdf,4,yes,,"""unit, integration and regression testing"" → claim / topic_of → unit, integration and regression testing",
-hackathon-flyer@1,transcripts/hackathon-flyer/v1.txt,documents/hackathon-flyer/v1.txt,4,yes,,,
-meeting-notes-1@1,transcripts/meeting-notes-1/v1.txt,documents/meeting-notes-1/v1.docx,8,,,,
-reading-list@1,transcripts/reading-list/v1.txt,documents/reading-list/v1.txt,4,,,,
-society-event-plan@1,transcripts/society-event-plan/v1.txt,documents/society-event-plan/v1.docx,11,yes,,,
-todo-list@1,transcripts/todo-list/v1.txt,documents/todo-list/v1.txt,4,,"""Friday 6 February"" → date / due_date → 2026-02-06",,
+cs401-syllabus@3,transcripts/cs401-syllabus/v3.txt,documents/cs401-syllabus/v3.pdf,16,yes,,"""supervised and unsupervised learning, model evaluation and responsible deployment"" → claim / topic_of → supervised and unsupervised learning, model evaluation and responsible deployment","""supervised and unsupervised learning, model evaluation and responsible deployment"" → claim / topic_of → supervised and unsupervised learning, model evaluation and responsible deployment"
+cs403-a2-brief@2,transcripts/cs403-a2-brief/v2.txt,documents/cs403-a2-brief/v2.pdf,4,yes,,"""unit, integration and regression testing"" → claim / topic_of → unit, integration and regression testing","""unit, integration and regression testing"" → claim / topic_of → unit, integration and regression testing"
+hackathon-flyer@1,transcripts/hackathon-flyer/v1.txt,documents/hackathon-flyer/v1.txt,4,yes,,,none
+meeting-notes-1@1,transcripts/meeting-notes-1/v1.txt,documents/meeting-notes-1/v1.docx,8,,,,none
+reading-list@1,transcripts/reading-list/v1.txt,documents/reading-list/v1.txt,4,,,,none
+society-event-plan@1,transcripts/society-event-plan/v1.txt,documents/society-event-plan/v1.docx,11,yes,,,none
+todo-list@1,transcripts/todo-list/v1.txt,documents/todo-list/v1.txt,4,,"""Friday 6 February"" → date / due_date → 2026-02-06",,"""Friday 6 February"" → date / due_date → 2026-02-06"
