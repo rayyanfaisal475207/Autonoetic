@@ -325,10 +325,14 @@ def build_world(world_dir: Path, *, git_sha: str | None = None) -> BuildReport:
     spec_hash = hashlib.sha256()
     for path in sorted((world_dir / "spec").glob("*.yaml")):
         spec_hash.update(path.name.encode() + b"\0" + path.read_bytes().replace(b"\r\n", b"\n"))
+    # Hidden files are not world data: DVC writes a .gitignore beside the outputs it tracks.
     files = sorted(
         p
         for p in world_dir.rglob("*")
-        if p.is_file() and p.relative_to(world_dir).parts[0] != "spec" and p.name != "manifest.json"
+        if p.is_file()
+        and p.relative_to(world_dir).parts[0] != "spec"
+        and p.name != "manifest.json"
+        and not p.name.startswith(".")
     )
     manifest = {
         "world_id": bundle.world.world_id,

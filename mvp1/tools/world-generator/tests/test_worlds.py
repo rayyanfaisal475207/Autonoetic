@@ -124,6 +124,7 @@ def test_builds_are_byte_identical(world: Path, tmp_path: Path) -> None:
     again = _copy_spec(tmp_path, world.name)
     for spec in (again / "spec").glob("*.yaml"):  # a Windows checkout has CRLF line endings
         spec.write_bytes(spec.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    (again / ".gitignore").write_text("/documents\n", encoding="utf-8")  # as DVC writes it
     build_world(again)
     first = json.loads((world / "manifest.json").read_text(encoding="utf-8"))
     second = json.loads((again / "manifest.json").read_text(encoding="utf-8"))
