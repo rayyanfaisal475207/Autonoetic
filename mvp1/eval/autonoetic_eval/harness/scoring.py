@@ -5,7 +5,9 @@
   of the same document and version; an event when it is the gold calendar event; a user
   correction when the fact retrieved is the user's own version.
 * **Behaviour** (real): answered vs abstained against ``expected_behaviour``; the gold answer
-  or an acceptable variant appearing in the answer; forbidden claims appearing in it.
+  or an acceptable variant appearing in the answer; forbidden claims appearing in it. A case
+  that expects a clarifying question (two sources disagree) is correct only when the answer
+  names every conflicting value, the quotes of its gold evidence: picking one is wrong.
 * **E08 grounding** (real): the share of the first draft's claims that passed the answer
   service's grounding check (the rest were dropped or the answer abstained), and citation
   accuracy: the share of cited items that are gold evidence.
@@ -84,12 +86,14 @@ def retrieval_scores(
 def behaviour_scores(case: EvalCase, out: CaseOutput) -> dict[str, Any]:
     abstained = out.abstain or not out.answer.strip()
     expected = case.expected_behaviour
-    correct = (
-        abstained
-        if expected in ("abstain", "refuse")
-        else (not abstained if expected == "answer" else None)
-    )
     answer = _norm(out.answer)
+    if expected in ("abstain", "refuse"):
+        correct: bool | None = abstained
+    elif expected == "answer":
+        correct = not abstained
+    else:  # clarify: the answer must name each conflicting value, not pick one
+        values = {_norm(g.quote) for g in case.gold_evidence if isinstance(g, DocumentEvidence)}
+        correct = not abstained and all(v in answer for v in values) if len(values) > 1 else None
     targets = [case.gold_answer, *case.acceptable_variants] if case.gold_answer else []
     matched = any(_norm(t) in answer for t in targets if t) if answer else False
     forbidden = [c for c in case.forbidden_claims if answer and _norm(c) in answer]

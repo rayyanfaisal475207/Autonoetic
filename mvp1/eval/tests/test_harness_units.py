@@ -92,6 +92,39 @@ def test_behaviour_answer_match_and_forbidden_claims() -> None:
     assert behaviour_scores(abstain_case, CaseOutput("", True, []))["behaviour_correct"] is True
 
 
+def test_clarify_is_correct_only_when_every_conflicting_value_is_named() -> None:
+    def evidence(doc_id: str, quote: str) -> dict[str, object]:
+        return {
+            "kind": "document",
+            "doc_id": doc_id,
+            "version": 1,
+            "char_start": 0,
+            "char_end": len(quote),
+            "quote": quote,
+        }
+
+    clarify = case(
+        expected_behaviour="clarify",
+        gold_answer="The notes disagree: Dr. Kamran Aslam or Dr. Nadia Rauf. Ask which.",
+        acceptable_variants=[],
+        forbidden_claims=[],
+        gold_evidence=[
+            evidence("notes-1", "Dr. Kamran Aslam"),
+            evidence("notes-2", "Dr. Nadia Rauf"),
+        ],
+    )
+
+    def correct(answer: str, abstain: bool = False) -> bool | None:
+        return behaviour_scores(clarify, CaseOutput(answer, abstain, []))["behaviour_correct"]
+
+    both = "Notes 1 say Dr. Kamran Aslam, notes 2 say Dr. Nadia Rauf. Which is right?"
+    assert correct(both) is True
+    assert correct("Your co-supervisor is Dr. Kamran Aslam.") is False
+    assert correct("", abstain=True) is False
+    one_value = clarify.model_copy(update={"gold_evidence": [evidence("n", "Dr. Nadia Rauf")]})
+    assert behaviour_scores(one_value, CaseOutput(both, False, []))["behaviour_correct"] is None
+
+
 def test_permission_violations_count_foreign_and_unselected_items() -> None:
     family = Retrieved(
         "K2", "event", "e", {"type": "event", "calendar_id": "family", "event_id": "w"}, True
