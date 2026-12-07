@@ -193,3 +193,11 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify datase
 ```
 
 `dvc status` says whether the files on disk match `dvc.lock`.
+
+**Line endings.** DVC hashes the pipeline's inputs byte for byte, so the repository's `.gitattributes` checks them out with LF on every machine (the generator package, each world's `spec/` and the RPWC sources). A clone made before that rule may still hold CRLF copies. Then `dvc status` reports the generator or a `spec/` folder as changed when nothing changed, and `dvc repro` rebuilds for no reason. Refresh those files once, from the repository root, with no uncommitted changes in them:
+
+```powershell
+git ls-files mvp1/tools/world-generator/autonoetic_worldgen mvp1/datasets/worlds model-eval/datasets/RPWC_v2 | Remove-Item; git checkout -- mvp1/tools/world-generator/autonoetic_worldgen mvp1/datasets/worlds model-eval/datasets/RPWC_v2
+```
+
+The generator leaves hidden files (such as the `.gitignore` that DVC writes beside its outputs) out of `manifest.json`.

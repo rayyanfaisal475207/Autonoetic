@@ -1,3 +1,8 @@
 # Shell scripts and Git hooks must keep LF line endings so they run on Windows (Git Bash) and Linux CI.
 *.sh text eol=lf
 .githooks/* text eol=lf
+# DVC hashes the datasets pipeline's inputs (mvp1/dvc.yaml) byte for byte, so they keep LF on every
+# machine; otherwise core.autocrlf makes each checkout look changed and rebuilds the datasets.
+mvp1/tools/world-generator/autonoetic_worldgen/** text eol=lf
+mvp1/datasets/worlds/*/spec/** text eol=lf
+model-eval/datasets/RPWC_v2/** text eol=lf
