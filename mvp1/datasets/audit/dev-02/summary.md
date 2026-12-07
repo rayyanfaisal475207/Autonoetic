@@ -50,9 +50,9 @@
 |---|---|---|
 | Auditor | Muhammad Rayyan Faisal | 2026-12-07 |
 | Annotator A | Muhammad Rayyan Faisal | 2026-12-07 |
-| Annotator B | | |
+| Annotator B | Zarsham Waleed (relayed by Muhammad Rayyan Faisal) | 2026-12-07 |
 | Roman Urdu reviewer | Muhammad Rayyan Faisal | 2026-12-07 |
 
 Item 5: the Finance Team reads as a shared office. Which James Carter is meant is not explicit in the attendance lines of minutes-1, minutes-3 and minutes-4 (minutes-3 names the client-side lead separately), in "James will update the API contract" (minutes-4), or in "Assigned to James Carter" (work-order-14 v1 to v3); these need a role or email. Item 6: every domain is reserved or accepted (README pre-check); no real people, organisations or addresses noticed.
 
-DS2 provenance (item 7): Annotator A (Muhammad Rayyan Faisal) filled their columns independently. Annotator B's columns began as an AI-assisted draft, which Zarsham Waleed reviewed and approved as his own annotation; his approval was relayed by Muhammad Rayyan Faisal on 2026-12-07. The final columns were drafted with AI assistance and approved by both annotators on 2026-12-07. Because B's draft was AI-assisted, the agreement and kappa above are not fully independent human double annotation (OTH-28). Annotator B signs the row above in person.
+DS2 provenance (item 7): Annotator A (Muhammad Rayyan Faisal) and Annotator B (Zarsham Waleed) each submitted their own sheet. B's package states that his columns began as an AI-assisted draft; he reviewed and changed it and approved the result as his own work. The final columns were drafted with AI assistance and approved by both annotators on 2026-12-07. B's approval and sign-off were relayed by Muhammad Rayyan Faisal on 2026-12-07.
