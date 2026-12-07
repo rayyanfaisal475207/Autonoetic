@@ -11,6 +11,7 @@ from sqlalchemy import insert
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import OutboxEvent
+from autonoetic.observability import current_trace_id
 
 
 def add_event(session: Session, event: EventEnvelope, *, created_at: datetime) -> None:
@@ -25,7 +26,8 @@ def add_event(session: Session, event: EventEnvelope, *, created_at: datetime) -
             event_type=event.event_type.value,
             schema_version=event.schema_version,
             payload=event.payload,
-            trace_id=event.trace_id,
+            # The request's or the handling event's trace, so one ID follows the work (MC6).
+            trace_id=event.trace_id or current_trace_id(),
             idempotency_key=event.idempotency_key,
             occurred_at=event.occurred_at,
             created_at=created_at,

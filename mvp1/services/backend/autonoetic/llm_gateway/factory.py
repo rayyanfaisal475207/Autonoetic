@@ -35,7 +35,7 @@ from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from autonoetic.llm_gateway.gateway import LlmGateway, ModelRoute
 from autonoetic.llm_gateway.policy import ProviderPolicy, SpendCap
 from autonoetic.llm_gateway.pricing import HOSTED_PRICES, Price
-from autonoetic.llm_gateway.sinks import AuditSink, DatabaseAuditSink, UsageSink
+from autonoetic.llm_gateway.sinks import METRICS, AuditSink, DatabaseAuditSink, UsageSink
 from autonoetic.llm_gateway.types import GenerationParams, ProviderKind
 
 # Routes every MVP 1 feature asks for. Each defaults to the stub until configured.
@@ -127,7 +127,7 @@ def build_gateway(
                 "ollama": " (set AUTONOETIC_LLM_OLLAMA_BASE_URL)",
             }.get(route.adapter, "")
             raise ValueError(f"route {name!r} uses adapter {route.adapter!r}, not configured{hint}")
-    return LlmGateway(
+    gateway = LlmGateway(
         adapters=adapters,
         routes=routes,
         clock=clock,
@@ -136,3 +136,5 @@ def build_gateway(
         usage=usage,
         audit=audit if audit is not None else DatabaseAuditSink(engine) if engine else None,
     )
+    gateway.add_usage_sink(METRICS)  # Prometheus: model latency, calls and tokens (MC6)
+    return gateway

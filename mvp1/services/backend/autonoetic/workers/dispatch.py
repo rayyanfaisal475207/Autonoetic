@@ -8,6 +8,7 @@ Consumers run as the sync worker role with the event's user as RLS tenant: an ev
 ever touch its own user's rows.
 """
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import UUID
@@ -25,10 +26,14 @@ from autonoetic.extraction.service import extract_document_version
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
+from autonoetic.metrics import PROJECTION_LAG, WORKER_EVENTS
+from autonoetic.observability import trace_scope
 from autonoetic.parsing.service import parse_document_version
 from autonoetic.projection.chunks import project_version
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.vector_store import VectorStore
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -157,10 +162,22 @@ def _mark(deps: WorkerDeps, consumer: str, event: EventEnvelope) -> None:
 def dispatch(deps: WorkerDeps, event: EventEnvelope) -> list[str]:
     """Run every consumer of ``event`` that hasn't processed it. Returns the consumers run."""
     ran = []
-    for name, consumer in CONSUMERS.get(event.event_type, []):
-        if _processed(deps, name, event):
-            continue
-        consumer(deps, event)
-        _mark(deps, name, event)
-        ran.append(name)
+    with trace_scope(event.trace_id):
+        for name, consumer in CONSUMERS.get(event.event_type, []):
+            if _processed(deps, name, event):
+                WORKER_EVENTS.labels(event.event_type.value, name, "skipped").inc()
+                continue
+            try:
+                consumer(deps, event)
+            except Exception:
+                WORKER_EVENTS.labels(event.event_type.value, name, "failed").inc()
+                # Codes only: the error field names the exception class, never its text.
+                log.warning("%s failed on %s", name, event.event_type.value, exc_info=True)
+                raise
+            _mark(deps, name, event)
+            WORKER_EVENTS.labels(event.event_type.value, name, "done").inc()
+            lag = (deps.clock.now() - event.occurred_at).total_seconds()
+            PROJECTION_LAG.labels(name).observe(max(lag, 0.0))
+            log.info("%s handled %s (lag %.0f ms)", name, event.event_type.value, lag * 1000)
+            ran.append(name)
     return ran

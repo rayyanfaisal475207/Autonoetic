@@ -17,6 +17,8 @@ or unacknowledged events are published again.
 """
 
 import argparse
+import contextlib
+import logging
 import signal
 import time
 from functools import cache
@@ -26,22 +28,37 @@ from typing import Any
 
 from autonoetic_contracts.events import EventEnvelope
 from celery import Celery
-from celery.signals import after_setup_logger
+from celery.signals import after_setup_logger, task_failure, worker_init
+from redis import Redis
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.clock import system_clock
 from autonoetic.config import Settings, get_settings
 from autonoetic.connectors.config import calendar_runtime_from
 from autonoetic.db.engine import make_engine
+from autonoetic.db.models import OutboxEvent
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.llm_gateway import build_gateway
 from autonoetic.logging_policy import quiet_http_client_logs
+from autonoetic.metrics import (
+    DEAD_LETTERS,
+    OUTBOX_BACKLOG,
+    OUTBOX_OLDEST_SECONDS,
+    OUTBOX_PUBLISH_FAILURES,
+    QUEUE_DEPTH,
+    reset_multiprocess_dir,
+    serve,
+)
+from autonoetic.observability import ContextFilter, JsonFormatter, configure_logging
 from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
 from autonoetic.workers.dispatch import WorkerDeps, dispatch
 
 TASK = "autonoetic.handle_event"
+QUEUE = "celery"  # Celery's default queue: a Redis list
 
 
 def make_embedder(settings: Settings) -> Embedder:
@@ -66,11 +83,32 @@ def worker_deps() -> WorkerDeps:
 quiet_http_client_logs()  # the relay and scheduler processes, and the worker before setup
 
 
-def _quiet_after_celery_logging(**_: Any) -> None:
+def _quiet_after_celery_logging(logger: logging.Logger | None = None, **_: Any) -> None:
     quiet_http_client_logs()  # Celery configures logging after import; hold the rule again
+    for handler in logger.handlers if logger is not None else []:
+        # JSON lines with the trace and run IDs, like the API (MC6).
+        handler.setFormatter(JsonFormatter())
+        handler.addFilter(ContextFilter())
 
 
 after_setup_logger.connect(_quiet_after_celery_logging)
+
+
+@worker_init.connect  # type: ignore[untyped-decorator]
+def _serve_worker_metrics(**_: Any) -> None:
+    """In the parent process: the children write multiprocess files, served merged here."""
+    reset_multiprocess_dir()
+    serve(get_settings().worker_metrics_port)
+
+
+@task_failure.connect  # type: ignore[untyped-decorator]
+def _count_dead_letter(sender: Any = None, args: Any = None, **_: Any) -> None:
+    """A task fails here only once its retries are spent: the event's work was not done."""
+    event_type = "unknown"
+    if getattr(sender, "name", None) == TASK and args:
+        with contextlib.suppress(ValueError):
+            event_type = EventEnvelope.model_validate_json(args[0]).event_type.value
+    DEAD_LETTERS.labels(event_type).inc()
 
 
 celery_app = Celery("autonoetic", broker=get_settings().redis_url)
@@ -101,9 +139,26 @@ def publish(event: EventEnvelope) -> None:
     celery_app.send_task(TASK, args=[event.model_dump_json()])
 
 
+def observe_outbox(engine: Any, *, now: Any, redis: Redis | None = None) -> None:
+    """Backlog and the oldest unpublished event's age; the worker queue's depth."""
+    with Session(engine) as session:
+        count, oldest = session.execute(
+            select(func.count(), func.min(OutboxEvent.created_at)).where(
+                OutboxEvent.published_at.is_(None)
+            )
+        ).one()
+    OUTBOX_BACKLOG.set(count)
+    OUTBOX_OLDEST_SECONDS.set(max((now - oldest).total_seconds(), 0.0) if oldest else 0.0)
+    if redis is not None:
+        QUEUE_DEPTH.labels(QUEUE).set(int(redis.llen(QUEUE)))
+
+
 def run_relay(poll_s: float = 1.0) -> None:
     settings = get_settings()
+    configure_logging()
+    serve(settings.relay_metrics_port)
     engine = make_engine(settings.relay_database_url)
+    redis = Redis.from_url(settings.redis_url)
     stopping = False
 
     def stop(_signum: int, _frame: FrameType | None) -> None:
@@ -114,12 +169,17 @@ def run_relay(poll_s: float = 1.0) -> None:
     signal.signal(signal.SIGINT, stop)
     while not stopping:
         result = relay_once(engine, publish, now=system_clock.now())
+        OUTBOX_PUBLISH_FAILURES.inc(result.failed)
+        with contextlib.suppress(Exception):  # metrics never stop the relay
+            observe_outbox(engine, now=system_clock.now(), redis=redis)
         if result.published == 0:
             time.sleep(poll_s)
 
 
 def run_scheduler(poll_s: float = 30.0) -> None:
     settings = get_settings()
+    configure_logging()
+    serve(settings.scheduler_metrics_port)
     engine = make_engine(settings.sync_database_url)
     stopping = False
 

@@ -179,6 +179,8 @@ pillow==13.0.0
     # via reportlab
 pluggy==1.7.0
     # via pytest
+prometheus-client==0.26.0
+    # via autonoetic-backend
 prompt-toolkit==3.0.53
     # via click-repl
 protobuf==7.36.2
