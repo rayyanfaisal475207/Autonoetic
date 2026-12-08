@@ -747,3 +747,66 @@ def test_rate_limits_are_retried_with_retry_after(
     assert outcome is not None and outcome.status == "succeeded"
     assert 7 in drive.sleeps
     assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1, 2]
+
+
+# --- reconnecting after a lost grant -----------------------------------------------------------------
+
+
+def _lose_grant(drive: Drive, tenant: Tenant) -> str:
+    """Google drops the grant (revoked, or the 7-day Testing expiry): the next poll finds out."""
+    drive.mock.state.revoke_refresh_tokens()
+    drive.mock.state.expire_access_tokens()
+    drive.sync(tenant, PLAN)
+    rows = owner_rows(
+        drive.db,
+        "SELECT a.id, a.status FROM connected_accounts a JOIN sources s"
+        " ON s.connected_account_id = a.id WHERE s.id = :s",
+        s=drive.drive_rows(tenant)[PLAN]["source_id"],
+    )
+    assert rows[0].status == "reauth_required"
+    assert drive.drive_rows(tenant)[PLAN]["connection_status"] == "reauth_required"
+    return str(rows[0].id)
+
+
+def _reauthorize(drive: Drive, client: TestClient, account: str) -> httpx.Response:
+    return drive.consent(client, f"/api/v1/connections/{account}/reauthorize")
+
+
+def test_reconnecting_asks_for_drive_again_and_the_files_resume(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN)
+    account = _lose_grant(drive, tenant)
+    start = client.post(f"/api/v1/connections/{account}/reauthorize")
+    scopes = parse_qs(urlparse(start.json()["authorization_url"]).query)["scope"][0].split()
+    assert set(scopes) == CALENDAR_SCOPES | {DRIVE_FILE}
+
+    reconnected = _reauthorize(drive, client, account)
+    assert reconnected.status_code == 200, reconnected.text
+    assert reconnected.json()["drive_granted"] is True
+    drive.drain()  # the restored file's poll
+    assert drive.drive_rows(tenant)[PLAN]["connection_status"] == "connected"
+    drive.mock.state.drive.apply_change({"op": "edit", "file_id": PLAN, "version": 2})
+    drive.sync(tenant, PLAN)
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1, 2]
+
+
+def test_a_reconnect_without_drive_keeps_calendar_and_the_files_wait(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN, NOTES)
+    account = _lose_grant(drive, tenant)  # PLAN noticed; NOTES is still "connected"
+    drive.mock.state.oauth.granted_scopes = " ".join(sorted(CALENDAR_SCOPES))  # Drive unticked
+    reconnected = _reauthorize(drive, client, account)
+    assert reconnected.status_code == 200, reconnected.text
+    body = reconnected.json()
+    assert body["status"] == "connected" and body["drive_granted"] is False
+    rows = drive.drive_rows(tenant)
+    assert rows[PLAN]["connection_status"] == rows[NOTES]["connection_status"] == "reauth_required"
+    assert rows[NOTES]["retrieval_blocked_reason"] == "none"  # waiting, not a permission loss
+
+    drive.mock.state.oauth.granted_scopes = None
+    added = drive.consent(client, "/api/v1/connections/google_drive/start")
+    assert added.status_code == 200, added.text
+    rows = drive.drive_rows(tenant)
+    assert rows[PLAN]["connection_status"] == rows[NOTES]["connection_status"] == "connected"

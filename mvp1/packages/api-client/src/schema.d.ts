@@ -347,7 +347,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reauthorize */
+        /**
+         * Reauthorize
+         * @description Asks again for every scope the account had: after a lost grant (revoked, or the 7-day
+         *     Testing-mode expiry) Google may not carry Drive into the new grant on its own.
+         */
         post: operations["reauthorize_api_v1_connections__account_id__reauthorize_post"];
         delete?: never;
         options?: never;

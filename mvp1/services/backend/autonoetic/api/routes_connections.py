@@ -376,11 +376,20 @@ def get_connection(account_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> Co
 
 
 def _start(
-    engine: EngineDep, ctx: AuthContext, runtime: CalendarRuntime, now: datetime
+    engine: EngineDep,
+    ctx: AuthContext,
+    runtime: CalendarRuntime,
+    now: datetime,
+    scopes: list[str] | None = None,
 ) -> StartOut:
     with tenant_transaction(engine, ctx.user_id) as session:
         redirect = begin_authorization(
-            session, ctx, runtime.oauth, list(READ_SCOPES), keyring=runtime.keyring, now=now
+            session,
+            ctx,
+            runtime.oauth,
+            scopes or list(READ_SCOPES),
+            keyring=runtime.keyring,
+            now=now,
         )
         write_audit(
             session,
@@ -404,9 +413,14 @@ def start_google(
 def reauthorize(
     account_id: UUID, request: Request, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> StartOut:
+    """Asks again for every scope the account had: after a lost grant (revoked, or the 7-day
+    Testing-mode expiry) Google may not carry Drive into the new grant on its own."""
     with tenant_transaction(engine, ctx.user_id) as session:
-        _account(session, account_id)  # 404 for another user's account, before anything else
-    return _start(engine, ctx, get_calendar_runtime(request), clock.now())
+        account = _account(session, account_id)  # 404 for another user's, before anything else
+        scopes = list(READ_SCOPES)
+        if DRIVE_FILE_SCOPE in account.scopes_granted:
+            scopes.append(DRIVE_FILE_SCOPE)
+    return _start(engine, ctx, get_calendar_runtime(request), clock.now(), scopes)
 
 
 def _exchange(
@@ -535,8 +549,9 @@ def _complete_callback(
         raise ProblemError(400, ErrorCode.VALIDATION_FAILED, "missing code or state")
     now = clock.now()
     tokens, requested = _exchange(engine, ctx, runtime, code, state, now)
-    if DRIVE_FILE_SCOPE in requested and DRIVE_FILE_SCOPE not in tokens.scopes:
-        # Drive was asked for (incremental consent) but the user unticked it.
+    if requested == [DRIVE_FILE_SCOPE] and DRIVE_FILE_SCOPE not in tokens.scopes:
+        # Drive was asked for on its own (incremental consent) but the user unticked it. At a
+        # reconnect, unticking Drive keeps Calendar; the Drive files wait (_restore_after_reauth).
         raise ProblemError(
             403, ErrorCode.PRECONDITION_FAILED, "allow access to the Drive files you pick"
         )
@@ -564,7 +579,7 @@ def _complete_callback(
         store_calendar_list(
             session, user_id=ctx.user_id, account_id=account.id, calendars=calendars, now=now
         )
-        _restore_after_reauth(session, ctx, account, now)
+        _restore_after_reauth(session, ctx, account, now, granted=tokens.scopes)
         write_audit(
             session,
             at=now,
@@ -628,18 +643,39 @@ def _upsert_account(
 
 
 def _restore_after_reauth(
-    session: Session, ctx: AuthContext, account: ConnectedAccount, now: datetime
+    session: Session,
+    ctx: AuthContext,
+    account: ConnectedAccount,
+    now: datetime,
+    *,
+    granted: tuple[str, ...],
 ) -> None:
-    """Calendars stopped by an expired grant resume from their stored cursor."""
+    """Sources stopped by an expired grant resume from their stored cursor. Picked Drive files
+    resume only if the new grant still covers Drive; otherwise they keep waiting
+    (``reauth_required``) instead of failing as a permission loss."""
     for source in session.scalars(
         select(Source).where(
             Source.connected_account_id == account.id, Source.connection_status == "reauth_required"
         )
     ):
+        if source.source_type == "gdrive_file" and DRIVE_FILE_SCOPE not in granted:
+            continue
         source.connection_status = "connected"
         source.row_version += 1
         ensure_schedule(session, ctx.user_id, source.id, now)
         request_sync(session, ctx.user_id, source.id, "poll", now)
+    if DRIVE_FILE_SCOPE not in granted:
+        # Drive files that never noticed the lost grant would fail as a permission loss on
+        # their next poll; they wait for the Drive consent instead.
+        for source in session.scalars(
+            select(Source).where(
+                Source.connected_account_id == account.id,
+                Source.source_type == "gdrive_file",
+                Source.connection_status == "connected",
+            )
+        ):
+            source.connection_status = "reauth_required"
+            source.row_version += 1
 
 
 # --- selection, manual sync, disconnect --------------------------------------------------------
