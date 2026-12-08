@@ -5,6 +5,7 @@ provider (Drive v3 with the ``drive.file`` boundary) on a local port.
 """
 
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -18,6 +19,7 @@ from pydantic import SecretStr
 from sqlalchemy import text
 
 from autonoetic.api.app import create_app
+from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
@@ -815,6 +817,47 @@ def test_a_reconnect_without_drive_keeps_calendar_and_the_files_wait(
 # --- fixture scenarios (MVP2 4 "Done when") ---------------------------------------------------------
 
 
+def _drive_paths(drive: Drive) -> list[str]:
+    """Every Drive file path the app asked for (``/drive/v3/files/<id>...``)."""
+    return [p for _, p, _ in drive.mock.state.query_log if p.startswith("/drive/v3/files/")]
+
+
+def test_an_unpicked_file_is_never_requested_through_a_whole_timeline(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN, NOTES)
+    timeline = [
+        {"op": "edit", "file_id": PRIVATE, "version": 1},  # unpicked files change too
+        {"op": "rename", "file_id": BUDGET, "name": "Budget v2"},
+        {"op": "edit", "file_id": PLAN, "version": 2},
+        {"op": "trash", "file_id": PRIVATE},
+        {"op": "trash", "file_id": NOTES},
+        {"op": "restore", "file_id": NOTES},
+        {"op": "restore", "file_id": PRIVATE},
+        {"op": "delete", "file_id": BUDGET},
+    ]
+    for change in timeline:
+        drive.mock.state.drive.apply_change(change)
+        drive.sync(tenant, PLAN)
+        drive.sync(tenant, NOTES)
+    drive.sync(tenant, PLAN, "reconcile")
+    drive.sync(tenant, NOTES, "reconcile")
+
+    assert drive.file_requests(PRIVATE) == [] and drive.file_requests(BUDGET) == []
+    assert drive.file_requests(THESIS) == [] and drive.file_requests(PLAN)
+    asked = {path.split("/")[4] for path in _drive_paths(drive)}
+    assert asked == {PLAN, NOTES}  # files.get, export and download: picked files only
+    sources = owner_rows(
+        drive.db,
+        "SELECT provider_container_id FROM sources WHERE user_id = :u"
+        " AND source_type = 'gdrive_file'",
+        u=tenant.user_id,
+    )
+    assert {s.provider_container_id for s in sources} == {PLAN, NOTES}
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1, 2]
+    assert _item_status(drive, tenant, NOTES) == "active"
+
+
 def test_stop_and_delete_removes_the_files_from_every_store(
     drive: Drive, client: TestClient, tenant: Tenant
 ) -> None:
@@ -856,3 +899,49 @@ def test_stop_and_delete_removes_the_files_from_every_store(
     drive.drain()
     assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]
     assert all(ok for _, _, ok in drive.chunks(tenant, PLAN))
+
+
+def test_stop_and_exclude_blocks_retrieval_at_once_and_keeps_the_data(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN)
+    client.post("/api/v1/connections/google_drive/disconnect", json={"choice": "stop_and_exclude"})
+    chunks = drive.chunks(tenant, PLAN)
+    assert chunks and not any(ok for _, _, ok in chunks)
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]
+
+
+def test_stop_collection_keeps_the_data_usable_and_stops_the_polls(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN, NOTES)
+    plan_source = drive.drive_rows(tenant)[PLAN]["source_id"]
+    client.post(
+        "/api/v1/connections/google_drive/disconnect",
+        json={"choice": "stop_collection", "source_ids": [str(plan_source)]},
+    )
+    assert all(ok for _, _, ok in drive.chunks(tenant, PLAN))
+    drive.clock.advance(timedelta(minutes=16))
+    claims = claim_and_request(drive.db.sync, now=drive.clock.now())
+    claimed = {c.source_id for c in claims}
+    assert drive.drive_rows(tenant)[NOTES]["source_id"] in claimed  # still polled
+    assert plan_source not in claimed  # stopped
+
+
+def test_the_scheduler_polls_picked_files(drive: Drive, client: TestClient, tenant: Tenant) -> None:
+    _picked(drive, client, PLAN)
+    drive.mock.state.drive.apply_change({"op": "edit", "file_id": PLAN, "version": 2})
+    drive.clock.advance(timedelta(minutes=16))
+    claims = claim_and_request(drive.db.sync, now=drive.clock.now())
+    assert [c.kind for c in claims if c.user_id == tenant.user_id] == ["poll"]
+    drive.drain()
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1, 2]
+    jobs = owner_rows(
+        drive.db,
+        "SELECT kind, status FROM sync_jobs WHERE source_id = :s ORDER BY started_at",
+        s=drive.drive_rows(tenant)[PLAN]["source_id"],
+    )
+    assert [(j.kind, j.status) for j in jobs] == [
+        ("initial", "succeeded"),
+        ("incremental", "succeeded"),
+    ]
