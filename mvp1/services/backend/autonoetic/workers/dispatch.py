@@ -25,6 +25,8 @@ from autonoetic.deletion.service import DeletionIncompleteError, run_deletion
 from autonoetic.drive.service import DriveRuntime, source_type
 from autonoetic.drive.service import sync_source as sync_drive_source
 from autonoetic.extraction.service import extract_document_version
+from autonoetic.gmail.service import GmailRuntime
+from autonoetic.gmail.service import sync_source as sync_gmail_source
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
@@ -48,6 +50,7 @@ class WorkerDeps:
     calendar: CalendarRuntime | None = None  # None where Google isn't configured
     gateway: LlmGateway | None = None  # None: extraction runs on the deterministic stub
     drive: DriveRuntime | None = None  # None where Google isn't configured
+    gmail: GmailRuntime | None = None  # None where Google isn't configured
 
 
 Consumer = Callable[[WorkerDeps, EventEnvelope], None]
@@ -113,7 +116,7 @@ class ConnectorNotConfiguredError(Exception):
 def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
     """Google sync requests (schedule, selection or pick, manual refresh) and disconnect
     revocations. The consumer keeps its MVP 1 name; it runs every Google connector, routed by
-    the source's type (a picked Drive file or a calendar)."""
+    the source's type (a picked Drive file, a Gmail mailbox or a calendar)."""
     if deps.calendar is None:
         raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
     action = event.payload.get("action")
@@ -121,7 +124,20 @@ def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
         source_id, kind = event.payload.get("source_id"), event.payload.get("kind", "poll")
         if not (isinstance(source_id, str) and isinstance(kind, str)):
             return
-        if source_type(deps.engine, event.user_id, UUID(source_id)) == "gdrive_file":
+        kind_of_source = source_type(deps.engine, event.user_id, UUID(source_id))
+        if kind_of_source == "gmail_mailbox":
+            if deps.gmail is None:
+                raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
+            sync_gmail_source(
+                deps.engine,
+                deps.gmail,
+                deps.objects,
+                deps.clock,
+                user_id=event.user_id,
+                source_id=UUID(source_id),
+                kind=kind,
+            )
+        elif kind_of_source == "gdrive_file":
             if deps.drive is None:
                 raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
             sync_drive_source(

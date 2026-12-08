@@ -145,6 +145,52 @@ def test_get_message_formats(client: TestClient) -> None:
     assert client.get(f"{GMAIL}/messages/missing", headers=headers).status_code == 404
 
 
+def test_attachments_come_from_their_own_endpoint(client: TestClient, state: MockState) -> None:
+    data = base64.urlsafe_b64encode(b"%PDF-1.4 minutes").decode().rstrip("=")
+    state.gmail.apply_change(
+        {
+            "op": "add",
+            "message": {
+                "id": "18c1a0099",
+                "threadId": "18c1a0099",
+                "labelIds": [SELECTED],
+                "internalDate": "1765956600000",
+                "payload": {
+                    "mimeType": "multipart/mixed",
+                    "headers": [{"name": "Subject", "value": "Minutes"}],
+                    "parts": [
+                        {
+                            "partId": "0",
+                            "mimeType": "text/plain",
+                            "body": {"size": 5, "data": "aGVsbG8"},
+                        },
+                        {
+                            "partId": "1",
+                            "mimeType": "application/pdf",
+                            "filename": "minutes.pdf",
+                            "body": {"attachmentId": "ANGjdJ8x", "size": 16, "data": data},
+                        },
+                    ],
+                },
+            },
+        }
+    )
+    headers = _headers(client)
+    full = client.get(f"{GMAIL}/messages/18c1a0099", headers=headers).json()
+    attachment = full["payload"]["parts"][1]["body"]
+    assert attachment == {"attachmentId": "ANGjdJ8x", "size": 16}  # no bytes in the message
+    assert full["payload"]["parts"][0]["body"]["data"] == "aGVsbG8"  # text stays inline
+    got = client.get(f"{GMAIL}/messages/18c1a0099/attachments/ANGjdJ8x", headers=headers)
+    assert got.status_code == 200 and got.json() == {
+        "attachmentId": "ANGjdJ8x",
+        "size": 16,
+        "data": data,
+    }
+    missing = client.get(f"{GMAIL}/messages/18c1a0099/attachments/nope", headers=headers)
+    assert missing.status_code == 404
+    assert state.gmail.messages["18c1a0099"]["payload"]["parts"][1]["body"]["data"] == data
+
+
 def test_history_records_label_changes_and_deletion(client: TestClient, state: MockState) -> None:
     headers = _headers(client)
     start = client.get(f"{GMAIL}/profile", headers=headers).json()["historyId"]

@@ -4,9 +4,11 @@ import httpx
 
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.config import Settings
+from autonoetic.connectors.gmail.policy import GmailPolicy
 from autonoetic.connectors.sdk.crypto import Keyring, KeyringError
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
 from autonoetic.drive.service import DriveRuntime
+from autonoetic.gmail.service import GmailRuntime
 
 
 def keyring_from(settings: Settings) -> Keyring:
@@ -41,6 +43,22 @@ def drive_runtime_from(settings: Settings, http: httpx.Client | None = None) -> 
         oauth=google_oauth_from(settings),
         http=http or httpx.Client(timeout=settings.provider_timeout_s),
         api_base=settings.google_drive_api_base,
+    )
+
+
+def gmail_runtime_from(settings: Settings, http: httpx.Client | None = None) -> GmailRuntime | None:
+    """The worker's Gmail runtime (same OAuth client and token as Calendar), or None when
+    Google isn't configured."""
+    if not settings.google_client_id:
+        return None
+    if settings.token_keys is None or not settings.token_keys.get_secret_value():
+        return None
+    return GmailRuntime(
+        keyring=keyring_from(settings),
+        oauth=google_oauth_from(settings),
+        http=http or httpx.Client(timeout=settings.provider_timeout_s),
+        api_base=settings.google_gmail_api_base,
+        policy=GmailPolicy.from_settings(settings),
     )
 
 

@@ -32,6 +32,7 @@ Timeline changes (moved, cancelled or new events) are applied with `POST /_admin
 
 - **Scopes are checked.** A token without a Gmail read scope gets 403 `insufficientPermissions`, so a connector that forgets incremental consent fails here as it would at Google.
 - **Labels:** `messages.list?labelIds=…` returns only messages that carry every listed label. The request log (`MockState.query_log`, or `GET /_admin/requests`) records each query string, so tests can assert that an unselected label was never asked for.
+- **Attachments:** a part with `body.attachmentId` is served without its `data` (as Gmail does); `GET /messages/{id}/attachments/{attachmentId}` returns `{attachmentId, size, data}`. A fixture or timeline message keeps the attachment's base64url `data` in that part's body.
 - **Search:** `q` supports `newer_than:Nd`, `after:` and `before:` only; any other term is refused with 400, so the connector can't rely on one by accident. The mock's clock is `MockState.now` (`POST /_admin/clock`).
 - **History:** `historyId` comes from a counter. Timeline steps go to `GmailState.apply_change` or `POST /_admin/changes` as `{"gmail": {"op": …}}`: `add` (`message`), `label_add` and `label_remove` (`message_id`, `label_ids`), `delete` (`message_id`) and `invalidate_history`. After `invalidate_history` (or `POST /_admin/invalidate-gmail-history`), an older `startHistoryId` gets 404, which the connector answers with a full resync.
 

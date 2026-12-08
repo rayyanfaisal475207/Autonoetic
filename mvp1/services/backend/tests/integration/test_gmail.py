@@ -4,8 +4,11 @@ Runs the real API, worker dispatcher, sync runner and database roles against the
 provider (Gmail v1 with labels and history) on a local port.
 """
 
+import base64
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from email.message import EmailMessage
+from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -25,6 +28,10 @@ from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
+from autonoetic.connectors.sdk.runner import SyncOutcome
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.gmail.service import GmailRuntime
+from autonoetic.gmail.service import sync_source as sync_gmail_source
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.projection.embeddings import HashingEmbedder
 from autonoetic.projection.vector_store import ChromaVectorStore
@@ -90,6 +97,13 @@ class Gmail:
             google_client_id="mock-client-id",
             google_gmail_api_base=f"{mock.base_url}/gmail/v1",
         )
+        self.runtime = GmailRuntime(
+            keyring=keyring,
+            oauth=self.oauth,
+            http=self.http,
+            api_base=f"{mock.base_url}/gmail/v1",
+            sleep=self.sleeps.append,
+        )
         self.objects = FilesystemObjectStore(root)
         self.deps = WorkerDeps(
             db.sync,
@@ -98,6 +112,7 @@ class Gmail:
             HashingEmbedder(),
             self.clock,
             calendar=self.calendar,
+            gmail=self.runtime,
         )
         self.ran: list[str] = []
 
@@ -157,6 +172,68 @@ class Gmail:
         )
         return rows[0].id if rows else None
 
+    def sync(self, tenant: Tenant, kind: str = "poll") -> SyncOutcome | None:
+        outcome = sync_gmail_source(
+            self.db.sync,
+            self.runtime,
+            self.objects,
+            self.clock,
+            user_id=tenant.user_id,
+            source_id=self.source_id(tenant),
+            kind=kind,
+        )
+        self.drain()  # parse, project and extract what the sync produced
+        return outcome
+
+    def messages(self, tenant: Tenant) -> dict[str, dict[str, Any]]:
+        """Stored messages by Gmail ID: item status, labels, thread, versions."""
+        rows = owner_rows(
+            self.db,
+            "SELECT m.message_id, m.thread_id, m.header_message_id, m.label_ids, m.history_id,"
+            " m.excluded_at, m.delete_after, i.id AS item_id, i.status, i.title,"
+            " (SELECT count(*) FROM document_versions v WHERE v.source_item_id = i.id) AS versions"
+            " FROM gmail_messages m JOIN source_items i ON i.id = m.source_item_id"
+            " WHERE m.user_id = :u",
+            u=tenant.user_id,
+        )
+        return {r.message_id: dict(r._mapping) for r in rows}
+
+    def chunks(self, tenant: Tenant, message_id: str) -> list[tuple[str, bool]]:
+        """(chunk text, eligible for chat now) for one stored message."""
+        with tenant_transaction(self.db.app, tenant.user_id) as session:
+            rows = session.execute(
+                text(
+                    "SELECT c.text, chunk_eligible(c.id, 'chat', false)"
+                    " FROM chunks c JOIN document_versions v ON v.id = c.document_version_id"
+                    " JOIN gmail_messages m ON m.source_item_id = v.source_item_id"
+                    " WHERE m.message_id = :m ORDER BY c.ordinal"
+                ),
+                {"m": message_id},
+            ).all()
+        return [(r[0], r[1]) for r in rows]
+
+    def observations(self, item_id: Any) -> list[tuple[str, str, str | None, str, bool, bool]]:
+        rows = owner_rows(
+            self.db,
+            "SELECT header, role, display_name, email, role_account, is_self"
+            " FROM identity_observations WHERE source_item_id = :i ORDER BY header, email",
+            i=item_id,
+        )
+        return [
+            (r.header, r.role, r.display_name, r.email, r.role_account, r.is_self) for r in rows
+        ]
+
+    def cursor(self, tenant: Tenant) -> str | None:
+        rows = owner_rows(
+            self.db,
+            "SELECT value FROM sync_cursors WHERE source_id = :s",
+            s=self.source_id(tenant),
+        )
+        return rows[0].value if rows else None
+
+    def add(self, message: dict[str, Any]) -> None:
+        self.mock.state.gmail.apply_change({"op": "add", "message": message})
+
     def gmail_requests(self) -> list[str]:
         """Every Gmail request the app made (path and query), from the mock's log."""
         return [
@@ -164,6 +241,92 @@ class Gmail:
             for method, path, query in self.mock.state.query_log
             if path.startswith("/gmail/v1/")
         ]
+
+
+# --- messages ---------------------------------------------------------------------------------------
+
+
+def mime(
+    *,
+    subject: str,
+    sender: str,
+    to: str,
+    body: str,
+    message_id: str,
+    cc: str | None = None,
+    in_reply_to: str | None = None,
+    references: str | None = None,
+    sent: datetime = START - timedelta(days=1),
+    attachments: tuple[tuple[str, str, bytes], ...] = (),
+    html: str | None = None,
+) -> EmailMessage:
+    """One RFC 5322 message: the same bytes become a Gmail resource and an ``.eml`` upload."""
+    message = EmailMessage()
+    message["From"], message["To"], message["Subject"] = sender, to, subject
+    if cc:
+        message["Cc"] = cc
+    message["Date"] = format_datetime(sent)
+    message["Message-ID"] = f"<{message_id}>"
+    if in_reply_to:
+        message["In-Reply-To"] = f"<{in_reply_to}>"
+        message["References"] = references or f"<{in_reply_to}>"
+    message["Bcc"] = "hidden@example.edu"  # never stored
+    message["Received"] = "from mx.example.edu by mail.example.edu"  # routing: dropped
+    message.set_content(body)
+    if html:
+        message.add_alternative(html, subtype="html")
+    for filename, mime_type, data in attachments:
+        main, sub = mime_type.split("/", 1)
+        message.add_attachment(data, maintype=main, subtype=sub, filename=filename)
+    return message
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def gmail_resource(
+    message: EmailMessage,
+    *,
+    message_id: str,
+    thread_id: str,
+    labels: list[str],
+    sent: datetime = START - timedelta(days=1),
+) -> dict[str, Any]:
+    """What ``messages.get?format=full`` returns for ``message``."""
+
+    def part(node: EmailMessage, part_id: str) -> dict[str, Any]:
+        headers = [{"name": k, "value": str(v)} for k, v in node.items()]
+        out: dict[str, Any] = {"partId": part_id, "mimeType": node.get_content_type()}
+        out["headers"], out["filename"] = headers, node.get_filename() or ""
+        if node.is_multipart():
+            out["body"] = {"size": 0}
+            out["parts"] = [
+                part(child, f"{part_id}.{i}" if part_id else str(i))  # type: ignore[arg-type]
+                for i, child in enumerate(node.iter_parts())
+            ]
+            return out
+        data = node.get_payload(decode=True)
+        raw = data if isinstance(data, bytes) else b""
+        if node.get_filename():
+            out["body"] = {
+                "attachmentId": f"att-{message_id}-{part_id}",
+                "size": len(raw),
+                "data": _b64(raw),
+            }
+        else:
+            out["body"] = {"size": len(raw), "data": _b64(raw)}
+        return out
+
+    return {
+        "id": message_id,
+        "threadId": thread_id,
+        "labelIds": labels,
+        "snippet": "never stored",
+        "sizeEstimate": 1234,
+        "internalDate": str(int(sent.timestamp() * 1000)),
+        "payload": part(message, ""),
+    }
 
 
 @pytest.fixture
@@ -492,7 +655,8 @@ def test_disconnect_choices_stop_the_mailbox(
     )
     assert (rows[0].connection_status, rows[0].retained_data_policy) == ("disconnected", policy)
     assert rows[0].retrieval_blocked_reason == blocked
-    account = client.get("/api/v1/connections").json()[0]
+    account_id = response.json()["account_id"]
+    account = client.get(f"/api/v1/connections/{account_id}").json()
     assert account["status"] == "connected"  # the Google grant is shared: Calendar keeps going
 
     again = gmail.select(client, AUTONOETIC)  # choosing labels again collects again
@@ -503,3 +667,267 @@ def test_disconnect_without_a_mailbox_is_404(gmail: Gmail, client: TestClient) -
     gmail.connect(client)
     response = client.post("/api/v1/connections/gmail/disconnect", json={})
     assert response.status_code == 404
+
+
+# --- initial and history sync -----------------------------------------------------------------------
+
+REVIEW, REPLY, WEEKLY, LIBRARY = "18c1a0001", "18c1a0002", "18c1a0003", "18c1a0004"
+
+
+def _selected(gmail: Gmail, client: TestClient, *labels: str, **extra: Any) -> None:
+    gmail.connect(client)
+    gmail.select(client, *labels, **extra)
+    gmail.drain()  # the first (full) sync, then parsing
+
+
+def _message_reads(gmail: Gmail) -> list[str]:
+    """Message IDs the app read with messages.get (any format) or an attachment of."""
+    return [
+        path.split("/")[6]
+        for _, path, _ in gmail.mock.state.query_log
+        if path.startswith("/gmail/v1/users/me/messages/")
+    ]
+
+
+def _list_labels(gmail: Gmail) -> list[str]:
+    """The labelIds / labelId of every list and history call."""
+    found = []
+    for _, path, query in gmail.mock.state.query_log:
+        if path in ("/gmail/v1/users/me/messages", "/gmail/v1/users/me/history"):
+            params = parse_qs(query)
+            found += params.get("labelIds", []) + params.get("labelId", [])
+    return found
+
+
+def test_the_first_sync_reads_only_messages_with_a_selected_label(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    stored = gmail.messages(tenant)
+    assert set(stored) == {REVIEW, REPLY}
+    assert sorted(_message_reads(gmail)) == [REVIEW, REPLY]  # never the Newsletters one
+    assert set(_list_labels(gmail)) == {AUTONOETIC}
+    listing = [
+        parse_qs(q) for _, p, q in gmail.mock.state.query_log if p == "/gmail/v1/users/me/messages"
+    ]
+    assert listing[0]["q"] == ["newer_than:90d"] and listing[0]["includeSpamTrash"] == ["false"]
+    assert stored[REVIEW]["title"] == "FYP progress review moved"
+    assert stored[REVIEW]["versions"] == 1 and stored[REVIEW]["status"] == "active"
+    assert stored[REVIEW]["label_ids"] == ["INBOX", AUTONOETIC]
+    # The parsed message: subject heading, From/To/date, the body; searchable for chat.
+    chunks = gmail.chunks(tenant, REVIEW)
+    text_all = " ".join(c for c, _ in chunks)
+    assert "Friday 19 December, 11:00, Room 1.02" in text_all and all(ok for _, ok in chunks)
+    assert gmail.cursor(tenant) == str(4)  # the mailbox historyId taken before listing
+
+
+def test_a_reply_is_one_thread_with_quotes_and_signature_stripped(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    stored = gmail.messages(tenant)
+    assert stored[REVIEW]["thread_id"] == stored[REPLY]["thread_id"] == REVIEW
+    assert stored[REPLY]["header_message_id"] == "gantt-reply@example.edu"
+    reply = " ".join(c for c, _ in gmail.chunks(tenant, REPLY))
+    assert "updated Gantt chart by Thursday evening" in reply
+    assert "moves from Thursday 18 December" not in reply  # the quoted original
+    assert "BS Software Engineering" not in reply  # the signature
+
+
+def test_headers_become_identity_observations(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    item = gmail.messages(tenant)[REVIEW]["item_id"]
+    assert gmail.observations(item) == [
+        ("from", "sender", "Dr. Sana Javed", "sana.javed@example.edu", False, False),
+        ("to", "recipient", "Ayesha Siddiqui", "student@example.edu", False, True),
+    ]
+
+
+def test_what_is_stored_of_a_message_is_minimized(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    gmail.connect(client)
+    gmail.add(
+        gmail_resource(
+            mime(
+                subject="Lab schedule",
+                sender="TA <ta@example.edu>",
+                to="student@example.edu",
+                body="Lab 4 is on Monday.",
+                message_id="lab4@example.edu",
+            ),
+            message_id="18c1a0050",
+            thread_id="18c1a0050",
+            labels=[AUTONOETIC],
+        )
+    )
+    gmail.select(client, AUTONOETIC)
+    gmail.drain()
+    rows = owner_rows(
+        gmail.db,
+        "SELECT a.object_key, a.mime, a.origin FROM artifacts a JOIN gmail_messages m"
+        " ON m.source_item_id = a.source_item_id WHERE m.message_id = '18c1a0050'",
+    )
+    assert rows[0].mime == "application/vnd.autonoetic.gmail-message+json"
+    assert rows[0].origin == "gmail"
+    stored = gmail.objects.get(rows[0].object_key).decode()
+    for dropped in (
+        "hidden@example.edu",
+        "mx.example.edu",
+        "never stored",
+        "sizeEstimate",
+        "labelIds",
+    ):
+        assert dropped not in stored
+    assert "Lab schedule" in stored
+
+
+def test_polls_follow_the_history_label_by_label(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC, "INBOX")
+    assert set(gmail.messages(tenant)) == {REVIEW, REPLY, LIBRARY}
+    before = gmail.cursor(tenant)
+    new = gmail_resource(
+        mime(
+            subject="Viva date",
+            sender="Dr. Sana Javed <sana.javed@example.edu>",
+            to="student@example.edu",
+            body="Your viva is on 9 January at 10:00.",
+            message_id="viva@example.edu",
+        ),
+        message_id="18c1a0060",
+        thread_id="18c1a0060",
+        labels=[AUTONOETIC, "INBOX"],
+    )
+    gmail.add(new)  # carries both selected labels: one item, read once
+    gmail.add(
+        gmail_resource(
+            mime(
+                subject="Offer",
+                sender="shop@example.com",
+                to="student@example.edu",
+                body="Sale",
+                message_id="offer@example.com",
+            ),
+            message_id="18c1a0061",
+            thread_id="18c1a0061",
+            labels=[NEWSLETTERS],
+        )
+    )
+    outcome = gmail.sync(tenant)
+    assert outcome is not None and outcome.status == "succeeded" and not outcome.resynced
+    stored = gmail.messages(tenant)
+    assert set(stored) == {REVIEW, REPLY, LIBRARY, "18c1a0060"}
+    assert _message_reads(gmail).count("18c1a0060") == 1 and "18c1a0061" not in _message_reads(
+        gmail
+    )
+    after = gmail.cursor(tenant)
+    assert before is not None and after is not None and int(after) > int(before)
+    history = [
+        parse_qs(q) for _, p, q in gmail.mock.state.query_log if p == "/gmail/v1/users/me/history"
+    ]
+    assert {h["labelId"][0] for h in history} == {AUTONOETIC, "INBOX"}
+    assert all(h["startHistoryId"] == [before] for h in history)
+    assert "Your viva is on 9 January" in " ".join(c for c, _ in gmail.chunks(tenant, "18c1a0060"))
+
+    # Nothing new: the cursor holds, nothing is read again.
+    reads = len(_message_reads(gmail))
+    gmail.sync(tenant)
+    assert gmail.cursor(tenant) == after and len(_message_reads(gmail)) == reads
+
+
+def test_adding_a_selected_label_to_an_older_message_reads_it(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    gmail.mock.state.gmail.apply_change(
+        {"op": "label_add", "message_id": WEEKLY, "label_ids": [AUTONOETIC]}
+    )
+    gmail.sync(tenant)
+    stored = gmail.messages(tenant)
+    assert stored[WEEKLY]["versions"] == 1
+    assert sorted(stored[WEEKLY]["label_ids"]) == sorted([NEWSLETTERS, AUTONOETIC])
+
+
+def test_a_new_label_on_a_stored_message_is_recorded_without_reading_it_again(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    reads = len(_message_reads(gmail))
+    gmail.mock.state.gmail.apply_change(
+        {"op": "label_add", "message_id": REVIEW, "label_ids": ["STARRED"]}
+    )
+    gmail.mock.state.gmail.labels.append({"id": "STARRED", "name": "STARRED", "type": "system"})
+    gmail.sync(tenant)
+    assert "STARRED" in gmail.messages(tenant)[REVIEW]["label_ids"]
+    assert len(_message_reads(gmail)) == reads  # the history record carried the labels
+    changes = owner_rows(
+        gmail.db,
+        "SELECT h.label_id, h.change FROM gmail_label_history h JOIN gmail_messages m"
+        " ON m.source_item_id = h.source_item_id WHERE m.message_id = :m",
+        m=REVIEW,
+    )
+    assert [(c.label_id, c.change) for c in changes] == [("STARRED", "added")]
+
+
+def test_attachments_are_off_by_default_and_read_when_turned_on(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    pdf = b"%PDF-1.4 not a real pdf"
+    minutes = mime(
+        subject="Minutes",
+        sender="Dr. Sana Javed <sana.javed@example.edu>",
+        to="student@example.edu",
+        body="Minutes attached.",
+        message_id="minutes@example.edu",
+        attachments=(
+            ("minutes.txt", "text/plain", b"Action: Ayesha sends the Gantt chart by 18 December."),
+            ("photo.png", "image/png", b"\x89PNG not read"),
+        ),
+    )
+    gmail.connect(client)
+    gmail.add(
+        gmail_resource(minutes, message_id="18c1a0070", thread_id="18c1a0070", labels=[AUTONOETIC])
+    )
+    gmail.select(client, AUTONOETIC)
+    gmail.drain()
+    assert not any("/attachments/" in r for r in gmail.gmail_requests())
+
+    gmail.select(client, AUTONOETIC, attachments_enabled=True)  # asks for a full sync
+    gmail.drain()
+    assert not any("/attachments/" in r for r in gmail.gmail_requests())  # stored messages stay
+    gmail.add(
+        gmail_resource(
+            mime(
+                subject="Minutes 2",
+                sender="Dr. Sana Javed <sana.javed@example.edu>",
+                to="student@example.edu",
+                body="Second minutes attached.",
+                message_id="minutes2@example.edu",
+                attachments=(
+                    ("minutes2.txt", "text/plain", b"Action: Ayesha books Room 1.02."),
+                    ("photo.png", "image/png", b"\x89PNG not read"),
+                    ("scan.pdf", "application/pdf", pdf),
+                ),
+            ),
+            message_id="18c1a0071",
+            thread_id="18c1a0071",
+            labels=[AUTONOETIC],
+        )
+    )
+    gmail.sync(tenant)
+    fetched = [r for r in gmail.gmail_requests() if "/attachments/" in r]
+    assert len(fetched) == 2 and not any("photo" in r for r in fetched)  # PNG never read
+    rows = owner_rows(
+        gmail.db,
+        "SELECT i.title, a.status, a.reason, (SELECT count(*) FROM document_versions v"
+        " WHERE v.source_item_id = i.id) AS versions"
+        " FROM gmail_attachments a JOIN source_items i ON i.id = a.source_item_id"
+        " ORDER BY i.title",
+    )
+    by_title = {r.title: (r.status, r.reason, r.versions) for r in rows}
+    assert by_title["minutes2.txt"] == ("fetched", None, 1)
+    assert by_title["scan.pdf"][0] == "unsupported"  # not a readable PDF: validated like an upload

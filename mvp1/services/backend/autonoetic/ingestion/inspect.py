@@ -37,6 +37,9 @@ TXT_MIME = "text/plain"
 EML_MIME = "message/rfc822"
 # Google Sheets exported from Drive (MVP2 4). Not accepted as an upload.
 CSV_MIME = "text/csv"
+# A Gmail message as stored by the connector (MVP2 5): the kept ``format=full`` resource as
+# JSON, read by ``email.from_gmail``. Not accepted as an upload.
+GMAIL_MIME = "application/vnd.autonoetic.gmail-message+json"
 
 _IMAGE_MAGIC = (
     (b"\x89PNG\r\n\x1a\n", "image/png"),
@@ -65,6 +68,7 @@ class FileKind(StrEnum):
     TXT = "txt"
     EML = "eml"
     CSV = "csv"  # Drive Sheets export only
+    GMAIL = "gmail"  # Gmail messages only
 
 
 class UploadRejectedError(Exception):

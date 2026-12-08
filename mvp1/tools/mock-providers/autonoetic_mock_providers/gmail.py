@@ -7,7 +7,9 @@ Endpoints, under ``/gmail/v1/users/me``:
 * ``GET  /messages``: ``labelIds`` (all must match), ``q`` (``newer_than:Nd``, ``after:``,
   ``before:``), ``includeSpamTrash``, ``maxResults``, ``pageToken``; newest first.
 * ``GET  /messages/{id}``: ``format=full`` (default), ``metadata`` (with ``metadataHeaders``)
-  or ``minimal``.
+  or ``minimal``. An attachment part (one with ``body.attachmentId``) is served without its
+  ``data``, as Gmail does: the bytes come from the attachments endpoint.
+* ``GET  /messages/{id}/attachments/{attachmentId}``: ``{attachmentId, size, data}``.
 * ``GET  /history``: ``startHistoryId`` (404 once it is older than the retained history),
   ``labelId``, ``historyTypes``, ``maxResults``, ``pageToken``.
 * ``POST /watch`` and ``POST /stop``.
@@ -225,6 +227,32 @@ def _metadata_view(message: dict[str, Any], wanted: list[str]) -> dict[str, Any]
     return {**_minimal_view(message), "payload": {**payload, "headers": headers}}
 
 
+def _without_attachment_data(part: dict[str, Any]) -> dict[str, Any]:
+    out = dict(part)
+    body = part.get("body")
+    if isinstance(body, dict) and body.get("attachmentId"):
+        out["body"] = {k: v for k, v in body.items() if k != "data"}
+    if isinstance(part.get("parts"), list):
+        out["parts"] = [_without_attachment_data(child) for child in part["parts"]]
+    return out
+
+
+def _full_view(message: dict[str, Any]) -> dict[str, Any]:
+    if "payload" not in message:
+        return message
+    return {**message, "payload": _without_attachment_data(message["payload"])}
+
+
+def _attachment(part: dict[str, Any], attachment_id: str) -> dict[str, Any] | None:
+    body = part.get("body")
+    if isinstance(body, dict) and body.get("attachmentId") == attachment_id:
+        return body
+    for child in part.get("parts", []) if isinstance(part.get("parts"), list) else []:
+        if (found := _attachment(child, attachment_id)) is not None:
+            return found
+    return None
+
+
 def _minimal_view(message: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in message.items() if key != "payload"}
 
@@ -316,13 +344,24 @@ def add_gmail_routes(
         if message is None:
             return error(404, "notFound", "Requested entity was not found.")
         if format == "full":
-            return JSONResponse(message)
+            return JSONResponse(_full_view(message))
         if format == "metadata":
             wanted = request.query_params.getlist("metadataHeaders")
             return JSONResponse(_metadata_view(message, wanted))
         if format == "minimal":
             return JSONResponse(_minimal_view(message))
         return error(400, "invalidArgument", f"format {format!r} is not supported by the mock")
+
+    @app.get(base + "/messages/{message_id}/attachments/{attachment_id}")
+    def attachments_get(request: Request, message_id: str, attachment_id: str) -> Response:
+        if (refused := denied(request)) is not None:
+            return refused
+        message = gmail().messages.get(message_id)
+        body = _attachment(message.get("payload", {}), attachment_id) if message else None
+        if body is None or "data" not in body:
+            return error(404, "notFound", "Requested entity was not found.")
+        size = body.get("size", 0)
+        return JSONResponse({"attachmentId": attachment_id, "size": size, "data": body["data"]})
 
     @app.get(f"{base}/history")
     def history_list(

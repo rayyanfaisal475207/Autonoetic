@@ -36,7 +36,11 @@ from sqlalchemy.orm import Session
 from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.clock import system_clock
 from autonoetic.config import Settings, get_settings
-from autonoetic.connectors.config import calendar_runtime_from, drive_runtime_from
+from autonoetic.connectors.config import (
+    calendar_runtime_from,
+    drive_runtime_from,
+    gmail_runtime_from,
+)
 from autonoetic.db.engine import make_engine
 from autonoetic.db.models import OutboxEvent
 from autonoetic.ingestion.objects import FilesystemObjectStore
@@ -77,6 +81,7 @@ def worker_deps() -> WorkerDeps:
         clock=system_clock,
         calendar=calendar_runtime_from(settings),
         drive=drive_runtime_from(settings),
+        gmail=gmail_runtime_from(settings),
         gateway=build_gateway(settings, clock=system_clock, engine=engine),
     )
 
