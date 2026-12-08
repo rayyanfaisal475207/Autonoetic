@@ -72,6 +72,7 @@ EMPTY_TENANT_TABLES = (
     "notifications",
     "delivery_receipts",
     "snoozes",
+    "drive_files",
 )
 DOCUMENT_TABLES = (
     "source_items",

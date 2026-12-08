@@ -1,0 +1,419 @@
+"""MVP2 4 Google Drive: incremental consent, Picker selection, fetch, changes and disconnect.
+
+Runs the real API, worker dispatcher, sync runner and database roles against the mock Google
+provider (Drive v3 with the ``drive.file`` boundary) on a local port.
+"""
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlparse
+
+import httpx
+import pytest
+from autonoetic_mock_providers import SMOKE_WORLD, MockServer, MockState
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import text
+
+from autonoetic.api.app import create_app
+from autonoetic.calendar.service import CalendarRuntime
+from autonoetic.clock import SimulatedClock
+from autonoetic.config import Settings
+from autonoetic.connectors.sdk.crypto import Keyring, new_key
+from autonoetic.connectors.sdk.oauth import OAuthClientConfig
+from autonoetic.ingestion.objects import FilesystemObjectStore
+from autonoetic.projection.embeddings import HashingEmbedder
+from autonoetic.projection.vector_store import ChromaVectorStore
+from autonoetic.projections.relay import relay_once
+from autonoetic.workers.dispatch import WorkerDeps, dispatch
+from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
+
+pytestmark = pytest.mark.integration
+
+PRIMARY = "student@example.edu"
+CALENDAR_SCOPES = {
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+    "https://www.googleapis.com/auth/calendar.events.readonly",
+}
+DRIVE_FILE = "https://www.googleapis.com/auth/drive.file"
+PLAN, BUDGET, NOTES, THESIS, PRIVATE = (
+    "1PlanDocA",
+    "1BudgetSheetB",
+    "1MeetingNotesC",
+    "1ThesisDraftD",
+    "1PrivateE",
+)
+
+
+@pytest.fixture(scope="module")
+def mock() -> Iterator[MockServer]:
+    with MockServer(MockState.from_world(SMOKE_WORLD)) as server:
+        yield server
+
+
+@pytest.fixture(autouse=True)
+def _reset_mock(mock: MockServer) -> None:
+    mock.state.reset()
+
+
+@pytest.fixture(scope="module")
+def keyring() -> Keyring:
+    return Keyring.from_spec(f"k1:{new_key()}", "k1")
+
+
+class Drive:
+    """API + worker + mock Google, sharing one simulated clock."""
+
+    def __init__(
+        self, db: Database, mock: MockServer, keyring: Keyring, chroma_url: str, root: Path
+    ) -> None:
+        self.db, self.mock = db, mock
+        self.clock = SimulatedClock(START)
+        self.http = httpx.Client(timeout=2.0)
+        self.sleeps: list[float] = []
+        self.calendar = CalendarRuntime(
+            keyring=keyring,
+            oauth=OAuthClientConfig(
+                provider="google",
+                client_id="mock-client-id",
+                client_secret=SecretStr("mock-client-secret"),
+                authorize_url=f"{mock.base_url}/o/oauth2/v2/auth",
+                token_url=f"{mock.base_url}/token",
+                revoke_url=f"{mock.base_url}/revoke",
+                redirect_uri="http://testserver/api/v1/connections/google/callback",
+            ),
+            http=self.http,
+            api_base=f"{mock.base_url}/calendar/v3",
+            sleep=self.sleeps.append,
+        )
+        self.objects = FilesystemObjectStore(root)
+        self.deps = WorkerDeps(
+            db.sync,
+            self.objects,
+            ChromaVectorStore(chroma_url),
+            HashingEmbedder(),
+            self.clock,
+            calendar=self.calendar,
+        )
+        self.ran: list[str] = []
+        self.settings = Settings(
+            environment="test",
+            google_client_id="mock-client-id",
+            google_picker_api_key="browser-key",
+            google_cloud_project_number="123456789012",
+            google_picker_url=f"{mock.base_url}/picker",
+        )
+
+    def client(self, tenant: Tenant) -> TestClient:
+        app = create_app(
+            settings=self.settings, engine=self.db.app, clock=self.clock, calendar=self.calendar
+        )
+        client = TestClient(app)
+        login = {"email": tenant.email, "password": PASSWORD}
+        assert client.post("/api/v1/auth/login", json=login).status_code == 204
+        return client
+
+    def drain(self) -> None:
+        for _ in range(20):
+            result = relay_once(
+                self.db.relay,
+                lambda e: self.ran.extend(dispatch(self.deps, e)),
+                now=self.clock.now(),
+            )
+            if result.published == 0:
+                return
+        raise AssertionError("outbox did not drain")
+
+    def consent(self, client: TestClient, start_path: str, **body: Any) -> httpx.Response:
+        """Start a Google consent, let the mock "user" agree, and call the callback."""
+        start = client.post(start_path, json=body or None)
+        assert start.status_code == 200, start.text
+        url = start.json()["authorization_url"]
+        consent = self.http.get(url, follow_redirects=False)
+        query = parse_qs(urlparse(consent.headers["location"]).query)
+        return client.get(
+            "/api/v1/connections/google/callback",
+            params={"code": query["code"][0], "state": query["state"][0]},
+        )
+
+    def connect(self, client: TestClient) -> dict[str, Any]:
+        """Google connected for Calendar, then Drive added by incremental consent."""
+        calendar = self.consent(client, "/api/v1/connections/google/start")
+        assert calendar.status_code == 200, calendar.text
+        drive = self.consent(client, "/api/v1/connections/google_drive/start")
+        assert drive.status_code == 200, drive.text
+        body: dict[str, Any] = drive.json()
+        return body
+
+    def pick(self, client: TestClient, *file_ids: str, **extra: Any) -> dict[str, Any]:
+        """What the web app does: the Picker grants the files, then the API records them."""
+        self.mock.state.drive.pick(list(file_ids))
+        response = client.post(
+            "/api/v1/connections/drive/picker", json={"file_ids": list(file_ids), **extra}
+        )
+        assert response.status_code == 200, response.text
+        body: dict[str, Any] = response.json()
+        return body
+
+    def drive_rows(self, tenant: Tenant) -> dict[str, dict[str, Any]]:
+        rows = owner_rows(
+            self.db,
+            "SELECT d.file_id, d.content_status, d.content_error, d.trashed, d.authority_tag,"
+            " d.authority_set_at, d.name, d.provider_checksum, s.connection_status,"
+            " s.retained_data_policy, s.retrieval_blocked_reason, s.id AS source_id"
+            " FROM drive_files d JOIN sources s ON s.id = d.source_id WHERE d.user_id = :u",
+            u=tenant.user_id,
+        )
+        return {r.file_id: dict(r._mapping) for r in rows}
+
+
+@pytest.fixture
+def drive(
+    database: Database, mock: MockServer, keyring: Keyring, chroma_url: str, tmp_path: Path
+) -> Iterator[Drive]:
+    with database.owner.begin() as conn:  # only this test's events and schedules
+        conn.execute(
+            text("UPDATE outbox_events SET published_at = now() WHERE published_at IS NULL")
+        )
+        conn.execute(text("UPDATE sync_schedule SET next_poll_at = 'infinity'"))
+    harness = Drive(database, mock, keyring, chroma_url, tmp_path / "objects")
+    yield harness
+    harness.http.close()
+
+
+def _drive_tenant(database: Database, label: str) -> Tenant:
+    """A tenant whose only live Google connection is the one the test makes (``make_tenant``
+    adds a placeholder account for the isolation suite; Drive would ask which one to use)."""
+    tenant = make_tenant(database.app, START, label=label)
+    with database.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE connected_accounts SET status = 'disconnected' WHERE id = :a"),
+            {"a": tenant.account_id},
+        )
+    return tenant
+
+
+@pytest.fixture
+def tenant(database: Database) -> Tenant:
+    return _drive_tenant(database, "gdrive")
+
+
+@pytest.fixture
+def client(drive: Drive, tenant: Tenant) -> Iterator[TestClient]:
+    with drive.client(tenant) as c:
+        yield c
+
+
+# --- incremental consent ---------------------------------------------------------------------------
+
+
+def test_drive_is_added_to_the_google_connection_by_incremental_consent(
+    drive: Drive, client: TestClient
+) -> None:
+    calendar = drive.consent(client, "/api/v1/connections/google/start").json()
+    assert set(calendar["scopes"]) == CALENDAR_SCOPES
+    assert calendar["drive_granted"] is False and calendar["drive_files"] == []
+
+    start = client.post("/api/v1/connections/google_drive/start")
+    query = parse_qs(urlparse(start.json()["authorization_url"]).query)
+    assert query["scope"] == [DRIVE_FILE]  # only the new scope is asked for
+    assert query["include_granted_scopes"] == ["true"]
+
+    added = drive.connect(client)
+    assert added["id"] == calendar["id"]  # the same Google connection, not a second one
+    assert set(added["scopes"]) == CALENDAR_SCOPES | {DRIVE_FILE}
+    assert added["drive_granted"] is True
+    assert len(added["calendars"]) == 3  # Calendar keeps working on the widened grant
+
+
+def test_a_grant_without_drive_is_refused_and_changes_nothing(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    account = drive.consent(client, "/api/v1/connections/google/start").json()
+    drive.mock.state.oauth.granted_scopes = " ".join(sorted(CALENDAR_SCOPES))  # Drive unticked
+    refused = drive.consent(client, "/api/v1/connections/google_drive/start")
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "precondition_failed"
+    after = client.get(f"/api/v1/connections/{account['id']}").json()
+    assert set(after["scopes"]) == CALENDAR_SCOPES and after["drive_granted"] is False
+
+
+def test_drive_needs_a_connected_google_account(drive: Drive, client: TestClient) -> None:
+    started = client.post("/api/v1/connections/google_drive/start")
+    assert started.status_code == 409 and started.json()["code"] == "precondition_failed"
+    picked = client.post("/api/v1/connections/drive/picker", json={"file_ids": [PLAN]})
+    assert picked.status_code == 409
+
+
+# --- Picker -----------------------------------------------------------------------------------------
+
+
+def test_picker_config_gives_the_browser_what_the_picker_needs(
+    drive: Drive, client: TestClient
+) -> None:
+    account = drive.consent(client, "/api/v1/connections/google/start").json()
+    before = client.get("/api/v1/connections/drive/picker").json()
+    assert before["drive_granted"] is False
+    drive.connect(client)
+    config = client.get("/api/v1/connections/drive/picker").json()
+    assert config == {
+        "account_id": account["id"],
+        "drive_granted": True,
+        "available": True,
+        "developer_key": "browser-key",
+        "app_id": "123456789012",
+        "client_id": "mock-client-id",
+        "scope": DRIVE_FILE,
+        "picker_url": f"{drive.mock.base_url}/picker",
+    }
+
+
+def test_picking_needs_drive_consent_first(drive: Drive, client: TestClient) -> None:
+    drive.consent(client, "/api/v1/connections/google/start")
+    response = client.post("/api/v1/connections/drive/picker", json={"file_ids": [PLAN]})
+    assert response.status_code == 403 and response.json()["code"] == "precondition_failed"
+
+
+def test_picked_files_become_sources_with_consent_schedule_and_a_first_sync(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    drive.connect(client)
+    body = drive.pick(client, PLAN, NOTES, authority_tag="authoritative")
+    assert [f["file_id"] for f in body["files"]] == [NOTES, PLAN]  # same pick time: by ID
+    assert all(f["status"] == "pending" and f["selected"] for f in body["files"])
+    assert all(f["authority_tag"] == "authoritative" for f in body["files"])
+
+    rows = drive.drive_rows(tenant)
+    assert set(rows) == {PLAN, NOTES}
+    assert rows[PLAN]["authority_set_at"] == START
+    sources = [rows[PLAN]["source_id"], rows[NOTES]["source_id"]]
+    consents = owner_rows(
+        drive.db,
+        "SELECT consent_type FROM consents WHERE user_id = :u AND consent_type LIKE 'source:%'",
+        u=tenant.user_id,
+    )
+    assert {c.consent_type for c in consents} == {f"source:{s}" for s in sources}
+    schedules = owner_rows(
+        drive.db, "SELECT source_id FROM sync_schedule WHERE user_id = :u", u=tenant.user_id
+    )
+    assert {s.source_id for s in schedules} == set(sources)
+    requests = owner_rows(
+        drive.db,
+        "SELECT payload FROM outbox_events WHERE user_id = :u AND published_at IS NULL"
+        " AND event_type = 'source.connection_changed'",
+        u=tenant.user_id,
+    )
+    assert sorted((r.payload["source_id"], r.payload["kind"]) for r in requests) == sorted(
+        (str(s), "initial") for s in sources
+    )
+    audit = owner_rows(
+        drive.db,
+        "SELECT details FROM audit_log WHERE user_id = :u"
+        " AND action = 'connection.drive_files_picked'",
+        u=tenant.user_id,
+    )
+    assert audit[0].details["authority_tag"] == "authoritative"
+
+
+def test_picking_again_keeps_the_tag_unless_a_new_one_is_given(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    drive.connect(client)
+    drive.pick(client, PLAN, authority_tag="authoritative")
+    drive.pick(client, PLAN)
+    assert drive.drive_rows(tenant)[PLAN]["authority_tag"] == "authoritative"
+    drive.pick(client, PLAN, authority_tag="normal")
+    assert drive.drive_rows(tenant)[PLAN]["authority_tag"] == "normal"
+    sources = owner_rows(
+        drive.db,
+        "SELECT count(*) AS n FROM sources WHERE user_id = :u AND source_type = 'gdrive_file'",
+        u=tenant.user_id,
+    )
+    assert sources[0].n == 1  # one source per file, however often it is picked
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"file_ids": []},
+        {"file_ids": ["../etc/passwd"]},
+        {"file_ids": ["a" * 129]},
+        {"file_ids": [f"f{i}" for i in range(51)]},
+        {"file_ids": [PLAN], "authority_tag": "supreme"},
+        {"file_ids": [PLAN], "name": "not accepted"},
+    ],
+)
+def test_picker_input_is_validated(drive: Drive, client: TestClient, body: dict[str, Any]) -> None:
+    drive.connect(client)
+    response = client.post("/api/v1/connections/drive/picker", json=body)
+    assert response.status_code == 422
+
+
+def test_another_user_cannot_use_or_see_the_drive_connection(
+    drive: Drive, client: TestClient, database: Database
+) -> None:
+    account = drive.connect(client)
+    drive.pick(client, PLAN)
+    other = _drive_tenant(database, "gdrive-other")
+    with drive.client(other) as intruder:
+        listed = [c["id"] for c in intruder.get("/api/v1/connections").json()]
+        assert account["id"] not in listed
+        pick = intruder.post(
+            "/api/v1/connections/drive/picker",
+            json={"account_id": account["id"], "file_ids": [PLAN]},
+        )
+        assert pick.status_code == 404
+        config = intruder.get(
+            "/api/v1/connections/drive/picker", params={"account_id": account["id"]}
+        )
+        assert config.status_code == 404
+        disconnect = intruder.post(
+            "/api/v1/connections/google_drive/disconnect", json={"account_id": account["id"]}
+        )
+        assert disconnect.status_code == 404
+
+
+# --- disconnect -------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("choice", "policy", "blocked"),
+    [
+        ("stop_collection", "usable", "none"),
+        ("stop_and_exclude", "excluded", "excluded"),
+        ("stop_and_delete", "delete_requested", "deleting"),
+    ],
+)
+def test_drive_disconnect_choices_stop_collection_of_the_chosen_files(
+    drive: Drive, client: TestClient, tenant: Tenant, choice: str, policy: str, blocked: str
+) -> None:
+    account = drive.connect(client)
+    drive.pick(client, PLAN, NOTES)
+    plan_source = drive.drive_rows(tenant)[PLAN]["source_id"]
+    response = client.post(
+        "/api/v1/connections/google_drive/disconnect",
+        json={"choice": choice, "source_ids": [str(plan_source)]},
+    )
+    assert response.status_code == 200, response.text
+    rows = drive.drive_rows(tenant)
+    assert rows[PLAN]["connection_status"] == "disconnected"
+    assert rows[PLAN]["retained_data_policy"] == policy
+    assert rows[PLAN]["retrieval_blocked_reason"] == blocked
+    assert rows[NOTES]["connection_status"] == "connected"  # only the chosen file
+    after = client.get(f"/api/v1/connections/{account['id']}").json()
+    assert after["status"] == "connected" and DRIVE_FILE in after["scopes"]  # grant kept
+
+    drive.pick(client, PLAN)  # picking again collects it again
+    again = drive.drive_rows(tenant)[PLAN]
+    assert (again["connection_status"], again["retained_data_policy"]) == ("connected", "usable")
+    assert again["retrieval_blocked_reason"] == "none"
+
+
+def test_drive_disconnect_rejects_unknown_files(drive: Drive, client: TestClient) -> None:
+    drive.connect(client)
+    response = client.post(
+        "/api/v1/connections/google_drive/disconnect",
+        json={"source_ids": ["01890000-0000-7000-8000-000000000000"]},
+    )
+    assert response.status_code == 404

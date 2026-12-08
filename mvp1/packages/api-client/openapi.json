@@ -114,6 +114,15 @@
         "title": "AgentRunOut",
         "type": "object"
       },
+      "AuthorityTag": {
+        "description": "REQ-4.3-17: an authoritative document wins conflicts with a recorded reason (MVP2 2).",
+        "enum": [
+          "authoritative",
+          "normal"
+        ],
+        "title": "AuthorityTag",
+        "type": "string"
+      },
       "BatchItemOut": {
         "properties": {
           "document": {
@@ -897,6 +906,17 @@
             ],
             "title": "Display Email"
           },
+          "drive_files": {
+            "items": {
+              "$ref": "#/components/schemas/DriveFileOut"
+            },
+            "title": "Drive Files",
+            "type": "array"
+          },
+          "drive_granted": {
+            "title": "Drive Granted",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -946,7 +966,9 @@
           "reauth_by",
           "scopes",
           "calendars",
-          "selection_consent"
+          "selection_consent",
+          "drive_granted",
+          "drive_files"
         ],
         "title": "ConnectionOut",
         "type": "object"
@@ -1351,6 +1373,177 @@
           "current_version"
         ],
         "title": "DocumentOut",
+        "type": "object"
+      },
+      "DriveDisconnectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/DisconnectChoiceIn",
+            "default": "stop_collection"
+          },
+          "source_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ids"
+          }
+        },
+        "title": "DriveDisconnectIn",
+        "type": "object"
+      },
+      "DriveFileOut": {
+        "description": "A picked Drive file. ``status`` is the content: ``pending`` (not fetched yet),\n``fetched``, ``too_large`` or ``unsupported``, with ``reason`` saying why.",
+        "properties": {
+          "authority_tag": {
+            "title": "Authority Tag",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "mime_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mime Type"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "retained_data": {
+            "title": "Retained Data",
+            "type": "string"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/SyncStatusOut"
+          },
+          "trashed": {
+            "title": "Trashed",
+            "type": "boolean"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_id",
+          "file_id",
+          "name",
+          "mime_type",
+          "status",
+          "reason",
+          "trashed",
+          "authority_tag",
+          "selected",
+          "retained_data",
+          "versions",
+          "sync"
+        ],
+        "title": "DriveFileOut",
+        "type": "object"
+      },
+      "DriveFilesOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/DriveFileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "account_id",
+          "files"
+        ],
+        "title": "DriveFilesOut",
+        "type": "object"
+      },
+      "DriveStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "title": "DriveStartIn",
         "type": "object"
       },
       "EntityOut": {
@@ -2473,6 +2666,125 @@
           "read_at"
         ],
         "title": "NotificationOut",
+        "type": "object"
+      },
+      "PickFiles": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "authority_tag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorityTag"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_-]{1,128}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "File Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "file_ids"
+        ],
+        "title": "PickFiles",
+        "type": "object"
+      },
+      "PickerConfigOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "app_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Id"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "developer_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Developer Key"
+          },
+          "drive_granted": {
+            "title": "Drive Granted",
+            "type": "boolean"
+          },
+          "picker_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picker Url"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "drive_granted",
+          "available",
+          "developer_key",
+          "app_id",
+          "client_id",
+          "scope",
+          "picker_url"
+        ],
+        "title": "PickerConfigOut",
         "type": "object"
       },
       "ProfileOut": {
@@ -4158,6 +4470,89 @@
         "summary": "List Connections"
       }
     },
+    "/api/v1/connections/drive/picker": {
+      "get": {
+        "operationId": "picker_config_api_v1_connections_drive_picker_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickerConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Picker Config"
+      },
+      "post": {
+        "operationId": "pick_files_api_v1_connections_drive_picker_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickFiles"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveFilesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Files"
+      }
+    },
     "/api/v1/connections/google/callback": {
       "get": {
         "description": "Completes the flow. With ``connections_return_url`` set, the browser always goes back\nto the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.\n\nWithout the session cookie, the first arrival gets the same-site bounce page; after the\nbounce (``same_site=1``) a missing session is an ordinary sign-in failure.",
@@ -4254,6 +4649,96 @@
           }
         },
         "summary": "Start Google"
+      }
+    },
+    "/api/v1/connections/google_drive/disconnect": {
+      "post": {
+        "operationId": "disconnect_drive_api_v1_connections_google_drive_disconnect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DriveDisconnectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveFilesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Drive"
+      }
+    },
+    "/api/v1/connections/google_drive/start": {
+      "post": {
+        "operationId": "start_drive_api_v1_connections_google_drive_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DriveStartIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Drive"
       }
     },
     "/api/v1/connections/{account_id}": {

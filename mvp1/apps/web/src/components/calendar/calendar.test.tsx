@@ -23,6 +23,8 @@ function connection(overrides: Partial<Connection> = {}): Connection {
     reauth_by: "2026-12-02T08:00:00Z",
     scopes: [],
     selection_consent: CONSENT,
+    drive_granted: false,
+    drive_files: [],
     calendars: [
       { calendar_id: "student@example.edu", display_name: "student@example.edu", primary: true, access_role: "owner", time_zone: "Asia/Karachi", selected: true, source_id: "s1",
         sync: { state: "up_to_date", error_code: null, last_success_at: new Date().toISOString(), last_attempt_at: null, next_sync_at: null, events: 5 } },

@@ -301,6 +301,7 @@ class Artifact(Base):
     sha256: Mapped[str] = mapped_column(Text)
     original_filename: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime]
+    origin: Mapped[str] = mapped_column(Text, default="upload")  # upload | drive (0025)
 
 
 class DocumentVersion(Base):
@@ -476,6 +477,29 @@ class IdentityObservation(Base):
     response_status: Mapped[str | None] = mapped_column(Text)
     is_self: Mapped[bool] = mapped_column(Boolean)
     observed_at: Mapped[datetime]
+
+
+class DriveFile(Base):
+    """A picked Google Drive file, beside its ``gdrive_file`` source (migration 0025)."""
+
+    __tablename__ = "drive_files"
+
+    source_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    file_id: Mapped[str] = mapped_column(Text)
+    name: Mapped[str | None] = mapped_column(Text)
+    mime_type: Mapped[str | None] = mapped_column(Text)
+    provider_version: Mapped[str | None] = mapped_column(Text)
+    provider_checksum: Mapped[str | None] = mapped_column(Text)
+    content_status: Mapped[str] = mapped_column(Text)  # pending | fetched | too_large | unsupported
+    content_error: Mapped[str | None] = mapped_column(Text)
+    trashed: Mapped[bool] = mapped_column(Boolean)
+    authority_tag: Mapped[str] = mapped_column(Text)  # authoritative | normal
+    authority_set_at: Mapped[datetime | None]
+    picked_at: Mapped[datetime]
+    last_fetched_at: Mapped[datetime | None]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer)
 
 
 class SyncSchedule(Base):

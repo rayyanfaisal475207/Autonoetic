@@ -139,6 +139,7 @@ def create_app(state: MockState) -> FastAPI:
             "challenge": q["code_challenge"],
             "redirect_uri": q.get("redirect_uri"),
             "scope": q.get("scope", ""),
+            "include_granted": q.get("include_granted_scopes") == "true",
         }
         query = urlencode({"code": code, "state": q.get("state", "")})
         return RedirectResponse(f"{q.get('redirect_uri')}?{query}", status_code=302)
@@ -167,7 +168,9 @@ def create_app(state: MockState) -> FastAPI:
                     {"error": "invalid_grant", "error_description": "PKCE mismatch"},
                     status_code=400,
                 )
-            return JSONResponse(state.issue_tokens(issued["scope"]))
+            return JSONResponse(
+                state.issue_tokens(issued["scope"], include_granted=issued["include_granted"])
+            )
         if grant_type == "refresh_token":
             refreshed = state.refresh(refresh_token or "")
             if refreshed is None:

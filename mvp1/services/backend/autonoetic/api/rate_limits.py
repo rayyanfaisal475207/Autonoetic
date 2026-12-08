@@ -60,6 +60,7 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/documents/{item_id}/versions"): UPLOAD,
     ("POST", "/api/v1/chat/sessions/{chat_session_id}/messages"): CHAT,
     ("POST", "/api/v1/connections/{account_id}/sync"): CONNECTOR_SYNC,
+    ("POST", "/api/v1/connections/drive/picker"): CONNECTOR_SYNC,  # picking starts syncs
     ("POST", "/api/v1/feedback"): FEEDBACK,
 }
 

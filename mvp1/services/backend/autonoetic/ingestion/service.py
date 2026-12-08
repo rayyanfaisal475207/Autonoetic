@@ -34,6 +34,10 @@ from autonoetic.ingestion.objects import ObjectStore, artifact_key
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.context import AuthContext
 
+# Upload de-duplication compares uploads only: a picked Drive file with the same bytes is a
+# separate document (migration 0025).
+UPLOAD_ORIGIN = "upload"
+
 
 class DuplicateUploadError(Exception):
     def __init__(self, existing_item_id: UUID, sha256: str) -> None:
@@ -83,7 +87,9 @@ def _upload_source(session: Session) -> Source:
 
 def _check_new_bytes(session: Session, sha: str, *, confirm_reupload: bool) -> bool:
     """Raise for duplicates or unconfirmed re-uploads; True if a tombstone was overridden."""
-    existing = session.scalar(select(Artifact).where(Artifact.sha256 == sha))
+    existing = session.scalar(
+        select(Artifact).where(Artifact.sha256 == sha, Artifact.origin == UPLOAD_ORIGIN)
+    )
     if existing is not None:
         raise DuplicateUploadError(existing.source_item_id, sha)
     tombstone = session.scalar(
@@ -117,6 +123,7 @@ def _store_version(
         sha256=sha,
         original_filename=inspection.filename,
         created_at=now,
+        origin=UPLOAD_ORIGIN,
     )
     session.add(artifact)
     session.flush()
@@ -221,7 +228,9 @@ def upload_document(
     except IntegrityError:
         # A concurrent upload of the same bytes won the race.
         with tenant_transaction(engine, ctx.user_id) as session:
-            existing = session.scalar(select(Artifact).where(Artifact.sha256 == sha))
+            existing = session.scalar(
+                select(Artifact).where(Artifact.sha256 == sha, Artifact.origin == UPLOAD_ORIGIN)
+            )
         if existing is None:
             raise
         raise DuplicateUploadError(existing.source_item_id, sha) from None
@@ -285,7 +294,9 @@ def add_version(
             )
     except IntegrityError:
         with tenant_transaction(engine, ctx.user_id) as session:
-            existing = session.scalar(select(Artifact).where(Artifact.sha256 == sha))
+            existing = session.scalar(
+                select(Artifact).where(Artifact.sha256 == sha, Artifact.origin == UPLOAD_ORIGIN)
+            )
         if existing is None:
             raise
         raise DuplicateUploadError(existing.source_item_id, sha) from None
@@ -299,7 +310,7 @@ def existing_upload(engine: Engine, ctx: AuthContext, sha256: str) -> UploadResu
             select(Artifact, DocumentVersion, SourceItem)
             .join(DocumentVersion, DocumentVersion.artifact_id == Artifact.id)
             .join(SourceItem, SourceItem.id == Artifact.source_item_id)
-            .where(Artifact.sha256 == sha256)
+            .where(Artifact.sha256 == sha256, Artifact.origin == UPLOAD_ORIGIN)
         ).first()
         if row is None or row[2].status != "active":
             return None

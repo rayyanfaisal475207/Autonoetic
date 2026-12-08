@@ -194,6 +194,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections/drive/picker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Picker Config */
+        get: operations["picker_config_api_v1_connections_drive_picker_get"];
+        put?: never;
+        /** Pick Files */
+        post: operations["pick_files_api_v1_connections_drive_picker_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections/google/callback": {
         parameters: {
             query?: never;
@@ -229,6 +247,40 @@ export interface paths {
         put?: never;
         /** Start Google */
         post: operations["start_google_api_v1_connections_google_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/google_drive/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Drive */
+        post: operations["disconnect_drive_api_v1_connections_google_drive_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/google_drive/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Drive */
+        post: operations["start_drive_api_v1_connections_google_drive_start_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1213,6 +1265,12 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
+        /**
+         * AuthorityTag
+         * @description REQ-4.3-17: an authoritative document wins conflicts with a recorded reason (MVP2 2).
+         * @enum {string}
+         */
+        AuthorityTag: "authoritative" | "normal";
         /** BatchItemOut */
         BatchItemOut: {
             document?: components["schemas"]["UploadOut"] | null;
@@ -1464,6 +1522,10 @@ export interface components {
             calendars: components["schemas"]["CalendarOut"][];
             /** Display Email */
             display_email: string | null;
+            /** Drive Files */
+            drive_files: components["schemas"]["DriveFileOut"][];
+            /** Drive Granted */
+            drive_granted: boolean;
             /**
              * Id
              * Format: uuid
@@ -1630,6 +1692,63 @@ export interface components {
             title: string;
             /** Versions */
             versions?: components["schemas"]["VersionOut"][] | null;
+        };
+        /** DriveDisconnectIn */
+        DriveDisconnectIn: {
+            /** Account Id */
+            account_id?: string | null;
+            /** @default stop_collection */
+            choice?: components["schemas"]["DisconnectChoiceIn"];
+            /** Source Ids */
+            source_ids?: string[] | null;
+        };
+        /**
+         * DriveFileOut
+         * @description A picked Drive file. ``status`` is the content: ``pending`` (not fetched yet),
+         *     ``fetched``, ``too_large`` or ``unsupported``, with ``reason`` saying why.
+         */
+        DriveFileOut: {
+            /** Authority Tag */
+            authority_tag: string;
+            /** File Id */
+            file_id: string;
+            /** Mime Type */
+            mime_type: string | null;
+            /** Name */
+            name: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Retained Data */
+            retained_data: string;
+            /** Selected */
+            selected: boolean;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Status */
+            status: string;
+            sync: components["schemas"]["SyncStatusOut"];
+            /** Trashed */
+            trashed: boolean;
+            /** Versions */
+            versions: number;
+        };
+        /** DriveFilesOut */
+        DriveFilesOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Files */
+            files: components["schemas"]["DriveFileOut"][];
+        };
+        /** DriveStartIn */
+        DriveStartIn: {
+            /** Account Id */
+            account_id?: string | null;
         };
         /** EntityOut */
         EntityOut: {
@@ -2026,6 +2145,36 @@ export interface components {
             title: string;
             /** Topic Key */
             topic_key: string;
+        };
+        /** PickFiles */
+        PickFiles: {
+            /** Account Id */
+            account_id?: string | null;
+            authority_tag?: components["schemas"]["AuthorityTag"] | null;
+            /** File Ids */
+            file_ids: string[];
+        };
+        /** PickerConfigOut */
+        PickerConfigOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** App Id */
+            app_id: string | null;
+            /** Available */
+            available: boolean;
+            /** Client Id */
+            client_id: string | null;
+            /** Developer Key */
+            developer_key: string | null;
+            /** Drive Granted */
+            drive_granted: boolean;
+            /** Picker Url */
+            picker_url: string | null;
+            /** Scope */
+            scope: string;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -2866,6 +3015,70 @@ export interface operations {
             };
         };
     };
+    picker_config_api_v1_connections_drive_picker_get: {
+        parameters: {
+            query?: {
+                account_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickerConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_files_api_v1_connections_drive_picker_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickFiles"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveFilesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     google_callback_api_v1_connections_google_callback_get: {
         parameters: {
             query?: {
@@ -2915,6 +3128,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartOut"];
+                };
+            };
+        };
+    };
+    disconnect_drive_api_v1_connections_google_drive_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DriveDisconnectIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveFilesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_drive_api_v1_connections_google_drive_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DriveStartIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

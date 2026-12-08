@@ -14,7 +14,8 @@ Routes follow the implementation plan's ``/connections`` API:
   left out stops being collected (its data stays as it was, the MVP 1 default).
 * ``POST /connections/{id}/disconnect`` (``stop_collection`` by default, or
   ``stop_and_exclude``) stops collection and has the worker revoke and delete the tokens.
-* ``GET /connections`` reports the account and each calendar's sync status.
+* ``GET /connections`` reports the account, each calendar's sync status and the picked Drive
+  files (``routes_drive`` adds Drive to the same Google connection, MVP2 4).
 * ``GET /calendar/events`` lists events of eligible calendars in a time range.
 
 Only the sync worker reads stored tokens; these routes never do.
@@ -49,11 +50,13 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.calendar.schedule import ensure_schedule, request_revoke, request_sync
 from autonoetic.calendar.service import CalendarRuntime, StaticTokenSource, store_calendar_list
 from autonoetic.connectors.google_calendar.connector import BROAD_READ_SCOPE, READ_SCOPES
+from autonoetic.connectors.google_drive.connector import DRIVE_FILE_SCOPE
 from autonoetic.connectors.sdk.errors import AuthProviderError, ProviderError
 from autonoetic.connectors.sdk.oauth import (
     OAuthStateError,
     begin_authorization,
     complete_authorization,
+    requested_scopes,
 )
 from autonoetic.connectors.sdk.tokens import store_tokens
 from autonoetic.connectors.sdk.types import TokenSet
@@ -62,7 +65,10 @@ from autonoetic.db.models import (
     CalendarCandidate,
     CalendarEvent,
     ConnectedAccount,
+    DocumentVersion,
+    DriveFile,
     Source,
+    SourceItem,
     SyncJob,
     SyncSchedule,
 )
@@ -125,6 +131,24 @@ class ConsentTextOut(BaseModel):
     text: str
 
 
+class DriveFileOut(BaseModel):
+    """A picked Drive file. ``status`` is the content: ``pending`` (not fetched yet),
+    ``fetched``, ``too_large`` or ``unsupported``, with ``reason`` saying why."""
+
+    source_id: UUID
+    file_id: str
+    name: str | None
+    mime_type: str | None
+    status: str
+    reason: str | None
+    trashed: bool
+    authority_tag: str  # authoritative | normal
+    selected: bool  # still collected (connected, or waiting for reauthorization)
+    retained_data: str  # usable | excluded | delete_requested | deleted
+    versions: int
+    sync: SyncStatusOut
+
+
 class ConnectionOut(BaseModel):
     id: UUID
     provider: str
@@ -136,6 +160,8 @@ class ConnectionOut(BaseModel):
     calendars: list[CalendarOut]
     # The consent recorded for each calendar the user selects: show exactly this text.
     selection_consent: ConsentTextOut
+    drive_granted: bool  # drive.file is granted: the Picker can be offered
+    drive_files: list[DriveFileOut]
 
 
 class StartOut(BaseModel):
@@ -202,8 +228,14 @@ def _sync_status(session: Session, account: ConnectedAccount, source: Source) ->
         )
     )
     schedule = session.get(SyncSchedule, source.id)
-    events = session.scalar(
-        select(func.count()).select_from(CalendarEvent).where(CalendarEvent.source_id == source.id)
+    events = (
+        session.scalar(
+            select(func.count())
+            .select_from(CalendarEvent)
+            .where(CalendarEvent.source_id == source.id)
+        )
+        if source.source_type == "gcal_calendar"
+        else 0
     )
     code: str | None = None
     if account.status == "reauth_required" or source.connection_status == "reauth_required":
@@ -278,7 +310,44 @@ def _connection_out(session: Session, account: ConnectedAccount) -> ConnectionOu
         selection_consent=ConsentTextOut(
             version=CALENDAR_CONSENT_VERSION, text=CALENDAR_CONSENT_TEXT
         ),
+        drive_granted=DRIVE_FILE_SCOPE in account.scopes_granted,
+        drive_files=drive_files_out(session, account),
     )
+
+
+def drive_files_out(session: Session, account: ConnectedAccount) -> list[DriveFileOut]:
+    """The account's picked Drive files, in the order they were picked."""
+    rows = session.execute(
+        select(Source, DriveFile)
+        .join(DriveFile, DriveFile.source_id == Source.id)
+        .where(Source.connected_account_id == account.id, Source.source_type == "gdrive_file")
+        .order_by(DriveFile.picked_at, DriveFile.file_id)
+    ).all()
+    files = []
+    for source, drive in rows:
+        versions = session.scalar(
+            select(func.count())
+            .select_from(DocumentVersion)
+            .join(SourceItem, SourceItem.id == DocumentVersion.source_item_id)
+            .where(SourceItem.source_id == source.id)
+        )
+        files.append(
+            DriveFileOut(
+                source_id=source.id,
+                file_id=drive.file_id,
+                name=drive.name,
+                mime_type=drive.mime_type,
+                status=drive.content_status,
+                reason=drive.content_error,
+                trashed=drive.trashed,
+                authority_tag=drive.authority_tag,
+                selected=source.connection_status in ("connected", "reauth_required"),
+                retained_data=source.retained_data_policy,
+                versions=versions or 0,
+                sync=_sync_status(session, account, source),
+            )
+        )
+    return files
 
 
 def _account(session: Session, account_id: UUID) -> ConnectedAccount:
@@ -347,11 +416,14 @@ def _exchange(
     code: str,
     state: str,
     now: datetime,
-) -> TokenSet:
-    """Own transaction, so the authorization attempt stays consumed even if the exchange fails."""
+) -> tuple[TokenSet, list[str]]:
+    """Own transaction, so the authorization attempt stays consumed even if the exchange fails.
+    Returns the tokens and the scopes the attempt asked for."""
     failure: ProblemError | None = None
     tokens: TokenSet | None = None
+    requested: list[str] = []
     with tenant_transaction(engine, ctx.user_id) as session:
+        requested = requested_scopes(session, state=state) or []
         try:
             tokens = complete_authorization(
                 session,
@@ -372,7 +444,7 @@ def _exchange(
         raise failure
     if tokens is None:
         raise ProblemError(500, ErrorCode.INTERNAL_ERROR)
-    return tokens
+    return tokens, requested
 
 
 def _has_read_access(scopes: tuple[str, ...]) -> bool:
@@ -462,7 +534,12 @@ def _complete_callback(
     if not code or not state:
         raise ProblemError(400, ErrorCode.VALIDATION_FAILED, "missing code or state")
     now = clock.now()
-    tokens = _exchange(engine, ctx, runtime, code, state, now)
+    tokens, requested = _exchange(engine, ctx, runtime, code, state, now)
+    if DRIVE_FILE_SCOPE in requested and DRIVE_FILE_SCOPE not in tokens.scopes:
+        # Drive was asked for (incremental consent) but the user unticked it.
+        raise ProblemError(
+            403, ErrorCode.PRECONDITION_FAILED, "allow access to the Drive files you pick"
+        )
     if not _has_read_access(tokens.scopes):
         # Granular consent: the user may untick a box. Without both reads nothing works.
         raise ProblemError(

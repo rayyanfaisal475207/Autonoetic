@@ -88,6 +88,15 @@ class Settings(BaseSettings):
     google_token_url: str = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL
     google_revoke_url: str = "https://oauth2.googleapis.com/revoke"
     google_calendar_api_base: str = "https://www.googleapis.com/calendar/v3"
+    google_drive_api_base: str = "https://www.googleapis.com/drive/v3"
+    # Google Picker for Drive (MVP2 4; docs/connectors/google-drive-checklist.md): a browser API
+    # key restricted by referrer to our web origins and https://docs.google.com/*, and the Cloud
+    # project number as the Picker's app ID. The key is public by design (the browser sends
+    # it), so it is not a secret. ``google_picker_url`` is the mock Picker stub for development
+    # and CI; leave it unset with real Google.
+    google_picker_api_key: str | None = None
+    google_cloud_project_number: str | None = None
+    google_picker_url: str | None = None
     # OAuth consent screen publishing status. Testing: refresh tokens expire after 7 days.
     google_oauth_mode: Literal["testing", "internal", "production"] = "testing"
     provider_timeout_s: float = 20.0

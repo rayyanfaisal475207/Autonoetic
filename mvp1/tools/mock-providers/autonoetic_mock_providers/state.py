@@ -147,9 +147,16 @@ class MockState:
 
     # --- tokens -------------------------------------------------------------------------
 
-    def issue_tokens(self, scopes: str) -> dict[str, Any]:
+    def issue_tokens(self, scopes: str, *, include_granted: bool = False) -> dict[str, Any]:
+        """Tokens for the scopes the "user" ticked. With ``include_granted_scopes=true``
+        (incremental authorization), the grant also covers every scope granted before and not
+        revoked, as at Google: the mock has one account, so that is every live refresh token's
+        scopes."""
         access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
         granted = self.oauth.granted_scopes if self.oauth.granted_scopes is not None else scopes
+        if include_granted:
+            earlier = {s for r in self.refresh_tokens for s in self.token_scopes.get(r, "").split()}
+            granted = " ".join(sorted(set(granted.split()) | earlier))
         self.access_tokens[access] = self.now + timedelta(seconds=self.oauth.access_token_ttl_s)
         self.refresh_tokens.add(refresh)
         self.token_scopes[access] = self.token_scopes[refresh] = granted
