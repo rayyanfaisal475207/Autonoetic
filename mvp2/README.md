@@ -386,7 +386,7 @@ Forward-only Alembic migrations, one feature group each, numbered at merge (MVP 
 |---|---|---|
 | `identity` | `entity_aliases`, `identity_candidates`, `identity_decisions`, `entity_redirects`; `entities.status`, `row_version`; alias backfill (A20) | MVP2 1 |
 | `relationships_conflicts` | `relationships`, `relationship_evidence`; conflict groups (`facts.group_status` widening, `conflict_groups` view); `evidence.origin_fingerprint` index | MVP2 2 |
-| `graph_projection` | `projection_status` rows for store `neo4j`; `reconciliation_runs`; `processing_jobs` checkpoint for backfill; `feature_flags` row `capability.graph` | MVP2 3 |
+| `graph_projection` | `projection_status` rows for store `neo4j`; `reconciliation_runs` rows for store `neo4j` (the table exists since MVP 1, migration `0006`); `processing_jobs` checkpoint for backfill; `feature_flags` row `capability.graph` | MVP2 3 |
 | `drive` | Drive source/item fields (picked file ID, export MIME, provider checksum, `too_large`, `trashed`), `connector_cursors` start-page token | MVP2 4 |
 | `gmail` | Selected labels on `sources`, message/thread items, label-state history, `excluded_at`, attachment toggle | MVP2 5 |
 | `push_channels` | Channel ID, resource ID, token hash, expiry, state (table name from the SDS connector design) | MVP2 11 |
@@ -606,7 +606,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
   - `GraphRepository` (official Python driver) — the **only** place Cypher lives; it injects `$user_id`; CI lint fails on Cypher strings elsewhere;
   - constraints (`canonical_id` unique per label) and `user_id` indexes;
   - graph projector consuming entity, relationship, fact, commitment, document and deletion events on its own Celery queue `graph` (SDS queue name); version checks against `projection_status`;
-  - nightly per-user reconciliation of **both** derived stores (REQ-4.8-10): the Chroma index (no reconciliation exists in MVP 1) and, when enabled, Neo4j, compared with canonical IDs and versions; repair missing or stale items, delete orphans, record a drift metric per store, and alert when drift exceeds 0.5% (provisional) or any orphan belongs to deleted data (a sixth MC6 alert rule); and full rebuild/backfill (`autonoetic-admin backfill --store neo4j`); the same backfill command **re-embeds** Chroma when the embedding model changes (`--store chroma --reembed`, REQ-4.8-11, M10), recording the model version on every vector (ADR 007);
+  - nightly per-user reconciliation of **both** derived stores (REQ-4.8-10): the Chroma index (MVP 1 already has `reconcile_user`, `rebuild_user` and the `reconciliation_runs` table, run on demand; MVP 2 schedules them nightly) and, when enabled, Neo4j, compared with canonical IDs and versions; repair missing or stale items, delete orphans, record a drift metric per store, and alert when drift exceeds 0.5% (provisional) or any orphan belongs to deleted data (a sixth MC6 alert rule); and full rebuild/backfill (`autonoetic-admin backfill --store neo4j`); the same backfill command **re-embeds** Chroma when the embedding model changes (`--store chroma --reembed`, REQ-4.8-11, M10), recording the model version on every vector (ADR 007);
   - PostgreSQL fallback traversal (§7.4);
   - deletion coordinator and E12 verification extended to Neo4j.
 - Done when:
@@ -1170,10 +1170,10 @@ Update this table in every epic evidence commit.
 
 | Epic | Lane | Owner | Week | Status | Evidence |
 |---|---|---|---|---|---|
-| G1 MVP 2 decisions and accounts | all | Both | W8 | Not started | |
+| G1 MVP 2 decisions and accounts | all | Both | W8 | In progress: plan finalised against SRS v1.4 and D-17 recorded (2026-12-08); accounts open | |
 | C1 MVP 1 model work carried into MVP 2 | M | rayyanfaisal475207 | W8 | Not started (MVP 1 Phase 4 first: MC1–MC8 in the [MVP 1 plan](../mvp1/README.md#12-status-tracker)) | |
 | AU1 Google Sign-In | B | rayyanfaisal475207 | W8 | Not started | |
-| F11 Mock Gmail, Drive, Picker | P | zarshamwaleed | W8 | Not started | |
+| F11 Mock Gmail, Drive, Picker | P | zarshamwaleed | W8 | **Built** (2026-12-08): mock Gmail v1, mock Drive v3 with the `drive.file` boundary, Picker stub, signed Pub/Sub and channel push sender; the SDK contract suite extension lands with the MVP2 4 and MVP2 5 connectors | `tools/mock-providers/README.md` |
 | F12 Generator: email, Drive, meetings | D | zarshamwaleed | W8 | Not started | |
 | DS4 MVP 2 worlds | D | zarshamwaleed | W9 | Not started | |
 | DS5 / DS6 Gold sets | D, M, E/I | zarshamwaleed (annotation with rayyanfaisal475207) | W10 | Not started | |
@@ -1183,7 +1183,7 @@ Update this table in every epic evidence commit.
 | MVP2 2 Conflict and relationships | B | rayyanfaisal475207 | W9 | Not started | |
 | MVP2 3 Neo4j projection | B, P | rayyanfaisal475207 (projector), zarshamwaleed (infra) | W10 | Not started | |
 | MVP2 4 Drive | P | zarshamwaleed | W9 | Not started | |
-| MVP2 5 Gmail | P, M | zarshamwaleed | W9 | Not started | |
+| MVP2 5 Gmail | P, M | zarshamwaleed | W9 | In progress (2026-12-08): `email/` normalizer (MIME, quotes, signatures, threads, identity observations) and the `.eml` upload fallback; checklist, connector and screens to do | |
 | MVP2 6 Hybrid retrieval and explanations | E/I, M | rayyanfaisal475207 | W10 | Not started | |
 | MVP2 7 Commitments and contradiction review | E/I, M | rayyanfaisal475207 | W11 | Not started | |
 | MVP2 8 Meeting/project preparation and agent guardrails | E/I | rayyanfaisal475207 | W11 | Not started | |
