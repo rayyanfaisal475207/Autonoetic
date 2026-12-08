@@ -7,7 +7,7 @@ python -m autonoetic_worldgen coverage datasets/worlds/dev-01   # DS2 statements
 python -m autonoetic_worldgen audit-sheets datasets/worlds/dev-01  # human audit worksheets
 python -m autonoetic_worldgen audit-score  datasets/worlds/dev-01  # score the filled worksheets
 python -m autonoetic_worldgen check-google  datasets/worlds/dev-02  # MVP 2 input only (F12)
-python -m autonoetic_worldgen build-google  datasets/worlds/dev-02  # write gmail/ and mvp2/
+python -m autonoetic_worldgen build-google  datasets/worlds/dev-02  # write gmail/, drive/, mvp2/
 python -m autonoetic_worldgen verify-google datasets/worlds/dev-02  # files match mvp2/manifest.json
 """
 
@@ -77,7 +77,7 @@ def _audit(command: str, world_dir: Path) -> int:
 
 
 def _google(command: str, world_dir: Path) -> int:
-    """The MVP 2 parts (F12): Gmail renders and the evidence for them."""
+    """The MVP 2 parts (F12): Gmail and Drive renders and the evidence for them."""
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     try:
         if command == "check-google":
@@ -89,7 +89,8 @@ def _google(command: str, world_dir: Path) -> int:
             print(
                 f"{report.world_id}: {report.threads} threads, {report.messages} messages "
                 f"({report.initial_messages} at connection), {report.timeline_steps} timeline "
-                f"steps, {report.evidence_spans} evidence spans, {report.files} files "
+                f"steps, {report.drive_files} Drive files, {report.drive_steps} Drive steps, "
+                f"{report.evidence_spans} evidence spans, {report.files} files "
                 f"(manifest {report.manifest_sha256[:12]})"
             )
             return 0

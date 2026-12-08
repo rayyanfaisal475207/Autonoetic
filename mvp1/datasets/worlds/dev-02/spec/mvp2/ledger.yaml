@@ -1,5 +1,6 @@
-# DEV-02 MVP 2 ledger extension (mvp2/README.md §5.1–5.2). Europe/London: +00:00 until
-# 29 March 2026, +01:00 after (checked by the generator). Sources: gmail:<thread>/<message>.
+# DEV-02 MVP 2 ledger extension (mvp2/README.md §5.1–5.3). Europe/London: +00:00 until
+# 29 March 2026, +01:00 after (checked by the generator). Sources: gmail:<thread>/<message> and
+# drive:<file>@<version>.
 # The MVP 1 ledger (../ledger.yaml) is not changed; these rows are merged with it for MVP 2 only.
 
 # --- Email evidence for MVP 1 facts --------------------------------------------------------------
@@ -14,6 +15,19 @@ statements:
   - {fact_id: cf-fee, value: "£2,400 a month", display: "£2,400 a month", stated_in: ["gmail:vendor-renewal/m1"], authority: direct_participant}
   - {fact_id: cf-notice, value: 2026-06-01, display: "Monday 1 June 2026", stated_in: ["gmail:vendor-renewal/m2"], authority: direct_participant}
   - {fact_id: cf-renewal, value: 2026-07-01, display: "Wednesday 1 July 2026", stated_in: ["gmail:vendor-renewal/m3"], authority: direct_participant}
+
+# --- Drive evidence for MVP 1 facts --------------------------------------------------------------
+  - {fact_id: blp-a11y-owner, value: tom, display: "Tom Fletcher", stated_in: ["drive:sprint-plan@1", "drive:sprint-plan@2"], authority: user_explicit}
+  - {fact_id: blp-payment-risk-owner, value: elena, display: "Elena Petrova", stated_in: ["drive:sprint-plan@1", "drive:sprint-plan@2"], authority: user_explicit}
+  - {fact_id: nws-pilot-start, value: 2026-06-01, display: "Monday 1 June 2026", stated_in: ["drive:workshop-notes@1", "drive:workshop-notes@2"], authority: user_explicit}
+  - {fact_id: nws-pilot-sites, value: "three clinics in Leith", display: "three clinics in Leith", stated_in: ["drive:workshop-notes@1", "drive:workshop-notes@2"], authority: user_explicit}
+  - {fact_id: nws-tech-contact, value: northwind, display: "Ben Adeyemi", stated_in: ["drive:workshop-notes@1", "drive:workshop-notes@2"], authority: user_explicit}
+  - {fact_id: blp-budget, value: "£84,000", display: "£84,000", stated_in: ["drive:budget@1"], authority: user_explicit}
+  - {fact_id: blp-uat-start, value: 2026-04-06, display: "Monday 6 April 2026", stated_in: ["drive:uat-test-plan@1"], authority: user_explicit}
+  - {fact_id: cf-fee, value: "£2,400 a month", display: "£2,400 a month", stated_in: ["drive:vendor-service@1"], authority: authoritative_issuer}
+  # The signed SOW is tagged authoritative at pick time.
+  - {fact_id: blp-payment-2-share, value: "50%", display: "50%", stated_in: ["drive:signed-sow@1"], authority: authoritative_issuer}
+  - {fact_id: blp-payment-2, value: 2026-06-30, display: "Tuesday 30 June 2026", stated_in: ["drive:signed-sow@1"], authority: authoritative_issuer}
 
 # --- Facts introduced only through email ----------------------------------------------------------
 facts:
@@ -117,6 +131,124 @@ facts:
     qualifier: London Product Meetup April session
     statements:
       - {value: 2026-04-16T18:30:00+01:00, display: "Thursday 16 April 2026, 18:30", stated_in: ["gmail:meetup/m1"], authority: informal_third_party}
+
+  # --- Facts introduced only through Drive ------------------------------------------------------
+  - fact_id: blp-sprint8-start
+    subject: brightline
+    predicate: event_time
+    qualifier: sprint 8 start
+    statements:
+      - {value: 2026-03-30, display: "Monday 30 March", stated_in: ["drive:sprint-plan@1", "drive:sprint-plan@2"], authority: user_explicit}
+  - fact_id: blp-sprint8-end
+    subject: brightline
+    predicate: has_deadline
+    qualifier: sprint 8 end
+    notes: "extended in the Doc's v2 (a Drive edit after the connection)"
+    statements:
+      - {value: 2026-04-10, display: "Friday 10 April", stated_in: ["drive:sprint-plan@1"], authority: user_explicit}
+      - {value: 2026-04-15, display: "Wednesday 15 April", stated_in: ["drive:sprint-plan@2"], authority: user_explicit}
+  - fact_id: blp-sprint8-goal
+    subject: brightline
+    predicate: topic_of
+    qualifier: sprint 8 goal
+    statements:
+      - {value: "accessible checkout ready for UAT", display: "accessible checkout ready for UAT", stated_in: ["drive:sprint-plan@1", "drive:sprint-plan@2"], authority: user_explicit}
+  - fact_id: nws-training-date
+    subject: northwind
+    predicate: event_time
+    qualifier: clinic staff training
+    statements:
+      - {value: 2026-05-19, display: "Tuesday 19 May 2026", stated_in: ["drive:workshop-notes@1"], authority: user_explicit}
+      - {value: 2026-05-26, display: "Tuesday 26 May 2026", stated_in: ["drive:workshop-notes@2"], authority: user_explicit}
+  - fact_id: blp-billing-status
+    subject: brightline
+    predicate: milestone_status
+    qualifier: self-service billing
+    statements:
+      - {value: "in progress", display: "in progress", stated_in: ["drive:backlog@1"], authority: direct_participant}
+      - {value: "done", display: "done", stated_in: ["drive:backlog@2"], authority: direct_participant}
+  - fact_id: blp-cards-status
+    subject: brightline
+    predicate: milestone_status
+    qualifier: saved payment cards
+    statements:
+      - {value: "not started", display: "not started", stated_in: ["drive:backlog@1"], authority: direct_participant}
+      - {value: "in progress", display: "in progress", stated_in: ["drive:backlog@2"], authority: direct_participant}
+  - fact_id: blp-export-status
+    subject: brightline
+    predicate: milestone_status
+    qualifier: export to CSV
+    statements:
+      - {value: "not started", display: "not started", stated_in: ["drive:backlog@1", "drive:backlog@2"], authority: direct_participant}
+  - fact_id: blp-design-budget
+    subject: brightline
+    predicate: topic_of
+    qualifier: design budget
+    statements:
+      - {value: "£14,000", display: "£14,000", stated_in: ["drive:budget@1"], authority: user_explicit}
+  - fact_id: blp-dev-budget
+    subject: brightline
+    predicate: topic_of
+    qualifier: development budget
+    statements:
+      - {value: "£62,000", display: "£62,000", stated_in: ["drive:budget@1"], authority: user_explicit}
+  - fact_id: blp-test-budget
+    subject: brightline
+    predicate: topic_of
+    qualifier: testing budget
+    statements:
+      - {value: "£8,000", display: "£8,000", stated_in: ["drive:budget@1"], authority: user_explicit}
+  - fact_id: rota-first-week
+    subject: aisha
+    predicate: works_on
+    qualifier: support rota, first week of April
+    notes: "only in a file that is trashed later: gone from the current state after the trash step"
+    statements:
+      - {value: larkspur, display: "Aisha Rahman", stated_in: ["drive:team-rota@1"], authority: user_explicit}
+  - fact_id: nws-retention
+    subject: northwind
+    predicate: topic_of
+    qualifier: pilot data retention
+    notes: "only in a file Ben unshares later (403): permission lost"
+    statements:
+      - {value: "90 days", display: "90 days", stated_in: ["drive:nw-dpa@1"], authority: authoritative_issuer}
+  - fact_id: cf-response-time
+    subject: cloudforge
+    predicate: topic_of
+    qualifier: priority incident response time
+    statements:
+      - {value: "four hours", display: "four hours", stated_in: ["drive:vendor-service@1"], authority: authoritative_issuer}
+  - fact_id: blp-warranty
+    subject: brightline
+    predicate: topic_of
+    qualifier: warranty after go-live
+    statements:
+      - {value: "60 days", display: "60 days", stated_in: ["drive:signed-sow@1"], authority: authoritative_issuer}
+  # Only in unpicked files: never readable under drive.file (permission tests).
+  - fact_id: qa-salary-band
+    subject: larkspur
+    predicate: topic_of
+    qualifier: QA salary band
+    statements:
+      - {value: "£48,000 to £52,000", display: "£48,000 to £52,000", stated_in: ["drive:salary-review@1"], authority: user_explicit}
+  - fact_id: hannah-rent
+    subject: hannah
+    predicate: topic_of
+    qualifier: monthly rent
+    statements:
+      - {value: "£1,650", display: "£1,650", stated_in: ["drive:personal-budget@1"], authority: user_explicit}
+  - fact_id: qa-final-interviews
+    subject: larkspur
+    predicate: event_time
+    qualifier: final QA interviews
+    statements:
+      - {value: 2026-03-09, display: "Monday 9 March", stated_in: ["drive:interview-scores@1"], authority: direct_participant}
+  - fact_id: holiday-flights
+    subject: hannah
+    predicate: event_time
+    qualifier: flights to Lisbon
+    statements:
+      - {value: 2026-07-25, display: "Saturday 25 July 2026", stated_in: ["drive:holiday@1"], authority: user_explicit}
 
 # --- Commitments stated in email (the description is the exact text) -----------------------------
 commitments:

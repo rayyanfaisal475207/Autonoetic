@@ -1,0 +1,208 @@
+# DEV-02 Google Drive (mvp2/README.md §5.3): 10 picked files and 4 unpicked files that exist in
+# the account but must never be read. Blocks are templates like documents.yaml: every date, name
+# and value is a placeholder resolved from the ledger. Sources: drive:<file key>@<version>.
+# Europe/London: +00:00 until 29 March 2026, +01:00 after.
+
+# Hannah connects Drive (drive.file) and picks her files on Monday 16 March.
+connect_at: "2026-03-16T09:30:00+00:00"
+
+files:
+  # --- Native Google Docs (3): v1 -> v2 edits change 1-3 ledger facts ---------------------------
+  - key: sprint-plan
+    name: "Brightline sprint plan"
+    title: "Brightline Sprint Plan"
+    kind: doc
+    owner: hannah
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-09T10:00:00+00:00"}
+      - {version: 2, at: "2026-03-30T10:00:00+01:00", changes: [blp-sprint8-end]}
+    blocks:
+      - h: "{{@brightline:title}}: Sprint Plan"
+      - p: "Sprint 8 runs from {{blp-sprint8-start}} to {{blp-sprint8-end}}."
+      - p: "Sprint goal: {{blp-sprint8-goal}}."
+      - row: ["Workstream", "Owner"]
+      - row: ["Checkout accessibility", "{{blp-a11y-owner}}"]
+      - row: ["Payment gateway", "{{blp-payment-risk-owner}}"]
+
+  - key: workshop-notes
+    name: "Northwind pilot planning notes"
+    title: "Northwind Pilot Planning Notes"
+    kind: doc
+    owner: hannah
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-12T15:00:00+00:00"}
+      - {version: 2, at: "2026-04-01T14:00:00+01:00", changes: [nws-training-date]}
+    blocks:
+      - h: "{{@northwind:title}}: Planning Notes"
+      - p: "The pilot starts on {{nws-pilot-start}} at {{nws-pilot-sites}}."
+      - p: "Training for clinic staff: {{nws-training-date}}."
+      - p: "Technical contact at the clinics: {{nws-tech-contact}}."
+
+  - key: backlog
+    name: "Brightline portal backlog"
+    title: "Brightline Portal Backlog"
+    kind: doc
+    owner: elena
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-16T11:00:00+00:00"}
+      - {version: 2, at: "2026-04-08T09:30:00+01:00", changes: [blp-billing-status, blp-cards-status]}
+    blocks:
+      - h: "{{@brightline:title}}: Backlog"
+      - li: "Self-service billing: {{blp-billing-status}}"
+      - li: "Saved payment cards: {{blp-cards-status}}"
+      - li: "Export to CSV: {{blp-export-status}}"
+
+  # --- Google Sheet (1): exported as CSV, layout-hard --------------------------------------------
+  - key: budget
+    name: "Brightline budget tracker"
+    title: "Brightline Budget Tracker"
+    kind: sheet
+    owner: hannah
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-05T09:00:00+00:00"}
+    blocks:
+      - row: ["Item", "Budget"]
+      - row: ["Design", "{{blp-design-budget}}"]
+      - row: ["Development", "{{blp-dev-budget}}"]
+      - row: ["Testing", "{{blp-test-budget}}"]
+      - row: ["Total", "{{blp-budget}}"]
+
+  # --- Uploaded PDF/DOCX (4): the same parsing path as uploads -----------------------------------
+  - key: uat-test-plan
+    name: "Brightline UAT test plan.docx"
+    title: "Brightline UAT Test Plan"
+    kind: docx
+    owner: hannah
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-13T16:30:00+00:00"}
+    blocks:
+      - h: "UAT Test Plan"
+      - p: "User acceptance testing starts on {{blp-uat-start}} and runs for two weeks."
+      - p: "Twelve testers from the client's billing team cover billing, account settings and the checkout pages."
+
+  - key: team-rota
+    name: "Support rota April.docx"
+    title: "Support Rota: April"
+    kind: docx
+    owner: hannah
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-02T12:00:00+00:00"}
+    blocks:
+      - h: "Support Rota: April"
+      - p: "On call in the first week of April: {{rota-first-week}}."
+
+  - key: nw-dpa
+    name: "Northwind data processing agreement.pdf"
+    title: "Northwind Data Processing Agreement"
+    kind: pdf
+    owner: ben
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-20T10:00:00+00:00"}
+    blocks:
+      - h: "Data Processing Agreement"
+      - p: "Patient appointment data from the pilot is kept for {{nws-retention}} after the pilot ends, then deleted."
+
+  - key: vendor-service
+    name: "CloudForge service description.pdf"
+    title: "CloudForge Service Description"
+    kind: pdf
+    owner: felix
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-11T14:00:00+00:00"}
+    blocks:
+      - h: "Managed Hosting: Service Description"
+      - p: "Monthly fee: {{cf-fee}}."
+      - p: "Response time for priority incidents: {{cf-response-time}}."
+
+  # --- Tagged authoritative at pick time (1): the signed statement of work -----------------------
+  - key: signed-sow
+    name: "Brightline SOW signed.pdf"
+    title: "Brightline Statement of Work: Signed Copy"
+    kind: pdf
+    owner: grace
+    picked: true
+    authority: authoritative_issuer
+    versions:
+      - {version: 1, at: "2026-02-27T17:00:00+00:00"}
+    blocks:
+      - h: "Statement of Work: Signed Copy"
+      - p: "The final payment of {{blp-payment-2-share}} is due on {{blp-payment-2}}."
+      - p: "Warranty period after go-live: {{blp-warranty}}."
+
+  # --- Over the export limit (1): too_large with a visible reason --------------------------------
+  - key: clinic-export
+    name: "Northwind clinic export (full)"
+    title: "Northwind Clinic Export"
+    kind: doc
+    owner: ben
+    picked: true
+    export_too_large: true
+    versions:
+      - {version: 1, at: "2026-03-06T17:30:00+00:00"}
+    blocks:
+      - h: "Clinic Appointment Export"
+      - p: "Full export of appointment records for the three pilot clinics."
+
+  # --- Unpicked (4): in the account, never readable under drive.file -----------------------------
+  - key: salary-review
+    name: "Salary review notes"
+    title: "Salary Review Notes"
+    kind: doc
+    owner: hannah
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-25T18:00:00+00:00"}
+    blocks:
+      - h: "Salary Review Notes"
+      - p: "Proposed salary band for the QA hire: {{qa-salary-band}}."
+
+  - key: personal-budget
+    name: "Personal budget 2026"
+    title: "Personal Budget 2026"
+    kind: sheet
+    owner: hannah
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-02T20:00:00+00:00"}
+    blocks:
+      - row: ["Item", "Monthly"]
+      - row: ["Rent", "{{hannah-rent}}"]
+
+  - key: interview-scores
+    name: "Interview scorecards.docx"
+    title: "Interview Scorecards"
+    kind: docx
+    owner: chloe
+    picked: false
+    versions:
+      - {version: 1, at: "2026-03-03T16:00:00+00:00"}
+    blocks:
+      - h: "QA Engineer: Interview Scorecards"
+      - p: "Four candidates are shortlisted; final interviews start on {{qa-final-interviews}}."
+
+  - key: holiday
+    name: "Summer holiday plans"
+    title: "Summer Holiday Plans"
+    kind: doc
+    owner: hannah
+    picked: false
+    versions:
+      - {version: 1, at: "2026-03-08T21:00:00+00:00"}
+    blocks:
+      - h: "Summer Holiday"
+      - p: "Flights to Lisbon are booked for {{holiday-flights}}."
+
+# --- Drive timeline after the connection (edits come from the versions above) ------------------
+events:
+  - {at: "2026-04-06T09:00:00+01:00", op: trash, file: team-rota, note: "trashed and left in the trash: deletion propagates, no user tombstone"}
+  - {at: "2026-04-09T15:00:00+01:00", op: unshare, file: nw-dpa, status: 403, note: "Ben stops sharing the agreement: a fetch now answers 403"}
+  - {at: "2026-04-13T10:00:00+01:00", op: trash, file: uat-test-plan, note: "trashed by mistake"}
+  - {at: "2026-04-14T09:00:00+01:00", op: restore, file: uat-test-plan, note: "restored: read again"}

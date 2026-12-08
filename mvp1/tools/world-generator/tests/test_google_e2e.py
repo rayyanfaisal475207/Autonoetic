@@ -20,7 +20,17 @@ from autonoetic.connectors.gmail.connector import (
     GmailConnector,
     classify_gmail,
 )
-from autonoetic.connectors.sdk.errors import CursorInvalidError
+from autonoetic.connectors.google_drive.connector import (
+    DRIVE_FILE_SCOPE,
+    GoogleDriveConfig,
+    GoogleDriveConnector,
+    classify_drive,
+)
+from autonoetic.connectors.sdk.errors import (
+    CursorInvalidError,
+    NotFoundProviderError,
+    PermissionProviderError,
+)
 from autonoetic.connectors.sdk.http import Classifier, ProviderHttp
 from autonoetic.connectors.sdk.types import Cursor, SourceRef, SyncBudget, SyncResult
 from autonoetic.email import from_gmail
@@ -187,3 +197,76 @@ def test_gmail_connector_syncs_the_world_mailbox(world: Path, mock: MockServer) 
         if row["item_id"] in store.read:
             body = from_gmail(store.read[row["item_id"]]).body
             assert body[row["char_start"] : row["char_end"]] == row["quote"]
+
+
+def test_drive_connector_syncs_the_picked_files(world: Path, mock: MockServer) -> None:
+    state = mock.state
+    spec = yaml.safe_load((world / "spec" / "mvp2" / "drive.yaml").read_text("utf-8"))
+    state.now = at(str(spec["connect_at"]))  # Hannah connects Drive and picks her files
+    index = {f["file_id"]: f for f in jsonl(world / "mvp2" / "drive_files.jsonl")}
+    by_key = {f["key"]: i for i, f in index.items()}
+    pick = json.loads((world / "drive" / "picker.json").read_text("utf-8"))
+    picked = [d["id"] for d in pick["docs"]]
+    state.drive.pick(picked)  # what the Picker grants under drive.file
+    steps = jsonl(world / "drive" / "changes.jsonl")
+
+    def content(file_id: str, version: int) -> bytes:
+        return (world / index[file_id]["versions"][version - 1]["content"]).read_bytes()
+
+    with httpx.Client(timeout=10) as client:
+        http = provider_http(client, state, DRIVE_FILE_SCOPE, classify_drive)
+        connector = GoogleDriveConnector(
+            http, GoogleDriveConfig(api_base=f"{mock.base_url}/drive/v3")
+        )
+        sources = {i: SourceRef(USER, USER, i) for i in picked}  # each picked file is a source
+        cursors: dict[str, Cursor] = {}
+        for file_id, source in sources.items():
+            result = connector.initial_sync(source, SyncBudget())
+            assert result.next_cursor is not None and len(result.items) == 1
+            cursors[file_id] = result.next_cursor
+            fetched = connector.contents[file_id]
+            if index[file_id]["export_too_large"]:
+                assert (fetched.status, fetched.reason) == ("too_large", "export_over_10mb")
+            else:
+                assert fetched.status == "fetched" and fetched.data == content(file_id, 1)
+        for file_id in pick["unpicked"]:  # under drive.file they don't exist for the app
+            with pytest.raises(NotFoundProviderError):
+                connector.initial_sync(SourceRef(USER, USER, file_id), SyncBudget())
+
+        seen: dict[str, list[tuple[str, int]]] = {}
+        for step in steps:  # poll every picked file after every Drive change
+            state.now = at(step["at"])
+            if "unshared_status" in step:
+                state.drive.set_unshared_status(step["unshared_status"])
+            state.drive.apply_change(step["drive"])
+            for file_id, source in sources.items():
+                connector.contents.pop(file_id, None)
+                result = connector.incremental_sync(source, cursors[file_id], SyncBudget())
+                assert result.next_cursor is not None
+                cursors[file_id] = result.next_cursor
+                for item in result.items:
+                    kind = "deleted" if item.deleted else "fetched"
+                    seen.setdefault(file_id, []).append((kind, step["seq"]))
+                    if not item.deleted:
+                        version = step["drive"].get("version", state.drive.current[file_id])
+                        assert connector.contents[file_id].data == content(file_id, version)
+
+        with pytest.raises(PermissionProviderError):  # Ben unshared it: 403 from now on
+            connector.initial_sync(sources[by_key["nw-dpa"]], SyncBudget())
+
+    seq = {(s["drive"]["op"], s["drive"]["file_id"]): s["seq"] for s in steps}
+    assert seen == {
+        by_key["sprint-plan"]: [("fetched", seq[("edit", by_key["sprint-plan"])])],
+        by_key["workshop-notes"]: [("fetched", seq[("edit", by_key["workshop-notes"])])],
+        by_key["backlog"]: [("fetched", seq[("edit", by_key["backlog"])])],
+        by_key["team-rota"]: [("deleted", seq[("trash", by_key["team-rota"])])],
+        by_key["nw-dpa"]: [("deleted", seq[("unshare", by_key["nw-dpa"])])],
+        by_key["uat-test-plan"]: [
+            ("deleted", seq[("trash", by_key["uat-test-plan"])]),
+            ("fetched", seq[("restore", by_key["uat-test-plan"])]),
+        ],
+    }
+    assert by_key["nw-dpa"] in connector.removed
+    # The only requests ever made for an unpicked file are the probes above (each a 404).
+    for file_id in pick["unpicked"]:
+        assert [p for _, p in state.requests if file_id in p] == [f"/drive/v3/files/{file_id}"]

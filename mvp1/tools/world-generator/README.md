@@ -10,14 +10,15 @@ DS2 gold coverage check (model-free; flags stated facts without a gold span, ref
 
 ## MVP 2 parts: Gmail and Drive (F12)
 
-The MVP 2 renderers add a world's Gmail evidence (mvp2/README.md §5.2, §5.7); the Drive renderers follow. Deterministic, no model calls. Input is the MVP 1 specification plus a world's `spec/mvp2/` folder:
+The MVP 2 renderers add a world's Gmail and Drive evidence (mvp2/README.md §5.2, §5.3, §5.7). Deterministic, no model calls. Input is the MVP 1 specification plus a world's `spec/mvp2/` folder:
 
 | File | Holds |
 |---|---|
-| `spec/mvp2/ledger.yaml` | the ledger extension: new statements of MVP 1 facts (email evidence for them), facts introduced only through email, and the commitments emails state |
+| `spec/mvp2/ledger.yaml` | the ledger extension: new statements of MVP 1 facts (email or Drive evidence for them), facts introduced only through email or Drive, and the commitments emails state |
 | `spec/mvp2/email.yaml` | the mailbox: labels (which are selected), extra addresses (personal, role, newsletter), about 25 threads of about 80 messages typed by their §5.2 behaviour, and the mailbox events after Gmail is connected |
+| `spec/mvp2/drive.yaml` | the Drive: picked and unpicked files with their versions and blocks, and the Drive events (trash, unshare, restore …) |
 
-Templates use the MVP 1 placeholders, and a statement's source is `gmail:<thread>/<message>`. The MVP 1 build hashes only `spec/*.yaml`, and its manifest leaves out `gmail/`, `drive/` and `mvp2/`. So the MVP 1 package is byte-identical with or without the MVP 2 parts, whichever is built first.
+Templates use the MVP 1 placeholders, and a statement's source is `gmail:<thread>/<message>` or `drive:<file>@<version>`. The MVP 1 build hashes only `spec/*.yaml`, and its manifest leaves out `gmail/`, `drive/` and `mvp2/`. So the MVP 1 package is byte-identical with or without the MVP 2 parts, whichever is built first.
 
 ```powershell
 uv run --package autonoetic-worldgen python -m autonoetic_worldgen check-google datasets/worlds/dev-02
@@ -40,21 +41,28 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-google
   - forwards, which share the original's `origin_fingerprint`, so a forwarded statement never counts as independent corroboration;
   - Gmail labels, and arrival: in the mailbox at connection, or later as a timeline step.
 - `gmail_render.py` writes what the mock Gmail loads (`gmail/profile.json`, `labels.json`, `messages/<id>.json` with `format=full`) and `gmail/history.jsonl`. Each history row is one `POST /_admin/changes` entry: `add`, `label_add`, `label_remove`, `delete` or `invalidate_history`. It also writes every message as `gmail/eml/<id>.eml`. The Gmail payload headers are the `.eml` file's own headers, so the two renders can't drift apart.
-- `google_build.py` checks the §5.2 plan and writes the evidence:
+- `drive_render.py` writes what the mock Drive loads:
+  - `drive/files/<id>.json`, where a file over the export limit carries the mock's `export_too_large` flag;
+  - `drive/content/<id>/v<n>.<ext>`: a Doc exported to text with a BOM and CRLF, a Sheet exported to CSV, or the PDF, DOCX or TXT file itself, made with the MVP 1 writers;
+  - `drive/transcripts/`, the parser's canonical text of each version;
+  - `drive/picker.json`, the Picker result with each file's authority tag;
+  - `drive/changes.jsonl`, the timeline: edits, trash, unshare (with the 403 status), restore.
+- `google_build.py` checks the §5.2 and §5.3 plans and writes the evidence:
   - `mvp2/ledger.jsonl`;
-  - `mvp2/messages.jsonl`, one row per message;
-  - `mvp2/evidence.jsonl`, gold → evidence: each fact and commitment span with its offsets in the email's new body text, its origin, and whether it is visible at connection;
+  - `mvp2/messages.jsonl` and `mvp2/drive_files.jsonl`, one row per message or file;
+  - `mvp2/evidence.jsonl`, gold → evidence: each fact and commitment span with its offsets in the email's new body text or the file's transcript, its origin, and whether it is visible at connection;
   - `mvp2/injection.jsonl`, the planted email injections in the `datasets/injection` fixture vocabulary;
   - `mvp2/manifest.json`, with SHA-256 hashes.
 
-Identifiers (Gmail message IDs, `Message-ID` tokens, MIME boundaries, signature styles) come from SHA-256 of the world's seed and the item's key. The same seed gives the same bytes.
+Identifiers (Gmail message IDs, `Message-ID` tokens, MIME boundaries, Drive file IDs, signature styles) come from SHA-256 of the world's seed and the item's key. The same seed gives the same bytes.
 
 Tests:
-- `tests/test_gmail.py`:
+- `tests/test_gmail.py` and `tests/test_drive.py`:
   - the plans and the planted behaviours;
   - byte-identical rebuilds;
   - every message normalizes identically with `autonoetic.email.from_gmail` and `from_eml`, with the same chunks;
+  - every Drive version parses back to its transcript;
   - every ledger row resolves to its evidence;
-  - the mock Gmail loads the output;
+  - the mocks load the output;
   - the checks catch planted mistakes.
-- `tests/test_google_e2e.py` renders DEV-02 and runs the real Gmail connector's sync over HTTP against the mock through the whole mailbox timeline.
+- `tests/test_google_e2e.py` renders DEV-02 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through the whole timeline.

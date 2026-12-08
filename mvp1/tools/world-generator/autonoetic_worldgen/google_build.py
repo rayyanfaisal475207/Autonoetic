@@ -1,4 +1,4 @@
-"""Build the Gmail parts of a world package (F12; mvp2/README.md §5.2, §5.7).
+"""Build the Gmail and Drive parts of a world package (F12; mvp2/README.md §5.2, §5.3, §5.7).
 
 Input: the MVP 1 specification (``spec/*.yaml``) and the MVP 2 input in ``spec/mvp2/``. The
 MVP 1 package is not touched: the MVP 2 parts have their own folders and manifest, and the
@@ -8,12 +8,15 @@ gives the same MVP 1 bytes.
 Output (generated, DVC-tracked like the rest of the package, never in git)::
 
     gmail/                      see gmail_render.py (the mock Gmail loads this folder)
+    drive/                      see drive_render.py (the mock Drive loads this folder)
     mvp2/ledger.jsonl           the ledger extension: new statements, facts and commitments
     mvp2/messages.jsonl         one row per message: thread, type, headers, labels, arrival,
                                 origin fingerprint, forwarded original, injection
     mvp2/evidence.jsonl         gold → evidence: every fact and commitment span of every item,
                                 with its offsets in the item's text, its origin and visibility
     mvp2/injection.jsonl        the planted injections, as datasets/injection fixtures
+    mvp2/drive_files.jsonl      one row per Drive file: ID, kind, picked, authority tag, limit,
+                                versions (content, transcript, SHA-256) and timeline steps
     mvp2/manifest.json          SHA-256 of every file above, generator version, seed, spec hash
 
 The locked test partition is refused before anything is read or written: its MVP 2 parts are
@@ -31,7 +34,15 @@ from typing import Any
 from autonoetic_worldgen import GENERATOR_VERSION
 from autonoetic_worldgen.build import BuildError
 from autonoetic_worldgen.checks import check_ledger
-from autonoetic_worldgen.email_threads import EmailBuildError, Mailbox, build_mailbox
+from autonoetic_worldgen.drive_render import (
+    RenderedFile,
+    change_steps,
+    file_resource,
+    picker,
+    render_drive,
+)
+from autonoetic_worldgen.drive_render import items as drive_items
+from autonoetic_worldgen.email_threads import EmailBuildError, Mailbox, build_mailbox, parties
 from autonoetic_worldgen.evidence import (
     Seeded,
     check_spans,
@@ -46,8 +57,9 @@ from autonoetic_worldgen.gmail_render import (
     render_eml,
 )
 from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
-from autonoetic_worldgen.mvp2_spec import MVP2_SPEC_DIR, Mvp2Bundle, load_mvp2_spec
+from autonoetic_worldgen.mvp2_spec import GOOGLE_KINDS, MVP2_SPEC_DIR, Mvp2Bundle, load_mvp2_spec
 from autonoetic_worldgen.spec import WorldSpecBundle, load_spec
+from autonoetic_worldgen.text import TemplateError
 
 MVP2_RENDERER_VERSION = "0.1.0"
 # §5.2: threads per type in every world, and about 80 messages.
@@ -66,7 +78,15 @@ EMAIL_PLAN = {
 }
 EMAIL_MESSAGES = (70, 90)
 MAILBOX_EVENTS = ("label_add", "label_remove", "delete", "invalidate_history")
-OUTPUT_DIRS = ("gmail", "mvp2")
+# §5.3: picked files by role, and the files that exist but must never be read.
+DRIVE_PICKED = 10
+DRIVE_UNPICKED = 4
+DRIVE_DOCS_EDITED = 3  # native Docs whose v2 changes 1–3 ledger facts
+DRIVE_SHEETS = 1
+DRIVE_BINARIES = 4  # uploaded PDF or DOCX
+DRIVE_AUTHORITATIVE = 1  # tagged authoritative_issuer at pick time
+DRIVE_TOO_LARGE = 1
+OUTPUT_DIRS = ("gmail", "drive", "mvp2")
 
 
 @dataclass(frozen=True)
@@ -76,6 +96,8 @@ class GoogleReport:
     messages: int
     initial_messages: int
     timeline_steps: int
+    drive_files: int
+    drive_steps: int
     evidence_spans: int
     files: int
     manifest_sha256: str
@@ -86,6 +108,7 @@ class Built:
     bundle: Mvp2Bundle
     merged: WorldSpecBundle
     mailbox: Mailbox
+    drive: list[RenderedFile]
 
 
 def _json(data: Any) -> str:
@@ -249,14 +272,130 @@ def check_mailbox(built: Built) -> list[str]:
     return problems
 
 
+def check_drive(built: Built) -> list[str]:
+    """The §5.3 plan, versions that change only what they declare, and the timeline."""
+    problems: list[str] = []
+    spec = built.bundle.drive
+    picked = [f for f in spec.files if f.picked]
+    readable_docs = [f for f in picked if f.kind == "doc" and not f.export_too_large]
+    binaries = [f for f in picked if f.kind in ("pdf", "docx")]
+    tagged = [f for f in binaries if f.authority.value == "authoritative_issuer"]
+    counts = {
+        "picked files": (len(picked), DRIVE_PICKED),
+        "unpicked files": (len(spec.files) - len(picked), DRIVE_UNPICKED),
+        "picked native Docs": (len(readable_docs), DRIVE_DOCS_EDITED),
+        "picked Sheets": (sum(f.kind == "sheet" for f in picked), DRIVE_SHEETS),
+        "picked PDF/DOCX not tagged authoritative": (
+            len(binaries) - len(tagged),
+            DRIVE_BINARIES,
+        ),
+        "picked PDF/DOCX tagged authoritative": (len(tagged), DRIVE_AUTHORITATIVE),
+        "picked files over the export limit": (
+            sum(f.export_too_large for f in picked),
+            DRIVE_TOO_LARGE,
+        ),
+    }
+    for name, (found, wanted) in counts.items():
+        if found != wanted:
+            problems.append(f"drive plan: {found} {name}, expected {wanted}")
+    for doc in readable_docs:
+        if not any(1 <= len(v.changes) <= 3 for v in doc.versions[1:]):
+            problems.append(f"drive plan: {doc.key} has no edit that changes 1–3 facts")
+    if any(f.authority.value == "authoritative_issuer" for f in spec.files if f not in tagged):
+        problems.append("drive plan: only one picked PDF/DOCX is tagged authoritative")
+
+    for file in built.drive:
+        key = file.spec.key
+        if file.spec.versions[0].at > spec.connect_at:
+            problems.append(f"{key}: v1 must exist when Drive is connected")
+        for version in file.spec.versions[1:]:
+            if version.at <= spec.connect_at:
+                problems.append(f"{key} v{version.version}: edits happen after the connection")
+        if file.spec.export_too_large and any(
+            s.kind in ("fact", "commitment") for v in file.versions for s in v.transcript.spans
+        ):
+            problems.append(f"{key}: a file over the export limit can't be read: no facts")
+        for before, after in zip(file.versions, file.versions[1:], strict=False):
+            old = {s.ref: s.text for s in before.transcript.spans if s.kind == "fact"}
+            new = {s.ref: s.text for s in after.transcript.spans if s.kind == "fact"}
+            changed = {k for k in old.keys() | new.keys() if old.get(k) != new.get(k)}
+            declared = set(file.spec.versions[after.version - 1].changes)
+            if changed != declared:
+                problems.append(
+                    f"{key}@{after.version}: changes {sorted(changed)}, declared {sorted(declared)}"
+                )
+            same_text = [b.model_dump_json() for b in file.spec.blocks if _in(b, before.version)]
+            if (
+                same_text
+                != [b.model_dump_json() for b in file.spec.blocks if _in(b, after.version)]
+                and not file.spec.versions[after.version - 1].text_changes
+            ):
+                problems.append(f"{key}@{after.version}: text changed without text_changes")
+
+    files = {f.key: f for f in spec.files}
+    trashed: dict[str, bool] = {}
+    ops: list[tuple[str, str]] = []
+    for event in spec.events:
+        if event.file not in files:
+            problems.append(f"drive event {event.op}: unknown file {event.file}")
+            continue
+        if event.at <= spec.connect_at:
+            problems.append(f"drive event {event.op} {event.file}: before Drive is connected")
+        if not files[event.file].picked:
+            problems.append(f"drive event {event.op} {event.file}: the file is not picked")
+        if event.op == "restore" and not trashed.get(event.file):
+            problems.append(f"drive event restore {event.file}: the file is not in the trash")
+        if event.op in ("trash", "restore"):
+            trashed[event.file] = event.op == "trash"
+        ops.append((event.op, event.file))
+    restored = {f for op, f in ops if op == "restore"}
+    if not any(op == "trash" and f not in restored for op, f in ops):
+        problems.append("drive plan: no file is trashed (and left in the trash)")
+    if not restored:
+        problems.append("drive plan: no file is trashed and restored")
+    if not any(e.op == "unshare" and e.status == 403 for e in spec.events):
+        problems.append("drive plan: no file is unshared with a 403")
+    owners = [f.owner for f in built.drive]
+    problems += [
+        f"Drive owner address {a} is not on a reserved domain"
+        for a in unreserved(o.email for o in owners)
+    ]
+    return problems
+
+
+def _in(block: Any, version: int) -> bool:
+    return block.versions is None or version in block.versions
+
+
+def check_sources(built: Built) -> list[str]:
+    """Every source the ledger extension names exists."""
+    problems: list[str] = []
+    events = {e["id"] for items in built.merged.calendar.events.values() for e in items}
+    documents = {(d.doc_id, v.version) for d in built.merged.documents for v in d.versions}
+    extension = built.bundle.ledger_extension
+    sources = [s for st in extension.statements for s in st.stated_in]
+    sources += [s for f in extension.facts for st in f.statements for s in st.stated_in]
+    sources += [s for c in extension.commitments for s in c.stated_in]
+    for source in sources:
+        if source.startswith("calendar:") and source.removeprefix("calendar:") not in events:
+            problems.append(f"ledger extension: unknown calendar event {source}")
+        elif not source.startswith(("calendar:", "gmail:", "drive:")):
+            doc_id, _, version = source.partition("@")
+            if not version.isdigit() or (doc_id, int(version)) not in documents:
+                problems.append(f"ledger extension: unknown source {source}")
+    return problems
+
+
 def check(built: Built) -> list[str]:
-    items = built.mailbox.items()
+    items = [*built.mailbox.items(), *drive_items(built.drive)]
     return [
         *check_ledger(built.merged),
+        *check_sources(built),
         *check_spans(items),
         *check_text(built.merged, items),
-        *check_statements(built.merged, {i.source: i for i in items}, ("gmail:",)),
+        *check_statements(built.merged, {i.source: i for i in items}, ("gmail:", "drive:")),
         *check_mailbox(built),
+        *check_drive(built),
     ]
 
 
@@ -269,9 +408,10 @@ def assemble(spec_dir: Path) -> tuple[Built | None, list[str]]:
         return None, [str(exc)]
     try:
         mailbox = build_mailbox(merged, bundle.email, base.world.seed)
-    except EmailBuildError as exc:
+        drive = render_drive(merged, bundle.drive, parties(merged, bundle.email), base.world.seed)
+    except (EmailBuildError, TemplateError, KeyError) as exc:
         return None, [str(exc)]
-    built = Built(bundle, merged, mailbox)
+    built = Built(bundle, merged, mailbox, drive)
     return built, check(built)
 
 
@@ -308,6 +448,30 @@ def _evidence(built: Built) -> list[dict[str, Any]]:
                     "visible_at_connect": visible,
                 }
             )
+    for file in built.drive:
+        visible = file.spec.picked and not file.spec.export_too_large
+        for version in file.versions:
+            for span in version.transcript.spans:
+                if span.kind not in ("fact", "commitment"):
+                    continue
+                rows.append(
+                    {
+                        "kind": span.kind,
+                        "ref": span.ref,
+                        "source": version.source,
+                        "provider": "google_drive",
+                        "item_id": file.file_id,
+                        "version": version.version,
+                        "text": f"drive/transcripts/{file.file_id}/v{version.version}.txt",
+                        "char_start": span.start,
+                        "char_end": span.end,
+                        "quote": span.text,
+                        "origin_source": version.source,
+                        "origin_fingerprint": f"google_drive:{file.file_id}",
+                        "independent": True,
+                        "visible_at_connect": visible,
+                    }
+                )
     return rows
 
 
@@ -402,6 +566,52 @@ def _write_gmail(built: Built, out: Path) -> tuple[int, int]:
     return sum(m.arrives_initially for m in mailbox.messages), len(steps)
 
 
+def _write_drive(built: Built, out: Path) -> tuple[list[dict[str, Any]], int]:
+    folder = out / "drive"
+    me = next(p for p in built.merged.persona.people if p.is_self).email or ""
+    index: list[dict[str, Any]] = []
+    for file in built.drive:
+        _write(folder / "files" / f"{file.file_id}.json", _pretty(file_resource(file, me)))
+        versions = []
+        for version in file.versions:
+            content = f"drive/content/{file.file_id}/v{version.version}.{file.extension}"
+            transcript = f"drive/transcripts/{file.file_id}/v{version.version}.txt"
+            _write(out / content, version.data)
+            _write(out / transcript, version.transcript.text.encode("utf-8"))
+            versions.append(
+                {
+                    "version": version.version,
+                    "source": version.source,
+                    "at": version.at.isoformat(),
+                    "content": content,
+                    "transcript": transcript,
+                    "sha256": _sha(version.data),
+                    "changes": file.spec.versions[version.version - 1].changes,
+                }
+            )
+        index.append(
+            {
+                "key": file.spec.key,
+                "file_id": file.file_id,
+                "name": file.spec.name,
+                "kind": file.spec.kind,
+                "mimeType": file.mime_type,
+                "google_type": file.spec.kind in GOOGLE_KINDS,
+                "owner": {"ref": file.owner.ref, "email": file.owner.email},
+                "picked": file.spec.picked,
+                "authority": file.spec.authority.value,
+                "export_too_large": file.spec.export_too_large,
+                "versions": versions,
+            }
+        )
+    _write(folder / "picker.json", _pretty(picker(built.drive)))
+    steps = change_steps(built.drive, built.bundle.drive)
+    _jsonl(folder / "changes.jsonl", steps)
+    for row in index:
+        row["timeline"] = [s["seq"] for s in steps if s["drive"]["file_id"] == row["file_id"]]
+    return index, len(steps)
+
+
 def _spec_hash(spec_dir: Path) -> str:
     digest = hashlib.sha256()
     for path in sorted((spec_dir / MVP2_SPEC_DIR).glob("*.yaml")):
@@ -417,7 +627,9 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
     for name in OUTPUT_DIRS:
         shutil.rmtree(world_dir / name, ignore_errors=True)
     initial, steps = _write_gmail(built, world_dir)
+    drive_index, drive_steps = _write_drive(built, world_dir)
     evidence = _evidence(built)
+    _jsonl(world_dir / "mvp2" / "drive_files.jsonl", drive_index)
     _jsonl(world_dir / "mvp2" / "ledger.jsonl", _ledger(built.bundle))
     _jsonl(world_dir / "mvp2" / "messages.jsonl", _messages(built))
     _jsonl(world_dir / "mvp2" / "evidence.jsonl", evidence)
@@ -434,7 +646,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         "world_id": world.world_id,
         "partition": world.partition.value,
         "seed": world.seed,
-        "parts": ["gmail"],
+        "parts": ["gmail", "drive"],
         "generator": {
             "name": "autonoetic-worldgen",
             "version": GENERATOR_VERSION,
@@ -460,6 +672,8 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         messages=len(built.mailbox.messages),
         initial_messages=initial,
         timeline_steps=steps,
+        drive_files=len(built.drive),
+        drive_steps=drive_steps,
         evidence_spans=len(evidence),
         files=len(files),
         manifest_sha256=_sha(text.encode("utf-8")),

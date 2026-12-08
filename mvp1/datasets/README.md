@@ -97,15 +97,18 @@ The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents
 - every version is uploaded exactly once, in order, inside the window;
 - cases resolve.
 
-**MVP 2 parts (F12).** A world's `spec/mvp2/` folder adds Gmail evidence:
-- `ledger.yaml`: new statements of MVP 1 facts, facts only email states, and email commitments;
-- `email.yaml`: labels, threads and mailbox events (§5.2).
+**MVP 2 parts (F12).** A world's `spec/mvp2/` folder adds Gmail and Drive evidence:
+- `ledger.yaml`: new statements of MVP 1 facts, facts only email or Drive states, and email commitments;
+- `email.yaml`: labels, threads and mailbox events (§5.2);
+- `drive.yaml`: picked and unpicked files, versions and Drive events (§5.3).
 
-Sources are `gmail:<thread>/<message>`. The MVP 1 package never reads this folder, so it stays byte-identical. Build, check and verify with `build-google`, `check-google` and `verify-google` ([world generator README](../tools/world-generator/README.md#mvp-2-parts-gmail-and-drive-f12)). Their checks:
-- the §5.2 counts and each thread type's planted behaviour;
-- every ledger row naming an email is stated there, and every value an email states is planned;
+Sources are `gmail:<thread>/<message>` and `drive:<file>@<version>`. The MVP 1 package never reads this folder, so it stays byte-identical. Build, check and verify with `build-google`, `check-google` and `verify-google` ([world generator README](../tools/world-generator/README.md#mvp-2-parts-gmail-and-drive-f12)). Their checks:
+- the §5.2 and §5.3 counts and each thread type's planted behaviour;
+- every ledger row naming an email or a Drive version is stated there, and every value an item states is planned;
 - no unplanned dates or names;
-- reserved domains in headers.
+- reserved domains in headers;
+- versions change only what they declare;
+- the Drive timeline: a trash, a 403 unshare, a restore.
 
 DEV-02, the demonstration world, has these parts first. Rendered MVP 2 parts are generated data, like the rest (DVC in DS4, never git).
 
@@ -123,7 +126,8 @@ DEV-02, the demonstration world, has these parts first. Rendered MVP 2 parts are
 | `audit/audit-report.md` | counts and the **human audit checklist** |
 | `manifest.json` | provenance and hashes |
 | `gmail/` | MVP 2. What the mock Gmail loads: `profile.json`, `labels.json`, `messages/<id>.json` (the mailbox when Gmail is connected). Also `history.jsonl` (later arrivals, label changes, a deletion and a cursor reset, as `/_admin/changes` steps) and `eml/<id>.eml` (every message, for the upload fallback) |
-| `mvp2/` | MVP 2 evidence and provenance: `ledger.jsonl`, `messages.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body, with origin and visibility), `injection.jsonl` and `manifest.json` |
+| `drive/` | MVP 2. What the mock Drive loads: `files/<id>.json` and `content/<id>/v<n>.<ext>`. Also `transcripts/` (parsing gold per version), `picker.json` (picked files and authority tags) and `changes.jsonl` (edits, trash, unshare, restore) |
+| `mvp2/` | MVP 2 evidence and provenance: `ledger.jsonl`, `messages.jsonl`, `drive_files.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body or a Drive transcript, with origin and visibility), `injection.jsonl` and `manifest.json` |
 
 ## DS3 layout-hard parsing files
 

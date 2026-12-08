@@ -14,14 +14,25 @@ import random
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Literal
 
 from autonoetic_worldgen.audit import accepted, reserved
 from autonoetic_worldgen.checks import DATE_LIKE
-from autonoetic_worldgen.spec import WorldSpecBundle
-from autonoetic_worldgen.text import PLACEHOLDER, Span, SpanKind, TemplateError, Transcript
+from autonoetic_worldgen.spec import Block, WorldSpecBundle
+from autonoetic_worldgen.text import (
+    BLOCK_SEPARATOR,
+    CELL_SEPARATOR,
+    PLACEHOLDER,
+    RenderedBlock,
+    Span,
+    SpanKind,
+    TemplateError,
+    Transcript,
+)
 
 PARAGRAPH_SEPARATOR = "\n\n"
 _BASE32 = "abcdefghijklmnopqrstuvwxyz234567"
+_DRIVE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
 
 class Seeded:
@@ -42,6 +53,15 @@ class Seeded:
         for _ in range(length):
             number, index = divmod(number, 32)
             out.append(_BASE32[index])
+        return "".join(out)
+
+    def drive_id(self, *parts: str) -> str:
+        """A Drive-style file ID: ``1`` and 32 URL-safe characters."""
+        number = int.from_bytes(self.digest("drive-id", *parts), "big")
+        out = ["1"]
+        for _ in range(32):
+            number, index = divmod(number, 64)
+            out.append(_DRIVE_ALPHABET[index])
         return "".join(out)
 
     def rng(self, *parts: str) -> random.Random:
@@ -123,6 +143,45 @@ def render_paragraphs(
         spans.extend(found)
         cursor += len(text)
     return PARAGRAPH_SEPARATOR.join(texts), spans
+
+
+def render_blocks(
+    bundle: WorldSpecBundle, source: str, doc_id: str, version: int, blocks: Iterable[Block]
+) -> Transcript:
+    """Document blocks to a transcript, as MVP 1's ``text.render_version`` does (headings and
+    paragraphs as written, list items with ``"- "``, table cells joined by ``" | "``, blocks
+    joined by a blank line), with placeholders resolved for ``source``."""
+    transcript = Transcript(doc_id, version)
+    parts: list[str] = []
+    offset = 0
+    for block in blocks:
+        if parts:
+            offset += len(BLOCK_SEPARATOR)
+        if block.row is not None:
+            cells: list[str] = []
+            cell_offset = offset
+            for index, cell in enumerate(block.row):
+                if index:
+                    cell_offset += len(CELL_SEPARATOR)
+                text, spans = render_template(bundle, source, cell, cell_offset)
+                cells.append(text)
+                transcript.spans.extend(spans)
+                cell_offset += len(text)
+            rendered = RenderedBlock("row", CELL_SEPARATOR.join(cells), tuple(cells))
+        else:
+            kind: Literal["h", "p", "li"] = (
+                "h" if block.h is not None else "p" if block.p is not None else "li"
+            )
+            prefix = "- " if kind == "li" else ""
+            template = block.h or block.p or block.li or ""
+            text, spans = render_template(bundle, source, template, offset + len(prefix))
+            transcript.spans.extend(spans)
+            rendered = RenderedBlock(kind, prefix + text)
+        transcript.blocks.append(rendered)
+        parts.append(rendered.text)
+        offset += len(rendered.text)
+    transcript.text = BLOCK_SEPARATOR.join(parts)
+    return transcript
 
 
 @dataclass(frozen=True)
