@@ -353,6 +353,9 @@ class ChunkRow(Base):
     text_hash: Mapped[str] = mapped_column(Text)
     language: Mapped[str] = mapped_column(Text)
     ocr_confidence: Mapped[float | None] = mapped_column(Float)
+    # Migration 0027: document | email, and the injection detector's rule when it flagged it.
+    provenance: Mapped[str] = mapped_column(Text, default="document")
+    injection_rule: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class EmbeddingRef(Base):

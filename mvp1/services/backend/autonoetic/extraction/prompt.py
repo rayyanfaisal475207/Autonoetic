@@ -141,6 +141,7 @@ def build_messages(
     timezone: str,
     user_name: str,
     user_email: str | None,
+    provenance: str = "document",
 ) -> list[Message]:
     predicates = "\n".join(f"  - {p.value}: {text}" for p, text in PREDICATE_GUIDE.items())
     system = (
@@ -154,5 +155,8 @@ def build_messages(
         + _EXAMPLE
     )
     body = "\n\n".join(f"[{c.label}]\n{_neutralise(c.text)}" for c in chunks)
-    document = f'<document title="{_neutralise(title)[:200]}">\n{body}\n</document>'
+    # An email is the most hostile input class: its fence says so (SAFE-07). The template is
+    # unchanged for every other document.
+    trust = ' provenance="email" trust="untrusted"' if provenance == "email" else ""
+    document = f'<document title="{_neutralise(title)[:200]}"{trust}>\n{body}\n</document>'
     return [Message("system", system), Message("user", document)]

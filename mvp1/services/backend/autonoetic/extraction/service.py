@@ -555,9 +555,17 @@ def extract_document_version(
         document = ExtractionInput(
             title=item.title,
             chunks=[
-                ChunkText(c.id, f"C{c.ordinal + 1}", c.text, c.char_start, c.token_count)
+                ChunkText(
+                    c.id,
+                    f"C{c.ordinal + 1}",
+                    c.text,
+                    c.char_start,
+                    c.token_count,
+                    flagged=c.injection_rule is not None,
+                )
                 for c in chunks
             ],
+            provenance="email" if any(c.provenance == "email" for c in chunks) else "document",
             anchor=version.created_at,
             timezone=user.timezone,
             user_name=user.display_name,

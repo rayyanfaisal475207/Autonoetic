@@ -8,7 +8,9 @@
 * Writes ``chunks.created`` (for the Chroma projector) and ``document_version.parsed`` in the
   same transaction as the chunks.
 * An email (an ``.eml`` upload or a stored Gmail message) also gets its identity observations
-  from its headers, in the same transaction, by the same code for both inputs (A17).
+  from its headers, in the same transaction, by the same code for both inputs (A17). Its
+  chunks are ``provenance = email`` and each is checked by the injection detector
+  (``safety/injection.py``); a flagged chunk records the rule (SAFE-07).
 """
 
 from collections import Counter
@@ -38,6 +40,7 @@ from autonoetic.ingestion.inspect import (
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.parsing.chunker import Chunk, chunk_document
 from autonoetic.parsing.parsers import EMAIL_KINDS, ParseError, parse, read_email
+from autonoetic.safety.injection import scan
 
 KIND_BY_MIME = {
     PDF_MIME: FileKind.PDF,
@@ -84,8 +87,10 @@ def record_parse_result(
     error_code: str | None,
     page_count: int | None,
     now: datetime,
+    provenance: str = "document",
 ) -> None:
     for chunk in chunks:
+        finding = scan(chunk.text) if provenance == "email" else None
         session.add(
             ChunkRow(
                 id=chunk.id,
@@ -100,6 +105,8 @@ def record_parse_result(
                 token_count=chunk.token_count,
                 text_hash=chunk.text_hash,
                 language=chunk.language,
+                provenance=provenance,
+                injection_rule=finding.rule if finding is not None else None,
             )
         )
     version.parse_status = status
@@ -196,6 +203,7 @@ def parse_document_version(
             error_code=error,
             page_count=page_count,
             now=now,
+            provenance="email" if kind in EMAIL_KINDS else "document",
         )
         if message is not None:
             replace_observations(
