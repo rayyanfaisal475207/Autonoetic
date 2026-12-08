@@ -12,6 +12,14 @@ ever asks for that one file, so an unpicked file is never requested.
 * **Versions.** Binary files carry ``md5Checksum``; Docs and Sheets have none, so the SHA-256
   of the export stands in. The sink makes a new document version only when that checksum
   changes (Drive's ``version`` also moves on changes nobody can see).
+* **Changes.** The first sync takes a change token (``changes.getStartPageToken``) before
+  reading the file. A poll lists changes from the stored token (``changes.list``, following
+  ``nextPageToken``; ``newStartPageToken`` on the last page becomes the next cursor) and reads
+  the file again only if one of the changes is for it. Under ``drive.file`` the list holds
+  only files the app was given. A trashed file comes back with ``trashed: true``; a file the
+  app can no longer see is ``removed``. Both are provider deletions, with no tombstone, so a
+  restored file is read again. Drive's tokens don't expire, but a token Drive refuses (400,
+  404) means a full resync from a new token.
 * **Bytes.** ``SourceItemEnvelope`` carries metadata only; the fetched content of each item
   waits in ``contents`` for the sink, which stores and versions it.
 
@@ -39,7 +47,9 @@ from autonoetic_contracts.enums import SourceAuthority
 from pydantic import ValidationError
 
 from autonoetic.connectors.sdk.errors import (
+    CursorInvalidError,
     MalformedResponseError,
+    NotFoundProviderError,
     ProviderError,
     RetryableProviderError,
 )
@@ -131,6 +141,7 @@ class GoogleDriveConnector:
         self._http = http
         self._config = config or GoogleDriveConfig()
         self.contents: dict[str, DriveContent] = {}  # file ID -> what the last fetch got
+        self.removed: set[str] = set()  # file IDs Drive reported removed (not just trashed)
 
     def required_scopes(self, capability: Capability) -> list[str]:
         if capability is Capability.WRITE:
@@ -148,8 +159,31 @@ class GoogleDriveConnector:
         )
 
     def incremental_sync(self, source: SourceRef, cursor: Cursor, budget: SyncBudget) -> SyncResult:
-        """Reads the picked file again; the sink stores a new version only when it changed."""
-        return SyncResult(items=[self._fetch(source)], next_cursor=cursor, complete=True)
+        """Changes since ``cursor``; the file is read again only if one of them is for it."""
+        file_id = source.provider_container_id
+        latest: dict[str, Any] | None = None
+        page_token = cursor.value
+        for _ in range(budget.max_pages):
+            body = self._changes(page_token)
+            for change in _changes_of(body):
+                if change.get("fileId") == file_id:
+                    latest = change  # chronological: the last one is the current state
+            next_page = body.get("nextPageToken")
+            if isinstance(next_page, str) and next_page:
+                page_token = next_page
+                continue
+            new_start = body.get("newStartPageToken")
+            if not isinstance(new_start, str) or not new_start:
+                raise MalformedResponseError("missing_new_start_page_token")
+            result = SyncResult(next_cursor=Cursor(CURSOR_TYPE, new_start), complete=True)
+            if latest is not None:
+                result.items.append(
+                    self._removed(source) if latest.get("removed") else self._fetch(source)
+                )
+            return result
+        # Page budget reached: nothing is applied and the cursor stays, so the next run
+        # starts again from the same token.
+        return SyncResult(complete=False)
 
     def reconcile(self, source: SourceRef) -> SyncResult:
         return self.initial_sync(source, SyncBudget())
@@ -168,6 +202,39 @@ class GoogleDriveConnector:
         if not isinstance(token, str) or not token:
             raise MalformedResponseError("missing_start_page_token")
         return token
+
+    def _changes(self, page_token: str) -> dict[str, Any]:
+        params: dict[str, str | int | bool] = {
+            "pageToken": page_token,
+            "pageSize": self._config.page_size,
+            "includeRemoved": True,  # how the app learns it lost a file
+            "spaces": "drive",
+            "fields": "nextPageToken,newStartPageToken,changes(fileId,removed,changeType,time)",
+        }
+        try:
+            body = self._http.get_json(self._url("changes"), params)
+        except NotFoundProviderError as exc:
+            raise CursorInvalidError("page_token_invalid") from exc
+        except MalformedResponseError as exc:
+            if exc.code != "http_400":
+                raise
+            raise CursorInvalidError("page_token_invalid") from exc
+        if not isinstance(body, dict):
+            raise MalformedResponseError("malformed_body", "expected a JSON object")
+        return body
+
+    def _removed(self, source: SourceRef) -> SourceItemEnvelope:
+        """Drive no longer lists the file for the app (deleted, or access lost)."""
+        file_id = source.provider_container_id
+        self.removed.add(file_id)
+        return SourceItemEnvelope(
+            provider=Provider.GOOGLE_DRIVE,
+            provider_item_id=file_id,
+            item_kind=ItemKind.FILE,
+            deleted=True,
+            default_authority=SourceAuthority.USER_EXPLICIT,
+            origin_fingerprint=f"google_drive:{file_id}",
+        )
 
     def _fetch(self, source: SourceRef) -> SourceItemEnvelope:
         """The picked file's metadata and, unless it is trashed, its content."""
@@ -235,6 +302,13 @@ class GoogleDriveConnector:
 
     def on_disconnect(self, source: SourceRef, choice: DisconnectChoice) -> None:
         return None  # no channel to stop while polling; the grant is shared with Calendar
+
+
+def _changes_of(body: Mapping[str, Any]) -> list[dict[str, Any]]:
+    changes = body.get("changes", [])
+    if not isinstance(changes, list):
+        raise MalformedResponseError("malformed_body", "changes is not a list")
+    return [c for c in changes if isinstance(c, dict) and c.get("changeType", "file") == "file"]
 
 
 def _size(raw: Mapping[str, Any]) -> int:

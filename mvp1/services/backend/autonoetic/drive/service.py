@@ -4,7 +4,8 @@ Runs in the sync worker (``autonoetic_sync``), the only role that can read OAuth
 Google token is the Calendar one: Drive was added to the same grant (MVP2 4).
 
 * **First sync** (on pick): the file whole, and a change token taken before it.
-* **Poll** (every 15 min, like Calendar): from the stored change token.
+* **Poll** (every 15 min, like Calendar): the changes since the stored token; the file is
+  read again only if it changed, was trashed or restored, or was removed.
 * **Reconcile** (hourly): the file whole again. The sink stores a new version only if the
   content changed, so an unchanged file costs a metadata read and a download.
 * Failures follow the shared runner: auth → ``reauth_required``; 403/404 on the file →
@@ -123,6 +124,7 @@ def sync_source(
         sensitivity=plan.sensitivity,
         objects=objects,
         contents=connector.contents,
+        removed=connector.removed,
         now=clock.now(),
     )
     try:

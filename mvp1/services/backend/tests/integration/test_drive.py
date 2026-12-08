@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 from autonoetic_contracts.enums import DataClass
-from autonoetic_mock_providers import SMOKE_WORLD, MockServer, MockState
+from autonoetic_mock_providers import SMOKE_WORLD, Fault, MockServer, MockState
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import text
@@ -601,3 +601,149 @@ def test_a_drive_file_may_hold_the_same_bytes_as_an_upload(
     with pytest.raises(DuplicateUploadError) as duplicate:
         upload_document(drive.db.app, drive.objects, ctx, notes, "again.txt", now=START)
     assert duplicate.value.existing_item_id == uploaded.item_id
+
+
+# --- change cursor, trash and permission loss ------------------------------------------------------
+
+
+def _cursor(drive: Drive, tenant: Tenant, file_id: str) -> str | None:
+    source_id = drive.drive_rows(tenant)[file_id]["source_id"]
+    rows = owner_rows(drive.db, "SELECT value FROM sync_cursors WHERE source_id = :s", s=source_id)
+    return rows[0].value if rows else None
+
+
+def _item_status(drive: Drive, tenant: Tenant, file_id: str) -> str:
+    source_id = drive.drive_rows(tenant)[file_id]["source_id"]
+    rows = owner_rows(drive.db, "SELECT status FROM source_items WHERE source_id = :s", s=source_id)
+    return str(rows[0].status)
+
+
+def test_a_poll_reads_the_file_only_when_its_own_change_is_listed(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN, NOTES)
+    reads = len(drive.file_requests(PLAN))
+    drive.sync(tenant, PLAN)  # no change at all
+    drive.mock.state.drive.apply_change({"op": "rename", "file_id": NOTES, "name": "n.txt"})
+    drive.sync(tenant, PLAN)  # another picked file changed
+    assert len(drive.file_requests(PLAN)) == reads  # only the change list was read
+    assert _cursor(drive, tenant, PLAN) == str(drive.mock.state.drive.seq + 1)
+
+    drive.mock.state.drive.apply_change({"op": "edit", "file_id": PLAN, "version": 2})
+    outcome = drive.sync(tenant, PLAN)
+    assert outcome is not None and outcome.status == "succeeded"
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1, 2]
+
+
+def test_change_pages_are_followed_and_the_token_moves_on(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    drive.runtime.page_size = 1  # one change per page
+    _picked(drive, client, PLAN, NOTES, BUDGET)
+    for change in (
+        {"op": "edit", "file_id": PLAN, "version": 2},
+        {"op": "rename", "file_id": NOTES, "name": "n.txt"},
+        {"op": "rename", "file_id": BUDGET, "name": "Budget"},
+    ):
+        drive.mock.state.drive.apply_change(change)
+    pages = sum(1 for _, path, _ in drive.mock.state.query_log if path.endswith("/changes"))
+    drive.sync(tenant, PLAN)
+    pages = sum(1 for _, path, _ in drive.mock.state.query_log if path.endswith("/changes")) - pages
+    assert pages == 3
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1, 2]
+    assert _cursor(drive, tenant, PLAN) == str(drive.mock.state.drive.seq + 1)
+
+
+def test_a_refused_change_token_means_one_full_resync(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN)
+    with drive.db.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE sync_cursors SET value = '999999' WHERE source_id = :s"),
+            {"s": drive.drive_rows(tenant)[PLAN]["source_id"]},
+        )
+    outcome = drive.sync(tenant, PLAN)
+    assert outcome is not None and outcome.resynced and outcome.status == "succeeded"
+    assert _cursor(drive, tenant, PLAN) == str(drive.mock.state.drive.seq + 1)
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]  # nothing duplicated
+
+
+def test_trash_leaves_retrieval_and_a_restore_brings_the_file_back(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN)
+    assert all(ok for _, _, ok in drive.chunks(tenant, PLAN))
+    drive.mock.state.drive.apply_change({"op": "trash", "file_id": PLAN})
+    drive.sync(tenant, PLAN)
+    assert _item_status(drive, tenant, PLAN) == "deleted_at_provider"
+    assert drive.drive_rows(tenant)[PLAN]["trashed"] is True
+    assert not any(ok for _, _, ok in drive.chunks(tenant, PLAN))
+    tombstones = owner_rows(
+        drive.db, "SELECT count(*) AS n FROM tombstones WHERE user_id = :u", u=tenant.user_id
+    )
+    assert tombstones[0].n == 0  # a provider deletion is not the user's
+
+    drive.mock.state.drive.apply_change({"op": "restore", "file_id": PLAN})
+    drive.sync(tenant, PLAN)
+    assert _item_status(drive, tenant, PLAN) == "active"
+    assert drive.drive_rows(tenant)[PLAN]["trashed"] is False
+    assert all(ok for _, _, ok in drive.chunks(tenant, PLAN))
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]  # same content
+
+
+@pytest.mark.parametrize("status", [404, 403])
+def test_lost_access_is_a_provider_deletion_then_permission_lost(
+    drive: Drive, client: TestClient, tenant: Tenant, status: int
+) -> None:
+    drive.mock.state.drive.set_unshared_status(status)
+    _picked(drive, client, NOTES)
+    drive.mock.state.drive.apply_change({"op": "unshare", "file_id": NOTES})
+    drive.sync(tenant, NOTES)  # the change list reports it removed
+    assert _item_status(drive, tenant, NOTES) == "deleted_at_provider"
+    row = drive.drive_rows(tenant)[NOTES]
+    assert row["trashed"] is False and row["retrieval_blocked_reason"] == "none"
+
+    outcome = drive.sync(tenant, NOTES, "reconcile")  # reading the file now fails
+    assert outcome is not None and outcome.status == "failed"
+    assert drive.drive_rows(tenant)[NOTES]["retrieval_blocked_reason"] == "permission_lost"
+    listed = client.get("/api/v1/connections").json()
+    notes = next(f for c in listed for f in c["drive_files"] if f["file_id"] == NOTES)
+    assert (notes["sync"]["state"], notes["sync"]["error_code"]) == ("error", "permission_lost")
+
+    drive.mock.state.drive.apply_change({"op": "reshare", "file_id": NOTES})
+    drive.pick(client, NOTES)  # picked again through the Picker
+    drive.drain()
+    assert drive.drive_rows(tenant)[NOTES]["retrieval_blocked_reason"] == "none"
+    assert _item_status(drive, tenant, NOTES) == "active"
+
+
+@pytest.mark.parametrize("status", [404, 403])
+def test_a_file_that_cannot_be_read_at_its_first_fetch_is_permission_lost(
+    drive: Drive, client: TestClient, tenant: Tenant, status: int
+) -> None:
+    drive.connect(client)
+    drive.mock.state.drive.set_unshared_status(status)
+    drive.mock.state.drive.pick([NOTES])
+    drive.mock.state.drive.apply_change({"op": "unshare", "file_id": NOTES})
+    drive.pick(client, NOTES)
+    drive.drain()
+    row = drive.drive_rows(tenant)[NOTES]
+    assert row["retrieval_blocked_reason"] == "permission_lost"
+    assert row["content_status"] == "pending"
+    assert drive.versions(tenant, NOTES) == []
+
+
+def test_rate_limits_are_retried_with_retry_after(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN)
+    drive.mock.state.drive.apply_change({"op": "edit", "file_id": PLAN, "version": 2})
+    drive.mock.state.faults.append(
+        Fault(kind="rate_limit_429", path="/drive/v3/changes$", retry_after_s=7)
+    )
+    drive.mock.state.faults.append(Fault(kind="rate_limit_403", path="/export$"))
+    outcome = drive.sync(tenant, PLAN)
+    assert outcome is not None and outcome.status == "succeeded"
+    assert 7 in drive.sleeps
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1, 2]

@@ -19,7 +19,7 @@ leaves retrieval, with no tombstone, so a restored file comes back as it was. An
 asked to delete (``deleted``) is never touched again.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Set
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -82,6 +82,7 @@ class DriveSink:
     objects: ObjectStore
     contents: Mapping[str, DriveContent]
     now: datetime
+    removed: Set[str] = field(default_factory=set)  # deleted at Drive or access lost
     new_versions: list[UUID] = field(default_factory=list)
 
     def __call__(self, session: Session, item: SourceItemEnvelope) -> bool:
@@ -97,7 +98,9 @@ class DriveSink:
         if row is not None and row.status == "deleted":
             return False  # the user deleted it; the deletion coordinator owns it now
         if item.deleted:
-            return self._provider_deletion(session, drive, row)
+            return self._provider_deletion(
+                session, drive, row, trashed=item.provider_item_id not in self.removed
+            )
         meta = item.structured or {}
         changed = self._update_drive(drive, meta)
         row, item_changed = self._upsert_item(session, row, item, meta)
@@ -116,10 +119,10 @@ class DriveSink:
     # --- pieces -------------------------------------------------------------------------------
 
     def _provider_deletion(
-        self, session: Session, drive: DriveFile, row: SourceItem | None
+        self, session: Session, drive: DriveFile, row: SourceItem | None, *, trashed: bool
     ) -> bool:
-        """Trashed (or removed) at Drive: out of retrieval, kept, no tombstone."""
-        if not drive.trashed:
+        """Trashed or removed at Drive: out of retrieval, kept, no tombstone."""
+        if trashed and not drive.trashed:
             drive.trashed, drive.updated_at = True, self.now
             drive.row_version += 1
         if row is None or row.status != "active":
