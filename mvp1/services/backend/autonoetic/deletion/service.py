@@ -24,7 +24,7 @@ from uuid import UUID
 
 from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import Engine, delete, func, select
+from sqlalchemy import Engine, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -37,6 +37,9 @@ from autonoetic.db.models import (
     DeletionTask,
     DocumentVersion,
     EmbeddingRef,
+    GmailAttachment,
+    GmailLabelChange,
+    GmailMessage,
     IdentityObservation,
     SourceItem,
     Tombstone,
@@ -248,6 +251,7 @@ def residue(
                 )
                 or 0
             )
+            + _gmail_residue(session, item_id)
             + int(
                 session.scalar(
                     select(func.count())
@@ -422,12 +426,58 @@ def _delete_rows(
         count += session.execute(
             delete(Artifact).where(Artifact.source_item_id == item_id)
         ).rowcount  # type: ignore[attr-defined]
-        # People as the item named them (a Drive file's owner and last editor, MVP2 4).
+        # People as the item named them (a Drive file's owner and last editor, MVP2 4; an
+        # email's From, To and Cc, MVP2 5).
         count += session.execute(
             delete(IdentityObservation).where(IdentityObservation.source_item_id == item_id)
         ).rowcount  # type: ignore[attr-defined]
+        count += _delete_gmail_rows(session, item_id)
         count += session.execute(delete(SourceItem).where(SourceItem.id == item_id)).rowcount  # type: ignore[attr-defined]
         return int(count)
+
+
+def _gmail_statements(item_id: UUID) -> list[Any]:
+    """The Gmail rows of an item (MVP2 5): a message's row and label history, and the
+    attachment links where it is the attachment or the message (an attachment is its own
+    item, deleted by its own request; the link goes with whichever is deleted first)."""
+    return [
+        delete(GmailLabelChange).where(GmailLabelChange.source_item_id == item_id),
+        delete(GmailAttachment).where(
+            or_(
+                GmailAttachment.source_item_id == item_id,
+                GmailAttachment.message_item_id == item_id,
+            )
+        ),
+        delete(GmailMessage).where(GmailMessage.source_item_id == item_id),
+    ]
+
+
+def _delete_gmail_rows(session: Session, item_id: UUID) -> int:
+    removed = 0
+    for statement in _gmail_statements(item_id):
+        result: Any = session.execute(statement)
+        removed += int(result.rowcount)
+    return removed
+
+
+def _gmail_residue(session: Session, item_id: UUID) -> int:
+    counts = [
+        select(func.count())
+        .select_from(GmailLabelChange)
+        .where(GmailLabelChange.source_item_id == item_id),
+        select(func.count())
+        .select_from(GmailAttachment)
+        .where(
+            or_(
+                GmailAttachment.source_item_id == item_id,
+                GmailAttachment.message_item_id == item_id,
+            )
+        ),
+        select(func.count())
+        .select_from(GmailMessage)
+        .where(GmailMessage.source_item_id == item_id),
+    ]
+    return sum(int(session.scalar(statement) or 0) for statement in counts)
 
 
 class DeletionIncompleteError(Exception):

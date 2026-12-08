@@ -32,7 +32,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
+from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.api.routes_connections import (
     GMAIL_CONSENT_TEXT,
@@ -51,6 +51,7 @@ from autonoetic.connectors.gmail.connector import (
     LABEL_ID_PATTERN,
     GmailLabelInfo,
 )
+from autonoetic.connectors.gmail.policy import GmailPolicy
 from autonoetic.connectors.sdk.oauth import begin_authorization
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
@@ -63,6 +64,7 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.deletion.service import request_document_deletion
+from autonoetic.gmail.labels import apply_selection
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
@@ -153,7 +155,11 @@ def get_labels(
 
 @router.put("/connections/gmail/labels")
 def select_labels(
-    body: SelectLabels, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+    body: SelectLabels,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    settings: SettingsDep,
 ) -> GmailAccountOut:
     now = clock.now()
     wanted = list(dict.fromkeys(body.label_ids))
@@ -228,6 +234,16 @@ def select_labels(
                     # keeps what it already has.
                     _full_sync(session, source, ctx.user_id)
                     request_sync(session, ctx.user_id, source.id, "initial", now)
+        if source is not None:
+            # A deselected label's messages without another selected label leave use now; a
+            # label selected again brings its excluded messages back (gmail/labels.py).
+            apply_selection(
+                session,
+                source.id,
+                set(wanted),
+                now,
+                GmailPolicy.from_settings(settings).label_grace,
+            )
         write_audit(
             session,
             at=now,

@@ -16,16 +16,18 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 from autonoetic_contracts.ids import content_hash
-from autonoetic_mock_providers import SMOKE_WORLD, MockServer, MockState
+from autonoetic_mock_providers import SMOKE_WORLD, Fault, MockServer, MockState
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import text
 
 from autonoetic.api.app import create_app
+from autonoetic.api.rate_limits import MemoryRateLimitStore
 from autonoetic.api.routes_connections import GMAIL_CONSENT_TEXT
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
+from autonoetic.connectors.gmail.policy import GmailPolicy
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
 from autonoetic.connectors.sdk.runner import SyncOutcome
@@ -102,7 +104,7 @@ class Gmail:
             oauth=self.oauth,
             http=self.http,
             api_base=f"{mock.base_url}/gmail/v1",
-            sleep=self.sleeps.append,
+            sleep=self.wait,
         )
         self.objects = FilesystemObjectStore(root)
         self.deps = WorkerDeps(
@@ -115,6 +117,11 @@ class Gmail:
             gmail=self.runtime,
         )
         self.ran: list[str] = []
+
+    def wait(self, seconds: float) -> None:
+        """The worker's sleep: recorded, and the shared clock moves on (the quota refills)."""
+        self.sleeps.append(seconds)
+        self.clock.advance(timedelta(seconds=seconds))
 
     def client(self, tenant: Tenant) -> TestClient:
         app = create_app(
@@ -768,7 +775,9 @@ def test_what_is_stored_of_a_message_is_minimized(
     rows = owner_rows(
         gmail.db,
         "SELECT a.object_key, a.mime, a.origin FROM artifacts a JOIN gmail_messages m"
-        " ON m.source_item_id = a.source_item_id WHERE m.message_id = '18c1a0050'",
+        " ON m.source_item_id = a.source_item_id WHERE m.message_id = '18c1a0050'"
+        " AND m.user_id = :u",
+        u=tenant.user_id,
     )
     assert rows[0].mime == "application/vnd.autonoetic.gmail-message+json"
     assert rows[0].origin == "gmail"
@@ -867,8 +876,9 @@ def test_a_new_label_on_a_stored_message_is_recorded_without_reading_it_again(
     changes = owner_rows(
         gmail.db,
         "SELECT h.label_id, h.change FROM gmail_label_history h JOIN gmail_messages m"
-        " ON m.source_item_id = h.source_item_id WHERE m.message_id = :m",
+        " ON m.source_item_id = h.source_item_id WHERE m.message_id = :m AND m.user_id = :u",
         m=REVIEW,
+        u=tenant.user_id,
     )
     assert [(c.label_id, c.change) for c in changes] == [("STARRED", "added")]
 
@@ -926,8 +936,213 @@ def test_attachments_are_off_by_default_and_read_when_turned_on(
         "SELECT i.title, a.status, a.reason, (SELECT count(*) FROM document_versions v"
         " WHERE v.source_item_id = i.id) AS versions"
         " FROM gmail_attachments a JOIN source_items i ON i.id = a.source_item_id"
-        " ORDER BY i.title",
+        " WHERE a.user_id = :u ORDER BY i.title",
+        u=tenant.user_id,
     )
     by_title = {r.title: (r.status, r.reason, r.versions) for r in rows}
     assert by_title["minutes2.txt"] == ("fetched", None, 1)
     assert by_title["scan.pdf"][0] == "unsupported"  # not a readable PDF: validated like an upload
+
+
+# --- label removal, deletion and quota -------------------------------------------------------------
+
+
+def test_a_removed_label_excludes_the_message_at_once_and_a_new_one_restores_it(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    assert all(ok for _, ok in gmail.chunks(tenant, REVIEW))
+    gmail.mock.state.gmail.apply_change(
+        {"op": "label_remove", "message_id": REVIEW, "label_ids": [AUTONOETIC]}
+    )
+    gmail.sync(tenant)
+    stored = gmail.messages(tenant)[REVIEW]
+    assert stored["status"] == "excluded"
+    assert stored["excluded_at"] == START and stored["delete_after"] == START + timedelta(days=30)
+    assert not any(ok for _, ok in gmail.chunks(tenant, REVIEW))  # out of answers now
+    part = client.get("/api/v1/connections/gmail/labels").json()
+    assert (part["messages"], part["excluded"]) == (1, 1)
+
+    gmail.clock.advance(timedelta(days=10))
+    gmail.mock.state.gmail.apply_change(
+        {"op": "label_add", "message_id": REVIEW, "label_ids": [AUTONOETIC]}
+    )
+    gmail.sync(tenant)
+    stored = gmail.messages(tenant)[REVIEW]
+    assert stored["status"] == "active" and stored["delete_after"] is None
+    assert all(ok for _, ok in gmail.chunks(tenant, REVIEW))
+    assert stored["versions"] == 1  # nothing read again
+    changes = owner_rows(
+        gmail.db,
+        "SELECT h.change FROM gmail_label_history h JOIN gmail_messages m"
+        " ON m.source_item_id = h.source_item_id WHERE m.message_id = :m AND m.user_id = :u"
+        " ORDER BY h.observed_at",
+        m=REVIEW,
+        u=tenant.user_id,
+    )
+    assert [c.change for c in changes] == ["removed", "added"]
+
+
+def test_an_excluded_message_is_deleted_after_the_grace_period(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    item = gmail.messages(tenant)[REVIEW]["item_id"]
+    keys = [
+        r.object_key
+        for r in owner_rows(
+            gmail.db, "SELECT object_key FROM artifacts WHERE source_item_id = :i", i=item
+        )
+    ]
+    gmail.mock.state.gmail.apply_change(
+        {"op": "label_remove", "message_id": REVIEW, "label_ids": [AUTONOETIC]}
+    )
+    gmail.sync(tenant)
+    gmail.clock.advance(timedelta(days=29))
+    gmail.sync(tenant)
+    assert gmail.messages(tenant)[REVIEW]["status"] == "excluded"  # still within the grace
+
+    gmail.clock.advance(timedelta(days=2))
+    gmail.sync(tenant)  # the run asks for the deletion; the coordinator does it
+    assert REVIEW not in gmail.messages(tenant)
+    requests = owner_rows(
+        gmail.db,
+        "SELECT status, report FROM deletion_requests WHERE target = :t",
+        t=str(item),
+    )
+    assert [r.status for r in requests] == ["completed"]
+    assert sum(requests[0].report["residue"].values()) == 0  # E12
+    left = owner_rows(
+        gmail.db,
+        "SELECT (SELECT count(*) FROM identity_observations WHERE source_item_id = :i) AS obs,"
+        " (SELECT count(*) FROM gmail_label_history WHERE source_item_id = :i) AS history,"
+        " (SELECT count(*) FROM source_items WHERE id = :i) AS items",
+        i=item,
+    )
+    assert (left[0].obs, left[0].history, left[0].items) == (0, 0, 0)
+    assert not any(gmail.objects.exists(k) for k in keys)
+    assert REPLY in gmail.messages(tenant)  # the other message is untouched
+
+
+def test_deselecting_a_label_excludes_its_messages_now_and_selecting_it_again_restores_them(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC, "INBOX")
+    gmail.select(client, "INBOX")  # Autonoetic deselected
+    stored = gmail.messages(tenant)
+    assert stored[REPLY]["status"] == "excluded"  # Autonoetic only (and SENT)
+    assert stored[REVIEW]["status"] == "active"  # still in INBOX
+    assert stored[LIBRARY]["status"] == "active"
+    assert not any(ok for _, ok in gmail.chunks(tenant, REPLY))
+    gmail.select(client, "INBOX", AUTONOETIC)
+    assert gmail.messages(tenant)[REPLY]["status"] == "active"
+    assert all(ok for _, ok in gmail.chunks(tenant, REPLY))
+
+
+def test_a_message_deleted_in_gmail_is_a_provider_deletion(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    gmail.mock.state.gmail.apply_change({"op": "delete", "message_id": REVIEW})
+    gmail.sync(tenant)
+    assert gmail.messages(tenant)[REVIEW]["status"] == "deleted_at_provider"
+    assert not any(ok for _, ok in gmail.chunks(tenant, REVIEW))
+    tombstones = owner_rows(
+        gmail.db, "SELECT count(*) AS n FROM tombstones WHERE user_id = :u", u=tenant.user_id
+    )
+    assert tombstones[0].n == 0  # a provider deletion is not the user's
+    assert gmail.messages(tenant)[REPLY]["status"] == "active"
+
+
+def test_stop_and_delete_removes_every_message_from_every_store(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    items = [m["item_id"] for m in gmail.messages(tenant).values()]
+    response = client.post(
+        "/api/v1/connections/gmail/disconnect", json={"choice": "stop_and_delete"}
+    )
+    assert response.status_code == 200, response.text
+    assert not any(ok for m in (REVIEW, REPLY) for _, ok in gmail.chunks(tenant, m))  # at once
+    gmail.drain()  # the deletion coordinator
+    requests = owner_rows(
+        gmail.db,
+        "SELECT status, report FROM deletion_requests WHERE user_id = :u",
+        u=tenant.user_id,
+    )
+    assert len(requests) == len(items) and {r.status for r in requests} == {"completed"}
+    assert all(sum(r.report["residue"].values()) == 0 for r in requests)  # E12
+    left = owner_rows(
+        gmail.db,
+        "SELECT (SELECT count(*) FROM gmail_messages WHERE user_id = :u) AS messages,"
+        " (SELECT count(*) FROM identity_observations WHERE user_id = :u) AS observations,"
+        " (SELECT count(*) FROM artifacts WHERE user_id = :u AND origin = 'gmail') AS artifacts",
+        u=tenant.user_id,
+    )
+    assert (left[0].messages, left[0].observations, left[0].artifacts) == (0, 0, 0)
+
+    again = gmail.select(client, AUTONOETIC)  # collecting again reads the mailbox afresh
+    gmail.drain()
+    assert again["collecting"] is True
+    assert set(gmail.messages(tenant)) == {REVIEW, REPLY}
+
+
+def test_stop_and_exclude_blocks_retrieval_at_once_and_keeps_the_data(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _selected(gmail, client, AUTONOETIC)
+    client.post("/api/v1/connections/gmail/disconnect", json={"choice": "stop_and_exclude"})
+    chunks = gmail.chunks(tenant, REVIEW)
+    assert chunks and not any(ok for _, ok in chunks)
+    assert gmail.messages(tenant)[REVIEW]["versions"] == 1
+
+
+def _throttled(gmail: Gmail, per_minute: int) -> MemoryRateLimitStore:
+    store = MemoryRateLimitStore()
+    gmail.runtime.quota_store = store
+    gmail.runtime.policy = GmailPolicy(quota_per_minute=per_minute)
+    return store
+
+
+def test_the_quota_bucket_throttles_a_mailbox_to_its_units_per_minute(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _throttled(gmail, per_minute=70)  # one full read (60) and a little: then wait
+    _selected(gmail, client, AUTONOETIC)
+    assert set(gmail.messages(tenant)) == {REVIEW, REPLY}
+    waits = [s for s in gmail.sleeps if s > 0]
+    assert waits and sum(waits) >= 45  # the second read waited ~48 s for 56 more units
+
+
+def test_a_quota_wait_beyond_the_limit_delays_the_run_without_losing_anything(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    _throttled(gmail, per_minute=10)  # a full read (60 units) can never fit
+    gmail.connect(client)
+    gmail.select(client, AUTONOETIC)
+    outcome = gmail.sync(tenant, "initial")
+    assert outcome is not None and outcome.status == "failed"
+    assert outcome.error_code == "quota_wait"
+    assert gmail.messages(tenant) == {}
+    part = client.get("/api/v1/connections/gmail/labels").json()
+    assert part["sync"]["state"] == "delayed"
+
+
+@pytest.mark.parametrize("kind", ["rate_limit_429", "rate_limit_403"])
+def test_google_rate_limits_are_backed_off_and_drain_the_bucket(
+    gmail: Gmail, client: TestClient, tenant: Tenant, kind: str
+) -> None:
+    store = _throttled(gmail, per_minute=5000)
+    gmail.connect(client)
+    gmail.select(client, AUTONOETIC)
+    gmail.mock.state.faults.append(
+        Fault(kind=kind, path=f"/gmail/v1/users/me/messages/{REVIEW}", retry_after_s=7, times=1)
+    )
+    outcome = gmail.sync(tenant, "initial")
+    assert outcome is not None and outcome.status == "succeeded"
+    assert set(gmail.messages(tenant)) == {REVIEW, REPLY}
+    if kind == "rate_limit_429":
+        assert 7 in gmail.sleeps  # Retry-After honoured
+    # The bucket was emptied by Google's answer, so later calls waited for it to refill.
+    assert any(s > 0 for s in gmail.sleeps)
+    assert store.take("gmail-quota:probe", 1, 1.0, 0.0).allowed  # the store itself is fine

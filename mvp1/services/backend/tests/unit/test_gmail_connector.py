@@ -11,6 +11,7 @@ from uuid import UUID
 import httpx
 import pytest
 
+from autonoetic.api.rate_limits import MemoryRateLimitStore
 from autonoetic.connectors.gmail.connector import (
     GmailConnector,
     GmailLabelInfo,
@@ -19,6 +20,7 @@ from autonoetic.connectors.gmail.connector import (
     labels_of,
 )
 from autonoetic.connectors.gmail.policy import GmailPolicy
+from autonoetic.connectors.gmail.quota import GmailQuota
 from autonoetic.connectors.sdk.errors import (
     CursorInvalidError,
     MalformedResponseError,
@@ -346,3 +348,47 @@ def test_every_call_spends_its_quota_units() -> None:
     connector = GmailConnector(_http(mailbox), labels=("Label_1",), spend=spent.append)
     connector.initial_sync(SOURCE, SyncBudget())
     assert spent == [1, 5, 60, 60]  # profile, one list page, two full reads
+
+
+# --- quota --------------------------------------------------------------------------------------
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.slept: list[float] = []
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += seconds
+
+
+def test_the_bucket_waits_for_units_and_gives_up_beyond_the_limit() -> None:
+    clock = _Clock()
+    quota = GmailQuota(MemoryRateLimitStore(), "gmail-quota:a", 60, lambda: clock.now, clock.sleep)
+    quota.spend(60)  # a full minute's worth at once
+    quota.spend(30)  # waits 30 s for 30 units
+    assert clock.slept == [30.0]
+    tiny = GmailQuota(MemoryRateLimitStore(), "gmail-quota:b", 10, lambda: clock.now, clock.sleep)
+    with pytest.raises(RetriesExhaustedError) as caught:
+        tiny.spend(60)  # can never fit in a 10-unit bucket within the wait limit
+    assert caught.value.code == "quota_wait"
+
+
+@pytest.mark.parametrize(
+    ("response", "drains"),
+    [
+        (_error(429, "rateLimitExceeded"), True),
+        (_error(403, "userRateLimitExceeded"), True),
+        (_error(403, "insufficientPermissions"), False),
+        (httpx.Response(200, json={}), False),
+    ],
+)
+def test_googles_rate_limit_answers_drain_the_bucket(
+    response: httpx.Response, drains: bool
+) -> None:
+    store = MemoryRateLimitStore()
+    clock = _Clock()
+    quota = GmailQuota(store, "gmail-quota:a", 60, lambda: clock.now, clock.sleep)
+    quota.observe(response, response.json())
+    assert store.take("gmail-quota:a", 60, 60.0, clock.now, cost=1).allowed is not drains

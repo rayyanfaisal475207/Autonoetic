@@ -12,7 +12,10 @@ Inside the run's tenant transaction, one Gmail item becomes:
 * with attachments on: each allowed attachment (PDF, DOCX, TXT up to 10 MB) as its own item (a
   file) tied to its message (``gmail_attachments``), validated like an upload;
 * a label change: the message's labels and one ``gmail_label_history`` row per label added or
-  removed.
+  removed. With no selected label left, the message and its attachments are excluded at once
+  and due for deletion after the grace period; with one again, they are used again
+  (``gmail/labels.py``);
+* a message deleted in Gmail: a provider deletion (``deleted_at_provider``), no tombstone.
 
 An item the user asked to delete (``deleted``) is never touched again.
 """
@@ -42,6 +45,7 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.email import EmailParseError, from_gmail
+from autonoetic.gmail.labels import follow_labels, provider_deletion
 from autonoetic.ingestion.inspect import GMAIL_MIME, UploadRejectedError, inspect_upload
 from autonoetic.ingestion.objects import ObjectStore
 
@@ -77,7 +81,7 @@ class GmailSink:
         if row is not None and row.status == "deleted":
             return False  # the user deleted it; the deletion coordinator owns it now
         if item.deleted:
-            return False
+            return row is not None and provider_deletion(session, row, self.now)
         meta = item.structured or {}
         fetched = self.messages.get(item.provider_item_id) if meta.get("content") else None
         message = session.get(GmailMessage, row.id) if row is not None else None
@@ -305,7 +309,7 @@ class GmailSink:
         history = meta.get("historyId") if isinstance(meta.get("historyId"), int) else None
         row.last_seen_at = self.now
         if sorted(labels) == sorted(message.label_ids):
-            return False
+            return follow_labels(session, row, message, self.selected, self.now, self.grace)
         before, after = set(message.label_ids), set(labels)
         for label_id, change in [(lb, "added") for lb in sorted(after - before)] + [
             (lb, "removed") for lb in sorted(before - after)
@@ -324,4 +328,5 @@ class GmailSink:
         if history is not None:
             message.history_id = history
         message.updated_at, message.row_version = self.now, message.row_version + 1
+        follow_labels(session, row, message, self.selected, self.now, self.grace)
         return True

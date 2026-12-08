@@ -2,6 +2,7 @@
 
 import httpx
 
+from autonoetic.api.rate_limits import store_from
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.config import Settings
 from autonoetic.connectors.gmail.policy import GmailPolicy
@@ -59,6 +60,7 @@ def gmail_runtime_from(settings: Settings, http: httpx.Client | None = None) -> 
         http=http or httpx.Client(timeout=settings.provider_timeout_s),
         api_base=settings.google_gmail_api_base,
         policy=GmailPolicy.from_settings(settings),
+        quota_store=store_from(settings),  # Redis, shared by every worker
     )
 
 
