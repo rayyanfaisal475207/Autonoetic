@@ -1,10 +1,13 @@
-"""Connector SDK contract suite (Foundation 9).
+"""Connector SDK contract suite (Foundation 9; extended to Drive, MVP2 4, and Gmail, MVP2 5).
 
-Runs the real SDK, the reference Google Calendar connector and the real database roles against
-the mock provider on a local port, for every fault scenario the plan requires ("Required
-scenario tests"). Sleeping is injected, so retries are verified without waiting.
+Runs the real SDK, the Google connectors and the real database roles against the mock provider
+on a local port, for every fault scenario the plan requires ("Required scenario tests"). The
+reference Calendar connector has its own scenarios; the ``test_contract_*`` scenarios run the
+same contract for Calendar, Drive and Gmail alike. Sleeping is injected, so retries are
+verified without waiting.
 """
 
+import base64
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -24,12 +27,19 @@ from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 
 from autonoetic.clock import SimulatedClock
+from autonoetic.connectors.gmail.connector import GmailConfig, GmailConnector, classify_gmail
 from autonoetic.connectors.google_calendar.connector import (
     GoogleCalendarConfig,
     GoogleCalendarConnector,
     classify_google,
 )
+from autonoetic.connectors.google_drive.connector import (
+    GoogleDriveConfig,
+    GoogleDriveConnector,
+    classify_drive,
+)
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
+from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.oauth import (
     OAuthClientConfig,
     OAuthStateError,
@@ -132,8 +142,6 @@ class Harness:
         return AuthContext(self.tenant.user_id, self.tenant.user_id, DataClass.SYNTHETIC)
 
     def connector(self, keyring: Keyring | None = None) -> GoogleCalendarConnector:
-        from autonoetic.connectors.sdk.http import ProviderHttp
-
         tokens = StoredTokenSource(
             self.db.sync,
             user_id=self.tenant.user_id,
@@ -191,7 +199,12 @@ class Harness:
 
 
 def connect(
-    db: Database, mock: MockServer, tenant: Tenant, keyring: Keyring, http: httpx.Client
+    db: Database,
+    mock: MockServer,
+    tenant: Tenant,
+    keyring: Keyring,
+    http: httpx.Client,
+    scopes: list[str] | None = None,
 ) -> None:
     """Full PKCE flow against the mock, then store the encrypted tokens."""
     config = oauth_config(mock)
@@ -201,7 +214,7 @@ def connect(
             session,
             ctx,
             config,
-            ["https://www.googleapis.com/auth/calendar.readonly"],
+            scopes or ["https://www.googleapis.com/auth/calendar.readonly"],
             keyring=keyring,
             now=START,
         )
@@ -593,4 +606,339 @@ def test_sync_jobs_are_tenant_isolated(harness: Harness, database: Database) -> 
             source_id=harness.source_id,
             sink=harness.sink,
             clock=harness.clock,
+        )
+
+
+# --- the same contract for every Google connector (MVP2 4 Drive, MVP2 5 Gmail) ----------------------
+#
+# Each connector runs the shared SDK scenarios through a profile: how to connect it (its scope),
+# which source it syncs, the provider path its first sync and its polls read (for faults), how
+# to change the provider's data, how the provider refuses a cursor, and what must never be
+# requested (an unselected calendar, an unpicked file, an unselected label).
+
+DRIVE_FILE_ID, DRIVE_UNPICKED = "1PlanDocA", "1BudgetSheetB"
+GMAIL_LABEL, GMAIL_OTHER_LABEL = "Label_1", "Label_2"
+
+
+@dataclass(frozen=True)
+class Profile:
+    name: str
+    scopes: tuple[str, ...]
+    source_type: str
+    first_path: str  # read by the first (full) sync
+    poll_path: str  # read by an incremental sync
+    initial_items: int
+
+    def container(self, tenant: Tenant) -> str:
+        if self.name == "gmail":
+            return str(tenant.account_id)
+        return DRIVE_FILE_ID if self.name == "drive" else PRIMARY
+
+    def prepare(self, mock: MockServer) -> None:
+        if self.name == "drive":
+            mock.state.drive.pick([DRIVE_FILE_ID])  # what the Picker does
+
+    def change(self, mock: MockServer) -> None:
+        if self.name == "calendar":
+            mock.state.apply_change(PRIMARY, {"id": "society-meetup", "status": "cancelled"})
+        elif self.name == "drive":
+            mock.state.drive.apply_change({"op": "edit", "file_id": DRIVE_FILE_ID, "version": 2})
+        else:
+            body = base64.urlsafe_b64encode(b"The viva is on 9 January.").decode().rstrip("=")
+            mock.state.gmail.apply_change(
+                {
+                    "op": "add",
+                    "message": {
+                        "id": "18c1a0090",
+                        "threadId": "18c1a0090",
+                        "labelIds": [GMAIL_LABEL],
+                        "internalDate": "1767600000000",
+                        "payload": {
+                            "mimeType": "text/plain",
+                            "headers": [{"name": "Subject", "value": "Viva"}],
+                            "body": {"size": 25, "data": body},
+                        },
+                    },
+                }
+            )
+
+    def refuse_cursor(self, harness: "ProfiledHarness") -> None:
+        if self.name == "calendar":
+            harness.mock.state.invalidate_sync_tokens()  # 410
+        elif self.name == "drive":
+            harness.faults(Fault(kind="not_found", path="/drive/v3/changes$"))  # 404
+        else:
+            harness.mock.state.gmail.invalidate_history()  # 404
+
+    def never_requested(self, mock: MockServer) -> list[str]:
+        """Requests that would break the connector's minimization rule (must stay empty)."""
+        if self.name == "calendar":
+            return [p for _, p in mock.state.requests if FAMILY in p]
+        if self.name == "drive":
+            return [p for _, p in mock.state.requests if DRIVE_UNPICKED in p]
+        bad = []
+        for _, path, query in mock.state.query_log:
+            params = parse_qs(query)
+            labels = params.get("labelIds", []) + params.get("labelId", [])
+            if path in ("/gmail/v1/users/me/messages", "/gmail/v1/users/me/history"):
+                if labels != [GMAIL_LABEL]:
+                    bad.append(f"{path}?{query}")
+            elif path.split("/")[-1] in ("18c1a0003", "18c1a0004"):
+                bad.append(path)  # a message without the selected label
+        return bad
+
+
+PROFILES = {
+    "calendar": Profile(
+        "calendar",
+        ("https://www.googleapis.com/auth/calendar.readonly",),
+        "gcal_calendar",
+        "/events$",
+        "/events$",
+        PRIMARY_EVENTS,
+    ),
+    "drive": Profile(
+        "drive",
+        ("https://www.googleapis.com/auth/drive.file",),
+        "gdrive_file",
+        f"/drive/v3/files/{DRIVE_FILE_ID}$",
+        "/drive/v3/changes$",
+        1,
+    ),
+    "gmail": Profile(
+        "gmail",
+        ("https://www.googleapis.com/auth/gmail.readonly",),
+        "gmail_mailbox",
+        "/gmail/v1/users/me/messages$",
+        "/gmail/v1/users/me/history$",
+        2,  # the smoke mailbox's two messages with the selected label
+    ),
+}
+
+
+class ProfiledHarness(Harness):
+    profile: Profile
+
+    def connector(self, keyring: Keyring | None = None) -> Any:
+        tokens = StoredTokenSource(
+            self.db.sync,
+            user_id=self.tenant.user_id,
+            account_id=self.tenant.account_id,
+            keyring=keyring or self.keyring,
+            oauth=oauth_config(self.mock),
+            http=self.http,
+            clock=self.clock,
+        )
+        if self.profile.name == "calendar":
+            return super().connector(keyring)
+        if self.profile.name == "drive":
+            http = ProviderHttp(
+                self.http,
+                tokens,
+                now=self.clock.now,
+                sleep=self.sleeps.append,
+                classify=classify_drive,
+                rand=lambda: 0.0,
+            )
+            return GoogleDriveConnector(
+                http, GoogleDriveConfig(api_base=f"{self.mock.base_url}/drive/v3")
+            )
+        http = ProviderHttp(
+            self.http,
+            tokens,
+            now=self.clock.now,
+            sleep=self.sleeps.append,
+            classify=classify_gmail,
+            rand=lambda: 0.0,
+        )
+        return GmailConnector(
+            http,
+            GmailConfig(api_base=f"{self.mock.base_url}/gmail/v1"),
+            labels=(GMAIL_LABEL,),
+        )
+
+
+def add_source(db: Database, tenant: Tenant, profile: Profile) -> UUID:
+    source_id = uuid7(START)
+    with tenant_transaction(db.app, tenant.user_id) as session:
+        session.add(
+            Source(
+                id=source_id,
+                user_id=tenant.user_id,
+                connected_account_id=tenant.account_id,
+                source_type=profile.source_type,
+                provider_container_id=profile.container(tenant),
+                display_name=profile.name,
+                connection_status="connected",
+                retained_data_policy="usable",
+                retrieval_blocked_reason="none",
+                default_authority="user_explicit",
+                default_reliability=0.8,
+                default_sensitivity="personal",
+                created_at=START,
+                row_version=1,
+            )
+        )
+    return source_id
+
+
+@pytest.fixture(params=sorted(PROFILES))
+def any_connector(
+    request: pytest.FixtureRequest, database: Database, mock: MockServer, keyring: Keyring
+) -> Iterator[ProfiledHarness]:
+    profile = PROFILES[request.param]
+    tenant = make_tenant(database.app, START, label=f"contract-{profile.name}")
+    profile.prepare(mock)
+    h = ProfiledHarness(database, mock, tenant, add_source(database, tenant, profile), keyring)
+    h.profile = profile
+    connect(database, mock, tenant, keyring, h.http, scopes=list(profile.scopes))
+    yield h
+    h.http.close()
+
+
+def test_contract_initial_then_incremental_and_nothing_unselected(
+    any_connector: ProfiledHarness,
+) -> None:
+    h = any_connector
+    first = h.sync()
+    assert (first.status, first.state) == ("succeeded", SyncState.UP_TO_DATE)
+    assert first.items_seen == h.profile.initial_items
+    cursor, full_required = h.cursor()
+    assert cursor and not full_required
+    h.profile.change(h.mock)
+    second = h.sync()
+    assert second.status == "succeeded" and second.items_changed >= 1
+    assert h.cursor()[0] != cursor or h.profile.name == "drive"  # Drive keeps a quiet token
+    jobs = owner_rows(
+        h.db,
+        "SELECT kind FROM sync_jobs WHERE source_id = :s ORDER BY started_at, kind",
+        s=h.source_id,
+    )
+    assert sorted(j[0] for j in jobs) == ["incremental", "initial"]
+    assert h.profile.never_requested(h.mock) == []
+
+
+def test_contract_a_refused_cursor_means_one_full_resync_without_duplicates(
+    any_connector: ProfiledHarness,
+) -> None:
+    h = any_connector
+    h.sync()
+    items = len(h.sink.items)
+    h.profile.refuse_cursor(h)
+    outcome = h.sync()
+    assert outcome.resynced and outcome.status == "succeeded"
+    assert outcome.error_code == "cursor_invalid"
+    assert outcome.items_changed == 0 and len(h.sink.items) == items  # nothing duplicated
+    assert h.cursor()[0] is not None
+
+
+@pytest.mark.parametrize(
+    ("fault", "expect_sleeps"),
+    [
+        (Fault(kind="rate_limit_429", times=2, retry_after_s=2), [2, 2]),
+        (Fault(kind="rate_limit_403"), None),
+        (Fault(kind="timeout", delay_s=1.2), None),
+        (Fault(kind="server_error"), None),
+    ],
+)
+def test_contract_transient_failures_are_retried(
+    any_connector: ProfiledHarness, fault: Fault, expect_sleeps: list[float] | None
+) -> None:
+    h = any_connector
+    h.faults(
+        Fault(
+            kind=fault.kind,
+            path=h.profile.first_path,
+            times=fault.times,
+            retry_after_s=fault.retry_after_s,
+            delay_s=fault.delay_s,
+        )
+    )
+    assert h.sync().status == "succeeded"
+    if expect_sleeps is not None:
+        assert h.sleeps == expect_sleeps  # Retry-After honoured
+    else:
+        assert len(h.sleeps) == 1
+
+
+def test_contract_retries_exhausted_dead_letter_and_keep_the_cursor(
+    any_connector: ProfiledHarness,
+) -> None:
+    h = any_connector
+    h.sync()
+    cursor = h.cursor()[0]
+    h.faults(Fault(kind="server_error", path=h.profile.poll_path, times=5))
+    outcome = h.sync()
+    assert (outcome.status, outcome.state) == ("failed", SyncState.DELAYED)
+    failure = owner_rows(
+        h.db,
+        "SELECT error_class, attempts FROM sync_failures WHERE sync_job_id = :j",
+        j=outcome.job_id,
+    )[0]
+    assert failure.error_class == "retryable" and failure.attempts == 5
+    assert h.cursor()[0] == cursor
+
+
+def test_contract_one_401_refreshes_the_token(any_connector: ProfiledHarness) -> None:
+    h = any_connector
+    h.faults(Fault(kind="unauthorized", path=h.profile.first_path))
+    assert h.sync().status == "succeeded"
+    assert h.requests_to("/token") >= 2  # code exchange + refresh
+
+
+def test_contract_invalid_grant_requires_reauth_without_data_loss(
+    any_connector: ProfiledHarness,
+) -> None:
+    h = any_connector
+    h.sync()
+    cursor, items = h.cursor()[0], dict(h.sink.items)
+    h.mock.state.expire_access_tokens()
+    h.mock.state.revoke_refresh_tokens()
+    outcome = h.sync()
+    assert (outcome.status, outcome.state, outcome.error_code) == (
+        "failed",
+        SyncState.REAUTH_REQUIRED,
+        "invalid_grant",
+    )
+    assert h.sleeps == [] and h.cursor()[0] == cursor and h.sink.items == items
+    assert h.source_state()[0] == "reauth_required"
+
+
+def test_contract_permission_loss_blocks_the_source_without_retrying(
+    any_connector: ProfiledHarness,
+) -> None:
+    h = any_connector
+    h.faults(Fault(kind="forbidden", path=h.profile.first_path))
+    outcome = h.sync()
+    assert (outcome.status, outcome.state) == ("failed", SyncState.ERROR)
+    assert h.source_state()[1] == "permission_lost" and h.sleeps == []
+
+
+def test_contract_a_malformed_body_is_not_retried(any_connector: ProfiledHarness) -> None:
+    h = any_connector
+    h.faults(Fault(kind="malformed_body", path=h.profile.first_path))
+    outcome = h.sync()
+    assert outcome.status == "failed" and h.sleeps == []
+    failure = owner_rows(
+        h.db, "SELECT error_class FROM sync_failures WHERE sync_job_id = :j", j=outcome.job_id
+    )[0]
+    assert failure.error_class == "malformed"
+
+
+def test_contract_sync_jobs_are_tenant_isolated(
+    any_connector: ProfiledHarness, database: Database
+) -> None:
+    h = any_connector
+    h.sync()
+    other = make_tenant(database.app, START, label=f"jobs-{h.profile.name}")
+    with tenant_transaction(database.app, other.user_id) as session:
+        assert session.execute(text("SELECT count(*) FROM sync_jobs")).scalar_one() == 0
+    with pytest.raises(LookupError):
+        run_sync(
+            database.sync,
+            h.connector(),
+            user_id=other.user_id,
+            source_id=h.source_id,
+            sink=h.sink,
+            clock=h.clock,
         )
