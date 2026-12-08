@@ -41,6 +41,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM"]
 # Query parameter names mirror Google's API (camelCase); the mock client secret is a fixture.
 "autonoetic_mock_providers/app.py" = ["N803"]
 "autonoetic_mock_providers/gmail.py" = ["N803"]
+"autonoetic_mock_providers/drive.py" = ["N803"]
 "autonoetic_mock_providers/state.py" = ["S105"]
 
 [tool.mypy]

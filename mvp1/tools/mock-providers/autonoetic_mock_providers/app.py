@@ -9,6 +9,7 @@ Endpoints:
 * ``GET  /calendar/v3/calendars/{calendarId}/events``: full sync (page tokens, ``showDeleted``) and
   incremental sync (``syncToken``; 410 when invalidated).
 * ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
+* ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
 * ``/_admin/*``: reset, faults, timeline changes, clock, token expiry, request log (tests only).
 
 Errors use Google's JSON shape: ``{"error": {"code", "message", "errors": [{"reason"}]}}``.
@@ -25,6 +26,7 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 
+from autonoetic_mock_providers.drive import add_drive_routes
 from autonoetic_mock_providers.gmail import add_gmail_routes
 from autonoetic_mock_providers.state import Fault, MockState
 
@@ -263,6 +265,17 @@ def create_app(state: MockState) -> FastAPI:
 
     add_gmail_routes(app, lambda: state.gmail, _granted_scopes, lambda: state.now, google_error)
 
+    # --- Drive ----------------------------------------------------------------------------
+
+    add_drive_routes(
+        app,
+        lambda: state.drive,
+        _granted_scopes,
+        lambda: state.now,
+        state.take_fault,
+        google_error,
+    )
+
     # --- admin (tests only) -----------------------------------------------------------------
 
     @app.post("/_admin/reset")
@@ -281,9 +294,21 @@ def create_app(state: MockState) -> FastAPI:
         for change in await request.json():
             if "gmail" in change:
                 state.gmail.apply_change(change["gmail"])
+            elif "drive" in change:
+                state.drive.apply_change(change["drive"])
             else:
                 state.apply_change(change["calendar_id"], change["event"])
-        return {"seq": state.seq, "gmail_history_id": state.gmail.history_id}
+        return {
+            "seq": state.seq,
+            "gmail_history_id": state.gmail.history_id,
+            "drive_seq": state.drive.seq,
+        }
+
+    @app.post("/_admin/drive/pick")
+    async def admin_drive_pick(request: Request) -> dict[str, list[str]]:
+        """Grant files to the app as the Picker does under ``drive.file``."""
+        state.drive.pick(list((await request.json())["file_ids"]))
+        return {"picked": sorted(state.drive.picked)}
 
     @app.post("/_admin/clock")
     async def admin_clock(request: Request) -> dict[str, str]:

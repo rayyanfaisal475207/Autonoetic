@@ -1,0 +1,13 @@
+{
+  "id": "1PrivateE",
+  "name": "Personal journal",
+  "mimeType": "application/vnd.google-apps.document",
+  "owners": [
+    {
+      "displayName": "Ayesha Siddiqui",
+      "emailAddress": "student@example.edu",
+      "me": true
+    }
+  ],
+  "createdTime": "2025-10-01T10:00:00.000Z"
+}

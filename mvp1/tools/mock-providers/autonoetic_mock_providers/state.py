@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from autonoetic_mock_providers.drive import DriveState
 from autonoetic_mock_providers.gmail import GmailState
 
 BASE_TIME = datetime(2026, 1, 1, tzinfo=UTC)
@@ -31,6 +32,7 @@ FAULT_KINDS = frozenset(
         "malformed_item",  # an event without an id inside an otherwise valid page
         "duplicate",  # the first event of the page appears twice
         "invalid_grant",  # token endpoint refuses the grant
+        "export_too_large",  # Drive files.export: 403 exportSizeLimitExceeded
     }
 )
 
@@ -80,6 +82,7 @@ class MockState:
     # (method, path, query string): lets tests assert which labels or files were asked for.
     query_log: list[tuple[str, str, str]] = field(default_factory=list)
     gmail: GmailState = field(default_factory=GmailState)
+    drive: DriveState = field(default_factory=DriveState)
     now: datetime = BASE_TIME
     _fixture: tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]] | None = None
 
@@ -88,13 +91,13 @@ class MockState:
     @classmethod
     def from_world(cls, world_dir: Path) -> "MockState":
         """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``, and
-        the world's ``gmail/`` folder when it has one."""
+        the world's ``gmail/`` and ``drive/`` folders when it has them."""
         calendar_dir = world_dir / "calendar"
         listing = json.loads((calendar_dir / "calendar_list.json").read_text(encoding="utf-8"))
         events: dict[str, list[dict[str, Any]]] = {}
         for path in sorted((calendar_dir / "events").glob("*.json")):
             events[path.stem] = json.loads(path.read_text(encoding="utf-8"))
-        state = cls(gmail=GmailState.from_world(world_dir))
+        state = cls(gmail=GmailState.from_world(world_dir), drive=DriveState.from_world(world_dir))
         state._fixture = (listing["items"], events)
         state.reset()
         return state
@@ -110,6 +113,7 @@ class MockState:
         self.token_scopes = {}
         self.faults, self.requests, self.query_log = [], [], []
         self.gmail.reset()
+        self.drive.reset()
         self.oauth.granted_scopes = None
         for calendar_id, items in events.items():
             self.events[calendar_id] = {}

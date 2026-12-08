@@ -6,3 +6,6 @@
 mvp1/tools/world-generator/autonoetic_worldgen/** text eol=lf
 mvp1/datasets/worlds/*/spec/** text eol=lf
 model-eval/datasets/RPWC_v2/** text eol=lf
+# The mock Drive serves fixture content byte for byte and derives md5Checksum and size from it,
+# so the fixtures keep LF on every machine (same checksums on Windows and Linux CI).
+mvp1/tools/mock-providers/fixtures/** text eol=lf

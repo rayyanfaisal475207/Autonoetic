@@ -1,0 +1,13 @@
+{
+  "id": "1MeetingNotesC",
+  "name": "Supervisor meeting notes.txt",
+  "mimeType": "text/plain",
+  "owners": [
+    {
+      "displayName": "Dr. Sana Javed",
+      "emailAddress": "sana.javed@example.edu",
+      "me": false
+    }
+  ],
+  "createdTime": "2025-12-01T10:00:00.000Z"
+}

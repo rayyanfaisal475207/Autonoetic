@@ -1,6 +1,6 @@
 # autonoetic-mock-providers
 
-Stateful mock of the Google OAuth 2.0, Calendar v3 and Gmail v1 endpoints the connectors use, with deterministic fault injection (Foundation 9; Gmail added in F11 for MVP 2). It drives:
+Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1 and Drive v3 endpoints the connectors use, with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2). It drives:
 
 - the connector SDK contract suite (`services/backend/tests/contract`);
 - connector development before real OAuth credentials exist;
@@ -18,9 +18,11 @@ The world generator (F4) renders this layout for every world. `fixtures/smoke/` 
 <world>/gmail/profile.json                    # {"emailAddress": ...} (optional)
 <world>/gmail/labels.json                     # Gmail users.labels.list response ({"labels": [...]})
 <world>/gmail/messages/<message id>.json      # Gmail message resources (format=full)
+<world>/drive/files/<file id>.json            # Drive v3 file resources (picked and unpicked)
+<world>/drive/content/<file id>/v<n>.<ext>    # content per version: an export (txt, csv, ...) or the binary
 ```
 
-The `gmail/` folder is optional: a world without it has an empty mailbox.
+The `gmail/` and `drive/` folders are optional: a world without them has an empty mailbox or Drive. Fixture files keep LF line endings on every machine (`.gitattributes`), because the mock Drive derives `md5Checksum` and `size` from their bytes.
 
 Timeline changes (moved, cancelled or new events) are applied with `POST /_admin/changes` or `MockState.apply_change`. Event `etag` and `updated` come from a change sequence number, never the wall clock.
 
@@ -48,6 +50,14 @@ would drop a world set early in 2026), and organizers and attendees are left out
 account owns every event. `CHANGES.md` lists the import targets and the world's timeline changes,
 with the moved dates, to make by hand after the first sync.
 
+## Drive
+
+`/drive/v3`: `files.get` (and `alt=media`), `files.export`, `changes.getStartPageToken`, `changes.list`, `changes.watch` and `channels.stop` (details in `autonoetic_mock_providers/drive.py`).
+
+- **The `drive.file` boundary.** With `drive.file`, only picked files exist for the app: any other file answers 404 and its changes are never listed. `POST /_admin/drive/pick` (or `DriveState.pick`) grants files as the Picker does. `drive.readonly` sees every file; a token with no Drive scope gets 403 `insufficientPermissions`.
+- **Exports and downloads.** A Google Docs Editors file is exported (`text/plain`, `text/csv`, ...) from its `content` files and refuses `alt=media` (403 `fileNotDownloadable`); a binary file downloads and refuses export (403 `fileNotExportable`). A file resource with `"mock": {"export_too_large": true}` (removed before serving), or the `export_too_large` fault, answers 403 `exportSizeLimitExceeded`.
+- **Changes.** Like Drive, `changes.list` reports only the latest change to each file since the token, with the file's current state. Timeline steps go to `DriveState.apply_change` or `POST /_admin/changes` as `{"drive": {"op": …}}`: `edit` (`version`), `rename`, `trash`, `restore`, `unshare` (403 on fetch, reported `removed`), `reshare` and `delete` (404, reported `removed`).
+
 ## Fault injection
 
 `POST /_admin/faults` with a list of `{kind, path, method, times, retry_after_s, delay_s}`. Faults are consumed in the order they were added.
@@ -66,6 +76,7 @@ with the moved dates, to make by hand after the first sync.
 | `malformed_item` | an event without an `id` inside a valid page |
 | `duplicate` | the first event of the page appears twice |
 | `invalid_grant` | the token endpoint refuses the grant |
+| `export_too_large` | Drive `files.export`: 403 `exportSizeLimitExceeded` |
 
 There are also admin endpoints for sync-token invalidation, access-token expiry, refresh-token revocation, calendar deletion, and the request log.
 
