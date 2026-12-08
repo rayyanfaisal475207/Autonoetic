@@ -75,7 +75,9 @@ click-repl==0.4.1
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
 cryptography==50.0.2
-    # via autonoetic-backend
+    # via
+    #   autonoetic-backend
+    #   autonoetic-mock-providers
 dateparser==1.5.0
     # via autonoetic-backend
 docker==7.2.0
