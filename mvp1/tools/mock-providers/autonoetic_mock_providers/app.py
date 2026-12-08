@@ -8,7 +8,8 @@ Endpoints:
 * ``GET  /calendar/v3/users/me/calendarList``.
 * ``GET  /calendar/v3/calendars/{calendarId}/events``: full sync (page tokens, ``showDeleted``) and
   incremental sync (``syncToken``; 410 when invalidated).
-* ``/_admin/*``: reset, faults, timeline changes, token expiry, request log (tests only).
+* ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
+* ``/_admin/*``: reset, faults, timeline changes, clock, token expiry, request log (tests only).
 
 Errors use Google's JSON shape: ``{"error": {"code", "message", "errors": [{"reason"}]}}``.
 """
@@ -24,6 +25,7 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 
+from autonoetic_mock_providers.gmail import add_gmail_routes
 from autonoetic_mock_providers.state import Fault, MockState
 
 TRANSPORT_FAULTS = frozenset(
@@ -103,6 +105,7 @@ def create_app(state: MockState) -> FastAPI:
         path = request.url.path
         if not path.startswith("/_admin"):
             state.requests.append((request.method, path))
+            state.query_log.append((request.method, path, request.url.query))
             fault = state.take_fault(request.method, path, TRANSPORT_FAULTS)
             if fault is not None:
                 if fault.delay_s:
@@ -252,6 +255,14 @@ def create_app(state: MockState) -> FastAPI:
             body["nextSyncToken"] = f"st:{calendar_id}:{snapshot}:{state.sync_epoch}"
         return JSONResponse(body)
 
+    # --- Gmail ----------------------------------------------------------------------------
+
+    def _granted_scopes(request: Request) -> str | None:
+        header = request.headers.get("authorization", "")
+        return state.granted_scopes(header[7:]) if header.startswith("Bearer ") else None
+
+    add_gmail_routes(app, lambda: state.gmail, _granted_scopes, lambda: state.now, google_error)
+
     # --- admin (tests only) -----------------------------------------------------------------
 
     @app.post("/_admin/reset")
@@ -268,8 +279,22 @@ def create_app(state: MockState) -> FastAPI:
     @app.post("/_admin/changes")
     async def admin_changes(request: Request) -> dict[str, int]:
         for change in await request.json():
-            state.apply_change(change["calendar_id"], change["event"])
-        return {"seq": state.seq}
+            if "gmail" in change:
+                state.gmail.apply_change(change["gmail"])
+            else:
+                state.apply_change(change["calendar_id"], change["event"])
+        return {"seq": state.seq, "gmail_history_id": state.gmail.history_id}
+
+    @app.post("/_admin/clock")
+    async def admin_clock(request: Request) -> dict[str, str]:
+        """Set the mock's clock (token expiry, ``newer_than``, watch expiration)."""
+        state.now = datetime.fromisoformat((await request.json())["now"])
+        return {"now": state.now.isoformat()}
+
+    @app.post("/_admin/invalidate-gmail-history")
+    def admin_invalidate_gmail_history() -> dict[str, int]:
+        state.gmail.invalidate_history()
+        return {"history_floor": state.gmail.history_floor}
 
     @app.post("/_admin/invalidate-sync-tokens")
     def admin_invalidate() -> dict[str, int]:
@@ -293,6 +318,6 @@ def create_app(state: MockState) -> FastAPI:
 
     @app.get("/_admin/requests")
     def admin_requests() -> list[list[str]]:
-        return [list(r) for r in state.requests]
+        return [list(r) for r in state.query_log]
 
     return app

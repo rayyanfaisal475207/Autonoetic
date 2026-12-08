@@ -1,0 +1,43 @@
+{
+  "labels": [
+    {
+      "id": "INBOX",
+      "name": "INBOX",
+      "type": "system"
+    },
+    {
+      "id": "SENT",
+      "name": "SENT",
+      "type": "system"
+    },
+    {
+      "id": "UNREAD",
+      "name": "UNREAD",
+      "type": "system"
+    },
+    {
+      "id": "TRASH",
+      "name": "TRASH",
+      "type": "system"
+    },
+    {
+      "id": "SPAM",
+      "name": "SPAM",
+      "type": "system"
+    },
+    {
+      "id": "Label_1",
+      "name": "Autonoetic",
+      "type": "user",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "Label_2",
+      "name": "Newsletters",
+      "type": "user",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    }
+  ]
+}

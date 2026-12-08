@@ -1,0 +1,46 @@
+{
+  "id": "18c1a0001",
+  "threadId": "18c1a0001",
+  "labelIds": [
+    "INBOX",
+    "Label_1"
+  ],
+  "snippet": "The FYP progress review moves from Thursday 18 December to Friday 19 December",
+  "internalDate": "1765771920000",
+  "sizeEstimate": 2048,
+  "payload": {
+    "partId": "",
+    "mimeType": "text/plain",
+    "filename": "",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Dr. Sana Javed <sana.javed@example.edu>"
+      },
+      {
+        "name": "To",
+        "value": "Ayesha Siddiqui <student@example.edu>"
+      },
+      {
+        "name": "Subject",
+        "value": "FYP progress review moved"
+      },
+      {
+        "name": "Date",
+        "value": "Mon, 15 Dec 2025 09:12:00 +0500"
+      },
+      {
+        "name": "Message-ID",
+        "value": "<review-moved@example.edu>"
+      },
+      {
+        "name": "Content-Type",
+        "value": "text/plain; charset=UTF-8"
+      }
+    ],
+    "body": {
+      "size": 174,
+      "data": "RGVhciBBeWVzaGEsCgpUaGUgRllQIHByb2dyZXNzIHJldmlldyBtb3ZlcyBmcm9tIFRodXJzZGF5IDE4IERlY2VtYmVyIHRvIEZyaWRheSAxOSBEZWNlbWJlciwgMTE6MDAsIFJvb20gMS4wMi4KUGxlYXNlIGJyaW5nIHRoZSB1cGRhdGVkIEdhbnR0IGNoYXJ0LgoKUmVnYXJkcywKRHIuIFNhbmEgSmF2ZWQK"
+    }
+  }
+}

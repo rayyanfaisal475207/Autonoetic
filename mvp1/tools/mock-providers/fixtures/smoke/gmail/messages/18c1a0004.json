@@ -1,0 +1,46 @@
+{
+  "id": "18c1a0004",
+  "threadId": "18c1a0004",
+  "labelIds": [
+    "INBOX",
+    "UNREAD"
+  ],
+  "snippet": "Your library books are due on 22 December",
+  "internalDate": "1765956600000",
+  "sizeEstimate": 2048,
+  "payload": {
+    "partId": "",
+    "mimeType": "text/plain",
+    "filename": "",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Library <library@example.edu>"
+      },
+      {
+        "name": "To",
+        "value": "Ayesha Siddiqui <student@example.edu>"
+      },
+      {
+        "name": "Subject",
+        "value": "Books due"
+      },
+      {
+        "name": "Date",
+        "value": "Wed, 17 Dec 2025 12:30:00 +0500"
+      },
+      {
+        "name": "Message-ID",
+        "value": "<books-due@example.edu>"
+      },
+      {
+        "name": "Content-Type",
+        "value": "text/plain; charset=UTF-8"
+      }
+    ],
+    "body": {
+      "size": 43,
+      "data": "WW91ciBsaWJyYXJ5IGJvb2tzIGFyZSBkdWUgb24gMjIgRGVjZW1iZXIuCg"
+    }
+  }
+}

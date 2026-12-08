@@ -1,0 +1,85 @@
+{
+  "id": "18c1a0002",
+  "threadId": "18c1a0001",
+  "labelIds": [
+    "SENT",
+    "Label_1"
+  ],
+  "snippet": "Noted, I will send the updated Gantt chart by Thursday evening",
+  "internalDate": "1765780800000",
+  "sizeEstimate": 2048,
+  "payload": {
+    "partId": "",
+    "mimeType": "multipart/alternative",
+    "filename": "",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Ayesha Siddiqui <student@example.edu>"
+      },
+      {
+        "name": "To",
+        "value": "Dr. Sana Javed <sana.javed@example.edu>"
+      },
+      {
+        "name": "Subject",
+        "value": "Re: FYP progress review moved"
+      },
+      {
+        "name": "Date",
+        "value": "Mon, 15 Dec 2025 11:40:00 +0500"
+      },
+      {
+        "name": "Message-ID",
+        "value": "<gantt-reply@example.edu>"
+      },
+      {
+        "name": "In-Reply-To",
+        "value": "<review-moved@example.edu>"
+      },
+      {
+        "name": "References",
+        "value": "<review-moved@example.edu>"
+      },
+      {
+        "name": "Content-Type",
+        "value": "multipart/alternative; boundary=\"b1\""
+      }
+    ],
+    "body": {
+      "size": 0
+    },
+    "parts": [
+      {
+        "partId": "0",
+        "mimeType": "text/plain",
+        "filename": "",
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=UTF-8"
+          }
+        ],
+        "body": {
+          "size": 290,
+          "data": "Tm90ZWQsIEkgd2lsbCBzZW5kIHRoZSB1cGRhdGVkIEdhbnR0IGNoYXJ0IGJ5IFRodXJzZGF5IGV2ZW5pbmcuCgpBeWVzaGEKCk9uIE1vbiwgMTUgRGVjIDIwMjUgYXQgMDk6MTIsIERyLiBTYW5hIEphdmVkIDxzYW5hLmphdmVkQGV4YW1wbGUuZWR1PiB3cm90ZToKPiBEZWFyIEF5ZXNoYSwKPiBUaGUgRllQIHByb2dyZXNzIHJldmlldyBtb3ZlcyBmcm9tIFRodXJzZGF5IDE4IERlY2VtYmVyIHRvIEZyaWRheSAxOSBEZWNlbWJlci4KCi0tCkF5ZXNoYSBTaWRkaXF1aQpCUyBTb2Z0d2FyZSBFbmdpbmVlcmluZwo"
+        }
+      },
+      {
+        "partId": "1",
+        "mimeType": "text/html",
+        "filename": "",
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "text/html; charset=UTF-8"
+          }
+        ],
+        "body": {
+          "size": 199,
+          "data": "PHA-Tm90ZWQsIEkgd2lsbCBzZW5kIHRoZSB1cGRhdGVkIEdhbnR0IGNoYXJ0IGJ5IFRodXJzZGF5IGV2ZW5pbmcuPC9wPjxwPkF5ZXNoYTwvcD48YmxvY2txdW90ZT5EZWFyIEF5ZXNoYSwgdGhlIEZZUCBwcm9ncmVzcyByZXZpZXcgbW92ZXMgZnJvbSBUaHVyc2RheSAxOCBEZWNlbWJlciB0byBGcmlkYXkgMTkgRGVjZW1iZXIuPC9ibG9ja3F1b3RlPg"
+        }
+      }
+    ]
+  }
+}

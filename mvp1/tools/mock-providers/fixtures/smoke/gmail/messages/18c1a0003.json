@@ -1,0 +1,45 @@
+{
+  "id": "18c1a0003",
+  "threadId": "18c1a0003",
+  "labelIds": [
+    "Label_2"
+  ],
+  "snippet": "This week in campus tech",
+  "internalDate": "1765854000000",
+  "sizeEstimate": 2048,
+  "payload": {
+    "partId": "",
+    "mimeType": "text/plain",
+    "filename": "",
+    "headers": [
+      {
+        "name": "From",
+        "value": "Campus Weekly <news@example.com>"
+      },
+      {
+        "name": "To",
+        "value": "Ayesha Siddiqui <student@example.edu>"
+      },
+      {
+        "name": "Subject",
+        "value": "Campus Weekly"
+      },
+      {
+        "name": "Date",
+        "value": "Tue, 16 Dec 2025 08:00:00 +0500"
+      },
+      {
+        "name": "Message-ID",
+        "value": "<weekly-51@example.com>"
+      },
+      {
+        "name": "Content-Type",
+        "value": "text/plain; charset=UTF-8"
+      }
+    ],
+    "body": {
+      "size": 69,
+      "data": "VGhpcyB3ZWVrIGluIGNhbXB1cyB0ZWNoOiB0aHJlZSBuZXcgc3R1ZHkgcm9vbXMgb3BlbiBpbiB0aGUgbGlicmFyeS4K"
+    }
+  }
+}

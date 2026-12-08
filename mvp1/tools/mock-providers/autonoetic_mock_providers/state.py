@@ -13,6 +13,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from autonoetic_mock_providers.gmail import GmailState
+
 BASE_TIME = datetime(2026, 1, 1, tzinfo=UTC)
 
 FAULT_KINDS = frozenset(
@@ -72,8 +74,12 @@ class MockState:
     codes: dict[str, dict[str, Any]] = field(default_factory=dict)
     access_tokens: dict[str, datetime] = field(default_factory=dict)
     refresh_tokens: set[str] = field(default_factory=set)
+    token_scopes: dict[str, str] = field(default_factory=dict)  # access or refresh token -> scopes
     faults: list[Fault] = field(default_factory=list)
     requests: list[tuple[str, str]] = field(default_factory=list)
+    # (method, path, query string): lets tests assert which labels or files were asked for.
+    query_log: list[tuple[str, str, str]] = field(default_factory=list)
+    gmail: GmailState = field(default_factory=GmailState)
     now: datetime = BASE_TIME
     _fixture: tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]] | None = None
 
@@ -81,13 +87,14 @@ class MockState:
 
     @classmethod
     def from_world(cls, world_dir: Path) -> "MockState":
-        """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``."""
+        """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``, and
+        the world's ``gmail/`` folder when it has one."""
         calendar_dir = world_dir / "calendar"
         listing = json.loads((calendar_dir / "calendar_list.json").read_text(encoding="utf-8"))
         events: dict[str, list[dict[str, Any]]] = {}
         for path in sorted((calendar_dir / "events").glob("*.json")):
             events[path.stem] = json.loads(path.read_text(encoding="utf-8"))
-        state = cls()
+        state = cls(gmail=GmailState.from_world(world_dir))
         state._fixture = (listing["items"], events)
         state.reset()
         return state
@@ -100,7 +107,9 @@ class MockState:
         self.seq = self.sync_epoch = 0
         self.deleted_calendars = set()
         self.codes, self.access_tokens, self.refresh_tokens = {}, {}, set()
-        self.faults, self.requests = [], []
+        self.token_scopes = {}
+        self.faults, self.requests, self.query_log = [], [], []
+        self.gmail.reset()
         self.oauth.granted_scopes = None
         for calendar_id, items in events.items():
             self.events[calendar_id] = {}
@@ -131,13 +140,15 @@ class MockState:
 
     def issue_tokens(self, scopes: str) -> dict[str, Any]:
         access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+        granted = self.oauth.granted_scopes if self.oauth.granted_scopes is not None else scopes
         self.access_tokens[access] = self.now + timedelta(seconds=self.oauth.access_token_ttl_s)
         self.refresh_tokens.add(refresh)
+        self.token_scopes[access] = self.token_scopes[refresh] = granted
         return {
             "access_token": access,
             "refresh_token": refresh,
             "expires_in": self.oauth.access_token_ttl_s,
-            "scope": self.oauth.granted_scopes if self.oauth.granted_scopes is not None else scopes,
+            "scope": granted,
             "token_type": "Bearer",
         }
 
@@ -146,6 +157,7 @@ class MockState:
             return None
         access = secrets.token_urlsafe(24)
         self.access_tokens[access] = self.now + timedelta(seconds=self.oauth.access_token_ttl_s)
+        self.token_scopes[access] = self.token_scopes.get(refresh_token, "")
         return {
             "access_token": access,
             "expires_in": self.oauth.access_token_ttl_s,
@@ -155,6 +167,10 @@ class MockState:
     def token_valid(self, token: str) -> bool:
         expiry = self.access_tokens.get(token)
         return expiry is not None and expiry > self.now
+
+    def granted_scopes(self, token: str) -> str | None:
+        """The scopes of a valid access token; None when the token is unknown or expired."""
+        return self.token_scopes.get(token, "") if self.token_valid(token) else None
 
     def expire_access_tokens(self) -> None:
         self.access_tokens = {}

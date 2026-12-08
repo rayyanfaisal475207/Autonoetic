@@ -1,6 +1,6 @@
 # autonoetic-mock-providers
 
-Stateful mock of the Google OAuth 2.0 and Calendar v3 endpoints the connectors use, with deterministic fault injection (Foundation 9). It drives:
+Stateful mock of the Google OAuth 2.0, Calendar v3 and Gmail v1 endpoints the connectors use, with deterministic fault injection (Foundation 9; Gmail added in F11 for MVP 2). It drives:
 
 - the connector SDK contract suite (`services/backend/tests/contract`);
 - connector development before real OAuth credentials exist;
@@ -15,9 +15,23 @@ The world generator (F4) renders this layout for every world. `fixtures/smoke/` 
 ```text
 <world>/calendar/calendar_list.json          # Google calendarList response ({"items": [...]})
 <world>/calendar/events/<calendar id>.json    # list of Google event resources for that calendar
+<world>/gmail/profile.json                    # {"emailAddress": ...} (optional)
+<world>/gmail/labels.json                     # Gmail users.labels.list response ({"labels": [...]})
+<world>/gmail/messages/<message id>.json      # Gmail message resources (format=full)
 ```
 
+The `gmail/` folder is optional: a world without it has an empty mailbox.
+
 Timeline changes (moved, cancelled or new events) are applied with `POST /_admin/changes` or `MockState.apply_change`. Event `etag` and `updated` come from a change sequence number, never the wall clock.
+
+## Gmail
+
+`/gmail/v1/users/me`: `profile`, `labels`, `messages` (list and get), `history`, `watch` and `stop` (details in `autonoetic_mock_providers/gmail.py`).
+
+- **Scopes are checked.** A token without a Gmail read scope gets 403 `insufficientPermissions`, so a connector that forgets incremental consent fails here as it would at Google.
+- **Labels:** `messages.list?labelIds=…` returns only messages that carry every listed label. The request log (`MockState.query_log`, or `GET /_admin/requests`) records each query string, so tests can assert that an unselected label was never asked for.
+- **Search:** `q` supports `newer_than:Nd`, `after:` and `before:` only; any other term is refused with 400, so the connector can't rely on one by accident. The mock's clock is `MockState.now` (`POST /_admin/clock`).
+- **History:** `historyId` comes from a counter. Timeline steps go to `GmailState.apply_change` or `POST /_admin/changes` as `{"gmail": {"op": …}}`: `add` (`message`), `label_add` and `label_remove` (`message_id`, `label_ids`), `delete` (`message_id`) and `invalidate_history`. After `invalidate_history` (or `POST /_admin/invalidate-gmail-history`), an older `startHistoryId` gets 404, which the connector answers with a full resync.
 
 ## Importing a world into a real Google account
 
