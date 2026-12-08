@@ -1,0 +1,214 @@
+"""Ledger placeholders for any source, seeded identifiers and the evidence checks (F12).
+
+MVP 1 renders templates per document version (``text.py``). MVP 2 items are emails and Drive
+files, so the source a statement must name is passed in: ``gmail:<thread>/<key>`` or
+``drive:<file key>@<version>``. The placeholder grammar is the same as MVP 1's.
+
+Every random-looking value (Gmail message IDs, ``Message-ID`` headers, Drive file IDs, the
+signature style of a message) comes from :class:`Seeded`: a SHA-256 of the world's seed and the
+item's own key. Same seed, same bytes; and adding a message never changes another one's IDs.
+"""
+
+import hashlib
+import random
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from autonoetic_worldgen.audit import accepted, reserved
+from autonoetic_worldgen.checks import DATE_LIKE
+from autonoetic_worldgen.spec import WorldSpecBundle
+from autonoetic_worldgen.text import PLACEHOLDER, Span, SpanKind, TemplateError, Transcript
+
+PARAGRAPH_SEPARATOR = "\n\n"
+_BASE32 = "abcdefghijklmnopqrstuvwxyz234567"
+
+
+class Seeded:
+    """Deterministic values from the world's seed and an item key."""
+
+    def __init__(self, seed: int) -> None:
+        self.seed = seed
+
+    def digest(self, *parts: str) -> bytes:
+        return hashlib.sha256("|".join([str(self.seed), *parts]).encode("utf-8")).digest()
+
+    def hex(self, *parts: str, length: int = 16) -> str:
+        return self.digest(*parts).hex()[:length]
+
+    def token(self, *parts: str, length: int = 24) -> str:
+        number = int.from_bytes(self.digest(*parts), "big")
+        out = []
+        for _ in range(length):
+            number, index = divmod(number, 32)
+            out.append(_BASE32[index])
+        return "".join(out)
+
+    def rng(self, *parts: str) -> random.Random:
+        return random.Random(int.from_bytes(self.digest(*parts)[:8], "big"))  # noqa: S311
+
+
+def resolve(
+    bundle: WorldSpecBundle, source: str, key: str
+) -> tuple[str, SpanKind, str, str | None]:
+    """A placeholder's value as ``source`` states it: (value, span kind, ref, detail)."""
+    if key.startswith("commit:"):
+        ref = key.removeprefix("commit:")
+        commitment = next((c for c in bundle.ledger.commitments if c.commitment_id == ref), None)
+        if commitment is None or source not in commitment.stated_in:
+            raise TemplateError(f"{source}: commitment {ref!r} is not stated here")
+        return commitment.description, "commitment", ref, None
+    if key.startswith("email:"):
+        ref = key.removeprefix("email:")
+        person = next((p for p in bundle.persona.people if p.person_id == ref), None)
+        if person is None or not person.email:
+            raise TemplateError(f"{source}: no email for {ref!r}")
+        return person.email, "email", ref, None
+    if key.startswith("@"):
+        ref, _, part = key.removeprefix("@").partition(":")
+        person = next((p for p in bundle.persona.people if p.person_id == ref), None)
+        if person is not None and part == "mention":
+            return person.name, "mention", ref, None
+        if person is not None:
+            return person.name, "entity", ref, "organization" if person.role_mailbox else "person"
+        project = next((p for p in bundle.persona.projects if p.project_id == ref), None)
+        if project is None:
+            raise TemplateError(f"{source}: unknown entity {ref!r}")
+        if part == "title" or not project.code:
+            return project.title, "entity", ref, "project_title"
+        return project.code, "entity", ref, "project_code"
+    try:
+        fact = bundle.fact(key)
+    except KeyError as exc:
+        raise TemplateError(f"{source}: unknown placeholder {{{{{key}}}}}") from exc
+    statement = next((s for s in fact.statements if source in s.stated_in), None)
+    if statement is None:
+        raise TemplateError(f"{source}: the ledger has no statement of {key!r} here")
+    return statement.display, "fact", key, None
+
+
+def render_template(
+    bundle: WorldSpecBundle, source: str, template: str, offset: int
+) -> tuple[str, list[Span]]:
+    """One template string; spans are offsets from ``offset``."""
+    out: list[str] = []
+    spans: list[Span] = []
+    position = length = 0
+    for match in PLACEHOLDER.finditer(template):
+        literal = template[position : match.start()]
+        out.append(literal)
+        length += len(literal)
+        value, kind, ref, detail = resolve(bundle, source, match.group(1).strip())
+        start = offset + length
+        spans.append(Span(kind, ref, start, start + len(value), value, detail))
+        out.append(value)
+        length += len(value)
+        position = match.end()
+    out.append(template[position:])
+    return "".join(out), spans
+
+
+def render_paragraphs(
+    bundle: WorldSpecBundle, source: str, paragraphs: Iterable[str], offset: int = 0
+) -> tuple[str, list[Span]]:
+    """Paragraph templates joined by a blank line."""
+    texts: list[str] = []
+    spans: list[Span] = []
+    cursor = offset
+    for index, template in enumerate(paragraphs):
+        if index:
+            cursor += len(PARAGRAPH_SEPARATOR)
+        text, found = render_template(bundle, source, template, cursor)
+        texts.append(text)
+        spans.extend(found)
+        cursor += len(text)
+    return PARAGRAPH_SEPARATOR.join(texts), spans
+
+
+@dataclass(frozen=True)
+class Item:
+    """One rendered MVP 2 item's canonical text and spans, with where it is visible."""
+
+    source: str  # gmail:<thread>/<key> or drive:<file>@<version>
+    transcript: Transcript
+    visible: bool  # in a selected label or a picked file when the account is connected
+
+
+def check_spans(items: Iterable[Item]) -> list[str]:
+    """Every span quotes exactly its value."""
+    problems = []
+    for item in items:
+        for span in item.transcript.spans:
+            if item.transcript.quote(span) != span.text:
+                problems.append(f"{item.source}: span drift {span}")
+    return problems
+
+
+def check_text(bundle: WorldSpecBundle, items: Iterable[Item]) -> list[str]:
+    """No unplanned dates or literal names: as MVP 1's text check, over MVP 2 items. Spans of
+    kind ``header`` (a forwarded message's header block, written by the builder) cover dates
+    and names too."""
+    problems: list[str] = []
+    names = {p.name for p in bundle.persona.people}
+    codes = {p.code for p in bundle.persona.projects if p.code}
+    for item in items:
+        transcript = item.transcript
+
+        def covered(
+            start: int, end: int, kinds: tuple[str, ...], t: Transcript = transcript
+        ) -> bool:
+            return any(s.kind in kinds and s.start <= start and end <= s.end for s in t.spans)
+
+        for match in DATE_LIKE.finditer(transcript.text):
+            if not covered(match.start(), match.end(), ("fact", "commitment", "header")):
+                problems.append(f"{item.source}: unplanned date or time {match.group(0)!r}")
+        for name in names | codes:
+            for match in re.finditer(re.escape(name), transcript.text):
+                if not covered(
+                    match.start(),
+                    match.end(),
+                    ("entity", "mention", "commitment", "fact", "header"),
+                ):
+                    problems.append(f"{item.source}: {name!r} written literally; use a placeholder")
+    return problems
+
+
+def check_statements(
+    bundle: WorldSpecBundle, items: dict[str, Item], prefixes: tuple[str, ...]
+) -> list[str]:
+    """Gold → evidence: every statement or commitment that names an MVP 2 source is stated in
+    that item (and the resolver already refuses a value the ledger does not place there)."""
+    problems: list[str] = []
+    for fact in bundle.ledger.facts:
+        for statement in fact.statements:
+            for source in statement.stated_in:
+                if not source.startswith(prefixes):
+                    continue
+                item = items.get(source)
+                if item is None:
+                    problems.append(f"{fact.fact_id}: {source} does not exist")
+                elif not any(
+                    s.kind == "fact" and s.ref == fact.fact_id for s in item.transcript.spans
+                ):
+                    problems.append(f"{fact.fact_id}: planned in {source} but not stated there")
+    for commitment in bundle.ledger.commitments:
+        for source in commitment.stated_in:
+            if not source.startswith(prefixes):
+                continue
+            item = items.get(source)
+            if item is None or not any(
+                s.kind == "commitment" and s.ref == commitment.commitment_id
+                for s in item.transcript.spans
+            ):
+                problems.append(f"{commitment.commitment_id}: not stated in {source}")
+    return problems
+
+
+def unreserved(addresses: Iterable[str]) -> list[str]:
+    """Addresses whose domain is not reserved (RFC 2606) or accepted (``example.edu``)."""
+    found = []
+    for address in addresses:
+        domain = address.rsplit("@", 1)[-1]
+        if "@" not in address or not (reserved(domain) or accepted(domain)):
+            found.append(address)
+    return sorted(set(found))

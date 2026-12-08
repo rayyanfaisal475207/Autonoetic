@@ -51,6 +51,8 @@ GENERATED = (
     "gold",
     "audit",
 )
+# Folders the MVP 2 renderers write (F12). The MVP 1 build neither removes nor lists them.
+MVP2_PARTS = ("gmail", "drive", "mvp2")
 
 
 class BuildError(Exception):
@@ -326,11 +328,12 @@ def build_world(world_dir: Path, *, git_sha: str | None = None) -> BuildReport:
     for path in sorted((world_dir / "spec").glob("*.yaml")):
         spec_hash.update(path.name.encode() + b"\0" + path.read_bytes().replace(b"\r\n", b"\n"))
     # Hidden files are not world data: DVC writes a .gitignore beside the outputs it tracks.
+    # The MVP 2 parts have their own manifest (google_build.py), so this one stays MVP 1's.
     files = sorted(
         p
         for p in world_dir.rglob("*")
         if p.is_file()
-        and p.relative_to(world_dir).parts[0] != "spec"
+        and p.relative_to(world_dir).parts[0] not in ("spec", *MVP2_PARTS)
         and p.name != "manifest.json"
         and not p.name.startswith(".")
     )

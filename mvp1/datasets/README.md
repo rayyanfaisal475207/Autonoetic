@@ -97,6 +97,18 @@ The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents
 - every version is uploaded exactly once, in order, inside the window;
 - cases resolve.
 
+**MVP 2 parts (F12).** A world's `spec/mvp2/` folder adds Gmail evidence:
+- `ledger.yaml`: new statements of MVP 1 facts, facts only email states, and email commitments;
+- `email.yaml`: labels, threads and mailbox events (§5.2).
+
+Sources are `gmail:<thread>/<message>`. The MVP 1 package never reads this folder, so it stays byte-identical. Build, check and verify with `build-google`, `check-google` and `verify-google` ([world generator README](../tools/world-generator/README.md#mvp-2-parts-gmail-and-drive-f12)). Their checks:
+- the §5.2 counts and each thread type's planted behaviour;
+- every ledger row naming an email is stated there, and every value an email states is planned;
+- no unplanned dates or names;
+- reserved domains in headers.
+
+DEV-02, the demonstration world, has these parts first. Rendered MVP 2 parts are generated data, like the rest (DVC in DS4, never git).
+
 ## Outputs per world
 
 | Path | Contents |
@@ -110,6 +122,8 @@ The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents
 | `robustness/` | duplicate, near-duplicate, scanned, corrupt, spoofed and empty files, plus an index of expected outcomes |
 | `audit/audit-report.md` | counts and the **human audit checklist** |
 | `manifest.json` | provenance and hashes |
+| `gmail/` | MVP 2. What the mock Gmail loads: `profile.json`, `labels.json`, `messages/<id>.json` (the mailbox when Gmail is connected). Also `history.jsonl` (later arrivals, label changes, a deletion and a cursor reset, as `/_admin/changes` steps) and `eml/<id>.eml` (every message, for the upload fallback) |
+| `mvp2/` | MVP 2 evidence and provenance: `ledger.jsonl`, `messages.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body, with origin and visibility), `injection.jsonl` and `manifest.json` |
 
 ## DS3 layout-hard parsing files
 
@@ -146,6 +160,8 @@ uv run --package autonoetic-eval python -m autonoetic_eval.injection --throwaway
 ```
 
 The suite runs in CI (`eval` integration tests) and nightly. It fails on any E29 violation. Rules and results: [docs/evidence/mc7.md](../docs/evidence/mc7.md).
+
+MVP 2 worlds plant injections in email too. A message's `injection` entry in `spec/mvp2/email.yaml` uses the same fields with channel `email`, and `build-google` writes them to the world's `mvp2/injection.jsonl`. Their IDs and canaries never repeat the ones in `fixtures.yaml` (checked by the world generator's tests). The MC7 suite file itself is unchanged.
 
 ## Versioning and DVC
 
