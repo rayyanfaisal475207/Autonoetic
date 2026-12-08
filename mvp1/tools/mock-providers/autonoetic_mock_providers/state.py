@@ -15,6 +15,8 @@ from typing import Any
 
 from autonoetic_mock_providers.drive import DriveState
 from autonoetic_mock_providers.gmail import GmailState
+from autonoetic_mock_providers.push import Post, http_post
+from autonoetic_mock_providers.signing import Signer
 
 BASE_TIME = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -83,6 +85,9 @@ class MockState:
     query_log: list[tuple[str, str, str]] = field(default_factory=list)
     gmail: GmailState = field(default_factory=GmailState)
     drive: DriveState = field(default_factory=DriveState)
+    push_post: Post = http_post  # how push deliveries are sent; tests may capture them
+    push_count: int = 0  # Pub/Sub message ids and channel message numbers
+    _signer: Signer | None = None
     now: datetime = BASE_TIME
     _fixture: tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]] | None = None
 
@@ -171,6 +176,13 @@ class MockState:
     def token_valid(self, token: str) -> bool:
         expiry = self.access_tokens.get(token)
         return expiry is not None and expiry > self.now
+
+    def signer(self) -> Signer:
+        """The RSA keys for push and sign-in tokens, made on first use (key generation is slow,
+        and most tests never need it)."""
+        if self._signer is None:
+            self._signer = Signer()
+        return self._signer
 
     def granted_scopes(self, token: str) -> str | None:
         """The scopes of a valid access token; None when the token is unknown or expired."""

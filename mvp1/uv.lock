@@ -319,6 +319,7 @@ name = "autonoetic-mock-providers"
 version = "0.1.0"
 source = { editable = "tools/mock-providers" }
 dependencies = [
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "python-multipart" },
     { name = "uvicorn", extra = ["standard"] },
@@ -335,6 +336,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=50.0" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "python-multipart", specifier = ">=0.0.20" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },

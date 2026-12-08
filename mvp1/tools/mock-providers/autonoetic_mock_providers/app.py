@@ -10,6 +10,8 @@ Endpoints:
   incremental sync (``syncToken``; 410 when invalidated).
 * ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
 * ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
+* ``GET  /picker``: the Picker stub, see :mod:`autonoetic_mock_providers.picker`.
+* ``GET  /oauth2/v3/certs``: the JWKS that verifies the mock's push tokens.
 * ``/_admin/*``: reset, faults, timeline changes, clock, token expiry, request log (tests only).
 
 Errors use Google's JSON shape: ``{"error": {"code", "message", "errors": [{"reason"}]}}``.
@@ -28,6 +30,8 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 
 from autonoetic_mock_providers.drive import add_drive_routes
 from autonoetic_mock_providers.gmail import add_gmail_routes
+from autonoetic_mock_providers.picker import add_picker_routes
+from autonoetic_mock_providers.push import channel_delivery, gmail_delivery
 from autonoetic_mock_providers.state import Fault, MockState
 
 TRANSPORT_FAULTS = frozenset(
@@ -276,6 +280,14 @@ def create_app(state: MockState) -> FastAPI:
         google_error,
     )
 
+    add_picker_routes(app, lambda: state.drive)
+
+    # --- keys and push ----------------------------------------------------------------------
+
+    @app.get("/oauth2/v3/certs")
+    def certs() -> dict[str, Any]:
+        return state.signer().jwks()
+
     # --- admin (tests only) -----------------------------------------------------------------
 
     @app.post("/_admin/reset")
@@ -340,6 +352,53 @@ def create_app(state: MockState) -> FastAPI:
     def admin_delete_calendar(calendar_id: str) -> dict[str, str]:
         state.deleted_calendars.add(calendar_id)
         return {"status": "deleted"}
+
+    @app.post("/_admin/push/gmail")
+    async def admin_push_gmail(request: Request) -> Response:
+        """Send a Pub/Sub push for the watched mailbox to ``url``. Options: ``forged``,
+        ``expired``, ``wrong_audience``, ``replay`` (the same messageId twice)."""
+        spec = await request.json()
+        if state.gmail.watch is None:
+            return JSONResponse({"error": "no Gmail watch is active"}, status_code=409)
+        state.push_count += 1
+        delivery = gmail_delivery(
+            state.signer(),
+            url=spec["url"],
+            audience=spec["audience"],
+            email_address=state.gmail.address,
+            history_id=state.gmail.history_id,
+            message_id=str(1000 + state.push_count),
+            now=state.now,
+            forged=bool(spec.get("forged")),
+            expired=bool(spec.get("expired")),
+            wrong_audience=bool(spec.get("wrong_audience")),
+        )
+        times = 2 if spec.get("replay") else 1
+        statuses = [
+            state.push_post(delivery.url, delivery.headers, delivery.body) for _ in range(times)
+        ]
+        return JSONResponse({"statuses": statuses})
+
+    @app.post("/_admin/push/drive")
+    async def admin_push_drive(request: Request) -> Response:
+        """Notify a Drive watch channel. Options: ``resource_state`` (default ``change``),
+        ``wrong_token``, ``replay``."""
+        spec = await request.json()
+        channel = state.drive.channels.get(spec["channel_id"])
+        if channel is None:
+            return JSONResponse({"error": "no such channel"}, status_code=404)
+        state.push_count += 1
+        delivery = channel_delivery(
+            channel,
+            message_number=state.push_count,
+            resource_state=spec.get("resource_state", "change"),
+            wrong_token=bool(spec.get("wrong_token")),
+        )
+        times = 2 if spec.get("replay") else 1
+        statuses = [
+            state.push_post(delivery.url, delivery.headers, delivery.body) for _ in range(times)
+        ]
+        return JSONResponse({"statuses": statuses})
 
     @app.get("/_admin/requests")
     def admin_requests() -> list[list[str]]:

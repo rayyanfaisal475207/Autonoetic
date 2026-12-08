@@ -58,6 +58,17 @@ with the moved dates, to make by hand after the first sync.
 - **Exports and downloads.** A Google Docs Editors file is exported (`text/plain`, `text/csv`, ...) from its `content` files and refuses `alt=media` (403 `fileNotDownloadable`); a binary file downloads and refuses export (403 `fileNotExportable`). A file resource with `"mock": {"export_too_large": true}` (removed before serving), or the `export_too_large` fault, answers 403 `exportSizeLimitExceeded`.
 - **Changes.** Like Drive, `changes.list` reports only the latest change to each file since the token, with the file's current state. Timeline steps go to `DriveState.apply_change` or `POST /_admin/changes` as `{"drive": {"op": …}}`: `edit` (`version`), `rename`, `trash`, `restore`, `unshare` (403 on fetch, reported `removed`), `reshare` and `delete` (404, reported `removed`).
 
+## Picker stub
+
+`GET /picker?origin=<web app origin>` lists the account's Drive files; `POST /picker/select` grants the chosen ones (as the real Picker does under `drive.file`) and posts the Picker's callback object, `{"action": "picked", "docs": [{"id", "name", "mimeType"}]}` or `{"action": "cancel"}`, to `window.opener` at that origin only. The same object is embedded as `<script type="application/json" id="picker-result">` for tests. Only `http(s)` origins without a path are accepted.
+
+## Push deliveries
+
+For webhook tests (MVP2 11), the mock sends pushes the way Google does. `state.push_post` sends them over HTTP; tests can replace it to capture them.
+
+- **Gmail (Pub/Sub):** `POST /_admin/push/gmail` with `{"url", "audience"}` sends the Pub/Sub envelope for the active watch (409 without one), with an RS256 OIDC token signed by the key published at `GET /oauth2/v3/certs`. Options: `forged` (signed by an unpublished key), `expired`, `wrong_audience`, `replay` (the same `messageId` twice).
+- **Drive channels:** `POST /_admin/push/drive` with `{"channel_id"}` sends the `X-Goog-Channel-*` / `X-Goog-Resource-*` notification to the channel's address. Options: `resource_state` (`sync`, `change`, ...), `wrong_token`, `replay`.
+
 ## Fault injection
 
 `POST /_admin/faults` with a list of `{kind, path, method, times, retry_after_s, delay_s}`. Faults are consumed in the order they were added.

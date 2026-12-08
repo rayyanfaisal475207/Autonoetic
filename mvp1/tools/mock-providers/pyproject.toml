@@ -1,13 +1,14 @@
 [project]
 name = "autonoetic-mock-providers"
 version = "0.1.0"
-description = "Stateful mock Google OAuth and Calendar providers with fault injection, for tests and the offline demo"
+description = "Stateful mock Google OAuth, Calendar, Gmail and Drive providers with fault injection, for tests and the offline demo"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "python-multipart>=0.0.20",
+    "cryptography>=50.0",
 ]
 
 [dependency-groups]
