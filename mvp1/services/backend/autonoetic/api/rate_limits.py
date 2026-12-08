@@ -61,6 +61,7 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/chat/sessions/{chat_session_id}/messages"): CHAT,
     ("POST", "/api/v1/connections/{account_id}/sync"): CONNECTOR_SYNC,
     ("POST", "/api/v1/connections/drive/picker"): CONNECTOR_SYNC,  # picking starts syncs
+    ("PUT", "/api/v1/connections/gmail/labels"): CONNECTOR_SYNC,  # selecting starts a sync
     ("POST", "/api/v1/feedback"): FEEDBACK,
 }
 

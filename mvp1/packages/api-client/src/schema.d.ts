@@ -212,6 +212,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections/gmail/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Gmail */
+        post: operations["disconnect_gmail_api_v1_connections_gmail_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/gmail/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Labels */
+        get: operations["get_labels_api_v1_connections_gmail_labels_get"];
+        /** Select Labels */
+        put: operations["select_labels_api_v1_connections_gmail_labels_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/gmail/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Gmail */
+        post: operations["start_gmail_api_v1_connections_gmail_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections/google/callback": {
         parameters: {
             query?: never;
@@ -350,7 +402,7 @@ export interface paths {
         /**
          * Reauthorize
          * @description Asks again for every scope the account had: after a lost grant (revoked, or the 7-day
-         *     Testing-mode expiry) Google may not carry Drive into the new grant on its own.
+         *     Testing-mode expiry) Google may not carry Drive or Gmail into the new grant on its own.
          */
         post: operations["reauthorize_api_v1_connections__account_id__reauthorize_post"];
         delete?: never;
@@ -1530,6 +1582,7 @@ export interface components {
             drive_files: components["schemas"]["DriveFileOut"][];
             /** Drive Granted */
             drive_granted: boolean;
+            gmail: components["schemas"]["GmailOut"];
             /**
              * Id
              * Format: uuid
@@ -1541,6 +1594,8 @@ export interface components {
             provider: string;
             /** Reauth By */
             reauth_by: string | null;
+            /** Reauth Warn From */
+            reauth_warn_from: string | null;
             /** Scopes */
             scopes: string[];
             selection_consent: components["schemas"]["ConsentTextOut"];
@@ -1970,6 +2025,86 @@ export interface components {
             /** Target Type */
             target_type: string;
         };
+        /** GmailAccountOut */
+        GmailAccountOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Attachments Enabled */
+            attachments_enabled: boolean;
+            /** Capped */
+            capped: boolean;
+            /** Collecting */
+            collecting: boolean;
+            consent: components["schemas"]["ConsentTextOut"];
+            /** Excluded */
+            excluded: number;
+            /** Granted */
+            granted: boolean;
+            /** Labels */
+            labels: components["schemas"]["GmailLabelOut"][];
+            /** Messages */
+            messages: number;
+            /** Retained Data */
+            retained_data: string | null;
+            /** Source Id */
+            source_id: string | null;
+            sync: components["schemas"]["SyncStatusOut"] | null;
+        };
+        /** GmailDisconnectIn */
+        GmailDisconnectIn: {
+            /** Account Id */
+            account_id?: string | null;
+            /** @default stop_collection */
+            choice?: components["schemas"]["DisconnectChoiceIn"];
+        };
+        /** GmailLabelOut */
+        GmailLabelOut: {
+            /** Label Id */
+            label_id: string;
+            /** Name */
+            name: string;
+            /** Recommended */
+            recommended: boolean;
+            /** Selected */
+            selected: boolean;
+            /** Type */
+            type: string;
+        };
+        /**
+         * GmailOut
+         * @description Gmail on this Google connection. ``consent`` explains labels; show it before Google's
+         *     consent screen and before labels are chosen.
+         */
+        GmailOut: {
+            /** Attachments Enabled */
+            attachments_enabled: boolean;
+            /** Capped */
+            capped: boolean;
+            /** Collecting */
+            collecting: boolean;
+            consent: components["schemas"]["ConsentTextOut"];
+            /** Excluded */
+            excluded: number;
+            /** Granted */
+            granted: boolean;
+            /** Labels */
+            labels: components["schemas"]["GmailLabelOut"][];
+            /** Messages */
+            messages: number;
+            /** Retained Data */
+            retained_data: string | null;
+            /** Source Id */
+            source_id: string | null;
+            sync: components["schemas"]["SyncStatusOut"] | null;
+        };
+        /** GmailStartIn */
+        GmailStartIn: {
+            /** Account Id */
+            account_id?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2365,6 +2500,15 @@ export interface components {
              * @default []
              */
             calendar_ids?: string[];
+        };
+        /** SelectLabels */
+        SelectLabels: {
+            /** Account Id */
+            account_id?: string | null;
+            /** Attachments Enabled */
+            attachments_enabled?: boolean | null;
+            /** Label Ids */
+            label_ids: string[];
         };
         /** SessionOut */
         SessionOut: {
@@ -3073,6 +3217,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriveFilesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_gmail_api_v1_connections_gmail_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GmailDisconnectIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmailAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_labels_api_v1_connections_gmail_labels_get: {
+        parameters: {
+            query?: {
+                account_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmailAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_labels_api_v1_connections_gmail_labels_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectLabels"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmailAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_gmail_api_v1_connections_gmail_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GmailStartIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartOut"];
                 };
             };
             /** @description Validation Error */

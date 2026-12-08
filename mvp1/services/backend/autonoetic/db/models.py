@@ -301,7 +301,7 @@ class Artifact(Base):
     sha256: Mapped[str] = mapped_column(Text)
     original_filename: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime]
-    origin: Mapped[str] = mapped_column(Text, default="upload")  # upload | drive (0025)
+    origin: Mapped[str] = mapped_column(Text, default="upload")  # upload | drive | gmail
 
 
 class DocumentVersion(Base):
@@ -477,6 +477,9 @@ class IdentityObservation(Base):
     response_status: Mapped[str | None] = mapped_column(Text)
     is_self: Mapped[bool] = mapped_column(Boolean)
     observed_at: Mapped[datetime]
+    # Email only (migration 0026): the exact header, and a shared or automated mailbox.
+    header: Mapped[str | None] = mapped_column(Text, default=None)  # from|sender|reply_to|to|cc
+    role_account: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class DriveFile(Base):
@@ -500,6 +503,89 @@ class DriveFile(Base):
     last_fetched_at: Mapped[datetime | None]
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer)
+
+
+class GmailLabel(Base):
+    """A label of a connected Google account's mailbox, and whether the user selected it
+    (migration 0026). Only selected labels are ever asked for."""
+
+    __tablename__ = "gmail_labels"
+
+    account_id: Mapped[UUID] = mapped_column(primary_key=True)
+    label_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[UUID]
+    name: Mapped[str] = mapped_column(Text)
+    label_type: Mapped[str] = mapped_column(Text)  # system | user
+    selected: Mapped[bool] = mapped_column(Boolean)
+    selected_at: Mapped[datetime | None]
+    listed_at: Mapped[datetime]
+    gone: Mapped[bool] = mapped_column(Boolean)
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer)
+
+
+class GmailMailbox(Base):
+    """Beside a ``gmail_mailbox`` source: the attachment toggle and the full-sync budget."""
+
+    __tablename__ = "gmail_mailboxes"
+
+    source_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    account_id: Mapped[UUID]
+    attachments_enabled: Mapped[bool] = mapped_column(Boolean)
+    attachments_set_at: Mapped[datetime | None]
+    last_full_sync_at: Mapped[datetime | None]
+    capped: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer)
+
+
+class GmailMessage(Base):
+    """One Gmail message item: IDs, labels and the label-removal grace period."""
+
+    __tablename__ = "gmail_messages"
+
+    source_item_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_id: Mapped[UUID]
+    message_id: Mapped[str] = mapped_column(Text)
+    thread_id: Mapped[str] = mapped_column(Text)
+    header_message_id: Mapped[str | None] = mapped_column(Text)
+    label_ids: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    history_id: Mapped[int | None] = mapped_column(BigInteger)
+    internal_at: Mapped[datetime | None]
+    excluded_at: Mapped[datetime | None]
+    delete_after: Mapped[datetime | None]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer)
+
+
+class GmailLabelChange(Base):
+    __tablename__ = "gmail_label_history"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    label_id: Mapped[str] = mapped_column(Text)
+    change: Mapped[str] = mapped_column(Text)  # added | removed
+    observed_at: Mapped[datetime]
+
+
+class GmailAttachment(Base):
+    """An attachment fetched as its own item (attachments on), tied to its message."""
+
+    __tablename__ = "gmail_attachments"
+
+    source_item_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    message_item_id: Mapped[UUID]
+    part_id: Mapped[str] = mapped_column(Text)
+    mime_type: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text)  # fetched | too_large | unsupported
+    reason: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime]
 
 
 class SyncSchedule(Base):

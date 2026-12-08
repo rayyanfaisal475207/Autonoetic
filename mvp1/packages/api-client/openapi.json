@@ -917,6 +917,9 @@
             "title": "Drive Granted",
             "type": "boolean"
           },
+          "gmail": {
+            "$ref": "#/components/schemas/GmailOut"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -942,6 +945,18 @@
             ],
             "title": "Reauth By"
           },
+          "reauth_warn_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reauth Warn From"
+          },
           "scopes": {
             "items": {
               "type": "string"
@@ -964,11 +979,13 @@
           "status",
           "oauth_mode",
           "reauth_by",
+          "reauth_warn_from",
           "scopes",
           "calendars",
           "selection_consent",
           "drive_granted",
-          "drive_files"
+          "drive_files",
+          "gmail"
         ],
         "title": "ConnectionOut",
         "type": "object"
@@ -2201,6 +2218,260 @@
         "title": "FeedbackOut",
         "type": "object"
       },
+      "GmailAccountOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "attachments_enabled": {
+            "title": "Attachments Enabled",
+            "type": "boolean"
+          },
+          "capped": {
+            "title": "Capped",
+            "type": "boolean"
+          },
+          "collecting": {
+            "title": "Collecting",
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
+          "excluded": {
+            "title": "Excluded",
+            "type": "integer"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/GmailLabelOut"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "messages": {
+            "title": "Messages",
+            "type": "integer"
+          },
+          "retained_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Data"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncStatusOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "granted",
+          "consent",
+          "labels",
+          "source_id",
+          "collecting",
+          "retained_data",
+          "attachments_enabled",
+          "messages",
+          "excluded",
+          "capped",
+          "sync",
+          "account_id"
+        ],
+        "title": "GmailAccountOut",
+        "type": "object"
+      },
+      "GmailDisconnectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/DisconnectChoiceIn",
+            "default": "stop_collection"
+          }
+        },
+        "title": "GmailDisconnectIn",
+        "type": "object"
+      },
+      "GmailLabelOut": {
+        "properties": {
+          "label_id": {
+            "title": "Label Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label_id",
+          "name",
+          "type",
+          "selected",
+          "recommended"
+        ],
+        "title": "GmailLabelOut",
+        "type": "object"
+      },
+      "GmailOut": {
+        "description": "Gmail on this Google connection. ``consent`` explains labels; show it before Google's\nconsent screen and before labels are chosen.",
+        "properties": {
+          "attachments_enabled": {
+            "title": "Attachments Enabled",
+            "type": "boolean"
+          },
+          "capped": {
+            "title": "Capped",
+            "type": "boolean"
+          },
+          "collecting": {
+            "title": "Collecting",
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
+          "excluded": {
+            "title": "Excluded",
+            "type": "integer"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/GmailLabelOut"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "messages": {
+            "title": "Messages",
+            "type": "integer"
+          },
+          "retained_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Data"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncStatusOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "granted",
+          "consent",
+          "labels",
+          "source_id",
+          "collecting",
+          "retained_data",
+          "attachments_enabled",
+          "messages",
+          "excluded",
+          "capped",
+          "sync"
+        ],
+        "title": "GmailOut",
+        "type": "object"
+      },
+      "GmailStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "title": "GmailStartIn",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3298,6 +3569,48 @@
           }
         },
         "title": "SelectCalendars",
+        "type": "object"
+      },
+      "SelectLabels": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "attachments_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachments Enabled"
+          },
+          "label_ids": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_-]{1,128}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Label Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label_ids"
+        ],
+        "title": "SelectLabels",
         "type": "object"
       },
       "SessionOut": {
@@ -4562,6 +4875,179 @@
         "summary": "Pick Files"
       }
     },
+    "/api/v1/connections/gmail/disconnect": {
+      "post": {
+        "operationId": "disconnect_gmail_api_v1_connections_gmail_disconnect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GmailDisconnectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Gmail"
+      }
+    },
+    "/api/v1/connections/gmail/labels": {
+      "get": {
+        "operationId": "get_labels_api_v1_connections_gmail_labels_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Labels"
+      },
+      "put": {
+        "operationId": "select_labels_api_v1_connections_gmail_labels_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectLabels"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Select Labels"
+      }
+    },
+    "/api/v1/connections/gmail/start": {
+      "post": {
+        "operationId": "start_gmail_api_v1_connections_gmail_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GmailStartIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Gmail"
+      }
+    },
     "/api/v1/connections/google/callback": {
       "get": {
         "description": "Completes the flow. With ``connections_return_url`` set, the browser always goes back\nto the web app: ``?account_id=…`` on success, ``?error=<problem code>`` otherwise.\n\nWithout the session cookie, the first arrival gets the same-site bounce page; after the\nbounce (``same_site=1``) a missing session is an ordinary sign-in failure.",
@@ -4899,7 +5385,7 @@
     },
     "/api/v1/connections/{account_id}/reauthorize": {
       "post": {
-        "description": "Asks again for every scope the account had: after a lost grant (revoked, or the 7-day\nTesting-mode expiry) Google may not carry Drive into the new grant on its own.",
+        "description": "Asks again for every scope the account had: after a lost grant (revoked, or the 7-day\nTesting-mode expiry) Google may not carry Drive or Gmail into the new grant on its own.",
         "operationId": "reauthorize_api_v1_connections__account_id__reauthorize_post",
         "parameters": [
           {

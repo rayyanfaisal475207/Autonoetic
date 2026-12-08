@@ -73,6 +73,11 @@ EMPTY_TENANT_TABLES = (
     "delivery_receipts",
     "snoozes",
     "drive_files",
+    "gmail_labels",
+    "gmail_mailboxes",
+    "gmail_messages",
+    "gmail_label_history",
+    "gmail_attachments",
 )
 DOCUMENT_TABLES = (
     "source_items",

@@ -58,6 +58,20 @@ function connection(overrides: Partial<Connection> = {}): Connection {
     calendars: [],
     drive_granted: true,
     drive_files: [],
+    reauth_warn_from: null,
+    gmail: {
+      granted: false,
+      consent: { version: "1.0", text: "Autonoetic reads only the Gmail messages that carry a label you select here." },
+      labels: [],
+      source_id: null,
+      collecting: false,
+      retained_data: null,
+      attachments_enabled: false,
+      messages: 0,
+      excluded: 0,
+      capped: false,
+      sync: null,
+    },
     ...overrides,
   };
 }

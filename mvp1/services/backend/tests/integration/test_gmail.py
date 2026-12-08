@@ -1,0 +1,505 @@
+"""MVP2 5 Gmail: incremental consent, label selection, sync, label removal and disconnect.
+
+Runs the real API, worker dispatcher, sync runner and database roles against the mock Google
+provider (Gmail v1 with labels and history) on a local port.
+"""
+
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlparse
+
+import httpx
+import pytest
+from autonoetic_contracts.ids import content_hash
+from autonoetic_mock_providers import SMOKE_WORLD, MockServer, MockState
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import text
+
+from autonoetic.api.app import create_app
+from autonoetic.api.routes_connections import GMAIL_CONSENT_TEXT
+from autonoetic.calendar.service import CalendarRuntime
+from autonoetic.clock import SimulatedClock
+from autonoetic.config import Settings
+from autonoetic.connectors.sdk.crypto import Keyring, new_key
+from autonoetic.connectors.sdk.oauth import OAuthClientConfig
+from autonoetic.ingestion.objects import FilesystemObjectStore
+from autonoetic.projection.embeddings import HashingEmbedder
+from autonoetic.projection.vector_store import ChromaVectorStore
+from autonoetic.projections.relay import relay_once
+from autonoetic.workers.dispatch import WorkerDeps, dispatch
+from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
+
+pytestmark = pytest.mark.integration
+
+CALENDAR_SCOPES = {
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+    "https://www.googleapis.com/auth/calendar.events.readonly",
+}
+GMAIL = "https://www.googleapis.com/auth/gmail.readonly"
+DRIVE_FILE = "https://www.googleapis.com/auth/drive.file"
+AUTONOETIC, NEWSLETTERS = "Label_1", "Label_2"  # the smoke world's user labels
+
+
+@pytest.fixture(scope="module")
+def mock() -> Iterator[MockServer]:
+    with MockServer(MockState.from_world(SMOKE_WORLD)) as server:
+        yield server
+
+
+@pytest.fixture(autouse=True)
+def _reset_mock(mock: MockServer) -> None:
+    mock.state.reset()
+
+
+@pytest.fixture(scope="module")
+def keyring() -> Keyring:
+    return Keyring.from_spec(f"k1:{new_key()}", "k1")
+
+
+class Gmail:
+    """API + worker + mock Google, sharing one simulated clock."""
+
+    def __init__(
+        self, db: Database, mock: MockServer, keyring: Keyring, chroma_url: str, root: Path
+    ) -> None:
+        self.db, self.mock = db, mock
+        self.clock = SimulatedClock(START)
+        self.http = httpx.Client(timeout=2.0)
+        self.sleeps: list[float] = []
+        self.oauth = OAuthClientConfig(
+            provider="google",
+            client_id="mock-client-id",
+            client_secret=SecretStr("mock-client-secret"),
+            authorize_url=f"{mock.base_url}/o/oauth2/v2/auth",
+            token_url=f"{mock.base_url}/token",
+            revoke_url=f"{mock.base_url}/revoke",
+            redirect_uri="http://testserver/api/v1/connections/google/callback",
+        )
+        self.calendar = CalendarRuntime(
+            keyring=keyring,
+            oauth=self.oauth,
+            http=self.http,
+            api_base=f"{mock.base_url}/calendar/v3",
+            sleep=self.sleeps.append,
+        )
+        self.settings = Settings(
+            environment="test",
+            google_client_id="mock-client-id",
+            google_gmail_api_base=f"{mock.base_url}/gmail/v1",
+        )
+        self.objects = FilesystemObjectStore(root)
+        self.deps = WorkerDeps(
+            db.sync,
+            self.objects,
+            ChromaVectorStore(chroma_url),
+            HashingEmbedder(),
+            self.clock,
+            calendar=self.calendar,
+        )
+        self.ran: list[str] = []
+
+    def client(self, tenant: Tenant) -> TestClient:
+        app = create_app(
+            settings=self.settings, engine=self.db.app, clock=self.clock, calendar=self.calendar
+        )
+        client = TestClient(app)
+        login = {"email": tenant.email, "password": PASSWORD}
+        assert client.post("/api/v1/auth/login", json=login).status_code == 204
+        return client
+
+    def drain(self) -> None:
+        for _ in range(30):
+            result = relay_once(
+                self.db.relay,
+                lambda e: self.ran.extend(dispatch(self.deps, e)),
+                now=self.clock.now(),
+            )
+            if result.published == 0:
+                return
+        raise AssertionError("outbox did not drain")
+
+    def consent(self, client: TestClient, start_path: str, **body: Any) -> httpx.Response:
+        """Start a Google consent, let the mock "user" agree, and call the callback."""
+        start = client.post(start_path, json=body or None)
+        assert start.status_code == 200, start.text
+        consent = self.http.get(start.json()["authorization_url"], follow_redirects=False)
+        query = parse_qs(urlparse(consent.headers["location"]).query)
+        return client.get(
+            "/api/v1/connections/google/callback",
+            params={"code": query["code"][0], "state": query["state"][0]},
+        )
+
+    def connect(self, client: TestClient) -> dict[str, Any]:
+        """Google connected for Calendar, then Gmail added by incremental consent."""
+        calendar = self.consent(client, "/api/v1/connections/google/start")
+        assert calendar.status_code == 200, calendar.text
+        gmail = self.consent(client, "/api/v1/connections/gmail/start")
+        assert gmail.status_code == 200, gmail.text
+        body: dict[str, Any] = gmail.json()
+        return body
+
+    def select(self, client: TestClient, *label_ids: str, **extra: Any) -> dict[str, Any]:
+        response = client.put(
+            "/api/v1/connections/gmail/labels", json={"label_ids": list(label_ids), **extra}
+        )
+        assert response.status_code == 200, response.text
+        body: dict[str, Any] = response.json()
+        return body
+
+    def source_id(self, tenant: Tenant) -> Any:
+        rows = owner_rows(
+            self.db,
+            "SELECT id FROM sources WHERE user_id = :u AND source_type = 'gmail_mailbox'",
+            u=tenant.user_id,
+        )
+        return rows[0].id if rows else None
+
+    def gmail_requests(self) -> list[str]:
+        """Every Gmail request the app made (path and query), from the mock's log."""
+        return [
+            f"{method} {path}?{query}"
+            for method, path, query in self.mock.state.query_log
+            if path.startswith("/gmail/v1/")
+        ]
+
+
+@pytest.fixture
+def gmail(
+    database: Database, mock: MockServer, keyring: Keyring, chroma_url: str, tmp_path: Path
+) -> Iterator[Gmail]:
+    with database.owner.begin() as conn:  # only this test's events and schedules
+        conn.execute(
+            text("UPDATE outbox_events SET published_at = now() WHERE published_at IS NULL")
+        )
+        conn.execute(text("UPDATE sync_schedule SET next_poll_at = 'infinity'"))
+    harness = Gmail(database, mock, keyring, chroma_url, tmp_path / "objects")
+    yield harness
+    harness.http.close()
+
+
+def _gmail_tenant(database: Database, label: str) -> Tenant:
+    """A tenant whose only live Google connection is the one the test makes (``make_tenant``
+    adds a placeholder account for the isolation suite)."""
+    tenant = make_tenant(database.app, START, label=label)
+    with database.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE connected_accounts SET status = 'disconnected' WHERE id = :a"),
+            {"a": tenant.account_id},
+        )
+    return tenant
+
+
+@pytest.fixture
+def tenant(database: Database) -> Tenant:
+    return _gmail_tenant(database, "gmail")
+
+
+@pytest.fixture
+def client(gmail: Gmail, tenant: Tenant) -> Iterator[TestClient]:
+    with gmail.client(tenant) as c:
+        yield c
+
+
+# --- incremental consent ---------------------------------------------------------------------------
+
+
+def test_the_labels_are_explained_before_gmail_is_connected(
+    gmail: Gmail, client: TestClient
+) -> None:
+    calendar = gmail.consent(client, "/api/v1/connections/google/start").json()
+    part = calendar["gmail"]
+    assert part["granted"] is False and part["labels"] == [] and part["source_id"] is None
+    assert part["consent"] == {"version": "1.0", "text": GMAIL_CONSENT_TEXT}
+    assert "label" in part["consent"]["text"] and '"Autonoetic"' in part["consent"]["text"]
+    assert gmail.gmail_requests() == []  # nothing read before consent
+
+
+def test_gmail_is_added_by_incremental_consent_and_the_labels_are_listed(
+    gmail: Gmail, client: TestClient
+) -> None:
+    calendar = gmail.consent(client, "/api/v1/connections/google/start").json()
+    start = client.post("/api/v1/connections/gmail/start")
+    query = parse_qs(urlparse(start.json()["authorization_url"]).query)
+    assert query["scope"] == [GMAIL]  # only the new scope is asked for
+    assert query["include_granted_scopes"] == ["true"]
+
+    added = gmail.connect(client)
+    assert added["id"] == calendar["id"]  # the same Google connection
+    assert set(added["scopes"]) == CALENDAR_SCOPES | {GMAIL}
+    assert len(added["calendars"]) == 3  # Calendar keeps working on the widened grant
+    part = added["gmail"]
+    assert part["granted"] is True and part["collecting"] is False
+    labels = {label["label_id"]: label for label in part["labels"]}
+    # User labels and the useful system labels; never spam, trash or the unread marker.
+    assert set(labels) == {AUTONOETIC, NEWSLETTERS, "INBOX", "SENT"}
+    assert labels[AUTONOETIC]["recommended"] is True and labels[AUTONOETIC]["name"] == "Autonoetic"
+    assert labels[NEWSLETTERS]["recommended"] is False
+    assert not any(label["selected"] for label in labels.values())
+    # Listing labels is the only Gmail call so far: no message is read before a selection.
+    assert gmail.gmail_requests() == ["GET /gmail/v1/users/me/labels?"]
+
+
+def test_a_grant_without_gmail_is_refused_and_changes_nothing(
+    gmail: Gmail, client: TestClient
+) -> None:
+    account = gmail.consent(client, "/api/v1/connections/google/start").json()
+    gmail.mock.state.oauth.granted_scopes = " ".join(sorted(CALENDAR_SCOPES))  # Gmail unticked
+    refused = gmail.consent(client, "/api/v1/connections/gmail/start")
+    assert refused.status_code == 403 and refused.json()["code"] == "precondition_failed"
+    after = client.get(f"/api/v1/connections/{account['id']}").json()
+    assert set(after["scopes"]) == CALENDAR_SCOPES and after["gmail"]["granted"] is False
+    assert after["gmail"]["labels"] == []
+
+
+def test_gmail_needs_a_connected_google_account(gmail: Gmail, client: TestClient) -> None:
+    started = client.post("/api/v1/connections/gmail/start")
+    assert started.status_code == 409 and started.json()["code"] == "precondition_failed"
+    selected = client.put("/api/v1/connections/gmail/labels", json={"label_ids": [AUTONOETIC]})
+    assert selected.status_code == 409
+
+
+def test_testing_mode_records_the_expiry_and_when_to_warn(gmail: Gmail, client: TestClient) -> None:
+    body = gmail.connect(client)
+    assert body["oauth_mode"] == "testing"
+    reauth_by = body["reauth_by"]
+    assert reauth_by is not None
+    by = datetime.fromisoformat(reauth_by)
+    assert by == START + timedelta(days=7)
+    assert datetime.fromisoformat(body["reauth_warn_from"]) == by - timedelta(hours=24)
+
+
+# --- label selection ----------------------------------------------------------------------------
+
+
+def test_selecting_labels_creates_the_mailbox_with_consent_and_a_first_sync(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    gmail.connect(client)
+    body = gmail.select(client, AUTONOETIC)
+    assert body["collecting"] is True and body["source_id"] is not None
+    assert body["attachments_enabled"] is False  # off by default
+    assert [label["label_id"] for label in body["labels"] if label["selected"]] == [AUTONOETIC]
+
+    source = owner_rows(
+        gmail.db,
+        "SELECT s.id, s.source_type, s.provider_container_id, s.connection_status,"
+        " s.default_sensitivity, a.id AS account_id"
+        " FROM sources s JOIN connected_accounts a ON a.id = s.connected_account_id"
+        " WHERE s.user_id = :u AND s.source_type = 'gmail_mailbox'",
+        u=tenant.user_id,
+    )
+    assert len(source) == 1 and source[0].provider_container_id == str(source[0].account_id)
+    consent = owner_rows(
+        gmail.db,
+        "SELECT version, text_hash FROM consents WHERE user_id = :u AND consent_type = :t",
+        u=tenant.user_id,
+        t=f"source:{source[0].id}",
+    )
+    assert [(c.version, c.text_hash) for c in consent] == [
+        ("1.0", content_hash(GMAIL_CONSENT_TEXT))
+    ]
+    schedule = owner_rows(
+        gmail.db, "SELECT next_poll_at FROM sync_schedule WHERE source_id = :s", s=source[0].id
+    )
+    assert len(schedule) == 1
+    requested = owner_rows(
+        gmail.db,
+        "SELECT payload FROM outbox_events WHERE user_id = :u AND published_at IS NULL"
+        " AND event_type = 'source.connection_changed'",
+        u=tenant.user_id,
+    )
+    assert [r.payload["kind"] for r in requested] == ["initial"]
+    assert requested[0].payload["source_id"] == str(source[0].id)
+
+
+def test_changing_the_selection_keeps_one_mailbox_and_asks_for_a_full_sync_for_new_labels(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    gmail.connect(client)
+    first = gmail.select(client, AUTONOETIC)
+    widened = gmail.select(client, AUTONOETIC, "INBOX")
+    narrowed = gmail.select(client, "INBOX")
+    assert first["source_id"] == widened["source_id"] == narrowed["source_id"]
+    assert [lb["label_id"] for lb in narrowed["labels"] if lb["selected"]] == ["INBOX"]
+    kinds = owner_rows(
+        gmail.db,
+        "SELECT payload->>'kind' AS kind FROM outbox_events WHERE user_id = :u"
+        " AND published_at IS NULL AND event_type = 'source.connection_changed'"
+        " ORDER BY created_at",
+        u=tenant.user_id,
+    )
+    assert [k.kind for k in kinds] == ["initial", "initial"]  # narrowing lists nothing new
+    cursor = owner_rows(
+        gmail.db,
+        "SELECT cursor_type, full_sync_required FROM sync_cursors WHERE source_id = :s",
+        s=first["source_id"],
+    )
+    assert [(c.cursor_type, c.full_sync_required) for c in cursor] == [("gmail_history_id", True)]
+    none = gmail.select(client)  # an empty selection collects nothing
+    assert none["collecting"] is False and none["source_id"] == first["source_id"]
+
+
+@pytest.mark.parametrize(
+    "label_ids",
+    [["TRASH"], ["SPAM"], ["UNREAD"], ["Label_99"], ["not a label!"], ["L"] * 21],
+)
+def test_only_listed_selectable_labels_can_be_selected(
+    gmail: Gmail, client: TestClient, label_ids: list[str]
+) -> None:
+    gmail.connect(client)
+    response = client.put("/api/v1/connections/gmail/labels", json={"label_ids": label_ids})
+    assert response.status_code == 422, response.text
+    assert client.get("/api/v1/connections/gmail/labels").json()["source_id"] is None
+
+
+def test_choosing_labels_needs_gmail_consent_first(gmail: Gmail, client: TestClient) -> None:
+    gmail.consent(client, "/api/v1/connections/google/start")
+    response = client.put("/api/v1/connections/gmail/labels", json={"label_ids": [AUTONOETIC]})
+    assert response.status_code == 403 and response.json()["code"] == "precondition_failed"
+
+
+def test_a_label_deleted_in_gmail_is_no_longer_offered(gmail: Gmail, client: TestClient) -> None:
+    gmail.connect(client)
+    gmail.select(client, NEWSLETTERS)
+    gmail.mock.state.gmail.labels = [
+        label for label in gmail.mock.state.gmail.labels if label["id"] != NEWSLETTERS
+    ]
+    gmail.consent(client, "/api/v1/connections/gmail/start")  # labels listed again
+    labels = client.get("/api/v1/connections/gmail/labels").json()["labels"]
+    assert NEWSLETTERS not in {label["label_id"] for label in labels}
+    again = client.put("/api/v1/connections/gmail/labels", json={"label_ids": [NEWSLETTERS]})
+    assert again.status_code == 422
+
+
+def test_another_user_cannot_see_or_use_the_gmail_connection(
+    gmail: Gmail, client: TestClient, database: Database
+) -> None:
+    gmail.connect(client)
+    owner = gmail.select(client, AUTONOETIC)
+    other = _gmail_tenant(database, "gmail-other")
+    with gmail.client(other) as intruder:
+        assert intruder.get("/api/v1/connections/gmail/labels").status_code == 409
+        assert (
+            intruder.get(
+                "/api/v1/connections/gmail/labels", params={"account_id": owner["account_id"]}
+            ).status_code
+            == 404
+        )
+        put = intruder.put(
+            "/api/v1/connections/gmail/labels",
+            json={"account_id": owner["account_id"], "label_ids": [AUTONOETIC]},
+        )
+        assert put.status_code == 404
+        gone = intruder.post(
+            "/api/v1/connections/gmail/disconnect", json={"account_id": owner["account_id"]}
+        )
+        assert gone.status_code == 404
+
+
+# --- reconnect -----------------------------------------------------------------------------------
+
+
+def _lose_grant(gmail: Gmail, tenant: Tenant) -> str:
+    """Google drops the grant (revoked, or the 7-day Testing expiry)."""
+    gmail.mock.state.revoke_refresh_tokens()
+    gmail.mock.state.expire_access_tokens()
+    rows = owner_rows(
+        gmail.db,
+        "SELECT a.id FROM connected_accounts a WHERE a.user_id = :u AND a.status = 'connected'",
+        u=tenant.user_id,
+    )
+    with gmail.db.owner.begin() as conn:  # what the next poll would record
+        conn.execute(
+            text("UPDATE connected_accounts SET status = 'reauth_required' WHERE id = :a"),
+            {"a": rows[0].id},
+        )
+        conn.execute(
+            text(
+                "UPDATE sources SET connection_status = 'reauth_required'"
+                " WHERE connected_account_id = :a AND source_type = 'gmail_mailbox'"
+            ),
+            {"a": rows[0].id},
+        )
+    return str(rows[0].id)
+
+
+def test_reconnecting_asks_for_gmail_again_and_the_mailbox_resumes(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    gmail.connect(client)
+    gmail.consent(client, "/api/v1/connections/google_drive/start")
+    gmail.select(client, AUTONOETIC)
+    account = _lose_grant(gmail, tenant)
+    start = client.post(f"/api/v1/connections/{account}/reauthorize")
+    scopes = parse_qs(urlparse(start.json()["authorization_url"]).query)["scope"][0].split()
+    assert set(scopes) == CALENDAR_SCOPES | {GMAIL, DRIVE_FILE}  # every scope it had
+
+    reconnected = gmail.consent(client, f"/api/v1/connections/{account}/reauthorize")
+    assert reconnected.status_code == 200, reconnected.text
+    part = reconnected.json()["gmail"]
+    assert part["granted"] is True and part["collecting"] is True
+    assert part["sync"]["state"] != "reauth_required"
+    labels = {lb["label_id"]: lb["selected"] for lb in part["labels"]}
+    assert labels[AUTONOETIC] is True  # the selection survives the lost grant
+
+
+def test_a_reconnect_without_gmail_keeps_calendar_and_the_mailbox_waits(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    gmail.connect(client)
+    gmail.select(client, AUTONOETIC)
+    account = _lose_grant(gmail, tenant)
+    gmail.mock.state.oauth.granted_scopes = " ".join(sorted(CALENDAR_SCOPES))  # Gmail unticked
+    reconnected = gmail.consent(client, f"/api/v1/connections/{account}/reauthorize")
+    assert reconnected.status_code == 200, reconnected.text
+    body = reconnected.json()
+    assert body["status"] == "connected" and body["gmail"]["granted"] is False
+    assert body["gmail"]["sync"]["state"] == "reauth_required"  # waiting, data kept
+
+    gmail.mock.state.oauth.granted_scopes = None
+    added = gmail.consent(client, "/api/v1/connections/gmail/start")
+    assert added.status_code == 200, added.text
+    assert added.json()["gmail"]["sync"]["state"] != "reauth_required"
+
+
+# --- disconnect ----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("choice", "policy", "blocked"),
+    [
+        ("stop_collection", "usable", "none"),
+        ("stop_and_exclude", "excluded", "excluded"),
+        ("stop_and_delete", "delete_requested", "deleting"),
+    ],
+)
+def test_disconnect_choices_stop_the_mailbox(
+    gmail: Gmail, client: TestClient, tenant: Tenant, choice: str, policy: str, blocked: str
+) -> None:
+    gmail.connect(client)
+    gmail.select(client, AUTONOETIC)
+    response = client.post("/api/v1/connections/gmail/disconnect", json={"choice": choice})
+    assert response.status_code == 200, response.text
+    assert response.json()["collecting"] is False
+    rows = owner_rows(
+        gmail.db,
+        "SELECT connection_status, retained_data_policy, retrieval_blocked_reason"
+        " FROM sources WHERE id = :s",
+        s=gmail.source_id(tenant),
+    )
+    assert (rows[0].connection_status, rows[0].retained_data_policy) == ("disconnected", policy)
+    assert rows[0].retrieval_blocked_reason == blocked
+    account = client.get("/api/v1/connections").json()[0]
+    assert account["status"] == "connected"  # the Google grant is shared: Calendar keeps going
+
+    again = gmail.select(client, AUTONOETIC)  # choosing labels again collects again
+    assert again["collecting"] is True and again["retained_data"] == "usable"
+
+
+def test_disconnect_without_a_mailbox_is_404(gmail: Gmail, client: TestClient) -> None:
+    gmail.connect(client)
+    response = client.post("/api/v1/connections/gmail/disconnect", json={})
+    assert response.status_code == 404
