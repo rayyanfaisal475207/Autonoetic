@@ -1183,7 +1183,7 @@ Update this table in every epic evidence commit.
 | MVP2 2 Conflict and relationships | B | rayyanfaisal475207 | W9 | Not started | |
 | MVP2 3 Neo4j projection | B, P | rayyanfaisal475207 (projector), zarshamwaleed (infra) | W10 | Not started | |
 | MVP2 4 Drive | P | zarshamwaleed | W9 | In progress (2026-12-08): provider checklist filled in from Google's documentation (`drive.file` non-sensitive, Picker key and app ID, 10 MB export limit, change tokens, quota units); console rows, connector, screens and staging proof to do | [Drive checklist](../mvp1/docs/connectors/google-drive-checklist.md) |
-| MVP2 5 Gmail | P, M | zarshamwaleed | W9 | In progress (2026-12-08): `email/` normalizer (MIME, quotes, signatures, threads, identity observations) and the `.eml` upload fallback; checklist, connector and screens to do | |
+| MVP2 5 Gmail | P, M | zarshamwaleed | W9 | In progress (2026-12-08): `email/` normalizer (MIME, quotes, signatures, threads, identity observations), the `.eml` upload fallback, and the provider checklist from Google's documentation (`gmail.readonly` restricted, Testing route with 100 test users, `messages.get?format=full` at 60 quota units against 6,000/min per user, one list and history call per selected label); console rows, connector, screens and staging proof to do | [Gmail checklist](../mvp1/docs/connectors/gmail-checklist.md) |
 | MVP2 6 Hybrid retrieval and explanations | E/I, M | rayyanfaisal475207 | W10 | Not started | |
 | MVP2 7 Commitments and contradiction review | E/I, M | rayyanfaisal475207 | W11 | Not started | |
 | MVP2 8 Meeting/project preparation and agent guardrails | E/I | rayyanfaisal475207 | W11 | Not started | |
