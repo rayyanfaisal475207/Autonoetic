@@ -66,6 +66,15 @@ export const SECTIONS: readonly Section[] = [
     built: true,
   },
   {
+    href: "/connections",
+    label: "Connections",
+    summary: "Pick Google Drive files with an authority tag, follow their sync and stop or delete them.",
+    epic: "MVP2 4 (screens)",
+    wireframe: "§10 Connections: Google Drive",
+    backend: "ready",
+    built: true,
+  },
+  {
     href: "/sources",
     label: "Sources",
     summary: "Every source, what each may be used for, and what is actually eligible.",

@@ -19,6 +19,7 @@ from pydantic import SecretStr
 from sqlalchemy import text
 
 from autonoetic.api.app import create_app
+from autonoetic.api.routes_drive import DRIVE_CONSENT_TEXT
 from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
@@ -335,6 +336,7 @@ def test_picker_config_gives_the_browser_what_the_picker_needs(
         "client_id": "mock-client-id",
         "scope": DRIVE_FILE,
         "picker_url": f"{drive.mock.base_url}/picker",
+        "consent": {"version": "1.0", "text": DRIVE_CONSENT_TEXT},
     }
 
 
@@ -671,6 +673,12 @@ def test_a_refused_change_token_means_one_full_resync(
     assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]  # nothing duplicated
 
 
+def _listed(client: TestClient, file_id: str) -> dict[str, Any]:
+    """One picked file as ``GET /connections`` shows it to the web app."""
+    listed = client.get("/api/v1/connections").json()
+    return next(f for c in listed for f in c["drive_files"] if f["file_id"] == file_id)
+
+
 def test_trash_leaves_retrieval_and_a_restore_brings_the_file_back(
     drive: Drive, client: TestClient, tenant: Tenant
 ) -> None:
@@ -681,6 +689,8 @@ def test_trash_leaves_retrieval_and_a_restore_brings_the_file_back(
     assert _item_status(drive, tenant, PLAN) == "deleted_at_provider"
     assert drive.drive_rows(tenant)[PLAN]["trashed"] is True
     assert not any(ok for _, _, ok in drive.chunks(tenant, PLAN))
+    listed = _listed(client, PLAN)
+    assert (listed["trashed"], listed["deleted_at_provider"]) == (True, True)
     tombstones = owner_rows(
         drive.db, "SELECT count(*) AS n FROM tombstones WHERE user_id = :u", u=tenant.user_id
     )
@@ -692,6 +702,8 @@ def test_trash_leaves_retrieval_and_a_restore_brings_the_file_back(
     assert drive.drive_rows(tenant)[PLAN]["trashed"] is False
     assert all(ok for _, _, ok in drive.chunks(tenant, PLAN))
     assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]  # same content
+    listed = _listed(client, PLAN)
+    assert (listed["trashed"], listed["deleted_at_provider"]) == (False, False)
 
 
 @pytest.mark.parametrize("status", [404, 403])
@@ -705,12 +717,12 @@ def test_lost_access_is_a_provider_deletion_then_permission_lost(
     assert _item_status(drive, tenant, NOTES) == "deleted_at_provider"
     row = drive.drive_rows(tenant)[NOTES]
     assert row["trashed"] is False and row["retrieval_blocked_reason"] == "none"
+    assert _listed(client, NOTES)["deleted_at_provider"] is True  # the screen says so
 
     outcome = drive.sync(tenant, NOTES, "reconcile")  # reading the file now fails
     assert outcome is not None and outcome.status == "failed"
     assert drive.drive_rows(tenant)[NOTES]["retrieval_blocked_reason"] == "permission_lost"
-    listed = client.get("/api/v1/connections").json()
-    notes = next(f for c in listed for f in c["drive_files"] if f["file_id"] == NOTES)
+    notes = _listed(client, NOTES)
     assert (notes["sync"]["state"], notes["sync"]["error_code"]) == ("error", "permission_lost")
 
     drive.mock.state.drive.apply_change({"op": "reshare", "file_id": NOTES})

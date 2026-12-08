@@ -18,14 +18,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import { relative, syncView } from "@/lib/calendar";
+import { clearReturn, rememberReturn } from "@/lib/drive";
 import { navigateTo } from "@/lib/navigation";
 
 function date(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
 }
 
-/** POST start/reauthorize, then send the browser to Google's consent screen. */
-export function useGoogleRedirect() {
+/**
+ * POST start/reauthorize, then send the browser to Google's consent screen. ``returnTo``: the
+ * screen the user comes back to (the API's callback always returns to Calendar).
+ */
+export function useGoogleRedirect(returnTo?: string) {
   return useMutation({
     mutationFn: async (accountId?: string) => {
       const out = accountId
@@ -33,6 +37,8 @@ export function useGoogleRedirect() {
             api().POST("/api/v1/connections/{account_id}/reauthorize", { params: { path: { account_id: accountId } } }),
           )
         : await unwrap(api().POST("/api/v1/connections/google/start"));
+      if (returnTo) rememberReturn(returnTo);
+      else clearReturn();
       navigateTo(out.authorization_url);
       return out;
     },

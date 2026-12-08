@@ -1714,6 +1714,8 @@ export interface components {
         DriveFileOut: {
             /** Authority Tag */
             authority_tag: string;
+            /** Deleted At Provider */
+            deleted_at_provider: boolean;
             /** File Id */
             file_id: string;
             /** Mime Type */
@@ -2171,6 +2173,7 @@ export interface components {
             available: boolean;
             /** Client Id */
             client_id: string | null;
+            consent: components["schemas"]["ConsentTextOut"];
             /** Developer Key */
             developer_key: string | null;
             /** Drive Granted */

@@ -1422,6 +1422,10 @@
             "title": "Authority Tag",
             "type": "string"
           },
+          "deleted_at_provider": {
+            "title": "Deleted At Provider",
+            "type": "boolean"
+          },
           "file_id": {
             "title": "File Id",
             "type": "string"
@@ -1496,6 +1500,7 @@
           "status",
           "reason",
           "trashed",
+          "deleted_at_provider",
           "authority_tag",
           "selected",
           "retained_data",
@@ -2743,6 +2748,9 @@
             ],
             "title": "Client Id"
           },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
           "developer_key": {
             "anyOf": [
               {
@@ -2782,7 +2790,8 @@
           "app_id",
           "client_id",
           "scope",
-          "picker_url"
+          "picker_url",
+          "consent"
         ],
         "title": "PickerConfigOut",
         "type": "object"

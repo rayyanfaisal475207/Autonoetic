@@ -142,6 +142,8 @@ class DriveFileOut(BaseModel):
     status: str
     reason: str | None
     trashed: bool
+    # Trashed, deleted or no longer shared at Drive: kept, but not used until it comes back.
+    deleted_at_provider: bool
     authority_tag: str  # authoritative | normal
     selected: bool  # still collected (connected, or waiting for reauthorization)
     retained_data: str  # usable | excluded | delete_requested | deleted
@@ -331,6 +333,11 @@ def drive_files_out(session: Session, account: ConnectedAccount) -> list[DriveFi
             .join(SourceItem, SourceItem.id == DocumentVersion.source_item_id)
             .where(SourceItem.source_id == source.id)
         )
+        gone = session.scalar(
+            select(SourceItem.id)
+            .where(SourceItem.source_id == source.id, SourceItem.status == "deleted_at_provider")
+            .limit(1)
+        )
         files.append(
             DriveFileOut(
                 source_id=source.id,
@@ -340,6 +347,7 @@ def drive_files_out(session: Session, account: ConnectedAccount) -> list[DriveFi
                 status=drive.content_status,
                 reason=drive.content_error,
                 trashed=drive.trashed,
+                deleted_at_provider=gone is not None,
                 authority_tag=drive.authority_tag,
                 selected=source.connection_status in ("connected", "reauth_required"),
                 retained_data=source.retained_data_policy,

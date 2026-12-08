@@ -15,7 +15,15 @@ describe("security headers (SEC-07)", () => {
   it("lets the development server evaluate code and reload over a socket", () => {
     const policy = contentSecurityPolicy("abc", true);
     expect(policy).toContain("'unsafe-eval'");
-    expect(policy).toContain("connect-src 'self' ws:");
+    expect(policy).toContain("connect-src 'self' https://accounts.google.com/gsi/ ws:");
+  });
+
+  it("lets only Google's Drive file picker frame into the page (MVP2 4)", () => {
+    const policy = contentSecurityPolicy("abc", false);
+    expect(policy).toContain("frame-src 'self' https://docs.google.com https://accounts.google.com/gsi/");
+    expect(policy).toContain("connect-src 'self' https://accounts.google.com/gsi/");
+    expect(policy).toContain("style-src 'self' 'nonce-abc' https://accounts.google.com/gsi/style");
+    expect(policy).not.toMatch(/style-src [^;]*unsafe-inline/);
   });
 
   it("makes a fresh nonce every time", () => {
@@ -35,5 +43,7 @@ describe("security headers (SEC-07)", () => {
     const byName = Object.fromEntries(STATIC_SECURITY_HEADERS.map((h) => [h.key, h.value]));
     expect(byName["X-Frame-Options"]).toBe("DENY");
     expect(byName["X-Content-Type-Options"]).toBe("nosniff");
+    // The Drive picker's popups answer through window.opener (lib/drive.ts).
+    expect(byName["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");
   });
 });

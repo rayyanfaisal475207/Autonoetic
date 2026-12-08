@@ -65,7 +65,7 @@ test("home shows the account, the synthetic badge and every section", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Welcome, Ayesha" })).toBeVisible();
   await expect(page.getByText("Synthetic account")).toBeVisible();
   await expect(page.getByText("API ok · version 0.1.0 · test")).toBeVisible();
-  for (const name of ["Chat", "Documents", "Memory", "Calendar", "Sources", "Settings"]) {
+  for (const name of ["Chat", "Documents", "Memory", "Calendar", "Connections", "Sources", "Settings"]) {
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })).toBeVisible();
   }
   await expectAccessible(page);

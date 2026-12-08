@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.api.routes_connections import (
+    ConsentTextOut,
     DisconnectChoiceIn,
     DriveFileOut,
     RuntimeDep,
@@ -92,6 +93,8 @@ class PickerConfigOut(BaseModel):
     client_id: str | None
     scope: str
     picker_url: str | None  # the mock Picker stub (development and CI only)
+    # Recorded for each file the user picks: show exactly this text before the Picker opens.
+    consent: ConsentTextOut
 
 
 class PickFiles(BaseModel):
@@ -194,6 +197,7 @@ def picker_config(
         client_id=settings.google_client_id,
         scope=DRIVE_FILE_SCOPE,
         picker_url=settings.google_picker_url,
+        consent=ConsentTextOut(version=DRIVE_CONSENT_VERSION, text=DRIVE_CONSENT_TEXT),
     )
 
 
