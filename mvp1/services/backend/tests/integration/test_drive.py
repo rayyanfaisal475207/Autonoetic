@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
+from autonoetic_contracts.enums import DataClass
 from autonoetic_mock_providers import SMOKE_WORLD, MockServer, MockState
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -22,7 +23,13 @@ from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
+from autonoetic.connectors.sdk.runner import SyncOutcome
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.drive.service import DriveRuntime
+from autonoetic.drive.service import sync_source as sync_drive_source
 from autonoetic.ingestion.objects import FilesystemObjectStore
+from autonoetic.ingestion.service import DuplicateUploadError, upload_document
+from autonoetic.policy.context import AuthContext
 from autonoetic.projection.embeddings import HashingEmbedder
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
@@ -72,19 +79,27 @@ class Drive:
         self.clock = SimulatedClock(START)
         self.http = httpx.Client(timeout=2.0)
         self.sleeps: list[float] = []
+        oauth = OAuthClientConfig(
+            provider="google",
+            client_id="mock-client-id",
+            client_secret=SecretStr("mock-client-secret"),
+            authorize_url=f"{mock.base_url}/o/oauth2/v2/auth",
+            token_url=f"{mock.base_url}/token",
+            revoke_url=f"{mock.base_url}/revoke",
+            redirect_uri="http://testserver/api/v1/connections/google/callback",
+        )
         self.calendar = CalendarRuntime(
             keyring=keyring,
-            oauth=OAuthClientConfig(
-                provider="google",
-                client_id="mock-client-id",
-                client_secret=SecretStr("mock-client-secret"),
-                authorize_url=f"{mock.base_url}/o/oauth2/v2/auth",
-                token_url=f"{mock.base_url}/token",
-                revoke_url=f"{mock.base_url}/revoke",
-                redirect_uri="http://testserver/api/v1/connections/google/callback",
-            ),
+            oauth=oauth,
             http=self.http,
             api_base=f"{mock.base_url}/calendar/v3",
+            sleep=self.sleeps.append,
+        )
+        self.runtime = DriveRuntime(
+            keyring=keyring,
+            oauth=oauth,
+            http=self.http,
+            api_base=f"{mock.base_url}/drive/v3",
             sleep=self.sleeps.append,
         )
         self.objects = FilesystemObjectStore(root)
@@ -95,6 +110,7 @@ class Drive:
             HashingEmbedder(),
             self.clock,
             calendar=self.calendar,
+            drive=self.runtime,
         )
         self.ran: list[str] = []
         self.settings = Settings(
@@ -155,6 +171,57 @@ class Drive:
         assert response.status_code == 200, response.text
         body: dict[str, Any] = response.json()
         return body
+
+    def sync(self, tenant: Tenant, file_id: str, kind: str = "poll") -> SyncOutcome | None:
+        source_id = self.drive_rows(tenant)[file_id]["source_id"]
+        outcome = sync_drive_source(
+            self.db.sync,
+            self.runtime,
+            self.objects,
+            self.clock,
+            user_id=tenant.user_id,
+            source_id=source_id,
+            kind=kind,
+        )
+        self.drain()  # parse, project and extract what the sync produced
+        return outcome
+
+    def file_requests(self, file_id: str) -> list[str]:
+        """Every request the app made for one file (path and query), from the mock's log."""
+        return [
+            f"{method} {path}?{query}"
+            for method, path, query in self.mock.state.query_log
+            if file_id in path or file_id in query
+        ]
+
+    def versions(self, tenant: Tenant, file_id: str) -> list[dict[str, Any]]:
+        rows = owner_rows(
+            self.db,
+            "SELECT v.version_no, v.parse_status, v.provider_revision_id, v.content_hash,"
+            " a.mime, a.origin, a.object_key, a.id AS artifact_id, i.status AS item_status,"
+            " i.title"
+            " FROM document_versions v JOIN source_items i ON i.id = v.source_item_id"
+            " JOIN artifacts a ON a.id = v.artifact_id JOIN drive_files d ON d.source_id = i.source_id"
+            " WHERE d.user_id = :u AND d.file_id = :f ORDER BY v.version_no",
+            u=tenant.user_id,
+            f=file_id,
+        )
+        return [dict(r._mapping) for r in rows]
+
+    def chunks(self, tenant: Tenant, file_id: str) -> list[tuple[int, str, bool]]:
+        """(version, chunk text, eligible for chat now) for every chunk of one picked file."""
+        with tenant_transaction(self.db.app, tenant.user_id) as session:
+            rows = session.execute(
+                text(
+                    "SELECT v.version_no, c.text, chunk_eligible(c.id, 'chat', false)"
+                    " FROM chunks c JOIN document_versions v ON v.id = c.document_version_id"
+                    " JOIN source_items i ON i.id = v.source_item_id"
+                    " JOIN drive_files d ON d.source_id = i.source_id"
+                    " WHERE d.file_id = :f ORDER BY v.version_no, c.ordinal"
+                ),
+                {"f": file_id},
+            ).all()
+        return [(r[0], r[1], r[2]) for r in rows]
 
     def drive_rows(self, tenant: Tenant) -> dict[str, dict[str, Any]]:
         rows = owner_rows(
@@ -417,3 +484,120 @@ def test_drive_disconnect_rejects_unknown_files(drive: Drive, client: TestClient
         json={"source_ids": ["01890000-0000-7000-8000-000000000000"]},
     )
     assert response.status_code == 404
+
+
+# --- fetch, export and versioning ------------------------------------------------------------------
+
+
+def _picked(drive: Drive, client: TestClient, *file_ids: str) -> None:
+    drive.connect(client)
+    drive.pick(client, *file_ids)
+    drive.drain()  # the first sync of each file, then parsing
+
+
+def test_picked_files_are_fetched_exported_and_parsed_like_uploads(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN, BUDGET, NOTES)
+    rows = drive.drive_rows(tenant)
+    assert {f: rows[f]["content_status"] for f in rows} == {
+        PLAN: "fetched",
+        BUDGET: "fetched",
+        NOTES: "fetched",
+    }
+    assert rows[PLAN]["name"] == "FYP project plan"
+    assert rows[NOTES]["provider_checksum"].startswith("md5:")  # binary: Drive's checksum
+    assert rows[PLAN]["provider_checksum"].startswith("sha256:")  # Docs: the export's hash
+
+    plan = drive.versions(tenant, PLAN)
+    assert [(v["version_no"], v["mime"], v["origin"], v["parse_status"]) for v in plan] == [
+        (1, "text/plain", "drive", "parsed")
+    ]
+    assert plan[0]["object_key"].startswith(f"users/{tenant.user_id}/drive/")
+    assert drive.versions(tenant, BUDGET)[0]["mime"] == "text/csv"
+    assert any("10 December 2025" in t for _, t, ok in drive.chunks(tenant, PLAN) if ok)
+    assert any("GPU cloud credits | 15000" in t for _, t, _ in drive.chunks(tenant, BUDGET))
+    assert any("literature review" in t for _, t, _ in drive.chunks(tenant, NOTES))
+
+    observations = owner_rows(
+        drive.db,
+        "SELECT o.role, o.email, o.is_self FROM identity_observations o"
+        " JOIN source_items i ON i.id = o.source_item_id JOIN drive_files d"
+        " ON d.source_id = i.source_id WHERE d.file_id = :f",
+        f=NOTES,
+    )
+    assert [(o.role, o.email, o.is_self) for o in observations] == [
+        ("owner", "sana.javed@example.edu", False)
+    ]
+    listed = client.get("/api/v1/connections").json()
+    files = {f["file_id"]: f for c in listed for f in c["drive_files"]}
+    assert files[PLAN]["versions"] == 1 and files[PLAN]["sync"]["state"] == "up_to_date"
+
+
+def test_an_export_over_10_mb_is_too_large_with_a_visible_reason(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, THESIS)
+    row = drive.drive_rows(tenant)[THESIS]
+    assert (row["content_status"], row["content_error"]) == ("too_large", "export_over_10mb")
+    assert drive.versions(tenant, THESIS) == []
+    listed = client.get("/api/v1/connections").json()
+    thesis = next(f for c in listed for f in c["drive_files"] if f["file_id"] == THESIS)
+    assert (thesis["status"], thesis["reason"]) == ("too_large", "export_over_10mb")
+    assert thesis["sync"]["state"] == "up_to_date"  # the sync itself succeeded
+
+
+def test_an_edit_makes_a_new_version_and_an_invisible_change_does_not(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN)
+    drive.mock.state.drive.apply_change(
+        {"op": "rename", "file_id": PLAN, "name": "FYP project plan"}
+    )
+    drive.sync(tenant, PLAN)  # Drive's version moved; the content did not
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]
+
+    drive.mock.state.drive.apply_change({"op": "edit", "file_id": PLAN, "version": 2})
+    drive.sync(tenant, PLAN)
+    versions = drive.versions(tenant, PLAN)
+    assert [v["version_no"] for v in versions] == [1, 2]
+    assert versions[1]["provider_revision_id"] != versions[0]["provider_revision_id"]
+    chunks = drive.chunks(tenant, PLAN)
+    assert any(n == 2 and "12 December 2025" in t for n, t, _ in chunks)
+    assert any(n == 1 and "10 December 2025" in t for n, t, _ in chunks)  # history kept
+
+    drive.mock.state.drive.apply_change({"op": "edit", "file_id": PLAN, "version": 1})
+    drive.sync(tenant, PLAN)  # edited back: a new version on the earlier artifact
+    versions = drive.versions(tenant, PLAN)
+    assert [v["version_no"] for v in versions] == [1, 2, 3]
+    assert versions[2]["artifact_id"] == versions[0]["artifact_id"]
+
+
+def test_a_rename_updates_the_title_without_a_new_version(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, NOTES)
+    drive.mock.state.drive.apply_change(
+        {"op": "rename", "file_id": NOTES, "name": "Supervisor notes.txt"}
+    )
+    drive.sync(tenant, NOTES)
+    versions = drive.versions(tenant, NOTES)
+    assert [v["version_no"] for v in versions] == [1]
+    assert versions[0]["title"] == "Supervisor notes.txt"
+    assert drive.drive_rows(tenant)[NOTES]["name"] == "Supervisor notes.txt"
+
+
+def test_a_drive_file_may_hold_the_same_bytes_as_an_upload(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    notes = (SMOKE_WORLD / "drive" / "content" / NOTES / "v1.txt").read_bytes()
+    ctx = AuthContext(tenant.user_id, tenant.user_id, DataClass.SYNTHETIC)
+    uploaded = upload_document(drive.db.app, drive.objects, ctx, notes, "notes.txt", now=START)
+    _picked(drive, client, NOTES)
+    assert drive.drive_rows(tenant)[NOTES]["content_status"] == "fetched"
+    picked = drive.versions(tenant, NOTES)[0]
+    assert picked["object_key"] != f"users/{tenant.user_id}/artifacts/{uploaded.sha256}"
+    # Uploading the bytes once more is a duplicate of the upload, never of the Drive file.
+    with pytest.raises(DuplicateUploadError) as duplicate:
+        upload_document(drive.db.app, drive.objects, ctx, notes, "again.txt", now=START)
+    assert duplicate.value.existing_item_id == uploaded.item_id

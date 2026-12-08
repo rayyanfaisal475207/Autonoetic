@@ -15,6 +15,9 @@
   and ``Title`` styles become headings, list styles become list items, and table rows become
   ``cell | cell`` lines. If the package can't be opened as a full Word document, the raw
   ``word/document.xml`` text is used instead.
+* **CSV** (a Google Sheet exported from Drive, which Drive limits to the first sheet): every
+  non-empty row becomes a ``cell | cell`` table row, the header row included, so the chunker
+  keeps rows whole. A ``|`` inside a cell becomes ``/``.
 * **TXT**: a BOM decides UTF-8 or UTF-16; otherwise strict UTF-8, then ``charset-normalizer``.
   Markdown-style ``#`` lines become headings; two or more ``cell | cell`` lines with the same
   number of cells become table rows (``_txt_table_rows``), and so do Markdown pipe tables, as
@@ -23,6 +26,7 @@
 Parsers never execute content or follow links.
 """
 
+import csv
 import io
 import logging
 import re
@@ -70,6 +74,8 @@ def parse(kind: FileKind, data: bytes) -> ParsedDocument:
         return parse_docx(data)
     if kind is FileKind.EML:
         return parse_eml(data)
+    if kind is FileKind.CSV:
+        return parse_csv(data)
     return parse_txt(data)
 
 
@@ -551,6 +557,22 @@ def parse_txt(data: bytes) -> ParsedDocument:
         else:
             buffer.append(line)
     blocks.extend(_paragraph_blocks(buffer, None))
+    return ParsedDocument(tuple(blocks), encoding=encoding)
+
+
+def parse_csv(data: bytes) -> ParsedDocument:
+    encoding, text = decode_text(data)
+    blocks: list[Block] = []
+    try:
+        for cells in csv.reader(io.StringIO(text, newline="")):
+            values = [" ".join(c.split()).replace("|", "/") for c in cells]
+            while values and not values[-1]:
+                values.pop()
+            row = make_block(BlockKind.TABLE_ROW, " | ".join(values)) if any(values) else None
+            if row:
+                blocks.append(row)
+    except csv.Error as exc:
+        raise ParseError(f"unreadable CSV: {exc}") from exc
     return ParsedDocument(tuple(blocks), encoding=encoding)
 
 

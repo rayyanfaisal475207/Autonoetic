@@ -75,21 +75,37 @@ class ProviderHttp:
             rand=self._rand,
         )
 
+    def get_bytes(self, url: str, params: Mapping[str, str | int | bool] | None = None) -> bytes:
+        """The raw body of a download or export, with the same refresh, classification and
+        retries as ``get_json``; an error body is still read as JSON to classify it."""
+        return call_with_retries(
+            lambda: self._fetch(url, params).content,
+            policy=self._policy,
+            sleep=self._sleep,
+            rand=self._rand,
+        )
+
     def _get_once(self, url: str, params: Mapping[str, str | int | bool] | None) -> Any:
+        body = self._parse(self._fetch(url, params))
+        if body is None:
+            raise MalformedResponseError("malformed_body", "response is not JSON")
+        return body
+
+    def _fetch(self, url: str, params: Mapping[str, str | int | bool] | None) -> httpx.Response:
+        """One authenticated GET, refreshed once on 401; raises the classified error."""
         response = self._send(url, params, self._tokens.access_token())
         if response.status_code == 401:
             # One refresh, then retry immediately. A second 401 means the grant is gone.
             response = self._send(url, params, self._tokens.refresh())
             if response.status_code == 401:
                 raise AuthProviderError("unauthorized_after_refresh")
-        body = self._parse(response)
-        error = self._classify(response, body) if self._classify else None
-        error = error or default_classify(response, body, self._now())
-        if error is not None:
-            raise error
-        if body is None:
-            raise MalformedResponseError("malformed_body", "response is not JSON")
-        return body
+        if response.status_code >= 400:
+            body = self._parse(response)
+            error = self._classify(response, body) if self._classify else None
+            error = error or default_classify(response, body, self._now())
+            if error is not None:
+                raise error
+        return response
 
     def _send(
         self, url: str, params: Mapping[str, str | int | bool] | None, token: str

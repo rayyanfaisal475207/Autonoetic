@@ -35,6 +35,8 @@ PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 TXT_MIME = "text/plain"
 EML_MIME = "message/rfc822"
+# Google Sheets exported from Drive (MVP2 4). Not accepted as an upload.
+CSV_MIME = "text/csv"
 
 _IMAGE_MAGIC = (
     (b"\x89PNG\r\n\x1a\n", "image/png"),
@@ -62,6 +64,7 @@ class FileKind(StrEnum):
     DOCX = "docx"
     TXT = "txt"
     EML = "eml"
+    CSV = "csv"  # Drive Sheets export only
 
 
 class UploadRejectedError(Exception):

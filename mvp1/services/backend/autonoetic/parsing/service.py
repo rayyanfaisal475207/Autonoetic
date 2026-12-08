@@ -22,7 +22,14 @@ from sqlalchemy.orm import Session
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Artifact, ChunkRow, DocumentVersion, SourceItem
 from autonoetic.db.outbox import add_event
-from autonoetic.ingestion.inspect import DOCX_MIME, EML_MIME, PDF_MIME, TXT_MIME, FileKind
+from autonoetic.ingestion.inspect import (
+    CSV_MIME,
+    DOCX_MIME,
+    EML_MIME,
+    PDF_MIME,
+    TXT_MIME,
+    FileKind,
+)
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.parsing.chunker import Chunk, chunk_document
 from autonoetic.parsing.parsers import ParseError, parse
@@ -32,6 +39,7 @@ KIND_BY_MIME = {
     DOCX_MIME: FileKind.DOCX,
     TXT_MIME: FileKind.TXT,
     EML_MIME: FileKind.EML,
+    CSV_MIME: FileKind.CSV,
 }
 
 
