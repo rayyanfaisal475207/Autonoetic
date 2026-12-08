@@ -327,6 +327,7 @@ def _repick(
     permission loss (the user has just granted it again through the Picker)."""
     if source.connection_status != "connected" or source.retrieval_blocked_reason != "none":
         source.collection_started_at, source.collection_stopped_at = now, None
+    deleted = source.retained_data_policy == "delete_requested"
     source.connection_status = "connected"
     source.connected_account_id = account.id
     source.retained_data_policy = "usable"
@@ -335,10 +336,16 @@ def _repick(
     drive = session.get(DriveFile, source.id)
     if drive is None:  # cannot happen: written with the source
         session.add(_new_drive_file(source, source.provider_container_id, tag, now))
-    elif tag is not None and tag.value != drive.authority_tag:
-        drive.authority_tag, drive.authority_set_at = tag.value, now
-        drive.updated_at = now
-        drive.row_version += 1
+    else:
+        if deleted:  # Stop and Delete removed every version: the next fetch starts afresh
+            drive.provider_checksum, drive.content_error = None, None
+            drive.content_status, drive.trashed = "pending", False
+            drive.updated_at = now
+            drive.row_version += 1
+        if tag is not None and tag.value != drive.authority_tag:
+            drive.authority_tag, drive.authority_set_at = tag.value, now
+            drive.updated_at = now
+            drive.row_version += 1
     cursor = session.get(SyncCursor, source.id)
     if cursor is not None:  # read the file whole again, from a fresh change token
         cursor.cursor_type, cursor.full_sync_required = CURSOR_TYPE, True

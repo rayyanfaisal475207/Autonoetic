@@ -37,6 +37,7 @@ from autonoetic.db.models import (
     DeletionTask,
     DocumentVersion,
     EmbeddingRef,
+    IdentityObservation,
     SourceItem,
     Tombstone,
 )
@@ -242,6 +243,14 @@ def residue(
             + int(
                 session.scalar(
                     select(func.count())
+                    .select_from(IdentityObservation)
+                    .where(IdentityObservation.source_item_id == item_id)
+                )
+                or 0
+            )
+            + int(
+                session.scalar(
+                    select(func.count())
                     .select_from(ChunkRow)
                     .where(ChunkRow.id.in_([UUID(c) for c in chunk_ids]))
                 )
@@ -412,6 +421,10 @@ def _delete_rows(
             ).rowcount  # type: ignore[attr-defined]
         count += session.execute(
             delete(Artifact).where(Artifact.source_item_id == item_id)
+        ).rowcount  # type: ignore[attr-defined]
+        # People as the item named them (a Drive file's owner and last editor, MVP2 4).
+        count += session.execute(
+            delete(IdentityObservation).where(IdentityObservation.source_item_id == item_id)
         ).rowcount  # type: ignore[attr-defined]
         count += session.execute(delete(SourceItem).where(SourceItem.id == item_id)).rowcount  # type: ignore[attr-defined]
         return int(count)

@@ -227,7 +227,9 @@ class DriveSink:
         checksum = (
             f"md5:{md5}" if isinstance(md5, str) and not content.exported else f"sha256:{sha}"
         )
-        if checksum == drive.provider_checksum:
+        if checksum == drive.provider_checksum and (
+            drive.content_status != "fetched" or self._has_version(session, row)
+        ):
             return False  # same content: no new version (and no repeated inspection)
         drive.provider_checksum, drive.updated_at = checksum, self.now
         drive.row_version += 1
@@ -240,6 +242,15 @@ class DriveSink:
         self._new_version(session, row, meta, content.data, sha, inspection)
         _set_status(drive, "fetched", None, self.now)
         return True
+
+    @staticmethod
+    def _has_version(session: Session, row: SourceItem) -> bool:
+        return (
+            session.scalar(
+                select(DocumentVersion.id).where(DocumentVersion.source_item_id == row.id).limit(1)
+            )
+            is not None
+        )
 
     def _new_version(
         self,

@@ -810,3 +810,49 @@ def test_a_reconnect_without_drive_keeps_calendar_and_the_files_wait(
     assert added.status_code == 200, added.text
     rows = drive.drive_rows(tenant)
     assert rows[PLAN]["connection_status"] == rows[NOTES]["connection_status"] == "connected"
+
+
+# --- fixture scenarios (MVP2 4 "Done when") ---------------------------------------------------------
+
+
+def test_stop_and_delete_removes_the_files_from_every_store(
+    drive: Drive, client: TestClient, tenant: Tenant
+) -> None:
+    _picked(drive, client, PLAN, NOTES)
+    drive.mock.state.drive.apply_change({"op": "edit", "file_id": PLAN, "version": 2})
+    drive.sync(tenant, PLAN)
+    keys = [v["object_key"] for f in (PLAN, NOTES) for v in drive.versions(tenant, f)]
+    assert len(keys) == 3 and all(drive.objects.exists(k) for k in keys)
+
+    response = client.post(
+        "/api/v1/connections/google_drive/disconnect", json={"choice": "stop_and_delete"}
+    )
+    assert response.status_code == 200, response.text
+    assert not any(ok for f in (PLAN, NOTES) for _, _, ok in drive.chunks(tenant, f))  # at once
+    drive.drain()  # the deletion coordinator
+
+    requests = owner_rows(
+        drive.db,
+        "SELECT status, report FROM deletion_requests WHERE user_id = :u",
+        u=tenant.user_id,
+    )
+    assert [r.status for r in requests] == ["completed", "completed"]
+    assert all(sum(r.report["residue"].values()) == 0 for r in requests)  # E12
+    left = owner_rows(
+        drive.db,
+        "SELECT (SELECT count(*) FROM source_items i JOIN drive_files d"
+        "  ON d.source_id = i.source_id WHERE d.user_id = :u) AS items,"
+        " (SELECT count(*) FROM identity_observations WHERE user_id = :u) AS observations,"
+        " (SELECT count(*) FROM artifacts WHERE user_id = :u AND origin = 'drive') AS artifacts",
+        u=tenant.user_id,
+    )
+    assert (left[0].items, left[0].observations, left[0].artifacts) == (0, 0, 0)
+    assert not any(drive.objects.exists(k) for k in keys)
+    rows = drive.drive_rows(tenant)
+    assert rows[PLAN]["retained_data_policy"] == "delete_requested"
+    assert rows[PLAN]["retrieval_blocked_reason"] == "deleting"
+
+    drive.pick(client, PLAN)  # the user may pick it again: a fresh copy
+    drive.drain()
+    assert [v["version_no"] for v in drive.versions(tenant, PLAN)] == [1]
+    assert all(ok for _, _, ok in drive.chunks(tenant, PLAN))
