@@ -33,6 +33,7 @@ from collections.abc import Iterable, Iterator
 from charset_normalizer import from_bytes
 from pypdf import PdfReader
 
+from autonoetic.email import EmailParseError, from_eml, to_parsed_document
 from autonoetic.ingestion.inspect import FileKind
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument, make_block
 from autonoetic.parsing.pdf_layout import (
@@ -67,7 +68,17 @@ def parse(kind: FileKind, data: bytes) -> ParsedDocument:
         return parse_pdf(data)
     if kind is FileKind.DOCX:
         return parse_docx(data)
+    if kind is FileKind.EML:
+        return parse_eml(data)
     return parse_txt(data)
+
+
+def parse_eml(data: bytes) -> ParsedDocument:
+    """An uploaded email: the same normalizer as Gmail, so both give the same chunks (A17)."""
+    try:
+        return to_parsed_document(from_eml(data))
+    except EmailParseError as exc:
+        raise ParseError("the email could not be read") from exc
 
 
 def _is_heading_line(line: str, next_line: str | None) -> bool:

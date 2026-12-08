@@ -5,6 +5,7 @@ from autonoetic_contracts.errors import ErrorCode
 
 from autonoetic.ingestion.inspect import (
     DOCX_MIME,
+    EML_MIME,
     MAX_UPLOAD_BYTES,
     PDF_MIME,
     TXT_MIME,
@@ -76,3 +77,38 @@ def test_oversized_file_is_rejected() -> None:
 )
 def test_safe_filename(raw: str, clean: str) -> None:
     assert safe_filename(raw) == clean
+
+
+EML = (
+    b"From: Dr. Sana Javed <sana.javed@example.edu>\r\n"
+    b"To: Ayesha Siddiqui <student@example.edu>\r\n"
+    b"Subject: FYP progress review moved\r\n"
+    b"Date: Mon, 15 Dec 2025 09:12:00 +0500\r\n"
+    b"Message-ID: <review-moved@example.edu>\r\n"
+    b"Content-Type: text/plain; charset=iso-8859-1\r\n"
+    b"Content-Transfer-Encoding: 8bit\r\n\r\n"
+    b"The review moves to Friday 19 December, caf\xe9 room.\r\n"
+)
+
+
+def test_an_eml_upload_is_accepted_even_with_an_8bit_latin1_body() -> None:
+    result = inspect_upload(EML, "review.eml")
+    assert (result.kind.value, result.mime) == ("eml", EML_MIME)
+
+
+@pytest.mark.parametrize(
+    ("data", "name", "code"),
+    [
+        (b"just some notes, no headers at all", "notes.eml", ErrorCode.VALIDATION_FAILED),
+        (b"From: a@example.com\r\n\x00\x01binary", "mail.eml", ErrorCode.UNSUPPORTED_MEDIA_TYPE),
+        (f.text_pdf(), "mail.eml", ErrorCode.UNSUPPORTED_MEDIA_TYPE),  # a PDF named .eml
+    ],
+)
+def test_unreadable_eml_uploads_are_rejected(data: bytes, name: str, code: ErrorCode) -> None:
+    with pytest.raises(UploadRejectedError) as error:
+        inspect_upload(data, name)
+    assert error.value.code == code
+
+
+def test_a_txt_that_looks_like_an_email_stays_text() -> None:
+    assert inspect_upload(EML.replace(b"caf\xe9", b"cafe"), "pasted.txt").mime == TXT_MIME

@@ -119,7 +119,7 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
         )}
       >
         <UploadIcon aria-hidden className="size-5 text-muted-foreground" />
-        <p>Drop PDF, DOCX or TXT files here (up to 50 MB each, 100 at a time), or</p>
+        <p>Drop PDF, DOCX or TXT files, or emails saved as EML, here (up to 50 MB each, 100 at a time), or</p>
         <input
           ref={input}
           id={inputId}

@@ -98,7 +98,7 @@ describe("DocumentsView", () => {
     expect(screen.getByRole("link", { name: "Go to “CS-401 syllabus.pdf”" })).toHaveAttribute("href", `#document-${ID}`);
     expect(document.getElementById(`document-${ID}`)).toHaveAccessibleName("CS-401 syllabus.pdf");
     await userEvent.upload(screen.getByLabelText("Upload documents"), new File(["x"], "image.png", { type: "image/png" }), { applyAccept: false });
-    expect(await screen.findByText("Upload a PDF, DOCX or TXT file.")).toBeInTheDocument();
+    expect(await screen.findByText("Upload a PDF, DOCX, TXT or EML file.")).toBeInTheDocument();
     expect(sent).toHaveLength(1);
   });
 
@@ -140,7 +140,7 @@ describe("DocumentsView", () => {
     expect(within(row("week-1.txt")).getByText("Uploaded")).toBeInTheDocument();
     expect(within(row("week-4.txt")).getByText("Already uploaded")).toBeInTheDocument();
     expect(within(row("week-4.txt")).getByRole("link", { name: "Go to “CS-401 syllabus.pdf”" })).toHaveAttribute("href", `#document-${ID}`);
-    expect(within(row("image.png")).getByText("Upload a PDF, DOCX or TXT file.")).toBeInTheDocument();
+    expect(within(row("image.png")).getByText("Upload a PDF, DOCX, TXT or EML file.")).toBeInTheDocument();
     expect(within(row("week-11.txt")).getByText("You deleted this file before.")).toBeInTheDocument();
 
     await userEvent.click(within(row("week-11.txt")).getByRole("button", { name: "Upload week-11.txt again" }));

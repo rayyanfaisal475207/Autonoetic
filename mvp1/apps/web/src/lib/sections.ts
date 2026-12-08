@@ -23,7 +23,7 @@ export const SECTIONS: readonly Section[] = [
   {
     href: "/documents",
     label: "Documents",
-    summary: "Upload PDF, DOCX and TXT files, follow processing, replace versions and delete with verification.",
+    summary: "Upload PDF, DOCX and TXT files or EML emails, follow processing, replace versions and delete with verification.",
     epic: "MVP1 2 (screens)",
     wireframe: "§2 Upload and processing status",
     backend: "ready",
