@@ -1,0 +1,13 @@
+{
+  "id": "1BudgetSheetB",
+  "name": "FYP budget",
+  "mimeType": "application/vnd.google-apps.spreadsheet",
+  "owners": [
+    {
+      "displayName": "Ayesha Siddiqui",
+      "emailAddress": "student@example.edu",
+      "me": true
+    }
+  ],
+  "createdTime": "2025-11-21T09:00:00.000Z"
+}

@@ -16,8 +16,9 @@ describe("document status", () => {
 
   it("anchors a document in the list and pre-checks files", () => {
     expect(documentAnchor("01a20f95-16ab-76b2-9180-bb2be96a17e1")).toBe("document-01a20f95-16ab-76b2-9180-bb2be96a17e1");
-    expect(precheck(new File(["x"], "notes.md"))).toMatch(/PDF, DOCX or TXT/);
+    expect(precheck(new File(["x"], "notes.md"))).toMatch(/PDF, DOCX, TXT or EML/);
     expect(precheck(new File(["x"], "Notes.PDF"))).toBeNull();
+    expect(precheck(new File(["x"], "vendor-quote.eml"))).toBeNull();
   });
 });
 

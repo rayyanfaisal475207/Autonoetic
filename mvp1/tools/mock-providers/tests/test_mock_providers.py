@@ -189,3 +189,53 @@ def test_reset_restores_the_fixture(client: TestClient, state: MockState) -> Non
     client.post("/_admin/reset")
     assert "new-event" not in state.events[PRIMARY]
     assert state.access_tokens == {}
+
+
+def test_include_granted_scopes_adds_earlier_grants() -> None:
+    """Incremental authorization: the new grant covers the scopes granted before."""
+    import base64
+    import hashlib
+    from urllib.parse import parse_qs, urlparse
+
+    from fastapi.testclient import TestClient
+
+    from autonoetic_mock_providers import SMOKE_WORLD, MockState, create_app
+
+    state = MockState.from_world(SMOKE_WORLD)
+    client = TestClient(create_app(state))
+    calendar = "https://www.googleapis.com/auth/calendar.events.readonly"
+    drive = "https://www.googleapis.com/auth/drive.file"
+
+    def grant(scope: str, include: bool) -> str:
+        verifier = "v" * 64
+        digest = hashlib.sha256(verifier.encode()).digest()
+        params = {
+            "client_id": "mock-client-id",
+            "response_type": "code",
+            "redirect_uri": "http://localhost/cb",
+            "scope": scope,
+            "code_challenge": base64.urlsafe_b64encode(digest).decode().rstrip("="),
+            "code_challenge_method": "S256",
+        }
+        if include:
+            params["include_granted_scopes"] = "true"
+        redirect = client.get("/o/oauth2/v2/auth", params=params, follow_redirects=False)
+        code = parse_qs(urlparse(redirect.headers["location"]).query)["code"][0]
+        body = client.post(
+            "/token",
+            data={
+                "grant_type": "authorization_code",
+                "client_id": "mock-client-id",
+                "client_secret": "mock-client-secret",
+                "code": code,
+                "redirect_uri": "http://localhost/cb",
+                "code_verifier": verifier,
+            },
+        ).json()
+        return str(body["scope"])
+
+    assert grant(calendar, include=True) == calendar
+    assert grant(drive, include=False) == drive  # without the flag: only what was asked
+    assert set(grant(drive, include=True).split()) == {calendar, drive}
+    state.revoke_refresh_tokens()
+    assert grant(drive, include=True) == drive  # a revoked grant is not carried forward

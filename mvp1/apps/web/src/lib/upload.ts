@@ -5,7 +5,8 @@ import { NetworkError, csrfHeaders, toApiError, type BatchUpload, type Upload } 
  * plain fetch here, with the same rules as the typed client: same-origin cookies, an
  * Idempotency-Key, and problem responses turned into ApiError.
  */
-export const ACCEPTED = ".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
+/** PDF, DOCX and TXT documents, and `.eml` emails as the fallback when Gmail is not connected (REQ-4.5-12). */
+export const ACCEPTED = ".pdf,.docx,.txt,.eml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,message/rfc822";
 export const MAX_BYTES = 50 * 1024 * 1024;
 /** The API takes at most 100 files per batch and per upload window (REQ-4.3-01). */
 export const MAX_BATCH_FILES = 100;
@@ -44,7 +45,7 @@ export async function uploadDocument(
 /** Pre-checks that only save a round trip; the server validates every file regardless. */
 export function precheck(file: File): string | null {
   if (file.size > MAX_BYTES) return "Files must be 50 MB or smaller.";
-  if (!/\.(pdf|docx|txt)$/i.test(file.name)) return "Upload a PDF, DOCX or TXT file.";
+  if (!/\.(pdf|docx|txt|eml)$/i.test(file.name)) return "Upload a PDF, DOCX, TXT or EML file.";
   return null;
 }
 

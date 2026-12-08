@@ -1,7 +1,9 @@
 """Upload validation: identify the real file type from its bytes and check it is acceptable.
 
-MVP 1 accepts text-based PDF, DOCX and TXT only. The type comes from the content (magic bytes
-and structure), never from the client's Content-Type, and must agree with the file extension.
+MVP 1 accepts text-based PDF, DOCX and TXT; MVP 2 adds ``.eml`` emails as the fallback when Gmail
+is not connected (REQ-4.5-12, A17). The type comes from the content (magic bytes and structure),
+never from the client's Content-Type, and must agree with the file extension. An ``.eml`` must
+read as an RFC 5322 message; a ``.txt`` that happens to look like one stays text.
 
 * Scanned PDFs and images return ``ocr_not_enabled`` until OCR is activated in MVP 4. They are
   never stored or indexed as empty documents.
@@ -20,6 +22,8 @@ from autonoetic_contracts.errors import ErrorCode
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from autonoetic.email import EmailParseError, from_eml
+
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # Spec §16.2
 MAX_PAGES = 500  # text PDF or DOCX
 SCAN_SAMPLE_PAGES = 3
@@ -30,6 +34,12 @@ MAX_DOCX_RATIO = 100  # uncompressed / compressed
 PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 TXT_MIME = "text/plain"
+EML_MIME = "message/rfc822"
+# Google Sheets exported from Drive (MVP2 4). Not accepted as an upload.
+CSV_MIME = "text/csv"
+# A Gmail message as stored by the connector (MVP2 5): the kept ``format=full`` resource as
+# JSON, read by ``email.from_gmail``. Not accepted as an upload.
+GMAIL_MIME = "application/vnd.autonoetic.gmail-message+json"
 
 _IMAGE_MAGIC = (
     (b"\x89PNG\r\n\x1a\n", "image/png"),
@@ -48,7 +58,7 @@ _BINARY_MAGIC = (
     b"\x1f\x8b",
     b"\xd0\xcf\x11\xe0",
 )
-_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt"}
+_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt", ".eml": "eml"}
 _PAGES_TAG = re.compile(rb"<Pages>(\d+)</Pages>")
 
 
@@ -56,6 +66,9 @@ class FileKind(StrEnum):
     PDF = "pdf"
     DOCX = "docx"
     TXT = "txt"
+    EML = "eml"
+    CSV = "csv"  # Drive Sheets export only
+    GMAIL = "gmail"  # Gmail messages only
 
 
 class UploadRejectedError(Exception):
@@ -110,7 +123,7 @@ def inspect_upload(data: bytes, filename: str | None) -> Inspection:
             )
     declared = _extension_kind(name)
     if declared is None:
-        raise _unsupported("only .pdf, .docx and .txt files are supported")
+        raise _unsupported("only .pdf, .docx, .txt and .eml files are supported")
 
     if data.startswith(b"%PDF-"):
         actual = FileKind.PDF
@@ -119,7 +132,7 @@ def inspect_upload(data: bytes, filename: str | None) -> Inspection:
     elif any(data.startswith(m) for m in _BINARY_MAGIC):
         raise _unsupported("this file is not a supported document")
     else:
-        actual = FileKind.TXT
+        actual = FileKind.EML if declared == FileKind.EML.value else FileKind.TXT
     if actual.value != declared:
         raise _unsupported(f"the file content is {actual.value}, not {declared}")
 
@@ -127,8 +140,24 @@ def inspect_upload(data: bytes, filename: str | None) -> Inspection:
         return Inspection(actual, PDF_MIME, _inspect_pdf(data), name)
     if actual is FileKind.DOCX:
         return Inspection(actual, DOCX_MIME, _inspect_docx(data), name)
+    if actual is FileKind.EML:
+        _inspect_eml(data)
+        return Inspection(actual, EML_MIME, None, name)
     _inspect_txt(data)
     return Inspection(actual, TXT_MIME, None, name)
+
+
+def _inspect_eml(data: bytes) -> None:
+    """Text, readable as an RFC 5322 message. Each part declares its own charset (an 8-bit
+    Latin-1 body is valid), so the whole file is not required to be UTF-8."""
+    if b"\x00" in data:
+        raise _unsupported("this file is binary, not an email")
+    try:
+        from_eml(data)
+    except EmailParseError as exc:
+        raise UploadRejectedError(
+            422, ErrorCode.VALIDATION_FAILED, "the file is not a readable email (.eml)"
+        ) from exc
 
 
 def _inspect_pdf(data: bytes) -> int:

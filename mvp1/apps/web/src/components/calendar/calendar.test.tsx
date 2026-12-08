@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Connection } from "@/lib/api";
-import { mockApi, renderWithQuery, search } from "@/test/render";
+import { mockApi, renderWithQuery, router, search } from "@/test/render";
 
 import { CalendarView } from "./calendar-view";
 
@@ -23,6 +23,22 @@ function connection(overrides: Partial<Connection> = {}): Connection {
     reauth_by: "2026-12-02T08:00:00Z",
     scopes: [],
     selection_consent: CONSENT,
+    drive_granted: false,
+    drive_files: [],
+    reauth_warn_from: null,
+    gmail: {
+      granted: false,
+      consent: { version: "1.0", text: "Autonoetic reads only the Gmail messages that carry a label you select here." },
+      labels: [],
+      source_id: null,
+      collecting: false,
+      retained_data: null,
+      attachments_enabled: false,
+      messages: 0,
+      excluded: 0,
+      capped: false,
+      sync: null,
+    },
     calendars: [
       { calendar_id: "student@example.edu", display_name: "student@example.edu", primary: true, access_role: "owner", time_zone: "Asia/Karachi", selected: true, source_id: "s1",
         sync: { state: "up_to_date", error_code: null, last_success_at: new Date().toISOString(), last_attempt_at: null, next_sync_at: null, events: 5 } },
@@ -34,6 +50,8 @@ function connection(overrides: Partial<Connection> = {}): Connection {
 
 beforeEach(() => {
   navigateTo.mockReset();
+  router.replace.mockReset();
+  window.sessionStorage.clear();
   search.value = new URLSearchParams();
 });
 
@@ -60,6 +78,29 @@ describe("CalendarView", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect Google Calendar" }));
     expect(await screen.findByText("Google Calendar isn't set up on this server yet.")).toBeInTheDocument();
     expect(navigateTo).not.toHaveBeenCalled();
+  });
+
+  it("forwards a return from Google to Connections when the Drive flow started there", async () => {
+    window.sessionStorage.setItem("autonoetic.oauth-return", "/connections");
+    search.value = new URLSearchParams("error=precondition_failed");
+    mockApi({ "GET /api/v1/me": ME, "GET /api/v1/connections": { status: 200, body: [] } });
+    renderWithQuery(<CalendarView />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/connections?error=precondition_failed"));
+    expect(window.sessionStorage.getItem("autonoetic.oauth-return")).toBeNull();
+    expect(screen.queryByText(/needs both boxes/)).not.toBeInTheDocument();
+  });
+
+  it("connecting Google Calendar clears a Drive return left from an abandoned flow", async () => {
+    window.sessionStorage.setItem("autonoetic.oauth-return", "/connections");
+    mockApi({
+      "GET /api/v1/me": ME,
+      "GET /api/v1/connections": { status: 200, body: [] },
+      "POST /api/v1/connections/google/start": { status: 200, body: { authorization_url: "https://accounts.example/consent" } },
+    });
+    renderWithQuery(<CalendarView />);
+    await userEvent.click(await screen.findByRole("button", { name: "Connect Google Calendar" }));
+    await waitFor(() => expect(navigateTo).toHaveBeenCalled());
+    expect(window.sessionStorage.getItem("autonoetic.oauth-return")).toBeNull();
   });
 
   it("explains a failed return from Google", async () => {

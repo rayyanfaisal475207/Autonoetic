@@ -403,7 +403,7 @@ def hydrate_chunks(session: Session, candidates: Sequence[Candidate]) -> list[Ca
             for r in session.execute(
                 text(
                     "SELECT c.id, c.text, i.id, i.title, v.version_no, c.char_start, c.char_end,"
-                    " v.created_at FROM chunks c"
+                    " v.created_at, c.provenance, c.injection_rule FROM chunks c"
                     " JOIN document_versions v ON v.id = c.document_version_id"
                     " JOIN source_items i ON i.id = v.source_item_id WHERE c.id = ANY(:ids)"
                 ),
@@ -427,6 +427,8 @@ def hydrate_chunks(session: Session, candidates: Sequence[Candidate]) -> list[Ca
             "doc_start": row[5],
             "doc_end": row[6],
             "added_at": row[7].isoformat(),
+            "provenance": row[8],  # document | email (email is untrusted input, SAFE-07)
+            "injection": row[9],  # the detector's rule when it flagged the chunk, else None
         }
         out.append(Candidate(c.kind, c.id, c.retriever, c.rank, c.score, row[1], row[2], meta))
     return out

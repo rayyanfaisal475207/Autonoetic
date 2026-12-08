@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 
 import { ConnectionCard, useGoogleRedirect } from "@/components/calendar/connection-card";
 import { UpcomingEvents } from "@/components/calendar/upcoming-events";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, api, describeError, fetchMe, queryKeys, unwrap } from "@/lib/api";
 import { syncView } from "@/lib/calendar";
+import { clearReturn, returnTarget } from "@/lib/drive";
 
 const RETURN_ERRORS: Record<string, string> = {
   validation_failed: "Google didn't grant access, or the sign-in link expired. Try connecting again.",
@@ -21,8 +22,17 @@ const RETURN_ERRORS: Record<string, string> = {
 
 function ReturnNotice() {
   const params = useSearchParams();
+  const router = useRouter();
+  // Google returns here; a flow started on Connections (Drive) goes back there.
+  const forward = returnTarget(params);
+  useEffect(() => {
+    if (!forward) return;
+    clearReturn();
+    router.replace(forward);
+  }, [forward, router]);
   const error = params.get("error");
   const connected = params.get("account_id");
+  if (forward) return null;
   if (error) {
     return (
       <Alert variant="destructive">

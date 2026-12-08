@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Working plan v1.2 — 6 December 2026 (aligned with SRS v1.4, SDS v1.1, Test Plan v1.1 and the 5 December SDS review decisions; see [§18 Change log](#18-change-log)) |
+| Status | **Final plan v1.3** — 8 December 2026. Checked requirement by requirement against SRS v1.4 (all 63 MVP 2 requirements), Test Plan v1.1 (all 33 MVP 2 test cases), SDS v1.1 and the main plan's MVP 2 scope; see [§18 Change log](#18-change-log). MVP 2 work that needs no model starts before the `mvp1` tag ([§2.5](#25-early-start-what-begins-before-mvp-1-is-tagged)) |
 | Scope authority | [`Autonoetic_Project_Specification.docx`](../Autonoetic_Project_Specification.docx) (final scope) |
 | Requirements, design and tests | [`MD/Autonoetic_SRS_v1.4.docx`](../MD/Autonoetic_SRS_v1.4.docx) (requirement IDs `REQ-…`, `SEC-…`, `PERF-…`, `SAFE-…`, `QUAL-…`, `OTH-…`, `BR-…`), [`MD/Autonoetic_SDS_v1.1.docx`](../MD/Autonoetic_SDS_v1.1.docx) (component IDs C01–C36, API, ADRs, open issues OI-xx) and [`MD/18080_Autonoetic_Test_Plan_v1.1.docx`](../MD/18080_Autonoetic_Test_Plan_v1.1.docx) (test cases `TC-…`, MVP 2 suites in its §6.3). Where this plan and those documents differ, the documents win and this plan is corrected. |
 | Schedule | Project weeks **W8–W12** (SDS Table 23); week numbers only, no calendar dates |
@@ -36,7 +36,7 @@
 - tag an uploaded document as **authoritative** so it wins conflicts with a recorded reason (REQ-4.3-17), and **undo a correction** within 10 minutes (REQ-4.7-17);
 - view a **person** entity with its aliases and sources and delete it, with the deletion cascading to every store (REQ-4.8-12).
 
-**Prerequisite: MVP 1 Phase 4.** Before any MVP 2 epic starts, the team finishes the MVP 1 close-out epics MC1–MC8 ([MVP 1 plan, Phase 4](../mvp1/README.md#phase-4--close-out-against-srs-v14-before-mvp-2-starts)) and signs Grounded Memory Readiness. That includes the rate limits, Origin/CSRF check and dependency/image/licence scans that SDS review decision OI-19 had placed in MVP 2 (now built in MVP 1 MC1 and MC2), and the base prompt-injection suite of at least 40 cases (MC7). Only the **model** work of the close-out moves into MVP 2 (C1 below).
+**Prerequisite: MVP 1 Phase 4.** MVP 1's close-out epics MC1–MC7 are done, including the rate limits, Origin/CSRF check and dependency/image/licence scans that SDS review decision OI-19 had placed in MVP 2 (built in MC1 and MC2) and the base prompt-injection suite of at least 40 cases (MC7). MC8 (records and sign-off) and the model runs are still open ([MVP 1 plan, Phase 4](../mvp1/README.md#phase-4--close-out-against-srs-v14-before-mvp-2-starts)). Under decision **D-17** (§2.2), MVP 2 epics that need neither a model nor an open MVP 1 item start now, in parallel with the close-out ([§2.5](#25-early-start-what-begins-before-mvp-1-is-tagged)). MVP 2 is **not signed** (MVP2 9) until MVP 1 is tagged `mvp1` and C1 is closed. Only the **model** work of the close-out moves into MVP 2 (C1 below).
 
 **What this proves (Gate 4 / Primary Workflow Readiness evidence, main plan):**
 
@@ -82,7 +82,7 @@ MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is ze
 
 | # | Open MVP 1 item (model work, moved to MVP 2) | Why it matters for MVP 2 | Owner lane |
 |---|---|---|---|
-| 1 | Claim F1 0.586 against 0.75 (recall 0.518 is the main loss) | MVP 2 relations (E05), commitments (F1 ≥ 0.7) and briefs are built on extracted claims; email is harder than documents (main-plan risk R6) | M |
+| 1 | Claim F1 0.586 against 0.75 (recall 0.518 is the main loss), scored on gold `dev.2`; it must be measured again on the audited gold `datasets-mvp1-v0.1.0-dev.3` (547 spans, 2026-12-07) | MVP 2 relations (E05), commitments (F1 ≥ 0.7) and briefs are built on extracted claims; email is harder than documents (main-plan risk R6) | M |
 | 2 | Forbidden claim on DEV-01 c022 (exam room): the deterministic guard is in place but not yet confirmed with a Qwen run | Same failure class (plausible but unsupported value) would appear in briefs | M |
 | 3 | Embedder not confirmed (`qwen3-embedding:0.6b` vs `bge-m3`); SDS OI-02 targets W8 | Re-embedding after MVP 2 data lands is more expensive; decide before DS4 is loaded | M |
 | 4 | F8 hand-off: human double-scoring of model outputs, model licence review (OTH-15), exact model revisions in the registry | Model choices for MVP 2 must rest on a signed selection record | M |
@@ -106,6 +106,7 @@ MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is ze
 | E-06 | Locked-test custodian | DS4 (more worlds generated) | **Decided** (SRS v1.4 OTH-26, BR-06; SDS OI-09 closed) | The **supervisor** holds the locked TEST set and its key. The supervisor receives TEST-01..03's Gmail/Drive parts; hashes go in `dataset_versions`. |
 | OI-11 | Review rule for sensitive code paths with two team members (SDS open issue) | Every PR touching migrations, contracts, auth, policy, deletion, identity | Open, target before W8 | Proposed in §3: the other member reviews, and the supervisor is asked for a second look on migrations and identity merge/unmerge before Gate 4. |
 | A13–A27 | §4 adjustments | Schema and epic scope | Proposed | Approve before MVP2 1 and F11. |
+| D-17 | Start MVP 2 before the `mvp1` tag | Every MVP 2 epic in §2.5 | **Decided** 2026-12-08 (zarshamwaleed), for rayyanfaisal475207 to confirm | Work that needs no model and no open MVP 1 item starts now (§2.5). Model work, DS4 loading and the MVP 2 sign-off wait for MVP 1's model runs and the `mvp1` tag. Nothing in MVP 2 changes MVP 1's recorded numbers. |
 
 ### 2.3 Accounts and environment
 
@@ -113,7 +114,7 @@ MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is ze
 - [ ] **Pub/Sub topic** `gmail-push-staging` with the Gmail service account granted publish rights, and a push subscription to the staging webhook (only if D-13 is approved).
 - [ ] **Synthetic Google test accounts**: at least two (one per DEV world used in staging), registered as test users. Load each with that world's Drive files and emails using the seeding tools in F12 (A27). **Never personal accounts.**
 - [ ] **Neo4j 5 Community** pulled locally (Compose `world-model` profile, §10). Docker Desktop memory raised to at least 8 GB.
-- [ ] **DVC remotes** (still open from MVP 1) — required before DS4 tags a dataset.
+- [ ] **DVC remotes**: the development remote `team-drive` (a shared Google Drive folder) and the `dvc.yaml` pipeline were set up in MVP 1 on 2026-12-07; its first push is still open, and the supervisor's locked-test remote is separate. Required before DS4 tags a dataset.
 - [ ] Optional: **staging VM** (4 vCPU / 16 GB is enough for staging; the main plan's 8 vCPU / 32 GB sizing is for staging + pilot), domain, DNS and Caddy (D-13).
 
 ### 2.4 Main-plan dependencies (Appendix A) — the critical path
@@ -124,13 +125,39 @@ MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is ze
 | MVP2 2 Conflict and relationships | MVP2 1 | — |
 | MVP2 3 Neo4j projection | MVP2 1–2 | — |
 | MVP2 4 Drive | MVP1 7 (connector SDK + Calendar) | Built |
-| MVP2 5 Gmail | MVP1 7 | Built |
+| MVP2 5 Gmail | P, M | zarshamwaleed | W9 | In progress (2026-12-08): backend built against the mock Gmail: `gmail.readonly` by incremental consent (reconnect asks for every scope held), label selection with the recommended "Autonoetic" label and one source per mailbox (migration `0026_gmail`), label-restricted initial sync (one list per label, `newer_than:90d`, cap 2,000) and history polling, a budgeted resync on a history 404, label removal → excluded at once and deleted after 30 days unless relabelled, `messageDeleted` → provider deletion, attachments off by default (PDF/DOCX/TXT up to 10 MB), a quota token bucket per account, the three disconnect choices, Gmail/`.eml` parity through the shared `email/` normalizer, and email chunks tagged untrusted with an injection detector whose flags can't be the sole support (migration `0027_untrusted_chunks`). SDK contract suite green for Gmail. Web: the Connections screen's Gmail part (label explanation before connecting, label selection with "Autonoetic" recommended, attachment toggle, message and excluded counts, sync status with reasons, the 24-h Testing-mode expiry warning and `reauth_required`, the three disconnect choices behind a confirmation; axe in component and Playwright tests). To do: console rows and the staging proof, including the 7-day expiry, and the MVP2 0 review of the draft wireframe | [Gmail checklist](../mvp1/docs/connectors/gmail-checklist.md); `mvp1/services/backend/tests/integration/test_gmail.py` |
 | MVP2 6 Hybrid retrieval and explanations | MVP2 1–5 | — |
 | MVP2 7 Commitments and contradiction review | MVP2 2, 5–6 | — |
 | MVP2 8 Meeting/project preparation | MVP2 4–7 | — |
 | MVP2 9 Primary Workflow Readiness | MVP2 1–8 | — |
 
 MVP2 4 and MVP2 5 (connectors) can start **on day one** in parallel with MVP2 1, because they only need MVP 1's connector SDK and the new mock providers (F11).
+
+### 2.5 Early start: what begins before MVP 1 is tagged
+
+Decision D-17 (§2.2). The test for every item: it needs **no real model run** and **no open MVP 1 item** (the model runs through the evaluation tunnel, the DVC push, the Calendar expiry check and the sign-off). Code is built and tested with the mock providers and the scripted models, exactly as MVP 1 was.
+
+| Epic | Starts now | Waits for MVP 1 close-out or a model |
+|---|---|---|
+| G1 Decisions and accounts | Decision rows; Drive, Gmail and Picker APIs on the existing Cloud project; Neo4j pulled locally | — |
+| F11 Mock Gmail, Drive and Picker | **All of it** (first in lane P) | — |
+| F12 Generator: email, Drive, meetings | **All of it**, starting with DEV-02 (the demonstration world) | — |
+| DS4 MVP 2 worlds | Generation and audit of the new parts | Loading for evaluation and the tag `datasets-mvp2-v0.1.0`: after the embedder decision (C1, M10) and the DVC push |
+| DS5 / DS6 Gold sets | Gold builders and generated gold | Double annotation (both members) |
+| MVP2 4 Drive, MVP2 5 Gmail | Provider checklists, connectors, `email/` normalizer, `.eml` fallback, screens, mock fixture tests | Staging proofs (§2.3 accounts); email-aware extraction prompts (M11) |
+| MVP2 11 Staging and push | Webhook verification, `push_channels`, renewal, all on the mocks | Live push (D-13, TBD-1) |
+| MVP2 0, AU1, MVP2 1, MVP2 2 | All of it (lane B / E/I, deterministic) | — |
+| MVP2 3 Neo4j | Compose profile, `GraphRepository`, Cypher lint, projector, reconciliation, fallback | — |
+| MVP2 6, MVP2 7, MVP2 10 | Deterministic code: graph retriever, fusion, Why and Why-not, conflict cards, commitment table and confirmation, reranking | Measured targets with the real model; commitment extraction prompts (M11) |
+| MVP2 8 Briefs and agent guardrails | Typed pipeline, template fallback, schema validator, triggers, guardrails, with scripted models | Brief prompts and scorecard (M12, M13); E21 on the real model |
+| F13 Evaluation harness | Timeline replay, scorers checked with oracle and stub outputs, C−graph and C−temporal flags | Real-model runs |
+| C1, M9–M14, MVP2 9 | — | MVP 1's model runs (tunnel); the `mvp1` tag before MVP2 9 is signed |
+
+**Rules for the early start:**
+
+- MVP 1's close-out (MC8 and the C1 runs) keeps priority on the day it is scheduled.
+- Every MVP 2 commit passes the MVP 1 suites; nothing changes a recorded MVP 1 number.
+- MVP 2 can be tagged `mvp2-rc1` only after `mvp1` exists.
 
 ---
 
@@ -359,7 +386,7 @@ Forward-only Alembic migrations, one feature group each, numbered at merge (MVP 
 |---|---|---|
 | `identity` | `entity_aliases`, `identity_candidates`, `identity_decisions`, `entity_redirects`; `entities.status`, `row_version`; alias backfill (A20) | MVP2 1 |
 | `relationships_conflicts` | `relationships`, `relationship_evidence`; conflict groups (`facts.group_status` widening, `conflict_groups` view); `evidence.origin_fingerprint` index | MVP2 2 |
-| `graph_projection` | `projection_status` rows for store `neo4j`; `reconciliation_runs`; `processing_jobs` checkpoint for backfill; `feature_flags` row `capability.graph` | MVP2 3 |
+| `graph_projection` | `projection_status` rows for store `neo4j`; `reconciliation_runs` rows for store `neo4j` (the table exists since MVP 1, migration `0006`); `processing_jobs` checkpoint for backfill; `feature_flags` row `capability.graph` | MVP2 3 |
 | `drive` | Drive source/item fields (picked file ID, export MIME, provider checksum, `too_large`, `trashed`), `connector_cursors` start-page token | MVP2 4 |
 | `gmail` | Selected labels on `sources`, message/thread items, label-state history, `excluded_at`, attachment toggle | MVP2 5 |
 | `push_channels` | Channel ID, resource ID, token hash, expiry, state (table name from the SDS connector design) | MVP2 11 |
@@ -485,7 +512,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
 - Build, in `eval/`:
   - world loader replays Gmail and Drive timelines through the mock providers with the simulated clock;
   - condition flags `C-graph` and `C-temporal` (A18);
-  - scorers: `identity.py` (E04: pairwise P/R/F1, B-cubed, false-merge rate), `graph.py` (E05), `conflicts.py` (E11, with the "newest wins" baseline), `forgetting.py` (E10, obsolete-use rate, false-premise correction), `longitudinal.py` (E09), `rerank.py` (E15), `brief.py` (E21: contextual correctness, traceability, source P/R, commitment F1, change recall, contradiction recall, missing-access correctness, timing);
+  - scorers: `identity.py` (E04: pairwise P/R/F1, B-cubed, false-merge rate), `graph.py` (E05), `conflicts.py` (E11, with the "newest wins" baseline), `forgetting.py` (E10, obsolete-use rate, false-premise correction), `longitudinal.py` (E09), `rerank.py` (E15), `trust.py` (E16, trust calibration from convincing ratings), `why_not.py` (E30: every Why-not resolves to a recorded runner-up or version and made no model call), `brief.py` (E21: contextual correctness, traceability, source P/R, commitment F1, change recall, contradiction recall, missing-access correctness, timing);
   - permission counterfactual runner for label/file/disconnect variants (E13);
   - `eval_runs` rows record dataset `datasets-mvp2-*`, graph flag and identity policy version;
   - nightly job on the DEV subset switched **on** (it was on demand in MVP 1); **weekly validation suite** from MVP 2 (main plan, *Harness implementation*).
@@ -499,7 +526,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
 
 **MVP2 0 — UX design for MVP 2 screens** · depends: — · lane E · S
 
-- Build: wireframes (added to `mvp1/docs/web/wireframes.md`) for: Sources (Drive Picker with authority tag, Gmail label selection with privacy explanation, sync status per source, three disconnect choices for Drive and Gmail), People (entity page: aliases with their sources, relationships with current/former, merge history, Unmerge), Identity review ("Same person / Different people / Not sure"), Conflicts (ConflictCard), Commitments (confirm owner/date, Not mine, awaiting others), Brief (sections, citations, `missing_access`, outdated banner, Regenerate, section usefulness 1–5, "Something missing?"), the Why/Why-not panel in chat with graph paths.
+- Build: wireframes (added to `mvp1/docs/web/wireframes.md`) for: Connections (SRS Table 12's MVP 2 screen, added to the navigation: Drive Picker with authority tag, Gmail label selection with privacy explanation, sync status per source, three disconnect choices for Drive and Gmail), People (entity page: aliases with their sources, relationships with current/former, merge history, Unmerge), Identity review ("Same person / Different people / Not sure"), Conflicts (ConflictCard), Commitments (confirm owner/date, Not mine, awaiting others), Brief (sections, citations, `missing_access`, outdated banner, Regenerate, section usefulness 1–5, "Something missing?"), the Why/Why-not panel in chat with graph paths.
 - Done when: the wireframes are reviewed by the team.
 - Commits:
   - `docs(web): add MVP 2 wireframes`
@@ -531,7 +558,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
   - `is_self` handling for "I", "me" and the user's own names and addresses;
   - merges as append-only `identity_decisions` plus `entity_redirects`; reads follow redirects;
   - **unmerge**: delete the redirect, restore alias ownership, re-point facts/relationships/commitments, re-project through the outbox;
-  - review queue API and screens (§7.3); "Not sure" keeps separate with a 30-day re-ask suppression;
+  - review queue API and screens (§7.3); "Not sure" keeps separate with a 30-day re-ask suppression; review items **count toward the insight budget** (REQ-4.8-05): each item is recorded as an insight-feed item now, so MVP 3's budgets (C24) count it without a migration;
   - **person view and delete** (REQ-4.8-12): `GET /entities/{id}` shows aliases, sources, relationships and merge history; deleting a person cascades through facts, relationships, commitments, candidates, Chroma and Neo4j through the deletion orchestrator (C34), verified with zero residue (TC-4.8-05);
   - **no free-form person summary** anywhere (REQ-4.12-14): the entity page shows only cited attributes and relationships.
 - Done when:
@@ -548,10 +575,10 @@ Each epic lists: **objective · depends on · lane · size · build · done when
   - `feat(web): add people pages and identity review`
   - `test(eval): add entity resolution evaluation E04`
 
-**MVP2 2 — Conflict and temporal relationship policy (C11–C13)** · depends: MVP2 1 · lane B · L · SRS REQ-4.7-11, REQ-4.7-16, REQ-4.7-17, REQ-4.3-17, REQ-4.8-07 · tests TC-4.3-07, TC-4.7-07, TC-4.8-03
+**MVP2 2 — Conflict and temporal relationship policy (C11–C13)** · depends: MVP2 1 · lane B · L · SRS REQ-4.7-09, REQ-4.7-11, REQ-4.7-16, REQ-4.7-17, REQ-4.3-17, REQ-4.8-07 · tests TC-4.3-07, TC-4.7-07, TC-4.8-03
 
 - Build, in `world_state/` (split from `memory/world_state.py`, behaviour-preserving first):
-  - the **full** global conflict hierarchy and the main plan's deterministic algorithm (steps 1–8), extending MVP 1's subset: `direct_participant`, newer-equal-authority for time-sensitive claims only, independent corroboration, `CORRECTION_CHALLENGED_BY_AUTHORITY`, `BELOW_USER_CONFIRMED(_MINOR)`, material-claim detection;
+  - the **full** global conflict hierarchy in the SRS authority order (REQ-4.7-09: user correction; authoritative issuer or system of record; direct participant; newer evidence of equal authority, for time-sensitive claims only; independent corroboration; older evidence; derived inference), each decision recording its **selection reason code**, and the main plan's deterministic algorithm (steps 1–8), extending MVP 1's subset: `direct_participant`, newer-equal-authority for time-sensitive claims only, independent corroboration, `CORRECTION_CHALLENGED_BY_AUTHORITY`, `BELOW_USER_CONFIRMED(_MINOR)`, material-claim detection;
   - the **authority map** as versioned configuration (`config/authority/map-v1.yaml`): syllabus/course documents, calendar organizer copy, the user for preferences; Drive authority tag from pick time; **authoritative tag on uploads** (REQ-4.3-17): the tagged document wins equal-rank conflicts with a recorded reason (TC-4.3-07);
   - **origin independence**: `origin_fingerprint` from message ID, thread root and quoted-content hash for email; from file ID for Drive; forwarded and quoted copies share a fingerprint and don't count as independent;
   - `relationships` and `relationship_evidence` with ownership ("Ali's supervisor" is owned by Ali), `rel_status` current/former/possible, append-only versions;
@@ -579,7 +606,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
   - `GraphRepository` (official Python driver) — the **only** place Cypher lives; it injects `$user_id`; CI lint fails on Cypher strings elsewhere;
   - constraints (`canonical_id` unique per label) and `user_id` indexes;
   - graph projector consuming entity, relationship, fact, commitment, document and deletion events on its own Celery queue `graph` (SDS queue name); version checks against `projection_status`;
-  - reconciliation (missing/stale/orphaned) nightly per user, and full rebuild/backfill (`autonoetic-admin backfill --store neo4j`); the same backfill command **re-embeds** Chroma when the embedding model changes (`--store chroma --reembed`, REQ-4.8-11, M10), recording the model version on every vector (ADR 007);
+  - nightly per-user reconciliation of **both** derived stores (REQ-4.8-10): the Chroma index (MVP 1 already has `reconcile_user`, `rebuild_user` and the `reconciliation_runs` table, run on demand; MVP 2 schedules them nightly) and, when enabled, Neo4j, compared with canonical IDs and versions; repair missing or stale items, delete orphans, record a drift metric per store, and alert when drift exceeds 0.5% (provisional) or any orphan belongs to deleted data (a sixth MC6 alert rule); and full rebuild/backfill (`autonoetic-admin backfill --store neo4j`); the same backfill command **re-embeds** Chroma when the embedding model changes (`--store chroma --reembed`, REQ-4.8-11, M10), recording the model version on every vector (ADR 007);
   - PostgreSQL fallback traversal (§7.4);
   - deletion coordinator and E12 verification extended to Neo4j.
 - Done when:
@@ -737,7 +764,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
 
 **MVP2 11 — Staging environment and push channels** *(added, A14)* · depends: MVP2 4–5 (live proof needs D-13 / TBD-1) · lane P · M · SRS REQ-4.2-18, REQ-4.2-19, REQ-4.5-09 (High) · test TC-4.2-07
 
-- Build: staging Compose project with Caddy (automatic TLS) on the VM; secrets with SOPS + age; webhook routes `POST /webhooks/google` and `POST /webhooks/pubsub` with verification (Calendar/Drive channel token compared in constant time; Gmail Pub/Sub JWT audience and issuer checked; delivery-id deduplication), built and tested against the mock providers **in every environment**; `push_channels` table; `ensure_push_channel` for Calendar and Drive; Gmail `watch` on selected labels; channel renewal scan on the scheduler (stop the old channel only after the replacement succeeds); push enqueues incremental sync, **polling stays on as the fallback** and hourly reconciliation catches missed pushes; runbooks for channel renewal failure and weekly Gmail reauth.
+- Build: staging Compose project with Caddy (automatic TLS) on the VM; secrets with SOPS + age; webhook routes `POST /webhooks/google` and `POST /webhooks/pubsub` with verification (Calendar/Drive channel token compared in constant time; Gmail Pub/Sub JWT audience and issuer checked; delivery-id deduplication; REQ-4.2-18: an invalid signature returns **401** with a security audit event, and an unknown channel returns **404** and sends a `channels.stop` request), built and tested against the mock providers **in every environment**; `push_channels` table; `ensure_push_channel` for Calendar and Drive; Gmail `watch` on selected labels; channel renewal scan on the scheduler (stop the old channel only after the replacement succeeds); push enqueues incremental sync, **polling stays on as the fallback** and hourly reconciliation catches missed pushes; runbooks for channel renewal failure and weekly Gmail reauth.
 - Done when: in staging, an edit to a synthetic account's calendar, picked Drive file and labelled email each reaches the app within the provisional lag target through push; a forged webhook is rejected and audited; a lost push is caught by reconciliation; renewal is shown working on a short-expiry test channel.
 - Commits:
   - `chore(infra): add staging Compose project with Caddy and SOPS secrets`
@@ -751,7 +778,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
 
 - Build:
   - the deterministic cross-source demonstration (§1) as `eval/autonoetic_eval/demonstration_mvp2.py`, through the real API and workers with scripted models (and `--model gateway` for the real ones), including Neo4j stopped mid-run and the Gmail Stop-and-Exclude step;
-  - the MVP 2 evaluation report: A, B, B′, C, C−graph, C−temporal on DEV and VAL worlds (VAL for calibration only; **no locked-test access**), with E04, E05, E06, E08, E09, E10, E11, E12, E13, E15, E21, E26, E28, E29; the weekly validation suite has run from W9;
+  - the MVP 2 evaluation report: A, B, B′, C, C−graph, C−temporal on DEV and VAL worlds (VAL for calibration only; **no locked-test access**), with E04, E05, E06, E07, E08, E09, E10, E11, E12, E13, E15, E21, E26, E28, E29, plus E16 and E30 as development measurements (reported, targets set at MVP 5); the weekly validation suite has run from W9;
   - the closure of the MVP 1 deviation (claim F1 and DEV-01 c022, OI-09) reported with M9's numbers;
   - every MVP 2 test case in the Test Plan (§12) passing, with the run ids;
   - **calibration on VAL** of identity bands and conflict parameters, recorded as `policy-v1.1` (provisional until the MVP 5 freeze);
@@ -781,7 +808,8 @@ flowchart LR
   D4 & G5 & C7 --> B8[MVP2 8 Briefs]
   R6 --> F10[MVP2 10 Reranking]
   D4 & G5 --> S11[MVP2 11 Staging and push]
-  P4[MVP 1 Phase 4 signed] --> G1 & C1
+  P4[MVP 1 model runs] --> C1
+  T1[tag mvp1] --> R9
   G1 --> AU1[AU1 Google Sign-In]
   B8 & F10 & S11 & AU1 & DS56 & F13 & C1 --> R9[MVP2 9 Readiness]
 ```
@@ -802,7 +830,7 @@ flowchart LR
 
 Until DS4 is ready, both members develop against **DEV-01 with Gmail/Drive** rendered by F12 (generated first), and the mock providers' hand-written smoke fixtures.
 
-**Waves by project week** (SDS Table 23: MVP 2 = W8–W12; week numbers only). W8 starts only after MVP 1 Phase 4 is signed; if Phase 4 runs past the end of W7, the waves shift and the cut order in §15 is applied to protect Gate 4:
+**Waves by project week** (SDS Table 23: MVP 2 = W8–W12; week numbers only). Under D-17 the wave-1 items that need no model (§2.5) start before MVP 1 Phase 4 is signed; C1 and every model-dependent item wait for MVP 1's model runs. If the close-out runs past the end of W7, the model-dependent waves shift and the cut order in §15 is applied to protect Gate 4:
 
 | Week | Wave | Content | Exit |
 |---|---|---|---|
@@ -1127,7 +1155,7 @@ A requirement is not implemented merely because code exists (main plan): its row
 **Cut order if Primary Workflow Readiness is late.** The SRS contingency order (BR-13; SDS risk R1) governs; this plan applies it to MVP 2's epics, cutting from the top:
 
 1. **Neo4j** → capability flag off; the PostgreSQL bounded traversal keeps the graph retriever and the same C−graph ablation (SRS: Neo4j behind a flag with a PostgreSQL fallback).
-2. **Why-not** → delivered after Why; if late, Why (evidence, reasons, graph paths) ships and Why-not is limited to conflicts and superseded values (SRS: Why-not after Why).
+2. **Why-not** → delivered after Why. If late, Why (evidence, reasons, graph paths) ships in MVP 2 and Why-not moves to MVP 3's planning workflow (SRS Table 76, level 5: "Keep Why; limit Why-not to the planning workflow").
 3. **Brief sources** → the brief is completed over Calendar, documents and Drive first; Gmail live sync stays on mocks plus the `.eml` fallback, and its staging proof is deferred (SRS: brief over Calendar, documents and Drive first).
 4. **MVP2 10** feedback reranking and trust calibration → feedback stays captured, handlers move to MVP 3.
 5. **Live push in staging** → only if TBD-1 is not met; verification and renewal stay tested on mocks (push is High in the SRS, so it is not cut on its own).
@@ -1142,10 +1170,10 @@ Update this table in every epic evidence commit.
 
 | Epic | Lane | Owner | Week | Status | Evidence |
 |---|---|---|---|---|---|
-| G1 MVP 2 decisions and accounts | all | Both | W8 | Not started | |
+| G1 MVP 2 decisions and accounts | all | Both | W8 | In progress: plan finalised against SRS v1.4 and D-17 recorded (2026-12-08); accounts open | |
 | C1 MVP 1 model work carried into MVP 2 | M | rayyanfaisal475207 | W8 | Not started (MVP 1 Phase 4 first: MC1–MC8 in the [MVP 1 plan](../mvp1/README.md#12-status-tracker)) | |
 | AU1 Google Sign-In | B | rayyanfaisal475207 | W8 | Not started | |
-| F11 Mock Gmail, Drive, Picker | P | zarshamwaleed | W8 | Not started | |
+| F11 Mock Gmail, Drive, Picker | P | zarshamwaleed | W8 | **Built** (2026-12-08): mock Gmail v1, mock Drive v3 with the `drive.file` boundary, Picker stub, signed Pub/Sub and channel push sender; the SDK contract suite extension lands with the MVP2 4 and MVP2 5 connectors | `tools/mock-providers/README.md` |
 | F12 Generator: email, Drive, meetings | D | zarshamwaleed | W8 | Not started | |
 | DS4 MVP 2 worlds | D | zarshamwaleed | W9 | Not started | |
 | DS5 / DS6 Gold sets | D, M, E/I | zarshamwaleed (annotation with rayyanfaisal475207) | W10 | Not started | |
@@ -1154,8 +1182,8 @@ Update this table in every epic evidence commit.
 | MVP2 1 Identity resolution | B | rayyanfaisal475207 | W8–W9 | Not started | |
 | MVP2 2 Conflict and relationships | B | rayyanfaisal475207 | W9 | Not started | |
 | MVP2 3 Neo4j projection | B, P | rayyanfaisal475207 (projector), zarshamwaleed (infra) | W10 | Not started | |
-| MVP2 4 Drive | P | zarshamwaleed | W9 | Not started | |
-| MVP2 5 Gmail | P, M | zarshamwaleed | W9 | Not started | |
+| MVP2 4 Drive | P | zarshamwaleed | W9 | In progress (2026-12-08): backend built against the mock Drive: `drive.file` by incremental consent, Picker config and selection with authority tag, picked-file fetch (Docs → text, Sheets → CSV, binaries; `too_large` over 10 MB), versioning by provider checksum, change-cursor polling, trash/removal as provider deletion, 403 and 404 → `permission_lost`, three disconnect choices (migration `0025_drive`). Web: Connections screen (`/connections`) with the Picker (mock stub popup in development and CI, Google's Picker otherwise), authority tag, picked-file sync status with reasons (`too_large`, unsupported, `permission_lost`, trashed or gone from Drive), and the three disconnect choices behind a confirmation; axe (WCAG 2.2 AA) in the component and Playwright tests. SDK contract suite extended to Drive and Gmail (2026-12-08). To do: Cloud console rows and the staging proof (including the real Picker under the app's CSP), and the MVP2 0 review of the draft Connections wireframe | [Drive checklist](../mvp1/docs/connectors/google-drive-checklist.md); `mvp1/services/backend/tests/integration/test_drive.py`; `mvp1/apps/web/src/components/connections/`, `mvp1/apps/web/e2e/connections.spec.ts` |
+| MVP2 5 Gmail | P, M | zarshamwaleed | W9 | In progress (2026-12-08): `email/` normalizer (MIME, quotes, signatures, threads, identity observations), the `.eml` upload fallback, and the provider checklist from Google's documentation (`gmail.readonly` restricted, Testing route with 100 test users, `messages.get?format=full` at 60 quota units against 6,000/min per user, one list and history call per selected label); console rows, connector, screens and staging proof to do | [Gmail checklist](../mvp1/docs/connectors/gmail-checklist.md) |
 | MVP2 6 Hybrid retrieval and explanations | E/I, M | rayyanfaisal475207 | W10 | Not started | |
 | MVP2 7 Commitments and contradiction review | E/I, M | rayyanfaisal475207 | W11 | Not started | |
 | MVP2 8 Meeting/project preparation and agent guardrails | E/I | rayyanfaisal475207 | W11 | Not started | |
@@ -1203,4 +1231,5 @@ Update this table in every epic evidence commit.
 |---|---|---|
 | v1.0 | W7 | First MVP 2 plan. |
 | v1.1 | W7 | Aligned with SRS v1.4, SDS v1.1, Test Plan v1.1 and the 5 December SDS review decisions: two-member team and ownership (§3); schedule W8–W12 with weekly waves and Gate 4 at mid-defense (§9); English only, E32 and Roman Urdu removed (§5, §6); supervisor as locked-test custodian (E-06 decided); MVP 1 signed with recorded deviation, fix in MVP 2 (§2.1, C1, M9); D-07 decided by ADR 005 with agent guardrails in MVP2 8; MVP 1 items approved into MVP 2 added as epics **AU1** Google Sign-In and **H1** rate limits, Origin/CSRF check and dependency/image/licence scans; missing SRS requirements added (REQ-4.3-17, REQ-4.7-17, REQ-4.8-11, REQ-4.8-12, REQ-4.10-07, REQ-4.12-01/14/15/17, REQ-4.17-08/09, REQ-4.19-03, PERF-11, SAFE-07); SDS component IDs, API paths, queue names and `push_channels` adopted (§7); push treated as High but conditional on TBD-1; cut order follows SRS BR-13 (§15); Test Plan cases mapped in §12; ADR numbering shifted (§14); note on keeping code in `mvp1/` (§17). |
+| v1.3 | W7 | Final plan. Checked against SRS v1.4 (63 MVP 2 requirements), Test Plan v1.1 (33 MVP 2 cases), SDS v1.1 and the main plan; all were covered except these, now added: REQ-4.7-09 authority order with reason codes (MVP2 2); review items counted toward the insight budget (REQ-4.8-05, MVP2 1); Chroma reconciliation with drift alerts (REQ-4.8-10, MVP2 3); webhook 401/404 and `channels.stop` (REQ-4.2-18, MVP2 11); E07, E16 and E30 in the MVP 2 report and scorers; the Why-not cut follows SRS Table 76; the Connections screen named as in SRS Table 12. Decision D-17 and §2.5: MVP 2 work that needs no model starts before the `mvp1` tag. DVC remote status and the re-measure of claim F1 on gold `dev.3` updated. |
 | v1.2 | W7 | MVP 1 close-out moved ahead of MVP 2: the non-model gaps found in the SRS v1.4 review are built as MVP 1 Phase 4 epics MC1–MC8 (including rate limits, Origin/CSRF check and CI scans, which removes epic H1 from this plan, and the base injection suite). C1 now holds only the model work carried as deviations: claim F1, the c022 confirmation, the embedder decision, the F8 hand-off and the real-model injection run. |

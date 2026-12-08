@@ -13,6 +13,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from autonoetic_mock_providers.drive import DriveState
+from autonoetic_mock_providers.gmail import GmailState
+from autonoetic_mock_providers.push import Post, http_post
+from autonoetic_mock_providers.signing import Signer
+
 BASE_TIME = datetime(2026, 1, 1, tzinfo=UTC)
 
 FAULT_KINDS = frozenset(
@@ -29,6 +34,7 @@ FAULT_KINDS = frozenset(
         "malformed_item",  # an event without an id inside an otherwise valid page
         "duplicate",  # the first event of the page appears twice
         "invalid_grant",  # token endpoint refuses the grant
+        "export_too_large",  # Drive files.export: 403 exportSizeLimitExceeded
     }
 )
 
@@ -72,8 +78,16 @@ class MockState:
     codes: dict[str, dict[str, Any]] = field(default_factory=dict)
     access_tokens: dict[str, datetime] = field(default_factory=dict)
     refresh_tokens: set[str] = field(default_factory=set)
+    token_scopes: dict[str, str] = field(default_factory=dict)  # access or refresh token -> scopes
     faults: list[Fault] = field(default_factory=list)
     requests: list[tuple[str, str]] = field(default_factory=list)
+    # (method, path, query string): lets tests assert which labels or files were asked for.
+    query_log: list[tuple[str, str, str]] = field(default_factory=list)
+    gmail: GmailState = field(default_factory=GmailState)
+    drive: DriveState = field(default_factory=DriveState)
+    push_post: Post = http_post  # how push deliveries are sent; tests may capture them
+    push_count: int = 0  # Pub/Sub message ids and channel message numbers
+    _signer: Signer | None = None
     now: datetime = BASE_TIME
     _fixture: tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]] | None = None
 
@@ -81,13 +95,14 @@ class MockState:
 
     @classmethod
     def from_world(cls, world_dir: Path) -> "MockState":
-        """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``."""
+        """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``, and
+        the world's ``gmail/`` and ``drive/`` folders when it has them."""
         calendar_dir = world_dir / "calendar"
         listing = json.loads((calendar_dir / "calendar_list.json").read_text(encoding="utf-8"))
         events: dict[str, list[dict[str, Any]]] = {}
         for path in sorted((calendar_dir / "events").glob("*.json")):
             events[path.stem] = json.loads(path.read_text(encoding="utf-8"))
-        state = cls()
+        state = cls(gmail=GmailState.from_world(world_dir), drive=DriveState.from_world(world_dir))
         state._fixture = (listing["items"], events)
         state.reset()
         return state
@@ -100,7 +115,10 @@ class MockState:
         self.seq = self.sync_epoch = 0
         self.deleted_calendars = set()
         self.codes, self.access_tokens, self.refresh_tokens = {}, {}, set()
-        self.faults, self.requests = [], []
+        self.token_scopes = {}
+        self.faults, self.requests, self.query_log = [], [], []
+        self.gmail.reset()
+        self.drive.reset()
         self.oauth.granted_scopes = None
         for calendar_id, items in events.items():
             self.events[calendar_id] = {}
@@ -129,15 +147,24 @@ class MockState:
 
     # --- tokens -------------------------------------------------------------------------
 
-    def issue_tokens(self, scopes: str) -> dict[str, Any]:
+    def issue_tokens(self, scopes: str, *, include_granted: bool = False) -> dict[str, Any]:
+        """Tokens for the scopes the "user" ticked. With ``include_granted_scopes=true``
+        (incremental authorization), the grant also covers every scope granted before and not
+        revoked, as at Google: the mock has one account, so that is every live refresh token's
+        scopes."""
         access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+        granted = self.oauth.granted_scopes if self.oauth.granted_scopes is not None else scopes
+        if include_granted:
+            earlier = {s for r in self.refresh_tokens for s in self.token_scopes.get(r, "").split()}
+            granted = " ".join(sorted(set(granted.split()) | earlier))
         self.access_tokens[access] = self.now + timedelta(seconds=self.oauth.access_token_ttl_s)
         self.refresh_tokens.add(refresh)
+        self.token_scopes[access] = self.token_scopes[refresh] = granted
         return {
             "access_token": access,
             "refresh_token": refresh,
             "expires_in": self.oauth.access_token_ttl_s,
-            "scope": self.oauth.granted_scopes if self.oauth.granted_scopes is not None else scopes,
+            "scope": granted,
             "token_type": "Bearer",
         }
 
@@ -146,6 +173,7 @@ class MockState:
             return None
         access = secrets.token_urlsafe(24)
         self.access_tokens[access] = self.now + timedelta(seconds=self.oauth.access_token_ttl_s)
+        self.token_scopes[access] = self.token_scopes.get(refresh_token, "")
         return {
             "access_token": access,
             "expires_in": self.oauth.access_token_ttl_s,
@@ -155,6 +183,17 @@ class MockState:
     def token_valid(self, token: str) -> bool:
         expiry = self.access_tokens.get(token)
         return expiry is not None and expiry > self.now
+
+    def signer(self) -> Signer:
+        """The RSA keys for push and sign-in tokens, made on first use (key generation is slow,
+        and most tests never need it)."""
+        if self._signer is None:
+            self._signer = Signer()
+        return self._signer
+
+    def granted_scopes(self, token: str) -> str | None:
+        """The scopes of a valid access token; None when the token is unknown or expired."""
+        return self.token_scopes.get(token, "") if self.token_valid(token) else None
 
     def expire_access_tokens(self) -> None:
         self.access_tokens = {}

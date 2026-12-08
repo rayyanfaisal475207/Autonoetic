@@ -60,6 +60,8 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/documents/{item_id}/versions"): UPLOAD,
     ("POST", "/api/v1/chat/sessions/{chat_session_id}/messages"): CHAT,
     ("POST", "/api/v1/connections/{account_id}/sync"): CONNECTOR_SYNC,
+    ("POST", "/api/v1/connections/drive/picker"): CONNECTOR_SYNC,  # picking starts syncs
+    ("PUT", "/api/v1/connections/gmail/labels"): CONNECTOR_SYNC,  # selecting starts a sync
     ("POST", "/api/v1/feedback"): FEEDBACK,
 }
 
@@ -74,6 +76,10 @@ class RateLimitStore(Protocol):
     def take(
         self, key: str, capacity: int, per_minute: float, now: float, cost: int = 1
     ) -> Decision: ...
+
+    def drain(self, key: str, now: float) -> None:
+        """Empty the bucket: the provider said we are over its limit (Gmail quota, MVP2 5)."""
+        ...
 
 
 def _refill(
@@ -103,6 +109,10 @@ class MemoryRateLimitStore:
                 return Decision(True)
             self._buckets[key] = (tokens, updated)
             return Decision(False, max(1, math.ceil((cost - tokens) / rate)))
+
+    def drain(self, key: str, now: float) -> None:
+        with self._lock:
+            self._buckets[key] = (0.0, now)
 
 
 # KEYS[1] bucket; ARGV capacity, tokens per second, now (seconds), cost. Returns {allowed, wait}.
@@ -154,6 +164,9 @@ class RedisRateLimitStore:
         if int(allowed) == 1:
             return Decision(True)
         return Decision(False, max(1, math.ceil(float(wait))))
+
+    def drain(self, key: str, now: float) -> None:
+        self._client.hset(key, mapping={"t": "0", "ts": str(now)})
 
 
 def store_from(settings: Settings) -> RateLimitStore:

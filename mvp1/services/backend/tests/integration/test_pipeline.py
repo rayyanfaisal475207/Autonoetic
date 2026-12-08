@@ -138,6 +138,42 @@ def test_upload_is_parsed_chunked_indexed_and_projected(pipe: Pipeline, tenant: 
     assert {r[0] for r in refs} == {"projected"} and len(refs) == len(chunks)
 
 
+def test_an_eml_upload_is_parsed_and_chunked_without_its_quote(
+    pipe: Pipeline, tenant: Tenant
+) -> None:
+    """The email fallback (REQ-4.5-12, A17) goes through the same pipeline as any upload."""
+    eml = (
+        b"From: Sara Ahmed <sara.ahmed@example.com>\r\n"
+        b"To: Ali Khan <ali.khan@example.com>\r\n"
+        b"Subject: Vendor quote\r\n"
+        b"Date: Tue, 6 Jan 2026 10:00:00 +0000\r\n"
+        b"Message-ID: <quote-1@example.com>\r\n\r\n"
+        b"I will send the vendor quote by Thursday 8 January.\r\n\r\n"
+        b"On Mon, 5 Jan 2026, Ali Khan wrote:\r\n"
+        b"> Can you get the quote from Brightline?\r\n"
+    )
+    item = upload_document(
+        pipe.db.app, pipe.objects, pipe.ctx(tenant), eml, "vendor-quote.eml", now=START
+    )
+    pipe.drain()
+    assert "parser" in pipe.ran and "chroma_projector" in pipe.ran
+    status, searchable, error, chunk_count = _version(pipe, item.item_id)
+    assert (status, searchable, error) == ("parsed", True, None) and chunk_count >= 1
+    texts = " ".join(
+        c.text
+        for c in owner_rows(pipe.db, "SELECT text FROM chunks WHERE user_id = :u", u=tenant.user_id)
+    )
+    assert "vendor quote by Thursday 8 January" in texts
+    assert "Brightline" not in texts  # the quoted earlier message is not indexed again
+    mime = owner_rows(
+        pipe.db,
+        "SELECT a.mime FROM document_versions v JOIN artifacts a ON a.id = v.artifact_id"
+        " WHERE v.source_item_id = :i",
+        i=item.item_id,
+    )[0][0]
+    assert mime == "message/rfc822"
+
+
 def test_keyword_index_finds_chunks_for_the_tenant_only(
     pipe: Pipeline, tenant: Tenant, database: Database
 ) -> None:

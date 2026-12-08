@@ -4,16 +4,28 @@
 // the nonce from the request's policy and puts it on its own scripts, so no inline script
 // without the nonce can run. Inline `style` attributes stay allowed (style-src-attr): UI
 // libraries set them, and they cannot run code.
+//
+// Google Drive's file picker (MVP2 4) is the one third party: Google's Picker renders in an
+// iframe on docs.google.com, and Google Identity Services (accounts.google.com/gsi) gives the
+// browser its short-lived drive.file token. Their scripts load from our own nonce-bearing code,
+// which 'strict-dynamic' already allows; the origins below are the frames, connections and
+// styles Google documents for them
+// (https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid,
+// https://developers.google.com/workspace/drive/picker/guides/web-picker).
+const GOOGLE_PICKER_FRAMES = "https://docs.google.com https://accounts.google.com/gsi/";
+const GOOGLE_GSI = "https://accounts.google.com/gsi/";
+const GOOGLE_GSI_STYLE = "https://accounts.google.com/gsi/style";
 
 export function contentSecurityPolicy(nonce: string, dev: boolean): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}'`,
+    `style-src 'self' 'nonce-${nonce}' ${GOOGLE_GSI_STYLE}`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    `connect-src 'self'${dev ? " ws:" : ""}`,
+    `connect-src 'self' ${GOOGLE_GSI}${dev ? " ws:" : ""}`,
+    `frame-src 'self' ${GOOGLE_PICKER_FRAMES}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -32,7 +44,10 @@ export const STATIC_SECURITY_HEADERS: { key: string; value: string }[] = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // Not plain same-origin: the Drive file picker's popups (Google sign-in for its token, and the
+  // mock Picker stub in development) answer through window.opener, which same-origin severs.
+  // Pages that open us still get no handle on this window.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 

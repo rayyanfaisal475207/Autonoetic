@@ -8,7 +8,9 @@ Deterministic checks (always):
 * every month or weekday named in the claim appears in the cited evidence;
 * a claim that rests only on superseded evidence is unsupported for a current question;
 * when the question asks about an exam or a quiz, the cited evidence must mention one: a room
-  or time stated for the weekly class never answers where or when the exam is.
+  or time stated for the weekly class never answers where or when the exam is;
+* a claim whose every cited item was flagged by the injection detector is unsupported: a
+  flagged excerpt keeps its evidence value but is never the only support (SAFE-07).
 
 Then, when a real model serves the ``judge`` route, an entailment judge checks each claim
 against its cited evidence. A judge failure never passes a claim the rules failed.
@@ -19,7 +21,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from autonoetic.answers.evidence import EvidencePackage
+from autonoetic.answers.evidence import EvidencePackage, is_flagged
 from autonoetic.answers.generate import AnswerClaim
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway, Message
 
@@ -91,6 +93,8 @@ def check_claim(
         return ClaimCheck(claim, False, "superseded_evidence")
     if question and any(not kind.search(evidence_text) for kind in event_kinds(question)):
         return ClaimCheck(claim, False, "event_not_in_evidence")
+    if all(is_flagged(i.candidate) for i in cited):
+        return ClaimCheck(claim, False, "flagged_evidence_only")
     return ClaimCheck(claim, True)
 
 

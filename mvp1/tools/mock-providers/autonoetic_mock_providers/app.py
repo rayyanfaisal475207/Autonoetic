@@ -8,7 +8,11 @@ Endpoints:
 * ``GET  /calendar/v3/users/me/calendarList``.
 * ``GET  /calendar/v3/calendars/{calendarId}/events``: full sync (page tokens, ``showDeleted``) and
   incremental sync (``syncToken``; 410 when invalidated).
-* ``/_admin/*``: reset, faults, timeline changes, token expiry, request log (tests only).
+* ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
+* ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
+* ``GET  /picker``: the Picker stub, see :mod:`autonoetic_mock_providers.picker`.
+* ``GET  /oauth2/v3/certs``: the JWKS that verifies the mock's push tokens.
+* ``/_admin/*``: reset, faults, timeline changes, clock, token expiry, request log (tests only).
 
 Errors use Google's JSON shape: ``{"error": {"code", "message", "errors": [{"reason"}]}}``.
 """
@@ -24,6 +28,10 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 
+from autonoetic_mock_providers.drive import add_drive_routes
+from autonoetic_mock_providers.gmail import add_gmail_routes
+from autonoetic_mock_providers.picker import add_picker_routes
+from autonoetic_mock_providers.push import channel_delivery, gmail_delivery
 from autonoetic_mock_providers.state import Fault, MockState
 
 TRANSPORT_FAULTS = frozenset(
@@ -103,6 +111,7 @@ def create_app(state: MockState) -> FastAPI:
         path = request.url.path
         if not path.startswith("/_admin"):
             state.requests.append((request.method, path))
+            state.query_log.append((request.method, path, request.url.query))
             fault = state.take_fault(request.method, path, TRANSPORT_FAULTS)
             if fault is not None:
                 if fault.delay_s:
@@ -130,6 +139,7 @@ def create_app(state: MockState) -> FastAPI:
             "challenge": q["code_challenge"],
             "redirect_uri": q.get("redirect_uri"),
             "scope": q.get("scope", ""),
+            "include_granted": q.get("include_granted_scopes") == "true",
         }
         query = urlencode({"code": code, "state": q.get("state", "")})
         return RedirectResponse(f"{q.get('redirect_uri')}?{query}", status_code=302)
@@ -158,7 +168,9 @@ def create_app(state: MockState) -> FastAPI:
                     {"error": "invalid_grant", "error_description": "PKCE mismatch"},
                     status_code=400,
                 )
-            return JSONResponse(state.issue_tokens(issued["scope"]))
+            return JSONResponse(
+                state.issue_tokens(issued["scope"], include_granted=issued["include_granted"])
+            )
         if grant_type == "refresh_token":
             refreshed = state.refresh(refresh_token or "")
             if refreshed is None:
@@ -252,6 +264,33 @@ def create_app(state: MockState) -> FastAPI:
             body["nextSyncToken"] = f"st:{calendar_id}:{snapshot}:{state.sync_epoch}"
         return JSONResponse(body)
 
+    # --- Gmail ----------------------------------------------------------------------------
+
+    def _granted_scopes(request: Request) -> str | None:
+        header = request.headers.get("authorization", "")
+        return state.granted_scopes(header[7:]) if header.startswith("Bearer ") else None
+
+    add_gmail_routes(app, lambda: state.gmail, _granted_scopes, lambda: state.now, google_error)
+
+    # --- Drive ----------------------------------------------------------------------------
+
+    add_drive_routes(
+        app,
+        lambda: state.drive,
+        _granted_scopes,
+        lambda: state.now,
+        state.take_fault,
+        google_error,
+    )
+
+    add_picker_routes(app, lambda: state.drive)
+
+    # --- keys and push ----------------------------------------------------------------------
+
+    @app.get("/oauth2/v3/certs")
+    def certs() -> dict[str, Any]:
+        return state.signer().jwks()
+
     # --- admin (tests only) -----------------------------------------------------------------
 
     @app.post("/_admin/reset")
@@ -268,8 +307,43 @@ def create_app(state: MockState) -> FastAPI:
     @app.post("/_admin/changes")
     async def admin_changes(request: Request) -> dict[str, int]:
         for change in await request.json():
-            state.apply_change(change["calendar_id"], change["event"])
-        return {"seq": state.seq}
+            if "gmail" in change:
+                state.gmail.apply_change(change["gmail"])
+            elif "drive" in change:
+                state.drive.apply_change(change["drive"])
+            else:
+                state.apply_change(change["calendar_id"], change["event"])
+        return {
+            "seq": state.seq,
+            "gmail_history_id": state.gmail.history_id,
+            "drive_seq": state.drive.seq,
+        }
+
+    @app.post("/_admin/drive/pick")
+    async def admin_drive_pick(request: Request) -> dict[str, list[str]]:
+        """Grant files to the app as the Picker does under ``drive.file``."""
+        state.drive.pick(list((await request.json())["file_ids"]))
+        return {"picked": sorted(state.drive.picked)}
+
+    @app.post("/_admin/drive/unshared-status")
+    async def admin_drive_unshared_status(request: Request) -> Response:
+        """How a fetch of an unshared file fails: ``{"status": 404}`` (default) or ``403``."""
+        try:
+            state.drive.set_unshared_status(int((await request.json())["status"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse({"unshared_status": state.drive.unshared_status})
+
+    @app.post("/_admin/clock")
+    async def admin_clock(request: Request) -> dict[str, str]:
+        """Set the mock's clock (token expiry, ``newer_than``, watch expiration)."""
+        state.now = datetime.fromisoformat((await request.json())["now"])
+        return {"now": state.now.isoformat()}
+
+    @app.post("/_admin/invalidate-gmail-history")
+    def admin_invalidate_gmail_history() -> dict[str, int]:
+        state.gmail.invalidate_history()
+        return {"history_floor": state.gmail.history_floor}
 
     @app.post("/_admin/invalidate-sync-tokens")
     def admin_invalidate() -> dict[str, int]:
@@ -291,8 +365,55 @@ def create_app(state: MockState) -> FastAPI:
         state.deleted_calendars.add(calendar_id)
         return {"status": "deleted"}
 
+    @app.post("/_admin/push/gmail")
+    async def admin_push_gmail(request: Request) -> Response:
+        """Send a Pub/Sub push for the watched mailbox to ``url``. Options: ``forged``,
+        ``expired``, ``wrong_audience``, ``replay`` (the same messageId twice)."""
+        spec = await request.json()
+        if state.gmail.watch is None:
+            return JSONResponse({"error": "no Gmail watch is active"}, status_code=409)
+        state.push_count += 1
+        delivery = gmail_delivery(
+            state.signer(),
+            url=spec["url"],
+            audience=spec["audience"],
+            email_address=state.gmail.address,
+            history_id=state.gmail.history_id,
+            message_id=str(1000 + state.push_count),
+            now=state.now,
+            forged=bool(spec.get("forged")),
+            expired=bool(spec.get("expired")),
+            wrong_audience=bool(spec.get("wrong_audience")),
+        )
+        times = 2 if spec.get("replay") else 1
+        statuses = [
+            state.push_post(delivery.url, delivery.headers, delivery.body) for _ in range(times)
+        ]
+        return JSONResponse({"statuses": statuses})
+
+    @app.post("/_admin/push/drive")
+    async def admin_push_drive(request: Request) -> Response:
+        """Notify a Drive watch channel. Options: ``resource_state`` (default ``change``),
+        ``wrong_token``, ``replay``."""
+        spec = await request.json()
+        channel = state.drive.channels.get(spec["channel_id"])
+        if channel is None:
+            return JSONResponse({"error": "no such channel"}, status_code=404)
+        state.push_count += 1
+        delivery = channel_delivery(
+            channel,
+            message_number=state.push_count,
+            resource_state=spec.get("resource_state", "change"),
+            wrong_token=bool(spec.get("wrong_token")),
+        )
+        times = 2 if spec.get("replay") else 1
+        statuses = [
+            state.push_post(delivery.url, delivery.headers, delivery.body) for _ in range(times)
+        ]
+        return JSONResponse({"statuses": statuses})
+
     @app.get("/_admin/requests")
     def admin_requests() -> list[list[str]]:
-        return [list(r) for r in state.requests]
+        return [list(r) for r in state.query_log]
 
     return app

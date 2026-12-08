@@ -15,6 +15,9 @@
   and ``Title`` styles become headings, list styles become list items, and table rows become
   ``cell | cell`` lines. If the package can't be opened as a full Word document, the raw
   ``word/document.xml`` text is used instead.
+* **CSV** (a Google Sheet exported from Drive, which Drive limits to the first sheet): every
+  non-empty row becomes a ``cell | cell`` table row, the header row included, so the chunker
+  keeps rows whole. A ``|`` inside a cell becomes ``/``.
 * **TXT**: a BOM decides UTF-8 or UTF-16; otherwise strict UTF-8, then ``charset-normalizer``.
   Markdown-style ``#`` lines become headings; two or more ``cell | cell`` lines with the same
   number of cells become table rows (``_txt_table_rows``), and so do Markdown pipe tables, as
@@ -23,7 +26,9 @@
 Parsers never execute content or follow links.
 """
 
+import csv
 import io
+import json
 import logging
 import re
 import zipfile
@@ -33,6 +38,13 @@ from collections.abc import Iterable, Iterator
 from charset_normalizer import from_bytes
 from pypdf import PdfReader
 
+from autonoetic.email import (
+    EmailParseError,
+    NormalizedEmail,
+    from_eml,
+    from_gmail,
+    to_parsed_document,
+)
 from autonoetic.ingestion.inspect import FileKind
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument, make_block
 from autonoetic.parsing.pdf_layout import (
@@ -67,7 +79,33 @@ def parse(kind: FileKind, data: bytes) -> ParsedDocument:
         return parse_pdf(data)
     if kind is FileKind.DOCX:
         return parse_docx(data)
+    if kind in EMAIL_KINDS:
+        return to_parsed_document(read_email(kind, data))
+    if kind is FileKind.CSV:
+        return parse_csv(data)
     return parse_txt(data)
+
+
+EMAIL_KINDS = frozenset({FileKind.EML, FileKind.GMAIL})
+
+
+def read_email(kind: FileKind, data: bytes) -> NormalizedEmail:
+    """An uploaded ``.eml`` or a stored Gmail message, through the one normalizer, so the same
+    message gives the same chunks and identity observations either way (A17)."""
+    try:
+        if kind is FileKind.GMAIL:
+            resource = json.loads(data)
+            if not isinstance(resource, dict):
+                raise EmailParseError("the stored Gmail message is not an object")
+            return from_gmail(resource)
+        return from_eml(data)
+    except (EmailParseError, ValueError) as exc:
+        raise ParseError("the email could not be read") from exc
+
+
+def parse_eml(data: bytes) -> ParsedDocument:
+    """An uploaded email: the same normalizer as Gmail, so both give the same chunks (A17)."""
+    return to_parsed_document(read_email(FileKind.EML, data))
 
 
 def _is_heading_line(line: str, next_line: str | None) -> bool:
@@ -540,6 +578,22 @@ def parse_txt(data: bytes) -> ParsedDocument:
         else:
             buffer.append(line)
     blocks.extend(_paragraph_blocks(buffer, None))
+    return ParsedDocument(tuple(blocks), encoding=encoding)
+
+
+def parse_csv(data: bytes) -> ParsedDocument:
+    encoding, text = decode_text(data)
+    blocks: list[Block] = []
+    try:
+        for cells in csv.reader(io.StringIO(text, newline="")):
+            values = [" ".join(c.split()).replace("|", "/") for c in cells]
+            while values and not values[-1]:
+                values.pop()
+            row = make_block(BlockKind.TABLE_ROW, " | ".join(values)) if any(values) else None
+            if row:
+                blocks.append(row)
+    except csv.Error as exc:
+        raise ParseError(f"unreadable CSV: {exc}") from exc
     return ParsedDocument(tuple(blocks), encoding=encoding)
 
 

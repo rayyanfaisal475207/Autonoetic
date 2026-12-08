@@ -1,0 +1,13 @@
+{
+  "id": "1PlanDocA",
+  "name": "FYP project plan",
+  "mimeType": "application/vnd.google-apps.document",
+  "owners": [
+    {
+      "displayName": "Ayesha Siddiqui",
+      "emailAddress": "student@example.edu",
+      "me": true
+    }
+  ],
+  "createdTime": "2025-11-20T09:00:00.000Z"
+}

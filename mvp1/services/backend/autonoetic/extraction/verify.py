@@ -10,7 +10,9 @@ quote marks and dashes normalised). Then:
   dropped rather than invented.
 
 Anything that fails is rejected with a reason and kept for the audit trail. Offsets come from
-the backend, never from the model.
+the backend, never from the model. A claim, commitment or goal quoted from a chunk the
+injection detector flagged is rejected (``flagged_evidence``): a flagged excerpt is never the
+only support for anything (SAFE-07).
 """
 
 import re
@@ -44,6 +46,7 @@ class ChunkText:
     text: str
     doc_start: int  # where the chunk starts in the canonical document text
     token_count: int
+    flagged: bool = False  # the injection detector flagged it (SAFE-07)
 
 
 @dataclass(frozen=True)
@@ -183,6 +186,10 @@ class _Batch:
         self.by_label = {c.label: c for c in chunks}
         # Identical quotes given for separate items of one kind map to successive occurrences.
         self._used: dict[tuple[str, str], set[tuple[UUID, int]]] = {}
+
+    def flagged(self, span: Span) -> bool:
+        """A flagged chunk is never the only support for a claim, commitment or goal."""
+        return any(c.flagged for c in self.chunks if c.id == span.chunk_id)
 
     def span(self, chunk: ChunkText, start: int, end: int) -> Span:
         return Span(
@@ -359,6 +366,9 @@ def verify_batch(
         if quote is None:
             result.rejections.append(Rejection("claim", "quote_not_found", payload))
             continue
+        if batch.flagged(quote):
+            result.rejections.append(Rejection("claim", "flagged_evidence", payload))
+            continue
         subject = _subject_ref(claim, quote, entities, batch, result)
         if subject is None:
             result.rejections.append(Rejection("claim", "unknown_subject", payload))
@@ -444,6 +454,9 @@ def verify_batch(
         if quote is None:
             result.rejections.append(Rejection("commitment", "quote_not_found", payload))
             continue
+        if batch.flagged(quote):
+            result.rejections.append(Rejection("commitment", "flagged_evidence", payload))
+            continue
         components = {"model": commitment.confidence, "span": 1.0}
         owner = commitment.owner if commitment.owner in entities else None
         owner_confidence = commitment.owner_confidence if owner else 0.0
@@ -480,6 +493,9 @@ def verify_batch(
         quote = batch.find_quote(goal.chunk, goal.quote, "goal")
         if quote is None:
             result.rejections.append(Rejection("goal", "quote_not_found", payload))
+            continue
+        if batch.flagged(quote):
+            result.rejections.append(Rejection("goal", "flagged_evidence", payload))
             continue
         goal_target = None
         if goal.target_text:

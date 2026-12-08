@@ -5,7 +5,7 @@
 | Epic | MVP1 0 — UX design and web scaffold (mvp1/README.md §7, adjustment A7) |
 | Status | **Draft for team review.** Lane E reviews; record the decision at the end of this file |
 | Recorded | 2026-11-25 |
-| Covers | Onboarding, consent and sources · Upload and processing status · Calendar connection · Chat with citations and abstention · Evidence inspector · Memory list and detail · Suggestion card · Settings and privacy · Evaluation view |
+| Covers | Onboarding, consent and sources · Upload and processing status · Calendar connection · Chat with citations and abstention · Evidence inspector · Memory list and detail · Suggestion card · Settings and privacy · Evaluation view · Connections: Google Drive and Gmail (MVP2 4 and 5, draft for MVP2 0) |
 
 Low-fidelity on purpose: layout, content, states and the API each screen uses. Visual design follows the shadcn/ui defaults until a design pass.
 
@@ -286,12 +286,103 @@ Sections:
 
 - Visible only to the internal evaluator role, and synthetic data only. Demo-data mode shows a persistent "Demo data" banner.
 
+## 10. Connections: Google Drive (MVP2 4) and Gmail (MVP2 5)
+
+*Added with the MVP2 4 and MVP2 5 screens as a draft for the MVP2 0 review: MVP2 0 owns the Connections design.*
+
+```
+┌ Connections ─────────────────────────────────────────────────┐
+│ Google Drive · student@example.edu   Allowed                 │
+│ Autonoetic reads only the files you pick, never the rest of  │
+│ your Drive, and never changes them. Checked every 15 min.    │
+│ Tag for the files you pick                                   │
+│ (•) Normal — used like your other documents                  │
+│ ( ) Authoritative — the reference when your sources disagree │
+│ For each file you pick, this consent (v1.0) is recorded: …   │
+│ [Select files from Google Drive] [Sync now] [Disconnect Drive]│
+│ Picked files                                                 │
+│ Project plan  Google Doc ⟦Authoritative⟧ ⟦Up to date⟧ [Stop…]│
+│   2 versions · synced 3 min ago · next check in 12 min       │
+│ Thesis data   Google Sheet ⟦Too large⟧                [Stop…]│
+│   Google exports at most 10 MB of a Doc or Sheet. Split it…  │
+│ Old notes     Google Doc ⟦Can't open this file⟧              │
+│   It was deleted, unshared, or your access was removed…      │
+└──────────────────────────────────────────────────────────────┘
+States: no Google connection → "Connect Google on the Calendar screen";
+        drive.file not granted → [Allow Drive access] (Google's consent, then back here);
+        reauth_required → amber "Google access expired [Reconnect]";
+        per file: Reading · Up to date · Delayed · In Drive's trash · Gone from Drive ·
+        Too large / Can't read this file (with the reason) · Can't open this file
+        (permission_lost) · Not collected · Excluded · Deleting · Deleted from Autonoetic.
+Disconnect dialog (all files, or one file with [Stop…]):
+        (•) Stop collection — keep what was read and keep using it (default)
+        ( ) Stop and exclude — keep it, but never use it
+        ( ) Stop and delete — delete every copy, checked in every store; Drive untouched
+        [Cancel] [Stop collection | Stop and exclude | Stop and delete]
+```
+
+- **API:**
+  - `GET /connections` (`drive_granted`, `drive_files` with status, reason, sync and `deleted_at_provider`);
+  - `POST /connections/google_drive/start`;
+  - `GET /connections/drive/picker` (Picker credentials or the mock stub URL, and the consent text);
+  - `POST /connections/drive/picker {account_id, file_ids, authority_tag}`;
+  - `POST /connections/{id}/sync`;
+  - `POST /connections/google_drive/disconnect {account_id, choice, source_ids?}`.
+- The Picker is Google's (an iframe on `docs.google.com`, with its own short-lived `drive.file` token from Google sign-in), or the mock Picker stub in a popup in development and CI. Only the picked file IDs are sent to the API.
+- Google's consent screen returns to the Calendar page (`connections_return_url`), which sends the user on to Connections when the flow started there.
+
+### Gmail (MVP2 5)
+
+```
+┌ Gmail · student@example.edu   ⟦Up to date⟧ ─────────────────┐
+│ Autonoetic reads only the messages that carry a label you    │
+│ choose, never the rest of your mailbox, and never sends,     │
+│ changes or deletes email.                                    │
+│ ⚠ Google access ends Thursday 10 December, 09:00             │
+│   Testing mode ends access 7 days after you connect.         │
+│   [Reconnect now]                                            │
+│ Labels Autonoetic may read                                   │
+│ [x] Autonoetic ⟦Recommended⟧                                  │
+│ [ ] Newsletters                                              │
+│ [ ] Inbox (every message in it)                              │
+│ [ ] Also read attachments — PDF, DOCX, TXT up to 10 MB (off) │
+│ When you save, this consent (v1.0) is recorded: …            │
+│ [Save labels] [Sync now] [Disconnect Gmail]                  │
+│ Sync status                                                  │
+│ ⟦Up to date⟧ 12 messages in use · 2 excluded · synced 3 min  │
+│ 2 messages are excluded: their label was removed. Not used   │
+│ now; deleted after 30 days unless labelled again.            │
+└──────────────────────────────────────────────────────────────┘
+Before Gmail is connected: "How Gmail works here: labels" (the consent text, then: create
+        an "Autonoetic" label in Gmail, connect, choose labels; nothing is read before) and
+        [Connect Gmail]. No "Autonoetic" label listed → [Refresh labels].
+States: Testing mode, from 24 h before reauth_by → amber "Google access ends …" [Reconnect now];
+        reauth_required → amber "Google access expired" [Reconnect] (labels and data kept);
+        reconnected without Gmail → "Gmail access not renewed" [Allow Gmail again];
+        sync: First sync pending · Syncing · Up to date · Delayed (history ran out: re-read at
+        most once a day / account limit reached / Gmail slow) · Gmail refused access ·
+        Not collecting · Excluded · Deleting · Deleted from Autonoetic;
+        cap reached → "Only the newest 2,000 messages from the last 90 days were read".
+Deselecting a label → "Messages without a chosen label stop being used as soon as you save,
+        and are deleted after 30 days unless you choose their label again."
+Disconnect dialog: the same three choices as Drive, default Stop collection.
+```
+
+- **API:**
+  - `GET /connections` (`gmail`: granted, consent, labels, counts, sync; `reauth_by`, `reauth_warn_from`);
+  - `POST /connections/gmail/start` (also refreshes the label list);
+  - `PUT /connections/gmail/labels {account_id, label_ids, attachments_enabled}`;
+  - `POST /connections/{id}/sync`;
+  - `POST /connections/{id}/reauthorize` (asks again for every scope the account held);
+  - `POST /connections/gmail/disconnect {account_id, choice}`.
+
 ## App shell
 
 ```
 ┌ Autonoetic  [Synthetic account] ─────────── 🔔 Ayesha ▾ ┐
 │ ▸ Chat  ▸ Documents  ▸ Memory  ▸ Suggestions  ▸ Insights │
-│ ▸ Calendar  ▸ Sources  ▸ Settings  (offline banner here) │
+│ ▸ Calendar  ▸ Connections  ▸ Sources  ▸ Settings         │
+│ (offline banner here)                                    │
 └──────────────────────────────────────────────────────────┘
 ```
 

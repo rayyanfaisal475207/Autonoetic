@@ -110,6 +110,16 @@ def begin_authorization(
     return AuthRedirect(url=f"{config.authorize_url}?{urlencode(params)}", state=state)
 
 
+def requested_scopes(session: Session, *, state: str) -> list[str] | None:
+    """The scopes an authorization attempt asked for, read before it is completed (None for an
+    unknown state). With incremental consent the answer lists every scope granted so far, so the
+    request is the only way to tell which new scope the user was asked for."""
+    pending = session.scalar(
+        select(OAuthPending).where(OAuthPending.state_hash == _state_hash(state))
+    )
+    return list(pending.scopes) if pending is not None else None
+
+
 def complete_authorization(
     session: Session,
     config: OAuthClientConfig,

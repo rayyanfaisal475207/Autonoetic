@@ -436,3 +436,28 @@ def test_collection_names_are_per_user_and_valid() -> None:
     assert a != b and a.startswith(f"u{VERSION.hex}")
     assert re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{1,510}[a-zA-Z0-9]", a)
     assert chunk_collection(VERSION, "BAAI/bge-base-en-v1.5").endswith("baai-bge-base-en-v1-5")
+
+
+def test_an_eml_upload_parses_like_a_gmail_message() -> None:
+    """The fallback goes through the shared email normalizer (A17): subject, header paragraph,
+    new body text; the quoted earlier message is not indexed."""
+    data = (
+        b"From: Ayesha Siddiqui <student@example.edu>\r\n"
+        b"To: Dr. Sana Javed <sana.javed@example.edu>\r\n"
+        b"Subject: Re: FYP progress review moved\r\n"
+        b"Date: Mon, 15 Dec 2025 11:40:00 +0500\r\n"
+        b"Message-ID: <gantt-reply@example.edu>\r\n\r\n"
+        b"Noted, I will send the updated Gantt chart by Thursday evening.\r\n\r\n"
+        b"On Mon, 15 Dec 2025 at 09:12, Dr. Sana Javed wrote:\r\n"
+        b"> The review moves to Friday.\r\n"
+    )
+    document = parse(FileKind.EML, data)
+    assert [b.kind for b in document.blocks] == [
+        BlockKind.HEADING,
+        BlockKind.PARAGRAPH,
+        BlockKind.PARAGRAPH,
+    ]
+    assert (
+        document.blocks[2].text == "Noted, I will send the updated Gantt chart by Thursday evening."
+    )
+    assert "review moves to Friday" not in document.text

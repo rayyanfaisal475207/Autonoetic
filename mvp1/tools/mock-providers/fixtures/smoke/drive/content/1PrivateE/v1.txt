@@ -1,0 +1,1 @@
+Private journal entry. The app must never read this file.

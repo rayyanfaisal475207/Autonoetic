@@ -14,7 +14,8 @@ Routes follow the implementation plan's ``/connections`` API:
   left out stops being collected (its data stays as it was, the MVP 1 default).
 * ``POST /connections/{id}/disconnect`` (``stop_collection`` by default, or
   ``stop_and_exclude``) stops collection and has the worker revoke and delete the tokens.
-* ``GET /connections`` reports the account and each calendar's sync status.
+* ``GET /connections`` reports the account, each calendar's sync status and the picked Drive
+  files (``routes_drive`` adds Drive to the same Google connection, MVP2 4).
 * ``GET /calendar/events`` lists events of eligible calendars in a time range.
 
 Only the sync worker reads stored tokens; these routes never do.
@@ -48,12 +49,23 @@ from autonoetic.api.deps import (
 from autonoetic.api.errors import ProblemError
 from autonoetic.calendar.schedule import ensure_schedule, request_revoke, request_sync
 from autonoetic.calendar.service import CalendarRuntime, StaticTokenSource, store_calendar_list
+from autonoetic.clock import Clock
+from autonoetic.config import Settings
+from autonoetic.connectors.gmail.connector import (
+    GMAIL_READONLY_SCOPE,
+    GmailConfig,
+    GmailConnector,
+    GmailLabelInfo,
+)
 from autonoetic.connectors.google_calendar.connector import BROAD_READ_SCOPE, READ_SCOPES
+from autonoetic.connectors.google_drive.connector import DRIVE_FILE_SCOPE
 from autonoetic.connectors.sdk.errors import AuthProviderError, ProviderError
+from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.oauth import (
     OAuthStateError,
     begin_authorization,
     complete_authorization,
+    requested_scopes,
 )
 from autonoetic.connectors.sdk.tokens import store_tokens
 from autonoetic.connectors.sdk.types import TokenSet
@@ -62,7 +74,13 @@ from autonoetic.db.models import (
     CalendarCandidate,
     CalendarEvent,
     ConnectedAccount,
+    DocumentVersion,
+    DriveFile,
+    GmailLabel,
+    GmailMailbox,
+    GmailMessage,
     Source,
+    SourceItem,
     SyncJob,
     SyncSchedule,
 )
@@ -81,6 +99,26 @@ CALENDAR_CONSENT_TEXT = (
     "It never changes the calendar. You can stop collection or disconnect at any time."
 )
 MAX_EVENT_RANGE = timedelta(days=92)
+# Testing mode: the screen warns this long before the recorded expiry (``reauth_by``).
+REAUTH_WARNING = timedelta(hours=24)
+GMAIL_CONSENT_VERSION = "1.0"
+GMAIL_CONSENT_TEXT = (
+    "Autonoetic reads only the Gmail messages that carry a label you select here. We "
+    'recommend a label of its own: create one called "Autonoetic" in Gmail and add it to the '
+    "emails you want included. For those messages it reads the sender, recipients, subject, "
+    "date and text (attachments only if you turn them on), from the last 90 days and as new "
+    "labelled mail arrives, to answer your questions and prepare briefs. Removing the label "
+    "stops Autonoetic using a message at once, and it is deleted after 30 days unless you "
+    "label it again. Autonoetic never sends, changes or deletes email. You can stop "
+    "collection or disconnect at any time."
+)
+# Scopes added to the Google connection one at a time (incremental consent), and the source
+# type each serves.
+INCREMENTAL_SCOPES = {DRIVE_FILE_SCOPE: "gdrive_file", GMAIL_READONLY_SCOPE: "gmail_mailbox"}
+_REFUSED = {
+    DRIVE_FILE_SCOPE: "allow access to the Drive files you pick",
+    GMAIL_READONLY_SCOPE: "allow Gmail read access for the labels you select",
+}
 
 
 def get_calendar_runtime(request: Request) -> CalendarRuntime:
@@ -125,6 +163,51 @@ class ConsentTextOut(BaseModel):
     text: str
 
 
+class DriveFileOut(BaseModel):
+    """A picked Drive file. ``status`` is the content: ``pending`` (not fetched yet),
+    ``fetched``, ``too_large`` or ``unsupported``, with ``reason`` saying why."""
+
+    source_id: UUID
+    file_id: str
+    name: str | None
+    mime_type: str | None
+    status: str
+    reason: str | None
+    trashed: bool
+    # Trashed, deleted or no longer shared at Drive: kept, but not used until it comes back.
+    deleted_at_provider: bool
+    authority_tag: str  # authoritative | normal
+    selected: bool  # still collected (connected, or waiting for reauthorization)
+    retained_data: str  # usable | excluded | delete_requested | deleted
+    versions: int
+    sync: SyncStatusOut
+
+
+class GmailLabelOut(BaseModel):
+    label_id: str
+    name: str
+    type: str  # system | user
+    selected: bool
+    recommended: bool  # the dedicated "Autonoetic" label
+
+
+class GmailOut(BaseModel):
+    """Gmail on this Google connection. ``consent`` explains labels; show it before Google's
+    consent screen and before labels are chosen."""
+
+    granted: bool  # gmail.readonly is granted: labels can be chosen
+    consent: ConsentTextOut
+    labels: list[GmailLabelOut]  # the labels a user may select
+    source_id: UUID | None
+    collecting: bool  # selected labels are collected (connected, or waiting for reauthorization)
+    retained_data: str | None  # usable | excluded | delete_requested | deleted
+    attachments_enabled: bool
+    messages: int  # messages in use
+    excluded: int  # label removed: not used, deleted after 30 days unless labelled again
+    capped: bool  # the last full sync stopped at the message cap
+    sync: SyncStatusOut | None
+
+
 class ConnectionOut(BaseModel):
     id: UUID
     provider: str
@@ -132,10 +215,15 @@ class ConnectionOut(BaseModel):
     status: str
     oauth_mode: str
     reauth_by: datetime | None
+    # Testing mode: from this moment the screen warns that access expires at ``reauth_by``.
+    reauth_warn_from: datetime | None
     scopes: list[str]
     calendars: list[CalendarOut]
     # The consent recorded for each calendar the user selects: show exactly this text.
     selection_consent: ConsentTextOut
+    drive_granted: bool  # drive.file is granted: the Picker can be offered
+    drive_files: list[DriveFileOut]
+    gmail: GmailOut
 
 
 class StartOut(BaseModel):
@@ -202,8 +290,14 @@ def _sync_status(session: Session, account: ConnectedAccount, source: Source) ->
         )
     )
     schedule = session.get(SyncSchedule, source.id)
-    events = session.scalar(
-        select(func.count()).select_from(CalendarEvent).where(CalendarEvent.source_id == source.id)
+    events = (
+        session.scalar(
+            select(func.count())
+            .select_from(CalendarEvent)
+            .where(CalendarEvent.source_id == source.id)
+        )
+        if source.source_type == "gcal_calendar"
+        else 0
     )
     code: str | None = None
     if account.status == "reauth_required" or source.connection_status == "reauth_required":
@@ -273,12 +367,151 @@ def _connection_out(session: Session, account: ConnectedAccount) -> ConnectionOu
         status=account.status,
         oauth_mode=account.oauth_mode,
         reauth_by=account.reauth_by,
+        reauth_warn_from=account.reauth_by - REAUTH_WARNING if account.reauth_by else None,
         scopes=list(account.scopes_granted),
         calendars=calendars,
         selection_consent=ConsentTextOut(
             version=CALENDAR_CONSENT_VERSION, text=CALENDAR_CONSENT_TEXT
         ),
+        drive_granted=DRIVE_FILE_SCOPE in account.scopes_granted,
+        drive_files=drive_files_out(session, account),
+        gmail=gmail_out(session, account),
     )
+
+
+def gmail_out(session: Session, account: ConnectedAccount) -> GmailOut:
+    labels = session.scalars(
+        select(GmailLabel)
+        .where(GmailLabel.account_id == account.id, GmailLabel.gone.is_(False))
+        .order_by(GmailLabel.label_type.desc(), GmailLabel.name)  # user labels first
+    ).all()
+    mailbox = session.scalar(select(GmailMailbox).where(GmailMailbox.account_id == account.id))
+    source = session.get(Source, mailbox.source_id) if mailbox is not None else None
+    counts = {"active": 0, "excluded": 0}
+    if source is not None:
+        for status, n in session.execute(
+            select(SourceItem.status, func.count())
+            .join(GmailMessage, GmailMessage.source_item_id == SourceItem.id)
+            .where(GmailMessage.source_id == source.id)
+            .group_by(SourceItem.status)
+        ):
+            counts[status] = n
+    selected = any(label.selected for label in labels)
+    return GmailOut(
+        granted=GMAIL_READONLY_SCOPE in account.scopes_granted,
+        consent=ConsentTextOut(version=GMAIL_CONSENT_VERSION, text=GMAIL_CONSENT_TEXT),
+        labels=[
+            GmailLabelOut(
+                label_id=label.label_id,
+                name=label.name,
+                type=label.label_type,
+                selected=label.selected,
+                recommended=GmailLabelInfo(
+                    label.label_id, label.name, label.label_type
+                ).recommended,
+            )
+            for label in labels
+            if GmailLabelInfo(label.label_id, label.name, label.label_type).selectable
+        ],
+        source_id=source.id if source else None,
+        collecting=selected
+        and source is not None
+        and source.connection_status in ("connected", "reauth_required"),
+        retained_data=source.retained_data_policy if source else None,
+        attachments_enabled=bool(mailbox and mailbox.attachments_enabled),
+        messages=counts["active"],
+        excluded=counts["excluded"],
+        capped=bool(mailbox and mailbox.capped),
+        sync=_sync_status(session, account, source) if source else None,
+    )
+
+
+def store_gmail_labels(
+    session: Session, account: ConnectedAccount, labels: list[GmailLabelInfo], now: datetime
+) -> None:
+    """The account's labels as Gmail listed them. A label Gmail no longer lists is ``gone``
+    (never asked for again); the user's selection is kept for when it comes back."""
+    current = {
+        row.label_id: row
+        for row in session.scalars(select(GmailLabel).where(GmailLabel.account_id == account.id))
+    }
+    for info in labels:
+        row = current.pop(info.label_id, None)
+        if row is None:
+            session.add(
+                GmailLabel(
+                    account_id=account.id,
+                    label_id=info.label_id,
+                    user_id=account.user_id,
+                    name=info.name,
+                    label_type=info.label_type,
+                    selected=False,
+                    selected_at=None,
+                    listed_at=now,
+                    gone=False,
+                    updated_at=now,
+                    row_version=1,
+                )
+            )
+            continue
+        row.listed_at = now
+        if (row.name, row.label_type, row.gone) != (info.name, info.label_type, False):
+            row.name, row.label_type, row.gone = info.name, info.label_type, False
+            row.updated_at, row.row_version = now, row.row_version + 1
+    for row in current.values():
+        if not row.gone:
+            row.gone, row.updated_at, row.row_version = True, now, row.row_version + 1
+
+
+def gmail_connector(
+    runtime: CalendarRuntime, settings: Settings, access_token: str, clock: Clock
+) -> GmailConnector:
+    """A connector on a token in hand (the callback's): labels only, never stored tokens."""
+    http = ProviderHttp(
+        runtime.http, StaticTokenSource(access_token), now=clock.now, sleep=runtime.sleep
+    )
+    return GmailConnector(http, GmailConfig(api_base=settings.google_gmail_api_base))
+
+
+def drive_files_out(session: Session, account: ConnectedAccount) -> list[DriveFileOut]:
+    """The account's picked Drive files, in the order they were picked."""
+    rows = session.execute(
+        select(Source, DriveFile)
+        .join(DriveFile, DriveFile.source_id == Source.id)
+        .where(Source.connected_account_id == account.id, Source.source_type == "gdrive_file")
+        .order_by(DriveFile.picked_at, DriveFile.file_id)
+    ).all()
+    files = []
+    for source, drive in rows:
+        versions = session.scalar(
+            select(func.count())
+            .select_from(DocumentVersion)
+            .join(SourceItem, SourceItem.id == DocumentVersion.source_item_id)
+            .where(SourceItem.source_id == source.id)
+        )
+        gone = session.scalar(
+            select(SourceItem.id)
+            .where(SourceItem.source_id == source.id, SourceItem.status == "deleted_at_provider")
+            .limit(1)
+        )
+        files.append(
+            DriveFileOut(
+                source_id=source.id,
+                file_id=drive.file_id,
+                name=drive.name,
+                mime_type=drive.mime_type,
+                status=drive.content_status,
+                reason=drive.content_error,
+                trashed=drive.trashed,
+                deleted_at_provider=gone is not None,
+                authority_tag=drive.authority_tag,
+                selected=source.connection_status in ("connected", "reauth_required"),
+                retained_data=source.retained_data_policy,
+                versions=versions or 0,
+                sync=_sync_status(session, account, source),
+            )
+        )
+    return files
 
 
 def _account(session: Session, account_id: UUID) -> ConnectedAccount:
@@ -307,11 +540,20 @@ def get_connection(account_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> Co
 
 
 def _start(
-    engine: EngineDep, ctx: AuthContext, runtime: CalendarRuntime, now: datetime
+    engine: EngineDep,
+    ctx: AuthContext,
+    runtime: CalendarRuntime,
+    now: datetime,
+    scopes: list[str] | None = None,
 ) -> StartOut:
     with tenant_transaction(engine, ctx.user_id) as session:
         redirect = begin_authorization(
-            session, ctx, runtime.oauth, list(READ_SCOPES), keyring=runtime.keyring, now=now
+            session,
+            ctx,
+            runtime.oauth,
+            scopes or list(READ_SCOPES),
+            keyring=runtime.keyring,
+            now=now,
         )
         write_audit(
             session,
@@ -335,9 +577,13 @@ def start_google(
 def reauthorize(
     account_id: UUID, request: Request, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> StartOut:
+    """Asks again for every scope the account had: after a lost grant (revoked, or the 7-day
+    Testing-mode expiry) Google may not carry Drive or Gmail into the new grant on its own."""
     with tenant_transaction(engine, ctx.user_id) as session:
-        _account(session, account_id)  # 404 for another user's account, before anything else
-    return _start(engine, ctx, get_calendar_runtime(request), clock.now())
+        account = _account(session, account_id)  # 404 for another user's, before anything else
+        scopes = list(READ_SCOPES)
+        scopes += [s for s in INCREMENTAL_SCOPES if s in account.scopes_granted]
+    return _start(engine, ctx, get_calendar_runtime(request), clock.now(), scopes)
 
 
 def _exchange(
@@ -347,11 +593,14 @@ def _exchange(
     code: str,
     state: str,
     now: datetime,
-) -> TokenSet:
-    """Own transaction, so the authorization attempt stays consumed even if the exchange fails."""
+) -> tuple[TokenSet, list[str]]:
+    """Own transaction, so the authorization attempt stays consumed even if the exchange fails.
+    Returns the tokens and the scopes the attempt asked for."""
     failure: ProblemError | None = None
     tokens: TokenSet | None = None
+    requested: list[str] = []
     with tenant_transaction(engine, ctx.user_id) as session:
+        requested = requested_scopes(session, state=state) or []
         try:
             tokens = complete_authorization(
                 session,
@@ -372,7 +621,7 @@ def _exchange(
         raise failure
     if tokens is None:
         raise ProblemError(500, ErrorCode.INTERNAL_ERROR)
-    return tokens
+    return tokens, requested
 
 
 def _has_read_access(scopes: tuple[str, ...]) -> bool:
@@ -462,7 +711,13 @@ def _complete_callback(
     if not code or not state:
         raise ProblemError(400, ErrorCode.VALIDATION_FAILED, "missing code or state")
     now = clock.now()
-    tokens = _exchange(engine, ctx, runtime, code, state, now)
+    tokens, requested = _exchange(engine, ctx, runtime, code, state, now)
+    alone = requested[0] if len(requested) == 1 else None
+    if alone in INCREMENTAL_SCOPES and alone not in tokens.scopes:
+        # Drive or Gmail was asked for on its own (incremental consent) but the user unticked
+        # it. At a reconnect, unticking it keeps Calendar; its sources wait
+        # (_restore_after_reauth).
+        raise ProblemError(403, ErrorCode.PRECONDITION_FAILED, _REFUSED[alone])
     if not _has_read_access(tokens.scopes):
         # Granular consent: the user may untick a box. Without both reads nothing works.
         raise ProblemError(
@@ -478,6 +733,14 @@ def _complete_callback(
         ) from exc
     if not calendars:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "this Google account has no calendars")
+    labels: list[GmailLabelInfo] | None = None
+    if GMAIL_READONLY_SCOPE in tokens.scopes:
+        try:
+            labels = gmail_connector(runtime, settings, tokens.access_token, clock).list_labels()
+        except ProviderError as exc:
+            raise ProblemError(
+                503, ErrorCode.SERVICE_UNAVAILABLE, f"listing Gmail labels failed: {exc.code}"
+            ) from exc
     identity = next((c for c in calendars if c.primary), calendars[0]).provider_container_id
     with tenant_transaction(engine, ctx.user_id) as session:
         account, reconnected = _upsert_account(
@@ -487,7 +750,9 @@ def _complete_callback(
         store_calendar_list(
             session, user_id=ctx.user_id, account_id=account.id, calendars=calendars, now=now
         )
-        _restore_after_reauth(session, ctx, account, now)
+        if labels is not None:
+            store_gmail_labels(session, account, labels, now)
+        _restore_after_reauth(session, ctx, account, now, granted=tokens.scopes)
         write_audit(
             session,
             at=now,
@@ -551,18 +816,40 @@ def _upsert_account(
 
 
 def _restore_after_reauth(
-    session: Session, ctx: AuthContext, account: ConnectedAccount, now: datetime
+    session: Session,
+    ctx: AuthContext,
+    account: ConnectedAccount,
+    now: datetime,
+    *,
+    granted: tuple[str, ...],
 ) -> None:
-    """Calendars stopped by an expired grant resume from their stored cursor."""
+    """Sources stopped by an expired grant resume from their stored cursor. Picked Drive files
+    and the Gmail mailbox resume only if the new grant still covers their scope; otherwise
+    they keep waiting (``reauth_required``) instead of failing as a permission loss."""
+    missing = {kind for scope, kind in INCREMENTAL_SCOPES.items() if scope not in granted}
     for source in session.scalars(
         select(Source).where(
             Source.connected_account_id == account.id, Source.connection_status == "reauth_required"
         )
     ):
+        if source.source_type in missing:
+            continue
         source.connection_status = "connected"
         source.row_version += 1
         ensure_schedule(session, ctx.user_id, source.id, now)
         request_sync(session, ctx.user_id, source.id, "poll", now)
+    if missing:
+        # Sources that never noticed the lost grant would fail as a permission loss on their
+        # next poll; they wait for the consent instead.
+        for source in session.scalars(
+            select(Source).where(
+                Source.connected_account_id == account.id,
+                Source.source_type.in_(missing),
+                Source.connection_status == "connected",
+            )
+        ):
+            source.connection_status = "reauth_required"
+            source.row_version += 1
 
 
 # --- selection, manual sync, disconnect --------------------------------------------------------

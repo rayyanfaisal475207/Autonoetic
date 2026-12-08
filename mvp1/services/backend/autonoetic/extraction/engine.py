@@ -114,6 +114,7 @@ class ExtractionInput:
     timezone: str
     user_name: str
     user_email: str | None
+    provenance: str = "document"  # email: wrapped as untrusted in the prompt (SAFE-07)
 
 
 @dataclass
@@ -185,6 +186,7 @@ def extract(
                 timezone=document.timezone,
                 user_name=document.user_name,
                 user_email=document.user_email,
+                provenance=document.provenance,
             )
             try:
                 result = gateway.generate_structured(ctx, route, messages, DraftExtraction)
