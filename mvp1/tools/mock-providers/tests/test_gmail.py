@@ -252,14 +252,14 @@ def test_an_invalidated_history_cursor_returns_404(client: TestClient, state: Mo
     client.post("/_admin/invalidate-gmail-history")
     response = client.get(f"{GMAIL}/history", params={"startHistoryId": 4}, headers=headers)
     assert response.status_code == 404
-    # A cursor taken after the reset works again.
+    # The historyId a full resync takes after the reset is a valid cursor, and stays valid.
     current = client.get(f"{GMAIL}/profile", headers=headers).json()["historyId"]
-    assert (
-        client.get(
-            f"{GMAIL}/history", params={"startHistoryId": int(current) + 1}, headers=headers
-        ).status_code
-        == 200
-    )
+    assert int(current) > 4
+    response = client.get(f"{GMAIL}/history", params={"startHistoryId": current}, headers=headers)
+    assert response.status_code == 200 and "history" not in response.json()
+    state.gmail.apply_change({"op": "delete", "message_id": "18c1a0001"})
+    later = client.get(f"{GMAIL}/history", params={"startHistoryId": current}, headers=headers)
+    assert later.status_code == 200 and len(later.json()["history"]) == 1
 
 
 def test_timeline_changes_through_the_admin_endpoint(client: TestClient, state: MockState) -> None:
