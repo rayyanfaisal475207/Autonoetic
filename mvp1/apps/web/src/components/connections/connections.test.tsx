@@ -144,7 +144,7 @@ describe("Connections: Google Drive", () => {
     search.value = new URLSearchParams("error=precondition_failed");
     mockApi({ "GET /api/v1/connections": { status: 200, body: [connection({ drive_granted: false })] } });
     renderWithQuery(<ConnectionsView />);
-    expect(await screen.findByText(/Drive access wasn't allowed/)).toBeInTheDocument();
+    expect(await screen.findByText(/didn't grant the access you asked for/)).toBeInTheDocument();
   });
 
   it("shows each picked file's sync status, with reasons for files it can't read", async () => {
@@ -162,7 +162,9 @@ describe("Connections: Google Drive", () => {
       "GET /api/v1/connections/drive/picker": { status: 200, body: config() },
     });
     const { container } = renderWithQuery(<ConnectionsView />);
-    const list = await screen.findByRole("list");
+    await screen.findByText("Project plan");
+    const drive = screen.getByRole("heading", { name: /^Google Drive · / }).closest("[aria-labelledby]") as HTMLElement;
+    const list = within(drive).getByRole("list");
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(7);
 
@@ -261,9 +263,11 @@ describe("Connections: Google Drive", () => {
       "POST /api/v1/connections/acc1/reauthorize": { status: 200, body: { authorization_url: "https://accounts.example/again" } },
     });
     renderWithQuery(<ConnectionsView />);
-    expect(await screen.findByText("Google access expired", { selector: "p" })).toBeInTheDocument();
+    await screen.findAllByText("Google access expired", { selector: "p" });
+    const drive = screen.getByRole("heading", { name: /^Google Drive · / }).closest("[aria-labelledby]") as HTMLElement;
+    expect(within(drive).getByText("Google access expired", { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Select files from Google Drive" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    await userEvent.click(within(drive).getByRole("button", { name: "Reconnect" }));
     await waitFor(() => expect(navigateTo).toHaveBeenCalledWith("https://accounts.example/again"));
     expect(calls.some((c) => c.path === "/api/v1/connections/acc1/reauthorize")).toBe(true);
     expect(window.sessionStorage.getItem("autonoetic.oauth-return")).toBe("/connections");
