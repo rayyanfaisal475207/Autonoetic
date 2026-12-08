@@ -14,6 +14,12 @@ Endpoints, under ``/drive/v3``:
 any other file is 404 and its changes are not listed, as at Google. ``drive.readonly`` or
 ``drive`` sees every file. A token with no Drive scope gets 403 ``insufficientPermissions``.
 
+**Lost access.** An unshared file answers 404 ``notFound`` by default, which is what Google
+documents for a file "the user doesn't have read access to" (handle-errors guide). Google's
+real answer is still to be confirmed in the staging proof
+(``docs/connectors/google-drive-checklist.md``), so ``unshared_status = 403`` gives the 403
+``insufficientFilePermissions`` shape instead; a connector must handle both the same way.
+
 Deterministic: ``version``, ``modifiedTime`` and change tokens come from a counter.
 """
 
@@ -44,6 +50,7 @@ DOWNLOAD_EXTENSIONS = {
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 }
 CHANNEL_TTL = timedelta(days=7)
+UNSHARED_STATUSES = (404, 403)  # what a fetch of an unshared file answers; 404 is the default
 
 
 def _rfc3339(moment: datetime) -> str:
@@ -65,7 +72,8 @@ class DriveState:
     current: dict[str, int] = field(default_factory=dict)  # file id -> content version served
     export_too_large: set[str] = field(default_factory=set)
     picked: set[str] = field(default_factory=set)
-    unshared: set[str] = field(default_factory=set)  # access lost: 403 on fetch
+    unshared: set[str] = field(default_factory=set)  # access lost: see ``unshared_status``
+    unshared_status: int = 404  # 404 notFound (Google's documented shape) or 403
     deleted: set[str] = field(default_factory=set)  # permanently deleted: 404
     changes: list[DriveChange] = field(default_factory=list)
     seq: int = 0
@@ -111,6 +119,7 @@ class DriveState:
         self.content = copy.deepcopy(content)
         self.export_too_large = set(too_large)
         self.picked, self.unshared, self.deleted = set(), set(), set()
+        self.unshared_status = 404
         self.seq = 0
         for file in files:
             self.current[file["id"]] = min(self.content.get(file["id"], {1: {}}))
@@ -167,6 +176,13 @@ class DriveState:
 
     # --- access -------------------------------------------------------------------------
 
+    def set_unshared_status(self, status: int) -> None:
+        """How a fetch of an unshared file fails: 404 ``notFound`` or 403
+        ``insufficientFilePermissions``."""
+        if status not in UNSHARED_STATUSES:
+            raise ValueError(f"unshared status must be one of {UNSHARED_STATUSES}")
+        self.unshared_status = status
+
     def visible(self, file_id: str, sees_all: bool) -> bool:
         return (
             file_id in self.files
@@ -209,6 +225,8 @@ def add_drive_routes(
         if not state.visible(file_id, sees_all):
             return error(404, "notFound", f"File not found: {file_id}.")
         if file_id in state.unshared:
+            if state.unshared_status == 404:
+                return error(404, "notFound", f"File not found: {file_id}.")
             return error(
                 403,
                 "insufficientFilePermissions",

@@ -322,6 +322,15 @@ def create_app(state: MockState) -> FastAPI:
         state.drive.pick(list((await request.json())["file_ids"]))
         return {"picked": sorted(state.drive.picked)}
 
+    @app.post("/_admin/drive/unshared-status")
+    async def admin_drive_unshared_status(request: Request) -> Response:
+        """How a fetch of an unshared file fails: ``{"status": 404}`` (default) or ``403``."""
+        try:
+            state.drive.set_unshared_status(int((await request.json())["status"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse({"unshared_status": state.drive.unshared_status})
+
     @app.post("/_admin/clock")
     async def admin_clock(request: Request) -> dict[str, str]:
         """Set the mock's clock (token expiry, ``newer_than``, watch expiration)."""

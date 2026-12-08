@@ -181,9 +181,11 @@ def test_changes_follow_picked_files_through_edit_trash_unshare_and_restore(
     state.drive.apply_change({"op": "unshare", "file_id": NOTES})
     unshared = _changes(client, token, headers)
     assert _seen(unshared) == [(NOTES, True, None)]
-    # Lost access is 403 on fetch; the next token sees nothing new.
+    # Lost access is 404 on fetch by default (Google's documented shape); the next token sees
+    # nothing new.
     lost = client.get(f"{DRIVE}/files/{NOTES}", headers=headers)
-    assert lost.json()["error"]["errors"][0]["reason"] == "insufficientFilePermissions"
+    assert lost.status_code == 404
+    assert lost.json()["error"]["errors"][0]["reason"] == "notFound"
     assert _changes(client, unshared["newStartPageToken"], headers)["changes"] == []
 
     state.drive.apply_change({"op": "reshare", "file_id": NOTES})
@@ -260,3 +262,34 @@ def test_reset_restores_drive(client: TestClient, state: MockState) -> None:
 
 def test_a_world_without_drive_is_empty() -> None:
     assert MockState().drive.files == {}
+
+
+@pytest.mark.parametrize(
+    ("status", "reason"), [(404, "notFound"), (403, "insufficientFilePermissions")]
+)
+def test_unshared_status_is_configurable(
+    client: TestClient, state: MockState, status: int, reason: str
+) -> None:
+    headers = _headers(client)
+    state.drive.pick([NOTES, PLAN])
+    set_status = client.post("/_admin/drive/unshared-status", json={"status": status})
+    assert set_status.json() == {"unshared_status": status}
+    state.drive.apply_change({"op": "unshare", "file_id": NOTES})
+    state.drive.apply_change({"op": "unshare", "file_id": PLAN})
+    for response in (
+        client.get(f"{DRIVE}/files/{NOTES}", headers=headers),
+        client.get(f"{DRIVE}/files/{NOTES}", params={"alt": "media"}, headers=headers),
+        client.get(f"{DRIVE}/files/{PLAN}/export", params={"mimeType": TEXT}, headers=headers),
+    ):
+        assert response.status_code == status
+        assert response.json()["error"]["errors"][0]["reason"] == reason
+
+
+def test_unshared_status_rejects_other_codes_and_resets_to_404(
+    client: TestClient, state: MockState
+) -> None:
+    assert client.post("/_admin/drive/unshared-status", json={"status": 500}).status_code == 400
+    assert client.post("/_admin/drive/unshared-status", json={}).status_code == 400
+    state.drive.set_unshared_status(403)
+    state.reset()
+    assert state.drive.unshared_status == 404
