@@ -17,6 +17,10 @@ Output (generated, DVC-tracked like the rest of the package, never in git)::
     mvp2/injection.jsonl        the planted injections, as datasets/injection fixtures
     mvp2/drive_files.jsonl      one row per Drive file: ID, kind, picked, authority tag, limit,
                                 versions (content, transcript, SHA-256) and timeline steps
+    meetings/scenarios.jsonl    DS6a: every meeting scenario and its three counterfactual
+                                variants, with the gold of each (see meetings.py)
+    meetings/variants/<id>/…    the item a deadline_changed variant re-renders, and the event
+                                resource of a namesake_attendee variant
     mvp2/manifest.json          SHA-256 of every file above, generator version, seed, spec hash
 
 The locked test partition is refused before anything is read or written: its MVP 2 parts are
@@ -32,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic_worldgen import GENERATOR_VERSION
-from autonoetic_worldgen.build import BuildError
+from autonoetic_worldgen.build import BuildError, render_all
 from autonoetic_worldgen.checks import check_ledger
 from autonoetic_worldgen.drive_render import (
     RenderedFile,
@@ -57,6 +61,13 @@ from autonoetic_worldgen.gmail_render import (
     render_eml,
 )
 from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
+from autonoetic_worldgen.meetings import (
+    MeetingsSpec,
+    ScenarioGold,
+    World,
+    build_scenarios,
+    load_meetings,
+)
 from autonoetic_worldgen.mvp2_spec import GOOGLE_KINDS, MVP2_SPEC_DIR, Mvp2Bundle, load_mvp2_spec
 from autonoetic_worldgen.spec import WorldSpecBundle, load_spec
 from autonoetic_worldgen.text import TemplateError
@@ -86,7 +97,7 @@ DRIVE_SHEETS = 1
 DRIVE_BINARIES = 4  # uploaded PDF or DOCX
 DRIVE_AUTHORITATIVE = 1  # tagged authoritative_issuer at pick time
 DRIVE_TOO_LARGE = 1
-OUTPUT_DIRS = ("gmail", "drive", "mvp2")
+OUTPUT_DIRS = ("gmail", "drive", "meetings", "mvp2")
 
 
 @dataclass(frozen=True)
@@ -99,6 +110,7 @@ class GoogleReport:
     drive_files: int
     drive_steps: int
     evidence_spans: int
+    scenarios: int
     files: int
     manifest_sha256: str
 
@@ -109,6 +121,20 @@ class Built:
     merged: WorldSpecBundle
     mailbox: Mailbox
     drive: list[RenderedFile]
+    transcripts: dict[tuple[str, int], Any]
+    meetings: MeetingsSpec
+    scenarios: list[ScenarioGold]
+    scenario_problems: list[str]
+
+    def world(self) -> World:
+        return World(
+            self.merged,
+            self.transcripts,
+            self.mailbox,
+            self.drive,
+            self.bundle.email,
+            self.bundle.drive,
+        )
 
 
 def _json(data: Any) -> str:
@@ -396,6 +422,7 @@ def check(built: Built) -> list[str]:
         *check_statements(built.merged, {i.source: i for i in items}, ("gmail:", "drive:")),
         *check_mailbox(built),
         *check_drive(built),
+        *built.scenario_problems,
     ]
 
 
@@ -411,7 +438,15 @@ def assemble(spec_dir: Path) -> tuple[Built | None, list[str]]:
         drive = render_drive(merged, bundle.drive, parties(merged, bundle.email), base.world.seed)
     except (EmailBuildError, TemplateError, KeyError) as exc:
         return None, [str(exc)]
-    built = Built(bundle, merged, mailbox, drive)
+    transcripts, problems = render_all(merged)
+    if problems:
+        return None, problems
+    meetings = load_meetings(spec_dir)
+    world = World(merged, transcripts, mailbox, drive, bundle.email, bundle.drive)
+    scenarios, scenario_problems = build_scenarios(world, meetings)
+    built = Built(
+        bundle, merged, mailbox, drive, transcripts, meetings, scenarios, scenario_problems
+    )
     return built, check(built)
 
 
@@ -612,6 +647,30 @@ def _write_drive(built: Built, out: Path) -> tuple[list[dict[str, Any]], int]:
     return index, len(steps)
 
 
+def _write_meetings(built: Built, out: Path) -> None:
+    folder = out / "meetings"
+    rows = []
+    for scenario in built.scenarios:
+        row = scenario.row()
+        variant_dir = f"meetings/variants/{scenario.scenario_id}/{scenario.variant}"
+        if scenario.item is not None:
+            for path, data in scenario.item.files.items():
+                _write(out / variant_dir / path, data)
+            row["item"] = {
+                "source": scenario.item.source,
+                "files": [f"{variant_dir}/{path}" for path in scenario.item.files],
+                "replaces": scenario.item.replaces,
+            }
+        resource = row.pop("event_resource", None)
+        if resource is not None:
+            _write(
+                out / variant_dir / "event.json", _pretty({"kind": "calendar#event", **resource})
+            )
+            row["event_resource"] = f"{variant_dir}/event.json"
+        rows.append(row)
+    _jsonl(folder / "scenarios.jsonl", rows)
+
+
 def _spec_hash(spec_dir: Path) -> str:
     digest = hashlib.sha256()
     for path in sorted((spec_dir / MVP2_SPEC_DIR).glob("*.yaml")):
@@ -634,6 +693,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
     _jsonl(world_dir / "mvp2" / "messages.jsonl", _messages(built))
     _jsonl(world_dir / "mvp2" / "evidence.jsonl", evidence)
     _jsonl(world_dir / "mvp2" / "injection.jsonl", _injections(built))
+    _write_meetings(built, world_dir)
 
     files = sorted(
         p
@@ -646,7 +706,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         "world_id": world.world_id,
         "partition": world.partition.value,
         "seed": world.seed,
-        "parts": ["gmail", "drive"],
+        "parts": ["gmail", "drive", "meetings"],
         "generator": {
             "name": "autonoetic-worldgen",
             "version": GENERATOR_VERSION,
@@ -675,6 +735,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         drive_files=len(built.drive),
         drive_steps=drive_steps,
         evidence_spans=len(evidence),
+        scenarios=len(built.meetings.scenarios),
         files=len(files),
         manifest_sha256=_sha(text.encode("utf-8")),
     )

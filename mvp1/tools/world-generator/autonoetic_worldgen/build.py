@@ -52,7 +52,7 @@ GENERATED = (
     "audit",
 )
 # Folders the MVP 2 renderers write (F12). The MVP 1 build neither removes nor lists them.
-MVP2_PARTS = ("gmail", "drive", "mvp2")
+MVP2_PARTS = ("gmail", "drive", "meetings", "mvp2")
 
 
 class BuildError(Exception):

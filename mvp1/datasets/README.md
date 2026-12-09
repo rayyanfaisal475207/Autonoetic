@@ -101,6 +101,7 @@ The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents
 - `ledger.yaml`: new statements of MVP 1 facts, facts only email or Drive states, and email commitments;
 - `email.yaml`: labels, threads and mailbox events (§5.2);
 - `drive.yaml`: picked and unpicked files, versions and Drive events (§5.3).
+- `meetings.yaml`: at least eight meeting scenarios with their counterfactual variants (§5.4).
 
 Sources are `gmail:<thread>/<message>` and `drive:<file>@<version>`. The MVP 1 package never reads this folder, so it stays byte-identical. Build, check and verify with `build-google`, `check-google` and `verify-google` ([world generator README](../tools/world-generator/README.md#mvp-2-parts-gmail-and-drive-f12)). Their checks:
 - the §5.2 and §5.3 counts and each thread type's planted behaviour;
@@ -109,6 +110,7 @@ Sources are `gmail:<thread>/<message>` and `drive:<file>@<version>`. The MVP 1 p
 - reserved domains in headers;
 - versions change only what they declare;
 - the Drive timeline: a trash, a 403 unshare, a restore.
+- the §5.4 meeting plan and complexities; each counterfactual variant changes the gold; every meeting-scenario quote resolves exactly to its evidence.
 
 DEV-02, the demonstration world, has these parts first. Rendered MVP 2 parts are generated data, like the rest (DVC in DS4, never git).
 
@@ -127,6 +129,7 @@ DEV-02, the demonstration world, has these parts first. Rendered MVP 2 parts are
 | `manifest.json` | provenance and hashes |
 | `gmail/` | MVP 2. What the mock Gmail loads: `profile.json`, `labels.json`, `messages/<id>.json` (the mailbox when Gmail is connected). Also `history.jsonl` (later arrivals, label changes, a deletion and a cursor reset, as `/_admin/changes` steps) and `eml/<id>.eml` (every message, for the upload fallback) |
 | `drive/` | MVP 2. What the mock Drive loads: `files/<id>.json` and `content/<id>/v<n>.<ext>`. Also `transcripts/` (parsing gold per version), `picker.json` (picked files and authority tags) and `changes.jsonl` (edits, trash, unshare, restore) |
+| `meetings/` | MVP 2. `scenarios.jsonl`: DS6a meeting scenarios, four rows each (the base and its `gmail_disconnected`, `deadline_changed` and `namesake_attendee` variants) with the gold per brief section, forbidden claims, changes, commitments, conflicts, delivery window and `missing_access`. `variants/<id>/`: a variant's re-rendered item or changed event |
 | `mvp2/` | MVP 2 evidence and provenance: `ledger.jsonl`, `messages.jsonl`, `drive_files.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body or a Drive transcript, with origin and visibility), `injection.jsonl` and `manifest.json` |
 
 ## DS3 layout-hard parsing files

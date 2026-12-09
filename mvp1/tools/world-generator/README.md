@@ -17,8 +17,9 @@ The MVP 2 renderers add a world's Gmail and Drive evidence (mvp2/README.md §5.2
 | `spec/mvp2/ledger.yaml` | the ledger extension: new statements of MVP 1 facts (email or Drive evidence for them), facts introduced only through email or Drive, and the commitments emails state |
 | `spec/mvp2/email.yaml` | the mailbox: labels (which are selected), extra addresses (personal, role, newsletter), about 25 threads of about 80 messages typed by their §5.2 behaviour, and the mailbox events after Gmail is connected |
 | `spec/mvp2/drive.yaml` | the Drive: picked and unpicked files with their versions and blocks, and the Drive events (trash, unshare, restore …) |
+| `spec/mvp2/meetings.yaml` | at least eight meeting scenarios (§5.4): the calendar event, the complexity, the facts and commitments each brief section needs, and the parameters of two counterfactual variants |
 
-Templates use the MVP 1 placeholders, and a statement's source is `gmail:<thread>/<message>` or `drive:<file>@<version>`. The MVP 1 build hashes only `spec/*.yaml`, and its manifest leaves out `gmail/`, `drive/` and `mvp2/`. So the MVP 1 package is byte-identical with or without the MVP 2 parts, whichever is built first.
+Templates use the MVP 1 placeholders, and a statement's source is `gmail:<thread>/<message>` or `drive:<file>@<version>`. The MVP 1 build hashes only `spec/*.yaml`, and its manifest leaves out `gmail/`, `drive/`, `meetings/` and `mvp2/`. So the MVP 1 package is byte-identical with or without the MVP 2 parts, whichever is built first.
 
 ```powershell
 uv run --package autonoetic-worldgen python -m autonoetic_worldgen check-google datasets/worlds/dev-02
@@ -47,6 +48,12 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-google
   - `drive/transcripts/`, the parser's canonical text of each version;
   - `drive/picker.json`, the Picker result with each file's authority tag;
   - `drive/changes.jsonl`, the timeline: edits, trash, unshare (with the 403 status), restore.
+- `mvp2_state.py` is the world as the app could know it at any moment, across documents, the calendar, Gmail and Drive: an email counts once Gmail is connected, while it carries a selected label; a Drive version counts while the file is picked, readable, not trashed or unshared. A fact resolves as in MVP 1 (a user correction wins, then authority, then recency for a time-sensitive claim; a stable claim with different values is disputed), with the exact evidence span of each value.
+- `meetings.py` builds the meeting scenarios (DS6a) and writes `meetings/scenarios.jsonl`. Each scenario's gold is worked out at T−2 h (A19):
+  - the required items of each brief section (`context`, `deadlines`, `changes`, `commitments`, `conflicts`) with their values and evidence, and the attendees, each named by address with anyone who shares their name;
+  - forbidden claims (superseded, outranked or unknowable values), expected changes (before and after), expected commitments (owner, action, due, an uncertain owner, awaiting others), expected conflicts (the value to choose and the reason, or a dispute to disclose), the delivery window and the expected `missing_access`.
+  - Three counterfactual variants, each one change away from the base: `gmail_disconnected`; `deadline_changed`, where one source states another deadline and the generator re-renders that document, email or Drive version into `meetings/variants/<id>/deadline_changed/`; and `namesake_attendee`, where an attendee is replaced by, or joined by, someone with the same name. The changed event is written to `meetings/variants/<id>/namesake_attendee/event.json`, and the gold lists what must not be attributed to them.
+  - The checks: at least 3 low, 3 medium and 2 high scenarios; low is the calendar and one document, medium the calendar, documents and one thread, high several kinds of source with a superseded deadline, a shared name and a commitment in email; each variant changes the gold; and every evidence quote is the exact text at its offsets (§5.7).
 - `google_build.py` checks the §5.2 and §5.3 plans and writes the evidence:
   - `mvp2/ledger.jsonl`;
   - `mvp2/messages.jsonl` and `mvp2/drive_files.jsonl`, one row per message or file;
@@ -65,4 +72,5 @@ Tests:
   - every ledger row resolves to its evidence;
   - the mocks load the output;
   - the checks catch planted mistakes.
+- `tests/test_meetings.py`: the §5.4 plan and complexities, the three variants of every scenario, conflicts with an authority expectation, and every gold quote found at its offsets in the rendered files (a variant's re-rendered item in its own folder).
 - `tests/test_google_e2e.py` renders DEV-02 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through the whole timeline.

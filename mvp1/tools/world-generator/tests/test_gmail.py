@@ -262,7 +262,9 @@ def test_the_mvp1_package_is_unchanged(world: Path, tmp_path: Path) -> None:
     before = json.loads((plain / "manifest.json").read_text(encoding="utf-8"))
     after = json.loads((world / "manifest.json").read_text(encoding="utf-8"))
     assert before["files"] == after["files"] and before["spec_sha256"] == after["spec_sha256"]
-    assert not any(f["path"].startswith(("gmail/", "drive/", "mvp2/")) for f in after["files"])
+    assert not any(
+        f["path"].startswith(("gmail/", "drive/", "meetings/", "mvp2/")) for f in after["files"]
+    )
     build_world(world)  # rebuilding MVP 1 keeps the MVP 2 parts
     assert verify_world(world) == [] and verify_google(world) == []
 

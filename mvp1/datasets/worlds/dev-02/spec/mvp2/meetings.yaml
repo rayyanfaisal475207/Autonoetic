@@ -1,0 +1,112 @@
+# DEV-02 meeting scenarios (mvp2/README.md §5.4, DS6a). Europe/London: +00:00 until 29 March
+# 2026, +01:00 after. A brief is worked out at T−2 h (A19); the generator derives each section's
+# gold, the forbidden claims, the conflicts and the variants' gold from the ledger.
+# Variants of every scenario: gmail_disconnected (automatic), deadline_changed (one source states
+# another deadline) and namesake_attendee (an attendee who shares a name with someone else).
+scenarios:
+  # --- low: the calendar and one document ----------------------------------------------------
+  - scenario_id: m01
+    complexity: low
+    event: {calendar_id: "hannah.whitfield@larkspur.example.com", event_id: steering-0302, start: "2026-03-02T15:00:00+00:00"}
+    project: brightline
+    notes: "the steering meeting after it moved to 15:00; only the first project plan is known"
+    sections:
+      context: [blp-pm, blp-product-owner]
+      deadlines: [blp-design-freeze, blp-uat-start, blp-go-live]
+    deadline_change: {fact_id: blp-go-live, source: project-plan@1, value: 2026-04-20T09:00:00+01:00, display: "Monday 20 April 2026, 09:00"}
+    namesake: {attendee: james-dev, instead_of: james-client}
+
+  - scenario_id: m02
+    complexity: low
+    event: {calendar_id: "hannah.whitfield@larkspur.example.com", event_id: nws-workshop, start: "2026-03-25T10:00:00+00:00"}
+    project: northwind
+    notes: "the travel itinerary, with the return flight the user corrected"
+    sections:
+      context: [nws-workshop-location, hotel, flight-back]
+      deadlines: [nws-workshop-time]
+      conflicts: [flight-back]
+    deadline_change: {fact_id: nws-workshop-time, source: travel-itinerary@1, value: 2026-03-25T11:00:00+00:00, display: "Wednesday 25 March 2026, 11:00"}
+    namesake: {attendee: james-dev}
+
+  - scenario_id: m03
+    complexity: low
+    event: {calendar_id: "hannah.whitfield@larkspur.example.com", event_id: go-live, start: "2026-05-04T09:00:00+01:00"}
+    project: brightline
+    notes: "the third project plan moved go-live; the retro's rumour of 11 May is outranked"
+    sections:
+      context: [blp-pm, blp-product-owner]
+      deadlines: [blp-go-live, blp-design-freeze]
+    deadline_change: {fact_id: blp-go-live, source: project-plan@3, value: 2026-05-05T09:00:00+01:00, display: "Tuesday 5 May 2026, 09:00"}
+    namesake: {attendee: james-client}
+
+  # --- medium: the calendar, documents and one thread ----------------------------------------
+  - scenario_id: m04
+    complexity: medium
+    event: {calendar_id: "hannah.whitfield@larkspur.example.com", event_id: vendor-call, start: "2026-03-31T10:00:00+01:00"}
+    project: cloudforge
+    notes: "the contract and the service terms in Drive, and the renewal thread"
+    sections:
+      context: [cf-fee, cf-renewal-fee, cf-rise, cf-response-time, vendor-call-room]
+      deadlines: [cf-notice, cf-renewal]
+      commitments: [felix-quote, marcus-renewal-decision, renewal-decision]
+    deadline_change: {fact_id: cf-notice, source: "gmail:vendor-renewal/m2", value: 2026-05-15, display: "Friday 15 May 2026"}
+    namesake: {attendee: james-dev}
+
+  - scenario_id: m05
+    complexity: medium
+    event: {calendar_id: "brightline-project@group.calendar.example.com", event_id: brightline-sync, start: "2026-03-26T14:00:00+00:00"}
+    project: brightline
+    notes: "the client's email says UAT starts on 8 April; the test plan in Drive outranks it"
+    sections:
+      context: [blp-product-owner]
+      deadlines: [blp-design-freeze]
+      commitments: [send-uat-plan]
+      conflicts: [blp-uat-start]
+    deadline_change: {fact_id: blp-uat-start, source: "drive:uat-test-plan@1", value: 2026-04-07, display: "Tuesday 7 April 2026"}
+    namesake: {attendee: james-client}
+
+  - scenario_id: m06
+    complexity: medium
+    event: {calendar_id: "hannah.whitfield@larkspur.example.com", event_id: team-standup, start: "2026-03-30T10:30:00+01:00"}
+    project: northwind
+    since: "2026-03-16T09:00:00+00:00"
+    notes: "the moved stand-up: the migration date changed in the work order, and James's email hopes for 1 April"
+    sections:
+      context: [blp-sprint8-goal]
+      deadlines: [blp-sprint8-end]
+      changes: [nws-migration-due]
+      commitments: [runbook]
+      conflicts: [nws-migration-due]
+    deadline_change: {fact_id: nws-migration-due, source: work-order-14@2, value: 2026-04-02T17:00:00+01:00, display: "Thursday 2 April 2026, 17:00"}
+    namesake: {attendee: james-client}
+
+  # --- high: several sources, a superseded deadline, a shared name, a commitment in email -----
+  - scenario_id: m07
+    complexity: high
+    event: {calendar_id: "brightline-project@group.calendar.example.com", event_id: brightline-sync, start: "2026-04-02T14:00:00+01:00"}
+    project: brightline
+    since: "2026-03-27T12:00:00+00:00"
+    notes: "two James Carters each made a commitment this week: Brightline's IT manager and Larkspur's developer"
+    sections:
+      context: [blp-sso-date]
+      deadlines: [blp-uat-start]
+      changes: [blp-sprint8-end]
+      commitments: [grace-uat-accounts, james-client-tenant, james-api-contract]
+      conflicts: [blp-uat-start]
+    deadline_change: {fact_id: blp-uat-start, source: "gmail:uat-moved/m1", value: 2026-04-09T09:00:00+01:00, display: "Thursday 9 April"}
+    namesake: {attendee: james-dev}
+
+  - scenario_id: m08
+    complexity: high
+    event: {calendar_id: "brightline-project@group.calendar.example.com", event_id: brightline-sync, start: "2026-04-16T14:00:00+01:00"}
+    project: brightline
+    since: "2026-04-01T09:00:00+01:00"
+    notes: "release preparation: the checklist date is in email, the API contract owner is uncertain"
+    sections:
+      context: [blp-release-approver]
+      deadlines: [blp-go-live, blp-checklist-due]
+      changes: [blp-billing-status]
+      commitments: [hannah-release-checklist, elena-rollback, api-contract, james-api-contract]
+      conflicts: [blp-status]
+    deadline_change: {fact_id: blp-checklist-due, source: "gmail:release-prep/m1", value: 2026-04-23, display: "Thursday 23 April"}
+    namesake: {attendee: james-client}
