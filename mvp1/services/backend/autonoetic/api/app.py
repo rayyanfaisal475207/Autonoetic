@@ -1,7 +1,9 @@
 """FastAPI application entry point."""
 
 from functools import cache
+from typing import TYPE_CHECKING
 
+import httpx
 from fastapi import APIRouter, FastAPI, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
@@ -41,6 +43,9 @@ from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.logging_policy import quiet_http_client_logs
 from autonoetic.metrics import CONTENT_TYPE_LATEST, exposition, refresh_eval_regressions
 from autonoetic.observability import configure_logging
+
+if TYPE_CHECKING:
+    from autonoetic.push.oidc import OidcVerifier
 
 
 class HealthResponse(BaseModel):
@@ -120,6 +125,24 @@ def create_app(
         return rate_limits or store_from(resolved)
 
     application.state.rate_limits = lazy_rate_limits
+
+    @cache
+    def lazy_pubsub_verifier() -> "OidcVerifier | None":
+        """The Gmail push verifier, or None while Gmail push isn't configured (MVP2 11)."""
+        from autonoetic.push.channels import PushConfig
+        from autonoetic.push.oidc import OidcVerifier
+
+        config = PushConfig.from_settings(resolved)
+        if config is None or not config.gmail_ready or not config.pubsub_service_account:
+            return None
+        return OidcVerifier(
+            jwks_url=config.jwks_url,
+            audience=config.pubsub_audience,
+            service_account=config.pubsub_service_account,
+            http=httpx.Client(timeout=resolved.provider_timeout_s),
+        )
+
+    application.state.pubsub_verifier = lazy_pubsub_verifier
 
     health_router = APIRouter(prefix="/api/v1")
 

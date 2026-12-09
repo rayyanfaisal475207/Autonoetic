@@ -18,10 +18,28 @@ A Calendar or Drive notification (``POST /api/v1/webhooks/google``) carries no d
    sync. Any other asks for the existing incremental sync of what the channel watches, and
    nothing more: the sync reads the provider as a poll would.
 
+A Gmail push (``POST /api/v1/webhooks/pubsub``) is a Pub/Sub envelope whose ``data`` names the
+mailbox address and its new ``historyId``:
+
+1. The OIDC token is verified first (``autonoetic.push.oidc``); an invalid one answers **401**
+   with a security audit event, before anything in the body is used. If Google's keys can't
+   be fetched the answer is **503**, so Pub/Sub delivers again later.
+2. ``push_mailbox_lookup`` finds the mailbox's watch by the address's SHA-256 (the address
+   itself is never stored or logged). A mailbox the app doesn't watch, or no longer wants
+   to (labels deselected, disconnected), is acknowledged (204) and audited: any other status
+   makes Pub/Sub redeliver for up to a week. For an unwanted watch the worker is asked to
+   bring it in line (``users.stop``).
+3. The Pub/Sub ``messageId`` is recorded; a redelivery does nothing.
+4. The mailbox's incremental history sync is enqueued. The ``historyId`` in the push is not
+   used: the sync reads history from the stored cursor, exactly as a poll does.
+
 Responses carry no detail beyond the status; audit rows and logs carry IDs and codes only.
 """
 
+import base64
+import binascii
 import hmac
+import json
 import logging
 import re
 from collections.abc import Mapping
@@ -41,10 +59,18 @@ from autonoetic.metrics import WEBHOOK_DELIVERIES
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.push.channels import (
     channel_live,
+    hash_address,
     hash_token,
     picked_files,
     request_channel_stop,
+    request_watch,
     target_for_row,
+)
+from autonoetic.push.oidc import (
+    KeysUnavailableError,
+    OidcVerifier,
+    TokenRejectedError,
+    bearer_token,
 )
 
 log = logging.getLogger(__name__)
@@ -63,6 +89,8 @@ class Outcome(StrEnum):
     REJECTED = "rejected"  # 401
     INVALID = "invalid"  # 400: not a notification at all
     DISABLED = "disabled"  # 404: push is off in this deployment
+    IGNORED = "ignored"  # 204: verified, but for no mailbox the app watches (Pub/Sub acked)
+    UNAVAILABLE = "unavailable"  # 503: the token can't be checked now; Pub/Sub retries
 
 
 @dataclass(frozen=True)
@@ -233,5 +261,131 @@ def _receive(
         channel.last_push_at = now
         if notice.resource_state == "sync":
             return Outcome.ACCEPTED
+        request_push_syncs(session, channel, now)
+        return Outcome.SYNC_REQUESTED
+
+
+# --- Gmail through Pub/Sub ---------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PubsubPush:
+    """A Gmail push: the Pub/Sub message ID and what Gmail put in ``data``."""
+
+    message_id: str
+    email_address: str
+    history_id: int
+
+    def __repr__(self) -> str:  # never print the address
+        return f"PubsubPush(message_id={self.message_id!r})"
+
+
+def pubsub_push(body: bytes) -> PubsubPush | None:
+    """Parse the push envelope; None when it isn't a Gmail notification."""
+    try:
+        envelope = json.loads(body)
+        message = envelope["message"]
+        message_id = message.get("messageId") or message.get("message_id")
+        data = json.loads(base64.b64decode(message["data"], validate=False))
+        address, history = data["emailAddress"], data["historyId"]
+    except (ValueError, KeyError, TypeError, AttributeError, binascii.Error):
+        return None
+    if not (isinstance(message_id, str) and 0 < len(message_id) <= 128):
+        return None
+    if not (isinstance(address, str) and "@" in address and len(address) <= 320):
+        return None
+    try:
+        history_id = int(history)
+    except (TypeError, ValueError):
+        return None
+    return PubsubPush(message_id, address, history_id)
+
+
+def receive_pubsub(
+    engine: Engine,
+    verifier: OidcVerifier,
+    *,
+    authorization: str | None,
+    body: bytes,
+    now: datetime,
+    ip_hash: str | None,
+) -> Outcome:
+    outcome = _receive_pubsub(
+        engine, verifier, authorization=authorization, body=body, now=now, ip_hash=ip_hash
+    )
+    WEBHOOK_DELIVERIES.labels("pubsub", outcome.value).inc()
+    if outcome in (Outcome.REJECTED, Outcome.UNAVAILABLE):
+        log.warning("pubsub webhook %s", outcome.value)
+    return outcome
+
+
+def _receive_pubsub(
+    engine: Engine,
+    verifier: OidcVerifier,
+    *,
+    authorization: str | None,
+    body: bytes,
+    now: datetime,
+    ip_hash: str | None,
+) -> Outcome:
+    try:
+        verifier.verify(bearer_token(authorization), now)
+    except TokenRejectedError as exc:
+        with anonymous_transaction(engine) as session:
+            _audit(
+                session,
+                now,
+                "webhook.rejected",
+                user_id=None,
+                channel=None,
+                reason=exc.code,
+                webhook="pubsub",
+                ip_hash=ip_hash,
+            )
+        log.warning("pubsub token rejected: %s", exc.code)
+        return Outcome.REJECTED
+    except KeysUnavailableError:
+        return Outcome.UNAVAILABLE
+    push = pubsub_push(body)
+    if push is None:
+        return Outcome.INVALID
+    with anonymous_transaction(engine) as session:
+        found = session.execute(
+            text("SELECT id, user_id FROM push_mailbox_lookup(:address_hash)"),
+            {"address_hash": hash_address(push.email_address)},
+        ).first()
+        if found is None:
+            _audit(
+                session,
+                now,
+                "webhook.unknown_channel",
+                user_id=None,
+                channel=None,
+                reason="unknown_mailbox",
+                webhook="pubsub",
+                ip_hash=ip_hash,
+            )
+            return Outcome.IGNORED
+        set_tenant(session, found.user_id)
+        channel = session.get(PushChannel, found.id)
+        if channel is None:  # the lookup returned it under this tenant
+            raise LookupError("push channel row vanished")
+        if not channel_live(session, channel, now):
+            _audit(
+                session,
+                now,
+                "webhook.unknown_channel",
+                user_id=channel.user_id,
+                channel=channel,
+                reason=f"watch_{channel.state}",
+                webhook="pubsub",
+                ip_hash=ip_hash,
+            )
+            if channel.source_id is not None:
+                request_watch(session, channel.user_id, channel.source_id, now)
+            return Outcome.IGNORED
+        if not record_delivery(session, channel, push.message_id, now):
+            return Outcome.DUPLICATE
+        channel.last_push_at = now
         request_push_syncs(session, channel, now)
         return Outcome.SYNC_REQUESTED

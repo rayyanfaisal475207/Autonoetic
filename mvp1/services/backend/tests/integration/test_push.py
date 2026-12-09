@@ -7,6 +7,7 @@ here (channels carry the token the app chose) and posts ``X-Goog-*`` headers.
 """
 
 import hashlib
+import json
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
@@ -21,6 +22,7 @@ from pydantic import SecretStr
 from sqlalchemy import text
 
 from autonoetic.api.app import create_app
+from autonoetic.api.rate_limits import MemoryRateLimitStore
 from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
@@ -28,6 +30,7 @@ from autonoetic.config import Settings
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
 from autonoetic.drive.service import DriveRuntime
+from autonoetic.gmail.service import GmailRuntime
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.projection.embeddings import HashingEmbedder
 from autonoetic.projection.vector_store import ChromaVectorStore
@@ -102,12 +105,22 @@ class Push:
             api_base=f"{mock.base_url}/drive/v3",
             sleep=self.sleeps.append,
         )
+        self.gmail = GmailRuntime(
+            keyring=keyring,
+            oauth=oauth,
+            http=self.http,
+            api_base=f"{mock.base_url}/gmail/v1",
+            sleep=self.sleeps.append,
+            quota_store=MemoryRateLimitStore(),
+        )
         self.settings = Settings(
             environment="test",
             google_client_id="mock-client-id",
             google_picker_api_key="browser-key",
             google_cloud_project_number="123456789012",
             google_picker_url=f"{mock.base_url}/picker",
+            google_jwks_url=f"{mock.base_url}/oauth2/v3/certs",
+            google_gmail_api_base=f"{mock.base_url}/gmail/v1",
             **{"push_webhook_base_url": BASE, **settings},
         )
         self.deps = WorkerDeps(
@@ -118,10 +131,12 @@ class Push:
             self.clock,
             calendar=self.calendar,
             drive=self.drive,
+            gmail=self.gmail,
             push=PushConfig.from_settings(self.settings),
         )
         self.google = TestClient(self.app())  # Google's side: no session, no cookies
         self.delivered: list[int] = []
+        self.account = ""  # the connected Google account (tests that connect one set it)
         mock.state.push_post = self._deliver
 
     def app(self) -> Any:
@@ -157,6 +172,9 @@ class Push:
         raise AssertionError("outbox did not drain")
 
     def close(self) -> None:
+        verifier = self.google.app.state.pubsub_verifier()  # type: ignore[attr-defined]
+        if verifier is not None:
+            verifier.http.close()  # the JWKS client the webhook app made
         self.google.close()
         self.http.close()
 
@@ -170,8 +188,8 @@ class Push:
             params={"code": query["code"][0], "state": query["state"][0]},
         )
         assert callback.status_code == 200, callback.text
-        body: dict[str, Any] = callback.json()
-        return body
+        answer: dict[str, Any] = callback.json()
+        return answer
 
     def connect_calendar(self, client: TestClient, *calendars: str) -> str:
         account: str = self.consent(client, "/api/v1/connections/google/start")["id"]
@@ -677,3 +695,198 @@ def test_the_drive_channel_is_stopped_when_no_picked_file_is_left(
     push.drain()
     assert push.mock.state.drive.channels == {}
     assert push.channels(tenant, "google_drive")[0].state == "stopped"
+
+
+# --- Gmail through Pub/Sub ---------------------------------------------------------------------
+
+TOPIC = "projects/mock-project/topics/gmail-push"
+PUSH_ACCOUNT = "gmail-push@mock-project.iam.gserviceaccount.com"
+PUBSUB = f"{BASE}/api/v1/webhooks/pubsub"
+ADDRESS = "student@example.edu"
+SMOKE_MESSAGE = SMOKE_WORLD / "gmail" / "messages" / "18c1a0001.json"
+
+
+@pytest.fixture
+def gpush(
+    database: Database, mock: MockServer, keyring: Keyring, chroma_url: str, tmp_path: Path
+) -> Iterator[Push]:
+    rig = _push_rig(
+        database,
+        mock,
+        keyring,
+        chroma_url,
+        tmp_path,
+        gmail_pubsub_topic=TOPIC,
+        pubsub_push_service_account=PUSH_ACCOUNT,
+    )
+    yield rig
+    rig.close()
+
+
+def _select(rig: Push, client: TestClient, *labels: str) -> None:
+    # Every test tenant also has a fixture Google account (make_tenant): name the real one.
+    response = client.put(
+        "/api/v1/connections/gmail/labels",
+        json={"account_id": rig.account, "label_ids": list(labels)},
+    )
+    assert response.status_code == 200, response.text
+    rig.drain()
+
+
+def _connect_gmail(rig: Push, client: TestClient, *labels: str) -> None:
+    rig.account = rig.consent(client, "/api/v1/connections/google/start")["id"]
+    rig.consent(client, "/api/v1/connections/gmail/start", account_id=rig.account)
+    _select(rig, client, *labels)
+
+
+def _push_gmail(rig: Push, **options: Any) -> list[int]:
+    response = rig.http.post(
+        f"{rig.mock.base_url}/_admin/push/gmail",
+        json={"url": PUBSUB, "audience": PUBSUB, **options},
+    )
+    assert response.status_code == 200, response.text
+    statuses: list[int] = response.json()["statuses"]
+    return statuses
+
+
+def _new_message(rig: Push, message_id: str, labels: list[str]) -> None:
+    message = json.loads(SMOKE_MESSAGE.read_text(encoding="utf-8"))
+    message.update({"id": message_id, "threadId": message_id, "labelIds": labels})
+    rig.mock.state.gmail.apply_change({"op": "add", "message": message})
+
+
+def _gmail_ids(rig: Push, tenant: Tenant) -> set[str]:
+    rows = owner_rows(
+        rig.db, "SELECT message_id FROM gmail_messages WHERE user_id = :u", u=tenant.user_id
+    )
+    return {r.message_id for r in rows}
+
+
+def test_gmail_watches_only_the_selected_labels(gpush: Push, tenant: Tenant) -> None:
+    with gpush.client(tenant) as client:
+        _connect_gmail(gpush, client, "Label_2", "Label_1")
+    watch = gpush.mock.state.gmail.watch
+    assert watch is not None
+    assert watch["topicName"] == TOPIC
+    assert watch["labelIds"] == ["Label_1", "Label_2"]
+    assert watch["labelFilterBehavior"] == "include"
+    (row,) = gpush.channels(tenant, "gmail")
+    assert row.state == "active" and row.label_ids == ["Label_1", "Label_2"]
+    assert row.token_hash is None and row.resource_id is None
+    assert row.address_hash == hashlib.sha256(ADDRESS.encode()).hexdigest()
+    assert ADDRESS not in {str(v) for v in row._mapping.values()}
+    assert row.expires_at == START + timedelta(days=7)
+
+
+def test_a_verified_gmail_push_enqueues_the_history_sync(gpush: Push, tenant: Tenant) -> None:
+    with gpush.client(tenant) as client:
+        _connect_gmail(gpush, client, "Label_1")
+    (row,) = gpush.channels(tenant, "gmail")
+    _new_message(gpush, "18c1a0901", ["INBOX", "Label_1"])
+    assert _push_gmail(gpush) == [204]
+    assert gpush.push_syncs(tenant) == [str(row.source_id)]
+    assert "18c1a0901" not in _gmail_ids(gpush, tenant)  # the webhook itself reads nothing
+    gpush.drain()
+    assert "18c1a0901" in _gmail_ids(gpush, tenant)
+    assert gpush.jobs(tenant).count("webhook") == 1
+
+
+@pytest.mark.parametrize(
+    ("option", "reason"),
+    [("forged", "bad_signature"), ("expired", "expired"), ("wrong_audience", "wrong_audience")],
+)
+def test_an_invalid_push_token_is_401_with_a_security_audit_event(
+    gpush: Push, tenant: Tenant, option: str, reason: str
+) -> None:
+    with gpush.client(tenant) as client:
+        _connect_gmail(gpush, client, "Label_1")
+    before = len(gpush.audits("webhook.rejected"))
+    assert _push_gmail(gpush, **{option: True}) == [401]
+    (audit,) = gpush.audits("webhook.rejected")[before:]
+    assert audit.user_id is None and audit.ip_hash
+    assert audit.details == {"webhook": "pubsub", "reason": reason}
+    assert gpush.push_syncs(tenant) == []
+
+
+def test_a_push_without_a_token_is_401(gpush: Push, tenant: Tenant) -> None:
+    body = {"message": {"data": "e30=", "messageId": "1"}, "subscription": "s"}
+    assert gpush.google.post("/api/v1/webhooks/pubsub", json=body).status_code == 401
+    assert gpush.audits("webhook.rejected")[-1].details["reason"] == "missing_token"
+
+
+def test_a_redelivered_gmail_push_asks_for_one_sync(gpush: Push, tenant: Tenant) -> None:
+    with gpush.client(tenant) as client:
+        _connect_gmail(gpush, client, "Label_1")
+    assert _push_gmail(gpush, replay=True) == [204, 204]
+    assert len(gpush.push_syncs(tenant)) == 1
+
+
+def test_changing_the_labels_watches_again_and_none_stops_the_watch(
+    gpush: Push, tenant: Tenant
+) -> None:
+    with gpush.client(tenant) as client:
+        _connect_gmail(gpush, client, "Label_1")
+        (first,) = gpush.channels(tenant, "gmail")
+        _select(gpush, client, "Label_1", "Label_2")
+        watch = gpush.mock.state.gmail.watch
+        assert watch is not None and watch["labelIds"] == ["Label_1", "Label_2"]
+        second = gpush.active(tenant, "gmail")
+        assert second.label_ids == ["Label_1", "Label_2"]
+        replaced = next(r for r in gpush.channels(tenant, "gmail") if r.id == first.id)
+        assert replaced.state == "stopped" and replaced.replaced_by == second.id
+        # A new watch replaces the old one at Gmail: users.stop would end the new one too.
+        assert not any(p.endswith("/stop") for _, p in gpush.mock.state.requests)
+        _select(gpush, client)
+    assert gpush.mock.state.gmail.watch is None  # users.stop
+    assert {r.state for r in gpush.channels(tenant, "gmail")} == {"stopped"}
+
+
+def test_a_push_for_a_mailbox_no_longer_watched_is_acknowledged(
+    gpush: Push, tenant: Tenant
+) -> None:
+    with gpush.client(tenant) as client:
+        _connect_gmail(gpush, client, "Label_1")
+        response = client.post(
+            "/api/v1/connections/gmail/disconnect", json={"account_id": gpush.account}
+        )
+        assert response.status_code == 200, response.text
+    gpush.drain()
+    assert gpush.mock.state.gmail.watch is None
+    # Gmail still had a message in flight: acknowledged (or Pub/Sub redelivers for a week).
+    gpush.mock.state.gmail.watch = {
+        "topicName": TOPIC,
+        "labelIds": ["Label_1"],
+        "labelFilterBehavior": "include",
+        "expiration": START + timedelta(days=7),
+    }
+    before = len(gpush.audits("webhook.unknown_channel"))
+    assert _push_gmail(gpush) == [204]
+    (audit,) = gpush.audits("webhook.unknown_channel")[before:]
+    assert audit.details["reason"] == "unknown_mailbox"
+    assert gpush.push_syncs(tenant) == []
+
+
+def test_the_gmail_watch_is_renewed_before_it_expires(gpush: Push, tenant: Tenant) -> None:
+    with gpush.client(tenant) as client:
+        _connect_gmail(gpush, client, "Label_1")
+    old = gpush.active(tenant, "gmail")
+    assert old.renew_at == START + timedelta(days=6)
+    gpush.advance(timedelta(days=6, minutes=1))
+    assert claim_and_request_renewals(gpush.db.sync, now=gpush.clock.now()) == 1
+    gpush.drain()
+    new = gpush.active(tenant, "gmail")
+    assert new.id != old.id and new.expires_at == gpush.clock.now() + timedelta(days=7)
+    watch = gpush.mock.state.gmail.watch
+    assert watch is not None and watch["expiration"] == new.expires_at
+    assert not any(p.endswith("/stop") for _, p in gpush.mock.state.requests)
+    assert _push_gmail(gpush) == [204]
+
+
+def test_without_pubsub_settings_gmail_polls(push: Push, tenant: Tenant) -> None:
+    """Push is on for Calendar and Drive, but no topic or push identity: no Gmail watch."""
+    with push.client(tenant) as client:
+        _connect_gmail(push, client, "Label_1")
+    assert push.channels(tenant, "gmail") == []
+    assert push.mock.state.gmail.watch is None
+    body = {"message": {"data": "e30=", "messageId": "1"}}
+    assert push.google.post("/api/v1/webhooks/pubsub", json=body).status_code == 404

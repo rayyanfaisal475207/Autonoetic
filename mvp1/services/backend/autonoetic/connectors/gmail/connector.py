@@ -48,6 +48,7 @@ from pydantic import ValidationError
 
 from autonoetic.connectors.gmail import policy as units
 from autonoetic.connectors.gmail.policy import GmailPolicy
+from autonoetic.connectors.sdk.channels import expiration_of
 from autonoetic.connectors.sdk.errors import (
     CursorInvalidError,
     MalformedResponseError,
@@ -341,10 +342,38 @@ class GmailConnector:
             raise MalformedResponseError("invalid_message", str(exc)[:200]) from exc
 
     def open_push_channel(self, source: SourceRef, request: ChannelRequest) -> OpenedChannel:
-        raise NotImplementedError("Gmail push is users.watch through Pub/Sub (MVP2 11)")
+        """``users.watch`` (MVP2 11): Gmail publishes to the Pub/Sub ``topic`` when a message
+        carrying one of the selected labels changes, and only then (``labelFilterBehavior:
+        include``). A new watch replaces the mailbox's previous one, so a changed label
+        selection is a new watch, and renewal is the same call. Gmail has no channel ID or
+        token: Pub/Sub's signed OIDC token authenticates the push instead."""
+        if not request.topic or not request.label_ids:
+            raise ValueError("a Gmail watch needs a topic and at least one selected label")
+        self._spend(units.UNITS_WATCH)
+        body = self._http.post_json(
+            self._url("watch"),
+            {
+                "topicName": request.topic,
+                "labelIds": list(request.label_ids),
+                "labelFilterBehavior": "include",
+            },
+        )
+        if not isinstance(body, dict) or _optional_int(body.get("historyId")) is None:
+            raise MalformedResponseError("invalid_watch", "watch answered without a historyId")
+        return OpenedChannel(None, expiration_of(body.get("expiration"), request.expires_at))
 
     def stop_push_channel(self, channel_id: str, resource_id: str | None) -> None:
-        raise NotImplementedError("Gmail push is users.watch through Pub/Sub (MVP2 11)")
+        """``users.stop``: ends every watch on the mailbox."""
+        self._spend(units.UNITS_STOP)
+        self._http.post_json(self._url("stop"), {})
+
+    def profile_address(self) -> str:
+        """The mailbox address (Pub/Sub names it in each push). Kept only as a hash."""
+        body = self._get(units.UNITS_PROFILE, self._url("profile"))
+        address = body.get("emailAddress")
+        if not isinstance(address, str) or "@" not in address:
+            raise MalformedResponseError("missing_email_address")
+        return address
 
     def on_disconnect(self, source: SourceRef, choice: DisconnectChoice) -> None:
         return None  # no watch to stop while polling; the grant is shared

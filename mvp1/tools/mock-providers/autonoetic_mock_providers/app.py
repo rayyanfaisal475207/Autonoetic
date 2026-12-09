@@ -437,12 +437,16 @@ def create_app(state: MockState) -> FastAPI:
             wrong_audience=bool(spec.get("wrong_audience")),
         )
         times = 2 if spec.get("replay") else 1
-        statuses = [
-            state.push_post(delivery.url, delivery.headers, delivery.body) for _ in range(times)
-        ]
-        return JSONResponse({"statuses": statuses})
+        return JSONResponse(
+            {"statuses": await _send(delivery.url, delivery.headers, delivery.body, times)}
+        )
 
-    def _push_channel(channels: dict[str, dict[str, Any]], spec: dict[str, Any]) -> Response:
+    async def _send(url: str, headers: dict[str, str], body: bytes, times: int) -> list[int]:
+        """Deliver off the event loop: the receiver may call back into the mock while it
+        handles the push (the Pub/Sub verifier fetches ``/oauth2/v3/certs``)."""
+        return [await asyncio.to_thread(state.push_post, url, headers, body) for _ in range(times)]
+
+    async def _push_channel(channels: dict[str, dict[str, Any]], spec: dict[str, Any]) -> Response:
         channel = channels.get(spec["channel_id"])
         if channel is None:
             return JSONResponse({"error": "no such channel"}, status_code=404)
@@ -456,22 +460,21 @@ def create_app(state: MockState) -> FastAPI:
             wrong_token=bool(spec.get("wrong_token")),
         )
         times = 2 if spec.get("replay") else 1
-        statuses = [
-            state.push_post(delivery.url, delivery.headers, delivery.body) for _ in range(times)
-        ]
-        return JSONResponse({"statuses": statuses})
+        return JSONResponse(
+            {"statuses": await _send(delivery.url, delivery.headers, delivery.body, times)}
+        )
 
     @app.post("/_admin/push/drive")
     async def admin_push_drive(request: Request) -> Response:
         """Notify a Drive watch channel. Options: ``resource_state`` (default ``change``),
         ``wrong_token``, ``replay``. 409 once the channel has expired."""
-        return _push_channel(state.drive.channels, await request.json())
+        return await _push_channel(state.drive.channels, await request.json())
 
     @app.post("/_admin/push/calendar")
     async def admin_push_calendar(request: Request) -> Response:
         """Notify a Calendar watch channel; the same options as ``/_admin/push/drive``
         (Calendar's states are ``sync``, ``exists`` and ``not_exists``)."""
-        return _push_channel(state.calendar_channels, await request.json())
+        return await _push_channel(state.calendar_channels, await request.json())
 
     @app.get("/_admin/requests")
     def admin_requests() -> list[list[str]]:

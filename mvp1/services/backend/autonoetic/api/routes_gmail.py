@@ -68,6 +68,7 @@ from autonoetic.gmail.labels import apply_selection
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
+from autonoetic.push.channels import request_watch
 
 router = APIRouter(prefix="/api/v1")
 
@@ -234,6 +235,9 @@ def select_labels(
                     # keeps what it already has.
                     _full_sync(session, source, ctx.user_id)
                     request_sync(session, ctx.user_id, source.id, "initial", now)
+        if source is not None and (added or removed) and settings.push_enabled:
+            # The Gmail watch filters on the selected labels: watch again (or stop) to match.
+            request_watch(session, ctx.user_id, source.id, now)
         if source is not None:
             # A deselected label's messages without another selected label leave use now; a
             # label selected again brings its excluded messages back (gmail/labels.py).
@@ -354,6 +358,7 @@ def disconnect_gmail(
     ctx: ConsentedDep,
     engine: EngineDep,
     clock: ClockDep,
+    settings: SettingsDep,
     body: GmailDisconnectIn | None = None,
 ) -> GmailAccountOut:
     request = body or GmailDisconnectIn()
@@ -382,6 +387,8 @@ def disconnect_gmail(
         source.row_version += 1
         if choice is not DisconnectChoiceIn.STOP_COLLECTION:
             forget_stored_responses(session, ctx.user_id)
+        if settings.push_enabled:
+            request_watch(session, ctx.user_id, source.id, now)  # stops the Gmail watch
         write_audit(
             session,
             at=now,

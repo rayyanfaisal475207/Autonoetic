@@ -7342,6 +7342,76 @@
           "webhooks"
         ]
       }
+    },
+    "/api/v1/webhooks/pubsub": {
+      "post": {
+        "description": "Pub/Sub posts here when a message carrying a selected label changes. A verified push\nonly asks for the mailbox's usual incremental history sync.",
+        "operationId": "pubsub_push_notification_api_v1_webhooks_pubsub_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "message": {
+                    "properties": {
+                      "data": {
+                        "description": "base64 JSON {emailAddress, historyId}",
+                        "type": "string"
+                      },
+                      "messageId": {
+                        "type": "string"
+                      },
+                      "publishTime": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "data",
+                      "messageId"
+                    ],
+                    "type": "object"
+                  },
+                  "subscription": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "413": {
+            "description": "Request Entity Too Large"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Gmail push notification through Pub/Sub",
+        "tags": [
+          "webhooks"
+        ]
+      }
     }
   }
 }

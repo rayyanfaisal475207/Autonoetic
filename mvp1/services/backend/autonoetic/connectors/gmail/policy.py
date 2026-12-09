@@ -20,6 +20,8 @@ UNITS_MESSAGE_FULL = 60  # messages.get with format=full (20 with minimal or met
 UNITS_MESSAGE_MINIMAL = 20
 UNITS_HISTORY_LIST = 2
 UNITS_ATTACHMENT = 20
+UNITS_WATCH = 100  # users.watch (MVP2 11)
+UNITS_STOP = 50  # users.stop
 
 
 @dataclass(frozen=True)

@@ -63,7 +63,7 @@ class WorkerDeps:
     push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
 
     def push_runtimes(self) -> PushRuntimes:
-        return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive)
+        return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive, gmail=self.gmail)
 
 
 Consumer = Callable[[WorkerDeps, EventEnvelope], None]

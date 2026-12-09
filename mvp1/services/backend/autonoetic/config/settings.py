@@ -122,6 +122,15 @@ class Settings(BaseSettings):
     push_webhook_base_url: str | None = None
     push_channel_ttl_hours: int = Field(default=168, ge=1)  # asked for; Drive caps changes at 7 d
     push_renew_before_hours: int = Field(default=24, ge=1)  # renew this long before expiry
+    # Gmail push (MVP2 11) also needs the Pub/Sub topic Gmail publishes to (Gmail's service
+    # account gmail-api-push@system.gserviceaccount.com may publish to it) and the push
+    # subscription's service account, whose OIDC token signs each push to
+    # <base>/api/v1/webhooks/pubsub. The token's audience is that URL unless set here. Without
+    # the topic and the service account, Gmail polls even where Calendar and Drive push.
+    gmail_pubsub_topic: str | None = None  # projects/<project>/topics/<topic>
+    pubsub_push_service_account: str | None = None
+    pubsub_audience: str | None = None
+    google_jwks_url: str = "https://www.googleapis.com/oauth2/v3/certs"
     # Where the browser goes after the OAuth callback (the web app's connections page).
     # Unset: the callback answers with JSON (no web app yet, MVP1 0).
     connections_return_url: str | None = None

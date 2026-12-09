@@ -72,7 +72,7 @@ with the moved dates, to make by hand after the first sync.
 
 ## Push deliveries
 
-For webhook tests (MVP2 11), the mock sends pushes the way Google does. `state.push_post` sends them over HTTP; tests can replace it to capture them.
+For webhook tests (MVP2 11), the mock sends pushes the way Google does. `state.push_post` sends them over HTTP, off the mock's event loop (the receiver may call back into the mock, as the Pub/Sub verifier does for `/oauth2/v3/certs`); tests can replace it to capture them or to post to an in-process app.
 
 - **Gmail (Pub/Sub):** `POST /_admin/push/gmail` with `{"url", "audience"}` sends the Pub/Sub envelope for the active watch (409 without one), with an RS256 OIDC token signed by the key published at `GET /oauth2/v3/certs`. Options: `forged` (signed by an unpublished key), `expired`, `wrong_audience`, `replay` (the same `messageId` twice).
 - **Drive and Calendar channels:** `POST /_admin/push/drive` or `POST /_admin/push/calendar` with `{"channel_id"}` sends the `X-Goog-Channel-*` / `X-Goog-Resource-*` notification to the channel's address. Options: `resource_state` (Drive `sync`, `change`, ...; Calendar `sync`, `exists`, `not_exists`), `wrong_token`, `replay`. A channel lives until the `expiration` its watch asked for (milliseconds since the epoch), at most 7 days on the mock's clock (`MockState.now`); after it the admin push answers 409 and nothing is sent, as Google goes quiet. `channels.stop` (`POST /calendar/v3/channels/stop`, `POST /drive/v3/channels/stop`) needs the channel's `id` and `resourceId`, and answers 404 for a channel it doesn't have.

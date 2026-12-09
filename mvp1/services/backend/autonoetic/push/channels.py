@@ -7,7 +7,10 @@ public webhook base URL is configured (``Settings.push_enabled``): local and CI 
 
 * **What is watched.** A Calendar channel per selected calendar; one Drive channel per Google
   account (``changes.watch`` covers every picked file of the account; a notification asks
-  each picked file to poll its own change token).
+  each picked file to poll its own change token); a Gmail watch per mailbox on its selected
+  labels only (``users.watch`` with ``labelFilterBehavior: include``), watched again when
+  the selection changes. Gmail pushes through Pub/Sub, so it also needs the topic and the
+  push service account (``PushConfig.gmail_ready``); without them the mailbox polls.
 * **When.** ``ensure_push_channel`` runs after each sync of a source (and on request): it opens
   the channel if the source wants one and has none, and stops a channel nobody wants any more.
   The renewal scan (``claim_and_request_renewals``, on the scheduler) hands each channel to
@@ -26,9 +29,9 @@ OAuth tokens needed to call Google. Logs carry provider and error codes only.
 import hashlib
 import logging
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from typing import Protocol
+from typing import Protocol, cast
 from uuid import UUID
 
 from autonoetic_contracts.ids import uuid7
@@ -40,17 +43,24 @@ from autonoetic.calendar.schedule import connector_request
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import Clock
 from autonoetic.config import Settings
+from autonoetic.connectors.gmail.connector import GmailConnector
 from autonoetic.connectors.sdk.errors import NotFoundProviderError, ProviderError
 from autonoetic.connectors.sdk.types import ChannelRequest, OpenedChannel, SourceRef
 from autonoetic.db.engine import set_tenant, tenant_transaction
-from autonoetic.db.models import ConnectedAccount, PushChannel, Source
+from autonoetic.db.models import ConnectedAccount, GmailLabel, PushChannel, Source
 from autonoetic.drive.service import DriveRuntime
+from autonoetic.gmail.service import GmailRuntime
 from autonoetic.metrics import PUSH_CHANNEL_OPS
 
 log = logging.getLogger(__name__)
 
 WEBHOOK_GOOGLE_PATH = "/api/v1/webhooks/google"
-PROVIDER_OF_SOURCE = {"gcal_calendar": "google_calendar", "gdrive_file": "google_drive"}
+WEBHOOK_PUBSUB_PATH = "/api/v1/webhooks/pubsub"
+PROVIDER_OF_SOURCE = {
+    "gcal_calendar": "google_calendar",
+    "gdrive_file": "google_drive",
+    "gmail_mailbox": "gmail",
+}
 LIVE_STATES = ("active", "stopping")
 OPENING_ABANDONED_AFTER = timedelta(minutes=10)  # a worker died between asking and recording
 RENEWAL_LEASE = timedelta(minutes=10)  # a claimed renewal is claimable again after this
@@ -66,10 +76,29 @@ class PushConfig:
     base_url: str
     channel_ttl: timedelta = timedelta(days=7)
     renew_before: timedelta = timedelta(hours=24)
+    # Gmail through Pub/Sub: the topic Gmail publishes to, and the push subscription's
+    # service account and audience that every push token must carry.
+    gmail_topic: str | None = None
+    pubsub_service_account: str | None = None
+    pubsub_audience_override: str | None = None
+    jwks_url: str = "https://www.googleapis.com/oauth2/v3/certs"
 
     @property
     def google_address(self) -> str:
         return self.base_url.rstrip("/") + WEBHOOK_GOOGLE_PATH
+
+    @property
+    def pubsub_address(self) -> str:
+        return self.base_url.rstrip("/") + WEBHOOK_PUBSUB_PATH
+
+    @property
+    def pubsub_audience(self) -> str:
+        return self.pubsub_audience_override or self.pubsub_address
+
+    @property
+    def gmail_ready(self) -> bool:
+        """Gmail pushes only with a topic to watch into and a push identity to verify."""
+        return bool(self.gmail_topic and self.pubsub_service_account)
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "PushConfig | None":
@@ -79,6 +108,10 @@ class PushConfig:
             base_url=settings.push_webhook_base_url,
             channel_ttl=timedelta(hours=settings.push_channel_ttl_hours),
             renew_before=timedelta(hours=settings.push_renew_before_hours),
+            gmail_topic=settings.gmail_pubsub_topic,
+            pubsub_service_account=settings.pubsub_push_service_account,
+            pubsub_audience_override=settings.pubsub_audience,
+            jwks_url=settings.google_jwks_url,
         )
 
 
@@ -95,6 +128,7 @@ class PushRuntimes:
     config: PushConfig | None
     calendar: CalendarRuntime | None = None
     drive: DriveRuntime | None = None
+    gmail: GmailRuntime | None = None
 
     def connector(
         self, provider: str, engine: Engine, clock: Clock, *, user_id: UUID, account_id: UUID
@@ -107,12 +141,24 @@ class PushRuntimes:
         if provider == "google_drive" and self.drive is not None:
             tokens = self.drive.stored_tokens(engine, clock, user_id=user_id, account_id=account_id)
             return self.drive.connector(tokens, clock)
+        if provider == "gmail" and self.gmail is not None:
+            tokens = self.gmail.stored_tokens(engine, clock, user_id=user_id, account_id=account_id)
+            return self.gmail.connector(
+                tokens,
+                clock,
+                labels=(),
+                known=frozenset(),
+                attachments=False,
+                resync_allowed=False,
+                account_id=account_id,
+            )
         return None
 
 
 @dataclass(frozen=True)
 class Target:
-    """What one channel watches: a calendar, or an account's Drive change list."""
+    """What one channel watches: a calendar, an account's Drive change list, or a mailbox's
+    selected labels."""
 
     provider: str
     user_id: UUID
@@ -124,6 +170,11 @@ class Target:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def hash_address(address: str) -> str:
+    """How a mailbox address is kept: Pub/Sub names the mailbox by address in each push."""
+    return hashlib.sha256(address.strip().lower().encode("utf-8")).hexdigest()
 
 
 def retry_after(failures: int) -> timedelta:
@@ -164,11 +215,27 @@ def _ref(source: Source) -> SourceRef:
     return SourceRef(source.id, source.user_id, source.provider_container_id)
 
 
+def selected_labels(session: Session, account_id: UUID) -> tuple[str, ...]:
+    """The mailbox's selected labels, in a stable order (what the Gmail watch filters on)."""
+    return tuple(
+        session.scalars(
+            select(GmailLabel.label_id)
+            .where(
+                GmailLabel.account_id == account_id,
+                GmailLabel.selected.is_(True),
+                GmailLabel.gone.is_(False),
+            )
+            .order_by(GmailLabel.label_id)
+        )
+    )
+
+
 def target_of(
     session: Session, provider: str, user_id: UUID, account_id: UUID, source_id: UUID | None
 ) -> Target:
     """The target for a channel of ``provider``; ``source_ref`` is None when nothing there
-    wants push any more (source or account disconnected, blocked, or no picked file left)."""
+    wants push any more (source or account disconnected, blocked, no picked file or no
+    selected label left)."""
     account = session.get(ConnectedAccount, account_id)
     if account is None or account.status != "connected":
         return Target(provider, user_id, account_id, source_id, None)
@@ -178,7 +245,18 @@ def target_of(
     source = session.get(Source, source_id) if source_id is not None else None
     if source is None or not _syncable(source):
         return Target(provider, user_id, account_id, source_id, None)
+    if provider == "gmail":
+        labels = selected_labels(session, account_id)
+        ref = _ref(source) if labels else None
+        return Target(provider, user_id, account_id, source_id, ref, labels)
     return Target(provider, user_id, account_id, source_id, _ref(source))
+
+
+def _usable(config: PushConfig, target: Target) -> Target:
+    """Without its Pub/Sub settings a mailbox wants no watch (it polls)."""
+    if target.provider == "gmail" and not config.gmail_ready:
+        return replace(target, source_ref=None)
+    return target
 
 
 def target_for_source(session: Session, user_id: UUID, source_id: UUID) -> Target | None:
@@ -286,9 +364,10 @@ def ensure_push_channel(
         return "disabled"
     now = clock.now()
     with tenant_transaction(engine, user_id) as session:
-        target = target_for_source(session, user_id, source_id)
-        if target is None:
+        found = target_for_source(session, user_id, source_id)
+        if found is None:
             return "unsupported"
+        target = _usable(runtimes.config, found)
         active = active_channel(session, target)
         active_id = active.id if active is not None else None
         current = (
@@ -317,7 +396,7 @@ def maintain_channel(
         row = session.get(PushChannel, channel_row_id)
         if row is None or row.state not in LIVE_STATES:
             return "gone"
-        target = target_for_row(session, row)
+        target = _usable(runtimes.config, target_for_row(session, row))
         stopping = row.state == "stopping"
     if stopping or target.source_ref is None:
         return stop_channel(engine, runtimes, clock, user_id=user_id, channel_row_id=channel_row_id)
@@ -353,12 +432,33 @@ def open_channel(
     replacing: UUID | None = None,
 ) -> str:
     """Open a channel for ``target`` and make it the active one. The active channel it
-    replaces (if any) is stopped at Google only after the new one was granted."""
+    replaces (if any) is stopped at Google only after the new one was granted. A Gmail watch
+    replaces the previous one at Google by itself (``users.stop`` would end the new one too),
+    so a replaced Gmail row is only recorded stopped."""
     config = runtimes.config
     if config is None or target.source_ref is None:
         return "disabled" if config is None else "not_wanted"
     now = clock.now()
     operation = "renew" if replacing else "open"
+    gmail = target.provider == "gmail"
+
+    def failed(code: str, new_id: UUID | None = None) -> str:
+        _open_failed(engine, target.user_id, new_id, replacing, code, now)
+        PUSH_CHANNEL_OPS.labels(target.provider, operation, code).inc()
+        log.warning("push channel %s failed for %s: %s", operation, target.provider, code)
+        return "failed"
+
+    connector = runtimes.connector(
+        target.provider, engine, clock, user_id=target.user_id, account_id=target.account_id
+    )
+    if connector is None:
+        return failed("not_configured")
+    address_hash: str | None = None
+    if gmail:
+        try:  # Pub/Sub names the mailbox by address: keep its hash to find the watch
+            address_hash = hash_address(cast(GmailConnector, connector).profile_address())
+        except ProviderError as exc:
+            return failed(exc.code)
     _abandon_stale_openings(engine, target, now)
     token = secrets.token_urlsafe(32)
     new_id, channel_id = uuid7(now), str(uuid7(now))
@@ -372,7 +472,8 @@ def open_channel(
                     source_id=target.source_id,
                     provider=target.provider,
                     channel_id=channel_id,
-                    token_hash=hash_token(token),
+                    token_hash=None if gmail else hash_token(token),
+                    address_hash=address_hash,
                     label_ids=list(target.label_ids),
                     state="opening",
                     renew_failures=0,
@@ -386,33 +487,26 @@ def open_channel(
         return "busy"  # another worker is opening this target's channel right now
     request = ChannelRequest(
         channel_id=channel_id,
-        address=config.google_address,
-        token=token,
+        address=config.pubsub_address if gmail else config.google_address,
+        token="" if gmail else token,
         expires_at=now + config.channel_ttl,
+        topic=config.gmail_topic if gmail else None,
         label_ids=target.label_ids,
     )
-    connector = runtimes.connector(
-        target.provider, engine, clock, user_id=target.user_id, account_id=target.account_id
-    )
     try:
-        if connector is None:
-            raise ProviderError("not_configured", "no runtime for this provider")
         opened = connector.open_push_channel(target.source_ref, request)
     except ProviderError as exc:
-        _open_failed(engine, target.user_id, new_id, replacing, exc.code, now)
-        PUSH_CHANNEL_OPS.labels(target.provider, operation, exc.code).inc()
-        log.warning("push channel %s failed for %s: %s", operation, target.provider, exc.code)
-        return "failed"
+        return failed(exc.code, new_id)
     stop_old: UUID | None = None
     with tenant_transaction(engine, target.user_id) as session:
         old = active_channel(session, target)
         if old is not None:
             # Out of the way first: one active channel per target (unique index).
-            expired = old.expires_at is None or old.expires_at <= now
-            _set(old, now, state="stopped" if expired else "stopping", replaced_by=new_id)
-            old.renew_at = None if expired else now
+            done = gmail or old.expires_at is None or old.expires_at <= now
+            _set(old, now, state="stopped" if done else "stopping", replaced_by=new_id)
+            old.renew_at = None if done else now
             session.flush()
-            stop_old = None if expired else old.id
+            stop_old = None if done else old.id
         new = session.get(PushChannel, new_id)
         if new is None:  # written above; never missing
             raise LookupError("push channel row vanished")
@@ -431,10 +525,15 @@ def open_channel(
 
 
 def _open_failed(
-    engine: Engine, user_id: UUID, new_id: UUID, replacing: UUID | None, code: str, now: datetime
+    engine: Engine,
+    user_id: UUID,
+    new_id: UUID | None,
+    replacing: UUID | None,
+    code: str,
+    now: datetime,
 ) -> None:
     with tenant_transaction(engine, user_id) as session:
-        new = session.get(PushChannel, new_id)
+        new = session.get(PushChannel, new_id) if new_id else None
         if new is not None:
             _set(new, now, state="failed", last_error_code=code[:100])
         old = session.get(PushChannel, replacing) if replacing else None
