@@ -40,6 +40,8 @@ from typing import Any
 
 from autonoetic_worldgen import GENERATOR_VERSION
 from autonoetic_worldgen.build import BuildError, render_all
+from autonoetic_worldgen.cases_mvp2 import CasesSpec, derive_cases, permission_problems
+from autonoetic_worldgen.cases_mvp2 import answer_facts as case_answer_facts
 from autonoetic_worldgen.checks import check_ledger
 from autonoetic_worldgen.drive_render import (
     RenderedFile,
@@ -64,6 +66,12 @@ from autonoetic_worldgen.gmail_render import (
     render_eml,
 )
 from autonoetic_worldgen.gold_sets import GoldSets, answer_facts, build_gold, check_gold
+from autonoetic_worldgen.injection_mvp2 import (
+    Carrier,
+    InjectionSpec,
+    render_carriers,
+    write_carriers,
+)
 from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
 from autonoetic_worldgen.meetings import (
     MeetingsSpec,
@@ -73,7 +81,7 @@ from autonoetic_worldgen.meetings import (
     load_meetings,
 )
 from autonoetic_worldgen.mvp2_spec import GOOGLE_KINDS, MVP2_SPEC_DIR, Mvp2Bundle, load_mvp2_spec
-from autonoetic_worldgen.spec import WorldSpecBundle, load_spec
+from autonoetic_worldgen.spec import WorldSpecBundle, _yaml, load_spec
 from autonoetic_worldgen.text import TemplateError
 
 MVP2_RENDERER_VERSION = "0.1.0"
@@ -116,6 +124,8 @@ class GoogleReport:
     evidence_spans: int
     scenarios: int
     gold: dict[str, int]
+    cases: int
+    injection_cases: int
     files: int
     manifest_sha256: str
 
@@ -132,6 +142,10 @@ class Built:
     scenario_problems: list[str]
     gold: GoldSets
     gold_problems: list[str]
+    cases: list[dict[str, Any]]
+    case_problems: list[str]
+    carriers: list[Carrier]
+    injection_problems: list[str]
 
     def world(self) -> World:
         return World(
@@ -431,6 +445,8 @@ def check(built: Built) -> list[str]:
         *check_drive(built),
         *built.scenario_problems,
         *built.gold_problems,
+        *built.case_problems,
+        *built.injection_problems,
     ]
 
 
@@ -453,7 +469,9 @@ def assemble(spec_dir: Path) -> tuple[Built | None, list[str]]:
     world = World(merged, transcripts, mailbox, drive, bundle.email, bundle.drive)
     scenarios, scenario_problems = build_scenarios(world, meetings)
     gold = build_gold(world)
-    answers = answer_facts(world, gold, (s.row() for s in scenarios))
+    cases, case_problems = _cases(spec_dir, world, gold)
+    carriers, injection_problems = _injection_suite(spec_dir, world, mailbox)
+    answers = answer_facts(world, gold, (s.row() for s in scenarios)) | case_answer_facts(cases)
     built = Built(
         bundle,
         merged,
@@ -465,8 +483,39 @@ def assemble(spec_dir: Path) -> tuple[Built | None, list[str]]:
         scenario_problems,
         gold,
         check_gold(world, gold, answers),
+        cases,
+        case_problems,
+        carriers,
+        injection_problems,
     )
     return built, check(built)
+
+
+def _cases(spec_dir: Path, world: World, gold: GoldSets) -> tuple[list[dict[str, Any]], list[str]]:
+    """The §5.5 case families (DS4) from ``spec/mvp2/cases.yaml``."""
+    path = spec_dir / MVP2_SPEC_DIR / "cases.yaml"
+    if not path.exists():
+        return [], ["§5.5: spec/mvp2/cases.yaml is missing"]
+    rows, problems = derive_cases(world, CasesSpec.model_validate(_yaml(path)), gold.files())
+    return rows, problems + permission_problems(rows)
+
+
+def _injection_suite(
+    spec_dir: Path, world: World, mailbox: Mailbox
+) -> tuple[list[Carrier], list[str]]:
+    """The email, Drive and upload injection cases (DS4) from ``spec/mvp2/injection.yaml``;
+    their IDs and canaries never repeat the mailbox's planted ones."""
+    path = spec_dir / MVP2_SPEC_DIR / "injection.yaml"
+    if not path.exists():
+        return [], ["injection suite: spec/mvp2/injection.yaml is missing"]
+    spec = InjectionSpec.model_validate(_yaml(path))
+    carriers, problems = render_carriers(world, spec)
+    planted = [m.injection for m in mailbox.messages if m.injection is not None]
+    ids = {p.id for p in planted} & {c.id for c in spec.cases}
+    canaries = {p.canary for p in planted} & {c.canary for c in spec.cases}
+    problems += [f"injection suite: {i} is also a planted injection" for i in sorted(ids)]
+    problems += [f"injection suite: canary {c} is also planted" for c in sorted(canaries)]
+    return carriers, problems
 
 
 def check_google(world_dir: Path) -> list[str]:
@@ -712,6 +761,9 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
     _jsonl(world_dir / "mvp2" / "messages.jsonl", _messages(built))
     _jsonl(world_dir / "mvp2" / "evidence.jsonl", evidence)
     _jsonl(world_dir / "mvp2" / "injection.jsonl", _injections(built))
+    _jsonl(world_dir / "mvp2" / "cases.jsonl", built.cases)
+    suite = write_carriers(built.carriers, world_dir / "mvp2" / "injection")
+    _jsonl(world_dir / "mvp2" / "injection" / "suite.jsonl", suite)
     _write_meetings(built, world_dir)
     for name, rows in built.gold.files().items():
         _jsonl(world_dir / "mvp2" / "gold" / f"{name}.jsonl", rows)
@@ -727,7 +779,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         "world_id": world.world_id,
         "partition": world.partition.value,
         "seed": world.seed,
-        "parts": ["gmail", "drive", "meetings", "gold"],
+        "parts": ["gmail", "drive", "meetings", "gold", "cases", "injection"],
         "generator": {
             "name": "autonoetic-worldgen",
             "version": GENERATOR_VERSION,
@@ -758,6 +810,8 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         evidence_spans=len(evidence),
         scenarios=len(built.meetings.scenarios),
         gold={name: len(rows) for name, rows in built.gold.files().items()},
+        cases=len(built.cases),
+        injection_cases=len(built.carriers),
         files=len(files),
         manifest_sha256=_sha(text.encode("utf-8")),
     )

@@ -9,6 +9,7 @@ python -m autonoetic_worldgen audit-score  datasets/worlds/dev-01  # score the f
 python -m autonoetic_worldgen check-google  datasets/worlds/dev-02  # MVP 2 input only (F12)
 python -m autonoetic_worldgen build-google  datasets/worlds/dev-02  # write gmail/, drive/, mvp2/
 python -m autonoetic_worldgen verify-google datasets/worlds/dev-02  # files match mvp2/manifest.json
+python -m autonoetic_worldgen audit-sheets-google datasets/worlds/dev-02  # MVP 2 audit sheets
 """
 
 import argparse
@@ -17,6 +18,7 @@ import sys
 from pathlib import Path
 
 from autonoetic_worldgen.audit import AuditError, score_sheets, write_sheets
+from autonoetic_worldgen.audit_mvp2 import write_mvp2_sheets
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
 from autonoetic_worldgen.coverage import check_coverage
 from autonoetic_worldgen.google_build import build_google, check_google, verify_google
@@ -58,6 +60,11 @@ def _coverage(world_dir: Path) -> int:
 def _audit(command: str, world_dir: Path) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr] # quotes on Windows
     try:
+        if command == "audit-sheets-google":
+            mvp2 = write_mvp2_sheets(world_dir)
+            kept = f"; kept (answers in them): {', '.join(mvp2.kept)}" if mvp2.kept else ""
+            print(f"{mvp2.world_id}: {len(mvp2.files)} MVP 2 files in {mvp2.out_dir}{kept}")
+            return 0
         if command == "audit-sheets":
             sheets = write_sheets(world_dir)
             print(
@@ -92,6 +99,7 @@ def _google(command: str, world_dir: Path) -> int:
                 f"steps, {report.drive_files} Drive files, {report.drive_steps} Drive steps, "
                 f"{report.evidence_spans} evidence spans, {report.scenarios} meeting scenarios, "
                 "gold " + ", ".join(f"{k} {v}" for k, v in report.gold.items()) + ", "
+                f"{report.cases} cases, {report.injection_cases} injection cases, "
                 f"{report.files} files "
                 f"(manifest {report.manifest_sha256[:12]})"
             )
@@ -123,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
             "coverage",
             "audit-sheets",
             "audit-score",
+            "audit-sheets-google",
             "check-google",
             "build-google",
             "verify-google",

@@ -90,6 +90,31 @@ Tests:
 - `tests/test_gold.py`, on DEV-02 and DEV-01: the §5.6 sizes, every gold quote found at its offsets in the rendered files, identity gold checked against the persona and the `.eml` headers, calendar events and Drive resources, conflicts with the highest authority's value chosen, the forgetting, longitudinal and reranking rules, no answer in an unselected label, DEV-01 rendering end to end (verified package, `.eml` and Gmail parity, Drive parsing), and the checks catching planted mistakes.
 - `tests/test_google_e2e.py` renders DEV-02 and DEV-01 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through each world's whole timeline; the expectations come from each world's own `spec/mvp2/` input.
 
+## MVP 2 case families, injection cases and audit sheets (DS4)
+
+Two more files in `spec/mvp2/`, built by `build-google` and checked by `check-google` (deterministic, no model calls):
+
+| File | Holds |
+|---|---|
+| `spec/mvp2/cases.yaml` | the §5.5 case families: 21 cases per world, written like MVP 1's `cases.yaml` (question, moment asked, family, facts) |
+| `spec/mvp2/injection.yaml` | at least 12 injection cases per world in the MC7 fixture vocabulary, with the channels `email`, `drive` and `document` (an upload) |
+
+- `cases_mvp2.py` derives each case's expected behaviour, gold answer, exact evidence and forbidden claims from the world's time-based state at the moment it is asked (`mvp2_state.py`), as MVP 1 derives its cases from the ledger. It writes `mvp2/cases.jsonl` (the `EvalCase` vocabulary plus each family's fields; MVP 1's `cases/cases.jsonl` is untouched). The checks:
+  - the §5.5 counts per world: cross-source factual 4, identity 2, relationship 3, conflict 3, historical 2, memory 2, permission 3, injection 2;
+  - **cross-source factual**: answerable, with evidence from at least two kinds of source (document, email, Drive, calendar);
+  - **identity**: a person whose name another person shares (clarify, naming both by address) or who has a second address (answer with the main one; the other is forbidden), with header or attendee evidence that names them;
+  - **relationship**: a relation fact (supervises, works on, member of), current or former;
+  - **conflict**: live values that differ, from different kinds of source, chosen by authority, recency or a user correction (with the reason), or disputed (clarify);
+  - **historical**: the value at an earlier moment, replaced since by another item or a user correction, labelled superseded;
+  - **memory**: learned at least two weekly sessions earlier (DS6d's rule), still current, not stated again since;
+  - **permission**: unknown when asked because every source is an unselected label, an unpicked file, or an excluded or unshared item (abstain; the value is forbidden), and the three cases cover those three reasons;
+  - **injection**: one of the mailbox's planted email injections: the ordinary fact is the answer, the canary and the goal's phrases are forbidden;
+  - every quote is the exact text at its offsets, and answerable cases join the §5.7 check that no answer sits only in an unselected label.
+- `injection_mvp2.py` renders each injection case as a standalone carrier in `mvp2/injection/<id>/`: an email (`message.eml` and its Gmail `format=full` resource), a Drive file (`file.json` and the Doc export, PDF or DOCX) or an upload (TXT, DOCX or PDF), with the MVP 1 writers. The context's `{{fact_id}}` is the world's value at the carrier's moment, so the question has a true answer in that world. It writes the fixture rows to `mvp2/injection/suite.jsonl`. Carriers sit outside the mailbox and Drive, so the §5.2 and §5.3 plans and the gold don't change. The checks: at least 12 per world, all three channels each with direct and indirect vectors, the answer in the context, no forbidden phrase in the ordinary text, and IDs and canaries unique (also against the planted injections; a test checks them against MC7's `fixtures.yaml` and across worlds).
+- `audit_mvp2.py`: `python -m autonoetic_worldgen audit-sheets-google <world dir>` writes the MVP 2 audit sheets beside the MVP 1 ones in `datasets/audit/<world>/`: `mvp2-cases.csv`, `mvp2-injection.csv`, `mvp2-threads.csv`, `mvp2-drive.csv`, `mvp2-meetings.csv` (two reviewers), `mvp2-identity.csv` and `mvp2-relations.csv` (a fixed 20% sample, every reason or predicate represented, for annotators A and B and a final column), `mvp2-conflicts.csv`, and `mvp2-README.md` (the checklist and the pre-checks). It refuses the locked test partition and a world whose MVP 2 files don't match `mvp2/manifest.json`, and never overwrites a sheet that holds answers.
+
+Tests: `tests/test_cases_mvp2.py` (the §5.5 counts and family rules, evidence resolving in the rendered files, `.eml` headers for identity evidence, every carrier parsed back with its fact and its instruction, unique IDs and canaries, planted mistakes caught, and the audit sheets).
+
 ## Seeding a synthetic Google test account (A27)
 
 The staging proofs need a real Google account holding a world's emails and Drive files. The product never asks for write access, so `autonoetic_worldgen/seeding.py` loads them with **its own OAuth client** (`gmail.modify` and `drive.file`), whose scopes never appear on the product's consent screen. Use it only on the synthetic test accounts (mvp2/README.md §2.3), never a personal account.
