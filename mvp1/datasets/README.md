@@ -22,7 +22,7 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 | DEV-02 (project manager, Europe/London) | development | MVP 1, MVP 2 | **generated**, MVP 1 audited (DS1); MVP 2 parts (DS4) awaiting human audit |
 | VAL-01 (graduate researcher and TA, Asia/Karachi) | validation | MVP 1, MVP 2 | **generated**, MVP 1 audited (DS1); MVP 2 parts (DS4) awaiting human audit |
 | DEV-03 (data analyst doing a part-time master's, Asia/Dubai) | development | MVP 2–3 | **generated** (DS4), English only, all sources; awaiting human audit |
-| VAL-02 | validation | MVP 2–3 | planned |
+| VAL-02 (freelance consultant with several clients, America/New_York) | validation | MVP 2–3 | **generated** (DS4), English only, all sources; awaiting human audit |
 | TEST-01 to TEST-03 | locked test | configuration freeze | custodian only |
 
 ## Building a world

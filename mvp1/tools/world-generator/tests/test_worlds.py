@@ -25,7 +25,7 @@ from autonoetic_worldgen.build import BuildError, build_world, check_world, veri
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 MVP1_WORLDS = ("dev-01", "dev-02", "val-01")
 # mvp2/README.md §5.1: the new MVP 2 worlds keep the MVP 1 plan, in English only.
-MVP2_WORLDS = ("dev-03",)
+MVP2_WORLDS = ("dev-03", "val-02")
 WORLDS = MVP1_WORLDS + MVP2_WORLDS
 # Per world: (logical documents, files including versions, minimum extraction gold spans).
 PLAN = {
@@ -33,6 +33,7 @@ PLAN = {
     "dev-02": (25, 32, 162),
     "val-01": (24, 31, 167),
     "dev-03": (25, 32, 157),
+    "val-02": (24, 31, 126),
 }
 CASE_FAMILIES = {
     "single_document": 6,

@@ -33,7 +33,7 @@ worlds:
     persona_archetype: Freelance consultant with several clients
     built_for: MVP 2-3
     timezone: America/New_York
-    status: planned
+    status: generated
   # Locked test: chosen, generated and held by the custodian (the supervisor; decision E-06,
   # SRS OTH-26, BR-06) only.
   # Nothing about these worlds beyond their IDs is ever stored in this repository.

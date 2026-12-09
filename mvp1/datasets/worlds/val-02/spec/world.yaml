@@ -1,0 +1,16 @@
+# VAL-02 — validation world for MVP 2 (mvp2/README.md §5.1). Used for calibration, never for
+# tuning prompts or retrieval. English only. Fictional only; no people or names shared with the
+# development worlds.
+world_id: val-02
+partition: validation
+title: "Freelance consultant with several clients (spring)"
+persona_archetype: "Independent UX and analytics consultant: three client engagements, a subcontractor, invoices and quarterly taxes"
+timezone: America/New_York
+window_start: 2026-02-01
+window_end: 2026-07-31
+seed: 502
+persona_seed:
+  source: hand_written
+  reference: "Autonoetic VAL-02 persona, authored for this project"
+  licence: "CC0-1.0 (authored for this project; no third-party persona data)"
+fictional_domains: [okafor-advisory.example.com, harborview.example.com, pinecrest.example.com, lumenbooks.example.org]

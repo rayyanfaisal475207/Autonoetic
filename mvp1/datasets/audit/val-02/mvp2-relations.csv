@@ -1,0 +1,11 @@
+﻿relation_id,subject,predicate,qualifier,object,status,valid_from,valid_to,evidence,correct_A_Y_N,correct_B_Y_N,correct_final_Y_N,comment
+val-02-r002,daniel,works_on,Harborview lead consultant,Daniel Okafor,current,2026-02-01T14:00:00+00:00,,harbor-sow@1: Daniel Okafor || harbor-sow@2: Daniel Okafor || harbor-sow@3: Daniel Okafor,,,,
+val-02-r007,lumen,supervised_by,report reviewer,Amara Osei,possible,2026-02-25T20:00:00+00:00,,lumen-notes-2@1: Amara Osei,,,,
+val-02-r008,chris-designer,works_on,Harborview visual design,Chris Taylor,current,2026-02-05T19:00:00+00:00,,subcontract@1: Chris Taylor,,,,
+val-02-r010,lumen,supervised_by,NDA signatory,Sofia Marino,current,2026-02-20T15:00:00+00:00,,lumen-nda@1: Sofia Marino,,,,
+val-02-r011,daniel,supervised_by,founders breakfast host,Jordan Lee,former,2026-03-05T15:00:00+00:00,2026-03-30T13:00:00+00:00,meetup-flyer@1: Jordan Lee,,,,
+val-02-r020,daniel,commitment,,Send the Lumen deposit invoice,current,2026-02-12T22:00:00+00:00,,todo-list@1: Send the Lumen deposit invoice,,,,
+val-02-r021,daniel,commitment,,Ask Nina Alvarez whether the home office deduction applies,current,2026-02-10T21:00:00+00:00,,planning-note@1: Ask Nina Alvarez whether the home office deduction applies,,,,
+val-02-r024,amara,commitment,,Amara will prepare the discount codes for the survey,former,2026-03-16T14:00:00+00:00,2026-04-08T00:00:00+00:00,workshop-notes@1: Amara will prepare the discount codes for the survey,,,,
+val-02-r029,kevin,commitment,,I will send the funding stage definitions by Thursday 9 April.,current,2026-04-01T14:30:00+00:00,,gmail:pinecrest-pages/m2: I will send the funding stage definitions by Thursday 9 April.,,,,
+val-02-r030,daniel,commitment,,I will share the first dashboard pages by Tuesday 14 April.,current,2026-04-01T15:00:00+00:00,,gmail:pinecrest-pages/m3: I will share the first dashboard pages by Tuesday 14 April.,,,,

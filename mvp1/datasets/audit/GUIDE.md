@@ -261,6 +261,9 @@ Repeat for `dev-02` and `val-01`. Like `audit-sheets`, it never overwrites a she
 **The new worlds (DS4 part 2).** These worlds were built with all sources, so they need the MVP 1 sheets of sections 3 to 11 as well as the `mvp2-` sheets. They are English only, so their `roman-urdu.csv` has no rows.
 
 - DEV-03 is in Asia/Dubai (+04:00 all year). Its name collision is "Ahmed Khalil" (an MSc classmate and a data engineer at work). Its shared inbox is the MSc Programme Office.
+- VAL-02 is in America/New_York. The clock changes on 8 March 2026, so offsets are -05:00 before that date and -04:00 from it. Its name collision is "Chris Taylor" (the Pinecrest risk officer and the subcontracted designer). Its shared inbox is Harborview Accounts Payable.
+
+Run the commands of section 3 and of this section for `dev-03` and `val-02`.
 
 | Sheet | Who | How to judge |
 |---|---|---|

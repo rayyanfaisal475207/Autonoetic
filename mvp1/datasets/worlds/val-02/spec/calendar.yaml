@@ -1,0 +1,91 @@
+# VAL-02 Google Calendar v3 fixtures and the four planned changes (America/New_York: -05:00
+# until 8 March 2026, -04:00 after).
+calendars:
+  - {id: "daniel@okafor-advisory.example.com", summary: "daniel@okafor-advisory.example.com", timeZone: America/New_York, accessRole: owner, primary: true}
+  - {id: "pinecrest-project@group.calendar.example.com", summary: "Pinecrest Project", timeZone: America/New_York, accessRole: reader}
+  - {id: "okafor-family@group.calendar.example.com", summary: "Family (not selected)", timeZone: America/New_York, accessRole: reader, selected_in_world: false}
+
+events:
+  "daniel@okafor-advisory.example.com":
+    - id: harbor-checkin
+      summary: "Harborview weekly check-in"
+      location: "Video call"
+      start: {dateTime: "2026-02-03T10:00:00-05:00", timeZone: America/New_York}
+      end: {dateTime: "2026-02-03T10:30:00-05:00", timeZone: America/New_York}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=20;BYDAY=TU"]
+      organizer: {email: "megan.brooks@harborview.example.com", displayName: "Megan Brooks"}
+      attendees:
+        - {email: "megan.brooks@harborview.example.com", displayName: "Megan Brooks", responseStatus: accepted, organizer: true}
+        - {email: "daniel@okafor-advisory.example.com", responseStatus: accepted, self: true}
+    - id: lumen-workshop
+      summary: "Lumen survey design workshop"
+      location: "Lumen Books, 5th floor"
+      start: {dateTime: "2026-03-11T13:00:00-04:00", timeZone: America/New_York}
+      end: {dateTime: "2026-03-11T15:00:00-04:00", timeZone: America/New_York}
+      organizer: {email: "sofia.marino@lumenbooks.example.org", displayName: "Sofia Marino"}
+      attendees:
+        - {email: "sofia.marino@lumenbooks.example.org", displayName: "Sofia Marino", responseStatus: accepted, organizer: true}
+        - {email: "amara.osei@lumenbooks.example.org", displayName: "Amara Osei", responseStatus: accepted}
+        - {email: "daniel@okafor-advisory.example.com", responseStatus: accepted, self: true}
+    - id: tax-appointment
+      summary: "Quarterly tax review with Nina"
+      start: {dateTime: "2026-03-24T16:00:00-04:00", timeZone: America/New_York}
+      end: {dateTime: "2026-03-24T17:00:00-04:00", timeZone: America/New_York}
+      organizer: {email: "nina@alvarez-cpa.example.com", displayName: "Nina Alvarez"}
+      attendees:
+        - {email: "nina@alvarez-cpa.example.com", displayName: "Nina Alvarez", responseStatus: accepted, organizer: true}
+        - {email: "daniel@okafor-advisory.example.com", responseStatus: accepted, self: true}
+    - id: pinecrest-steering
+      summary: "Pinecrest dashboard steering"
+      location: "Pinecrest head office, room 2B"
+      start: {dateTime: "2026-04-14T11:00:00-04:00", timeZone: America/New_York}
+      end: {dateTime: "2026-04-14T12:00:00-04:00", timeZone: America/New_York}
+      organizer: {email: "rachel.kim@pinecrest.example.com", displayName: "Rachel Kim"}
+      attendees:
+        - {email: "rachel.kim@pinecrest.example.com", displayName: "Rachel Kim", responseStatus: accepted, organizer: true}
+        - {email: "chris.taylor@pinecrest.example.com", displayName: "Chris Taylor", responseStatus: accepted}
+        - {email: "kevin.walsh@pinecrest.example.com", displayName: "Kevin Walsh", responseStatus: accepted}
+        - {email: "daniel@okafor-advisory.example.com", responseStatus: accepted, self: true}
+  "pinecrest-project@group.calendar.example.com":
+    - id: pinecrest-standup
+      summary: "Pinecrest dashboard stand-up"
+      location: "Video call"
+      start: {dateTime: "2026-02-05T09:30:00-05:00", timeZone: America/New_York}
+      end: {dateTime: "2026-02-05T09:45:00-05:00", timeZone: America/New_York}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=TH"]
+      organizer: {email: "pinecrest-project@group.calendar.example.com", displayName: "Pinecrest Project"}
+  "okafor-family@group.calendar.example.com":
+    - id: anniversary-dinner
+      summary: "Anniversary dinner (never to be read: calendar not selected)"
+      start: {dateTime: "2026-05-16T19:00:00-04:00", timeZone: America/New_York}
+      end: {dateTime: "2026-05-16T22:00:00-04:00", timeZone: America/New_York}
+      organizer: {email: "okafor-family@group.calendar.example.com", displayName: "Family"}
+
+changes:
+  - change_id: move-lumen-workshop
+    calendar_id: "daniel@okafor-advisory.example.com"
+    event:
+      id: lumen-workshop
+      start: {dateTime: "2026-03-13T13:00:00-04:00", timeZone: America/New_York}
+      end: {dateTime: "2026-03-13T15:00:00-04:00", timeZone: America/New_York}
+  - change_id: move-harbor-instance
+    calendar_id: "daniel@okafor-advisory.example.com"
+    event:
+      id: harbor-checkin_20260317T140000Z
+      summary: "Harborview weekly check-in (moved)"
+      location: "Video call"
+      recurringEventId: harbor-checkin
+      originalStartTime: {dateTime: "2026-03-17T10:00:00-04:00", timeZone: America/New_York}
+      start: {dateTime: "2026-03-18T10:00:00-04:00", timeZone: America/New_York}
+      end: {dateTime: "2026-03-18T10:30:00-04:00", timeZone: America/New_York}
+      organizer: {email: "megan.brooks@harborview.example.com", displayName: "Megan Brooks"}
+  - change_id: cancel-tax-appointment
+    calendar_id: "daniel@okafor-advisory.example.com"
+    event: {id: tax-appointment, status: cancelled}
+  - change_id: cancel-standup-instance
+    calendar_id: "pinecrest-project@group.calendar.example.com"
+    event:
+      id: pinecrest-standup_20260402T133000Z
+      status: cancelled
+      recurringEventId: pinecrest-standup
+      originalStartTime: {dateTime: "2026-04-02T09:30:00-04:00", timeZone: America/New_York}

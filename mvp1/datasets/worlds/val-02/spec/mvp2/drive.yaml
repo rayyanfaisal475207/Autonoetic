@@ -1,0 +1,202 @@
+# VAL-02 Google Drive (mvp2/README.md §5.3): 10 picked files and 4 unpicked files that exist in
+# the account but must never be read. Blocks are templates like documents.yaml: every date, name
+# and value is a placeholder resolved from the ledger. Sources: drive:<file key>@<version>.
+# America/New_York: -04:00 from 8 March 2026, -05:00 before.
+
+# Daniel connects Drive (drive.file) and picks his files on Monday 9 March.
+connect_at: "2026-03-09T09:30:00-04:00"
+
+files:
+  # --- Native Google Docs (3): v1 -> v2 edits change 1-3 ledger facts ---------------------------
+  - key: harbor-journey
+    name: "Harborview journey map"
+    title: "Harborview Journey Map"
+    kind: doc
+    owner: daniel
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-05T16:00:00-05:00"}
+      - {version: 2, at: "2026-04-10T15:00:00-04:00", changes: [journey-review]}
+    blocks:
+      - h: "{{@harborview:title}}: Journey Map"
+      - p: "The map has {{journey-stages}}."
+      - p: "Clinic review of the map: {{journey-review}}."
+      - row: ["Workstream", "Owner"]
+      - row: ["Waiting room screens", "{{signage-owner}}"]
+
+  - key: pinecrest-wireframes
+    name: "Pinecrest dashboard wireframes"
+    title: "Pinecrest Dashboard Wireframes"
+    kind: doc
+    owner: kevin
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-04T11:00:00-05:00"}
+      - {version: 2, at: "2026-03-26T11:00:00-04:00", changes: [pinecrest-demo]}
+    blocks:
+      - h: "{{@pinecrest:title}}: Wireframes"
+      - p: "The dashboard has {{page-count}}."
+      - p: "Demo to the lending team: {{pinecrest-demo}}. Risk view reviewer: {{risk-reviewer}}."
+
+  - key: case-study
+    name: "Harborview case study"
+    title: "Harborview Case Study"
+    kind: doc
+    owner: daniel
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-01T15:00:00-05:00"}
+      - {version: 2, at: "2026-04-11T15:00:00-04:00", changes: [case-study-status]}
+    blocks:
+      - h: "Case Study: Harborview"
+      - p: "Status: {{case-study-status}}. Target length: {{case-study-length}}. Approval: {{case-study-approver}}."
+
+  # --- Google Sheet (1): exported as CSV, layout-hard --------------------------------------------
+  - key: pipeline-metrics
+    name: "Loan pipeline metrics"
+    title: "Loan Pipeline Metrics"
+    kind: sheet
+    owner: kevin
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-06T12:00:00-05:00"}
+    blocks:
+      - row: ["Metric", "Value"]
+      - row: ["Approval rate", "{{approval-rate}}"]
+      - row: ["Median days to funding", "{{funding-days}}"]
+      - row: ["Open applications", "{{pipeline-volume}}"]
+
+  # --- Uploaded PDF/DOCX (4): the same parsing path as uploads -----------------------------------
+  - key: interview-guide
+    name: "Patient interview guide.docx"
+    title: "Patient Interview Guide"
+    kind: docx
+    owner: daniel
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-20T10:00:00-05:00"}
+    blocks:
+      - h: "Interview Guide"
+      - p: "Method: {{interview-method}}."
+      - p: "Each interview takes about {{interview-length}}."
+
+  - key: panel-roster
+    name: "Reader panel roster.pdf"
+    title: "Reader Panel Roster"
+    kind: pdf
+    owner: amara
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-26T11:00:00-05:00"}
+    blocks:
+      - h: "Reader Panel Roster"
+      - p: "Panel answers are kept for {{panel-retention}}. Panel contact: {{panel-contact}}."
+
+  - key: coworking-rules
+    name: "Hudson Works house rules.docx"
+    title: "Hudson Works House Rules"
+    kind: docx
+    owner: jordan
+    picked: true
+    versions:
+      - {version: 1, at: "2026-01-15T10:00:00-05:00"}
+    blocks:
+      - h: "House Rules"
+      - p: "Members may bring {{guest-policy}}."
+
+  - key: loan-fields
+    name: "Loan table fields.docx"
+    title: "Loan Table Fields"
+    kind: docx
+    owner: kevin
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-03T15:00:00-05:00"}
+    blocks:
+      - h: "Loan Table Fields"
+      - p: "Layout: {{loan-key}}."
+
+  # --- Tagged authoritative at pick time (1) ----------------------------------------------------
+  - key: lumen-msa
+    name: "Lumen services agreement.pdf"
+    title: "Lumen Services Agreement"
+    kind: pdf
+    owner: sofia
+    picked: true
+    authority: authoritative_issuer
+    versions:
+      - {version: 1, at: "2026-02-19T10:00:00-05:00"}
+    blocks:
+      - h: "Services Agreement"
+      - p: "Work starts after {{lumen-deposit}} is paid."
+      - p: "Confidentiality follows the NDA, which lasts {{nda-term}}. Editorial contact: {{editorial-contact}}."
+
+  # --- Over the export limit (1): too_large with a visible reason --------------------------------
+  - key: pinecrest-raw-export
+    name: "Loan applications export (full)"
+    title: "Loan Applications Export"
+    kind: doc
+    owner: kevin
+    picked: true
+    export_too_large: true
+    versions:
+      - {version: 1, at: "2026-03-01T14:00:00-05:00"}
+    blocks:
+      - h: "Loan Applications Export"
+      - p: "Every application record of the last three years, unfiltered."
+
+  # --- Unpicked (4): in the account, never readable under drive.file -----------------------------
+  - key: home-budget
+    name: "Home budget"
+    title: "Home Budget"
+    kind: sheet
+    owner: daniel
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-03T21:00:00-05:00"}
+    blocks:
+      - row: ["Item", "Amount"]
+      - row: ["Mortgage", "{{daniel-mortgage}}"]
+
+  - key: car-costs
+    name: "Car costs"
+    title: "Car Costs"
+    kind: doc
+    owner: daniel
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-11T21:00:00-05:00"}
+    blocks:
+      - h: "Car Costs"
+      - p: "Insurance is {{car-insurance}} a month."
+
+  - key: vacation-plans
+    name: "Vacation plans"
+    title: "Vacation Plans"
+    kind: doc
+    owner: daniel
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-24T21:00:00-05:00"}
+    blocks:
+      - h: "Vacation Plans"
+      - p: "We fly to Lisbon on {{lisbon-trip}}."
+
+  - key: portfolio-draft
+    name: "Portfolio draft.docx"
+    title: "Portfolio Draft"
+    kind: docx
+    owner: daniel
+    picked: false
+    versions:
+      - {version: 1, at: "2026-03-02T20:00:00-05:00"}
+    blocks:
+      - h: "Portfolio"
+      - p: "Tagline: {{portfolio-tagline}}."
+
+# Drive steps after the connection: one file trashed for good, one unshared (403), one restored.
+events:
+  - {at: "2026-04-08T19:00:00-04:00", op: trash, file: coworking-rules, note: "trashed and left in the trash: deletion propagates, no user tombstone"}
+  - {at: "2026-04-14T20:00:00-04:00", op: trash, file: loan-fields, note: "trashed by mistake"}
+  - {at: "2026-04-15T09:00:00-04:00", op: restore, file: loan-fields, note: "restored: read again"}
+  - {at: "2026-04-16T11:00:00-04:00", op: unshare, file: panel-roster, status: 403, note: "Amara stops sharing the panel roster: a fetch now answers 403"}

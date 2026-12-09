@@ -49,7 +49,7 @@ def jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-@pytest.fixture(scope="module", params=["dev-02", "dev-01", "val-01", "dev-03"])
+@pytest.fixture(scope="module", params=["dev-02", "dev-01", "val-01", "dev-03", "val-02"])
 def world(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Path:
     path = tmp_path_factory.mktemp("e2e") / request.param
     shutil.copytree(DATASETS / "worlds" / request.param / "spec", path / "spec")

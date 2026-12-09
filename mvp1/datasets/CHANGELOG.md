@@ -8,8 +8,10 @@ version with an entry here; files are never replaced silently.
 Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0, unchanged. The existing worlds' outputs are unchanged: in `dvc.lock`, every output hash of DEV-01, DEV-02, VAL-01 and DS3 is kept.
 
 - DEV-03 (development; a data analyst doing a part-time master's, Asia/Dubai; seed 403). English only, built with all sources. MVP 1 part: 25 documents (32 files with versions), 53 facts, 7 commitments, 30 cases in MVP 1's families and counts, 157 extraction gold spans, every DS2 coverage flag gold or reviewed. MVP 2 part: 25 threads (72 messages), 14 Drive files (10 picked, 4 unpicked), 8 meeting scenarios, 21 §5.5 cases, 14 injection cases, and the §5.6 gold sets (60 identity pairs, 41 relations, 12 conflicts).
-- DVC: `world@dev-03` and `world-google@dev-03`; `dvc.lock` refreshed. Not pushed, not tagged.
-- Audit: `audit/dev-03/` holds the MVP 1 sheets and the `mvp2-` sheets, generated and not yet filled.
+- VAL-02 (validation; a freelance UX and analytics consultant with three clients, America/New_York; seed 502). English only, built with all sources. MVP 1 part: 24 documents (31 files with versions), 45 facts, 7 commitments, 30 cases in MVP 1's families and counts, 126 extraction gold spans, every DS2 coverage flag gold or reviewed. MVP 2 part: 25 threads (72 messages), 14 Drive files (10 picked, 4 unpicked), 8 meeting scenarios, 21 §5.5 cases, 14 injection cases, and the §5.6 gold sets (60 identity pairs, 40 relations, 11 conflicts). No person's name is shared with a development world.
+- With the two new worlds: 80 MVP 2 injection cases across the five worlds, with the planted ones.
+- DVC: `world@<world>` and `world-google@<world>` for `dev-03` and `val-02`; `dvc.lock` refreshed. Not pushed, not tagged.
+- Audit: `audit/dev-03/` and `audit/val-02/` hold the MVP 1 sheets and the `mvp2-` sheets, generated and not yet filled.
 
 ## Unreleased: MVP 2 parts of DEV-01, DEV-02 and VAL-01 (DS4 part 1)
 
