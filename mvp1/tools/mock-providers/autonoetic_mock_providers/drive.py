@@ -78,6 +78,7 @@ class DriveState:
     changes: list[DriveChange] = field(default_factory=list)
     seq: int = 0
     channels: dict[str, dict[str, Any]] = field(default_factory=dict)
+    account: str = "me@example.com"  # the Google account (about.get); the Gmail address too
     _fixture: (
         tuple[list[dict[str, Any]], dict[str, dict[int, dict[str, bytes]]], set[str]] | None
     ) = None

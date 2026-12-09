@@ -36,6 +36,13 @@ Timeline changes (moved, cancelled or new events) are applied with `POST /_admin
 - **Search:** `q` supports `newer_than:Nd`, `after:` and `before:` only; any other term is refused with 400, so the connector can't rely on one by accident. The mock's clock is `MockState.now` (`POST /_admin/clock`).
 - **History:** `historyId` comes from a counter. Timeline steps go to `GmailState.apply_change` or `POST /_admin/changes` as `{"gmail": {"op": …}}`: `add` (`message`), `label_add` and `label_remove` (`message_id`, `label_ids`), `delete` (`message_id`) and `invalidate_history`. After `invalidate_history` (or `POST /_admin/invalidate-gmail-history`), an older `startHistoryId` gets 404, which the connector answers with a full resync.
 
+## Write endpoints (seeding tool only)
+
+The world generator's seeding tool (F12, A27) loads a world into a synthetic Google account, and is tested here. The mock serves the writes it calls (`autonoetic_mock_providers/writes.py`); the product never calls them:
+
+- Gmail: `POST labels`, `POST messages/import` (threads an imported message by its `References` and `In-Reply-To`), `POST messages/{id}/modify` and `POST messages/{id}/trash`. They need `gmail.insert`, `gmail.labels` or `gmail.modify`; a read-only token gets 403.
+- Drive: `GET /drive/v3/about`, `POST /upload/drive/v3/files?uploadType=multipart` (a text or CSV upload with a Docs or Sheets `mimeType` is converted, as Drive does), `PATCH /upload/drive/v3/files/{id}?uploadType=media` (a new version), `PATCH /drive/v3/files/{id}` (`name`, `trashed`) and `DELETE`. A file the app creates is visible to it under `drive.file`; under `drive.file` any other file is 404.
+
 ## Importing a world into a real Google account
 
 For the Google Calendar staging proof (`docs/connectors/google-calendar-checklist.md`), a world's

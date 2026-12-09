@@ -103,6 +103,7 @@ class MockState:
         for path in sorted((calendar_dir / "events").glob("*.json")):
             events[path.stem] = json.loads(path.read_text(encoding="utf-8"))
         state = cls(gmail=GmailState.from_world(world_dir), drive=DriveState.from_world(world_dir))
+        state.drive.account = state.gmail.address  # one Google account
         state._fixture = (listing["items"], events)
         state.reset()
         return state

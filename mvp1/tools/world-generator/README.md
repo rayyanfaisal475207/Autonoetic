@@ -89,3 +89,41 @@ Tests:
 - `tests/test_meetings.py`: the §5.4 plan and complexities, the three variants of every scenario, conflicts with an authority expectation, and every gold quote found at its offsets in the rendered files (a variant's re-rendered item in its own folder).
 - `tests/test_gold.py`, on DEV-02 and DEV-01: the §5.6 sizes, every gold quote found at its offsets in the rendered files, identity gold checked against the persona and the `.eml` headers, calendar events and Drive resources, conflicts with the highest authority's value chosen, the forgetting, longitudinal and reranking rules, no answer in an unselected label, DEV-01 rendering end to end (verified package, `.eml` and Gmail parity, Drive parsing), and the checks catching planted mistakes.
 - `tests/test_google_e2e.py` renders DEV-02 and DEV-01 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through each world's whole timeline; the expectations come from each world's own `spec/mvp2/` input.
+
+## Seeding a synthetic Google test account (A27)
+
+The staging proofs need a real Google account holding a world's emails and Drive files. The product never asks for write access, so `autonoetic_worldgen/seeding.py` loads them with **its own OAuth client** (`gmail.modify` and `drive.file`), whose scopes never appear on the product's consent screen. Use it only on the synthetic test accounts (mvp2/README.md §2.3), never a personal account.
+
+Set-up, once per machine. Both files are git-ignored; only the `.example` files are committed.
+1. In the Google Cloud project, create an OAuth client of type **Desktop app** for the seeding tool only (not the product's client), and add the test accounts as test users. Save its JSON as `tools/world-generator/seeding-client.json` (format: `seeding-client.example.json`).
+2. Copy `seeding-allowlist.example.txt` to `seeding-allowlist.txt` and list each synthetic test account with the world it may receive.
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.seeding plan datasets/worlds/dev-02
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.seeding seed datasets/worlds/dev-02 --account <test account>
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.seeding advance datasets/worlds/dev-02 --account <test account> --until 2026-04-20T00:00:00+01:00
+```
+
+- `plan` reads the built package and lists what would be loaded, and what one account can't reproduce. It doesn't sign in.
+- `seed` creates the labels, imports the messages in the mailbox when Gmail is connected (`messages.import` of the world's own `.eml` files, labels mapped by name), and uploads version 1 of every Drive file. Docs and Sheets are converted from their exports, and unpicked files are uploaded too, because they must exist without ever being read.
+- `advance` replays the Gmail and Drive timeline up to a time: arrivals, label changes, a deletion (as trash), edits, trash and restore.
+- Progress is kept in `.seeding/<world>/<account>.json` (git-ignored), so a run can be repeated or resumed without duplicates. Tokens are never written to disk.
+
+It refuses, before writing anything, when:
+- the world is in the locked test partition, its MVP 2 package doesn't verify against its manifest, or a model wrote it (synthetic, generator-made data only);
+- the account isn't in the allow-list with this world;
+- the client file is missing, isn't a Desktop-app client, or is the product's client (`AUTONOETIC_GOOGLE_CLIENT_ID` in the environment or `mvp1/.env`);
+- after sign-in, Gmail's profile and Drive's `about` don't both name the requested account.
+
+Not reproduced in one account (reported by `plan`):
+- an export over 10 MB (the uploaded copy is small);
+- a file another user unshares (it needs a second owning account);
+- Gmail's history reset.
+
+`tests/test_seeding.py` runs the whole flow against the mock providers only: every refusal, the consent and token exchange (PKCE, loopback redirect), the identity check, seeding, replaying the timeline, and repeated runs. The mock's write endpoints exist for these tests (`tools/mock-providers`, `writes.py`). After seeding, every message reads the same as the world's own resource, threads hold together, and the last version of every file is in place.

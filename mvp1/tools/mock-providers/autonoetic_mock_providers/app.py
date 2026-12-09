@@ -10,6 +10,8 @@ Endpoints:
   incremental sync (``syncToken``; 410 when invalidated).
 * ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
 * ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
+* Gmail and Drive writes for the world generator's seeding tool: see
+  :mod:`autonoetic_mock_providers.writes`.
 * ``GET  /picker``: the Picker stub, see :mod:`autonoetic_mock_providers.picker`.
 * ``GET  /oauth2/v3/certs``: the JWKS that verifies the mock's push tokens.
 * ``/_admin/*``: reset, faults, timeline changes, clock, token expiry, request log (tests only).
@@ -33,6 +35,7 @@ from autonoetic_mock_providers.gmail import add_gmail_routes
 from autonoetic_mock_providers.picker import add_picker_routes
 from autonoetic_mock_providers.push import channel_delivery, gmail_delivery
 from autonoetic_mock_providers.state import Fault, MockState
+from autonoetic_mock_providers.writes import add_write_routes
 
 TRANSPORT_FAULTS = frozenset(
     {
@@ -284,6 +287,9 @@ def create_app(state: MockState) -> FastAPI:
     )
 
     add_picker_routes(app, lambda: state.drive)
+
+    # Writes only the seeding tool uses (A27); the product reads only.
+    add_write_routes(app, lambda: state.gmail, lambda: state.drive, _granted_scopes, google_error)
 
     # --- keys and push ----------------------------------------------------------------------
 
