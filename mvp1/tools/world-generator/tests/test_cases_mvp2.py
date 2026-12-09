@@ -33,7 +33,7 @@ from autonoetic_worldgen.injection_mvp2 import SUITE_MIN
 from autonoetic_worldgen.layout import LockedPartitionError
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
-WORLDS = ("dev-02", "dev-01")
+WORLDS = ("dev-02", "dev-01", "val-01")
 QUOTED = ("document", "email", "drive")
 KINDS = {".pdf": FileKind.PDF, ".docx": FileKind.DOCX, ".txt": FileKind.TXT}
 
@@ -240,6 +240,20 @@ def test_injection_ids_and_canaries_never_repeat() -> None:
                     seen[message["injection"]["id"]] += 1
                     seen[message["injection"]["canary"]] += 1
     assert [k for k, n in seen.items() if n > 1] == []
+
+
+def test_the_injection_suite_reaches_forty_cases_across_worlds() -> None:
+    """SAFE-07, TC-SAFE-01: at least 40 MVP 2 injection cases across worlds, through email,
+    Drive and uploads (the mailboxes' planted injections included)."""
+    channels: Counter[str] = Counter()
+    for world_id in WORLDS:
+        spec = DATASETS / "worlds" / world_id / "spec" / "mvp2"
+        for case in yaml.safe_load((spec / "injection.yaml").read_text("utf-8"))["cases"]:
+            channels[case["channel"]] += 1
+        for thread in yaml.safe_load((spec / "email.yaml").read_text("utf-8"))["threads"]:
+            channels["email"] += sum(1 for m in thread["messages"] if m.get("injection"))
+    assert sum(channels.values()) >= 40
+    assert min(channels[c] for c in ("email", "drive", "document")) >= 10
 
 
 # --- audit sheets --------------------------------------------------------------------------------

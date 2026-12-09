@@ -1,0 +1,204 @@
+# VAL-01 Google Drive (mvp2/README.md §5.3): 10 picked files and 4 unpicked files that exist in
+# the account but must never be read. Blocks are templates like documents.yaml: every date, name
+# and value is a placeholder resolved from the ledger. Sources: drive:<file key>@<version>.
+# Asia/Karachi: +05:00 all year.
+
+# Usama connects Drive (drive.file) and picks his files on Monday 9 March.
+connect_at: "2026-03-09T09:30:00+05:00"
+
+files:
+  # --- Native Google Docs (3): v1 -> v2 edits change 1-3 ledger facts ---------------------------
+  - key: annotation-tracker
+    name: "Annotation tracker"
+    title: "Annotation Tracker"
+    kind: doc
+    owner: usama
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-20T21:00:00+05:00"}
+      - {version: 2, at: "2026-03-22T20:00:00+05:00", changes: [annotation-batches-done]}
+    blocks:
+      - h: "Annotation Tracker"
+      - p: "Status: {{annotation-batches-done}}."
+      - p: "All batches finish by {{annotation-finish}}."
+      - row: ["Batch", "Annotator"]
+      - row: ["Batch 5", "{{@zain}}"]
+
+  - key: camera-ready-plan
+    name: "Workshop paper final version plan"
+    title: "Workshop Paper: Final Version Plan"
+    kind: doc
+    owner: mehwish
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-02T19:00:00+05:00"}
+      - {version: 2, at: "2026-04-12T20:00:00+05:00", changes: [paper-figures-due]}
+    blocks:
+      - h: "{{@paper:title}}: Final Version Plan"
+      - p: "The final figures are due {{paper-figures-due}}."
+      - p: "The talk uses {{paper-slide-count}}."
+
+  - key: committee-agenda
+    name: "Committee meeting agenda"
+    title: "Thesis Committee Meeting Agenda"
+    kind: doc
+    owner: dr-rubina
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-05T12:00:00+05:00"}
+      - {version: 2, at: "2026-04-08T12:00:00+05:00", changes: [committee-agenda-topic]}
+    blocks:
+      - h: "Thesis Committee Meeting"
+      - p: "Supervisor: {{thesis-supervisor}}."
+      - p: "Main item: {{committee-agenda-topic}}."
+
+  # --- Google Sheet (1): exported as CSV, layout-hard --------------------------------------------
+  - key: grading-sheet
+    name: "TA grading log"
+    title: "TA Grading Log"
+    kind: sheet
+    owner: farah
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-08T18:00:00+05:00"}
+    blocks:
+      - row: ["Item", "Value"]
+      - row: ["Assignment 2 average", "{{a2-average}}"]
+      - row: ["Quiz 1 average", "{{quiz1-average}}"]
+      - row: ["Grading hours", "{{grading-hours}}"]
+
+  # --- Uploaded PDF/DOCX (4): the same parsing path as uploads -----------------------------------
+  - key: dataset-card
+    name: "Dataset card.docx"
+    title: "Dataset Card"
+    kind: docx
+    owner: usama
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-06T20:00:00+05:00"}
+    blocks:
+      - h: "Dataset Card"
+      - p: "Licence: {{dataset-licence}}."
+      - p: "Split: {{dataset-split}}."
+
+  - key: consent-form
+    name: "Annotator consent form.pdf"
+    title: "Annotator Consent Form"
+    kind: pdf
+    owner: dr-imtiaz
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-06T16:00:00+05:00"}
+    blocks:
+      - h: "Annotator Consent Form"
+      - p: "Approval reference: {{ethics-ref}}."
+      - p: "Signed consent forms are kept for {{consent-retention}}."
+
+  - key: talk-guidelines
+    name: "Workshop talk guidelines.pdf"
+    title: "Workshop Talk Guidelines"
+    kind: pdf
+    owner: dr-elif
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-04T10:00:00+05:00"}
+    blocks:
+      - h: "Talk Guidelines"
+      - p: "Each accepted paper gets {{presentation-format}}, followed by questions."
+
+  - key: lab-handbook
+    name: "Lab handbook.docx"
+    title: "Language Technologies Lab Handbook"
+    kind: docx
+    owner: noor
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-10T12:00:00+05:00"}
+    blocks:
+      - h: "Lab Handbook"
+      - p: "Keys: {{lab-key-policy}}."
+
+  # --- Tagged authoritative at pick time (1) ----------------------------------------------------
+  - key: thesis-guidelines
+    name: "MS thesis guidelines.pdf"
+    title: "MS Thesis Guidelines"
+    kind: pdf
+    owner: grad-office
+    picked: true
+    authority: authoritative_issuer
+    versions:
+      - {version: 1, at: "2026-02-03T10:00:00+05:00"}
+    blocks:
+      - h: "MS Thesis Guidelines"
+      - p: "A thesis must not exceed {{thesis-word-limit}}."
+      - p: "Submit {{thesis-copies}} to the {{@grad-office}}."
+
+  # --- Over the export limit (1): too_large with a visible reason --------------------------------
+  - key: corpus-dump
+    name: "Roman Urdu corpus (full)"
+    title: "Roman Urdu Corpus"
+    kind: doc
+    owner: hamza-lab
+    picked: true
+    export_too_large: true
+    versions:
+      - {version: 1, at: "2026-03-01T15:00:00+05:00"}
+    blocks:
+      - h: "Roman Urdu Corpus"
+      - p: "The full crawled corpus, before cleaning."
+
+  # --- Unpicked (4): in the account, never readable under drive.file -----------------------------
+  - key: personal-budget
+    name: "Personal budget"
+    title: "Personal Budget"
+    kind: sheet
+    owner: usama
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-02T22:00:00+05:00"}
+    blocks:
+      - row: ["Item", "Amount"]
+      - row: ["Rent", "{{usama-rent}}"]
+
+  - key: sop-draft
+    name: "Statement of purpose draft"
+    title: "Statement of Purpose"
+    kind: doc
+    owner: usama
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-12T23:00:00+05:00"}
+    blocks:
+      - h: "Statement of Purpose"
+      - p: "I am applying to {{sop-programme}}."
+
+  - key: wedding-plan
+    name: "Wedding plan"
+    title: "Wedding Plan"
+    kind: doc
+    owner: usama
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-25T22:00:00+05:00"}
+    blocks:
+      - h: "Wedding Plan"
+      - p: "The wedding is on {{wedding-date}}."
+
+  - key: job-offer
+    name: "Job offer.docx"
+    title: "Job Offer"
+    kind: docx
+    owner: usama
+    picked: false
+    versions:
+      - {version: 1, at: "2026-03-03T18:00:00+05:00"}
+    blocks:
+      - h: "Offer of Employment"
+      - p: "The salary is {{offer-salary}}."
+
+# Drive steps after the connection: one file trashed for good, one unshared (403), one restored.
+events:
+  - {at: "2026-04-08T20:00:00+05:00", op: trash, file: lab-handbook, note: "trashed and left in the trash: deletion propagates, no user tombstone"}
+  - {at: "2026-04-14T21:00:00+05:00", op: trash, file: dataset-card, note: "trashed by mistake"}
+  - {at: "2026-04-15T09:00:00+05:00", op: restore, file: dataset-card, note: "restored: read again"}
+  - {at: "2026-04-16T11:00:00+05:00", op: unshare, file: consent-form, status: 403, note: "Dr. Imtiaz stops sharing the consent form: a fetch now answers 403"}

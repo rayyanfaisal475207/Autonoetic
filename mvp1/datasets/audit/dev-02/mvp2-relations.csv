@@ -1,0 +1,12 @@
+﻿relation_id,subject,predicate,qualifier,object,status,valid_from,valid_to,evidence,correct_A_Y_N,correct_B_Y_N,correct_final_Y_N,comment
+dev-02-r005,brightline,supervised_by,project manager,Hannah Whitfield,current,2026-02-03T09:40:00+00:00,,project-plan@1: Hannah Whitfield || project-plan@2: Hannah Whitfield || project-plan@3: Hannah Whitfield,,,,
+dev-02-r009,tom,works_on,accessibility fixes,Tom Fletcher,current,2026-03-20T17:30:00+00:00,,retro-notes@1: Tom Fletcher,,,,
+dev-02-r011,james-client,works_on,Brightline IT contact,James Carter,current,2026-02-03T09:30:00+00:00,,client-brief@1: James Carter,,,,
+dev-02-r015,northwind,supervised_by,client sponsor,Oliver Grant,current,2026-02-04T11:00:00+00:00,,requirements-spec@1: Oliver Grant || requirements-spec@2: Oliver Grant,,,,
+dev-02-r018,larkspur,supervised_by,team offsite organiser,Chloe Evans,former,2026-03-06T13:00:00+00:00,2026-04-01T08:00:00+00:00,offsite-invite@1: Chloe Evans,,,,
+dev-02-r028,hannah,commitment,,Pair the new starter with Aisha Rahman for the first two weeks,current,2026-03-04T09:00:00+00:00,,hiring-note@1: Pair the new starter with Aisha Rahman for the first two weeks,,,,
+dev-02-r031,ben,commitment,,I will send the full appointment export by Friday 6 March.,current,2026-03-16T09:00:00+00:00,,gmail:migration-export/m2: I will send the full appointment export by Friday 6 March.,,,,
+dev-02-r043,,commitment,,Someone should chase the agency for the logo files before the design freeze.,possible,2026-03-16T09:00:00+00:00,,gmail:brand-assets/m2: Someone should chase the agency for the logo files before the design freeze.,,,,
+dev-02-r044,,commitment,,We'll look at the flaky checkout tests next sprint.,possible,2026-03-20T18:00:00+00:00,,gmail:retro-actions/m1: We'll look at the flaky checkout tests next sprint.,,,,
+dev-02-r045,ben,commitment,,Ben will send you the VPN credentials for the clinic test site by Friday 27 March.,current,2026-03-17T10:20:00+00:00,,gmail:northwind-access/m1: Ben will send you the VPN credentials for the clinic test site by Friday 27 March.,,,,
+dev-02-r046,raj,commitment,,Raj will review the new CloudForge service levels before the renewal.,current,2026-04-14T13:00:00+00:00,,gmail:cloudforge-sla/m1: Raj will review the new CloudForge service levels before the renewal.,,,,

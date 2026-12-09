@@ -684,7 +684,8 @@ def _forgetting_case(
     else:
         fact = state.bundle.fact(fact_id)
         name = subject_name(state, fact.subject)
-        what = f"my {fact.qualifier}" if name == "me" else f"the {fact.qualifier} for {name}"
+        q = fact.qualifier or fact.predicate.value.replace("_", " ")
+        what = f"my {q}" if name == "me" else f"the {q} for {name}"
         row |= {
             "question": f"{what[0].upper()}{what[1:]} is still {old.display}, right?",
             "expected_behaviour": "answer",

@@ -1,4 +1,5 @@
-"""F12 gold sets (mvp2/README.md §5.6) and the §5.7 extra audit checks, on DEV-02 and DEV-01:
+"""F12 gold sets (mvp2/README.md §5.6) and the §5.7 extra audit checks, on DEV-02, DEV-01 and
+VAL-01 (DS4):
 every gold item resolves to evidence in the rendered files, identity gold agrees with the
 persona's entity table, every conflict has an authority expectation, and DEV-01 renders end to
 end like DEV-02."""
@@ -39,7 +40,7 @@ from autonoetic_worldgen.gold_sets import (
 from autonoetic_worldgen.google_build import assemble, build_google, verify_google
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
-WORLDS = ("dev-02", "dev-01")
+WORLDS = ("dev-02", "dev-01", "val-01")
 _WS = re.compile(r"\s+")
 
 
@@ -258,8 +259,8 @@ def test_no_unselected_message_answers_a_case(world: Path) -> None:
 
 
 def test_each_world_renders_end_to_end(world: Path) -> None:
-    """DEV-01 as DEV-02: verified package, MVP 1 untouched, every message parses the same as a
-    Gmail resource and as .eml, every Drive version parses back to its transcript."""
+    """DEV-01 and VAL-01 as DEV-02: verified package, MVP 1 untouched, every message parses the
+    same as a Gmail resource and as .eml, every Drive version parses back to its transcript."""
     assert verify_world(world) == [] and verify_google(world) == []
     manifest = json.loads((world / "manifest.json").read_text(encoding="utf-8"))
     assert not any(

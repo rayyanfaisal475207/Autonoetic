@@ -28,6 +28,25 @@ stages:
         - datasets/worlds/${item}/persona.yaml
         - datasets/worlds/${item}/world.yaml
 
+  # The MVP 2 parts of a world (F12, DS4): Gmail and Drive renders, meeting scenarios, gold sets,
+  # the §5.5 case families and the injection cases. They read the same specification (its
+  # spec/mvp2/ folder) and never touch the MVP 1 package, which stays byte-identical.
+  world-google:
+    foreach:
+      - dev-01
+      - dev-02
+      - val-01
+    do:
+      cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen build-google datasets/worlds/${item}
+      deps:
+        - datasets/worlds/${item}/spec
+        - tools/world-generator/autonoetic_worldgen
+      outs:
+        - datasets/worlds/${item}/gmail
+        - datasets/worlds/${item}/drive
+        - datasets/worlds/${item}/meetings
+        - datasets/worlds/${item}/mvp2
+
   ds3-layout-hard:
     cmd: >-
       uv run --package autonoetic-worldgen python -m autonoetic_worldgen.layout

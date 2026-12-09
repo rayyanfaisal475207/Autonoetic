@@ -1,5 +1,6 @@
-"""F12 end to end on DEV-02 (the demonstration world) and DEV-01: render each world, load it into
-the mock providers, and run the real connectors' sync over HTTP through the world's timeline.
+"""F12 end to end on DEV-02 (the demonstration world), DEV-01 and VAL-01: render each world, load
+it into the mock providers, and run the real connectors' sync over HTTP through the world's
+timeline.
 The expectations come from each world's own spec/mvp2 input."""
 
 import json
@@ -48,7 +49,7 @@ def jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-@pytest.fixture(scope="module", params=["dev-02", "dev-01"])
+@pytest.fixture(scope="module", params=["dev-02", "dev-01", "val-01"])
 def world(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Path:
     path = tmp_path_factory.mktemp("e2e") / request.param
     shutil.copytree(DATASETS / "worlds" / request.param / "spec", path / "spec")
