@@ -54,6 +54,20 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-google
   - forbidden claims (superseded, outranked or unknowable values), expected changes (before and after), expected commitments (owner, action, due, an uncertain owner, awaiting others), expected conflicts (the value to choose and the reason, or a dispute to disclose), the delivery window and the expected `missing_access`.
   - Three counterfactual variants, each one change away from the base: `gmail_disconnected`; `deadline_changed`, where one source states another deadline and the generator re-renders that document, email or Drive version into `meetings/variants/<id>/deadline_changed/`; and `namesake_attendee`, where an attendee is replaced by, or joined by, someone with the same name. The changed event is written to `meetings/variants/<id>/namesake_attendee/event.json`, and the gold lists what must not be attributed to them.
   - The checks: at least 3 low, 3 medium and 2 high scenarios; low is the calendar and one document, medium the calendar, documents and one thread, high several kinds of source with a superseded deadline, a shared name and a commitment in email; each variant changes the gold; and every evidence quote is the exact text at its offsets (§5.7).
+- `gold_sets.py` builds the §5.6 gold sets from the same time-based state, into `mvp2/gold/<set>.jsonl` (not `gold/`, which the MVP 1 build owns):
+  - `identity` (DS5a): 60 mention pairs across email headers, calendar attendees, documents, email bodies, Drive owners and first names, each with its gold entity. The pairs cover the same person in two sources (merge), a personal address (ask the user), two people who share a name and a role mailbox (never merge), and different people.
+  - `relations` (DS5b): every relation fact and commitment as (subject, predicate, object, owner, status, valid time). The status is `current`, `former` or `possible` (a dispute or an uncertain owner) at the end of the world. The owner is the person responsible: the supervisor of a `supervised_by`, the subject of a `works_on`, the owner of a commitment.
+  - `conflicts` (DS6b): every moment two live sources state different values, with the value to choose and the reason (`authority`, `recency`, `user_correction`) or a dispute to clarify.
+  - `forgetting` (DS6c): current, historical, trajectory and false-premise questions about facts whose value changed or disappeared.
+  - `longitudinal` (DS6d): facts learned in an earlier weekly session, asked two or more sessions later and never repeated in between.
+  - `rerank` (DS6e): the same question before and after a fact changed, with each item's graded relevance (2 states the current value, 1 an outranked or earlier one, 0 the same subject only).
+  - Questions are templates from the fact's predicate, qualifier and subject. Selection among candidates is seeded, so the same seed gives the same rows.
+- The §5.7 extra audit checks run in every `check-google` and `build-google`:
+  - every email header address is on a reserved domain;
+  - no message outside a selected label states the answer to any case (MVP 1's cases, the gold sets' and the meeting scenarios');
+  - every planted conflict has an authority expectation, and its selection is the highest authority's value;
+  - every identity pair agrees with the persona's people and addresses (a name collision stays inside its collision group, a role mailbox never merges into a person);
+  - meeting-scenario and gold evidence resolve exactly.
 - `google_build.py` checks the §5.2 and §5.3 plans and writes the evidence:
   - `mvp2/ledger.jsonl`;
   - `mvp2/messages.jsonl` and `mvp2/drive_files.jsonl`, one row per message or file;
@@ -73,4 +87,5 @@ Tests:
   - the mocks load the output;
   - the checks catch planted mistakes.
 - `tests/test_meetings.py`: the §5.4 plan and complexities, the three variants of every scenario, conflicts with an authority expectation, and every gold quote found at its offsets in the rendered files (a variant's re-rendered item in its own folder).
-- `tests/test_google_e2e.py` renders DEV-02 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through the whole timeline.
+- `tests/test_gold.py`, on DEV-02 and DEV-01: the §5.6 sizes, every gold quote found at its offsets in the rendered files, identity gold checked against the persona and the `.eml` headers, calendar events and Drive resources, conflicts with the highest authority's value chosen, the forgetting, longitudinal and reranking rules, no answer in an unselected label, DEV-01 rendering end to end (verified package, `.eml` and Gmail parity, Drive parsing), and the checks catching planted mistakes.
+- `tests/test_google_e2e.py` renders DEV-02 and DEV-01 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through each world's whole timeline; the expectations come from each world's own `spec/mvp2/` input.

@@ -24,7 +24,7 @@ email's new text or a Drive version's transcript), so gold built on this state r
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 from autonoetic_contracts.enums import ClaimStability
@@ -417,3 +417,38 @@ class Mvp2State:
                     f"{where}: evidence {row['source']} does not quote {row['quote']!r}"
                 )
         return problems
+
+    # --- time -------------------------------------------------------------------------------
+
+    def moments(self) -> list[datetime]:
+        """Every moment at which what the app can read may change, in order: timeline steps,
+        the connections, arrivals, mailbox and Drive events, and Drive edits."""
+        found = {s.at for s in self.steps}
+        found |= {self.email.connect_at, self.drive_spec.connect_at}
+        found |= {max(m.sent_at, self.email.connect_at) for m in self.mailbox.messages}
+        found |= {e.at for e in self.email.events}
+        found |= {e.at for e in self.drive_spec.events}
+        found |= {
+            max(v.at, self.drive_spec.connect_at) for f in self.drive_spec.files for v in f.versions
+        }
+        return sorted({moment.astimezone(UTC) for moment in found})  # UTC: exact arithmetic
+
+    def end(self) -> datetime:
+        return self.moments()[-1]
+
+    def history(self, fact_id: str) -> list[tuple[datetime, Resolution]]:
+        """The fact's resolution at every moment it changes (status, value or sources)."""
+        out: list[tuple[datetime, Resolution]] = []
+        last: tuple[object, ...] | None = None
+        for moment in self.moments():
+            resolution = self.resolve(fact_id, moment)
+            key = (
+                resolution.status,
+                resolution.display,
+                tuple(sorted(s for _, src in resolution.current for s in src)),
+                tuple(sorted(s for _, src in resolution.outranked for s in src)),
+            )
+            if key != last:
+                out.append((moment, resolution))
+                last = key
+        return out

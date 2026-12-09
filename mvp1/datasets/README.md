@@ -110,9 +110,10 @@ Sources are `gmail:<thread>/<message>` and `drive:<file>@<version>`. The MVP 1 p
 - reserved domains in headers;
 - versions change only what they declare;
 - the Drive timeline: a trash, a 403 unshare, a restore.
-- the §5.4 meeting plan and complexities; each counterfactual variant changes the gold; every meeting-scenario quote resolves exactly to its evidence.
+- the §5.4 meeting plan and complexities; each counterfactual variant changes the gold; every meeting-scenario quote resolves exactly to its evidence;
+- the §5.6 gold sets' sizes and the §5.7 extra audit checks: no answer to any case in an unselected label, an authority expectation for every conflict, identity gold consistent with the persona's people and addresses, every gold quote resolving exactly.
 
-DEV-02, the demonstration world, has these parts first. Rendered MVP 2 parts are generated data, like the rest (DVC in DS4, never git).
+DEV-02, the demonstration world, had these parts first; DEV-01 has them too. VAL-01's `spec/mvp2/` comes with DS4. Rendered MVP 2 parts are generated data, like the rest (DVC in DS4, never git).
 
 ## Outputs per world
 
@@ -130,7 +131,7 @@ DEV-02, the demonstration world, has these parts first. Rendered MVP 2 parts are
 | `gmail/` | MVP 2. What the mock Gmail loads: `profile.json`, `labels.json`, `messages/<id>.json` (the mailbox when Gmail is connected). Also `history.jsonl` (later arrivals, label changes, a deletion and a cursor reset, as `/_admin/changes` steps) and `eml/<id>.eml` (every message, for the upload fallback) |
 | `drive/` | MVP 2. What the mock Drive loads: `files/<id>.json` and `content/<id>/v<n>.<ext>`. Also `transcripts/` (parsing gold per version), `picker.json` (picked files and authority tags) and `changes.jsonl` (edits, trash, unshare, restore) |
 | `meetings/` | MVP 2. `scenarios.jsonl`: DS6a meeting scenarios, four rows each (the base and its `gmail_disconnected`, `deadline_changed` and `namesake_attendee` variants) with the gold per brief section, forbidden claims, changes, commitments, conflicts, delivery window and `missing_access`. `variants/<id>/`: a variant's re-rendered item or changed event |
-| `mvp2/` | MVP 2 evidence and provenance: `ledger.jsonl`, `messages.jsonl`, `drive_files.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body or a Drive transcript, with origin and visibility), `injection.jsonl` and `manifest.json` |
+| `mvp2/` | MVP 2 evidence and provenance: `ledger.jsonl`, `messages.jsonl`, `drive_files.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body or a Drive transcript, with origin and visibility), `injection.jsonl`, `gold/{identity,relations,conflicts,forgetting,longitudinal,rerank}.jsonl` (the §5.6 gold sets; not in `gold/`, which the MVP 1 build owns) and `manifest.json` |
 
 ## DS3 layout-hard parsing files
 

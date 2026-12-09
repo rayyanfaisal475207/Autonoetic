@@ -1,5 +1,6 @@
-"""F12 end to end on DEV-02, the demonstration world: render it, load it into the mock
-providers, and run the real connectors' sync over HTTP through the world's timeline."""
+"""F12 end to end on DEV-02 (the demonstration world) and DEV-01: render each world, load it into
+the mock providers, and run the real connectors' sync over HTTP through the world's timeline.
+The expectations come from each world's own spec/mvp2 input."""
 
 import json
 import shutil
@@ -47,10 +48,10 @@ def jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-@pytest.fixture(scope="module")
-def world(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    path = tmp_path_factory.mktemp("e2e") / "dev-02"
-    shutil.copytree(DATASETS / "worlds" / "dev-02" / "spec", path / "spec")
+@pytest.fixture(scope="module", params=["dev-02", "dev-01"])
+def world(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("e2e") / request.param
+    shutil.copytree(DATASETS / "worlds" / request.param / "spec", path / "spec")
     build_world(path)
     build_google(path)
     return path
@@ -127,7 +128,7 @@ def test_gmail_connector_syncs_the_world_mailbox(world: Path, mock: MockServer) 
     messages = {m["message_id"]: m for m in jsonl(world / "mvp2" / "messages.jsonl")}
     steps = jsonl(world / "gmail" / "history.jsonl")
     spec = yaml.safe_load((world / "spec" / "mvp2" / "email.yaml").read_text("utf-8"))
-    state.now = at(str(spec["connect_at"]))  # Hannah connects Gmail
+    state.now = at(str(spec["connect_at"]))  # the persona connects Gmail
     source = SourceRef(USER, USER, "me")
     store = Store()
     resyncs = 0
@@ -182,7 +183,9 @@ def test_gmail_connector_syncs_the_world_mailbox(world: Path, mock: MockServer) 
     assert store.deleted == deleted
     assert store.excluded == removed
     assert gained and removed and deleted and resyncs == 1
-    assert {messages[m]["thread"] for m in gained} == {"james-client-it"}
+    assert {messages[m]["thread"] for m in gained} == {
+        e["thread"] for e in spec["events"] if e["op"] == "label_add"
+    }
     newsletters = {i for i, m in messages.items() if m["thread_type"] == "newsletter"}
     assert not newsletters & set(store.read)
     # Every list and history call named the selected label, never the unselected one.
@@ -202,7 +205,7 @@ def test_gmail_connector_syncs_the_world_mailbox(world: Path, mock: MockServer) 
 def test_drive_connector_syncs_the_picked_files(world: Path, mock: MockServer) -> None:
     state = mock.state
     spec = yaml.safe_load((world / "spec" / "mvp2" / "drive.yaml").read_text("utf-8"))
-    state.now = at(str(spec["connect_at"]))  # Hannah connects Drive and picks her files
+    state.now = at(str(spec["connect_at"]))  # the persona connects Drive and picks files
     index = {f["file_id"]: f for f in jsonl(world / "mvp2" / "drive_files.jsonl")}
     by_key = {f["key"]: i for i, f in index.items()}
     pick = json.loads((world / "drive" / "picker.json").read_text("utf-8"))
@@ -251,22 +254,20 @@ def test_drive_connector_syncs_the_picked_files(world: Path, mock: MockServer) -
                         version = step["drive"].get("version", state.drive.current[file_id])
                         assert connector.contents[file_id].data == content(file_id, version)
 
-        with pytest.raises(PermissionProviderError):  # Ben unshared it: 403 from now on
-            connector.initial_sync(sources[by_key["nw-dpa"]], SyncBudget())
+        unshared = by_key[next(e["file"] for e in spec["events"] if e.get("status") == 403)]
+        with pytest.raises(PermissionProviderError):  # the owner unshared it: 403 from now on
+            connector.initial_sync(sources[unshared], SyncBudget())
 
-    seq = {(s["drive"]["op"], s["drive"]["file_id"]): s["seq"] for s in steps}
-    assert seen == {
-        by_key["sprint-plan"]: [("fetched", seq[("edit", by_key["sprint-plan"])])],
-        by_key["workshop-notes"]: [("fetched", seq[("edit", by_key["workshop-notes"])])],
-        by_key["backlog"]: [("fetched", seq[("edit", by_key["backlog"])])],
-        by_key["team-rota"]: [("deleted", seq[("trash", by_key["team-rota"])])],
-        by_key["nw-dpa"]: [("deleted", seq[("unshare", by_key["nw-dpa"])])],
-        by_key["uat-test-plan"]: [
-            ("deleted", seq[("trash", by_key["uat-test-plan"])]),
-            ("fetched", seq[("restore", by_key["uat-test-plan"])]),
-        ],
-    }
-    assert by_key["nw-dpa"] in connector.removed
+    # Each change reaches exactly its own file: an edit or a restore is fetched again, a trash
+    # or an unshare removes it. No other file sees anything.
+    expected: dict[str, list[tuple[str, int]]] = {}
+    for step in steps:
+        kind = "deleted" if step["drive"]["op"] in ("trash", "unshare", "delete") else "fetched"
+        expected.setdefault(step["drive"]["file_id"], []).append((kind, step["seq"]))
+    assert seen == expected
+    ops = {s["drive"]["op"] for s in steps}
+    assert {"edit", "trash", "restore", "unshare"} <= ops
+    assert unshared in connector.removed
     # The only requests ever made for an unpicked file are the probes above (each a 404).
     for file_id in pick["unpicked"]:
         assert [p for _, p in state.requests if file_id in p] == [f"/drive/v3/files/{file_id}"]

@@ -77,7 +77,7 @@ def _audit(command: str, world_dir: Path) -> int:
 
 
 def _google(command: str, world_dir: Path) -> int:
-    """The MVP 2 parts (F12): Gmail and Drive renders, meeting scenarios and their evidence."""
+    """The MVP 2 parts (F12): Gmail and Drive renders, meeting scenarios, gold sets, evidence."""
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     try:
         if command == "check-google":
@@ -91,6 +91,7 @@ def _google(command: str, world_dir: Path) -> int:
                 f"({report.initial_messages} at connection), {report.timeline_steps} timeline "
                 f"steps, {report.drive_files} Drive files, {report.drive_steps} Drive steps, "
                 f"{report.evidence_spans} evidence spans, {report.scenarios} meeting scenarios, "
+                "gold " + ", ".join(f"{k} {v}" for k, v in report.gold.items()) + ", "
                 f"{report.files} files "
                 f"(manifest {report.manifest_sha256[:12]})"
             )

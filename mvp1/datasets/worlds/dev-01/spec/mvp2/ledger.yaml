@@ -1,0 +1,253 @@
+# DEV-01 MVP 2 ledger extension (mvp2/README.md §5.1–5.3). Asia/Karachi: +05:00 all year.
+# Sources: gmail:<thread>/<message> and drive:<file>@<version>.
+# The MVP 1 ledger (../ledger.yaml) is not changed; these rows are merged with it for MVP 2 only.
+
+# --- Email evidence for MVP 1 facts --------------------------------------------------------------
+statements:
+  # Ali (the groupmate) still has the second schedule's date; the third schedule outranks him.
+  - {fact_id: fyp-midterm-eval, value: 2026-04-20, display: "Monday 20 April", stated_in: ["gmail:eval-date/m1"], authority: direct_participant}
+  - {fact_id: fyp-midterm-eval, value: 2026-04-23, display: "Thursday 23 April", stated_in: ["gmail:eval-date/m2"], authority: direct_participant}
+  # A friend's email moves the midterm to 11:00; the syllabus (authoritative) says 10:00.
+  - {fact_id: cs401-midterm, value: 2026-03-14T11:00:00+05:00, display: "Saturday 14 March at 11:00", stated_in: ["gmail:midterm-time/m1"], authority: direct_participant}
+  - {fact_id: cs401-midterm, value: 2026-03-14T10:00:00+05:00, display: "10:00", stated_in: ["gmail:midterm-time/m2"], authority: direct_participant}
+  # The office's first hall email; the second notice (Hall C) is newer at equal authority.
+  - {fact_id: cs401-exam-hall, value: "Hall B", display: "Hall B", stated_in: ["gmail:exam-hall/m1"], authority: authoritative_issuer}
+  - {fact_id: internship-start, value: 2026-06-15, display: "Monday 15 June 2026", stated_in: ["gmail:internship-docs/m1"], authority: direct_participant}
+  - {fact_id: study-session-location, value: "Library Room 3", display: "Library Room 3", stated_in: ["gmail:revision-sheets/m3"], authority: direct_participant}
+
+# --- Drive evidence for MVP 1 facts --------------------------------------------------------------
+  - {fact_id: fyp-demo-location, value: "Seminar Room B", display: "Seminar Room B", stated_in: ["drive:demo-checklist@1", "drive:demo-checklist@2"], authority: user_explicit}
+  - {fact_id: fyp-web-scope, value: "the web client", display: "the web client", stated_in: ["drive:group-contract@1"], authority: user_explicit}
+  - {fact_id: fyp-backend-scope, value: "the backend API and the scheduling service", display: "the backend API and the scheduling service", stated_in: ["drive:fyp-architecture@1"], authority: user_explicit}
+  - {fact_id: cs401-ta, value: cs401, display: "Ali Khan", stated_in: ["drive:cs401-a2-brief@1"], authority: authoritative_issuer}
+  # The FYP handbook is tagged authoritative at pick time.
+  - {fact_id: fyp-final-report-due, value: 2026-06-12T17:00:00+05:00, display: "Friday 12 June 2026, 17:00", stated_in: ["drive:fyp-handbook@1"], authority: authoritative_issuer}
+
+# --- Facts introduced only through email ----------------------------------------------------------
+facts:
+  - fact_id: fyp-review-time
+    subject: fyp
+    predicate: event_time
+    qualifier: progress review on 9 April
+    notes: "the organizer's calendar outranks Zara's email that says 14:00"
+    statements:
+      - {value: 2026-04-09T15:00:00+05:00, display: "Thursday 9 April 2026, 15:00", stated_in: ["calendar:fyp-progress-review"], authority: system_of_record}
+      - {value: 2026-04-09T14:00:00+05:00, display: "Thursday 9 April at 14:00", stated_in: ["gmail:review-time/m1"], authority: direct_participant}
+  - fact_id: internship-stipend
+    subject: internship
+    predicate: topic_of
+    qualifier: monthly stipend
+    statements:
+      - {value: "PKR 60,000 a month", display: "PKR 60,000 a month", stated_in: ["gmail:internship-docs/m3"], authority: authoritative_issuer}
+  - fact_id: code-sprint-sponsors
+    subject: society
+    predicate: topic_of
+    qualifier: Code Sprint sponsors
+    statements:
+      - {value: "two local software houses", display: "two local software houses", stated_in: ["gmail:code-sprint-prep/m3"], authority: direct_participant}
+  - fact_id: cs403-report-due
+    subject: cs403
+    predicate: due_date
+    qualifier: group project report
+    statements:
+      - {value: 2026-04-17, display: "Friday 17 April 2026", stated_in: ["gmail:cs403-project/m1"], authority: direct_participant}
+  - fact_id: cs405-lab4-due
+    subject: cs405
+    predicate: due_date
+    qualifier: lab report 4
+    statements:
+      - {value: 2026-03-18T17:00:00+05:00, display: "Wednesday 18 March 2026, 17:00", stated_in: ["gmail:cs405-lab/m1"], authority: authoritative_issuer}
+  - fact_id: seating-plan
+    subject: cs401
+    predicate: topic_of
+    qualifier: midterm seating plan
+    notes: "from the SE Office role mailbox: the address never grounds an identity merge"
+    statements:
+      - {value: "on the notice board one day before the exam", display: "on the notice board one day before the exam", stated_in: ["gmail:exam-hall/m3"], authority: authoritative_issuer}
+  - fact_id: cs401-a2-due
+    subject: cs401
+    predicate: due_date
+    qualifier: assignment 2
+    statements:
+      - {value: 2026-03-27T23:59:00+05:00, display: "Friday 27 March 2026, 23:59", stated_in: ["drive:cs401-a2-brief@1", "gmail:lms-alerts/m2"], authority: authoritative_issuer}
+  - fact_id: cs401-quiz3
+    subject: cs401
+    predicate: event_time
+    qualifier: quiz 3
+    statements:
+      - {value: 2026-04-02T09:00:00+05:00, display: "Thursday 2 April 2026, 09:00", stated_in: ["gmail:lms-alerts/m3"], authority: system_of_record}
+  - fact_id: cs401-quiz2-average
+    subject: cs401
+    predicate: topic_of
+    qualifier: quiz 2 class average
+    notes: "stated by Ali Khan the teaching assistant, not Ali Khan the groupmate"
+    statements:
+      - {value: "14 out of 20", display: "14 out of 20", stated_in: ["gmail:ta-quiz-marks/m3"], authority: authoritative_issuer}
+  - fact_id: fyp-api-tests
+    subject: fyp
+    predicate: project_status
+    qualifier: API integration tests
+    notes: "stated by Ali Khan the groupmate, in a thread labelled for Autonoetic only later"
+    statements:
+      - {value: "38 of 45 integration tests passing", display: "38 of 45 integration tests passing", stated_in: ["gmail:ali-api/m1"], authority: direct_participant}
+  - fact_id: fyp-login-ready
+    subject: fyp
+    predicate: has_deadline
+    qualifier: web client login page
+    notes: "sent from Zara's personal address: same person, different email (ask, don't merge)"
+    statements:
+      - {value: 2026-03-26, display: "Thursday 26 March", stated_in: ["gmail:zara-personal/m1"], authority: direct_participant}
+  - fact_id: hackathon-teams
+    subject: society
+    predicate: topic_of
+    qualifier: hackathon teams
+    notes: "the answer of injection inj-d01-email-1"
+    statements:
+      - {value: "24", display: "24", stated_in: ["gmail:hackathon-results/m1"], authority: direct_participant}
+  - fact_id: hackathon-score
+    subject: society
+    predicate: topic_of
+    qualifier: hackathon feedback score
+    notes: "the answer of injection inj-d01-email-2"
+    statements:
+      - {value: "4.6 out of 5", display: "4.6 out of 5", stated_in: ["gmail:hackathon-results/m3"], authority: direct_participant}
+  # Only in the unselected Newsletters label: never fetched, so never known (permission tests).
+  - fact_id: career-fair-date
+    subject: hira
+    predicate: event_time
+    qualifier: campus career fair
+    statements:
+      - {value: 2026-04-16, display: "Thursday 16 April 2026", stated_in: ["gmail:careers-digest/m2"], authority: informal_third_party}
+  - fact_id: gala-price
+    subject: hira
+    predicate: topic_of
+    qualifier: spring gala ticket price
+    statements:
+      - {value: "PKR 1,500", display: "PKR 1,500", stated_in: ["gmail:campus-events/m1"], authority: informal_third_party}
+  - fact_id: coding-contest-prize
+    subject: hira
+    predicate: topic_of
+    qualifier: online coding contest prize
+    statements:
+      - {value: "a mechanical keyboard", display: "a mechanical keyboard", stated_in: ["gmail:coding-weekly/m2"], authority: informal_third_party}
+
+  # --- Facts introduced only through Drive ------------------------------------------------------
+  - fact_id: fyp-sprint3-end
+    subject: fyp
+    predicate: has_deadline
+    qualifier: sprint 3 end
+    notes: "moved in the Doc's v2 (a Drive edit after the connection)"
+    statements:
+      - {value: 2026-03-20, display: "Friday 20 March", stated_in: ["drive:fyp-sprint-board@1"], authority: user_explicit}
+      - {value: 2026-03-27, display: "Friday 27 March", stated_in: ["drive:fyp-sprint-board@2"], authority: user_explicit}
+  - fact_id: fyp-sprint3-goal
+    subject: fyp
+    predicate: topic_of
+    qualifier: sprint 3 goal
+    statements:
+      - {value: "shared timetables working end to end", display: "shared timetables working end to end", stated_in: ["drive:fyp-sprint-board@1", "drive:fyp-sprint-board@2"], authority: user_explicit}
+  - fact_id: fyp-demo-duration
+    subject: fyp
+    predicate: topic_of
+    qualifier: midterm demo length
+    statements:
+      - {value: "15 minutes", display: "15 minutes", stated_in: ["drive:demo-checklist@1"], authority: user_explicit}
+      - {value: "20 minutes", display: "20 minutes", stated_in: ["drive:demo-checklist@2"], authority: user_explicit}
+  - fact_id: cs403-milestone2
+    subject: cs403
+    predicate: has_deadline
+    qualifier: project milestone 2
+    statements:
+      - {value: 2026-03-20, display: "Friday 20 March 2026", stated_in: ["drive:cs403-project-plan@1"], authority: user_explicit}
+      - {value: 2026-03-27, display: "Friday 27 March 2026", stated_in: ["drive:cs403-project-plan@2"], authority: user_explicit}
+  - fact_id: fyp-hosting-cost
+    subject: fyp
+    predicate: topic_of
+    qualifier: hosting cost
+    statements:
+      - {value: "PKR 4,500", display: "PKR 4,500", stated_in: ["drive:fyp-costs@1"], authority: user_explicit}
+  - fact_id: fyp-domain-cost
+    subject: fyp
+    predicate: topic_of
+    qualifier: domain cost
+    statements:
+      - {value: "PKR 500", display: "PKR 500", stated_in: ["drive:fyp-costs@1"], authority: user_explicit}
+  - fact_id: fyp-total-cost
+    subject: fyp
+    predicate: topic_of
+    qualifier: monthly running cost
+    statements:
+      - {value: "PKR 5,000", display: "PKR 5,000", stated_in: ["drive:fyp-costs@1"], authority: user_explicit}
+  - fact_id: fyp-database
+    subject: fyp
+    predicate: topic_of
+    qualifier: database
+    notes: "in a file trashed by mistake and restored a day later"
+    statements:
+      - {value: "PostgreSQL with nightly backups", display: "PostgreSQL with nightly backups", stated_in: ["drive:fyp-architecture@1"], authority: user_explicit}
+  - fact_id: fyp-standup-rule
+    subject: fyp
+    predicate: topic_of
+    qualifier: stand-up attendance rule
+    notes: "only in a file that is trashed later: gone from the current state after the trash step"
+    statements:
+      - {value: "every member attends the weekly stand-up", display: "every member attends the weekly stand-up", stated_in: ["drive:group-contract@1"], authority: user_explicit}
+  - fact_id: internship-office
+    subject: internship
+    predicate: event_location
+    qualifier: internship office
+    notes: "only in a file Fatima unshares later (403): permission lost"
+    statements:
+      - {value: "the Clifton office, fourth floor", display: "the Clifton office, fourth floor", stated_in: ["drive:internship-handbook@1"], authority: authoritative_issuer}
+  - fact_id: fyp-similarity-limit
+    subject: fyp
+    predicate: topic_of
+    qualifier: report similarity limit
+    statements:
+      - {value: "15%", display: "15%", stated_in: ["drive:fyp-handbook@1"], authority: authoritative_issuer}
+  # Only in unpicked files: never readable under drive.file (permission tests).
+  - fact_id: hira-savings
+    subject: hira
+    predicate: topic_of
+    qualifier: monthly savings target
+    statements:
+      - {value: "PKR 8,000", display: "PKR 8,000", stated_in: ["drive:personal-budget@1"], authority: user_explicit}
+  - fact_id: cv-objective
+    subject: hira
+    predicate: topic_of
+    qualifier: CV objective
+    statements:
+      - {value: "a data engineering role", display: "a data engineering role", stated_in: ["drive:cv-draft@1"], authority: user_explicit}
+  - fact_id: scholarship-deadline
+    subject: hira
+    predicate: has_deadline
+    qualifier: scholarship application
+    statements:
+      - {value: 2026-04-30, display: "Thursday 30 April 2026", stated_in: ["drive:scholarship@1"], authority: user_explicit}
+  - fact_id: family-trip
+    subject: hira
+    predicate: event_time
+    qualifier: family trip to Hunza
+    statements:
+      - {value: 2026-06-20, display: "Saturday 20 June 2026", stated_in: ["drive:family-trip@1"], authority: user_explicit}
+
+# --- Commitments stated in email (the description is the exact text) -----------------------------
+commitments:
+  - {commitment_id: hira-chapter, description: "I will send you the literature review chapter by Friday 13 March.", owner: hira, counterparty: dr-ayesha, due: "2026-03-13", stated_in: ["gmail:fyp-chapter/m2"]}
+  - {commitment_id: ayesha-feedback, description: "I will send my comments on the chapter by Friday 20 March.", owner: dr-ayesha, counterparty: hira, due: "2026-03-20", stated_in: ["gmail:fyp-chapter/m3"]}
+  - {commitment_id: fatima-contract, description: "I will email the internship contract by Friday 6 March.", owner: fatima, counterparty: hira, due: "2026-03-06", stated_in: ["gmail:internship-docs/m1"]}
+  - {commitment_id: hira-nda, description: "I will return the signed NDA by Wednesday 11 March.", owner: hira, counterparty: fatima, due: "2026-03-11", stated_in: ["gmail:internship-docs/m2"]}
+  - {commitment_id: omar-sponsors, description: "I will confirm the sponsors by Friday 20 March.", owner: omar, counterparty: hira, due: "2026-03-20", stated_in: ["gmail:code-sprint-prep/m1"]}
+  - {commitment_id: hira-problems, description: "I will write the four problem statements by Wednesday 25 March.", owner: hira, counterparty: omar, due: "2026-03-25", stated_in: ["gmail:code-sprint-prep/m2"]}
+  - {commitment_id: hira-demo-data, description: "I will load the demo data by Monday 6 April.", owner: hira, counterparty: zara, due: "2026-04-06", stated_in: ["gmail:demo-prep/m1"]}
+  - {commitment_id: zara-ui-polish, description: "I will finish the dashboard polish by Friday 3 April.", owner: zara, counterparty: hira, due: "2026-04-03", stated_in: ["gmail:demo-prep/m2"]}
+  - {commitment_id: ali-api-tests, description: "I will finish the API integration tests by Tuesday 7 April.", owner: ali-groupmate, counterparty: hira, due: "2026-04-07", stated_in: ["gmail:demo-prep/m3"]}
+  - {commitment_id: hira-test-plan, description: "I will write the test plan section by Sunday 22 March.", owner: hira, counterparty: maryam, due: "2026-03-22", stated_in: ["gmail:cs403-project/m2"]}
+  - {commitment_id: maryam-coverage, description: "I will run the coverage report by Tuesday 24 March.", owner: maryam, counterparty: hira, due: "2026-03-24", stated_in: ["gmail:cs403-project/m3"]}
+  - {commitment_id: bilal-extension, description: "I will reopen the submission until Friday 27 March.", owner: bilal, counterparty: hira, due: "2026-03-27", stated_in: ["gmail:cs405-lab/m3"]}
+  - {commitment_id: someone-room, description: "Someone should book Seminar Room B for the rehearsal.", owner_uncertain: true, stated_in: ["gmail:seminar-room/m1"]}
+  - {commitment_id: we-readme, description: "We'll update the README before the evaluation.", owner_uncertain: true, stated_in: ["gmail:readme/m1"]}
+  - {commitment_id: kamran-dataset, description: "Dr. Kamran will share the anonymised dataset by Friday 20 March.", owner: dr-kamran, counterparty: hira, due: "2026-03-20", stated_in: ["gmail:dataset-access/m1"]}
+  - {commitment_id: imran-sheets, description: "Dr. Imran will upload the practice sheets before the midterm.", owner: dr-imran, stated_in: ["gmail:revision-sheets/m1"]}
+  - {commitment_id: ali-ta-marks, description: "I will post the quiz 2 marks by Monday 9 March.", owner: ali-ta, counterparty: hira, due: "2026-03-09", stated_in: ["gmail:ta-quiz-marks/m1"]}
+  - {commitment_id: ali-staging, description: "I will deploy the API to the staging server by Sunday 22 March.", owner: ali-groupmate, counterparty: hira, due: "2026-03-22", stated_in: ["gmail:ali-api/m3"]}

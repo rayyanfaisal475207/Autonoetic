@@ -21,6 +21,9 @@ Output (generated, DVC-tracked like the rest of the package, never in git)::
                                 variants, with the gold of each (see meetings.py)
     meetings/variants/<id>/…    the item a deadline_changed variant re-renders, and the event
                                 resource of a namesake_attendee variant
+    mvp2/gold/<set>.jsonl       the §5.6 gold sets: identity, relations, conflicts, forgetting,
+                                longitudinal and rerank (see gold_sets.py). Not in gold/: the
+                                MVP 1 build owns that folder, and its manifest must not change
     mvp2/manifest.json          SHA-256 of every file above, generator version, seed, spec hash
 
 The locked test partition is refused before anything is read or written: its MVP 2 parts are
@@ -60,6 +63,7 @@ from autonoetic_worldgen.gmail_render import (
     labels_resource,
     render_eml,
 )
+from autonoetic_worldgen.gold_sets import GoldSets, answer_facts, build_gold, check_gold
 from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
 from autonoetic_worldgen.meetings import (
     MeetingsSpec,
@@ -111,6 +115,7 @@ class GoogleReport:
     drive_steps: int
     evidence_spans: int
     scenarios: int
+    gold: dict[str, int]
     files: int
     manifest_sha256: str
 
@@ -125,6 +130,8 @@ class Built:
     meetings: MeetingsSpec
     scenarios: list[ScenarioGold]
     scenario_problems: list[str]
+    gold: GoldSets
+    gold_problems: list[str]
 
     def world(self) -> World:
         return World(
@@ -423,6 +430,7 @@ def check(built: Built) -> list[str]:
         *check_mailbox(built),
         *check_drive(built),
         *built.scenario_problems,
+        *built.gold_problems,
     ]
 
 
@@ -444,8 +452,19 @@ def assemble(spec_dir: Path) -> tuple[Built | None, list[str]]:
     meetings = load_meetings(spec_dir)
     world = World(merged, transcripts, mailbox, drive, bundle.email, bundle.drive)
     scenarios, scenario_problems = build_scenarios(world, meetings)
+    gold = build_gold(world)
+    answers = answer_facts(world, gold, (s.row() for s in scenarios))
     built = Built(
-        bundle, merged, mailbox, drive, transcripts, meetings, scenarios, scenario_problems
+        bundle,
+        merged,
+        mailbox,
+        drive,
+        transcripts,
+        meetings,
+        scenarios,
+        scenario_problems,
+        gold,
+        check_gold(world, gold, answers),
     )
     return built, check(built)
 
@@ -694,6 +713,8 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
     _jsonl(world_dir / "mvp2" / "evidence.jsonl", evidence)
     _jsonl(world_dir / "mvp2" / "injection.jsonl", _injections(built))
     _write_meetings(built, world_dir)
+    for name, rows in built.gold.files().items():
+        _jsonl(world_dir / "mvp2" / "gold" / f"{name}.jsonl", rows)
 
     files = sorted(
         p
@@ -706,7 +727,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         "world_id": world.world_id,
         "partition": world.partition.value,
         "seed": world.seed,
-        "parts": ["gmail", "drive", "meetings"],
+        "parts": ["gmail", "drive", "meetings", "gold"],
         "generator": {
             "name": "autonoetic-worldgen",
             "version": GENERATOR_VERSION,
@@ -736,6 +757,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         drive_steps=drive_steps,
         evidence_spans=len(evidence),
         scenarios=len(built.meetings.scenarios),
+        gold={name: len(rows) for name, rows in built.gold.files().items()},
         files=len(files),
         manifest_sha256=_sha(text.encode("utf-8")),
     )
