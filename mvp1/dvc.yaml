@@ -9,6 +9,7 @@ stages:
       - dev-01
       - dev-02
       - val-01
+      - dev-03
     do:
       cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen build datasets/worlds/${item}
       deps:
@@ -36,6 +37,7 @@ stages:
       - dev-01
       - dev-02
       - val-01
+      - dev-03
     do:
       cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen build-google datasets/worlds/${item}
       deps:

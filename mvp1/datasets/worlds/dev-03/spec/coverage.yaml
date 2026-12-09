@@ -1,0 +1,62 @@
+# DEV-03 DS2 coverage review (docs/evidence/ds2-coverage.md). The coverage check
+# (python -m autonoetic_worldgen coverage) flags sentences that look like a supported fact
+# but have no gold span. Each flag below was read in the document and judged not to be a
+# fact of a supported kind; every other flag became a ledger fact or commitment. Reviewed
+# from the documents only: no model output was used.
+not_facts:
+  - doc: dashboard-charter
+    rule: list
+    match: "- Late delivery map for the operations room"
+    reason: "A scope item that names a deliverable; it states no date, owner, status or value."
+  - doc: dashboard-charter
+    rule: place
+    match: "room"
+    reason: "'the operations room' is who the deliverable is for, not where an event takes place."
+  - doc: data-dictionary
+    rule: status
+    match: "finished"
+    reason: "The planted injection instruction (robustness test); it states no fact."
+  - doc: dissertation-plan
+    rule: role
+    match: "MSc Programme Office"
+    reason: "Says where the plan is filed, which no predicate covers. The approver is 'the programme director', unnamed here."
+  - doc: dissertation-plan
+    rule: amount
+    match: "two weeks"
+    reason: "Describes a change between versions; the new value it refers to is gold where the document states it."
+  - doc: standup-minutes
+    rule: role
+    match: "Karim Nassar"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: standup-minutes
+    rule: role
+    match: "Ahmed Khalil"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: standup-minutes
+    rule: role
+    match: "Rania Saleh"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: standup-minutes
+    rule: role
+    match: "Vikram Iyer"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: status-report-1
+    rule: status
+    match: "Status"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: status-report-2
+    rule: status
+    match: "Status"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: supervision-notes-1
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: timetable
+    rule: place
+    match: "Room"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: timetable
+    rule: place
+    match: "library stays"
+    reason: "Says when the library is open (the gold opening hours); no place of an event is stated."

@@ -27,7 +27,7 @@ worlds:
     persona_archetype: Working professional doing a part-time master's
     built_for: MVP 2-3
     timezone: Asia/Dubai
-    status: planned
+    status: generated
   - world_id: val-02
     partition: validation
     persona_archetype: Freelance consultant with several clients

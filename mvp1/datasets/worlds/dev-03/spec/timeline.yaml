@@ -1,0 +1,45 @@
+# DEV-03 timeline (Asia/Dubai).
+steps:
+  - {step: 1, at: "2026-02-01T10:00:00+04:00", kind: upload, doc_id: dissertation-plan, version: 1}
+  - {step: 2, at: "2026-02-01T10:10:00+04:00", kind: upload, doc_id: ds610-syllabus, version: 1}
+  - {step: 3, at: "2026-02-02T09:00:00+04:00", kind: upload, doc_id: ds630-syllabus, version: 1}
+  - {step: 4, at: "2026-02-02T20:00:00+04:00", kind: connect_calendar, note: "selects the primary and MSc Cohort calendars, not Family"}
+  - {step: 5, at: "2026-02-03T21:00:00+04:00", kind: upload, doc_id: timetable, version: 1}
+  - {step: 6, at: "2026-02-04T12:00:00+04:00", kind: upload, doc_id: sponsorship-letter, version: 1}
+  - {step: 7, at: "2026-02-05T19:00:00+04:00", kind: upload, doc_id: ds610-cw-brief, version: 1}
+  - {step: 8, at: "2026-02-08T11:00:00+04:00", kind: upload, doc_id: dashboard-charter, version: 1}
+  - {step: 9, at: "2026-02-09T20:00:00+04:00", kind: upload, doc_id: lecture-notes, version: 1}
+  - {step: 10, at: "2026-02-10T21:00:00+04:00", kind: upload, doc_id: planning-note, version: 1}
+  - {step: 11, at: "2026-02-11T18:00:00+04:00", kind: upload, doc_id: supervision-notes-1, version: 1}
+  - {step: 12, at: "2026-02-12T22:00:00+04:00", kind: upload, doc_id: todo-list, version: 1}
+  - {step: 13, at: "2026-02-15T12:00:00+04:00", kind: upload, doc_id: standup-minutes, version: 1}
+  - {step: 14, at: "2026-02-16T19:00:00+04:00", kind: upload, doc_id: reading-note, version: 1}
+  - {step: 15, at: "2026-02-18T10:00:00+04:00", kind: upload, doc_id: data-access-approval, version: 1}
+  - {step: 16, at: "2026-02-19T18:00:00+04:00", kind: upload, doc_id: ds630-project-brief, version: 1}
+  - {step: 17, at: "2026-02-22T09:00:00+04:00", kind: replace, doc_id: dissertation-plan, version: 2}
+  - {step: 18, at: "2026-02-24T20:00:00+04:00", kind: upload, doc_id: supervision-notes-2, version: 1}
+  - {step: 19, at: "2026-02-26T12:00:00+04:00", kind: upload, doc_id: leave-approval, version: 1}
+  - {step: 20, at: "2026-03-01T09:00:00+04:00", kind: calendar_change, calendar_change: move-supervision}
+  - {step: 21, at: "2026-03-03T19:00:00+04:00", kind: replace, doc_id: ds610-cw-brief, version: 2}
+  - {step: 22, at: "2026-03-04T21:00:00+04:00", kind: correct, fact_id: cert-exam, corrected_value: "Saturday 25 April 2026", note: "the exam booking moved a week; the planning note was not updated"}
+  - {step: 23, at: "2026-03-05T20:00:00+04:00", kind: upload, doc_id: networking-flyer, version: 1}
+  - {step: 24, at: "2026-03-08T21:00:00+04:00", kind: upload, doc_id: classmate-chat, version: 1}
+  - {step: 25, at: "2026-03-09T10:00:00+04:00", kind: replace, doc_id: ds610-syllabus, version: 2}
+  - {step: 26, at: "2026-03-10T15:00:00+04:00", kind: upload, doc_id: status-report-1, version: 1}
+  - {step: 27, at: "2026-03-11T19:00:00+04:00", kind: upload, doc_id: data-dictionary, version: 1}
+  - {step: 28, at: "2026-03-12T09:00:00+04:00", kind: calendar_change, calendar_change: move-ds610-instance}
+  - {step: 29, at: "2026-03-15T21:00:00+04:00", kind: upload, doc_id: vendor-quote, version: 1}
+  - {step: 30, at: "2026-03-17T20:00:00+04:00", kind: upload, doc_id: study-group-notes, version: 1}
+  - {step: 31, at: "2026-03-18T09:00:00+04:00", kind: calendar_change, calendar_change: cancel-vendor-demo}
+  - {step: 32, at: "2026-03-22T21:00:00+04:00", kind: correct, fact_id: dissertation-dataset, corrected_value: "18 months of delivery records from 7 depots", note: "a seventh depot joined the data access approval"}
+  - {step: 33, at: "2026-03-23T09:00:00+04:00", kind: calendar_change, calendar_change: cancel-ds630-instance}
+  - {step: 34, at: "2026-03-25T10:00:00+04:00", kind: replace, doc_id: dashboard-charter, version: 2}
+  - {step: 35, at: "2026-03-28T10:00:00+04:00", kind: goal_change, goal_id: cloud-cert, note: "abandoned for this year: the dissertation comes first"}
+  - {step: 36, at: "2026-03-29T20:00:00+04:00", kind: upload, doc_id: supervision-notes-3, version: 1}
+  - {step: 37, at: "2026-03-30T09:00:00+04:00", kind: delete, doc_id: networking-flyer, note: "its facts exist only in this document"}
+  - {step: 38, at: "2026-04-02T18:00:00+04:00", kind: replace, doc_id: leave-approval, version: 2}
+  - {step: 39, at: "2026-04-05T21:00:00+04:00", kind: upload, doc_id: status-report-2, version: 1}
+  - {step: 40, at: "2026-04-07T20:00:00+04:00", kind: delete, doc_id: study-group-notes, note: "the portfolio deadline is also in the DS-630 syllabus, so the fact remains"}
+  - {step: 41, at: "2026-04-12T10:00:00+04:00", kind: replace, doc_id: ds610-syllabus, version: 3}
+  - {step: 42, at: "2026-04-14T09:00:00+04:00", kind: goal_change, goal_id: dashboard-launch, note: "the pilot launched early at two depots"}
+  - {step: 43, at: "2026-04-19T11:00:00+04:00", kind: replace, doc_id: dissertation-plan, version: 3}

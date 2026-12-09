@@ -372,3 +372,110 @@ stages:
       md5: e9c5fba0330c738f1b9b1bf0f92bf645.dir
       size: 395080
       nfiles: 38
+  world@dev-03:
+    cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen 
+      build datasets/worlds/dev-03
+    deps:
+    - path: datasets/worlds/dev-03/spec
+      hash: md5
+      md5: 9ba97affb2ee85b76e5c79d9d28a879f.dir
+      size: 124427
+      nfiles: 14
+    - path: tools/world-generator/autonoetic_worldgen
+      hash: md5
+      md5: abf3f4315574cd066839460d2e45cd62.dir
+      size: 430120
+      nfiles: 26
+    outs:
+    - path: datasets/worlds/dev-03/audit
+      hash: md5
+      md5: 7894eece91944e06c2e51afa132b808b.dir
+      size: 1251
+      nfiles: 1
+    - path: datasets/worlds/dev-03/calendar
+      hash: md5
+      md5: bd80438e54327dd6303686da8855b4ad.dir
+      size: 6508
+      nfiles: 6
+    - path: datasets/worlds/dev-03/cases
+      hash: md5
+      md5: 1ee9c2453e24fe56414fef6bf921e607.dir
+      size: 18188
+      nfiles: 1
+    - path: datasets/worlds/dev-03/documents
+      hash: md5
+      md5: 58a985911a91afbb9360a9d312a32da0.dir
+      size: 583261
+      nfiles: 57
+    - path: datasets/worlds/dev-03/gold
+      hash: md5
+      md5: 0961eff02b5add146b456a1a4db4bea2.dir
+      size: 56208
+      nfiles: 1
+    - path: datasets/worlds/dev-03/ledger
+      hash: md5
+      md5: 8163541aad363541066f919c9af5ff13.dir
+      size: 20929
+      nfiles: 1
+    - path: datasets/worlds/dev-03/manifest.json
+      hash: md5
+      md5: df009fbe162c4ed9c0ff7cd6d948264a
+      size: 19003
+    - path: datasets/worlds/dev-03/persona.yaml
+      hash: md5
+      md5: 32ae2c6621055f68474fe7dbbca11f60
+      size: 3700
+    - path: datasets/worlds/dev-03/robustness
+      hash: md5
+      md5: b68976394bc1c6846ffbb15f49006865.dir
+      size: 42501
+      nfiles: 7
+    - path: datasets/worlds/dev-03/timeline
+      hash: md5
+      md5: ef18aec24aaac263b55c49210fae03b2.dir
+      size: 9411
+      nfiles: 1
+    - path: datasets/worlds/dev-03/transcripts
+      hash: md5
+      md5: 3da3be07cae5bd596eaad3f7636369ed.dir
+      size: 6421
+      nfiles: 32
+    - path: datasets/worlds/dev-03/world.yaml
+      hash: md5
+      md5: 65c7e29cfd5e01be49771238bb410811
+      size: 758
+  world-google@dev-03:
+    cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen 
+      build-google datasets/worlds/dev-03
+    deps:
+    - path: datasets/worlds/dev-03/spec
+      hash: md5
+      md5: 9ba97affb2ee85b76e5c79d9d28a879f.dir
+      size: 124427
+      nfiles: 14
+    - path: tools/world-generator/autonoetic_worldgen
+      hash: md5
+      md5: abf3f4315574cd066839460d2e45cd62.dir
+      size: 430120
+      nfiles: 26
+    outs:
+    - path: datasets/worlds/dev-03/drive
+      hash: md5
+      md5: 390f9235ee55f2aa06bb943629b22495.dir
+      size: 163305
+      nfiles: 50
+    - path: datasets/worlds/dev-03/gmail
+      hash: md5
+      md5: deb5564008283887937a5439e2c6e2ed.dir
+      size: 294404
+      nfiles: 80
+    - path: datasets/worlds/dev-03/meetings
+      hash: md5
+      md5: e31b1eea2e2bebe823af2a1a7b2f12db.dir
+      size: 229740
+      nfiles: 25
+    - path: datasets/worlds/dev-03/mvp2
+      hash: md5
+      md5: 32f5068f8bef699ba0a9602dccd61c46.dir
+      size: 399523
+      nfiles: 38

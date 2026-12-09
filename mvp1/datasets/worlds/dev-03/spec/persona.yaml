@@ -1,0 +1,33 @@
+self_id: rania
+working_pattern: "Office hours at the logistics company on weekdays, MSc classes on Monday and Wednesday evenings, dissertation work at weekends"
+preferences:
+  - "Prefers short answers with the date first"
+  - "Keeps Saturday mornings free for the dissertation"
+goals:
+  - {goal_id: msc-degree, description: "Submit the MSc dissertation by the summer"}
+  - {goal_id: dashboard-launch, description: "Launch the route delay dashboard for operations"}
+  - {goal_id: ds610-distinction, description: "Pass DS-610 with a distinction"}
+  - {goal_id: cloud-cert, description: "Get the cloud data engineering certification this spring"}
+projects:
+  - {project_id: dissertation, kind: project, title: "MSc dissertation: forecasting late deliveries"}
+  - {project_id: ds610, kind: course, code: "DS-610", title: "Applied Machine Learning"}
+  - {project_id: ds630, kind: course, code: "DS-630", title: "Data Visualisation"}
+  - {project_id: dashboard, kind: project, title: "Route Delay Dashboard"}
+  - {project_id: gulfline, kind: project, title: "Gulfline Logistics analytics team"}
+people:
+  - {person_id: rania, name: "Rania Saleh", email: "rania.saleh@gulfline.example.com", role: "data analyst and part-time MSc student", organization: "Gulfline Logistics", is_self: true}
+  - {person_id: dr-yousef, name: "Dr. Yousef Darwish", email: "yousef.darwish@dunes.example.edu", role: "dissertation supervisor", organization: "Dunes University"}
+  - {person_id: dr-hana, name: "Dr. Hana Rizk", email: "hana.rizk@dunes.example.edu", role: "DS-610 instructor", organization: "Dunes University"}
+  - {person_id: prof-elias, name: "Prof. Elias Mourad", email: "elias.mourad@dunes.example.edu", role: "DS-630 instructor", organization: "Dunes University"}
+  - {person_id: priya, name: "Priya Menon", email: "priya.menon@dunes.example.edu", role: "DS-610 teaching assistant", organization: "Dunes University"}
+  - {person_id: dr-samir, name: "Dr. Samir Aziz", email: "samir.aziz@dunes.example.edu", role: "faculty member", organization: "Dunes University"}
+  - {person_id: dr-noura, name: "Dr. Noura Hamdan", email: "noura.hamdan@dunes.example.edu", role: "faculty member", organization: "Dunes University"}
+  - {person_id: lina, name: "Lina Saeed", email: "lina.saeed@students.dunes.example.edu", role: "MSc classmate and project partner", organization: "Dunes University"}
+  - {person_id: ahmed-classmate, name: "Ahmed Khalil", email: "ahmed.khalil@students.dunes.example.edu", role: "MSc classmate", organization: "Dunes University", collision_group: ahmed-khalil}
+  - {person_id: ahmed-work, name: "Ahmed Khalil", email: "ahmed.khalil@gulfline.example.com", role: "data engineer", organization: "Gulfline Logistics", collision_group: ahmed-khalil}
+  - {person_id: karim, name: "Karim Nassar", email: "karim.nassar@gulfline.example.com", role: "analytics team lead", organization: "Gulfline Logistics"}
+  - {person_id: maya, name: "Maya Fernandes", email: "maya.fernandes@gulfline.example.com", role: "operations manager", organization: "Gulfline Logistics"}
+  - {person_id: vikram, name: "Vikram Iyer", email: "vikram.iyer@gulfline.example.com", role: "BI developer", organization: "Gulfline Logistics"}
+  - {person_id: fatma, name: "Fatma Al Suwaidi", email: "fatma.alsuwaidi@gulfline.example.com", role: "HR officer", organization: "Gulfline Logistics"}
+  - {person_id: jonas, name: "Jonas Weber", email: "jonas.weber@mapgrid.example.net", role: "account manager", organization: "MapGrid"}
+  - {person_id: programme-office, name: "MSc Programme Office", email: "programme-office@dunes.example.edu", role: "MSc programme office (shared inbox)", organization: "Dunes University", role_mailbox: true}

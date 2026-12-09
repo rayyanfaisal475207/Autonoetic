@@ -1,4 +1,4 @@
-"""The MVP 1 worlds build, are reproducible, and fit the backend and the mock provider they feed."""
+"""The worlds build, are reproducible, and fit the backend and the mock provider they feed."""
 
 import json
 import re
@@ -23,9 +23,17 @@ from autonoetic_mock_providers import MockState
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
-WORLDS = ("dev-01", "dev-02", "val-01")
+MVP1_WORLDS = ("dev-01", "dev-02", "val-01")
+# mvp2/README.md §5.1: the new MVP 2 worlds keep the MVP 1 plan, in English only.
+MVP2_WORLDS = ("dev-03",)
+WORLDS = MVP1_WORLDS + MVP2_WORLDS
 # Per world: (logical documents, files including versions, minimum extraction gold spans).
-PLAN = {"dev-01": (24, 33, 218), "dev-02": (25, 32, 162), "val-01": (24, 31, 167)}
+PLAN = {
+    "dev-01": (24, 33, 218),
+    "dev-02": (25, 32, 162),
+    "val-01": (24, 31, 167),
+    "dev-03": (25, 32, 157),
+}
 CASE_FAMILIES = {
     "single_document": 6,
     "multi_document": 3,
@@ -72,7 +80,8 @@ def test_split_manifest_is_valid() -> None:
     )
     ids = {w.world_id: w for w in manifest.worlds}
     assert len(ids) == 8
-    assert {w for w, e in ids.items() if e.built_for == "MVP 1"} == set(WORLDS)
+    assert {w for w, e in ids.items() if e.built_for == "MVP 1"} == set(MVP1_WORLDS)
+    assert {w for w, e in ids.items() if e.built_for == "MVP 2-3"} == {"dev-03", "val-02"}
     assert all(ids[w].status == "generated" for w in WORLDS)
     assert all(ids[f"test-0{i}"].status == "custodian_only" for i in (1, 2, 3))
 
@@ -81,8 +90,9 @@ def test_validation_names_do_not_overlap_development() -> None:
     def names(world_id: str) -> set[str]:
         return {p.name for p in _persona(world_id).people}
 
-    development = names("dev-01") | names("dev-02")
-    assert not names("val-01") & development
+    development = {n for w in WORLDS if w.startswith("dev-") for n in names(w)}
+    validation = {n for w in WORLDS if w.startswith("val-") for n in names(w)}
+    assert not validation & development
 
 
 def test_world_meets_the_plan(world: Path) -> None:
@@ -97,10 +107,11 @@ def test_world_meets_the_plan(world: Path) -> None:
     assert sum(n for k, n in versions.items() if k >= 3) >= 2  # and ≥2 with a v3
     formats = Counter(m["format"] for m in metas)
     assert min(formats["txt"], formats["pdf"], formats["docx"]) >= 4
-    assert sum(1 for m in metas if m["language"] == "ur-Latn") == 1
+    urdu = world.name in MVP1_WORLDS  # §5.1: the MVP 2 worlds are English only
+    assert sum(1 for m in metas if m["language"] == "ur-Latn") == (1 if urdu else 0)
     cases = [EvalCase.model_validate(c) for c in _jsonl(world / "cases" / "cases.jsonl")]
     assert Counter(c.category.value for c in cases) == CASE_FAMILIES
-    assert sum(1 for c in cases if c.language == "ur-Latn") == 3
+    assert sum(1 for c in cases if c.language == "ur-Latn") == (3 if urdu else 0)
     gold = [
         ExtractionGoldSpan.model_validate(g) for g in _jsonl(world / "gold" / "extraction.jsonl")
     ]
@@ -113,7 +124,7 @@ def test_world_meets_the_plan(world: Path) -> None:
 
 def test_the_worlds_together_reach_the_ds2_target(tmp_path: Path) -> None:
     total = 0
-    for world_id in WORLDS:
+    for world_id in MVP1_WORLDS:
         world = _copy_spec(tmp_path, world_id)
         build_world(world)
         total += len(_jsonl(world / "gold" / "extraction.jsonl"))

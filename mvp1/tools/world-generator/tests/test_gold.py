@@ -40,7 +40,7 @@ from autonoetic_worldgen.gold_sets import (
 from autonoetic_worldgen.google_build import assemble, build_google, verify_google
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
-WORLDS = ("dev-02", "dev-01", "val-01")
+WORLDS = ("dev-02", "dev-01", "val-01", "dev-03")
 _WS = re.compile(r"\s+")
 
 

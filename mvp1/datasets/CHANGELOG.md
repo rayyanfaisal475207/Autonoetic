@@ -3,6 +3,14 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## Unreleased: the new worlds DEV-03 and VAL-02 (DS4 part 2)
+
+Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0, unchanged. The existing worlds' outputs are unchanged: in `dvc.lock`, every output hash of DEV-01, DEV-02, VAL-01 and DS3 is kept.
+
+- DEV-03 (development; a data analyst doing a part-time master's, Asia/Dubai; seed 403). English only, built with all sources. MVP 1 part: 25 documents (32 files with versions), 53 facts, 7 commitments, 30 cases in MVP 1's families and counts, 157 extraction gold spans, every DS2 coverage flag gold or reviewed. MVP 2 part: 25 threads (72 messages), 14 Drive files (10 picked, 4 unpicked), 8 meeting scenarios, 21 §5.5 cases, 14 injection cases, and the §5.6 gold sets (60 identity pairs, 41 relations, 12 conflicts).
+- DVC: `world@dev-03` and `world-google@dev-03`; `dvc.lock` refreshed. Not pushed, not tagged.
+- Audit: `audit/dev-03/` holds the MVP 1 sheets and the `mvp2-` sheets, generated and not yet filled.
+
 ## Unreleased: MVP 2 parts of DEV-01, DEV-02 and VAL-01 (DS4 part 1)
 
 Towards `datasets-mvp2-v0.1.0` (mvp2/README.md §5.7). Generator 0.3.0 with the MVP 2 renderer. MVP 1 output is unchanged: in `dvc.lock`, every MVP 1 and DS3 output keeps its hash except the three world manifests, which differ only in the git commit they record.
