@@ -25,6 +25,7 @@ from autonoetic.api import (
     routes_profile,
     routes_sources,
     routes_suggestions,
+    webhooks,
 )
 from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
@@ -154,6 +155,7 @@ def create_app(
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     application.include_router(routes_notifications.router)
+    application.include_router(webhooks.router)  # Google calls these; no session (MVP2 11)
     install_error_handlers(application)
     install_idempotency(application)  # inside the CSRF check: refused requests claim nothing
     install_csrf_protection(application)

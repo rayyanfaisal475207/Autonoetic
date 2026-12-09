@@ -75,6 +75,8 @@ class MockState:
     seq: int = 0
     sync_epoch: int = 0  # bumped to invalidate every sync token issued so far
     deleted_calendars: set[str] = field(default_factory=set)
+    # Calendar watch channels (events.watch), by channel ID, with their address.
+    calendar_channels: dict[str, dict[str, Any]] = field(default_factory=dict)
     codes: dict[str, dict[str, Any]] = field(default_factory=dict)
     access_tokens: dict[str, datetime] = field(default_factory=dict)
     refresh_tokens: set[str] = field(default_factory=set)
@@ -115,6 +117,7 @@ class MockState:
         self.events, self.change_seq = {}, {}
         self.seq = self.sync_epoch = 0
         self.deleted_calendars = set()
+        self.calendar_channels = {}
         self.codes, self.access_tokens, self.refresh_tokens = {}, {}, set()
         self.token_scopes = {}
         self.faults, self.requests, self.query_log = [], [], []

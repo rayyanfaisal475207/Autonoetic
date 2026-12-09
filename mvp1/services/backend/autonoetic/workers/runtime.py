@@ -8,7 +8,8 @@
 
       python -m autonoetic.workers.runtime relay
 
-* Scheduler (claims due calendar polls and reconciliations, A5)::
+* Scheduler (claims due polls and reconciliations, A5, and, when push is on, push channels
+  due for renewal, MVP2 11)::
 
       python -m autonoetic.workers.runtime scheduler
 
@@ -59,6 +60,7 @@ from autonoetic.observability import ContextFilter, JsonFormatter, configure_log
 from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
+from autonoetic.push.channels import PushConfig, claim_and_request_renewals
 from autonoetic.workers.dispatch import WorkerDeps, dispatch
 
 TASK = "autonoetic.handle_event"
@@ -82,6 +84,7 @@ def worker_deps() -> WorkerDeps:
         calendar=calendar_runtime_from(settings),
         drive=drive_runtime_from(settings),
         gmail=gmail_runtime_from(settings),
+        push=PushConfig.from_settings(settings),
         gateway=build_gateway(settings, clock=system_clock, engine=engine),
     )
 
@@ -197,6 +200,13 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     signal.signal(signal.SIGINT, stop)
     while not stopping:
         claim_and_request(engine, now=system_clock.now())
+        if settings.push_enabled:
+            try:
+                claim_and_request_renewals(engine, now=system_clock.now())
+            except Exception as exc:  # noqa: BLE001 - polling goes on; the scan runs again next round
+                logging.getLogger(__name__).warning(
+                    "push renewal scan failed: %s", type(exc).__name__
+                )
         time.sleep(poll_s)
 
 

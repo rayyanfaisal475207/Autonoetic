@@ -36,6 +36,8 @@
 | `autonoetic_outbox_oldest_unpublished_seconds` | gauge | – | Age of the oldest unpublished event (0 when none) | OutboxBacklog |
 | `autonoetic_outbox_publish_failures_total` | counter | – | Publish attempts that failed (each is retried) | Dashboard |
 | `autonoetic_queue_depth` | gauge | queue | Tasks waiting in the Celery queue (Redis list `celery`) | Dashboard "Outbox and queue" |
+| `autonoetic_webhook_deliveries_total` | counter | webhook (`google`), outcome (`sync_requested`, `accepted`, `duplicate`, `unknown`, `rejected`, `invalid`, `disabled`) | Push notifications (MVP2 11). `rejected` = 401 (wrong channel token), audited; `unknown` = 404 | Dashboard |
+| `autonoetic_push_channel_operations_total` | counter | provider, operation (`open`, `renew`, `stop`), outcome (`ok` or the error code) | Watch channels opened, renewed and stopped at Google (worker) | Dashboard |
 | `autonoetic_eval_regressions` | gauge | world | In the latest recorded evaluation run of each condition: tracked metrics that dropped against the run before, plus invariants (errors, E12, E13) that are not zero. Same metrics and tolerance as the nightly comparison | EvaluationRegression |
 
 The client library adds process metrics (`process_*`, `python_gc_*`) on the API, relay and scheduler.

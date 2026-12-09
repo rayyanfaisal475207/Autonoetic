@@ -5,7 +5,9 @@
   ``{"emailAddress", "historyId"}``, with ``Authorization: Bearer <OIDC token>`` signed RS256 by
   the mock's published key (``GET /oauth2/v3/certs``).
 * **Drive (and Calendar) channels:** an empty POST to the channel's address with the
-  ``X-Goog-Channel-*`` and ``X-Goog-Resource-*`` headers.
+  ``X-Goog-Channel-*`` and ``X-Goog-Resource-*`` headers. A channel's expiration is the one
+  the watch request asked for, capped at the provider's longest (``granted_expiration``);
+  after it, the mock sends nothing to the channel, as Google does.
 
 Variants for the verifier's tests: a forged signature, an expired token, a wrong audience,
 a wrong channel token and a replayed (duplicate) delivery.
@@ -17,7 +19,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from autonoetic_mock_providers.signing import Signer
@@ -38,6 +40,22 @@ def http_post(url: str, headers: dict[str, str], body: bytes) -> int:
             return status
     except urllib.error.HTTPError as exc:
         return exc.code
+
+
+def granted_expiration(now: datetime, requested: Any, longest: timedelta) -> datetime:
+    """The expiration a watch request gets: the one it asked for (milliseconds since the
+    epoch), at most ``longest`` from now. Without one (or an unusable one) it gets the
+    longest."""
+    limit = now + longest
+    try:
+        asked = datetime.fromtimestamp(int(requested) / 1000, UTC)
+    except (TypeError, ValueError, OverflowError):
+        return limit
+    return min(asked, limit) if asked > now else limit
+
+
+def channel_expired(channel: dict[str, Any], now: datetime) -> bool:
+    return int(channel["expiration"]) <= int(now.timestamp() * 1000)
 
 
 @dataclass

@@ -60,14 +60,15 @@ from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.retry import MAX_RETRY_AFTER_S
 from autonoetic.connectors.sdk.types import (
     Capability,
+    ChannelRequest,
     Cursor,
     DisconnectChoice,
     ItemFailure,
+    OpenedChannel,
     SelectableSource,
     SourceRef,
     SyncBudget,
     SyncResult,
-    WebhookVerification,
 )
 from autonoetic.email.model import ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES
 
@@ -339,11 +340,11 @@ class GmailConnector:
         except (ValidationError, ValueError) as exc:
             raise MalformedResponseError("invalid_message", str(exc)[:200]) from exc
 
-    def ensure_push_channel(self, source: SourceRef) -> None:
-        return None  # Gmail polls in MVP2 5; users.watch and Pub/Sub arrive with MVP2 11
+    def open_push_channel(self, source: SourceRef, request: ChannelRequest) -> OpenedChannel:
+        raise NotImplementedError("Gmail push is users.watch through Pub/Sub (MVP2 11)")
 
-    def verify_webhook(self, headers: Mapping[str, str], body: bytes) -> WebhookVerification:
-        return WebhookVerification(False, "Gmail push notifications arrive with MVP2 11")
+    def stop_push_channel(self, channel_id: str, resource_id: str | None) -> None:
+        raise NotImplementedError("Gmail push is users.watch through Pub/Sub (MVP2 11)")
 
     def on_disconnect(self, source: SourceRef, choice: DisconnectChoice) -> None:
         return None  # no watch to stop while polling; the grant is shared

@@ -88,6 +88,27 @@ class SyncResult:
 
 
 @dataclass(frozen=True)
-class WebhookVerification:
-    verified: bool
-    reason: str
+class ChannelRequest:
+    """A push channel to open at the provider (MVP2 11).
+
+    Calendar and Drive deliver to ``address`` with ``token`` echoed back, until
+    ``expires_at`` (asked for; the provider may grant less). Gmail publishes to the Pub/Sub
+    ``topic`` for the mailbox's ``label_ids`` only, and ignores the rest."""
+
+    channel_id: str
+    address: str
+    token: str
+    expires_at: datetime
+    topic: str | None = None
+    label_ids: tuple[str, ...] = ()
+
+    def __repr__(self) -> str:  # never print the channel token
+        return f"ChannelRequest(channel_id={self.channel_id!r}, expires_at={self.expires_at!r})"
+
+
+@dataclass(frozen=True)
+class OpenedChannel:
+    """What the provider granted: its resource ID (None for Gmail) and the expiry."""
+
+    resource_id: str | None
+    expires_at: datetime

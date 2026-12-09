@@ -8,6 +8,7 @@ Endpoints:
 * ``GET  /calendar/v3/users/me/calendarList``.
 * ``GET  /calendar/v3/calendars/{calendarId}/events``: full sync (page tokens, ``showDeleted``) and
   incremental sync (``syncToken``; 410 when invalidated).
+* ``POST /calendar/v3/calendars/{calendarId}/events/watch`` and ``POST /calendar/v3/channels/stop``.
 * ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
 * ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
 * Gmail and Drive writes for the world generator's seeding tool: see
@@ -23,7 +24,7 @@ import asyncio
 import base64
 import hashlib
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
@@ -33,10 +34,16 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 from autonoetic_mock_providers.drive import add_drive_routes
 from autonoetic_mock_providers.gmail import add_gmail_routes
 from autonoetic_mock_providers.picker import add_picker_routes
-from autonoetic_mock_providers.push import channel_delivery, gmail_delivery
+from autonoetic_mock_providers.push import (
+    channel_delivery,
+    channel_expired,
+    gmail_delivery,
+    granted_expiration,
+)
 from autonoetic_mock_providers.state import Fault, MockState
 from autonoetic_mock_providers.writes import add_write_routes
 
+CALENDAR_CHANNEL_TTL = timedelta(days=7)
 TRANSPORT_FAULTS = frozenset(
     {
         "rate_limit_429",
@@ -267,6 +274,43 @@ def create_app(state: MockState) -> FastAPI:
             body["nextSyncToken"] = f"st:{calendar_id}:{snapshot}:{state.sync_epoch}"
         return JSONResponse(body)
 
+    @app.post("/calendar/v3/calendars/{calendar_id}/events/watch")
+    async def events_watch(request: Request, calendar_id: str) -> Response:
+        """A push channel for one calendar's events (MVP2 11)."""
+        if not _authorized(request):
+            return google_error(401, "authError", "Invalid Credentials")
+        if calendar_id in state.deleted_calendars or calendar_id not in state.events:
+            return google_error(404, "notFound", "Not Found")
+        spec = await request.json()
+        if spec.get("type") != "web_hook" or not spec.get("id") or not spec.get("address"):
+            return google_error(400, "invalid", "A web_hook channel needs id and address")
+        if spec["id"] in state.calendar_channels:
+            return google_error(400, "channelIdNotUnique", "Channel id not unique")
+        expiration = granted_expiration(state.now, spec.get("expiration"), CALENDAR_CHANNEL_TTL)
+        channel = {
+            "kind": "api#channel",
+            "id": spec["id"],
+            "resourceId": hashlib.sha256(f"cal:{calendar_id}".encode()).hexdigest()[:24],
+            "resourceUri": (
+                f"https://www.googleapis.com/calendar/v3/calendars/{calendar_id}/events?alt=json"
+            ),
+            "token": spec.get("token", ""),
+            "expiration": str(int(expiration.timestamp() * 1000)),
+        }
+        state.calendar_channels[spec["id"]] = {**channel, "address": spec["address"]}
+        return JSONResponse(channel)
+
+    @app.post("/calendar/v3/channels/stop")
+    async def calendar_channels_stop(request: Request) -> Response:
+        if not _authorized(request):
+            return google_error(401, "authError", "Invalid Credentials")
+        spec = await request.json()
+        channel = state.calendar_channels.get(spec.get("id", ""))
+        if channel is None or channel["resourceId"] != spec.get("resourceId"):
+            return google_error(404, "notFound", "Channel not found")
+        del state.calendar_channels[spec["id"]]
+        return Response(status_code=204)
+
     # --- Gmail ----------------------------------------------------------------------------
 
     def _granted_scopes(request: Request) -> str | None:
@@ -376,7 +420,8 @@ def create_app(state: MockState) -> FastAPI:
         """Send a Pub/Sub push for the watched mailbox to ``url``. Options: ``forged``,
         ``expired``, ``wrong_audience``, ``replay`` (the same messageId twice)."""
         spec = await request.json()
-        if state.gmail.watch is None:
+        watch = state.gmail.watch
+        if watch is None or watch["expiration"] <= state.now:
             return JSONResponse({"error": "no Gmail watch is active"}, status_code=409)
         state.push_count += 1
         delivery = gmail_delivery(
@@ -397,14 +442,12 @@ def create_app(state: MockState) -> FastAPI:
         ]
         return JSONResponse({"statuses": statuses})
 
-    @app.post("/_admin/push/drive")
-    async def admin_push_drive(request: Request) -> Response:
-        """Notify a Drive watch channel. Options: ``resource_state`` (default ``change``),
-        ``wrong_token``, ``replay``."""
-        spec = await request.json()
-        channel = state.drive.channels.get(spec["channel_id"])
+    def _push_channel(channels: dict[str, dict[str, Any]], spec: dict[str, Any]) -> Response:
+        channel = channels.get(spec["channel_id"])
         if channel is None:
             return JSONResponse({"error": "no such channel"}, status_code=404)
+        if channel_expired(channel, state.now):
+            return JSONResponse({"error": "the channel has expired"}, status_code=409)
         state.push_count += 1
         delivery = channel_delivery(
             channel,
@@ -417,6 +460,18 @@ def create_app(state: MockState) -> FastAPI:
             state.push_post(delivery.url, delivery.headers, delivery.body) for _ in range(times)
         ]
         return JSONResponse({"statuses": statuses})
+
+    @app.post("/_admin/push/drive")
+    async def admin_push_drive(request: Request) -> Response:
+        """Notify a Drive watch channel. Options: ``resource_state`` (default ``change``),
+        ``wrong_token``, ``replay``. 409 once the channel has expired."""
+        return _push_channel(state.drive.channels, await request.json())
+
+    @app.post("/_admin/push/calendar")
+    async def admin_push_calendar(request: Request) -> Response:
+        """Notify a Calendar watch channel; the same options as ``/_admin/push/drive``
+        (Calendar's states are ``sync``, ``exists`` and ``not_exists``)."""
+        return _push_channel(state.calendar_channels, await request.json())
 
     @app.get("/_admin/requests")
     def admin_requests() -> list[list[str]]:

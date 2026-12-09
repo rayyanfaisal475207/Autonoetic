@@ -7223,6 +7223,125 @@
         },
         "summary": "Suggest Now"
       }
+    },
+    "/api/v1/webhooks/google": {
+      "post": {
+        "description": "Google posts here when a watched calendar or the Drive change list changes. The\nnotification carries no data; a verified one only asks for the usual incremental sync.",
+        "operationId": "google_channel_notification_api_v1_webhooks_google_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-goog-channel-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Goog-Channel-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-goog-channel-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Goog-Channel-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-goog-resource-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Goog-Resource-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-goog-resource-state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Goog-Resource-State"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-goog-message-number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Goog-Message-Number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Calendar and Drive push channel notification",
+        "tags": [
+          "webhooks"
+        ]
+      }
     }
   }
 }

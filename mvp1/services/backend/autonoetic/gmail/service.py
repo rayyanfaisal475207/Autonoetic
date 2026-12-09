@@ -60,7 +60,8 @@ from autonoetic.gmail.sink import GmailSink
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.policy.context import AuthContext
 
-SYNC_KINDS = frozenset({"initial", "poll", "reconcile", "manual"})
+# "push": a push notification asked for it (MVP2 11); it runs as a poll does.
+SYNC_KINDS = frozenset({"initial", "poll", "reconcile", "manual", "push"})
 
 
 @dataclass
@@ -249,6 +250,8 @@ def sync_source(
         full = job is not None and (job.kind == "initial" or outcome.resynced)
         if job is not None and kind == "reconcile":
             job.kind = "reconcile"
+        if job is not None and kind == "push" and job.kind == "incremental":
+            job.kind = "webhook"
         mailbox = session.get(GmailMailbox, source_id)
         if mailbox is not None and full and outcome.status in ("succeeded", "partial"):
             mailbox.capped = connector.capped

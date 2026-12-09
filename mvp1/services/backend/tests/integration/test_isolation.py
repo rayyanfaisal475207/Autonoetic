@@ -78,6 +78,8 @@ EMPTY_TENANT_TABLES = (
     "gmail_messages",
     "gmail_label_history",
     "gmail_attachments",
+    "push_channels",
+    "push_deliveries",
 )
 DOCUMENT_TABLES = (
     "source_items",

@@ -85,18 +85,41 @@ class ProviderHttp:
             rand=self._rand,
         )
 
+    def post_json(
+        self,
+        url: str,
+        body: Mapping[str, Any],
+        params: Mapping[str, str | int | bool] | None = None,
+    ) -> Any:
+        """An authenticated POST with a JSON body (push channels, MVP2 11), with the same
+        refresh, classification and retries as ``get_json``. Returns the JSON answer, or None
+        for an empty one (``channels.stop`` answers 204)."""
+        return call_with_retries(
+            lambda: self._parse(self._fetch(url, params, json_body=body)),
+            policy=self._policy,
+            sleep=self._sleep,
+            rand=self._rand,
+        )
+
     def _get_once(self, url: str, params: Mapping[str, str | int | bool] | None) -> Any:
         body = self._parse(self._fetch(url, params))
         if body is None:
             raise MalformedResponseError("malformed_body", "response is not JSON")
         return body
 
-    def _fetch(self, url: str, params: Mapping[str, str | int | bool] | None) -> httpx.Response:
-        """One authenticated GET, refreshed once on 401; raises the classified error."""
-        response = self._send(url, params, self._tokens.access_token())
+    def _fetch(
+        self,
+        url: str,
+        params: Mapping[str, str | int | bool] | None,
+        *,
+        json_body: Mapping[str, Any] | None = None,
+    ) -> httpx.Response:
+        """One authenticated GET (or POST with ``json_body``), refreshed once on 401; raises
+        the classified error."""
+        response = self._send(url, params, self._tokens.access_token(), json_body)
         if response.status_code == 401:
             # One refresh, then retry immediately. A second 401 means the grant is gone.
-            response = self._send(url, params, self._tokens.refresh())
+            response = self._send(url, params, self._tokens.refresh(), json_body)
             if response.status_code == 401:
                 raise AuthProviderError("unauthorized_after_refresh")
         if response.status_code >= 400:
@@ -108,12 +131,19 @@ class ProviderHttp:
         return response
 
     def _send(
-        self, url: str, params: Mapping[str, str | int | bool] | None, token: str
+        self,
+        url: str,
+        params: Mapping[str, str | int | bool] | None,
+        token: str,
+        json_body: Mapping[str, Any] | None = None,
     ) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {token}"}
         try:
-            return self._client.get(
-                url, params=dict(params or {}), headers={"Authorization": f"Bearer {token}"}
-            )
+            if json_body is not None:
+                return self._client.post(
+                    url, params=dict(params or {}), json=dict(json_body), headers=headers
+                )
+            return self._client.get(url, params=dict(params or {}), headers=headers)
         except httpx.TimeoutException as exc:
             raise RetryableProviderError("timeout", "provider timed out") from exc
         except httpx.TransportError as exc:

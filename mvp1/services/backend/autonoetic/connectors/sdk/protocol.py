@@ -15,13 +15,14 @@ from autonoetic_contracts.connectors import Provider, SourceItemEnvelope
 
 from autonoetic.connectors.sdk.types import (
     Capability,
+    ChannelRequest,
     Cursor,
     DisconnectChoice,
+    OpenedChannel,
     SelectableSource,
     SourceRef,
     SyncBudget,
     SyncResult,
-    WebhookVerification,
 )
 
 
@@ -49,11 +50,14 @@ class Connector(Protocol):
         """Provider record → canonical envelope. Raises ``MalformedResponseError`` on bad input."""
         ...
 
-    def ensure_push_channel(self, source: SourceRef) -> None:
-        """Create or renew a push channel. MVP 1 connectors poll and do nothing here (A5)."""
+    def open_push_channel(self, source: SourceRef, request: ChannelRequest) -> OpenedChannel:
+        """Open a push channel for the source at the provider (MVP2 11). Whether one is wanted,
+        its renewal and webhook verification are shared mechanics (``autonoetic.push``)."""
         ...
 
-    def verify_webhook(self, headers: Mapping[str, str], body: bytes) -> WebhookVerification: ...
+    def stop_push_channel(self, channel_id: str, resource_id: str | None) -> None:
+        """Stop a channel at the provider. Raises ``NotFoundProviderError`` if it is gone."""
+        ...
 
     def on_disconnect(self, source: SourceRef, choice: DisconnectChoice) -> None:
         """Provider-side cleanup on disconnect (for example stopping a channel)."""

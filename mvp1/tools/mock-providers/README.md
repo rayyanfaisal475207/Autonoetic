@@ -6,7 +6,7 @@ Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1 and Drive v3 endpoi
 - connector development before real OAuth credentials exist;
 - the offline demo path (MVP1 11).
 
-It does **not** implement push notifications. MVP 1 polls (adjustment A5).
+MVP 1 polls (adjustment A5). For MVP2 11 it also opens watch channels (Calendar `events.watch`, Drive `changes.watch`, Gmail `users.watch`) and sends push deliveries on request (see [Push deliveries](#push-deliveries)).
 
 ## World fixture layout
 
@@ -75,7 +75,8 @@ with the moved dates, to make by hand after the first sync.
 For webhook tests (MVP2 11), the mock sends pushes the way Google does. `state.push_post` sends them over HTTP; tests can replace it to capture them.
 
 - **Gmail (Pub/Sub):** `POST /_admin/push/gmail` with `{"url", "audience"}` sends the Pub/Sub envelope for the active watch (409 without one), with an RS256 OIDC token signed by the key published at `GET /oauth2/v3/certs`. Options: `forged` (signed by an unpublished key), `expired`, `wrong_audience`, `replay` (the same `messageId` twice).
-- **Drive channels:** `POST /_admin/push/drive` with `{"channel_id"}` sends the `X-Goog-Channel-*` / `X-Goog-Resource-*` notification to the channel's address. Options: `resource_state` (`sync`, `change`, ...), `wrong_token`, `replay`.
+- **Drive and Calendar channels:** `POST /_admin/push/drive` or `POST /_admin/push/calendar` with `{"channel_id"}` sends the `X-Goog-Channel-*` / `X-Goog-Resource-*` notification to the channel's address. Options: `resource_state` (Drive `sync`, `change`, ...; Calendar `sync`, `exists`, `not_exists`), `wrong_token`, `replay`. A channel lives until the `expiration` its watch asked for (milliseconds since the epoch), at most 7 days on the mock's clock (`MockState.now`); after it the admin push answers 409 and nothing is sent, as Google goes quiet. `channels.stop` (`POST /calendar/v3/channels/stop`, `POST /drive/v3/channels/stop`) needs the channel's `id` and `resourceId`, and answers 404 for a channel it doesn't have.
+- **No delivery on its own.** The mock never pushes by itself after a change: a test decides which pushes arrive, so it can drop one and check that polling and reconciliation still catch the change.
 
 ## Fault injection
 

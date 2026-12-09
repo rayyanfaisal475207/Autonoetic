@@ -2,8 +2,9 @@
 
 from functools import lru_cache
 from typing import TYPE_CHECKING, Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 if TYPE_CHECKING:
@@ -40,6 +41,8 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
     "chat": RateLimitSetting(capacity=20, per_minute=20),
     "connector_sync": RateLimitSetting(capacity=6, per_minute=6),
     "feedback": RateLimitSetting(capacity=60, per_minute=60),
+    # Per push channel (Calendar, Drive) or per client IP (Pub/Sub), before verification.
+    "webhook": RateLimitSetting(capacity=60, per_minute=60),
     "default": RateLimitSetting(capacity=300, per_minute=300),
 }
 
@@ -111,6 +114,14 @@ class Settings(BaseSettings):
     # Quota units per minute per account (Google allows 6,000 per user; headroom for polls).
     gmail_quota_per_minute: int = 5000
     gmail_resync_every_hours: int = 24  # a history 404 resync: at most one per account per day
+    # Push channels (MVP2 11). Off unless the public base URL Google can reach is set: only
+    # staging has one (D-13), so local and CI poll. Webhooks are served at
+    # <base>/api/v1/webhooks/google (Calendar and Drive channels). Polling stays on beside
+    # push, and hourly reconciliation catches a missed push. Lifetimes are provisional until
+    # the staging proof: Google caps what it grants, and the app keeps what Google returned.
+    push_webhook_base_url: str | None = None
+    push_channel_ttl_hours: int = Field(default=168, ge=1)  # asked for; Drive caps changes at 7 d
+    push_renew_before_hours: int = Field(default=24, ge=1)  # renew this long before expiry
     # Where the browser goes after the OAuth callback (the web app's connections page).
     # Unset: the callback answers with JSON (no web app yet, MVP1 0).
     connections_return_url: str | None = None
@@ -210,6 +221,24 @@ class Settings(BaseSettings):
         cls, value: dict[str, RateLimitSetting]
     ) -> dict[str, RateLimitSetting]:
         return {**DEFAULT_RATE_LIMITS, **value}
+
+    @model_validator(mode="after")
+    def _push_base_is_an_origin(self) -> "Settings":
+        """The webhook base is an origin Google can call: HTTPS (plain HTTP only in local
+        development and tests, against the mock), with no path, query or fragment."""
+        if self.push_webhook_base_url:
+            parts = urlsplit(self.push_webhook_base_url)
+            https = parts.scheme == "https" or (
+                parts.scheme == "http" and self.environment in ("local", "test")
+            )
+            if not https or not parts.netloc or parts.path not in ("", "/") or parts.query:
+                raise ValueError("AUTONOETIC_PUSH_WEBHOOK_BASE_URL must be an https:// origin")
+        return self
+
+    @property
+    def push_enabled(self) -> bool:
+        """Push channels are opened only when the public webhook base URL is set."""
+        return bool(self.push_webhook_base_url)
 
     @property
     def rate_limit_backend(self) -> Literal["redis", "memory"]:

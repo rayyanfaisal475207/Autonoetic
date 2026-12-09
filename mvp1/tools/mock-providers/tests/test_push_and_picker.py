@@ -222,3 +222,74 @@ def test_the_picker_stub_cancel_and_origin_checks(client: TestClient, state: Moc
     assert state.drive.picked == set()
     assert client.get("/picker", params={"origin": "javascript:alert(1)"}).status_code == 400
     assert client.get("/picker", params={"origin": "http://localhost:3000/path"}).status_code == 400
+
+
+def test_calendar_channels_notify_until_stopped(
+    client: TestClient, state: MockState, sent: list[tuple[str, dict[str, str], bytes]]
+) -> None:
+    calendar_id = state.calendars[0]["id"]
+    headers = _headers(client, "https://www.googleapis.com/auth/calendar.events.readonly")
+    assert (
+        client.post(
+            f"/calendar/v3/calendars/{calendar_id}/events/watch",
+            json={"id": "c1", "type": "web_hook"},
+            headers=headers,
+        ).status_code
+        == 400
+    )
+    channel = client.post(
+        f"/calendar/v3/calendars/{calendar_id}/events/watch",
+        json={
+            "id": "c1",
+            "type": "web_hook",
+            "address": "https://staging.example/webhooks/google",
+            "token": "calendar-token",
+        },
+        headers=headers,
+    ).json()
+    assert channel["id"] == "c1" and calendar_id in channel["resourceUri"]
+    client.post("/_admin/push/calendar", json={"channel_id": "c1", "resource_state": "exists"})
+    ((url, sent_headers, _),) = sent
+    assert url == "https://staging.example/webhooks/google"
+    assert sent_headers["X-Goog-Resource-State"] == "exists"
+    assert sent_headers["X-Goog-Channel-Token"] == "calendar-token"
+    stop = {"id": "c1", "resourceId": "someone-else"}
+    assert client.post("/calendar/v3/channels/stop", json=stop, headers=headers).status_code == 404
+    stop["resourceId"] = channel["resourceId"]
+    assert client.post("/calendar/v3/channels/stop", json=stop, headers=headers).status_code == 204
+    assert client.post("/_admin/push/calendar", json={"channel_id": "c1"}).status_code == 404
+    assert client.post("/calendar/v3/channels/stop", json=stop).status_code == 401
+
+
+def test_a_channel_gets_the_expiration_it_asked_for_up_to_the_limit_and_then_goes_quiet(
+    client: TestClient, state: MockState, sent: list[tuple[str, dict[str, str], bytes]]
+) -> None:
+    calendar_id = state.calendars[0]["id"]
+    headers = _headers(client, "https://www.googleapis.com/auth/calendar.events.readonly")
+    asked = int(NOW.timestamp() * 1000) + 3_600_000  # one hour
+    short = client.post(
+        f"/calendar/v3/calendars/{calendar_id}/events/watch",
+        json={
+            "id": "short",
+            "type": "web_hook",
+            "address": "https://a.example/hook",
+            "expiration": str(asked),
+        },
+        headers=headers,
+    ).json()
+    assert int(short["expiration"]) == asked
+    long = client.post(
+        f"/calendar/v3/calendars/{calendar_id}/events/watch",
+        json={
+            "id": "long",
+            "type": "web_hook",
+            "address": "https://a.example/hook",
+            "expiration": str(asked * 2),
+        },
+        headers=headers,
+    ).json()
+    assert int(long["expiration"]) == int(NOW.timestamp() * 1000) + 7 * 86_400_000
+    state.now = datetime(2026, 1, 1, 1, 0, 1, tzinfo=UTC)
+    assert client.post("/_admin/push/calendar", json={"channel_id": "short"}).status_code == 409
+    assert client.post("/_admin/push/calendar", json={"channel_id": "long"}).status_code == 200
+    assert len(sent) == 1

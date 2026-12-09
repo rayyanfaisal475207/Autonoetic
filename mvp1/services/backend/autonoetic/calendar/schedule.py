@@ -41,16 +41,23 @@ def _request(user_id: UUID, now: datetime, payload: dict[str, str]) -> EventEnve
     )
 
 
+def connector_request(
+    session: Session, user_id: UUID, now: datetime, payload: dict[str, str]
+) -> None:
+    """Queue work for the worker's connector consumer (sync, revoke, push channels)."""
+    add_event(session, _request(user_id, now, payload), created_at=now)
+
+
 def request_sync(
     session: Session, user_id: UUID, source_id: UUID, kind: str, now: datetime
 ) -> None:
     payload = {"action": "sync", "source_id": str(source_id), "kind": kind}
-    add_event(session, _request(user_id, now, payload), created_at=now)
+    connector_request(session, user_id, now, payload)
 
 
 def request_revoke(session: Session, user_id: UUID, account_id: UUID, now: datetime) -> None:
     payload = {"action": "revoke", "account_id": str(account_id)}
-    add_event(session, _request(user_id, now, payload), created_at=now)
+    connector_request(session, user_id, now, payload)
 
 
 def ensure_schedule(session: Session, user_id: UUID, source_id: UUID, now: datetime) -> None:
