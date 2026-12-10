@@ -74,7 +74,7 @@ roles:
       dimensions: 768
     candidate: bge-m3  # `bge-m3:latest`, `ollama list` ID 790764642607 on the advisor's PC; comparison: DEV E06, English and Roman Urdu apart
     measured: "Recall@10 0.917 on DEV-01, DEV-02 and VAL-01 (condition C, 03ec949)"
-    open: not on the M5 shortlist; compared with bge-m3 on DEV on 2026-12-10 (eval/reports/mvp1-embedder-bge-m3-dev3), no meaningful difference, recommendation keep; the team confirms at sign-off
+    open: not on the M5 shortlist; compared with bge-m3 on DEV on 2026-12-11 (eval/reports/mvp1-embedder-bge-m3-dev3-v2), no meaningful difference, recommendation keep; the team confirms at sign-off
 
   reranker:
     champion: null  # bge-reranker-base stays off by default (M5)

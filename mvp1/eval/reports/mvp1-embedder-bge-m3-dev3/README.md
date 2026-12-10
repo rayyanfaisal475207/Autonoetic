@@ -1,5 +1,7 @@
 # Embedder comparison on DEV: `qwen3-embedding:0.6b` and `bge-m3` (`dev.3`)
 
+> **Withdrawn (2026-12-10): this run had no calendar evidence.** It was run with the laptop's `.env`, whose `AUTONOETIC_CONNECTIONS_RETURN_URL` made the harness's OAuth callback redirect, so the replay's calendar connection failed (404) and every world ran without its calendar (no `calendar_event` was retrieved). Fixed in `36699d6`. Its numbers and conclusions are **not valid**; use [the rerun](../mvp1-embedder-bge-m3-dev3-v2/README.md). The files are kept as a record of what happened.
+
 `python -m autonoetic_eval.baseline --throwaway dev-01 dev-02 --cases` with `AUTONOETIC_EMBED_MODEL_VERSION=bge-m3` and nothing else changed, 2026-12-10, 20:26–22:03 PKT, git `ddb62fd`. Compared with the [full baseline](../mvp1-baseline-qwen-dev3/README.md) on the same DEV worlds, which used `qwen3-embedding:0.6b`. Handover §3.3; M10; MC8 deviation "Embedder not confirmed". DEV only (no VAL-01).
 
 ## How this run was made
