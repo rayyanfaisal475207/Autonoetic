@@ -45,20 +45,20 @@ The API figure is the same in every row because the world is loaded once and sha
 
 ## With the real models (2026-12-10)
 
-Condition C on DEV-01, DEV-02 and VAL-01 with the tuned Qwen models (`qwen3.5:4b` and `qwen3-embedding:0.6b`, both loaded on the GPU), git `2d42c88`, dataset `datasets-mvp1-v0.1.0-dev.3` ([latency run](../../eval/reports/mvp1-latency-qwen-dev3/README.md)). The models ran on the project advisor's PC (RTX 2070, 8 GB), reached from the laptop that ran the backend through an ngrok tunnel, so every model call includes the tunnel's round trip (about 0.4 s, warm). Not the TBD-1 hardware.
+Condition C on DEV-01, DEV-02 and VAL-01 with the tuned Qwen models (`qwen3.5:4b` and `qwen3-embedding:0.6b`, both loaded on the GPU), git `36699d6`, dataset `datasets-mvp1-v0.1.0-dev.3` ([baseline on `dev.3`](../../eval/reports/mvp1-baseline-qwen-dev3-v2/README.md)). The models ran on the project advisor's PC (RTX 2070, 8 GB), reached from the laptop that ran the backend through an ngrok tunnel, so every model call includes the tunnel's round trip (about 0.4 s, warm). Not the TBD-1 hardware.
 
 | Requirement | Target (p95) | DEV-01 | DEV-02 | VAL-01 | Status |
 |---|---|---|---|---|---|
-| PERF-01 API and database | 1 s | 204 ms | 183 ms | 181 ms | Within |
-| PERF-02 Retrieval | 2 s | 922 ms | 1.12 s | 1.03 s | Within |
-| PERF-03 First token | 3 s | **6.7 s** | **7.8 s** | **5.3 s** | **Not met** |
-| PERF-04 Simple answer | 10 s | 6.9 s | 7.9 s | 5.5 s | Within |
+| PERF-01 API and database | 1 s | 164 ms | 156 ms | 158 ms | Within |
+| PERF-02 Retrieval | 2 s | 1.03 s | 1.05 s | 2.29 s | Within on DEV; just over on VAL-01 |
+| PERF-03 First token | 3 s | **5.5 s** | **7.0 s** | **6.4 s** | **Not met** |
+| PERF-04 Simple answer | 10 s | 5.7 s | 7.1 s | 6.5 s | Within |
 
-First token p50 is 4.4–4.8 s, so even the median is over the 3 s target. As expected, first token is close to the whole answer: a claim is sent only after it passes grounding, so the time includes generation and verification.
+First token p50 is 3.5–4.5 s, so even the median is over the 3 s target. As expected, first token is close to the whole answer: a claim is sent only after it passes grounding, so the time includes generation and verification.
 
 **PERF-03 needs a decision before the MVP 2 briefs:** stream before verification (an SRS change, to be approved first), or a faster model or GPU. Nothing is changed until that decision.
 
-The [full baseline](../../eval/reports/mvp1-baseline-qwen-dev3/README.md) run just before measured about twice these times. It is not used for latency: a third model held one of Ollama's two slots on the model PC, so the chat model and the embedder kept unloading each other.
+Two earlier runs that day are not used: one had the chat model and the embedder unloading each other on the model PC (a third model held one of Ollama's two slots), and both ran without their calendars (a harness bug, fixed in `36699d6`).
 
 ## Open
 

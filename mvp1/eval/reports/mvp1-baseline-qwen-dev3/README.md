@@ -1,5 +1,7 @@
 # MVP 1 baseline on the audited gold (`dev.3`), with the tuned Qwen models
 
+> **Withdrawn (2026-12-10): this run had no calendar evidence.** It was run with the laptop's `.env`, whose `AUTONOETIC_CONNECTIONS_RETURN_URL` made the harness's OAuth callback redirect, so the replay's calendar connection failed (404) and every world ran without its calendar (no `calendar_event` was retrieved). Fixed in `36699d6`. Its numbers and conclusions are **not valid**; use [the rerun](../mvp1-baseline-qwen-dev3-v2/README.md). The files are kept as a record of what happened.
+
 `python -m autonoetic_eval.baseline --throwaway dev-01 dev-02 val-01 --cases`, 2026-12-10, 17:31–19:50 PKT. Every case of every world under conditions A, B, B′ and C. Handover §3.5; MC8. It replaces the [tuned baseline](../mvp1-baseline-qwen-tuned/README.md)'s numbers on the audited gold. **Use this run for quality, and the [latency run](../mvp1-latency-qwen-dev3/README.md) for latency** (see "Latency" below).
 
 ## How this run was made

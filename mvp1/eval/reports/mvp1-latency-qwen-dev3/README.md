@@ -1,5 +1,7 @@
 # Latency of condition C with the tuned Qwen models (`dev.3`)
 
+> **Withdrawn (2026-12-10): this run had no calendar evidence.** It was run with the laptop's `.env`, whose `AUTONOETIC_CONNECTIONS_RETURN_URL` made the harness's OAuth callback redirect, so the replay's calendar connection failed (404) and every world ran without its calendar (no `calendar_event` was retrieved). Fixed in `36699d6`. Its numbers and conclusions are **not valid**; use [the rerun](../mvp1-baseline-qwen-dev3-v2/README.md). The files are kept as a record of what happened.
+
 `python -m autonoetic_eval.baseline --throwaway dev-01 dev-02 val-01 --conditions C --cases`, 2026-12-10, 19:53–20:22 PKT, git `2d42c88`. Run because the [full baseline](../mvp1-baseline-qwen-dev3/README.md)'s times were inflated by model swapping on the model PC. Same code, dataset (`datasets-mvp1-v0.1.0-dev.3`), models (`qwen3.5:4b` `d8b0f5e9760c`, `qwen3-embedding:0.6b` `ac6da0dfba84`), settings and hardware as that run; see its README for them.
 
 - Before and after the run Ollama had exactly the two run models loaded (`qwen3.5:4b`, `qwen3-embedding:0.6b`); measured just before: chat 0.42 s and query embedding 0.54 s through the tunnel, warm.
