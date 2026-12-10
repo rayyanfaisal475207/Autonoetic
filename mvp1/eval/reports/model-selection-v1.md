@@ -53,8 +53,8 @@ The fallback was not re-run on the DEV worlds. Doing so would show whether the 9
 | Human double-scoring of the RPWC answers (final report §8): two annotators fill `score_A` / `score_B` blind, agree `score_final`, then rebuild the report | Team | **Open** |
 | Licence review of the champion, fallback and embedder ([shortlist](model-shortlist.md#licence-review-to-complete)) | Team | **Drafted 2026-12-10** from the model cards: Qwen3.5-4B and 9B Apache 2.0 (LICENSE files read); `qwen3-embedding:0.6b` (`apache-2.0` tag, no LICENSE file) and `bge-m3` (`mit` tag, no LICENSE file) **to confirm**. Open until a person checks each row and fills "Checked by" |
 | Embedder confirmation: `qwen3-embedding:0.6b` vs `bge-m3` on DEV, English and Roman Urdu reported apart | Lane M | **Open** (needs the GPU) |
-| Exact model revisions: the `ollama list` ID of each artifact on the evaluation PC, in the registry | Lane M | **Open** (needs the PC) |
-| Hardware rows for the other team machines ([hardware profile](hardware-profile.md)) | Team | **Open** |
+| Exact model revisions: the `ollama list` ID of each artifact on the evaluation PC, in the registry | Lane M | **Recorded 2026-12-10 for the advisor's PC**, which ran the MC8 close-out runs: `qwen3.5:4b` `d8b0f5e9760c`, `qwen3-embedding:0.6b` `ac6da0dfba84`, `bge-m3:latest` `790764642607` (Ollama 0.40.21). The evaluation PC's IDs were not recorded. **Open:** `qwen3.5:9b`, which is not on the advisor's PC |
+| Hardware rows for the other team machines ([hardware profile](hardware-profile.md)) | Team | **Partly done 2026-12-10:** the advisor's PC and Zarsham's laptop recorded. **Open:** Rayyan's machine |
 | English / Roman Urdu report | | Recorded: full track 75.3% English, 83.3% Roman Urdu (12 questions only) |
 | Scorecards | | Recorded in `model-eval/report/results/` and the per-model reports |
 | Sign the Model and Foundation Readiness record | Team | **Open**; with F1–F10 it earns the tag `model-foundation-ready` |
