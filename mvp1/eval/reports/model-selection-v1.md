@@ -51,7 +51,7 @@ The fallback was not re-run on the DEV worlds. Doing so would show whether the 9
 | Item | Owner | Status |
 |---|---|---|
 | Human double-scoring of the RPWC answers (final report §8): two annotators fill `score_A` / `score_B` blind, agree `score_final`, then rebuild the report | Team | **Open** |
-| Licence review of the champion, fallback and embedder ([shortlist](model-shortlist.md#licence-review-to-complete)) | Team | **Open** |
+| Licence review of the champion, fallback and embedder ([shortlist](model-shortlist.md#licence-review-to-complete)) | Team | **Drafted 2026-12-10** from the model cards: Qwen3.5-4B and 9B Apache 2.0 (LICENSE files read); `qwen3-embedding:0.6b` (`apache-2.0` tag, no LICENSE file) and `bge-m3` (`mit` tag, no LICENSE file) **to confirm**. Open until a person checks each row and fills "Checked by" |
 | Embedder confirmation: `qwen3-embedding:0.6b` vs `bge-m3` on DEV, English and Roman Urdu reported apart | Lane M | **Open** (needs the GPU) |
 | Exact model revisions: the `ollama list` ID of each artifact on the evaluation PC, in the registry | Lane M | **Open** (needs the PC) |
 | Hardware rows for the other team machines ([hardware profile](hardware-profile.md)) | Team | **Open** |
