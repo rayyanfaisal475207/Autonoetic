@@ -43,8 +43,25 @@ The API figure is the same in every row because the world is loaded once and sha
 
 **With the real models.** The tuned Qwen baseline at `03ec949` (GPU, both models loaded) measured condition C answers at p95 8.0 s (DEV-01), 7.9 s (DEV-02) and 9.8 s (VAL-01): inside the 10 s simple-answer target, with little margin on VAL-01 ([grounded-memory-readiness.md](../evidence/grounded-memory-readiness.md)). That run came before the stage split, so it has no separate first-token figure.
 
+## With the real models (2026-12-10)
+
+Condition C on DEV-01, DEV-02 and VAL-01 with the tuned Qwen models (`qwen3.5:4b` and `qwen3-embedding:0.6b`, both loaded on the GPU), git `2d42c88`, dataset `datasets-mvp1-v0.1.0-dev.3` ([latency run](../../eval/reports/mvp1-latency-qwen-dev3/README.md)). The models ran on the project advisor's PC (RTX 2070, 8 GB), reached from the laptop that ran the backend through an ngrok tunnel, so every model call includes the tunnel's round trip (about 0.4 s, warm). Not the TBD-1 hardware.
+
+| Requirement | Target (p95) | DEV-01 | DEV-02 | VAL-01 | Status |
+|---|---|---|---|---|---|
+| PERF-01 API and database | 1 s | 204 ms | 183 ms | 181 ms | Within |
+| PERF-02 Retrieval | 2 s | 922 ms | 1.12 s | 1.03 s | Within |
+| PERF-03 First token | 3 s | **6.7 s** | **7.8 s** | **5.3 s** | **Not met** |
+| PERF-04 Simple answer | 10 s | 6.9 s | 7.9 s | 5.5 s | Within |
+
+First token p50 is 4.4–4.8 s, so even the median is over the 3 s target. As expected, first token is close to the whole answer: a claim is sent only after it passes grounding, so the time includes generation and verification.
+
+**PERF-03 needs a decision before the MVP 2 briefs:** stream before verification (an SRS change, to be approved first), or a faster model or GPU. Nothing is changed until that decision.
+
+The [full baseline](../../eval/reports/mvp1-baseline-qwen-dev3/README.md) run just before measured about twice these times. It is not used for latency: a third model held one of Ollama's two slots on the model PC, so the chat model and the embedder kept unloading each other.
+
 ## Open
 
-- **First token with the real models.** Rerun this baseline with the tuned Qwen routes on the evaluation PC. That needs the Ollama tunnel, which was offline on 2026-12-07. The first-token time is close to the whole answer, because a claim is shown only after it passes grounding. If it is over 3 s at p95, PERF-03 needs either streaming before verification (an SRS change, to be approved first) or a faster model.
+- **PERF-03 decision** (above): first token with the real models is over 3 s at p95.
 - **TBD-1 hardware.** Every target stays provisional until the hardware is chosen. TC-PERF-01's full profile (1,000 requests per operation) runs there.
 - **Live view.** The same stages appear on the Grafana dashboard ("Answer stages p95", "API p95 by route") when the `observability` profile is running ([metrics.md](metrics.md)).

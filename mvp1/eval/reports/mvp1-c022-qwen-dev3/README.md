@@ -8,7 +8,7 @@
 - **Dataset:** `datasets-mvp1-v0.1.0-dev.3` (DEV-01 rebuilt on this laptop; c008 graded as `clarify`, c010 changed).
 - **Models:** Qwen3.5-4B (`qwen3.5:4b`, Q4_K_M, `ollama list` ID `d8b0f5e9760c`) for extraction, answers and judges; embedder `qwen3-embedding:0.6b` (`ac6da0dfba84`, 1024 dimensions). Temperature 0, seed 42, `num_ctx` 16384, thinking off; Ollama 0.40.21.
 - **Hardware:** the project advisor's PC (RTX 2070, 8 GB; both models 100% on the GPU), reached from Zarsham's laptop through an ngrok tunnel and a retrying relay on the laptop (see the [extraction report](../mvp1-extraction-qwen-dev3/README.md#how-this-run-was-made)). **No request needed a retry during this run** (292 requests through the relay). Synthetic data only (ADR 004).
-- **Latency includes the tunnel's round trip** and the advisor PC's older GPU, so the E26 times are not comparable with the tuned baseline's (evaluation PC, RTX 4060). The full baseline (A4) records them for PERF-01 to PERF-04.
+- **Do not use this run's times.** Besides the tunnel's round trip and the advisor PC's older GPU, they are inflated by model swapping on the model PC, found after the run: a third model held one of Ollama's two slots, so the chat model and the embedder kept unloading each other. Latency for PERF-01 to PERF-04 is in the [latency run](../mvp1-latency-qwen-dev3/README.md). The outputs are not affected.
 
 ## c022: confirmed
 

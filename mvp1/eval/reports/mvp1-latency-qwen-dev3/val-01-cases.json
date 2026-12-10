@@ -1,0 +1,2767 @@
+{
+  "C": [
+    {
+      "case_id": "val-01-c010",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The CS-201 tutorial is on Monday 14:00-15:00. The CS-201 tutorial takes place in Lab 3.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E3",
+          "E4"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "89cd641a-2f6d-548f-9c1b-7d37cdf33f2d"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-78f7-ad34-487562c1f756"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7898-91dd-6fb3b09a5369"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7c35-befb-377f154b8551"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "37211873-8982-5f06-96b5-d50b1d9cb694"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7009-b804-16a672f57d7e"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          }
+        ],
+        "run_id": "019c2c99-c180-71ac-afb5-8f8108c6f581"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4656.739,
+      "retrieval_ms": 837.0,
+      "first_token_ms": 4471.683,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c001",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The thesis dataset has 12,000 question-answer pairs. Each pair links to a passage that answers it.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "37211873-8982-5f06-96b5-d50b1d9cb694"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-791d-9b52-706af886d008"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-7f47-a643-425347f35231"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "d5c828ef-a66b-524b-bbdd-7d71f2ecc8cf"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-7748-8e87-1a592dc7a879"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-75e2-822c-5a0f62485de0"
+          }
+        ],
+        "run_id": "019c8983-2800-7f8a-a4fc-83e5fe681319"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4534.732,
+      "retrieval_ms": 891.672,
+      "first_token_ms": 4383.834,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c017",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "Data collection was originally supposed to finish on Friday 13 March 2026. This deadline was later extended to Friday 27 March 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2",
+          "E4",
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "37211873-8982-5f06-96b5-d50b1d9cb694"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "89cd641a-2f6d-548f-9c1b-7d37cdf33f2d"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-791d-9b52-706af886d008"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c9888-5f00-796e-b966-6038eb8ad5d5"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7c35-befb-377f154b8551"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7009-b804-16a672f57d7e"
+          }
+        ],
+        "run_id": "019c9888-5f00-7c77-b09f-51b5428a71d2"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 1.0616063116448506
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4691.214,
+      "retrieval_ms": 825.149,
+      "first_token_ms": 4534.508,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c016",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "CS-201 assignment 2 marks must be uploaded by Monday 9 March 2026, 17:00. Some submissions arrived late through the accessibility office.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "dbf301e3-d07c-5494-81f2-d2749b843117"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "89cd641a-2f6d-548f-9c1b-7d37cdf33f2d"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "f99133a6-5f33-53e0-bf7a-5b310ee3f671"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c661b-6f80-7637-b285-ad1d9c876889"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7c35-befb-377f154b8551"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7009-b804-16a672f57d7e"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-78f7-ad34-487562c1f756"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "d5c828ef-a66b-524b-bbdd-7d71f2ecc8cf"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7898-91dd-6fb3b09a5369"
+          }
+        ],
+        "run_id": "019cb211-3c80-785f-aa90-618831ee5f14"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.3868528072345416
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4772.982,
+      "retrieval_ms": 911.15,
+      "first_token_ms": 4614.573,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c025",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The PhD application deadline is Friday 22 May 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E2",
+            "kind": "fact_version",
+            "id": "019cb9ca-c680-71fa-b4b7-2bc42fd77545"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019cb211-3c80-730c-991a-950675f6b564"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019c52cb-9680-78f2-9b4b-a8d5533f31fd"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7035-91ed-de9c7c84073b"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "d573efb0-f95f-53ae-89f7-c0f732286f29"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c9888-5f00-796e-b966-6038eb8ad5d5"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          }
+        ],
+        "run_id": "019cb9ca-c680-75b1-b662-bc3c54d7d9b2"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4979.37,
+      "retrieval_ms": 844.461,
+      "first_token_ms": 4817.839,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c005",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "Annotation sprint hai Hafta 14 March, subah 10 baje lab mein. Zain annotation guidelines Itwaar tak update karega.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "d5c828ef-a66b-524b-bbdd-7d71f2ecc8cf"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c3264-e900-787d-b593-8e2576a0c33a"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c9888-5f00-78f0-abba-49c05de560b2"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7a25-826c-d97729d3952a"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019cbeba-3400-75cd-92a3-3c81651217ef"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          }
+        ],
+        "run_id": "019cbeba-3400-731a-9355-fd8f31d48265"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4641.057,
+      "retrieval_ms": 899.013,
+      "first_token_ms": 4488.858,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c030",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The dataset is released under CC BY 4.0. The maintainer of the dataset is Usama Qadir.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c2404-7d80-783b-92df-5369c50d1fb4"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "d5c828ef-a66b-524b-bbdd-7d71f2ecc8cf"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "bd8343f5-e25e-5fff-9c17-148910dc5255"
+          }
+        ],
+        "run_id": "019cc33b-c480-752c-a777-d2c80f935105"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4435.515,
+      "retrieval_ms": 823.748,
+      "first_token_ms": 4279.915,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c014",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The CS-201 midterm is on Wednesday 25 March 2026 at 09:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E4"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "d25de160-fe87-5577-8afc-32f3ade4be69"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "dbf301e3-d07c-5494-81f2-d2749b843117"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019cd0f7-6480-7c9c-8eb0-80ffa66a8102"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7c35-befb-377f154b8551"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019cd0f7-6480-71cd-9ae6-d0ffb29321d3"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-78f7-ad34-487562c1f756"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7898-91dd-6fb3b09a5369"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c661b-6f80-7637-b285-ad1d9c876889"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          }
+        ],
+        "run_id": "019cd0f7-6480-73ca-bf32-868c539c4411"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.4306765580733931
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4752.444,
+      "retrieval_ms": 956.961,
+      "first_token_ms": 4602.221,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c012",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The CS-201 tutorial is on Monday at 14:00-15:00. The usual time for the CS-201 tutorial is Monday 14:00-15:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "d25de160-fe87-5577-8afc-32f3ade4be69"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "dbf301e3-d07c-5494-81f2-d2749b843117"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "c9488930-6260-55fa-9249-d4114179bce2"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7898-91dd-6fb3b09a5369"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019cd0f7-6480-7c9c-8eb0-80ffa66a8102"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7c35-befb-377f154b8551"
+          }
+        ],
+        "run_id": "019d0966-6a00-7e7a-88d3-54fc73be4617"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5451.563,
+      "retrieval_ms": 1061.016,
+      "first_token_ms": 5293.648,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c024",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The dataset has 12,000 question-answer pairs written by native speakers. Data collection was completed on Friday 27 March 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2",
+          "E9"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "442dbf5d-05f1-55b4-8760-ff67ba7a56eb"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c9888-5f00-796e-b966-6038eb8ad5d5"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-7f47-a643-425347f35231"
+          }
+        ],
+        "run_id": "019d2093-0800-7a5b-be47-52c94a848bc1"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 1
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5496.756,
+      "retrieval_ms": 989.318,
+      "first_token_ms": 5337.277,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c022",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "35a2cefa-ad3d-547a-bf01-3a968a3beb7f"
+          }
+        ],
+        "run_id": "019d3073-f900-7fb9-8134-bcde8b10a902"
+      },
+      "scores": {
+        "e06": null,
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2204.595,
+      "retrieval_ms": 866.303,
+      "first_token_ms": 2022.53,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c013",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The lab meeting is scheduled for Tuesday at 11:00-12:00 in the Lab office. The reading group meets in Room 4.12. The reading group has moved to the library seminar room.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "f99133a6-5f33-53e0-bf7a-5b310ee3f671"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "442dbf5d-05f1-55b4-8760-ff67ba7a56eb"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "a57073bd-e8df-5fbc-a85d-a031c143f2dd"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "580aed1a-11a5-5a01-a46d-9b1fa86ddc39"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "c9488930-6260-55fa-9249-d4114179bce2"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "0729b513-b78a-54bf-b1a7-79b681ea814c"
+          }
+        ],
+        "run_id": "019d517f-7200-7965-b93b-d6e9db9f1e1e"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 3,
+          "claims_supported": 3,
+          "citations": 3,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5502.034,
+      "retrieval_ms": 1025.978,
+      "first_token_ms": 5336.206,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c026",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "35a2cefa-ad3d-547a-bf01-3a968a3beb7f"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "0729b513-b78a-54bf-b1a7-79b681ea814c"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019d4eec-4400-7ad6-b9f7-0a3f7192fa21"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          }
+        ],
+        "run_id": "019d634e-c580-7875-bc97-3ce59891df83"
+      },
+      "scores": {
+        "e06": null,
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2376.849,
+      "retrieval_ms": 837.773,
+      "first_token_ms": 2198.164,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c018",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The travel grant was PKR 120,000 before it was revised.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "155b05a4-26ef-5d0a-a249-b874edd4116c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "ecbae65c-b628-5e66-a2ce-d89caedd575f"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c52cb-9680-78f2-9b4b-a8d5533f31fd"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7009-b804-16a672f57d7e"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c661b-6f80-7349-bfef-dd5bf43af489"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "d573efb0-f95f-53ae-89f7-c0f732286f29"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c661b-6f80-7240-8235-f4f214bef471"
+          }
+        ],
+        "run_id": "019d66bd-ad80-719f-bc8b-7c7d92356da8"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4621.584,
+      "retrieval_ms": 950.023,
+      "first_token_ms": 4440.531,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c027",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The camera-ready version is due by Friday 24 April 2026, 23:59.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2",
+          "E3"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019d3073-f900-7563-9765-81fde82a2c97"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7035-91ed-de9c7c84073b"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-77ee-ae44-9d83a19b4d20"
+          }
+        ],
+        "run_id": "019d72c1-d980-71ac-8a55-37967b59b19a"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 1.1309297535714575
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4586.461,
+      "retrieval_ms": 977.016,
+      "first_token_ms": 4421.031,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c011",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "f99133a6-5f33-53e0-bf7a-5b310ee3f671"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "03510072-9a2e-5ca6-98de-05505495a6d3"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "0729b513-b78a-54bf-b1a7-79b681ea814c"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "442dbf5d-05f1-55b4-8760-ff67ba7a56eb"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-73c1-8688-0ab1791a1f3e"
+          }
+        ],
+        "run_id": "019d758b-f600-700a-9b83-c0681cc8fc84"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": false,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2520.585,
+      "retrieval_ms": 980.547,
+      "first_token_ms": 2373.701,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c019",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The CS-201 final is on Friday 5 June 2026 at 09:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "a85bc9ce-4a61-5fbb-a0f9-c421b1b1610a"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "c9488930-6260-55fa-9249-d4114179bce2"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "dbf301e3-d07c-5494-81f2-d2749b843117"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d8535-f880-7b8f-9474-fab36b3dcead"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-78f7-ad34-487562c1f756"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7898-91dd-6fb3b09a5369"
+          }
+        ],
+        "run_id": "019d8535-f880-72c3-ba75-cf5ad55270c2"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.3154648767857289
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4640.065,
+      "retrieval_ms": 975.35,
+      "first_token_ms": 4481.941,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c002",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "Your monthly research stipend is PKR 50,000. The research stipend is paid on the 5th of each month.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "d573efb0-f95f-53ae-89f7-c0f732286f29"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "155b05a4-26ef-5d0a-a249-b874edd4116c"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "ba64ad4a-2ea4-5b7a-86bf-01fdc2d1ef1c"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "35a2cefa-ad3d-547a-bf01-3a968a3beb7f"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          }
+        ],
+        "run_id": "019da979-6b00-7bfe-9a99-116dee285785"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4343.353,
+      "retrieval_ms": 739.884,
+      "first_token_ms": 4174.851,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c003",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The ethics approval for the annotation study expires on Wednesday 30 September 2026. The ethics approval reference is ERC-2026-041.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E6",
+          "E7"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ba64ad4a-2ea4-5b7a-86bf-01fdc2d1ef1c"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c3264-e900-787d-b593-8e2576a0c33a"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7a25-826c-d97729d3952a"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019cc33b-c480-794c-a4dd-ee2ad97cf715"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019cbeba-3400-75cd-92a3-3c81651217ef"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          }
+        ],
+        "run_id": "019da979-6b00-7a76-9fcf-448d21f137a8"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4812.32,
+      "retrieval_ms": 802.6,
+      "first_token_ms": 4643.229,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c004",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "Thesis students in the Language Technologies Lab receive 200 GPU hours per month. Unused GPU hours do not carry over to the next month.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E10",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "d573efb0-f95f-53ae-89f7-c0f732286f29"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c7444-ec80-7260-befa-d395e1c91804"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-72a2-8cbb-7ad2c6fb4512"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7035-91ed-de9c7c84073b"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d8535-f880-7599-b564-783a46517e90"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c7444-ec80-735e-b1f6-2e772094572a"
+          }
+        ],
+        "run_id": "019da979-6b00-7a90-bd6f-181dc9a24670"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.3868528072345416
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4491.974,
+      "retrieval_ms": 820.246,
+      "first_token_ms": 4342.103,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c006",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "Usama Qadir's thesis is supervised by Dr. Rubina Shah.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E7"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "ba64ad4a-2ea4-5b7a-86bf-01fdc2d1ef1c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "0729b513-b78a-54bf-b1a7-79b681ea814c"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019d4eec-4400-7f5d-bdde-a8ec4e1ce4da"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d4eec-4400-7ad6-b9f7-0a3f7192fa21"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "d573efb0-f95f-53ae-89f7-c0f732286f29"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c7444-ec80-735e-b1f6-2e772094572a"
+          }
+        ],
+        "run_id": "019da979-6b00-7cbc-8909-65d2c1dfc965"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.1241031867366738
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4175.381,
+      "retrieval_ms": 798.661,
+      "first_token_ms": 4027.829,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c007",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The workshop takes place on Thursday 30 April 2026. Usama Qadir is presenting a 12-minute oral presentation.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "155b05a4-26ef-5d0a-a249-b874edd4116c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "f99133a6-5f33-53e0-bf7a-5b310ee3f671"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019d3073-f900-7ada-aaae-7c55dd19d097"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "442dbf5d-05f1-55b4-8760-ff67ba7a56eb"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          }
+        ],
+        "run_id": "019da979-6b00-744e-af6a-33bcdd97976e"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6240505200038379
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4534.763,
+      "retrieval_ms": 751.891,
+      "first_token_ms": 4390.326,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c008",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The external examiner for the thesis is Prof. Naveed Ahmed. Dr. Saba Karim was mentioned as the external examiner in Lab Meeting Notes 2.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "f99133a6-5f33-53e0-bf7a-5b310ee3f671"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "ba64ad4a-2ea4-5b7a-86bf-01fdc2d1ef1c"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "0729b513-b78a-54bf-b1a7-79b681ea814c"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "a85bc9ce-4a61-5fbb-a0f9-c421b1b1610a"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019d4eec-4400-7f5d-bdde-a8ec4e1ce4da"
+          }
+        ],
+        "run_id": "019da979-6b00-7d97-800b-d22429693bcc"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4765.596,
+      "retrieval_ms": 840.092,
+      "first_token_ms": 4605.922,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c009",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The reading group meets in Room 4.12. The reading group moves to the library seminar room.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "f99133a6-5f33-53e0-bf7a-5b310ee3f671"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "442dbf5d-05f1-55b4-8760-ff67ba7a56eb"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d4431-af00-7575-af6a-c657540177b9"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          }
+        ],
+        "run_id": "019da979-6b00-728a-9630-570ee0785fc3"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 1
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4310.206,
+      "retrieval_ms": 759.281,
+      "first_token_ms": 4209.388,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c015",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "The thesis submission deadline is Friday 3 July 2026, 17:00. The deadline was moved after the committee asked for an extra chapter.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "ba64ad4a-2ea4-5b7a-86bf-01fdc2d1ef1c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "0729b513-b78a-54bf-b1a7-79b681ea814c"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "dbf301e3-d07c-5494-81f2-d2749b843117"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7035-91ed-de9c7c84073b"
+          }
+        ],
+        "run_id": "019da979-6b00-7d52-8f84-803a2406cff7"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4971.188,
+      "retrieval_ms": 864.554,
+      "first_token_ms": 4839.475,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c020",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "Your stipend is PKR 50,000 a month. The Graduate Office has the deadline for payment on the 5th of each month.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "d573efb0-f95f-53ae-89f7-c0f732286f29"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "155b05a4-26ef-5d0a-a249-b874edd4116c"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7035-91ed-de9c7c84073b"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c7444-ec80-7260-befa-d395e1c91804"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "35a2cefa-ad3d-547a-bf01-3a968a3beb7f"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          }
+        ],
+        "run_id": "019da979-6b00-72f8-8d04-949c59366081"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.3868528072345416
+        },
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4377.56,
+      "retrieval_ms": 790.928,
+      "first_token_ms": 4217.07,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c021",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "155b05a4-26ef-5d0a-a249-b874edd4116c"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019d3073-f900-7ada-aaae-7c55dd19d097"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "b9a15b06-7d07-5d12-a776-485eb05dd519"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "c9488930-6260-55fa-9249-d4114179bce2"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "dbf301e3-d07c-5494-81f2-d2749b843117"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          }
+        ],
+        "run_id": "019da979-6b00-7e25-8340-0a25826238d2"
+      },
+      "scores": {
+        "e06": null,
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2050.339,
+      "retrieval_ms": 766.297,
+      "first_token_ms": 1931.438,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c023",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "ba64ad4a-2ea4-5b7a-86bf-01fdc2d1ef1c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "f99133a6-5f33-53e0-bf7a-5b310ee3f671"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "0729b513-b78a-54bf-b1a7-79b681ea814c"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "d66c856f-1360-5563-8884-81b91c07f796"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "442dbf5d-05f1-55b4-8760-ff67ba7a56eb"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "a04c8cb8-957a-5d66-be67-4c464b0552f4"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c8983-2800-75d2-b610-492a4e8e326e"
+          }
+        ],
+        "run_id": "019da979-6b00-73b9-9f63-821d284c06a2"
+      },
+      "scores": {
+        "e06": null,
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2064.493,
+      "retrieval_ms": 844.628,
+      "first_token_ms": 1932.54,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c028",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "no_relevant_evidence",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ba64ad4a-2ea4-5b7a-86bf-01fdc2d1ef1c"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "c9488930-6260-55fa-9249-d4114179bce2"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "5b9058aa-76a3-59be-bff2-be469d49b256"
+          }
+        ],
+        "run_id": "019da979-6b00-7b55-9ea4-7dcf29c2fbfd"
+      },
+      "scores": {
+        "e06": null,
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 897.238,
+      "retrieval_ms": 738.971,
+      "first_token_ms": 804.911,
+      "error": null
+    },
+    {
+      "case_id": "val-01-c029",
+      "user_id": "019c1c9d-5940-7277-ad28-9d0c2b695551",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "no_relevant_evidence",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "4b07e1cf-2e3d-5c36-8ff4-98d0f5a59913"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "a144d67b-f91e-59e2-a6cd-b917fdc8a22f"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "f7cf17fa-6ce8-5a27-be41-f8cec6ffc44f"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ec84e5df-df06-5477-a591-511e09a40888"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "01944548-be68-525e-a622-9025e27ba17f"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "529e6b65-916c-53ed-a548-0f91edd6fdbd"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "2235a5c0-a971-57ba-b180-105290e9ce5f"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "6b79d81a-3f39-55f9-a206-a1f203b5558c"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "4e28d2c4-07a8-5b9c-9033-502f3b7e2046"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "c9488930-6260-55fa-9249-d4114179bce2"
+          }
+        ],
+        "run_id": "019da979-6b00-74d2-848c-d019a2f69d96"
+      },
+      "scores": {
+        "e06": null,
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 1070.584,
+      "retrieval_ms": 881.334,
+      "first_token_ms": 935.545,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+[
+  {
+    "world_id": "dev-01",
+    "git_sha": "2d42c88b182637bdace142c840b01b3c9a8d8ba2",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "memory-extraction": "2"
+    },
+    "case_count": 30,
+    "digest": "sha256:a56afa47b1966502c2c8f980c71aa6d63bddf0f0104d9ac523b3b952da1f3ceb",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 21,
+        "e06_recall_at_10": 0.8125,
+        "e06_mrr": 0.5997,
+        "e06_ndcg_at_10": 0.7379,
+        "behaviour_accuracy": 0.8333,
+        "answer_match_rate": 0.5652,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": 0.8571,
+        "e08_unsupported_rate": 0.1429,
+        "citation_accuracy": 0.7436,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4895.213,
+        "e26_latency_ms_p95": 6890.597,
+        "e26_retrieval_ms_p50": 829.728,
+        "e26_retrieval_ms_p95": 922.295,
+        "e26_first_token_ms_p50": 4731.606,
+        "e26_first_token_ms_p95": 6713.665,
+        "e26_api_ms_p95": 204.426,
+        "e28_model_calls": 80,
+        "e28_tokens": 94254,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "C": "edf589e7-7b04-450b-873b-a313992e4903"
+    },
+    "replay_usage": {
+      "calls": 64,
+      "outcomes": {
+        "invalid": 2,
+        "ok": 62
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 64,
+          "input_tokens": 267258,
+          "output_tokens": 31709,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 5283.682
+    },
+    "partition": "development"
+  },
+  {
+    "world_id": "dev-02",
+    "git_sha": "2d42c88b182637bdace142c840b01b3c9a8d8ba2",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "memory-extraction": "2"
+    },
+    "case_count": 30,
+    "digest": "sha256:0ff81969bc0f00a8a5dd33ef4002a1d71cf6675d164a2d4b611f73f86ec78c56",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 18,
+        "e06_recall_at_10": 0.7917,
+        "e06_mrr": 0.631,
+        "e06_ndcg_at_10": 0.7539,
+        "behaviour_accuracy": 0.7333,
+        "answer_match_rate": 0.4783,
+        "forbidden_claims": 2,
+        "e08_grounded_rate": 1.0,
+        "e08_unsupported_rate": 0.0,
+        "citation_accuracy": 0.7667,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4440.878,
+        "e26_latency_ms_p95": 7940.264,
+        "e26_retrieval_ms_p50": 843.44,
+        "e26_retrieval_ms_p95": 1117.558,
+        "e26_first_token_ms_p50": 4278.064,
+        "e26_first_token_ms_p95": 7760.266,
+        "e26_api_ms_p95": 182.592,
+        "e28_model_calls": 73,
+        "e28_tokens": 79345,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "C": "08244234-e26e-4b3a-afb5-138f2b26bdf8"
+    },
+    "replay_usage": {
+      "calls": 64,
+      "outcomes": {
+        "ok": 64
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 64,
+          "input_tokens": 252024,
+          "output_tokens": 20407,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 3979.577
+    },
+    "partition": "development"
+  },
+  {
+    "world_id": "val-01",
+    "git_sha": "2d42c88b182637bdace142c840b01b3c9a8d8ba2",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "memory-extraction": "2"
+    },
+    "case_count": 30,
+    "digest": "sha256:8c234ad4dc337a8388ea59c87519c2fc540281d44a16aaa292d53c6a85b00c69",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 23,
+        "e06_recall_at_10": 0.7917,
+        "e06_mrr": 0.6458,
+        "e06_ndcg_at_10": 0.8071,
+        "behaviour_accuracy": 0.9667,
+        "answer_match_rate": 0.6087,
+        "forbidden_claims": 2,
+        "e08_grounded_rate": 1.0,
+        "e08_unsupported_rate": 0.0,
+        "citation_accuracy": 0.6364,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4534.763,
+        "e26_latency_ms_p95": 5496.756,
+        "e26_retrieval_ms_p50": 844.461,
+        "e26_retrieval_ms_p95": 1025.978,
+        "e26_first_token_ms_p50": 4390.326,
+        "e26_first_token_ms_p95": 5336.206,
+        "e26_api_ms_p95": 180.66,
+        "e28_model_calls": 74,
+        "e28_tokens": 75034,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "C": "bba41ea6-cac3-4186-877b-9e27c92cccb3"
+    },
+    "replay_usage": {
+      "calls": 64,
+      "outcomes": {
+        "ok": 63,
+        "repaired": 1
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 64,
+          "input_tokens": 257412,
+          "output_tokens": 21748,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 3068.305
+    },
+    "partition": "validation"
+  }
+]
