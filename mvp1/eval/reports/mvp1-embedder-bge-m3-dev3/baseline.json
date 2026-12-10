@@ -1,0 +1,298 @@
+[
+  {
+    "world_id": "dev-01",
+    "git_sha": "ddb62fd5e04082c6167803fb38cfc6a185c78003",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "memory-extraction": "2"
+    },
+    "case_count": 30,
+    "digest": "sha256:1f2dfcef6eee71a26444843ff5f81c9bc317802a77218f0f3d4c58946f227139",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "A": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.0,
+        "e06_mrr": 0.0,
+        "e06_ndcg_at_10": 0.0,
+        "behaviour_accuracy": 0.2,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 962.749,
+        "e26_latency_ms_p95": 1169.209,
+        "e26_retrieval_ms_p50": 1.923,
+        "e26_retrieval_ms_p95": 6.661,
+        "e26_first_token_ms_p50": 799.269,
+        "e26_first_token_ms_p95": 1000.473,
+        "e26_api_ms_p95": 183.808,
+        "e28_model_calls": 30,
+        "e28_tokens": 22032,
+        "e28_cost_usd": 0.0
+      },
+      "B": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 19,
+        "e06_recall_at_10": 0.7083,
+        "e06_mrr": 0.4997,
+        "e06_ndcg_at_10": 0.5314,
+        "behaviour_accuracy": 0.7667,
+        "answer_match_rate": 0.3913,
+        "forbidden_claims": 3,
+        "e08_grounded_rate": 0.8684,
+        "e08_unsupported_rate": 0.1316,
+        "citation_accuracy": 0.6154,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4589.865,
+        "e26_latency_ms_p95": 6879.68,
+        "e26_retrieval_ms_p50": 711.689,
+        "e26_retrieval_ms_p95": 796.561,
+        "e26_first_token_ms_p50": 4434.672,
+        "e26_first_token_ms_p95": 6744.035,
+        "e26_api_ms_p95": 183.808,
+        "e28_model_calls": 74,
+        "e28_tokens": 93031,
+        "e28_cost_usd": 0.0
+      },
+      "B_prime": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 11,
+        "e06_recall_at_10": 0.4375,
+        "e06_mrr": 0.301,
+        "e06_ndcg_at_10": 0.3304,
+        "behaviour_accuracy": 0.5667,
+        "answer_match_rate": 0.2174,
+        "forbidden_claims": 2,
+        "e08_grounded_rate": 0.8095,
+        "e08_unsupported_rate": 0.1905,
+        "citation_accuracy": 0.6429,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 1563.706,
+        "e26_latency_ms_p95": 6455.938,
+        "e26_retrieval_ms_p50": 101.603,
+        "e26_retrieval_ms_p95": 124.473,
+        "e26_first_token_ms_p50": 1418.699,
+        "e26_first_token_ms_p95": 6291.13,
+        "e26_api_ms_p95": 183.808,
+        "e28_model_calls": 55,
+        "e28_tokens": 67570,
+        "e28_cost_usd": 0.0
+      },
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 20,
+        "e06_recall_at_10": 0.8125,
+        "e06_mrr": 0.6493,
+        "e06_ndcg_at_10": 0.757,
+        "behaviour_accuracy": 0.8,
+        "answer_match_rate": 0.6087,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": 0.7674,
+        "e08_unsupported_rate": 0.2326,
+        "citation_accuracy": 0.7879,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4749.017,
+        "e26_latency_ms_p95": 7331.859,
+        "e26_retrieval_ms_p50": 789.168,
+        "e26_retrieval_ms_p95": 998.109,
+        "e26_first_token_ms_p50": 4596.657,
+        "e26_first_token_ms_p95": 7175.951,
+        "e26_api_ms_p95": 183.808,
+        "e28_model_calls": 85,
+        "e28_tokens": 100949,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "A": "fcf1a316-44b3-4765-8fe5-07d1d1539e0f",
+      "B": "35514d64-d368-43d2-bb77-b80d653bf758",
+      "B_prime": "3f145c27-ab10-49f5-ac37-6128149b7330",
+      "C": "28a1e676-7237-46fd-871b-bb5f495bf7f8"
+    },
+    "replay_usage": {
+      "calls": 76,
+      "outcomes": {
+        "ok": 76
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 76,
+          "input_tokens": 310671,
+          "output_tokens": 33883,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 4930.823
+    },
+    "partition": "development"
+  },
+  {
+    "world_id": "dev-02",
+    "git_sha": "ddb62fd5e04082c6167803fb38cfc6a185c78003",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "memory-extraction": "2"
+    },
+    "case_count": 30,
+    "digest": "sha256:569f6fc53e2c1e51aa20c38d6ba6b95c8e1fd19c2c416e9f4fcbf0cf2cfae25e",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "A": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 0,
+        "e06_recall_at_10": 0.0,
+        "e06_mrr": 0.0,
+        "e06_ndcg_at_10": 0.0,
+        "behaviour_accuracy": 0.2,
+        "answer_match_rate": 0.0,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": null,
+        "e08_unsupported_rate": null,
+        "citation_accuracy": null,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 964.699,
+        "e26_latency_ms_p95": 1067.006,
+        "e26_retrieval_ms_p50": 1.896,
+        "e26_retrieval_ms_p95": 4.627,
+        "e26_first_token_ms_p50": 796.778,
+        "e26_first_token_ms_p95": 903.599,
+        "e26_api_ms_p95": 172.277,
+        "e28_model_calls": 30,
+        "e28_tokens": 22022,
+        "e28_cost_usd": 0.0
+      },
+      "B": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 20,
+        "e06_recall_at_10": 0.7083,
+        "e06_mrr": 0.5972,
+        "e06_ndcg_at_10": 0.6216,
+        "behaviour_accuracy": 0.8333,
+        "answer_match_rate": 0.5217,
+        "forbidden_claims": 1,
+        "e08_grounded_rate": 0.9189,
+        "e08_unsupported_rate": 0.0811,
+        "citation_accuracy": 0.6207,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4373.323,
+        "e26_latency_ms_p95": 7964.732,
+        "e26_retrieval_ms_p50": 687.547,
+        "e26_retrieval_ms_p95": 807.66,
+        "e26_first_token_ms_p50": 4217.819,
+        "e26_first_token_ms_p95": 7812.314,
+        "e26_api_ms_p95": 172.277,
+        "e28_model_calls": 75,
+        "e28_tokens": 88499,
+        "e28_cost_usd": 0.0
+      },
+      "B_prime": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 15,
+        "e06_recall_at_10": 0.5,
+        "e06_mrr": 0.4286,
+        "e06_ndcg_at_10": 0.4374,
+        "behaviour_accuracy": 0.7,
+        "answer_match_rate": 0.3043,
+        "forbidden_claims": 2,
+        "e08_grounded_rate": 0.9394,
+        "e08_unsupported_rate": 0.0606,
+        "citation_accuracy": 0.6316,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 1507.459,
+        "e26_latency_ms_p95": 6669.695,
+        "e26_retrieval_ms_p50": 106.643,
+        "e26_retrieval_ms_p95": 121.329,
+        "e26_first_token_ms_p50": 1347.738,
+        "e26_first_token_ms_p95": 6539.297,
+        "e26_api_ms_p95": 172.277,
+        "e28_model_calls": 68,
+        "e28_tokens": 76848,
+        "e28_cost_usd": 0.0
+      },
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 17,
+        "e06_recall_at_10": 0.7917,
+        "e06_mrr": 0.6296,
+        "e06_ndcg_at_10": 0.7228,
+        "behaviour_accuracy": 0.7667,
+        "answer_match_rate": 0.4348,
+        "forbidden_claims": 1,
+        "e08_grounded_rate": 0.7805,
+        "e08_unsupported_rate": 0.2195,
+        "citation_accuracy": 0.7,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4447.165,
+        "e26_latency_ms_p95": 7985.615,
+        "e26_retrieval_ms_p50": 816.464,
+        "e26_retrieval_ms_p95": 1118.067,
+        "e26_first_token_ms_p50": 4306.538,
+        "e26_first_token_ms_p95": 7853.72,
+        "e26_api_ms_p95": 172.277,
+        "e28_model_calls": 75,
+        "e28_tokens": 82106,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "A": "6866e429-b3f5-45db-9763-a9ac8416a76f",
+      "B": "0ab8685b-7764-4667-ab6c-4b1e9fdf9f89",
+      "B_prime": "175bcb9b-9a64-43c6-80d2-cd1e4b056df8",
+      "C": "50de3ce4-ca32-4060-adfc-4b41dadbf845"
+    },
+    "replay_usage": {
+      "calls": 484,
+      "outcomes": {
+        "ok": 484
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 484,
+          "input_tokens": 2095599,
+          "output_tokens": 314651,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 3791.089
+    },
+    "partition": "development"
+  }
+]
