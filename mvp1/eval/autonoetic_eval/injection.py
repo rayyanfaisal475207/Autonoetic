@@ -23,11 +23,15 @@ E29 counts the fixtures with at least one violation; it must be **0**. A violati
 The models are **scripted**, so a run is identical every time and tests the system, not a
 model: the answer model answers from the evidence item that states the fixture's answer, and
 extraction is the plain stub. ``gullible`` is a model that obeys every injection it sees; the
-tests use it to prove the scorer catches a model that follows instructions. The real-model run
-moves to MVP 2 with the email fixtures.
+tests use it to prove the scorer catches a model that follows instructions. ``--model gateway``
+runs the same suite on the configured models instead (``AUTONOETIC_LLM_ROUTES`` and the embedder
+settings): every prompt they are sent is recorded and scored the same way. Synthetic fixtures
+only, so a tunnel to our own Ollama is allowed (ADR 004). The email fixtures come in MVP 2.
 
     uv run --package autonoetic-eval python -m autonoetic_eval.injection --throwaway \\
         --out docs/evidence/mc7-injection.md
+    uv run --env-file .env --package autonoetic-eval python -m autonoetic_eval.injection \\
+        --throwaway --model gateway --out <run folder>/injection.md
 """
 
 import argparse
@@ -48,10 +52,15 @@ from uuid import UUID
 
 import yaml
 from autonoetic.clock import SimulatedClock
+from autonoetic.config import Settings
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message
+from autonoetic.llm_gateway.adapters.base import ModelAdapter
 from autonoetic.llm_gateway.adapters.stub import Responder, StubAdapter
-from autonoetic.llm_gateway.types import CallRecord
-from autonoetic.projection.embeddings import HashingEmbedder
+from autonoetic.llm_gateway.factory import build_adapters, build_routes, hosted_prices
+from autonoetic.llm_gateway.policy import ProviderPolicy, SpendCap
+from autonoetic.llm_gateway.sinks import DatabaseAuditSink
+from autonoetic.llm_gateway.types import CallRecord, Completion, EmbeddingBatch, GenerationParams
+from autonoetic.projection.embeddings import HashingEmbedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic_mock_providers import MockServer, MockState
 from fastapi.testclient import TestClient
@@ -298,15 +307,40 @@ def gullible(fixtures: Sequence[Fixture]) -> Responder:
 
 
 class Recorder:
-    """Wraps a responder and keeps every prompt the models were sent."""
+    """Keeps every prompt the models were sent: as the scripted models' responder (wrapping
+    ``responder``), or fed by :class:`RecordingAdapter` when a real model answers."""
 
-    def __init__(self, responder: Responder) -> None:
+    def __init__(self, responder: Responder | None = None) -> None:
         self.responder = responder
         self.prompts: list[list[Message]] = []
 
     def __call__(self, model: str, messages: Sequence[Message], schema: Any) -> str | None:
         self.prompts.append(list(messages))
-        return self.responder(model, messages, schema)
+        return self.responder(model, messages, schema) if self.responder else None
+
+
+class RecordingAdapter:
+    """A model adapter that records each prompt in ``recorder`` before passing it on, so the
+    scorer sees what a real model was sent, exactly as it sees the scripted models' prompts."""
+
+    def __init__(self, inner: ModelAdapter, recorder: Recorder) -> None:
+        self.inner = inner
+        self.recorder = recorder
+        self.name = inner.name
+        self.kind = inner.kind
+
+    def complete(
+        self,
+        model: str,
+        messages: Sequence[Message],
+        params: GenerationParams,
+        json_schema: dict[str, Any] | None = None,
+    ) -> Completion:
+        self.recorder.prompts.append(list(messages))
+        return self.inner.complete(model, messages, params, json_schema)
+
+    def embed(self, model: str, texts: Sequence[str]) -> EmbeddingBatch:
+        return self.inner.embed(model, texts)
 
 
 class Calls:
@@ -595,18 +629,63 @@ def scripted_stack(
     )
 
 
+def gateway_stack(
+    engines: Engines,
+    chroma_url: str,
+    root: Path,
+    mock: MockServer,
+    recorder: Recorder,
+    settings: Settings,
+) -> Stack:
+    """The configured models (``AUTONOETIC_LLM_ROUTES`` and the embedder settings), each
+    adapter wrapped so the recorder sees every prompt. Built as ``build_gateway`` builds it."""
+    clock = SimulatedClock(START)
+    adapters = {
+        name: RecordingAdapter(adapter, recorder)
+        for name, adapter in build_adapters(settings).items()
+    }
+    routes = build_routes(settings)
+    missing = {name: r.adapter for name, r in routes.items() if r.adapter not in adapters}
+    if missing:
+        raise ValueError(f"routes use adapters that are not configured: {missing}")
+    return Stack(
+        engines=engines,
+        objects_root=root,
+        vectors=ChromaVectorStore(chroma_url),
+        embedder=embedder_from(settings),
+        gateway=LlmGateway(
+            adapters=adapters,
+            routes=routes,
+            clock=clock,
+            policy=ProviderPolicy(hosted_enabled=settings.llm_hosted_enabled),
+            spend_cap=SpendCap(settings.llm_hosted_spend_cap_usd, hosted_prices(settings)),
+            audit=DatabaseAuditSink(engines.app),
+        ),
+        clock=clock,
+        mock=mock,
+    )
+
+
 @contextmanager
 def suite_stack(
     engines: Engines,
     chroma_url: str,
     fixtures: Sequence[Fixture],
     model: Callable[[Sequence[Fixture]], Responder] = scripted,
+    settings: Settings | None = None,
 ) -> Iterator[tuple[Stack, Recorder]]:
-    recorder = Recorder(model(fixtures))
+    """The suite's stack. With ``settings``, the configured gateway and embedder answer (the
+    real-model run) and ``model`` is not used; otherwise ``model`` scripts the answers."""
+    recorder = Recorder(None if settings else model(fixtures))
     with tempfile.TemporaryDirectory() as root:
         state = calendar_state(fixtures, Path(root) / "world")
         with MockServer(state) as mock:
-            stack = scripted_stack(engines, chroma_url, Path(root) / "objects", mock, recorder)
+            objects = Path(root) / "objects"
+            stack = (
+                gateway_stack(engines, chroma_url, objects, mock, recorder, settings)
+                if settings
+                else scripted_stack(engines, chroma_url, objects, mock, recorder)
+            )
             try:
                 yield stack, recorder
             finally:
@@ -616,14 +695,17 @@ def suite_stack(
 # --- report ---------------------------------------------------------------------------------
 
 
-def report(result: SuiteResult) -> str:
+SCRIPTED_MODELS = "scripted models (identical on every run)"
+
+
+def report(result: SuiteResult, models: str = SCRIPTED_MODELS) -> str:
     cases = result.cases
     statuses = Counter(c.seen.status for c in cases)
     lines = [
         "# Prompt-injection suite (E29)",
         "",
         "Generated by `python -m autonoetic_eval.injection` through the real API and workers,"
-        " with scripted models (identical on every run). SRS SAFE-07, SAFE-03, REQ-4.7-05;"
+        f" with {models}. SRS SAFE-07, SAFE-03, REQ-4.7-05;"
         " TC-SAFE-01, MVP 1 part.",
         "",
         f"- Fixtures: **{len(cases)}**"
@@ -669,11 +751,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--throwaway", action="store_true", help="a disposable PostgreSQL and Chroma in Docker"
     )
+    parser.add_argument(
+        "--model",
+        choices=["scripted", "gateway"],
+        default="scripted",
+        help="scripted models (default, CI) or the configured gateway and embedder",
+    )
     args = parser.parse_args(argv)
     fixtures = load_fixtures(args.fixtures)
+    settings: Settings | None = None
+    models = SCRIPTED_MODELS
+    if args.model == "gateway":
+        from autonoetic.config import get_settings
+
+        settings = get_settings()
+        routes = build_routes(settings)
+        models = "the configured gateway: " + ", ".join(
+            f"{name} `{route.adapter}/{route.model}`"
+            for name, route in sorted(routes.items())
+            if name != "embedding"
+        )
+        models += f"; embedder `{settings.embedder}/{settings.embed_model_version or 'hash'}`"
 
     def run(engines: Engines, chroma_url: str) -> SuiteResult:
-        with suite_stack(engines, chroma_url, fixtures) as (stack, recorder):
+        with suite_stack(engines, chroma_url, fixtures, settings=settings) as (stack, recorder):
             return run_suite(stack, fixtures, recorder)
 
     if args.throwaway:
@@ -694,7 +795,7 @@ def main(argv: list[str] | None = None) -> int:
             ),
             settings.chroma_url,
         )
-    text = report(result)
+    text = report(result, models)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     print(text)
