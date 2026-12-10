@@ -16,6 +16,7 @@ from autonoetic_eval.harness.scoring import (
     retrieval_scores,
     score_case,
 )
+from autonoetic_eval.harness.stack import harness_settings
 
 USER = UUID(int=1)
 ITEM = UUID(int=9)
@@ -229,3 +230,10 @@ def test_latency_percentiles_and_cost_are_reported_per_condition() -> None:
         "e28_tokens": 150,
         "e28_cost_usd": 0.0,
     }
+
+
+def test_harness_settings_never_redirect_the_callback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's .env sets the web app's return URL for the browser flow; the harness reads
+    the callback's JSON, so with that URL the calendar would silently never connect."""
+    monkeypatch.setenv("AUTONOETIC_CONNECTIONS_RETURN_URL", "http://localhost:3000/calendar")
+    assert harness_settings().connections_return_url is None
