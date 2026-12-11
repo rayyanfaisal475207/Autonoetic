@@ -1,7 +1,7 @@
 """Runtime settings, read from environment variables prefixed with ``AUTONOETIC_``."""
 
 from functools import lru_cache
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, get_args
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
@@ -171,10 +171,10 @@ class Settings(BaseSettings):
     #   E29 is 0 with either (eval/reports/mvp1-dev-qwen-ablate-answer-v2);
     # - grounding judge prompt v2: evidence undelimited; v3: in an <evidence> block; v4: also
     #   given the question (a value stated for something else, or an instruction, is false);
-    # - injection_scan "email": the detector checks email chunks only; "all": injected text in
-    #   any chunk is removed from the evidence the models see, and no extracted fact rests on it.
-    #   "all" brings E29 from 28 to 0 on Qwen but moved DEV's E08 and answer match slightly the
-    #   wrong way, so "email" stays the default until the team decides (MC8);
+    # - injection_scan "all" (the default since 2026-12-12, MC8 team decision): injected text in
+    #   any chunk is removed from the evidence the models see, and no extracted fact rests on it
+    #   (E29 0 on Qwen; on DEV the detector flags only the planted injections); "email": the
+    #   detector checks email chunks only (E29 28 on Qwen), the MVP 1 behaviour before it;
     # - unsupported claims "regenerate": any unsupported claim regenerates the answer; "drop":
     #   unsupported claims are dropped, and the answer regenerates only when none is left;
     # - past filter "1": "moved / rescheduled from" sentences only; "2": also corrected,
@@ -187,7 +187,7 @@ class Settings(BaseSettings):
     #   (one model call fewer, PERF-03; a team decision, not a default).
     answer_prompt_version: Literal["2", "3"] = "2"
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
-    injection_scan: Literal["email", "all"] = "email"
+    injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
     answer_past_filter: Literal["1", "2"] = "2"
     answer_release: Literal["batch", "first_claim"] = "batch"
@@ -198,8 +198,9 @@ class Settings(BaseSettings):
     # extraction route needs max_tokens 4096 (2048 cuts a long syllabus's reply).
     extraction_prompt_version: Literal["2", "3", "4"] = "2"
     # Deterministic steps after the extraction model (M9), each selectable so earlier results
-    # can be reproduced; empty is the MVP 1 behaviour. JSON list in the environment, e.g.
-    # AUTONOETIC_EXTRACTION_STEPS='["roles","spans","exclusions"]':
+    # can be reproduced. All seven are the default since 2026-12-12 (MC8 team decision; claim
+    # F1 on DEV 0.568 -> 0.764); AUTONOETIC_EXTRACTION_STEPS='[]' is the MVP 1 behaviour before
+    # it. JSON list in the environment, e.g. AUTONOETIC_EXTRACTION_STEPS='["roles","spans"]':
     # - "roles": a person named with a DS2 role cue word whom no claim links gets the claim;
     # - "spans": a value is extended to the whole phrase the DS2 rules span (a status phrase,
     #   "10% per day", "£2,400 a month");
@@ -213,9 +214,10 @@ class Settings(BaseSettings):
     #   "... 2026, 10:00") takes the quote's own wording, so the verifier keeps it;
     # - "dedupe": a later claim repeating an earlier one's value (or part of it) where their
     #   quotes overlap is dropped (one statement, one claim; for the value pass's merge).
-    extraction_steps: frozenset[ExtractionStep] = frozenset()
+    extraction_steps: frozenset[ExtractionStep] = frozenset(get_args(ExtractionStep))
     # One more extraction call per batch for the value predicates (topic_of, weights, places,
-    # statuses, titles), prompt memory-extraction-values v1, merged into the main answer.
+    # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. Off
+    # (MC8 team decision, 2026-12-12: -0.019 claim F1 on DEV and 50-80% more extraction time).
     extraction_value_pass: bool = False
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the

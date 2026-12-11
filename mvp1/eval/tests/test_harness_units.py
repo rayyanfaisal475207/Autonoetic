@@ -195,6 +195,40 @@ def test_aggregate_and_report() -> None:
     assert "| B | 1 | 1.000 |" in report
 
 
+def test_unsupported_claims_in_shown_answers_are_counted_against_the_gold() -> None:
+    """SAFE-03 / QUAL-04 on the answers shown to the user: shown claims all passed grounding,
+    so the gold counts them; the first-draft measure is kept beside it."""
+
+    def shown(c: EvalCase, answer: str, *, first: int, final: int) -> dict[str, object]:
+        out = CaseOutput(
+            answer, False, [], status="answered", first_claims=first, final_claims=final
+        )
+        return score_case(c, out, items={"syllabus": ITEM}, unselected=set())
+
+    good = shown(case(), "It is on 14 March.", first=3, final=2)  # one draft claim dropped
+    forbidden = shown(case(), "It moved to 7 March.", first=2, final=2)  # one stated
+    no_answer = case(expected_behaviour="abstain", gold_answer=None, gold_evidence=[])
+    unanswerable = shown(no_answer, "Room 1.02", first=2, final=2)
+    abstained = score_case(
+        no_answer,
+        CaseOutput("", True, [], status="abstained", first_claims=1, final_claims=0),
+        items={},
+        unselected=set(),
+    )
+    e08 = [s["e08"] for s in (good, forbidden, unanswerable, abstained)]
+    assert [(g["claims_shown"], g["claims_shown_unsupported"]) for g in e08] == [
+        (2, 0),
+        (2, 1),
+        (2, 2),
+        (0, 0),
+    ]
+    metrics = aggregate([good, forbidden, unanswerable, abstained])
+    assert metrics["e08_shown_unsupported_rate"] == round(3 / 6, 4)
+    assert metrics["e08_unsupported_rate"] == round(1 / 7, 4)  # first drafts, unchanged
+    nothing_shown = aggregate([abstained])
+    assert nothing_shown["e08_shown_unsupported_rate"] is None
+
+
 def test_subsets_cover_every_family_and_locked_worlds_are_refused(tmp_path: Path) -> None:
     cases = [
         case(case_id=f"dev-01-c{i:03d}", category=c)

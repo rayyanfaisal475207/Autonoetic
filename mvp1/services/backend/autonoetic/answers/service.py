@@ -134,7 +134,7 @@ class AnswerOptions:
 
     prompt_version: str = PROMPT_VERSION
     judge_prompt_version: str = grounding_judge.JUDGE_PROMPT_VERSION
-    injection_scan: str = "email"  # "all": the detector checks every chunk
+    injection_scan: str = "all"  # every chunk is checked; "email": email chunks only
     unsupported_claims: str = "drop"  # "regenerate": any unsupported claim regenerates
     past_filter: str = "2"
     release: str = "batch"  # "first_claim": send the first grounded claim before the rest

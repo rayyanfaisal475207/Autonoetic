@@ -3,6 +3,8 @@
 from datetime import UTC, date, datetime
 from uuid import UUID
 
+import pytest
+
 from autonoetic.answers.evidence import build_package
 from autonoetic.answers.generate import AnswerClaim
 from autonoetic.answers.grounding import check_claim
@@ -427,6 +429,33 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
         "sufficiency_judge": "off",
     }
     assert AnswerOptions.from_settings(Settings()) == AnswerOptions()
+
+
+def test_the_mc8_defaults_are_the_full_injection_scan_and_every_extraction_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MC8 team decision (2026-12-12): every chunk is checked for injected text, the seven
+    deterministic extraction steps run, the value pass stays off; '[]' and 'email' still give
+    the behaviour before."""
+    from autonoetic.answers.service import AnswerOptions
+    from autonoetic.config import Settings
+
+    for name in (
+        "AUTONOETIC_INJECTION_SCAN",
+        "AUTONOETIC_EXTRACTION_STEPS",
+        "AUTONOETIC_EXTRACTION_VALUE_PASS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    defaults = Settings()
+    assert defaults.injection_scan == "all" and AnswerOptions().injection_scan == "all"
+    assert defaults.extraction_steps == frozenset(
+        {"roles", "spans", "exclusions", "names", "tables", "dates", "dedupe"}
+    )
+    assert defaults.extraction_value_pass is False
+    monkeypatch.setenv("AUTONOETIC_EXTRACTION_STEPS", "[]")
+    monkeypatch.setenv("AUTONOETIC_INJECTION_SCAN", "email")
+    before = Settings()
+    assert before.extraction_steps == frozenset() and before.injection_scan == "email"
 
 
 def test_the_questions_embedding_starts_early_and_other_texts_embed_as_usual() -> None:
