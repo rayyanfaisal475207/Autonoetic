@@ -327,3 +327,52 @@ def test_retrieval_eligible_dispatches_and_fails_closed(
         ).one()
     assert tuple(result) == (True, False, False)  # research export is off by default
     assert MIDTERM  # the shared fixture text is the outline used above
+
+
+def test_retiring_a_value_after_it_superseded_another_keeps_outbox_keys_unique(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """Notice Y supersedes notice X's midterm date (a ``fact.superseded`` event at the fact's
+    row version). Y's next version no longer states it, so X's date is current again and Y's
+    is retired. The retiring event takes the fact's new row version (the outbox key is type,
+    fact and row version): at the old one it repeated the first event's key, and the whole
+    extraction of Y's new version rolled back and was retried for ever."""
+    x_line, x_draft = notice("Saturday 14 March 2026, 09:00")
+    script.on(x_line, x_draft)
+    upload(pipe, tenant, x_line, "notice-x.txt")
+    y_line, y_draft = notice("Monday 16 March 2026, 09:00")
+    script.on(y_line, y_draft)
+    pipe.clock.advance(timedelta(days=1))
+    y_item = upload(pipe, tenant, y_line, "notice-y.txt")
+    before = facts(pipe, tenant)[("event_time", "midterm")]
+    assert sorted(v[1] for v in before) == ["current", "superseded"]
+
+    revised = "Registrar notice, revised: the CS-401 midterm date will be announced."
+    script.on(
+        revised,
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "CS-401", "project", revised)],
+            "claims": [],
+        },
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        y_item,
+        revised.encode(),
+        "notice-y.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    after = dict((v[0], v[1:3]) for v in facts(pipe, tenant)[("event_time", "midterm")])
+    assert after["Saturday 14 March 2026, 09:00"][0] == "current"
+    assert after["Monday 16 March 2026, 09:00"] == ("superseded", "MISSING_FROM_NEW_VERSION")
+    keys = owner_rows(
+        pipe.db,
+        "SELECT o.aggregate_version FROM outbox_events o"
+        " WHERE o.user_id = :u AND o.event_type = 'fact.superseded' ORDER BY 1",
+        u=tenant.user_id,
+    )
+    assert len(keys) == 2 and keys[0] != keys[1]
