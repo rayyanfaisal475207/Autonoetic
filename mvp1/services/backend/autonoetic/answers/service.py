@@ -20,6 +20,7 @@ Nothing is answered without evidence in B, B′ and C: an insufficient package a
 import re
 import time
 from collections.abc import Generator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
@@ -128,7 +129,7 @@ class AnswerOptions:
     """Versioned behaviour of the answer pipeline (``Settings``: AUTONOETIC_ANSWER_PROMPT_VERSION,
     AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION, AUTONOETIC_INJECTION_SCAN,
     AUTONOETIC_ANSWER_UNSUPPORTED_CLAIMS, AUTONOETIC_ANSWER_PAST_FILTER,
-    AUTONOETIC_ANSWER_RELEASE). Recorded in every run's
+    AUTONOETIC_ANSWER_RELEASE, AUTONOETIC_ANSWER_SUFFICIENCY_JUDGE). Recorded in every run's
     configuration, so a result names the behaviour that produced it."""
 
     prompt_version: str = PROMPT_VERSION
@@ -137,6 +138,7 @@ class AnswerOptions:
     unsupported_claims: str = "drop"  # "regenerate": any unsupported claim regenerates
     past_filter: str = "2"
     release: str = "batch"  # "first_claim": send the first grounded claim before the rest
+    sufficiency_judge: str = "on"  # "off": the rules alone decide whether to generate
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AnswerOptions":
@@ -147,6 +149,7 @@ class AnswerOptions:
             unsupported_claims=settings.answer_unsupported_claims,
             past_filter=settings.answer_past_filter,
             release=settings.answer_release,
+            sufficiency_judge=settings.answer_sufficiency_judge,
         )
 
     def as_dict(self) -> dict[str, str]:
@@ -155,6 +158,7 @@ class AnswerOptions:
             "unsupported_claims": self.unsupported_claims,
             "past_filter": self.past_filter,
             "release": self.release,
+            "sufficiency_judge": self.sufficiency_judge,
         }
 
 
@@ -184,7 +188,34 @@ class TimedEmbedder:
             self.ms += (time.perf_counter() - started) * 1000
 
 
+class _EarlyEmbedding:
+    """The question's embedding, started before the database retrievers run, so its round
+    trip to the embedding server overlaps them (PERF-02). Other texts embed as usual."""
+
+    def __init__(self, inner: Embedder, question: str, pool: ThreadPoolExecutor) -> None:
+        self.inner = inner
+        self.model_version = inner.model_version
+        self.dimension = inner.dimension
+        self.question = question
+        self.future = pool.submit(inner.embed, [question])
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        if list(texts) == [self.question]:
+            return self.future.result()
+        return self.inner.embed(texts)
+
+
 def retrieve(
+    deps: AnswerDeps, user_id: UUID, plan: QueryPlan, condition: Condition
+) -> list[Candidate]:
+    if condition in (Condition.B, Condition.C):
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            early = _EarlyEmbedding(deps.embedder, plan.question, pool)
+            return _retrieve(replace(deps, embedder=early), user_id, plan, condition)
+    return _retrieve(deps, user_id, plan, condition)
+
+
+def _retrieve(
     deps: AnswerDeps, user_id: UUID, plan: QueryPlan, condition: Condition
 ) -> list[Candidate]:
     if condition is Condition.A:
@@ -385,7 +416,8 @@ def answer_run(
     if condition is not Condition.A:
         stages.append("checking_evidence")
         with steps.step("check_evidence", usage):
-            package = judge_sufficiency(deps.gateway, ctx, package, question)
+            if options.sufficiency_judge == "on":
+                package = judge_sufficiency(deps.gateway, ctx, package, question)
         trace["sufficiency"] = {
             "status": package.status,
             "reason": package.reason,

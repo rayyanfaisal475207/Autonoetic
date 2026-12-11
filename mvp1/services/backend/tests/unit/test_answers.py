@@ -411,6 +411,7 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
             answer_unsupported_claims="regenerate",
             answer_past_filter="1",
             answer_release="first_claim",
+            answer_sufficiency_judge="off",
         )
     )
     assert prompt_versions(legacy) == {
@@ -423,5 +424,30 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
         "unsupported_claims": "regenerate",
         "past_filter": "1",
         "release": "first_claim",
+        "sufficiency_judge": "off",
     }
     assert AnswerOptions.from_settings(Settings()) == AnswerOptions()
+
+
+def test_the_questions_embedding_starts_early_and_other_texts_embed_as_usual() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    from autonoetic.answers.service import _EarlyEmbedding
+    from autonoetic.projection.embeddings import HashingEmbedder
+
+    class Counting(HashingEmbedder):
+        calls: list[list[str]] = []
+
+        def embed(self, texts):  # type: ignore[no-untyped-def]
+            self.calls.append(list(texts))
+            return super().embed(texts)
+
+    inner = Counting()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        early = _EarlyEmbedding(inner, "When is the midterm?", pool)
+        assert early.embed(["When is the midterm?"]) == HashingEmbedder().embed(
+            ["When is the midterm?"]
+        )
+        assert early.embed(["other"]) == HashingEmbedder().embed(["other"])
+    assert inner.calls == [["When is the midterm?"], ["other"]]
+    assert early.model_version == inner.model_version

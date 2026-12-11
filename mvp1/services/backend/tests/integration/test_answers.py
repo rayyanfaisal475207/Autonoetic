@@ -15,7 +15,13 @@ from autonoetic_contracts.enums import DataClass
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from autonoetic.answers.service import AnswerDeps, AnswerOptions, Condition, answer_run
+from autonoetic.answers.service import (
+    AnswerDeps,
+    AnswerOptions,
+    Condition,
+    answer_question,
+    answer_run,
+)
 from autonoetic.api.app import create_app
 from autonoetic.config import Settings
 from autonoetic.deletion.service import request_document_deletion
@@ -747,3 +753,65 @@ def test_a_released_claim_streams_first_and_the_stored_answer_matches(
     events, answer = ask(chat, "Who won the 1998 chess olympiad?")
     assert answer["status"] == "abstained" and events[-1][0] == "answer.abstained"
     assert answer["run"]["first_token_ms"] > 0
+
+
+def test_without_the_sufficiency_judge_the_rules_decide_and_the_answer_is_still_checked(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers
+) -> None:
+    """``sufficiency_judge`` "off" (PERF-03 option): no sufficiency call; the rules still
+    abstain without relevant evidence, and every claim is still judged before it is shown."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "When is the CS-401 midterm",
+        {
+            "claims": [
+                {"text": "The CS-401 midterm is on Saturday 14 March 2026.", "cite": "14 March"}
+            ]
+        },
+    )
+    asked: list[str] = []
+
+    def judge(model: str, messages: Sequence[Message], schema: Any) -> str:
+        if any(m.content.startswith("You check whether evidence") for m in messages):
+            asked.append("sufficiency")
+            return json.dumps({"answering": [], "sufficient": False, "missing": []})
+        asked.append("entailment")
+        return json.dumps({"supported": [True]})
+
+    gateway = LlmGateway(
+        adapters={
+            "stub": StubAdapter(responder=both(script, answers)),
+            "local": StubAdapter("local", responder=judge),
+        },
+        routes={**DEFAULT_ROUTES, "judge": ModelRoute("local", "judge-model")},
+        clock=pipe.clock,
+    )
+
+    def answer(question: str, sufficiency: str) -> Any:
+        deps = AnswerDeps(
+            engine=pipe.db.app,
+            gateway=gateway,
+            vectors=pipe.vectors,
+            embedder=pipe.embedder,
+            options=AnswerOptions(sufficiency_judge=sufficiency),
+        )
+        return answer_question(
+            deps,
+            user_id=tenant.user_id,
+            data_class=DataClass.SYNTHETIC,
+            timezone="Asia/Karachi",
+            question=question,
+            condition=Condition.C,
+            now=pipe.clock.now(),
+        )
+
+    judged = answer("When is the CS-401 midterm exam?", "on")
+    assert judged.status == "abstained" and judged.reason_code == "judge_insufficient"
+    assert asked == ["sufficiency"]
+
+    asked.clear()
+    ruled = answer("When is the CS-401 midterm exam?", "off")
+    assert ruled.status == "answered" and asked == ["entailment"]
+    assert "calls" not in next(s for s in ruled.steps.items if s["name"] == "check_evidence")
+    assert answer("Who won the 1998 chess olympiad?", "off").reason_code == ("no_relevant_evidence")

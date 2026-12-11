@@ -174,13 +174,17 @@ class Settings(BaseSettings):
     #   updated, revised and replaced values;
     # - release "batch": the answer is sent once every claim is checked; "first_claim" (with
     #   "drop"): the first claim is judged alone and sent as soon as it is grounded, the rest
-    #   are judged in a second call (PERF-03).
+    #   are judged in a second call (PERF-03);
+    # - sufficiency judge "on": a model call decides whether the evidence can answer before the
+    #   answer is generated; "off": the rules alone decide, and the answer model abstains itself
+    #   (one model call fewer, PERF-03; a team decision, not a default).
     answer_prompt_version: Literal["2", "3"] = "3"
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
     answer_past_filter: Literal["1", "2"] = "2"
     answer_release: Literal["batch", "first_claim"] = "batch"
+    answer_sufficiency_judge: Literal["on", "off"] = "on"
     # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
     # (role cue words, what is not a claim, whole values) and a second example.
     extraction_prompt_version: Literal["2", "3"] = "2"
