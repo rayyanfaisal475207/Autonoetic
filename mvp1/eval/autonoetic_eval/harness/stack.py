@@ -95,6 +95,8 @@ class Stack:
             gateway=self.gateway,
             injection_scan=self.settings.injection_scan,
             extraction_prompt_version=self.settings.extraction_prompt_version,
+            extraction_steps=frozenset(self.settings.extraction_steps),
+            extraction_value_pass=self.settings.extraction_value_pass,
         )
         self.consumers_run: list[str] = []
 

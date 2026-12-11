@@ -271,3 +271,42 @@ def test_harness_settings_never_redirect_the_callback(monkeypatch: pytest.Monkey
     the callback's JSON, so with that URL the calendar would silently never connect."""
     monkeypatch.setenv("AUTONOETIC_CONNECTIONS_RETURN_URL", "http://localhost:3000/calendar")
     assert harness_settings().connections_return_url is None
+
+
+def test_the_harness_worker_gets_the_extraction_settings(tmp_path: Path) -> None:
+    """A baseline run with AUTONOETIC_EXTRACTION_STEPS or the value pass must extract with
+    them: the harness builds its own worker dependencies from the settings."""
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+    from typing import Any, cast
+
+    from autonoetic.clock import SimulatedClock
+    from autonoetic.config.settings import Settings
+
+    from autonoetic_eval.harness.stack import Stack
+
+    settings = Settings(
+        environment="test",
+        extraction_prompt_version="4",
+        extraction_steps=frozenset({"roles", "dedupe"}),
+        extraction_value_pass=True,
+        injection_scan="all",
+    )
+    nothing = cast(Any, SimpleNamespace(sync=None, app=None, relay=None, eval=None))
+    stack = Stack(
+        engines=nothing,
+        objects_root=tmp_path,
+        vectors=cast(Any, None),
+        embedder=cast(Any, None),
+        gateway=cast(Any, None),
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+        mock=cast(Any, SimpleNamespace(base_url="http://127.0.0.1:9")),
+        settings=settings,
+    )
+    try:
+        assert stack.deps.extraction_steps == frozenset({"roles", "dedupe"})
+        assert stack.deps.extraction_value_pass is True
+        assert stack.deps.extraction_prompt_version == "4"
+        assert stack.deps.injection_scan == "all"
+    finally:
+        stack.http.close()
