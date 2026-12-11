@@ -71,3 +71,5 @@ Generated 2026-12-10 by `python -m autonoetic_eval.baseline` at git `ddb62fd`. M
 |---|---|---|---|
 | dev-01 | `sha256:1f2dfcef6eee` | 2/2 completed, residue 0 | 76 |
 | dev-02 | `sha256:569f6fc53e2c` | 2/2 completed, residue 0 | 484 |
+
+**nDCG@10 correction (2026-12-11):** the scorer is fixed; this withdrawn run's nDCG@10 is re-scored in the [nDCG re-score](../mvp1-ndcg-rescore/README.md).

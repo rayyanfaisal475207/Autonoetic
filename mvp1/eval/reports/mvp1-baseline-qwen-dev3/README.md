@@ -99,3 +99,5 @@ Generated 2026-12-10 by `python -m autonoetic_eval.baseline` at git `2d42c88`. M
 | dev-01 | `sha256:295c4d01e2a0` | 2/2 completed, residue 0 | 65 |
 | dev-02 | `sha256:6f84ab3142b2` | 2/2 completed, residue 0 | 196 |
 | val-01 | `sha256:77ab78d5770e` | 2/2 completed, residue 0 | 344 |
+
+**nDCG@10 correction (2026-12-11):** the scorer is fixed; this withdrawn run's nDCG@10 is re-scored in the [nDCG re-score](../mvp1-ndcg-rescore/README.md).

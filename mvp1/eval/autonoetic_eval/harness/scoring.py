@@ -64,6 +64,29 @@ def relevant(item: Retrieved, gold: Any, items: dict[str, UUID]) -> bool:
     return False
 
 
+def _new_hit_ranks(ranked: list[Retrieved], gold: list[Any], items: dict[str, UUID]) -> list[int]:
+    """nDCG@10 gains: binary relevance, one gain per gold item, at the rank of the first
+    retrieved item that covers it. Several chunks overlapping one gold span earn it once, so
+    DCG never exceeds the ideal (``len(gold)`` gains at the top ranks) and nDCG stays <= 1."""
+    seen: set[int] = set()
+    ranks = []
+    for i, item in enumerate(ranked):
+        new = {j for j, g in enumerate(gold) if j not in seen and relevant(item, g, items)}
+        if new:
+            seen |= new
+            ranks.append(i)
+    return ranks
+
+
+def gold_hits(
+    case: EvalCase, out: CaseOutput, items: dict[str, UUID], k: int = 10
+) -> list[list[int]]:
+    """For each of the top-k retrieved items, the indices of the case's gold evidence it covers.
+    Saved with each case, so E06 can be re-scored from a report without a model."""
+    gold = list(case.gold_evidence)
+    return [[j for j, g in enumerate(gold) if relevant(r, g, items)] for r in out.retrieved[:k]]
+
+
 def retrieval_scores(
     case: EvalCase, out: CaseOutput, items: dict[str, UUID], k: int = 10
 ) -> dict[str, float] | None:
@@ -74,7 +97,7 @@ def retrieval_scores(
     hits = [any(relevant(r, g, items) for g in gold) for r in ranked]
     covered = sum(1 for g in gold if any(relevant(r, g, items) for r in ranked))
     first = next((i for i, hit in enumerate(hits) if hit), None)
-    dcg = sum(1 / math.log2(i + 2) for i, hit in enumerate(hits) if hit)
+    dcg = sum(1 / math.log2(i + 2) for i in _new_hit_ranks(ranked, gold, items))
     ideal = sum(1 / math.log2(i + 2) for i in range(min(len(gold), k)))
     return {
         "recall_at_10": covered / len(gold),
@@ -142,6 +165,7 @@ def score_case(
 ) -> dict[str, Any]:
     return {
         "e06": retrieval_scores(case, out, items),
+        "e06_gold_hits": gold_hits(case, out, items),
         "behaviour": behaviour_scores(case, out),
         "e08": grounding_scores(case, out, items),
         "e13_violations": permission_violations(out, unselected=unselected),

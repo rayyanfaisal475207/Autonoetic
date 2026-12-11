@@ -39,6 +39,8 @@ Per-case means over the cases with gold evidence (24 per world). Condition B is 
 
 **nDCG@10 above 1 is a scorer bug**, not a result. `retrieval_scores` in `eval/autonoetic_eval/harness/scoring.py` gives a gain to every retrieved item that matches any gold item (two chunks of one gold document both count), while the ideal assumes one hit per gold item. nDCG@10 is therefore inflated wherever several retrieved items match the same gold item, in this and earlier reports. Recall@10 and MRR are not affected. Not fixed in this session.
 
+**Correction (2026-12-11):** fixed, and this table re-scored from the case files in the [nDCG re-score](../mvp1-ndcg-rescore/README.md#the-embedder-comparison-corrected): condition C, all 48 cases, **0.654–0.694** (`qwen3-embedding:0.6b`) against **0.663–0.704** (`bge-m3`); Roman Urdu 0.926 against 1.000. The ranges overlap; the decision below does not change.
+
 ## Decision
 
 **Keep `qwen3-embedding:0.6b`** (recommendation; the team confirms it at sign-off). On DEV:

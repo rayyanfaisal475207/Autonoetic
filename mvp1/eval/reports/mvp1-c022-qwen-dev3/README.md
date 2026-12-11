@@ -25,7 +25,7 @@ Condition C has **0 forbidden claims** on DEV-01 ([dev-01.md](dev-01.md), [dev-0
 
 | | This run (`dev.3`) | Tuned baseline (`dev.2`, 2026-11-30) |
 |---|---|---|
-| E06 Recall@10 | 0.812 (MRR 0.600, nDCG@10 0.737) | 0.917 |
+| E06 Recall@10 | 0.812 (MRR 0.600, nDCG@10 0.737; corrected 0.615–0.644, see the [nDCG re-score](../mvp1-ndcg-rescore/README.md)) | 0.917 |
 | Behaviour correct | 0.800 | 0.862 |
 | Answered | 20 of 30 | 24 |
 | E08 unsupported (first-draft claims) | **0.171** (7 of 41) | 0.046 |

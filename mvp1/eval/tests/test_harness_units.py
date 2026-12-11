@@ -1,5 +1,6 @@
 """Harness scorers, case subsets and the report, without a database."""
 
+import math
 from pathlib import Path
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from autonoetic_eval.harness.report import render
 from autonoetic_eval.harness.scoring import (
     aggregate,
     behaviour_scores,
+    gold_hits,
     permission_violations,
     retrieval_scores,
     score_case,
@@ -77,6 +79,38 @@ def test_retrieval_scores_rank_the_first_relevant_item() -> None:
         )
         is None
     )
+
+
+def test_ndcg_counts_each_gold_item_once_and_stays_within_one() -> None:
+    # Three chunks overlap the one gold span: the old scorer summed all three (nDCG 2.13)
+    out = CaseOutput("", True, [], [chunk("K1", 0, 12), chunk("K2", 15, 40), chunk("K3", 18, 30)])
+    scores = retrieval_scores(case(), out, {"syllabus": ITEM})
+    assert scores == {"recall_at_10": 1.0, "mrr": 1.0, "ndcg_at_10": 1.0}
+    # Two gold spans, hit at ranks 2 and 4 with a repeat in between
+    second = {
+        "kind": "document",
+        "doc_id": "syllabus",
+        "version": 1,
+        "char_start": 50,
+        "char_end": 60,
+        "quote": "y" * 10,
+    }
+    two = case(gold_evidence=[case().gold_evidence[0].model_dump(), second])
+    out = CaseOutput(
+        "",
+        True,
+        [],
+        [chunk("K1", 100, 200), chunk("K2", 0, 15), chunk("K3", 12, 18), chunk("K4", 55, 58)],
+    )
+    scores = retrieval_scores(two, out, {"syllabus": ITEM})
+    assert scores is not None
+    ideal = 1 + 1 / math.log2(3)
+    assert scores["ndcg_at_10"] == pytest.approx((1 / math.log2(3) + 1 / math.log2(5)) / ideal)
+    assert gold_hits(two, out, {"syllabus": ITEM}) == [[], [0], [0], [1]]
+    many = CaseOutput("", True, [], [chunk(f"K{i}", 10, 20) for i in range(10)])
+    for gold in (case(), two):
+        result = retrieval_scores(gold, many, {"syllabus": ITEM})
+        assert result is not None and 0.0 <= result["ndcg_at_10"] <= 1.0
 
 
 def test_behaviour_answer_match_and_forbidden_claims() -> None:

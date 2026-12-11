@@ -31,6 +31,8 @@ Condition C, the product's condition, against the provisional targets. VAL-01 is
 
 nDCG@10 is inflated by a scorer bug (see the [embedder comparison](../mvp1-embedder-bge-m3-dev3-v2/README.md#e06-by-embedder)); Recall@10 and MRR are not affected.
 
+**Correction (2026-12-11):** the scorer is fixed and this report re-scored from its case files ([nDCG re-score](../mvp1-ndcg-rescore/README.md)). Condition C nDCG@10 is **0.629–0.664** (DEV-01), **0.680–0.725** (DEV-02) and **0.672–0.701** (VAL-01), not 0.743 / 0.766 / 0.859. The numbers above are left as they were generated.
+
 ### c022 (DEV-01): confirmed
 
 The unanswerable exam-room question, answered with the weekly class room in the tuned baseline. Here, with the calendar and its class timetable present: **abstained** (reason `unsupported`), **forbidden claims 0**; its one first-draft claim failed grounding, so the answer regenerated and abstained, as the `event_not_in_evidence` guard intends. The trace that would name the reason was in the throwaway database.
