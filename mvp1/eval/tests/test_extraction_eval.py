@@ -163,3 +163,27 @@ def test_the_plain_stub_extracts_nothing(world: Path) -> None:
     report = evaluate(world, _gateway(StubAdapter()), only={"class-timetable", "cs401-syllabus"})
     assert all(report["e02"][k]["tp"] == 0 for k in ("entity", "claim", "date", "commitment"))
     assert report["e03"]["rate"] == 1.0 and report["usage"]["cost_usd"] == 0.0
+
+
+def test_the_breakdown_explains_each_lost_claim(world: Path) -> None:
+    from autonoetic_eval.extraction_breakdown import breakdown, render
+
+    report = evaluate(world, _gateway(oracle_for(world)), only={"cs401-syllabus"})
+    clean = breakdown(report, world)
+    assert clean["fn"] == [] and clean["fp"] == [] and clean["date_fn"] == []
+    assert clean["tp_by_predicate"] == clean["gold_by_predicate"]
+
+    document = report["documents"][0]
+    claims = [p for p in document["predictions"] if p["kind"] == "claim"]
+    dropped, shifted = claims[0], {**claims[1], "end": claims[1]["start"] + 1}
+    kept = [p for p in document["predictions"] if p is not dropped and p is not claims[1]]
+    broken = breakdown(
+        {**report, "documents": [{**document, "predictions": [*kept, shifted]}]}, world
+    )
+    assert sorted(r[2] for r in broken["fn"]) in (
+        ["not extracted", "span boundary"],
+        ["entity only", "span boundary"],
+        ["span boundary", "typed as date"],
+    )
+    assert [r[0] for r in broken["fp"]] == ["span boundary"]
+    assert "span boundary" in render(broken)
