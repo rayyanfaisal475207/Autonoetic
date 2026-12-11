@@ -214,6 +214,9 @@ class Settings(BaseSettings):
     # - "dedupe": a later claim repeating an earlier one's value (or part of it) where their
     #   quotes overlap is dropped (one statement, one claim; for the value pass's merge).
     extraction_steps: frozenset[ExtractionStep] = frozenset()
+    # One more extraction call per batch for the value predicates (topic_of, weights, places,
+    # statuses, titles), prompt memory-extraction-values v1, merged into the main answer.
+    extraction_value_pass: bool = False
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

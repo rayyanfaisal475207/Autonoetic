@@ -89,6 +89,7 @@ def worker_deps() -> WorkerDeps:
         injection_scan=settings.injection_scan,
         extraction_prompt_version=settings.extraction_prompt_version,
         extraction_steps=frozenset(settings.extraction_steps),
+        extraction_value_pass=settings.extraction_value_pass,
     )
 
 

@@ -56,6 +56,8 @@ from autonoetic.extraction.engine import (
 from autonoetic.extraction.prompt import (
     PROMPT_ID,
     PROMPT_VERSION,
+    VALUE_PROMPT_ID,
+    VALUE_PROMPT_VERSION,
 )
 from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
@@ -88,6 +90,7 @@ def extraction_config(
     model_key: str,
     prompt_version: str = PROMPT_VERSION,
     steps: frozenset[str] = frozenset(),
+    value_pass: bool = False,
 ) -> tuple[str, dict[str, Any]]:
     """The configuration version of an extraction run (QUAL-06). The deterministic steps
     (AUTONOETIC_EXTRACTION_STEPS) are recorded when any is on; with none the version is the
@@ -105,6 +108,8 @@ def extraction_config(
     }
     if steps:
         config["steps"] = sorted(steps)
+    if value_pass:
+        config["prompts"][VALUE_PROMPT_ID] = VALUE_PROMPT_VERSION
     return config_version("memory_extraction", config)
 
 
@@ -531,6 +536,7 @@ def extract_document_version(
     injection_scan: str = "email",
     prompt_version: str = PROMPT_VERSION,
     extraction_steps: frozenset[str] = frozenset(),
+    value_pass: bool = False,
 ) -> ExtractOutcome:
     """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
     chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN)."""
@@ -610,7 +616,9 @@ def extract_document_version(
             usage=usage,
         )
         run_id = uuid7(now)
-        version_id, config = extraction_config(model_key, prompt_version, extraction_steps)
+        version_id, config = extraction_config(
+            model_key, prompt_version, extraction_steps, value_pass
+        )
         start_run(
             session,
             RunSpec(
@@ -650,6 +658,7 @@ def extract_document_version(
             document,
             prompt_version=prompt_version,
             steps=extraction_steps,
+            value_pass=value_pass,
         )
 
     with tenant_transaction(engine, user_id) as session:

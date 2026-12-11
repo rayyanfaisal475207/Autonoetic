@@ -271,6 +271,115 @@ def test_no_steps_is_the_earlier_behaviour_and_steps_reach_the_verifier() -> Non
     ]
 
 
+# --- the value pass ----------------------------------------------------------------------------
+
+
+def test_the_value_pass_adds_only_value_claims_and_their_entities() -> None:
+    import json
+
+    from autonoetic.clock import SimulatedClock
+    from autonoetic.extraction.engine import extract
+    from autonoetic.llm_gateway import DEFAULT_ROUTES, CallContext, LlmGateway
+    from autonoetic.llm_gateway.adapters.stub import StubAdapter
+
+    text = "Loom guild plan. The guild covers warp prep and natural dyes. Fee: €20 a term."
+    guild = {
+        "ref": "e1",
+        "name": "Loom guild",
+        "type": "organization",
+        "chunk": "C1",
+        "quote": "Loom guild plan.",
+    }
+    first = json.dumps({"document_kind": "official", "entities": [guild]})
+    glean = json.dumps({"document_kind": "official"})
+    values = json.dumps(
+        {
+            "document_kind": "official",
+            "entities": [
+                {
+                    "ref": "n1",
+                    "name": "spare",
+                    "type": "project",
+                    "chunk": "C1",
+                    "quote": "Loom guild plan.",
+                }
+            ],
+            "claims": [
+                {
+                    "subject": "e1",
+                    "predicate": "topic_of",
+                    "value": "warp prep and natural dyes",
+                    "chunk": "C1",
+                    "quote": "The guild covers warp prep and natural dyes.",
+                    "confidence": 0.9,
+                },
+                {
+                    "subject": "e1",
+                    "predicate": "topic_of",
+                    "value": "€20 a term",
+                    "chunk": "C1",
+                    "quote": "Fee: €20 a term.",
+                    "confidence": 0.9,
+                },
+                {
+                    "subject": "e1",
+                    "predicate": "event_time",
+                    "date_text": "a term",
+                    "chunk": "C1",
+                    "quote": "Fee: €20 a term.",
+                    "confidence": 0.9,
+                },
+            ],
+            "commitments": [
+                {
+                    "description": "x",
+                    "chunk": "C1",
+                    "quote": "Fee: €20 a term.",
+                    "confidence": 0.9,
+                    "owner_confidence": 0.1,
+                }
+            ],
+        }
+    )
+    stub = StubAdapter(replies=[first, glean, values])
+    gateway = LlmGateway(
+        adapters={"stub": stub},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+    )
+    ctx = CallContext.synthetic(
+        purpose="extraction", prompt_id="memory-extraction", prompt_version="2"
+    )
+    document = ExtractionInput(
+        "Loom guild plan",
+        [_chunk(text)],
+        datetime(2026, 1, 1, tzinfo=UTC),
+        "UTC",
+        "Someone Else",
+        None,
+    )
+    off = extract(gateway, ctx, document)
+    assert off.batches[0].verification is not None
+    assert off.batches[0].verification.claims == []
+
+    stub = StubAdapter(replies=[first, glean, values])
+    gateway = LlmGateway(
+        adapters={"stub": stub},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+    )
+    on = extract(gateway, ctx, document, value_pass=True)
+    verification = on.batches[0].verification
+    assert verification is not None
+    assert [c.value_display for c in verification.claims] == [
+        "warp prep and natural dyes",
+        "€20 a term",
+    ]  # the date claim, the commitment and the unused entity are not taken
+    assert verification.commitments == [] and [e.ref for e in verification.entities] == ["e1"]
+    system = stub.requests[-1][1][1].content  # after the gateway's schema instruction
+    assert "e1 (organization): Loom guild" in system and "topic_of" in system
+
+
 # --- names -------------------------------------------------------------------------------------
 
 

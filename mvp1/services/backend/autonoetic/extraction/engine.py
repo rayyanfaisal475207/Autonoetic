@@ -22,8 +22,10 @@ from autonoetic.extraction.names import reanchor_dates, reanchor_names
 from autonoetic.extraction.prompt import (
     GLEAN_REQUEST,
     PROMPT_VERSION,
+    VALUE_PREDICATES,
     PromptChunk,
     build_messages,
+    build_value_messages,
 )
 from autonoetic.extraction.roles import add_role_claims
 from autonoetic.extraction.spans import drop_repeated_values, extend_values
@@ -183,6 +185,42 @@ def shown_text(chunk: ChunkText) -> str:
     return text
 
 
+def _value_pass(
+    gateway: LlmGateway,
+    ctx: CallContext,
+    route: str,
+    document: ExtractionInput,
+    batch: Sequence[ChunkText],
+    draft: DraftExtraction,
+) -> DraftExtraction:
+    """One more call for the value predicates (``VALUE_PREDICATES``), merged into ``draft``.
+    Only its value claims and the entities they need are kept; a failed call keeps ``draft``."""
+    messages = build_value_messages(
+        title=document.title,
+        chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
+        entities=[(e.ref, e.type.value, e.name) for e in draft.entities],
+        provenance=document.provenance,
+    )
+    try:
+        extra = gateway.generate_structured(ctx, route, messages, DraftExtraction).value
+    except GatewayError:
+        return draft
+    claims = [
+        c
+        for c in extra.claims
+        if c.predicate in VALUE_PREDICATES and c.value and not c.date_text and c.object is None
+    ]
+    used = {c.subject for c in claims}
+    known = {e.ref for e in draft.entities}
+    entities = [e for e in extra.entities if e.ref in used and e.ref not in known]
+    return merge_drafts(
+        draft,
+        extra.model_copy(
+            update={"entities": entities, "claims": claims, "commitments": [], "goals": []}
+        ),
+    )
+
+
 def finish_batch(
     draft: DraftExtraction,
     batch: Sequence[ChunkText],
@@ -228,6 +266,7 @@ def extract(
     gleaning: int = GLEANING_PASSES,
     prompt_version: str = PROMPT_VERSION,
     steps: frozenset[str] = frozenset(),
+    value_pass: bool = False,
     on_draft: Callable[[list[str], DraftExtraction], None] | None = None,
 ) -> ExtractionOutcome:
     """``steps``: the deterministic post-extraction steps to apply (``finish_batch``).
@@ -279,6 +318,8 @@ def extract(
                 except GatewayError:
                     break  # keep what the first answer found
                 draft = merge_drafts(draft, extra.value)
+            if value_pass:
+                draft = _value_pass(gateway, ctx, route, document, batch, draft)
             if on_draft is not None:
                 on_draft(labels, draft)
             verification = finish_batch(draft, batch, document, steps=steps)

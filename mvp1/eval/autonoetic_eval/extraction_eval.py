@@ -377,6 +377,7 @@ def evaluate(
     prompt_version: str = PROMPT_VERSION,
     injection_scan: str = "email",
     steps: frozenset[str] = frozenset(),
+    value_pass: bool = False,
 ) -> dict[str, Any]:
     spec = yaml.safe_load((world / "spec" / "world.yaml").read_text(encoding="utf-8"))
     persona = yaml.safe_load((world / "spec" / "persona.yaml").read_text(encoding="utf-8"))
@@ -413,6 +414,7 @@ def evaluate(
             request,
             prompt_version=prompt_version,
             steps=steps,
+            value_pass=value_pass,
             on_draft=keep,
         )
         while (
@@ -429,6 +431,7 @@ def evaluate(
                 request,
                 prompt_version=prompt_version,
                 steps=steps,
+                value_pass=value_pass,
                 on_draft=keep,
             )
         usage += outcome.usage
@@ -456,6 +459,7 @@ def evaluate(
         "prompt": {"id": PROMPT_ID, "version": prompt_version},
         "injection_scan": injection_scan,
         "steps": sorted(steps),
+        "value_pass": value_pass,
         "scorer": {"role_span": ROLE_SPAN},
         "model": {"adapter": route.adapter, "model": route.model},
         "e02": scores,
@@ -525,6 +529,7 @@ def main(argv: list[str] | None = None) -> int:
             prompt_version=settings.extraction_prompt_version,
             injection_scan=settings.injection_scan,
             steps=frozenset(settings.extraction_steps),
+            value_pass=settings.extraction_value_pass,
         )
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.out:
