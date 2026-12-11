@@ -234,6 +234,40 @@ def test_the_prompt_fences_the_document_and_lists_the_predicates() -> None:
     assert "[C1]" in user
 
 
+def test_extraction_prompt_v3_adds_rules_and_a_second_example_and_v2_is_unchanged() -> None:
+    def system(**kw: str) -> str:
+        return build_messages(
+            title="outline",
+            chunks=[PromptChunk("C1", "text")],
+            anchor=ANCHOR,
+            timezone=TZ,
+            user_name="Hira Siddiqui",
+            user_email=None,
+            **kw,
+        )[0].content
+
+    v2, v3 = system(), system(version="3")
+    assert v2 == system(version="2") and "More rules for claims" not in v2
+    assert "More rules for claims" in v3 and "Example 2." in v3 and v3.startswith(v2[:200])
+    assert "Cue words: instructor, supervisor" in v3 and "Cue words" not in v2
+
+
+def test_extract_sends_the_selected_prompt_version() -> None:
+    stub = StubAdapter()
+    gateway = LlmGateway(
+        adapters={"stub": stub}, routes=DEFAULT_ROUTES, clock=SimulatedClock(ANCHOR)
+    )
+    ctx = CallContext.synthetic(
+        purpose="extraction", prompt_id="memory-extraction", prompt_version="3"
+    )
+    extract(gateway, ctx, _input(), gleaning=0, prompt_version="3")
+    extract(gateway, ctx, _input(), gleaning=0)
+    # The gateway puts its schema instruction first; the extraction prompt follows it.
+    systems = [msgs[1].content for _, msgs, _ in stub.requests]
+    assert len(systems) == 2 and "More rules for claims" in systems[0]
+    assert "More rules for claims" not in systems[-1]
+
+
 def _chunk(n: int, tokens: int) -> ChunkText:
     return ChunkText(UUID(int=n), f"C{n}", f"text {n}", n * 10, tokens)
 

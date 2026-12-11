@@ -14,7 +14,8 @@ from autonoetic_contracts.extraction import Predicate
 from autonoetic.llm_gateway.types import Message
 
 PROMPT_ID = "memory-extraction"
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "2"  # the default; AUTONOETIC_EXTRACTION_PROMPT_VERSION selects "3"
+PROMPT_VERSIONS = ("2", "3")
 
 PREDICATE_GUIDE: dict[Predicate, str] = {
     Predicate.HAS_DEADLINE: "a deadline or milestone date (submission, application, freeze)",
@@ -37,6 +38,43 @@ PREDICATE_GUIDE: dict[Predicate, str] = {
     Predicate.TOPIC_OF: "another stated fact about the subject: an amount, size, scope, "
     "room, quota, limit or reference number",
 }
+
+# v3 (M9, recall): predicates defined by the cue words people write (the DS2 annotation rules,
+# docs/evidence/ds2-coverage.md), what is not a claim, and the value span for each kind.
+PREDICATE_GUIDE_V3: dict[Predicate, str] = {
+    **PREDICATE_GUIDE,
+    Predicate.EVENT_LOCATION: "where an event, exam, meeting, flight or stay happens: a room, "
+    "hall, building, airport, hotel or office, also in a table row or itinerary line",
+    Predicate.ASSESSMENT_WEIGHT: "how much each assessment counts (for example 30%): one claim "
+    'per percentage, including combined items ("Quizzes and labs: 20%")',
+    Predicate.SUPERVISED_BY: "a person with a role of authority toward a course, project, "
+    "organization or event (object: that person). Cue words: instructor, supervisor, "
+    "co-supervisor, examiner, approver or approval from, sponsor, owner (also a risk or task "
+    'owner), organiser or organised by, host, chair, lead or led by, reviewed by, "submit ... '
+    'to", project manager, product owner',
+    Predicate.PROJECT_STATUS: "the current status of a project: the whole status phrase as "
+    'written ("amber: design freeze at risk"), not one word of it',
+    Predicate.TOPIC_OF: "another stated fact about the subject, as a short phrase copied "
+    "exactly: what a course covers, what to submit, a scope or priority item, an amount, fee, "
+    "budget, price or limit, a penalty, a size or count (team size, number of nights or "
+    "sites), a prize, a team or department, or a reference code",
+}
+
+_RULES_V3 = """
+More rules for claims:
+- Every person named with a role word gets a claim: the role word decides the predicate
+  (supervised_by for authority roles), and the person is the object, with that person's name
+  inside the quote.
+- One claim per value: a list of three percentages is three claims; the same fact stated in
+  two places of the document is two claims, each with its own quote.
+- A value is copied whole and exactly: "10% per day", "£2,400 a month", "Two nights",
+  "unit, integration and regression testing".
+- Not claims: who wrote, issued or prepared the document ("Prepared by", "Issued by"),
+  greetings, attendance and address lists ("Present:", "To:"), headings and column labels,
+  policy wording ("rules apply to all work"), a sentence that only describes a change ("moved
+  one week": the new value is the claim), and checklist items that do not say they are done.
+- Dates: a recurring slot with no single date ("Wednesdays 15:00-16:00") is an event_time
+  claim with value, not date_text. A due date inside a commitment is also a due_date claim."""
 
 _SYSTEM = """You read one document for a personal memory assistant and list what it states.
 
@@ -80,6 +118,31 @@ Rules:
   part), personal (the user's own notes or lists) or hearsay (second-hand reports, flyers).
 
 The document was added on {anchor}, time zone {timezone}. Read relative dates from that day."""
+
+# v3: a second made-up example for roles, scope and amounts (it overlaps no evaluation world).
+_EXAMPLE_V3 = """
+
+Example 2. For this chunk:
+[C2]
+EE-310 Signals: Course Outline. Lecturer: Dr. Omar Siddiq. Lab assistant: Mina Shah.
+The course covers sampling, filtering and spectral analysis. Lab reports: 15% each.
+Late work loses 5% per day. Submit the lab report to Mina Shah.
+
+the claims are (entities e1 "EE-310 Signals", e2 "Dr. Omar Siddiq", e3 "Mina Shah"):
+  {"subject": "e1", "predicate": "supervised_by", "object": "e2",
+   "quote": "EE-310 Signals: Course Outline. Lecturer: Dr. Omar Siddiq."}
+  {"subject": "e1", "predicate": "topic_of", "value": "sampling, filtering and spectral analysis",
+   "quote": "The course covers sampling, filtering and spectral analysis."}
+  {"subject": "e1", "predicate": "assessment_weight", "value": "15%", "qualifier": "lab reports",
+   "quote": "Lab reports: 15% each."}
+  {"subject": "e1", "predicate": "topic_of", "value": "5% per day", "qualifier": "late penalty",
+   "quote": "Late work loses 5% per day."}
+  {"subject": "e1", "predicate": "supervised_by", "object": "e3",
+   "quote": "Submit the lab report to Mina Shah."}
+  {"subject": "e3", "predicate": "works_on", "object": "e1",
+   "quote": "Lab assistant: Mina Shah."}
+(chunk "C2", null fields and confidence as usual)"""
+
 
 # A made-up example (it overlaps no evaluation world). Braces are literal: appended after format.
 _EXAMPLE = """
@@ -142,18 +205,21 @@ def build_messages(
     user_name: str,
     user_email: str | None,
     provenance: str = "document",
+    version: str = PROMPT_VERSION,
 ) -> list[Message]:
-    predicates = "\n".join(f"  - {p.value}: {text}" for p, text in PREDICATE_GUIDE.items())
-    system = (
-        _SYSTEM.format(
-            user_name=user_name,
-            user_email=f" <{user_email}>" if user_email else "",
-            predicates=predicates,
-            anchor=anchor.strftime("%A %d %B %Y, %H:%M"),
-            timezone=timezone,
-        )
-        + _EXAMPLE
+    guide = PREDICATE_GUIDE_V3 if version == "3" else PREDICATE_GUIDE
+    predicates = "\n".join(f"  - {p.value}: {text}" for p, text in guide.items())
+    system = _SYSTEM.format(
+        user_name=user_name,
+        user_email=f" <{user_email}>" if user_email else "",
+        predicates=predicates,
+        anchor=anchor.strftime("%A %d %B %Y, %H:%M"),
+        timezone=timezone,
     )
+    if version == "3":
+        system += _RULES_V3 + _EXAMPLE + _EXAMPLE_V3
+    else:
+        system += _EXAMPLE
     body = "\n\n".join(f"[{c.label}]\n{_neutralise(c.text)}" for c in chunks)
     # An email is the most hostile input class: its fence says so (SAFE-07). The template is
     # unchanged for every other document.

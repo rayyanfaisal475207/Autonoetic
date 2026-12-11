@@ -25,6 +25,7 @@ from autonoetic.db.models import ConsumerOffset
 from autonoetic.deletion.service import DeletionIncompleteError, run_deletion
 from autonoetic.drive.service import DriveRuntime, source_type
 from autonoetic.drive.service import sync_source as sync_drive_source
+from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_PROMPT_VERSION
 from autonoetic.extraction.service import extract_document_version
 from autonoetic.gmail.service import GmailRuntime
 from autonoetic.gmail.service import sync_source as sync_gmail_source
@@ -62,6 +63,7 @@ class WorkerDeps:
     gmail: GmailRuntime | None = None  # None where Google isn't configured
     push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
     injection_scan: str = "all"  # AUTONOETIC_INJECTION_SCAN: "email" checks email chunks only
+    extraction_prompt_version: str = EXTRACTION_PROMPT_VERSION
 
     def push_runtimes(self) -> PushRuntimes:
         return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive, gmail=self.gmail)
@@ -106,6 +108,7 @@ def _extract(deps: WorkerDeps, event: EventEnvelope) -> None:
         document_version_id=event.aggregate_id,
         now=deps.clock.now(),
         injection_scan=deps.injection_scan,
+        prompt_version=deps.extraction_prompt_version,
     )
 
 

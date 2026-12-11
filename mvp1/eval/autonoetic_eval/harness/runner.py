@@ -12,7 +12,6 @@ from typing import Any
 from autonoetic.answers.service import AnswerOptions
 from autonoetic.answers.service import prompt_versions as answer_prompt_versions
 from autonoetic.extraction.prompt import PROMPT_ID as EXTRACTION_PROMPT_ID
-from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_PROMPT_VERSION
 from autonoetic.llm_gateway.sinks import UsageLog
 from autonoetic.llm_gateway.types import CallRecord
 
@@ -171,7 +170,7 @@ def evaluate_world(
     options = AnswerOptions.from_settings(stack.settings)
     prompt_versions = {
         **answer_prompt_versions(options),
-        EXTRACTION_PROMPT_ID: EXTRACTION_PROMPT_VERSION,
+        EXTRACTION_PROMPT_ID: stack.settings.extraction_prompt_version,
     }
     sha = git_sha(REPO)
     evaluation: dict[str, Any] = {

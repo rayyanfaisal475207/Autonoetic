@@ -17,7 +17,12 @@ from datetime import datetime
 
 from autonoetic.extraction.draft import DraftEntity, DraftExtraction
 from autonoetic.extraction.emails import add_stated_emails
-from autonoetic.extraction.prompt import GLEAN_REQUEST, PromptChunk, build_messages
+from autonoetic.extraction.prompt import (
+    GLEAN_REQUEST,
+    PROMPT_VERSION,
+    PromptChunk,
+    build_messages,
+)
 from autonoetic.extraction.tables import add_table_dates
 from autonoetic.extraction.verify import BatchVerification, ChunkText, name_key, verify_batch
 from autonoetic.llm_gateway import (
@@ -182,6 +187,7 @@ def extract(
     route: str = ROUTE,
     batch_tokens: int = BATCH_TOKENS,
     gleaning: int = GLEANING_PASSES,
+    prompt_version: str = PROMPT_VERSION,
 ) -> ExtractionOutcome:
     outcome = ExtractionOutcome()
     log = UsageLog()
@@ -198,6 +204,7 @@ def extract(
                 user_name=document.user_name,
                 user_email=document.user_email,
                 provenance=document.provenance,
+                version=prompt_version,
             )
             try:
                 result = gateway.generate_structured(ctx, route, messages, DraftExtraction)

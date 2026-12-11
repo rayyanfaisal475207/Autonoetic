@@ -42,6 +42,7 @@ from autonoetic.extraction.verify import ChunkText
 from autonoetic.llm_gateway import CallContext, LlmGateway, build_gateway
 from autonoetic.parsing.chunker import chunk_document
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument
+from autonoetic.safety.injection import injected_spans
 from autonoetic_contracts.worlds import ExtractionGoldSpan
 
 KINDS = ("entity", "claim", "date", "commitment")
@@ -60,6 +61,7 @@ class Prediction:
     start: int
     end: int
     value: str | None = None  # ISO value for dates
+    predicate: str | None = None  # claims and dates (diagnostics; scoring ignores it)
 
 
 @dataclass(frozen=True)
@@ -89,12 +91,25 @@ def world_documents(world: Path) -> list[DocumentVersion]:
     return out
 
 
-def chunks_for(document: DocumentVersion, world_id: str) -> list[ChunkText]:
+def chunks_for(
+    document: DocumentVersion, world_id: str, injection_scan: str = "email"
+) -> list[ChunkText]:
+    """``injection_scan`` as AUTONOETIC_INJECTION_SCAN: with ``all`` the detector marks
+    injected text in each chunk, as the product does; ``email`` (documents unchecked) is how
+    claim F1 was measured before the setting existed."""
     blocks = tuple(Block(BlockKind.PARAGRAPH, part) for part in document.text.split("\n\n") if part)
     version_id = uuid.uuid5(NAMESPACE, f"{world_id}/{document.doc_id}/{document.version}")
     chunks = chunk_document(ParsedDocument(blocks), version_id)
     return [
-        ChunkText(c.id, f"C{c.ordinal + 1}", c.text, c.char_start, c.token_count) for c in chunks
+        ChunkText(
+            c.id,
+            f"C{c.ordinal + 1}",
+            c.text,
+            c.char_start,
+            c.token_count,
+            injected=tuple(injected_spans(c.text)) if injection_scan == "all" else (),
+        )
+        for c in chunks
     ]
 
 
@@ -211,11 +226,17 @@ def predictions_of(outcome: Any) -> list[Prediction]:
             if claim.temporal is not None and claim.temporal.value is not None:
                 out.append(
                     Prediction(
-                        "date", span.doc_start, span.doc_end, claim.temporal.value.isoformat()
+                        "date",
+                        span.doc_start,
+                        span.doc_end,
+                        claim.temporal.value.isoformat(),
+                        claim.predicate.value,
                     )
                 )
             else:
-                out.append(Prediction("claim", span.doc_start, span.doc_end))
+                out.append(
+                    Prediction("claim", span.doc_start, span.doc_end, None, claim.predicate.value)
+                )
         out += [
             Prediction("commitment", c.evidence.doc_start, c.evidence.doc_end)
             for c in verification.commitments
@@ -229,6 +250,8 @@ def evaluate(
     *,
     only: set[str] | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    prompt_version: str = PROMPT_VERSION,
+    injection_scan: str = "email",
 ) -> dict[str, Any]:
     spec = yaml.safe_load((world / "spec" / "world.yaml").read_text(encoding="utf-8"))
     persona = yaml.safe_load((world / "spec" / "persona.yaml").read_text(encoding="utf-8"))
@@ -241,18 +264,18 @@ def evaluate(
         if only is not None and document.doc_id not in only:
             continue
         ctx = CallContext.synthetic(
-            purpose="eval", prompt_id=PROMPT_ID, prompt_version=PROMPT_VERSION
+            purpose="eval", prompt_id=PROMPT_ID, prompt_version=prompt_version
         )
         request = ExtractionInput(
             title=document.title,
-            chunks=chunks_for(document, world_id),
+            chunks=chunks_for(document, world_id, injection_scan),
             anchor=document.anchor,
             timezone=timezone,
             user_name=me["name"],
             user_email=me.get("email"),
         )
         retries = 0
-        outcome = extract(gateway, ctx, request)
+        outcome = extract(gateway, ctx, request, prompt_version=prompt_version)
         while (
             outcome.status == "failed"
             and outcome.error_code == "provider_error"
@@ -260,7 +283,7 @@ def evaluate(
         ):
             sleep(RETRY_WAIT_S[retries])
             retries += 1
-            outcome = extract(gateway, ctx, request)
+            outcome = extract(gateway, ctx, request, prompt_version=prompt_version)
         usage += outcome.usage
         predictions = predictions_of(outcome)
         counts = match(predictions, by_version[(document.doc_id, document.version)])
@@ -282,7 +305,8 @@ def evaluate(
     route = gateway.routes["extraction"]
     return {
         "world_id": world_id,
-        "prompt": {"id": PROMPT_ID, "version": PROMPT_VERSION},
+        "prompt": {"id": PROMPT_ID, "version": prompt_version},
+        "injection_scan": injection_scan,
         "model": {"adapter": route.adapter, "model": route.model},
         "e02": scores,
         "e03": {"structured_calls": calls, "valid": valid, "repaired": repaired, "rate": validity},
@@ -322,8 +346,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.rescore is not None:
         report = rescore(json.loads(args.rescore.read_text(encoding="utf-8")), args.world)
     else:
-        gateway = build_gateway(get_settings(), clock=SimulatedClock(system_clock.now()))
-        report = evaluate(args.world, gateway)
+        settings = get_settings()
+        gateway = build_gateway(settings, clock=SimulatedClock(system_clock.now()))
+        report = evaluate(
+            args.world,
+            gateway,
+            prompt_version=settings.extraction_prompt_version,
+            injection_scan=settings.injection_scan,
+        )
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

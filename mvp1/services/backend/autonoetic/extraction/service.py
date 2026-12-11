@@ -81,13 +81,15 @@ HEARSAY = ("informal_third_party", 0.5)
 LIMITS = {"batch_tokens": BATCH_TOKENS, "gleaning_passes": GLEANING_PASSES}
 
 
-def extraction_config(model_key: str) -> tuple[str, dict[str, Any]]:
+def extraction_config(
+    model_key: str, prompt_version: str = PROMPT_VERSION
+) -> tuple[str, dict[str, Any]]:
     """The configuration version of an extraction run (QUAL-06)."""
     return config_version(
         "memory_extraction",
         {
             "rules_version": RULES_VERSION,
-            "prompts": {PROMPT_ID: PROMPT_VERSION},
+            "prompts": {PROMPT_ID: prompt_version},
             "models": {ROUTE: model_key},
             "thresholds": {
                 "confirm_below": CONFIRM_BELOW,
@@ -520,6 +522,7 @@ def extract_document_version(
     document_version_id: UUID,
     now: datetime,
     injection_scan: str = "all",
+    prompt_version: str = PROMPT_VERSION,
 ) -> ExtractOutcome:
     """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
     chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN)."""
@@ -540,7 +543,7 @@ def extract_document_version(
             select(ExtractionRun.id).where(
                 ExtractionRun.document_version_id == version.id,
                 ExtractionRun.task == ExtractionTask.COMBINED.value,
-                ExtractionRun.prompt_version == PROMPT_VERSION,
+                ExtractionRun.prompt_version == prompt_version,
                 ExtractionRun.model_key == model_key,
                 ExtractionRun.status.in_(("succeeded", "partial")),
             )
@@ -594,12 +597,12 @@ def extract_document_version(
             data_class=DataClass(user.data_class),
             purpose="extraction",
             prompt_id=PROMPT_ID,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=prompt_version,
             user_id=user_id,
             usage=usage,
         )
         run_id = uuid7(now)
-        version_id, config = extraction_config(model_key)
+        version_id, config = extraction_config(model_key, prompt_version)
         start_run(
             session,
             RunSpec(
@@ -623,7 +626,7 @@ def extract_document_version(
                 adapter=route.adapter,
                 model_key=model_key,
                 prompt_id=PROMPT_ID,
-                prompt_version=PROMPT_VERSION,
+                prompt_version=prompt_version,
                 config_version=version_id,
                 status="running",
                 started_at=now,
@@ -633,7 +636,7 @@ def extract_document_version(
     steps = Steps()
     started = time.perf_counter()
     with steps.step("extract"):
-        outcome = extract(gateway, call, document)
+        outcome = extract(gateway, call, document, prompt_version=prompt_version)
 
     with tenant_transaction(engine, user_id) as session:
         run = session.get(ExtractionRun, run_id)

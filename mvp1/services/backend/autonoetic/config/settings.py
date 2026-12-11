@@ -177,6 +177,9 @@ class Settings(BaseSettings):
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
     answer_past_filter: Literal["1", "2"] = "2"
+    # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
+    # (role cue words, what is not a claim, whole values) and a second example.
+    extraction_prompt_version: Literal["2", "3"] = "2"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

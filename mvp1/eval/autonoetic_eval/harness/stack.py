@@ -94,6 +94,7 @@ class Stack:
             calendar=self.runtime,
             gateway=self.gateway,
             injection_scan=self.settings.injection_scan,
+            extraction_prompt_version=self.settings.extraction_prompt_version,
         )
         self.consumers_run: list[str] = []
 

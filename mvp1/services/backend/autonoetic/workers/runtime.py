@@ -87,6 +87,7 @@ def worker_deps() -> WorkerDeps:
         push=PushConfig.from_settings(settings),
         gateway=build_gateway(settings, clock=system_clock, engine=engine),
         injection_scan=settings.injection_scan,
+        extraction_prompt_version=settings.extraction_prompt_version,
     )
 
 

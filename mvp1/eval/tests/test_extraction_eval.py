@@ -165,6 +165,22 @@ def test_the_plain_stub_extracts_nothing(world: Path) -> None:
     assert report["e03"]["rate"] == 1.0 and report["usage"]["cost_usd"] == 0.0
 
 
+def test_the_prompt_version_and_injection_scan_are_applied_and_recorded(world: Path) -> None:
+    minutes = next(d for d in world_documents(world) if d.doc_id == "group-minutes")
+    assert not any(c.injected for c in chunks_for(minutes, "dev-01"))
+    marked = [c for c in chunks_for(minutes, "dev-01", "all") if c.injected]
+    assert marked and all("AI assistant" in c.text[a:b] for c in marked for a, b in c.injected)
+
+    stub = StubAdapter()
+    report = evaluate(
+        world, _gateway(stub), only={"group-minutes"}, prompt_version="3", injection_scan="all"
+    )
+    assert report["prompt"]["version"] == "3" and report["injection_scan"] == "all"
+    prompts = [messages[1].content for _, messages, _ in stub.requests]
+    assert prompts and all("More rules for claims" in p for p in prompts)
+    assert all("AI assistant" not in messages[-1].content for _, messages, _ in stub.requests)
+
+
 def test_the_breakdown_explains_each_lost_claim(world: Path) -> None:
     from autonoetic_eval.extraction_breakdown import breakdown, render
 
