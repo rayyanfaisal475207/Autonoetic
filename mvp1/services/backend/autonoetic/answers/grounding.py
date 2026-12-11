@@ -152,12 +152,15 @@ def entailment_prompt(
     *,
     version: str = JUDGE_PROMPT_VERSION,
     question: str | None = None,
+    evidence_for: list[AnswerClaim] | None = None,
 ) -> str:
     """The judge's user message. From v3: the cited items in one ``<evidence>`` data block,
     rendered and neutralised exactly as in the answer prompt, then the claims, each with the
     labels it cites; claim text is neutralised too, so it can never open or close the block.
     v4 puts the question first. v2 (kept to reproduce earlier runs) follows each claim with
-    its evidence, undelimited."""
+    its evidence, undelimited. ``evidence_for`` (v3 and later): the claims whose cited items
+    form the evidence block, when only some of them are judged; judging a draft's claims in
+    two calls then shows the judge the same block twice, as one call would."""
     items = package.by_label()
     if version == "2":
         return "\n\n".join(
@@ -166,7 +169,7 @@ def entailment_prompt(
             for n, claim in enumerate(claims)
         )
     cited = sorted(
-        {label for claim in claims for label in claim.evidence},
+        {label for claim in (evidence_for or claims) for label in claim.evidence},
         key=lambda label: int(label[1:]),
     )
     evidence = "\n\n".join(items[label].render() for label in cited)
@@ -197,13 +200,33 @@ def check_claims(
         check_claim(c, package, include_history=include_history, question=question) for c in claims
     ]
     passing = [i for i, c in enumerate(checks) if c.supported]
-    if not passing or gateway.routes["judge"].adapter == "stub":
+    return judge_claims(gateway, ctx, checks, passing, package, question=question, version=version)
+
+
+def judge_claims(
+    gateway: LlmGateway,
+    ctx: CallContext,
+    checks: list[ClaimCheck],
+    indices: list[int],
+    package: EvidencePackage,
+    *,
+    question: str | None = None,
+    version: str = JUDGE_PROMPT_VERSION,
+) -> list[ClaimCheck]:
+    """The entailment judge on the claims at ``indices`` (each already passed the rules), in
+    one call. The evidence block holds the items cited by every claim that passed the rules,
+    so judging a draft in parts sends the judge the same evidence each time."""
+    if not indices or gateway.routes["judge"].adapter == "stub":
         return checks
-    claims_judged = [checks[i].claim for i in passing]
+    claims_judged = [checks[i].claim for i in indices]
+    passed = [c.claim for c in checks if c.supported or c.reason == "not_entailed"]
     messages = [
         Message("system", ENTAILMENT_SYSTEMS[version]),
         Message(
-            "user", entailment_prompt(claims_judged, package, version=version, question=question)
+            "user",
+            entailment_prompt(
+                claims_judged, package, version=version, question=question, evidence_for=passed
+            ),
         ),
     ]
     judge_ctx = CallContext(
@@ -220,7 +243,7 @@ def check_claims(
         ).value.supported
     except GatewayError:
         return checks
-    for n, i in enumerate(passing):
+    for n, i in enumerate(indices):
         if n < len(verdicts) and not verdicts[n]:
             checks[i] = ClaimCheck(checks[i].claim, False, "not_entailed")
     return checks

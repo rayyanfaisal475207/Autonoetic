@@ -410,6 +410,7 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
             injection_scan="email",
             answer_unsupported_claims="regenerate",
             answer_past_filter="1",
+            answer_release="first_claim",
         )
     )
     assert prompt_versions(legacy) == {
@@ -421,5 +422,6 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
         "injection_scan": "email",
         "unsupported_claims": "regenerate",
         "past_filter": "1",
+        "release": "first_claim",
     }
     assert AnswerOptions.from_settings(Settings()) == AnswerOptions()

@@ -19,7 +19,8 @@ Nothing is answered without evidence in B, B′ and C: an insufficient package a
 
 import re
 import time
-from dataclasses import dataclass, field
+from collections.abc import Generator, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -32,7 +33,7 @@ from autonoetic.answers import evidence as sufficiency_judge
 from autonoetic.answers import grounding as grounding_judge
 from autonoetic.answers.evidence import EvidencePackage, build_package, judge_sufficiency
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION, AnswerClaim, generate
-from autonoetic.answers.grounding import ClaimCheck, check_claims
+from autonoetic.answers.grounding import ClaimCheck, check_claim, check_claims, judge_claims
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway
 from autonoetic.projection.embeddings import Embedder
@@ -126,7 +127,8 @@ class AnswerResult:
 class AnswerOptions:
     """Versioned behaviour of the answer pipeline (``Settings``: AUTONOETIC_ANSWER_PROMPT_VERSION,
     AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION, AUTONOETIC_INJECTION_SCAN,
-    AUTONOETIC_ANSWER_UNSUPPORTED_CLAIMS, AUTONOETIC_ANSWER_PAST_FILTER). Recorded in every run's
+    AUTONOETIC_ANSWER_UNSUPPORTED_CLAIMS, AUTONOETIC_ANSWER_PAST_FILTER,
+    AUTONOETIC_ANSWER_RELEASE). Recorded in every run's
     configuration, so a result names the behaviour that produced it."""
 
     prompt_version: str = PROMPT_VERSION
@@ -134,6 +136,7 @@ class AnswerOptions:
     injection_scan: str = "all"  # "email": the detector checks email chunks only
     unsupported_claims: str = "drop"  # "regenerate": any unsupported claim regenerates
     past_filter: str = "2"
+    release: str = "batch"  # "first_claim": send the first grounded claim before the rest
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AnswerOptions":
@@ -143,6 +146,7 @@ class AnswerOptions:
             injection_scan=settings.injection_scan,
             unsupported_claims=settings.answer_unsupported_claims,
             past_filter=settings.answer_past_filter,
+            release=settings.answer_release,
         )
 
     def as_dict(self) -> dict[str, str]:
@@ -150,6 +154,7 @@ class AnswerOptions:
             "injection_scan": self.injection_scan,
             "unsupported_claims": self.unsupported_claims,
             "past_filter": self.past_filter,
+            "release": self.release,
         }
 
 
@@ -160,6 +165,23 @@ class AnswerDeps:
     vectors: VectorStore
     embedder: Embedder
     options: AnswerOptions = field(default_factory=AnswerOptions)
+
+
+class TimedEmbedder:
+    """Wraps the embedder to time the question's embedding (PERF-02 profiling)."""
+
+    def __init__(self, inner: Embedder) -> None:
+        self.inner = inner
+        self.model_version = inner.model_version
+        self.dimension = inner.dimension
+        self.ms = 0.0
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        started = time.perf_counter()
+        try:
+            return self.inner.embed(texts)
+        finally:
+            self.ms += (time.perf_counter() - started) * 1000
 
 
 def retrieve(
@@ -244,6 +266,17 @@ def _feedback(checks: list[ClaimCheck]) -> str:
     )
 
 
+@dataclass(frozen=True)
+class Released:
+    """A claim sent before the run ends: it passed grounding, and with ``drop`` nothing
+    decided later removes it, so it is claim ``index`` of the final answer."""
+
+    index: int
+    claim: AnswerClaim
+    citations: list[Citation]
+    stages: tuple[str, ...]  # the stages reached when it was sent
+
+
 def answer_question(
     deps: AnswerDeps,
     *,
@@ -254,15 +287,47 @@ def answer_question(
     condition: Condition,
     now: datetime,
 ) -> AnswerResult:
+    run = answer_run(
+        deps,
+        user_id=user_id,
+        data_class=data_class,
+        timezone=timezone,
+        question=question,
+        condition=condition,
+        now=now,
+    )
+    while True:
+        try:
+            next(run)
+        except StopIteration as stop:
+            result: AnswerResult = stop.value
+            return result
+
+
+def answer_run(
+    deps: AnswerDeps,
+    *,
+    user_id: UUID,
+    data_class: DataClass,
+    timezone: str,
+    question: str,
+    condition: Condition,
+    now: datetime,
+) -> Generator[Released, None, AnswerResult]:
+    """The answer pipeline. It yields each claim it can send early (``release``
+    "first_claim") and returns the result."""
     started = time.perf_counter()
     options = deps.options
     past_filter = options.past_filter
     stages = ["retrieving"]
     steps, usage = Steps(), RunUsage()
+    embedder = TimedEmbedder(deps.embedder)
     with steps.step("retrieve"):
         plan = plan_query(question, now=now, timezone=timezone)
-        candidates = retrieve(deps, user_id, plan, condition)
+        candidates = retrieve(replace(deps, embedder=embedder), user_id, plan, condition)
         package = build_package(candidates, plan, redact_injections=options.injection_scan == "all")
+    if embedder.ms:
+        steps.items[-1]["embed_ms"] = round(embedder.ms, 3)
     ctx = CallContext(
         data_class=data_class,
         purpose=f"answer:{condition.value}",
@@ -319,7 +384,7 @@ def answer_question(
 
     if condition is not Condition.A:
         stages.append("checking_evidence")
-        with steps.step("check_evidence"):
+        with steps.step("check_evidence", usage):
             package = judge_sufficiency(deps.gateway, ctx, package, question)
         trace["sufficiency"] = {
             "status": package.status,
@@ -332,7 +397,7 @@ def answer_question(
     stages.append("generating")
     time_point = now.isoformat()
     try:
-        with steps.step("generate"):
+        with steps.step("generate", usage):
             draft = generate(
                 deps.gateway,
                 ctx,
@@ -358,16 +423,45 @@ def answer_question(
         return done("answered", draft.claims, "not_checked", None)
 
     stages.append("verifying")
-    with steps.step("verify"):
-        checks = check_claims(
-            deps.gateway,
-            ctx,
-            draft.claims,
-            package,
-            include_history=plan.include_history,
-            question=question,
-            version=options.judge_prompt_version,
-        )
+    if options.release == "first_claim" and options.unsupported_claims == "drop":
+        # The first claim that passes the rules is judged alone and sent once grounded; the
+        # others are judged together after it. Under "drop" a grounded claim always stays.
+        checks = [
+            check_claim(c, package, include_history=plan.include_history, question=question)
+            for c in draft.claims
+        ]
+        passing = [i for i, c in enumerate(checks) if c.supported]
+        sent = 0
+        for name, part in (("verify_first", passing[:1]), ("verify_rest", passing[1:])):
+            if not part:
+                continue
+            with steps.step(name, usage):
+                judge_claims(
+                    deps.gateway,
+                    ctx,
+                    checks,
+                    part,
+                    package,
+                    question=question,
+                    version=options.judge_prompt_version,
+                )
+            for i in part:
+                if checks[i].supported:
+                    claim = checks[i].claim
+                    cited = [replace(c, claim_index=sent) for c in _citations([claim], package)]
+                    yield Released(sent, claim, cited, tuple(stages))
+                    sent += 1
+    else:
+        with steps.step("verify", usage):
+            checks = check_claims(
+                deps.gateway,
+                ctx,
+                draft.claims,
+                package,
+                include_history=plan.include_history,
+                question=question,
+                version=options.judge_prompt_version,
+            )
     trace["grounding_first"] = [c.reason or "supported" for c in checks]
     kept = [c.claim for c in checks if c.supported]
     if kept and len(kept) < len(checks) and options.unsupported_claims == "drop":
@@ -376,7 +470,7 @@ def answer_question(
         return done("answered", kept, "partial", None)
     if not all(c.supported for c in checks):
         try:
-            with steps.step("regenerate"):
+            with steps.step("regenerate", usage):
                 retry = generate(
                     deps.gateway,
                     ctx,
@@ -392,7 +486,7 @@ def answer_question(
             retry_claims = present_only(
                 retry.claims, include_history=plan.include_history, past_filter=past_filter
             )
-            with steps.step("verify_again"):
+            with steps.step("verify_again", usage):
                 checks = check_claims(
                     deps.gateway,
                     ctx,

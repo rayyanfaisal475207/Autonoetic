@@ -171,12 +171,16 @@ class Settings(BaseSettings):
     # - unsupported claims "regenerate": any unsupported claim regenerates the answer; "drop":
     #   unsupported claims are dropped, and the answer regenerates only when none is left;
     # - past filter "1": "moved / rescheduled from" sentences only; "2": also corrected,
-    #   updated, revised and replaced values.
+    #   updated, revised and replaced values;
+    # - release "batch": the answer is sent once every claim is checked; "first_claim" (with
+    #   "drop"): the first claim is judged alone and sent as soon as it is grounded, the rest
+    #   are judged in a second call (PERF-03).
     answer_prompt_version: Literal["2", "3"] = "3"
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
     answer_past_filter: Literal["1", "2"] = "2"
+    answer_release: Literal["batch", "first_claim"] = "batch"
     # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
     # (role cue words, what is not a claim, whole values) and a second example.
     extraction_prompt_version: Literal["2", "3"] = "2"

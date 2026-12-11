@@ -73,12 +73,26 @@ class Steps:
     items: list[dict[str, Any]] = field(default_factory=list)
 
     @contextmanager
-    def step(self, name: str) -> Iterator[None]:
+    def step(self, name: str, usage: "RunUsage | None" = None) -> Iterator[None]:
+        """Times a step. With ``usage``, the step also lists the model calls made inside it:
+        each call's time, tokens and, when the server reports them, its own load, prefill and
+        decode times (PERF-03 profiling; numbers only)."""
         started = time.perf_counter()
+        first = len(usage.records) if usage is not None else 0
         try:
             yield
         finally:
             self.add(name, (time.perf_counter() - started) * 1000)
+            if usage is not None and len(usage.records) > first:
+                self.items[-1]["calls"] = [
+                    {
+                        "ms": r.latency_ms,
+                        "tokens_in": r.input_tokens,
+                        "tokens_out": r.output_tokens,
+                        **(r.timings or {}),
+                    }
+                    for r in usage.records[first:]
+                ]
 
     def add(self, name: str, ms: float) -> None:
         self.items.append({"name": name, "ms": round(ms, 3)})

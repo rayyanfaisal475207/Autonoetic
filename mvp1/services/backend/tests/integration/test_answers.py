@@ -11,15 +11,16 @@ from collections.abc import Iterator, Sequence
 from typing import Any
 
 import pytest
+from autonoetic_contracts.enums import DataClass
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from autonoetic.answers.service import AnswerDeps
+from autonoetic.answers.service import AnswerDeps, AnswerOptions, Condition, answer_run
 from autonoetic.api.app import create_app
 from autonoetic.config import Settings
 from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.service import add_version
-from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message
+from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message, ModelRoute
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from tests.integration.helpers import PASSWORD, Tenant, owner_rows
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
@@ -625,3 +626,124 @@ def test_an_answer_is_regenerated_as_a_new_answer_without_repeating_the_question
 
     question = listed[0]["id"]
     assert chat.post(f"/api/v1/chat/messages/{question}/regenerate", json={}).status_code == 404
+
+
+def test_the_first_grounded_claim_is_released_before_the_rest_are_judged(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers
+) -> None:
+    """PERF-03 (``release`` "first_claim"): the first claim is judged alone and released once
+    grounded; the others are judged after it, against the same evidence block. The released
+    claim is the first claim of the stored answer."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "When is the CS-401 midterm",
+        {
+            "claims": [
+                {"text": "The CS-401 midterm is on Saturday 14 March 2026.", "cite": "14 March"},
+                {"text": "It is in Hall B.", "cite": "Hall B"},
+            ]
+        },
+    )
+    judged: list[int] = []
+    blocks: list[str] = []
+
+    def judge(model: str, messages: Sequence[Message], schema: Any) -> str:
+        if any(m.content.startswith("You check whether evidence") for m in messages):
+            return json.dumps({"answering": ["E1"], "sufficient": True, "missing": []})
+        body = messages[-1].content
+        judged.append(body.count("\nCites: "))
+        blocks.append(body.split("<evidence>", 1)[1].split("</evidence>", 1)[0])
+        return json.dumps({"supported": [True] * judged[-1]})
+
+    gateway = LlmGateway(
+        adapters={
+            "stub": StubAdapter(responder=both(script, answers)),
+            "local": StubAdapter("local", responder=judge),
+        },
+        routes={**DEFAULT_ROUTES, "judge": ModelRoute("local", "judge-model")},
+        clock=pipe.clock,
+    )
+    question = "When is the CS-401 midterm exam?"
+
+    def run(release: str) -> Iterator[Any]:
+        deps = AnswerDeps(
+            engine=pipe.db.app,
+            gateway=gateway,
+            vectors=pipe.vectors,
+            embedder=pipe.embedder,
+            options=AnswerOptions(release=release),
+        )
+        return answer_run(
+            deps,
+            user_id=tenant.user_id,
+            data_class=DataClass.SYNTHETIC,
+            timezone="Asia/Karachi",
+            question=question,
+            condition=Condition.C,
+            now=pipe.clock.now(),
+        )
+
+    batch = run("batch")
+    with pytest.raises(StopIteration) as stop:
+        next(batch)
+    assert judged == [2] and stop.value.value.grounding == "pass"
+
+    judged.clear()
+    blocks.clear()
+    early = run("first_claim")
+    first = next(early)
+    assert judged == [1] and first.index == 0 and "14 March" in first.claim.text
+    assert first.stages == ("retrieving", "checking_evidence", "generating", "verifying")
+    assert first.citations and all(c.claim_index == 0 for c in first.citations)
+    second = next(early)
+    assert judged == [1, 1] and second.index == 1 and second.claim.text == "It is in Hall B."
+    with pytest.raises(StopIteration) as stop:
+        next(early)
+    result = stop.value.value
+    assert result.claims == [first.claim, second.claim] and result.grounding == "pass"
+    assert blocks[0] == blocks[1]  # the second judge call sees the same evidence block
+    steps = result.steps.items
+    assert [s["name"] for s in steps] == [
+        "retrieve",
+        "check_evidence",
+        "generate",
+        "verify_first",
+        "verify_rest",
+    ]
+    assert [len(s["calls"]) for s in steps[1:]] == [1, 1, 1, 1] and "calls" not in steps[0]
+
+
+def test_a_released_claim_streams_first_and_the_stored_answer_matches(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """``release`` "first_claim" through the API: the grounded claim is streamed, the
+    unsupported one is dropped, and the stored answer is exactly what was streamed; an
+    abstention is still the last event."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    state = chat.app.state  # type: ignore[attr-defined]
+    early = dataclasses.replace(state.answers(), options=AnswerOptions(release="first_claim"))
+    state.answers = lambda: early
+    answers.on(
+        "When is the CS-401 midterm",
+        {
+            "claims": [
+                {"text": "The CS-401 midterm is on Saturday 14 March 2026.", "cite": "14 March"},
+                {"text": "It is worth 35%.", "cite": "Hall B"},
+            ]
+        },
+    )
+    events, answer = ask(chat, "When is the CS-401 midterm exam?")
+    names = [e[0] for e in events]
+    assert names[:5] == ["run.started"] + ["run.status"] * 4
+    assert names.count("answer.delta") == 1 and names[-1] == "answer.completed"
+    assert events[-1][1]["grounding"] == "partial"
+    streamed = "".join(e[1]["text"] for e in events if e[0] == "answer.delta").strip()
+    assert answer["content"] == streamed == "The CS-401 midterm is on Saturday 14 March 2026."
+    assert [s["name"] for s in answer["run"]["steps"]][-1] == "verify_first"
+    assert answer["run"]["first_token_ms"] > 0
+
+    events, answer = ask(chat, "Who won the 1998 chess olympiad?")
+    assert answer["status"] == "abstained" and events[-1][0] == "answer.abstained"
+    assert answer["run"]["first_token_ms"] > 0
