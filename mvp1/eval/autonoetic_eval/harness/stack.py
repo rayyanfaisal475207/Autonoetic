@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
-from autonoetic.answers.service import AnswerDeps
+from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api.app import create_app
 from autonoetic.api.csrf import attach_csrf_header
 from autonoetic.calendar.service import CalendarRuntime
@@ -93,6 +93,7 @@ class Stack:
             self.clock,
             calendar=self.runtime,
             gateway=self.gateway,
+            injection_scan=self.settings.injection_scan,
         )
         self.consumers_run: list[str] = []
 
@@ -108,6 +109,7 @@ class Stack:
                 gateway=self.gateway,
                 vectors=self.vectors,
                 embedder=self.embedder,
+                options=AnswerOptions.from_settings(self.settings),
             ),
         )
         client = TestClient(app)
