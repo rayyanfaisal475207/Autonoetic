@@ -96,8 +96,31 @@ Claim-by-claim release saves little because the grounding judge writes about 9 t
 
 **PERF-03 still needs a decision.** Even with every option above, the measured floor through this host is about 4 s at p95. The remaining options are for the team: turn the sufficiency judge off (about 4.0–4.2 s, the quality trade above), run the models next to the backend rather than through a tunnel (about 1.4 s less per answer), a faster GPU or model (generation decode is about 1 s), or stream before verification (an SRS change, to be approved first). The 3 s target and the definition of first token are unchanged.
 
+## Where first-token time goes, and what keeps behaviour identical (2026-12-12)
+
+From the final baseline's saved cases, with Ollama's own timings for every model call ([split report](../../eval/reports/mvp1-latency-split-dev3/README.md); condition C, p50 unless marked):
+
+| | DEV-01 | DEV-02 | VAL-01 |
+|---|---|---|---|
+| First token, **measured** p50 / p95 (PERF-03) | 4.64 / **5.26 s** | 4.44 / **5.41 s** | 4.27 / **5.04 s** |
+| Model time on the host (prefill / decode) | 2.70 s (1.12 / 1.29) | 2.57 s (0.98 / 1.29) | 2.36 s (0.96 / 1.25) |
+| Tunnel, three model calls | 1.02 s | 1.01 s | 1.02 s |
+| Retrieval (of which the question's embedding) | 0.77 s (0.54) | 0.76 s (0.54) | 0.77 s (0.54) |
+| Backend, the rest | 0.09 s | 0.10 s | 0.10 s |
+| **Estimated with co-located models** p50 / p95 | 3.29 / 3.89 s | 3.08 / 3.89 s | 2.89 / 3.67 s |
+
+The tunnel costs 340 ms per model call (p50; p95 379 ms). **The co-located figure is an estimate** (each case's measured network time removed, and 340 ms from the question's embedding), **not the PERF-03 measurement**; it stays over 3 s at p95.
+
+Changes that keep the behaviour identical:
+
+- **Generate while the sufficiency judge runs** (discard if insufficient): a probe of the host (one request alone, then two at once, three times) shows the second of two concurrent requests waits for the first (server time 2.8–2.9 s against 1.2–1.4 s alone, same prefill and decode): the host serves one request at a time, so this cannot help there. Not built; the host was not changed.
+- **A fixed prompt prefix for Ollama's cache:** the three calls start with different system prompts and the host keeps one slot, so there is nothing to reuse without moving the evidence before the instructions (new model input, to be re-validated). At most generation's prefill, 0.36–0.39 s.
+- **Trimming evidence:** new model input; at most a few hundred milliseconds.
+
+No change lowered first-token p95 with identical behaviour, so nothing changed and no DEV baseline was re-run for it. Two runs the same night with the extraction steps ([DEV](../../eval/reports/mvp1-dev-qwen-extraction-steps/README.md), [VAL-01](../../eval/reports/mvp1-val-qwen-extraction-steps/README.md)) measured 5.87 / 5.38 / 5.67 s p95: the same prompt sizes and model work, with the question's embedding through the tunnel taking 716–827 ms at p50 instead of ~540 ms.
+
 ## Open
 
-- **PERF-03 decision** (above): first token with the real models is over 3 s at p95 (5.0–5.4 s on 2026-12-11; about 4 s with the sufficiency judge off).
+- **PERF-03 decision** (above): first token with the real models is over 3 s at p95 (5.0–5.4 s on 2026-12-11; about 4 s with the sufficiency judge off; an estimated 3.7–3.9 s with the models next to the backend). A host that serves requests in parallel would also allow generating while the sufficiency judge runs.
 - **TBD-1 hardware.** Every target stays provisional until the hardware is chosen. TC-PERF-01's full profile (1,000 requests per operation) runs there.
 - **Live view.** The same stages appear on the Grafana dashboard ("Answer stages p95", "API p95 by route") when the `observability` profile is running ([metrics.md](metrics.md)).

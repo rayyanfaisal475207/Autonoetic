@@ -1,0 +1,79 @@
+[
+  {
+    "world_id": "val-01",
+    "git_sha": "c1d9bcff0207fb5f629e68a283977a4601e77a3f",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "evidence-sufficiency": "2",
+      "grounding-entailment": "4",
+      "memory-extraction": "2"
+    },
+    "answer_options": {
+      "injection_scan": "email",
+      "unsupported_claims": "drop",
+      "past_filter": "2",
+      "release": "batch",
+      "sufficiency_judge": "on"
+    },
+    "case_count": 30,
+    "digest": "sha256:2365c39e9c8ab28595232516d0ceba0c0a3f8694e2b9fe8e1afac92f1e4238a0",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 23,
+        "e06_recall_at_10": 0.875,
+        "e06_mrr": 0.6609,
+        "e06_ndcg_at_10": 0.701,
+        "behaviour_accuracy": 0.9333,
+        "answer_match_rate": 0.6087,
+        "forbidden_claims": 2,
+        "e08_grounded_rate": 0.9744,
+        "e08_unsupported_rate": 0.0256,
+        "citation_accuracy": 0.6122,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4819.526,
+        "e26_latency_ms_p95": 5828.0,
+        "e26_retrieval_ms_p50": 980.156,
+        "e26_retrieval_ms_p95": 1240.925,
+        "e26_first_token_ms_p50": 4660.859,
+        "e26_first_token_ms_p95": 5671.016,
+        "e26_api_ms_p95": 205.622,
+        "e28_model_calls": 76,
+        "e28_tokens": 80867,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "C": "a2418478-6690-4078-8a7e-5bb8bb57ba60"
+    },
+    "replay_usage": {
+      "calls": 62,
+      "outcomes": {
+        "ok": 61,
+        "repaired": 1
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 62,
+          "input_tokens": 250069,
+          "output_tokens": 21703,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 3122.356
+    },
+    "partition": "validation"
+  }
+]

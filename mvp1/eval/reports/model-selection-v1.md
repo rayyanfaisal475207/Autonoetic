@@ -63,6 +63,20 @@ Same champion, at git `8fb678c`, through the advisor's PC (RTX 2070) over an ngr
 
 Extraction prompt v4 (selectable, `AUTONOETIC_EXTRACTION_PROMPT_VERSION=4`, needs extraction `max_tokens` 4,096) is not the default: it raises claim F1 but lowers DEV date F1 and VAL-01 commitment F1 (0.833 → 0.250). **The 9B fallback could not be compared:** `qwen3.5:9b` is not on the advisor's PC (checked through the Ollama API on 2026-12-11), so whether it closes the claim F1 gap is still open, and with it the latency cost (about 2.6× on RPWC). Both are team decisions.
 
+### Extraction steps and scorer 2 (2026-12-12)
+
+The same champion, prompt v2, with the deterministic steps after extraction (`AUTONOETIC_EXTRACTION_STEPS`, an option; [steps report](mvp1-extraction-steps-dev3/README.md)), measured on saved drafts and then end to end ([DEV](mvp1-dev-qwen-extraction-steps/README.md), [VAL-01](mvp1-val-qwen-extraction-steps/README.md)):
+
+| Target | DEV pooled, default → steps | VAL-01, default → steps | Status with the steps |
+|---|---|---|---|
+| E02 claim F1 ≥ 0.75 | 0.568 → **0.764** (scorer 2: 0.574 → 0.778) | 0.500 → **0.576** | Met on DEV, **not on VAL-01** |
+| E02 date F1 ≥ 0.9 | 0.919 → 0.936 | 0.880 → 0.902 | Met |
+| E08 unsupported ≤ 5% (first drafts) | 0.086 → **0.038** | 0.073 → **0.026** | Met |
+| Forbidden claims 0 | 0 → 1 (DEV-02 c022, also seen without the steps) | 2 → 2 | Not met |
+| E06 Recall@10 ≥ 0.85 | 0.896 → 0.896 | 0.875 → 0.875 | Met |
+
+Prompt v4 with the steps reaches 0.757 on DEV with lower date F1 (0.921); a value pass costs 50–80% more extraction time for lower F1. `qwen3.5:9b` is still not on the model host (checked 2026-12-12), so the 9B comparison was again not run. Adopting the steps, and confirming scorer 2 (a `works_on`/`member_of` claim about a person scored on the person's name, DS2 rule 2), are team decisions.
+
 ## Before signing (F8 done-when)
 
 | Item | Owner | Status |
