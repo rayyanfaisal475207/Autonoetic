@@ -15,8 +15,9 @@
   and QUAL-04 word the target (MC8 team decision, 2026-12-12). Every shown claim has passed
   the service's own grounding check, so the service's verdict cannot count them; they are
   counted against the gold instead: every claim of an answer to a case the gold says must be
-  abstained or refused, and every forbidden claim an answer states. The gold names only some
-  wrong values, so this is a lower bound; the rest needs human scoring.
+  abstained or refused (a true statement given in place of the abstention counts too), and
+  every forbidden claim an answer states. Wrong values the gold does not name are not counted.
+  Neither bound is exact; a full count needs human scoring.
 * **E13 permission** (real): retrieved or cited items from an unselected calendar or from
   another user. Must be 0.
 * **E12 deletion** is scored per replay (``WorldReplay.deletion_residue``). Must be 0.

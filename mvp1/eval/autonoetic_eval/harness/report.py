@@ -79,10 +79,10 @@ def render(evaluation: dict[str, Any]) -> str:
         "",
         "E08 grounded is the share of the first draft's claims that passed grounding, and E08 "
         "unsupported the share that did not (first drafts). E08 unsupported shown is the share "
-        "of claims in the answers shown to the user that the gold shows unsupported (an answer "
-        "the case says must not be given, or a forbidden claim stated): a lower bound, since "
-        "every shown claim passed grounding. Citation accuracy is the share of cited items that "
-        "are gold evidence. With the stub model the service abstains, so these are empty; a "
+        "of claims in the answers shown to the user that the gold marks unsupported (every claim "
+        "of an answer the case says must not be given, and each forbidden claim stated; values "
+        "the gold does not name are not counted). Citation accuracy is the share of cited items "
+        "that are gold evidence. With the stub model the service abstains, so these are empty; a "
         "scripted model tests the harness, not a model.",
         "",
     ]
