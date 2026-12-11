@@ -190,8 +190,10 @@ class Settings(BaseSettings):
     answer_release: Literal["batch", "first_claim"] = "batch"
     answer_sufficiency_judge: Literal["on", "off"] = "on"
     # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
-    # (role cue words, what is not a claim, whole values) and a second example.
-    extraction_prompt_version: Literal["2", "3"] = "2"
+    # (role cue words, what is not a claim, whole values) and a second example; "4" also asks
+    # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their
+    # extraction route needs max_tokens 4096 (2048 cuts a long syllabus's reply).
+    extraction_prompt_version: Literal["2", "3", "4"] = "2"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

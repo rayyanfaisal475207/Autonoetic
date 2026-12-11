@@ -250,6 +250,9 @@ def test_extraction_prompt_v3_adds_rules_and_a_second_example_and_v2_is_unchange
     assert v2 == system(version="2") and "More rules for claims" not in v2
     assert "More rules for claims" in v3 and "Example 2." in v3 and v3.startswith(v2[:200])
     assert "Cue words: instructor, supervisor" in v3 and "Cue words" not in v2
+    v4 = system(version="4")
+    assert "Dates come first" in v4 and "Dates come first" not in v3
+    assert "More rules for claims" in v4 and "Example 2." in v4
 
 
 def test_extract_sends_the_selected_prompt_version() -> None:

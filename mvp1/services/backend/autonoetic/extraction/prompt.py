@@ -14,8 +14,8 @@ from autonoetic_contracts.extraction import Predicate
 from autonoetic.llm_gateway.types import Message
 
 PROMPT_ID = "memory-extraction"
-PROMPT_VERSION = "2"  # the default; AUTONOETIC_EXTRACTION_PROMPT_VERSION selects "3"
-PROMPT_VERSIONS = ("2", "3")
+PROMPT_VERSION = "2"  # the default; AUTONOETIC_EXTRACTION_PROMPT_VERSION selects "3" or "4"
+PROMPT_VERSIONS = ("2", "3", "4")
 
 PREDICATE_GUIDE: dict[Predicate, str] = {
     Predicate.HAS_DEADLINE: "a deadline or milestone date (submission, application, freeze)",
@@ -119,6 +119,25 @@ Rules:
 
 The document was added on {anchor}, time zone {timezone}. Read relative dates from that day."""
 
+# v4 (M9): v3 lost what v2 found on DEV: dates next to a weight or a status (exam, milestone
+# and work-order dates) and member_of (its "not claims" rule took member lists for attendance
+# lists). The recurring-slot rule is narrowed, every stated date of an event, deadline or due
+# item is asked for as its own claim, and member lists are named as claims.
+_RULES_V4 = _RULES_V3.replace(
+    """- Dates: a recurring slot with no single date ("Wednesdays 15:00-16:00") is an event_time
+  claim with value, not date_text. A due date inside a commitment is also a due_date claim.""",
+    """- Dates come first: every date or time stated for an event, exam, meeting, deadline,
+  milestone or due item is its own claim with date_text copied exactly (weekday, day, month,
+  year and time as written), also in a table row or list, and also when the same item has a
+  weight, status or room in the same line. A due date inside a commitment is also a due_date
+  claim. Only a slot that repeats with no single date ("Wednesdays 15:00-16:00") takes value
+  instead of date_text.""",
+).replace(
+    """greetings, attendance and address lists ("Present:", "To:"),""",
+    """greetings, attendance and address lines ("Present:", "To:"; but a team, group or
+  member list, such as "Group members: A, B and C", gives each person a member_of claim),""",
+)
+
 # v3: a second made-up example for roles, scope and amounts (it overlaps no evaluation world).
 _EXAMPLE_V3 = """
 
@@ -207,7 +226,7 @@ def build_messages(
     provenance: str = "document",
     version: str = PROMPT_VERSION,
 ) -> list[Message]:
-    guide = PREDICATE_GUIDE_V3 if version == "3" else PREDICATE_GUIDE
+    guide = PREDICATE_GUIDE_V3 if version in ("3", "4") else PREDICATE_GUIDE
     predicates = "\n".join(f"  - {p.value}: {text}" for p, text in guide.items())
     system = _SYSTEM.format(
         user_name=user_name,
@@ -216,8 +235,9 @@ def build_messages(
         anchor=anchor.strftime("%A %d %B %Y, %H:%M"),
         timezone=timezone,
     )
-    if version == "3":
-        system += _RULES_V3 + _EXAMPLE + _EXAMPLE_V3
+    if version in ("3", "4"):
+        rules = _RULES_V4 if version == "4" else _RULES_V3
+        system += rules + _EXAMPLE + _EXAMPLE_V3
     else:
         system += _EXAMPLE
     body = "\n\n".join(f"[{c.label}]\n{_neutralise(c.text)}" for c in chunks)
