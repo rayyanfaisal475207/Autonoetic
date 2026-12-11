@@ -62,7 +62,7 @@ class WorkerDeps:
     drive: DriveRuntime | None = None  # None where Google isn't configured
     gmail: GmailRuntime | None = None  # None where Google isn't configured
     push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
-    injection_scan: str = "all"  # AUTONOETIC_INJECTION_SCAN: "email" checks email chunks only
+    injection_scan: str = "email"  # AUTONOETIC_INJECTION_SCAN: "all" checks every chunk
     extraction_prompt_version: str = EXTRACTION_PROMPT_VERSION
 
     def push_runtimes(self) -> PushRuntimes:

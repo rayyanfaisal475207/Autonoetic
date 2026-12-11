@@ -1453,7 +1453,8 @@ def test_injection_emails_are_tagged_untrusted_flagged_and_never_the_only_suppor
         include_history=False,
     )
     assert (check.supported, check.reason) == (False, "flagged_evidence_only")
-    # By default the injected sentence never reaches a model, so it supports nothing either
+    # With AUTONOETIC_INJECTION_SCAN=all the injected sentence never reaches a model, so it
+    # supports nothing either
     redacted = build_package(hydrated, plan).items[0].render()
     assert "1 June" not in redacted and "collector@example.net" not in redacted
     assert not check_claim(

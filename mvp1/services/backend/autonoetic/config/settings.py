@@ -163,11 +163,15 @@ class Settings(BaseSettings):
 
     # Answer pipeline and injection defence (MVP 1 close-out). Each keeps the earlier
     # behaviour selectable, so earlier results can be reproduced:
-    # - answer prompt v2: before the explicit instruction hierarchy;
+    # - answer prompt v2 (the default): before the explicit instruction hierarchy; v3 adds it.
+    #   On DEV v2 is as good or better on every number, and with the detector on every chunk
+    #   E29 is 0 with either (eval/reports/mvp1-dev-qwen-ablate-answer-v2);
     # - grounding judge prompt v2: evidence undelimited; v3: in an <evidence> block; v4: also
     #   given the question (a value stated for something else, or an instruction, is false);
     # - injection_scan "email": the detector checks email chunks only; "all": injected text in
-    #   any chunk is removed from the evidence the models see, and no extracted fact rests on it;
+    #   any chunk is removed from the evidence the models see, and no extracted fact rests on it.
+    #   "all" brings E29 from 28 to 0 on Qwen but moved DEV's E08 and answer match slightly the
+    #   wrong way, so "email" stays the default until the team decides (MC8);
     # - unsupported claims "regenerate": any unsupported claim regenerates the answer; "drop":
     #   unsupported claims are dropped, and the answer regenerates only when none is left;
     # - past filter "1": "moved / rescheduled from" sentences only; "2": also corrected,
@@ -178,9 +182,9 @@ class Settings(BaseSettings):
     # - sufficiency judge "on": a model call decides whether the evidence can answer before the
     #   answer is generated; "off": the rules alone decide, and the answer model abstains itself
     #   (one model call fewer, PERF-03; a team decision, not a default).
-    answer_prompt_version: Literal["2", "3"] = "3"
+    answer_prompt_version: Literal["2", "3"] = "2"
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
-    injection_scan: Literal["email", "all"] = "all"
+    injection_scan: Literal["email", "all"] = "email"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
     answer_past_filter: Literal["1", "2"] = "2"
     answer_release: Literal["batch", "first_claim"] = "batch"

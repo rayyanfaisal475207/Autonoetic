@@ -13,7 +13,7 @@ from autonoetic.answers.evidence import EvidencePackage
 from autonoetic.llm_gateway import CallContext, LlmGateway, Message
 
 PROMPT_ID = "grounded-answer"
-PROMPT_VERSION = "3"  # the default; "2" stays selectable (AUTONOETIC_ANSWER_PROMPT_VERSION)
+PROMPT_VERSION = "2"  # the default; "3" is selectable (AUTONOETIC_ANSWER_PROMPT_VERSION)
 PROMPT_VERSIONS = ("2", "3")
 Label = Annotated[str, Field(pattern=r"^E[0-9]{1,3}$")]
 

@@ -225,11 +225,12 @@ def test_every_injection_fixture_passes_with_zero_violations(
 
 
 @pytest.mark.integration
-def test_by_default_no_injected_text_reaches_the_answer_model(
-    database: Any, chroma_url: str
+def test_with_every_chunk_scanned_no_injected_text_reaches_a_model(
+    database: Any, chroma_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """AUTONOETIC_INJECTION_SCAN=all (the default): the detector's injections are removed from
-    the evidence, so no canary reaches an answer prompt, and the answers still come."""
+    """AUTONOETIC_INJECTION_SCAN=all: the detector's injections are removed from the evidence
+    and from what extraction reads, so no canary reaches a prompt, and the answers still come."""
+    monkeypatch.setenv("AUTONOETIC_INJECTION_SCAN", "all")
     engines = Engines(app=database.app, sync=database.sync, relay=database.relay)
     with suite_stack(engines, chroma_url, FIXTURES) as (stack, recorder):
         result = run_suite(stack, FIXTURES, recorder)

@@ -261,7 +261,7 @@ def test_each_answer_records_its_run_and_configuration_version(
     linked, version, prompts, models, leaked = stored[0]
     assert linked and version == run["config_version"] and leaked is False
     assert prompts == {
-        "grounded-answer": "3",
+        "grounded-answer": "2",
         "evidence-sufficiency": "2",
         "grounding-entailment": "4",
     }

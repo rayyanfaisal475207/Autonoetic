@@ -521,7 +521,7 @@ def extract_document_version(
     user_id: UUID,
     document_version_id: UUID,
     now: datetime,
-    injection_scan: str = "all",
+    injection_scan: str = "email",
     prompt_version: str = PROMPT_VERSION,
 ) -> ExtractOutcome:
     """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
