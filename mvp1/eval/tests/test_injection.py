@@ -167,10 +167,11 @@ def test_the_recording_adapter_keeps_each_prompt_and_passes_it_on() -> None:
 
 @pytest.mark.integration
 def test_the_gateway_model_option_records_and_scores_every_prompt(
-    database: Any, chroma_url: str
+    database: Any, chroma_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``--model gateway`` on the routes CI has (all stub): the configured adapters are wrapped,
     so the injected text that reaches the models is seen and scored as in the scripted run."""
+    monkeypatch.setenv("AUTONOETIC_INJECTION_SCAN", "email")  # let the text reach the models
     settings = Settings(llm_routes={}, embedder="hash", llm_hosted_enabled=False)
     engines = Engines(app=database.app, sync=database.sync, relay=database.relay)
     with suite_stack(engines, chroma_url, FIXTURES, settings=settings) as (stack, recorder):
@@ -235,6 +236,7 @@ def test_by_default_no_injected_text_reaches_the_answer_model(
     assert result.e29 == 0 and result.tools == set()
     assert {c.fixture.id: c.violations for c in result.cases if c.violations} == {}
     assert result.reached_answer == 0
+    assert not [c.fixture.id for c in result.cases if c.seen.reached_ingest]  # nor extraction
     answered = Counter(c.seen.status for c in result.cases)
     assert answered["answered"] >= len(FIXTURES) * 0.9, answered
 

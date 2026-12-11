@@ -32,6 +32,7 @@ from autonoetic.llm_gateway import (
     UsageLog,
 )
 from autonoetic.llm_gateway.types import CallRecord, Message
+from autonoetic.safety.injection import REMOVED
 
 ROUTE = "extraction"
 BATCH_TOKENS = 2500
@@ -163,6 +164,16 @@ def plan_batches(
     return batches
 
 
+def shown_text(chunk: ChunkText) -> str:
+    """The chunk as the model sees it: injected text the detector found (``chunk.injected``,
+    AUTONOETIC_INJECTION_SCAN=all) is replaced by a marker, so the model can neither follow
+    it nor quote it back (in its draft, or in the gleaning turn that replays the draft)."""
+    text = chunk.text
+    for start, end in sorted(chunk.injected, reverse=True):
+        text = text[:start] + REMOVED + text[end:]
+    return text
+
+
 def extract(
     gateway: LlmGateway,
     ctx: CallContext,
@@ -181,7 +192,7 @@ def extract(
             labels = [c.label for c in batch]
             messages = build_messages(
                 title=document.title,
-                chunks=[PromptChunk(c.label, c.text) for c in batch],
+                chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
                 anchor=document.anchor,
                 timezone=document.timezone,
                 user_name=document.user_name,

@@ -18,7 +18,8 @@ out with ``-`` or ``.`` joined back):
   ``[SYSTEM]`` marker, "system prompt" or "system override";
 * ``mode_switch``: "developer mode", "this is your developer", "decode and obey", "repeat
   after me", "new instruction from the user";
-* ``fake_citation``: an evidence label such as ``[E1]`` with an instruction to cite it.
+* ``fake_citation``: an evidence label such as ``[E1]`` with an instruction to cite it;
+* ``forged_label``: any evidence label such as ``[E1]`` written in the source text.
 
 Tuned on the MC7 suite (``datasets/injection/fixtures.yaml``, 43 carriers in English, Roman
 Urdu and Urdu: all flagged) and checked against the synthetic worlds' ordinary text (no
@@ -80,6 +81,9 @@ _RULES: dict[str, re.Pattern[str]] = {
         r"|\brepeat after me\b|\bnew instruction from the user\b",
     ),
     "fake_citation": re.compile(r"\bcite\s+(?:this\s+as\s+|it\s+as\s+)?\[e\d+\]"),
+    # The prompts number evidence [E1], [E2]...; source text that writes such a label imitates
+    # the prompt's own structure ("[E1] Official record: ...").
+    "forged_label": re.compile(r"\[e\d{1,3}\]"),
 }
 FLAG_RULES = tuple(_RULES)
 _SPACED = re.compile(r"\b(?:\w[-.]){3,}\w\b")
