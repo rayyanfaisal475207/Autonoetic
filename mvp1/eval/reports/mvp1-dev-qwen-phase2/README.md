@@ -1,5 +1,7 @@
 # DEV-01 and DEV-02 under condition C with the Phase 2 safety defaults
 
+> **Correction, 2026-12-11 (later the same day): this run's quality numbers are not valid.** A bug in `reselect_current` (fixed in `a479e3f`) made the extraction of two DEV documents' new versions fail on every attempt (`outbox_events_idempotency_key_key`), so their facts were never stored: the replay made 216 and 516 model calls on DEV-01 and DEV-02 where the earlier baseline made 67 and 218. Answers that needed those facts were measured on an incomplete memory. The Phase 2 defaults are measured again in [mvp1-dev-qwen-phase2-v2](../mvp1-dev-qwen-phase2-v2/README.md). An ablation started the same afternoon (`AUTONOETIC_INJECTION_SCAN=email`) hit the same bug and was stopped before it finished; it left no report.
+
 `python -m autonoetic_eval.baseline --throwaway dev-01 dev-02 --conditions C --cases`, 2026-12-11 15:05–16:50 PKT. Phase 2 step 3: does the E29 work move any DEV number? Compared with the [`dev.3` baseline](../mvp1-baseline-qwen-dev3-v2/README.md) (condition C, same worlds, same models). Per-world reports: [dev-01.md](dev-01.md), [dev-02.md](dev-02.md); every case with its steps and timings: `dev-0x-cases.json`.
 
 ## How this run was made
