@@ -60,8 +60,44 @@ First token p50 is 3.5–4.5 s, so even the median is over the 3 s target. As ex
 
 Two earlier runs that day are not used: one had the chat model and the embedder unloading each other on the model PC (a third model held one of Ollama's two slots), and both ran without their calendars (a harness bug, fixed in `36699d6`).
 
+## After the latency work (2026-12-11)
+
+The same three worlds, same models, host and tunnel, at git `8fb678c` with the defaults after Phases 1 to 4 ([final baseline](../../eval/reports/mvp1-baseline-qwen-final/README.md)). No request was re-sent through the relay, so no case is affected by a tunnel retry.
+
+| Requirement | Target (p95) | DEV-01 | DEV-02 | VAL-01 | Status |
+|---|---|---|---|---|---|
+| PERF-01 API and database | 1 s | 184 ms | 177 ms | 174 ms | Within |
+| PERF-02 Retrieval | 2 s | 1.05 s | 0.83 s | **0.92 s** | **Within everywhere** |
+| PERF-03 First token | 3 s | **5.26 s** | **5.41 s** | **5.04 s** | **Not met** |
+| PERF-04 Simple answer | 10 s | 5.43 s | 5.56 s | 5.19 s | Within |
+
+First token p50 is 4.27–4.64 s (it was 3.45–4.53 s; see the report's list of what got worse).
+
+**Where the time goes.** Each model call now records the server's own timings (load, prefill, decode) beside its wall time ([profile](../../eval/reports/mvp1-dev-qwen-phase2-v2/README.md#latency-by-step-and-by-model-call-perf-03-profile)). For a typical answered question (p50, ms):
+
+| Step | Time | Of which |
+|---|---|---|
+| Retrieval | ~770 | the question's embedding ~540 (mostly the tunnel), now run while the database retrievers run (`94be0d5`) |
+| Sufficiency judge | ~1,100 | network ~340, prefill ~400 (~1,200 tokens), decode ~300 (~24 tokens) |
+| Generation | ~1,800 | network ~340, prefill ~400 (~1,450 tokens), decode ~1,000 (~80 tokens) |
+| Grounding judge | ~780 | network ~340, prefill ~290 (~600 tokens), decode ~94 (9 tokens) |
+
+The tunnel's round trip is about 1.4 s per answer (four crossings). Models stay loaded (load ≤ 60 ms at p95 with both models resident; no third model).
+
+**What was tried, on DEV only** (pooled DEV-01 + DEV-02, p95 first token):
+
+| Option | First token p95 | Quality | Kept as |
+|---|---|---|---|
+| Release each claim when it is grounded (`AUTONOETIC_ANSWER_RELEASE=first_claim`) | 5.14 / 5.21 s (−0.1 to −0.2 s) | unchanged within noise; the whole answer 0.6–0.7 s slower | setting, off ([report](../../eval/reports/mvp1-dev-qwen-release-first-claim/README.md)) |
+| No sufficiency judge (`AUTONOETIC_ANSWER_SUFFICIENCY_JUDGE=off`) | 4.19 / 4.00 s (−1.1 to −1.4 s) | behaviour 51 → 55 of 60; E08 0.086 → 0.091, citation accuracy 0.70 → 0.67; one missed abstention | setting, judge on ([report](../../eval/reports/mvp1-dev-qwen-sufficiency-off/README.md)) |
+| Embed the question while the database retrievers run | retrieval p50 ~780–810 → ~740–775 ms | none (same retrieval) | default (`94be0d5`) |
+
+Claim-by-claim release saves little because the grounding judge writes about 9 tokens: judging one claim instead of all of them saves its decode for the rest (under 0.1 s), while the round trip and the prefill stay. Smaller `num_ctx` and fewer evidence chunks were not tried: prefill is 0.3–0.5 s per call at ~1,500 tokens, so they could save at most a few hundred milliseconds and would risk recall. VAL-01's retrieval p95 of 2.29 s was not the question's embedding: the baseline's VAL-01 replay made 666 model calls because of an outbox bug (fixed in `a479e3f`), keeping the model host and the tunnel busy while the answers ran; without it, 0.70 s (Phase 2 run) and 0.92 s (this run).
+
+**PERF-03 still needs a decision.** Even with every option above, the measured floor through this host is about 4 s at p95. The remaining options are for the team: turn the sufficiency judge off (about 4.0–4.2 s, the quality trade above), run the models next to the backend rather than through a tunnel (about 1.4 s less per answer), a faster GPU or model (generation decode is about 1 s), or stream before verification (an SRS change, to be approved first). The 3 s target and the definition of first token are unchanged.
+
 ## Open
 
-- **PERF-03 decision** (above): first token with the real models is over 3 s at p95.
+- **PERF-03 decision** (above): first token with the real models is over 3 s at p95 (5.0–5.4 s on 2026-12-11; about 4 s with the sufficiency judge off).
 - **TBD-1 hardware.** Every target stays provisional until the hardware is chosen. TC-PERF-01's full profile (1,000 requests per operation) runs there.
 - **Live view.** The same stages appear on the Grafana dashboard ("Answer stages p95", "API p95 by route") when the `observability` profile is running ([metrics.md](metrics.md)).

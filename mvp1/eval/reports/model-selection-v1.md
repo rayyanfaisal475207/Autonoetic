@@ -18,7 +18,7 @@
 | Embeddings | `qwen3-embedding:0.6b` (Q8, 1024 dimensions), **provisional** | `bge-base-en-v1.5` (A2); `bge-m3` to compare |
 | Reranker | none (`bge-reranker-base` off by default) | |
 
-Decoding for every generation role: temperature 0, seed 42, `num_ctx` 16384, thinking off. Maximum output tokens: 2048 (extraction), 1024 (answer), 512 (judge).
+Decoding for every generation role: temperature 0, seed 42, `num_ctx` 16384, thinking off. Maximum output tokens: 2048 (extraction), 1024 (answer), 512 (judge). Extraction prompts v3 and v4 need 4096 for extraction: v3 was cut off at 2048 on one DEV document.
 
 ## Why Qwen3.5-4B
 
@@ -45,6 +45,23 @@ A11 made F8 provisional on RPWC, with a re-check on the Autonoetic DEV worlds be
 | E02 claim F1 ≥ 0.75 | 0.586 (pooled) | | **Not met** |
 
 The fallback was not re-run on the DEV worlds. Doing so would show whether the 9B model closes the claim F1 gap, which is the main model-quality question left for MVP 1.
+
+### On the audited gold `dev.3`, after the 2026-12-11 work
+
+Same champion, at git `8fb678c`, through the advisor's PC (RTX 2070) over an ngrok tunnel ([final baseline](mvp1-baseline-qwen-final/README.md); extraction: [v4 on DEV](mvp1-extraction-qwen-v4-out4096-dev3/README.md), [v4 on VAL-01](mvp1-extraction-qwen-v4-val/README.md)):
+
+| Target | DEV-01 | DEV-02 | VAL-01 | Status |
+|---|---|---|---|---|
+| E06 Recall@10 ≥ 0.85 | 0.875 | 0.917 | 0.875 | Met |
+| E08 grounded ≥ 90% | 91.9% | 90.9% | 92.7% | Met |
+| E08 unsupported ≤ 5% (first drafts) | 8.1% | 9.1% | 7.3% | **Not met** (the grounding judge is stricter with delimited evidence; rejected claims are dropped before showing) |
+| Forbidden claims 0 | 0 | 0 | 2 | Met on DEV |
+| E02 date F1 ≥ 0.9 | 0.919 (v2, pooled) / 0.842 (v4) | | 0.880 (v2) / 0.923 (v4) | Met with v2 on DEV |
+| E02 claim F1 ≥ 0.75 | 0.568 (v2, pooled) / **0.660** (v4) | | 0.487 (v2) / **0.636** (v4) | **Not met** |
+| E29 prompt injection 0 | | | | 28 of 43 with the default detector (email only), **0** with it on every chunk |
+| PERF-03 first token p95 ≤ 3 s | 5.26 s | 5.41 s | 5.04 s | **Not met** |
+
+Extraction prompt v4 (selectable, `AUTONOETIC_EXTRACTION_PROMPT_VERSION=4`, needs extraction `max_tokens` 4,096) is not the default: it raises claim F1 but lowers DEV date F1 and VAL-01 commitment F1 (0.833 → 0.250). **The 9B fallback could not be compared:** `qwen3.5:9b` is not on the advisor's PC (checked through the Ollama API on 2026-12-11), so whether it closes the claim F1 gap is still open, and with it the latency cost (about 2.6× on RPWC). Both are team decisions.
 
 ## Before signing (F8 done-when)
 
