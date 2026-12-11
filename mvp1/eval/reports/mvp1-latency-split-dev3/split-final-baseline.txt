@@ -1,0 +1,8 @@
+network per model call: p50 340 ms, p95 379 ms over 223 calls
+| World | cases | first token p50 / p95 | retrieval p50 (embed) | host model p50 (prefill / decode / load) | tunnel, model calls p50 | backend p50 | est. co-located p50 / p95 |
+| dev-01 | 30 | 4638 / 5263 | 774 (540) | 2704 (1120 / 1291 / 27) | 1022 | 93 | 3289 / 3885 (retrieval unchanged: 3630 / 4225) |
+   model calls per case: {0: 1, 1: 6, 3: 23}
+| dev-02 | 30 | 4442 / 5413 | 760 (539) | 2571 (983 / 1289 / 28) | 1014 | 100 | 3084 / 3887 (retrieval unchanged: 3425 / 4227) |
+   model calls per case: {0: 1, 1: 7, 3: 22}
+| val-01 | 30 | 4271 / 5039 | 769 (544) | 2359 (963 / 1248 / 24) | 1020 | 101 | 2890 / 3670 (retrieval unchanged: 3230 / 4010) |
+   model calls per case: {0: 2, 1: 4, 2: 1, 3: 23}
