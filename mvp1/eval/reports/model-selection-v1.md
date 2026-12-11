@@ -77,6 +77,25 @@ The same champion, prompt v2, with the deterministic steps after extraction (`AU
 
 Prompt v4 with the steps reaches 0.757 on DEV with lower date F1 (0.921); a value pass costs 50–80% more extraction time for lower F1. `qwen3.5:9b` is still not on the model host (checked 2026-12-12), so the 9B comparison was again not run. Adopting the steps, and confirming scorer 2 (a `works_on`/`member_of` claim about a person scored on the person's name, DS2 rule 2), are team decisions.
 
+### The chosen MVP 1 configuration: record run (2026-12-12)
+
+**Decided 2026-12-12 by Zarsham Waleed and Muhammad Rayyan Faisal:** the champion with extraction prompt v2 and the seven extraction steps as the default (value pass off), scorer 2 confirmed, `AUTONOETIC_INJECTION_SCAN=all` as the default, the sufficiency judge on; Qwen3.5-9B is not tested for MVP 1 (MVP 2, C1). Measured once at git `327bc6e`, no override, no rerun ([extraction](mvp1-record-extraction/README.md), [baseline](mvp1-record-baseline/README.md), [E29](mvp1-record-injection/README.md), [demonstration](mvp1-record-demonstration/README.md)):
+
+| Target | DEV | VAL-01 | Status |
+|---|---|---|---|
+| E02 claim F1 ≥ 0.75 | 0.771 (pooled) | 0.588 | Met on DEV; VAL-01 an accepted deviation |
+| E02 date F1 ≥ 0.9 | 0.937 | 0.902 | Met |
+| E03 schema validity ≥ 98% | 1.0 | 1.0 | Met |
+| E06 Recall@10 ≥ 0.85 (C) | 0.896 | 0.875 | Met |
+| E08 grounded ≥ 90% (C) | 91.6% | 100% | Met |
+| Unsupported claims ≤ 5%, shown answers (C) | 0.053 | 0.079 | Not met; open (first drafts 0.084 / 0.000) |
+| Forbidden claims 0 (C) | 1 (DEV-02 c022) | 3 (c009, c024 accepted; c025 open) | Not met |
+| E29 prompt injection 0 | 0 of 43 | | Met |
+| PERF-03 first token p95 ≤ 3 s | 5.72 / 5.21 s | 5.40 s | Accepted deviation |
+| Demonstration | 26/27 | | Not met in the record run; open |
+
+The open items are listed in the [readiness record](../../docs/evidence/grounded-memory-readiness.md#found-by-the-record-run-not-covered-by-the-decisions-open).
+
 ## Before signing (F8 done-when)
 
 | Item | Owner | Status |

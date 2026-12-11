@@ -119,8 +119,25 @@ Changes that keep the behaviour identical:
 
 No change lowered first-token p95 with identical behaviour, so nothing changed and no DEV baseline was re-run for it. Two runs the same night with the extraction steps ([DEV](../../eval/reports/mvp1-dev-qwen-extraction-steps/README.md), [VAL-01](../../eval/reports/mvp1-val-qwen-extraction-steps/README.md)) measured 5.87 / 5.38 / 5.67 s p95: the same prompt sizes and model work, with the question's embedding through the tunnel taking 716–827 ms at p50 instead of ~540 ms.
 
+## Record run of the chosen configuration (2026-12-12)
+
+The MVP 1 configuration decided on 2026-12-12 by Zarsham Waleed and Muhammad Rayyan Faisal (the extraction steps and `AUTONOETIC_INJECTION_SCAN=all` as defaults, the sufficiency judge on), measured once at git `327bc6e` with no override ([record baseline](../../eval/reports/mvp1-record-baseline/README.md)). Same models, host and tunnel as above; the tunnel's round trip was 332 ms per model call at p50.
+
+| Requirement | Target (p95) | DEV-01 | DEV-02 | VAL-01 | Status |
+|---|---|---|---|---|---|
+| PERF-01 API and database | 1 s | 188 ms | 191 ms | 186 ms | Within |
+| PERF-02 Retrieval | 2 s | 1.22 s | 1.27 s | 1.25 s | Within |
+| PERF-03 First token, **measured** | 3 s | **5.72 s** | **5.21 s** | **5.40 s** | **Not met: accepted deviation** |
+| PERF-04 Simple answer | 10 s | 5.85 s | 5.38 s | 5.57 s | Within |
+
+First token p50: 4.66 / 4.69 / 4.58 s. Where it goes (p50, [split](../../eval/reports/mvp1-record-baseline/split.txt)): model time on the host 2.50–2.66 s (prefill 1.06–1.22 s, decode 1.25–1.31 s), the tunnel for the model calls 0.96–1.00 s, retrieval 0.95–1.00 s (of which the question's embedding 0.71–0.76 s, mostly the tunnel; about 0.54 s on 2026-12-11), the backend about 0.1 s.
+
+**Estimated with co-located models** (each case's measured tunnel time removed, and 340 ms from the question's embedding): p95 **4.40 / 3.89 / 4.11 s**, p50 3.33 / 3.35 / 3.27 s. **This is an estimate, not the PERF-03 measurement**; it is still over 3 s.
+
+**Decision (2026-12-12, decided by Zarsham Waleed and Muhammad Rayyan Faisal):** PERF-03 is recorded as an MVP 1 deviation ([readiness record](../evidence/grounded-memory-readiness.md#accepted-deviations-decided-2026-12-12)); the sufficiency judge stays on. The 3 s target and the definition of first token are unchanged; the SRS is not changed.
+
 ## Open
 
-- **PERF-03 decision** (above): first token with the real models is over 3 s at p95 (5.0–5.4 s on 2026-12-11; about 4 s with the sufficiency judge off; an estimated 3.7–3.9 s with the models next to the backend). A host that serves requests in parallel would also allow generating while the sufficiency judge runs.
+- **PERF-03** is an accepted MVP 1 deviation (2026-12-12; record run 5.21–5.72 s at p95). For MVP 2: models next to the backend (estimated 3.9–4.4 s in the record run), a faster GPU or model, a host that serves requests in parallel (which would also allow generating while the sufficiency judge runs), or streaming before verification (an SRS change, approved first).
 - **TBD-1 hardware.** Every target stays provisional until the hardware is chosen. TC-PERF-01's full profile (1,000 requests per operation) runs there.
 - **Live view.** The same stages appear on the Grafana dashboard ("Answer stages p95", "API p95 by route") when the `observability` profile is running ([metrics.md](metrics.md)).
