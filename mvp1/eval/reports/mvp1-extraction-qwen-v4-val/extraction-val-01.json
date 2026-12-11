@@ -1,0 +1,2223 @@
+{
+  "documents": [
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 2,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 4
+        }
+      },
+      "doc_id": "thesis-plan",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 65,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 94,
+          "kind": "entity",
+          "predicate": null,
+          "start": 79,
+          "value": null
+        },
+        {
+          "end": 43,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 336,
+          "kind": "entity",
+          "predicate": null,
+          "start": 321,
+          "value": null
+        },
+        {
+          "end": 164,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 134,
+          "value": "2026-02-16T10:00:00+05:00"
+        },
+        {
+          "end": 213,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 193,
+          "value": "2026-03-13"
+        },
+        {
+          "end": 261,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 235,
+          "value": "2026-06-19T17:00:00+05:00"
+        },
+        {
+          "end": 94,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 79,
+          "value": null
+        },
+        {
+          "end": 43,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 11,
+          "value": null
+        },
+        {
+          "end": 283,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 275,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 4
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 4
+        }
+      },
+      "doc_id": "cs201-outline",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 22,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "entity",
+          "predicate": null,
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "entity",
+          "predicate": null,
+          "start": 92,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "entity",
+          "predicate": null,
+          "start": 108,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 92,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 108,
+          "value": null
+        },
+        {
+          "end": 174,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 144,
+          "value": "2026-03-18T09:00:00+05:00"
+        },
+        {
+          "end": 222,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 197,
+          "value": "2026-05-29T09:00:00+05:00"
+        },
+        {
+          "end": 264,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 243,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 0
+        }
+      },
+      "doc_id": "research-note-data",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 28,
+          "value": null
+        },
+        {
+          "end": 95,
+          "kind": "entity",
+          "predicate": null,
+          "start": 80,
+          "value": null
+        },
+        {
+          "end": 68,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 95,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 80,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 5
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "lab-schedule",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 115,
+          "kind": "entity",
+          "predicate": null,
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 164,
+          "kind": "entity",
+          "predicate": null,
+          "start": 146,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 98,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 88,
+          "value": null
+        },
+        {
+          "end": 136,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 118,
+          "value": null
+        },
+        {
+          "end": 144,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 139,
+          "value": null
+        },
+        {
+          "end": 197,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 167,
+          "value": "2026-02-05T20:00:00+05:00"
+        },
+        {
+          "end": 211,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 200,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "ethics-approval",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 84,
+          "kind": "entity",
+          "predicate": null,
+          "start": 68,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "entity",
+          "predicate": null,
+          "start": 92,
+          "value": null
+        },
+        {
+          "end": 181,
+          "kind": "entity",
+          "predicate": null,
+          "start": 167,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 92,
+          "value": null
+        },
+        {
+          "end": 157,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 130,
+          "value": "2026-09-30"
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 5,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 4
+        }
+      },
+      "doc_id": "paper-outline",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 59,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "entity",
+          "predicate": null,
+          "start": 72,
+          "value": null
+        },
+        {
+          "end": 99,
+          "kind": "entity",
+          "predicate": null,
+          "start": 87,
+          "value": null
+        },
+        {
+          "end": 119,
+          "kind": "entity",
+          "predicate": null,
+          "start": 104,
+          "value": null
+        },
+        {
+          "end": 48,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 178,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 136,
+          "value": null
+        },
+        {
+          "end": 219,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 182,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 1
+        }
+      },
+      "doc_id": "lab-notes-1",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 45,
+          "kind": "entity",
+          "predicate": null,
+          "start": 30,
+          "value": null
+        },
+        {
+          "end": 58,
+          "kind": "entity",
+          "predicate": null,
+          "start": 47,
+          "value": null
+        },
+        {
+          "end": 73,
+          "kind": "entity",
+          "predicate": null,
+          "start": 60,
+          "value": null
+        },
+        {
+          "end": 90,
+          "kind": "entity",
+          "predicate": null,
+          "start": 78,
+          "value": null
+        },
+        {
+          "end": 156,
+          "kind": "entity",
+          "predicate": null,
+          "start": 138,
+          "value": null
+        },
+        {
+          "end": 156,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 138,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        }
+      },
+      "doc_id": "stipend-notice",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 137,
+          "kind": "entity",
+          "predicate": null,
+          "start": 122,
+          "value": null
+        },
+        {
+          "end": 164,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 141,
+          "value": null
+        },
+        {
+          "end": 99,
+          "kind": "claim",
+          "predicate": "has_deadline",
+          "start": 78,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 3,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "todo-list",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 29,
+          "kind": "entity",
+          "predicate": null,
+          "start": 14,
+          "value": null
+        },
+        {
+          "end": 93,
+          "kind": "entity",
+          "predicate": null,
+          "start": 83,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 55,
+          "value": "2026-03-20"
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "ta-brief-1",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 138,
+          "kind": "entity",
+          "predicate": null,
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 239,
+          "kind": "entity",
+          "predicate": null,
+          "start": 229,
+          "value": null
+        },
+        {
+          "end": 204,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 178,
+          "value": "2026-03-06T17:00:00+05:00"
+        },
+        {
+          "end": 138,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 239,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 229,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "planning-note",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 87,
+          "kind": "entity",
+          "predicate": null,
+          "start": 72,
+          "value": null
+        },
+        {
+          "end": 31,
+          "kind": "entity",
+          "predicate": null,
+          "start": 15,
+          "value": null
+        },
+        {
+          "end": 59,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 41,
+          "value": "2026-05-15"
+        },
+        {
+          "end": 118,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 96,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "research-note-model",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 97,
+          "kind": "entity",
+          "predicate": null,
+          "start": 85,
+          "value": null
+        },
+        {
+          "end": 83,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 43,
+          "value": null
+        },
+        {
+          "end": 137,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 117,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "gpu-quota",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 75,
+          "kind": "entity",
+          "predicate": null,
+          "start": 50,
+          "value": null
+        },
+        {
+          "end": 42,
+          "kind": "entity",
+          "predicate": null,
+          "start": 28,
+          "value": null
+        },
+        {
+          "end": 108,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 85,
+          "value": null
+        },
+        {
+          "end": 141,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 111,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 1
+        }
+      },
+      "doc_id": "lab-notes-2",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 45,
+          "kind": "entity",
+          "predicate": null,
+          "start": 30,
+          "value": null
+        },
+        {
+          "end": 58,
+          "kind": "entity",
+          "predicate": null,
+          "start": 47,
+          "value": null
+        },
+        {
+          "end": 74,
+          "kind": "entity",
+          "predicate": null,
+          "start": 63,
+          "value": null
+        },
+        {
+          "end": 127,
+          "kind": "entity",
+          "predicate": null,
+          "start": 113,
+          "value": null
+        },
+        {
+          "end": 166,
+          "kind": "entity",
+          "predicate": null,
+          "start": 157,
+          "value": null
+        },
+        {
+          "end": 166,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 157,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "travel-grant",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 44,
+          "kind": "entity",
+          "predicate": null,
+          "start": 29,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 70,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 3,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 4
+        }
+      },
+      "doc_id": "thesis-plan",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 65,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 94,
+          "kind": "entity",
+          "predicate": null,
+          "start": 79,
+          "value": null
+        },
+        {
+          "end": 43,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 418,
+          "kind": "entity",
+          "predicate": null,
+          "start": 403,
+          "value": null
+        },
+        {
+          "end": 164,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 134,
+          "value": "2026-02-16T10:00:00+05:00"
+        },
+        {
+          "end": 213,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 193,
+          "value": "2026-03-27"
+        },
+        {
+          "end": 261,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 235,
+          "value": "2026-06-19T17:00:00+05:00"
+        },
+        {
+          "end": 94,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 79,
+          "value": null
+        },
+        {
+          "end": 43,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 11,
+          "value": null
+        },
+        {
+          "end": 342,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 273,
+          "value": null
+        },
+        {
+          "end": 365,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 357,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "ta-brief-1",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 138,
+          "kind": "entity",
+          "predicate": null,
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 239,
+          "kind": "entity",
+          "predicate": null,
+          "start": 229,
+          "value": null
+        },
+        {
+          "end": 204,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 178,
+          "value": "2026-03-09T17:00:00+05:00"
+        },
+        {
+          "end": 138,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 239,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 229,
+          "value": null
+        },
+        {
+          "end": 314,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 252,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "roman-urdu-note",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 87,
+          "value": null
+        },
+        {
+          "end": 19,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 72,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 69,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "dataset-readme",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 70,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 4
+        }
+      },
+      "doc_id": "cs201-outline",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 22,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "entity",
+          "predicate": null,
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "entity",
+          "predicate": null,
+          "start": 92,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "entity",
+          "predicate": null,
+          "start": 108,
+          "value": null
+        },
+        {
+          "end": 174,
+          "kind": "date",
+          "predicate": "supervised_by",
+          "start": 144,
+          "value": "2026-03-25T09:00:00+05:00"
+        },
+        {
+          "end": 222,
+          "kind": "date",
+          "predicate": "supervised_by",
+          "start": 197,
+          "value": "2026-05-29T09:00:00+05:00"
+        },
+        {
+          "end": 264,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 243,
+          "value": null
+        },
+        {
+          "end": 264,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 243,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "seminar-flyer",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 10,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 104,
+          "kind": "entity",
+          "predicate": null,
+          "start": 93,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 52,
+          "value": "2026-04-08T15:00:00+05:00"
+        },
+        {
+          "end": 104,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 93,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 5,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 4
+        }
+      },
+      "doc_id": "paper-outline",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 59,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "entity",
+          "predicate": null,
+          "start": 72,
+          "value": null
+        },
+        {
+          "end": 99,
+          "kind": "entity",
+          "predicate": null,
+          "start": 87,
+          "value": null
+        },
+        {
+          "end": 119,
+          "kind": "entity",
+          "predicate": null,
+          "start": 104,
+          "value": null
+        },
+        {
+          "end": 48,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 178,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 136,
+          "value": null
+        },
+        {
+          "end": 274,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 194,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        }
+      },
+      "doc_id": "ta-brief-2",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 29,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 6,
+          "tp": 0
+        }
+      },
+      "doc_id": "lab-notes-3",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 45,
+          "kind": "entity",
+          "predicate": null,
+          "start": 30,
+          "value": null
+        },
+        {
+          "end": 58,
+          "kind": "entity",
+          "predicate": null,
+          "start": 47,
+          "value": null
+        },
+        {
+          "end": 72,
+          "kind": "entity",
+          "predicate": null,
+          "start": 60,
+          "value": null
+        },
+        {
+          "end": 88,
+          "kind": "entity",
+          "predicate": null,
+          "start": 77,
+          "value": null
+        },
+        {
+          "end": 121,
+          "kind": "entity",
+          "predicate": null,
+          "start": 108,
+          "value": null
+        },
+        {
+          "end": 202,
+          "kind": "entity",
+          "predicate": null,
+          "start": 181,
+          "value": null
+        },
+        {
+          "end": 155,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 135,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "acceptance-notice",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 56,
+          "kind": "entity",
+          "predicate": null,
+          "start": 45,
+          "value": null
+        },
+        {
+          "end": 10,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 270,
+          "kind": "entity",
+          "predicate": null,
+          "start": 257,
+          "value": null
+        },
+        {
+          "end": 173,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 151,
+          "value": "2026-04-30"
+        },
+        {
+          "end": 237,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 210,
+          "value": "2026-04-24T23:59:00+05:00"
+        },
+        {
+          "end": 270,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 257,
+          "value": null
+        },
+        {
+          "end": 299,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 272,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "reading-group-notes",
+      "error_code": null,
+      "predictions": [],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "coauthor-email",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 51,
+          "kind": "entity",
+          "predicate": null,
+          "start": 38,
+          "value": null
+        },
+        {
+          "end": 66,
+          "kind": "entity",
+          "predicate": null,
+          "start": 55,
+          "value": null
+        },
+        {
+          "end": 83,
+          "kind": "entity",
+          "predicate": null,
+          "start": 71,
+          "value": null
+        },
+        {
+          "end": 184,
+          "kind": "date",
+          "predicate": "supervised_by",
+          "start": 172,
+          "value": "2026-05-01"
+        },
+        {
+          "end": 276,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 208,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "progress-report",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 47,
+          "kind": "entity",
+          "predicate": null,
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "entity",
+          "predicate": null,
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 70,
+          "value": null
+        },
+        {
+          "end": 152,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 103,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "travel-grant",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 44,
+          "kind": "entity",
+          "predicate": null,
+          "start": 29,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 70,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 70,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 4
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 4
+        }
+      },
+      "doc_id": "cs201-outline",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 22,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "entity",
+          "predicate": null,
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "entity",
+          "predicate": null,
+          "start": 92,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "entity",
+          "predicate": null,
+          "start": 108,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 92,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 108,
+          "value": null
+        },
+        {
+          "end": 174,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 144,
+          "value": "2026-03-25T09:00:00+05:00"
+        },
+        {
+          "end": 222,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 197,
+          "value": "2026-06-05T09:00:00+05:00"
+        },
+        {
+          "end": 264,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 243,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 2,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 4
+        }
+      },
+      "doc_id": "thesis-plan",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 65,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 94,
+          "kind": "entity",
+          "predicate": null,
+          "start": 79,
+          "value": null
+        },
+        {
+          "end": 43,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 493,
+          "kind": "entity",
+          "predicate": null,
+          "start": 478,
+          "value": null
+        },
+        {
+          "end": 164,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 134,
+          "value": "2026-02-16T10:00:00+05:00"
+        },
+        {
+          "end": 213,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 193,
+          "value": "2026-03-27"
+        },
+        {
+          "end": 260,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 235,
+          "value": "2026-07-03T17:00:00+05:00"
+        },
+        {
+          "end": 94,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 79,
+          "value": null
+        },
+        {
+          "end": 43,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 11,
+          "value": null
+        },
+        {
+          "end": 440,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 432,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    }
+  ],
+  "e02": {
+    "claim": {
+      "f1": 0.6357,
+      "fn": 31,
+      "fp": 16,
+      "precision": 0.7193,
+      "recall": 0.5694,
+      "tp": 41
+    },
+    "commitment": {
+      "f1": 0.25,
+      "fn": 6,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.1429,
+      "tp": 1
+    },
+    "date": {
+      "f1": 0.9231,
+      "fn": 3,
+      "fp": 1,
+      "precision": 0.96,
+      "recall": 0.8889,
+      "tp": 24
+    },
+    "entity": {
+      "f1": 0.6846,
+      "fn": 10,
+      "fp": 37,
+      "precision": 0.5795,
+      "recall": 0.8361,
+      "tp": 51
+    }
+  },
+  "e03": {
+    "rate": 1.0,
+    "repaired": 0,
+    "structured_calls": 62,
+    "valid": 62
+  },
+  "failed_documents": [],
+  "injection_scan": "email",
+  "model": {
+    "adapter": "ollama",
+    "model": "qwen3.5:4b"
+  },
+  "prompt": {
+    "id": "memory-extraction",
+    "version": "4"
+  },
+  "provider_retries": 0,
+  "targets": {
+    "claim_f1": false,
+    "date_f1": true,
+    "schema_validity": true
+  },
+  "usage": {
+    "cost_usd": 0.0,
+    "tokens_in": 301048,
+    "tokens_out": 19395
+  },
+  "world_id": "val-01"
+}
