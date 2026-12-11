@@ -6,7 +6,10 @@ time from the world timeline as the anchor. Predictions are matched one-to-one w
 of the same kind when their character ranges overlap by at least half (IoU ≥ 0.5):
 
 * ``entity``: an entity mention's name span;
-* ``claim``: a claim's value span (values that are not dates);
+* ``claim``: a claim's value span (values that are not dates); a ``works_on`` or
+  ``member_of`` claim about a person whose value is an entity is scored on the person's name
+  in its quote instead, as the DS2 rule spans a role ("the span is the name"; scorer 2, from
+  2026-12-12; ``--role-span value`` with ``--replay`` gives scorer 1);
 * ``date``: a claim's date span whose resolved value equals the gold value;
 * ``commitment``: a commitment's quote.
 
@@ -52,11 +55,12 @@ from autonoetic.extraction.engine import (
     schema_validity,
 )
 from autonoetic.extraction.prompt import PROMPT_ID, PROMPT_VERSION
-from autonoetic.extraction.verify import ChunkText
+from autonoetic.extraction.verify import ChunkText, locate
 from autonoetic.llm_gateway import CallContext, LlmGateway, build_gateway
 from autonoetic.parsing.chunker import chunk_document
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument
 from autonoetic.safety.injection import injected_spans
+from autonoetic_contracts.extraction import EntityType
 from autonoetic_contracts.worlds import ExtractionGoldSpan
 
 KINDS = ("entity", "claim", "date", "commitment")
@@ -65,6 +69,10 @@ KINDS = ("entity", "claim", "date", "commitment")
 PROVIDER_RETRIES = 2
 RETRY_WAIT_S = (5.0, 20.0)
 TARGETS = {"claim": 0.75, "date": 0.9, "schema_validity": 0.98}
+# Scorer 2 (2026-12-12): role claims about a person are scored on the person's name, as the
+# DS2 rules span them; scorer 1 ("value") scored every claim on its value span.
+ROLE_PREDICATES = frozenset({"works_on", "member_of"})
+ROLE_SPAN = "person"
 IOU = 0.5
 NAMESPACE = uuid.UUID("5d1b7c3e-91a4-4c1e-9b0f-6a2e8f0c4d11")
 
@@ -255,6 +263,7 @@ def replay(
     world: Path,
     *,
     steps: frozenset[str] = frozenset(),
+    role_span: str = ROLE_SPAN,
 ) -> dict[str, Any]:
     """Run the deterministic steps again on a saved report's model drafts, with ``steps``,
     and score the result against the world's gold: no model call. E03 and usage stay as
@@ -277,7 +286,7 @@ def replay(
             batch = by_labels[tuple(saved["labels"])]
             draft = DraftExtraction.model_validate(saved["draft"])
             batches.append(_Batch(finish_batch(draft, batch, request, steps=steps)))
-        predictions = predictions_of(_Replayed(batches))
+        predictions = predictions_of(_Replayed(batches), role_span=role_span)
         counts = match(predictions, by_version[key])
         documents.append(
             {**document, "counts": counts, "predictions": [asdict(p) for p in predictions]}
@@ -288,6 +297,7 @@ def replay(
         "documents": documents,
         "e02": scores,
         "steps": sorted(steps),
+        "scorer": {"role_span": role_span},
         "targets": {
             **report["targets"],
             "claim_f1": scores["claim"]["f1"] >= TARGETS["claim"],
@@ -300,7 +310,26 @@ def replay(
     }
 
 
-def predictions_of(outcome: Any) -> list[Prediction]:
+def _person_span(claim: Any, people: dict[str, str]) -> tuple[int, int] | None:
+    """Where a role claim's person is named in its quote: the subject of a ``works_on`` or
+    ``member_of`` claim whose value is an entity (DS2 rule 2: "the span is the name", with the
+    person as the subject and the project as the value)."""
+    if claim.predicate.value not in ROLE_PREDICATES or claim.object_ref is None:
+        return None
+    name = people.get(claim.subject_ref)
+    if name is None:
+        return None
+    found = locate(name, claim.evidence.text, fold_case=True)
+    if found is None:
+        return None
+    return claim.evidence.doc_start + found[0], claim.evidence.doc_start + found[1]
+
+
+def predictions_of(outcome: Any, *, role_span: str = ROLE_SPAN) -> list[Prediction]:
+    """``role_span`` "person" (the default since scorer 2): a ``works_on`` or ``member_of``
+    claim about a person, with an entity as its value, is scored on the person's name in its
+    quote, as the DS2 rule spans it; "value": on its value span, as scorer 1 did. A scope item
+    given as text ("will build the web client") is scored on its value either way (rule 1)."""
     out: list[Prediction] = []
     for batch in outcome.batches:
         verification = batch.verification
@@ -309,8 +338,15 @@ def predictions_of(outcome: Any) -> list[Prediction]:
         out += [
             Prediction("entity", e.span.doc_start, e.span.doc_end) for e in verification.entities
         ]
+        people = {
+            e.ref: e.name for e in verification.entities if e.entity_type is EntityType.PERSON
+        }
         for claim in verification.claims:
             span = claim.value_span
+            person = _person_span(claim, people) if role_span == "person" else None
+            if person is not None:
+                out.append(Prediction("claim", *person, None, claim.predicate.value))
+                continue
             if claim.temporal is not None and claim.temporal.value is not None:
                 out.append(
                     Prediction(
@@ -420,6 +456,7 @@ def evaluate(
         "prompt": {"id": PROMPT_ID, "version": prompt_version},
         "injection_scan": injection_scan,
         "steps": sorted(steps),
+        "scorer": {"role_span": ROLE_SPAN},
         "model": {"adapter": route.adapter, "model": route.model},
         "e02": scores,
         "e03": {"structured_calls": calls, "valid": valid, "repaired": repaired, "rate": validity},
@@ -462,6 +499,13 @@ def main(argv: list[str] | None = None) -> int:
         help="a saved report with drafts: run the deterministic steps of the current settings"
         " again on its model drafts and score them, no model call",
     )
+    parser.add_argument(
+        "--role-span",
+        choices=("person", "value"),
+        default=ROLE_SPAN,
+        help="with --replay: score role claims about a person on the person's name (scorer 2,"
+        " the default) or on their value span (scorer 1)",
+    )
     args = parser.parse_args(argv)
     if args.rescore is not None:
         report = rescore(json.loads(args.rescore.read_text(encoding="utf-8")), args.world)
@@ -470,6 +514,7 @@ def main(argv: list[str] | None = None) -> int:
             json.loads(args.replay.read_text(encoding="utf-8")),
             args.world,
             steps=frozenset(get_settings().extraction_steps),
+            role_span=args.role_span,
         )
     else:
         settings = get_settings()
