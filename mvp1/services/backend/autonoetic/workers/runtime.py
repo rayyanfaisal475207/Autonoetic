@@ -86,6 +86,7 @@ def worker_deps() -> WorkerDeps:
         gmail=gmail_runtime_from(settings),
         push=PushConfig.from_settings(settings),
         gateway=build_gateway(settings, clock=system_clock, engine=engine),
+        injection_scan=settings.injection_scan,
     )
 
 

@@ -161,6 +161,23 @@ class Settings(BaseSettings):
     embed_api_key: SecretStr | None = None
     embed_send_dimensions: bool = False  # openai: ask the API for embed_dimension-sized vectors
 
+    # Answer pipeline and injection defence (MVP 1 close-out). Each keeps the earlier
+    # behaviour selectable, so earlier results can be reproduced:
+    # - answer prompt v2: before the explicit instruction hierarchy;
+    # - grounding judge prompt v2: evidence undelimited; v3: in an <evidence> block; v4: also
+    #   given the question (a value stated for something else, or an instruction, is false);
+    # - injection_scan "email": the detector checks email chunks only; "all": injected text in
+    #   any chunk is removed from the evidence the models see, and no extracted fact rests on it;
+    # - unsupported claims "regenerate": any unsupported claim regenerates the answer; "drop":
+    #   unsupported claims are dropped, and the answer regenerates only when none is left;
+    # - past filter "1": "moved / rescheduled from" sentences only; "2": also corrected,
+    #   updated, revised and replaced values.
+    answer_prompt_version: Literal["2", "3"] = "3"
+    grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
+    injection_scan: Literal["email", "all"] = "all"
+    answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
+    answer_past_filter: Literal["1", "2"] = "2"
+
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.
     llm_routes: dict[str, LlmRouteSetting] = Field(default_factory=dict)

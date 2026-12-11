@@ -486,7 +486,7 @@ def _answer_stream(
         _observe(result, trigger)
         for stage in result.stages:
             yield _sse(RunStatus(stage=RunStage(stage)))
-        version, config = answer_config(deps.gateway)
+        version, config = answer_config(deps.gateway, deps.options)
         message_id = _store(
             engine,
             user_id,

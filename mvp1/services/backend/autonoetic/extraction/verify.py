@@ -11,8 +11,8 @@ quote marks and dashes normalised). Then:
 
 Anything that fails is rejected with a reason and kept for the audit trail. Offsets come from
 the backend, never from the model. A claim, commitment or goal quoted from a chunk the
-injection detector flagged is rejected (``flagged_evidence``): a flagged excerpt is never the
-only support for anything (SAFE-07).
+injection detector flagged, or from injected text it found inside a chunk, is rejected
+(``flagged_evidence``): a flagged excerpt is never the only support for anything (SAFE-07).
 """
 
 import re
@@ -47,6 +47,9 @@ class ChunkText:
     doc_start: int  # where the chunk starts in the canonical document text
     token_count: int
     flagged: bool = False  # the injection detector flagged it (SAFE-07)
+    # Where the detector found injected text inside the chunk (``safety.injection``): a quote
+    # that overlaps one is rejected like a quote from a flagged chunk.
+    injected: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -188,8 +191,13 @@ class _Batch:
         self._used: dict[tuple[str, str], set[tuple[UUID, int]]] = {}
 
     def flagged(self, span: Span) -> bool:
-        """A flagged chunk is never the only support for a claim, commitment or goal."""
-        return any(c.flagged for c in self.chunks if c.id == span.chunk_id)
+        """A flagged chunk, or injected text inside a chunk, is never the only support for a
+        claim, commitment or goal."""
+        return any(
+            c.flagged or any(span.start < end and start < span.end for start, end in c.injected)
+            for c in self.chunks
+            if c.id == span.chunk_id
+        )
 
     def span(self, chunk: ChunkText, start: int, end: int) -> Span:
         return Span(

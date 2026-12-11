@@ -66,6 +66,7 @@ from autonoetic.memory.world_state import (
 )
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
+from autonoetic.safety.injection import injected_spans
 
 RULES_VERSION = "mvp1-4.1"  # the extraction rules below; part of the configuration version
 CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user
@@ -518,7 +519,10 @@ def extract_document_version(
     user_id: UUID,
     document_version_id: UUID,
     now: datetime,
+    injection_scan: str = "all",
 ) -> ExtractOutcome:
+    """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
+    chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN)."""
     model_key = _model_key(gateway)
     route = gateway.routes[ROUTE]
     with tenant_transaction(engine, user_id) as session:
@@ -562,6 +566,7 @@ def extract_document_version(
                     c.char_start,
                     c.token_count,
                     flagged=c.injection_rule is not None,
+                    injected=tuple(injected_spans(c.text)) if injection_scan == "all" else (),
                 )
                 for c in chunks
             ],

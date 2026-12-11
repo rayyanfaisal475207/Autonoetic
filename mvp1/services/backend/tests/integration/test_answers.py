@@ -254,9 +254,9 @@ def test_each_answer_records_its_run_and_configuration_version(
     linked, version, prompts, models, leaked = stored[0]
     assert linked and version == run["config_version"] and leaked is False
     assert prompts == {
-        "grounded-answer": "2",
+        "grounded-answer": "3",
         "evidence-sufficiency": "2",
-        "grounding-entailment": "3",
+        "grounding-entailment": "4",
     }
     assert models == {"answer": "stub/stub-v1", "judge": "stub/stub-v1"}
     # The message no longer keeps its own copy of the trace.

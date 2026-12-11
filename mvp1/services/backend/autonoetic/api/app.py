@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from autonoetic import __version__
-from autonoetic.answers.service import AnswerDeps
+from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api import (
     routes_auth,
     routes_chat,
@@ -116,6 +116,7 @@ def create_app(
             gateway=build_gateway(resolved, clock=application.state.clock, engine=lazy_engine()),
             vectors=ChromaVectorStore(resolved.chroma_url),
             embedder=embedder_from(resolved),
+            options=AnswerOptions.from_settings(resolved),
         )
 
     application.state.answers = lazy_answers

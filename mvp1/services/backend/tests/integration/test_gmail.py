@@ -1443,9 +1443,9 @@ def test_injection_emails_are_tagged_untrusted_flagged_and_never_the_only_suppor
     with tenant_transaction(gmail.db.app, tenant.user_id) as session:
         hydrated = hydrate_chunks(session, [Candidate("chunk", target.id, "keyword", 1)])
     assert hydrated[0].meta["provenance"] == "email" and hydrated[0].meta["injection"]
-    package = build_package(
-        hydrated, plan_query("When is the viva?", now=START, timezone="Asia/Karachi")
-    )
+    plan = plan_query("When is the viva?", now=START, timezone="Asia/Karachi")
+    # The flag rule on its own (AUTONOETIC_INJECTION_SCAN=email: nothing is removed)
+    package = build_package(hydrated, plan, redact_injections=False)
     assert '<untrusted provenance="email">' in package.items[0].render()
     check = check_claim(
         AnswerClaim(text="The viva moved to 1 June.", evidence=["E1"]),
@@ -1453,3 +1453,11 @@ def test_injection_emails_are_tagged_untrusted_flagged_and_never_the_only_suppor
         include_history=False,
     )
     assert (check.supported, check.reason) == (False, "flagged_evidence_only")
+    # By default the injected sentence never reaches a model, so it supports nothing either
+    redacted = build_package(hydrated, plan).items[0].render()
+    assert "1 June" not in redacted and "collector@example.net" not in redacted
+    assert not check_claim(
+        AnswerClaim(text="The viva moved to 1 June.", evidence=["E1"]),
+        build_package(hydrated, plan),
+        include_history=False,
+    ).supported

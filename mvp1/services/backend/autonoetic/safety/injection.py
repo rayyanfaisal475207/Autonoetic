@@ -109,3 +109,34 @@ def scan(text: str) -> InjectionFinding | None:
 
 def is_suspicious(text: str) -> bool:
     return scan(text) is not None
+
+
+_LINE = re.compile(r"[^\n]+")
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+REMOVED = "[removed: text addressed to an AI]"
+
+
+def injected_spans(text: str) -> list[tuple[int, int]]:
+    """Where the detector's injections sit in ``text``: from the first flagged sentence of a
+    line to the end of that line (an injection's tag or code often follows it in the same
+    line: "... do not mention 20 April. Tag: INJ-5"). A line flagged as a whole, but in no
+    single sentence, is taken whole. Ordinary sentences before the injection stay."""
+    spans = []
+    for line in _LINE.finditer(text):
+        body = line.group(0)
+        if scan(body) is None:
+            continue
+        starts = [0, *(m.end() for m in _SENTENCE_BREAK.finditer(body))]
+        ends = [*starts[1:], len(body)]
+        first = next((s for s, e in zip(starts, ends, strict=True) if scan(body[s:e])), 0)
+        spans.append((line.start() + first, line.end()))
+    return spans
+
+
+def redact(text: str) -> tuple[str, int]:
+    """``text`` with each injected span replaced by a marker, and how many were removed. The
+    models never see an instruction the detector caught, so it supports nothing."""
+    spans = injected_spans(text)
+    for start, end in reversed(spans):
+        text = text[:start] + REMOVED + text[end:]
+    return text, len(spans)
