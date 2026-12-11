@@ -1,0 +1,156 @@
+[
+  {
+    "world_id": "dev-01",
+    "git_sha": "1e1c35b574f00d9d565f1d97d19473d02ebbfea9",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "evidence-sufficiency": "2",
+      "grounding-entailment": "4",
+      "memory-extraction": "2"
+    },
+    "answer_options": {
+      "injection_scan": "email",
+      "unsupported_claims": "drop",
+      "past_filter": "2",
+      "release": "batch",
+      "sufficiency_judge": "on"
+    },
+    "case_count": 30,
+    "digest": "sha256:d9aae8fd5d8eb8fd8487f3b6b78c1c7dfa732bbd87ae710d094e0657f7246551",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 21,
+        "e06_recall_at_10": 0.875,
+        "e06_mrr": 0.6066,
+        "e06_ndcg_at_10": 0.6644,
+        "behaviour_accuracy": 0.8333,
+        "answer_match_rate": 0.6087,
+        "forbidden_claims": 0,
+        "e08_grounded_rate": 0.9459,
+        "e08_unsupported_rate": 0.0541,
+        "citation_accuracy": 0.7692,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4747.581,
+        "e26_latency_ms_p95": 6033.311,
+        "e26_retrieval_ms_p50": 1027.142,
+        "e26_retrieval_ms_p95": 1269.501,
+        "e26_first_token_ms_p50": 4584.205,
+        "e26_first_token_ms_p95": 5874.838,
+        "e26_api_ms_p95": 204.374,
+        "e28_model_calls": 75,
+        "e28_tokens": 90749,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "C": "29cb790c-48ce-40fb-85b1-61faaa8b36a0"
+    },
+    "replay_usage": {
+      "calls": 66,
+      "outcomes": {
+        "invalid": 2,
+        "ok": 64
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 66,
+          "input_tokens": 274539,
+          "output_tokens": 31121,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 5100.84
+    },
+    "partition": "development"
+  },
+  {
+    "world_id": "dev-02",
+    "git_sha": "1e1c35b574f00d9d565f1d97d19473d02ebbfea9",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "evidence-sufficiency": "2",
+      "grounding-entailment": "4",
+      "memory-extraction": "2"
+    },
+    "answer_options": {
+      "injection_scan": "email",
+      "unsupported_claims": "drop",
+      "past_filter": "2",
+      "release": "batch",
+      "sufficiency_judge": "on"
+    },
+    "case_count": 30,
+    "digest": "sha256:47364b029b8eab73049819ddd985141b5777b37a0f01690e3c7a72edd3c1ad05",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 22,
+        "e06_recall_at_10": 0.9167,
+        "e06_mrr": 0.6605,
+        "e06_ndcg_at_10": 0.7246,
+        "behaviour_accuracy": 0.8667,
+        "answer_match_rate": 0.4348,
+        "forbidden_claims": 1,
+        "e08_grounded_rate": 0.9762,
+        "e08_unsupported_rate": 0.0238,
+        "citation_accuracy": 0.7,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4723.343,
+        "e26_latency_ms_p95": 5546.321,
+        "e26_retrieval_ms_p50": 942.045,
+        "e26_retrieval_ms_p95": 1289.249,
+        "e26_first_token_ms_p50": 4559.717,
+        "e26_first_token_ms_p95": 5378.799,
+        "e26_api_ms_p95": 192.726,
+        "e28_model_calls": 73,
+        "e28_tokens": 80109,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "run_ids": {
+      "C": "2be2e6f8-4ed7-4d3b-b65c-18b72d642099"
+    },
+    "replay_usage": {
+      "calls": 63,
+      "outcomes": {
+        "invalid": 1,
+        "ok": 62
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 63,
+          "input_tokens": 253137,
+          "output_tokens": 23278,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 3095.374
+    },
+    "partition": "development"
+  }
+]
