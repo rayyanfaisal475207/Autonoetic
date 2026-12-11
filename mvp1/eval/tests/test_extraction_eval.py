@@ -17,7 +17,13 @@ from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from autonoetic_contracts.worlds import ExtractionGoldSpan
 from autonoetic_worldgen.build import build_world
 
-from autonoetic_eval.extraction_eval import chunks_for, evaluate, rescore, world_documents
+from autonoetic_eval.extraction_eval import (
+    chunks_for,
+    evaluate,
+    replay,
+    rescore,
+    world_documents,
+)
 
 DATASETS = Path(__file__).resolve().parents[2] / "datasets"
 LABEL = re.compile(r"^\[(C\d+)\]$", re.M)
@@ -157,6 +163,19 @@ def test_a_saved_report_is_rescored_against_a_changed_gold(world: Path, tmp_path
     documents = [{k: v for k, v in d.items() if k != "predictions"} for d in report["documents"]]
     with pytest.raises(ValueError, match="no predictions"):
         rescore({**report, "documents": documents}, world)
+
+
+def test_a_saved_report_replays_its_drafts_without_a_model(world: Path) -> None:
+    report = evaluate(world, _gateway(oracle_for(world)), only={"cs401-syllabus"})
+    assert all(d["drafts"] for d in report["documents"]) and report["steps"] == []
+    again = replay(report, world)
+    assert again["e02"] == report["e02"]  # the same drafts and steps give the same scores
+    assert again["documents"][0]["predictions"] == report["documents"][0]["predictions"]
+    assert replay(report, world, steps=frozenset({"spans"}))["steps"] == ["spans"]
+
+    documents = [{k: v for k, v in d.items() if k != "drafts"} for d in report["documents"]]
+    with pytest.raises(ValueError, match="no drafts"):
+        replay({**report, "documents": documents}, world)
 
 
 def test_the_plain_stub_extracts_nothing(world: Path) -> None:

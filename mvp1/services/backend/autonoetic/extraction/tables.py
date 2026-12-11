@@ -123,3 +123,48 @@ def add_table_dates(draft: DraftExtraction, chunks: Sequence[ChunkText]) -> Draf
     if not added:
         return draft
     return draft.model_copy(update={"claims": [*draft.claims, *added][:200]})
+
+
+def add_row_events(draft: DraftExtraction, chunks: Sequence[ChunkText]) -> DraftExtraction:
+    """Rows of a table that says when and where things happen (a date column and a place
+    column, as in an itinerary or a timetable) are events. A row whose label the model listed
+    no entity for gets an ``event`` entity named by the label, quoting the row, so that
+    ``add_table_dates`` can give its date and place a subject (AUTONOETIC_EXTRACTION_STEPS
+    "tables")."""
+    names = {e.name.strip().lower() for e in draft.entities if e.name.strip()}
+    refs = {e.ref for e in draft.entities}
+    added: list[DraftEntity] = []
+    for chunk in chunks:
+        header: list[str] | None = None
+        for line in chunk.text.split("\n"):
+            if "|" not in line:
+                if line.strip():
+                    header = None
+                continue
+            cells = _cells(line)
+            if header is None:
+                lowered = [c.lower() for c in cells]
+                if any(c in _DATE_HEADERS for c in lowered) and any(
+                    c in _PLACE_HEADERS for c in lowered
+                ):
+                    header = lowered
+                continue
+            if len(cells) != len(header) or not cells[0] or cells[0].lower() in names:
+                continue
+            ref = f"t{len(added) + 1}"
+            while ref in refs:
+                ref += "x"
+            refs.add(ref)
+            names.add(cells[0].lower())
+            added.append(
+                DraftEntity(
+                    ref=ref,
+                    name=cells[0],
+                    type=EntityType.EVENT,
+                    chunk=chunk.label,
+                    quote=line.strip(),
+                )
+            )
+    if not added:
+        return draft
+    return draft.model_copy(update={"entities": [*draft.entities, *added][:200]})

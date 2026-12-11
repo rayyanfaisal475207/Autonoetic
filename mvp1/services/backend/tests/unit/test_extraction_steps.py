@@ -1,0 +1,375 @@
+"""The deterministic post-extraction steps (AUTONOETIC_EXTRACTION_STEPS), on made-up text."""
+
+from datetime import UTC, datetime
+from uuid import UUID
+
+from autonoetic_contracts.extraction import Predicate
+
+from autonoetic.extraction.draft import DraftClaim, DraftExtraction
+from autonoetic.extraction.engine import ExtractionInput, finish_batch
+from autonoetic.extraction.exclusions import drop_excluded, excluded
+from autonoetic.extraction.names import reanchor_dates, reanchor_names
+from autonoetic.extraction.roles import add_role_claims
+from autonoetic.extraction.spans import drop_repeated_values, extend_values, whole_value
+from autonoetic.extraction.tables import add_row_events, add_table_dates
+from autonoetic.extraction.verify import ChunkText
+
+OUTLINE = (
+    "GE-150 Glass Etching: Course Outline\n\n"
+    "Lecturer note. Instructor: Dr. Lena Kovac (lena.kovac@example.org). "
+    "Teaching assistant: Piet Ruys.\n\n"
+    "Submit the portfolio to Mara Quill by Friday 6 March 2026.\n\n"
+    "Prepared by Odo Brink for the studio office.\n\n"
+    "Late portfolios are not accepted without approval from Dr. Lena Kovac.\n\n"
+    "Ask Piet Ruys for spare gloves."
+)
+
+
+def _person(ref: str, name: str) -> dict[str, str]:
+    return {"ref": ref, "name": name, "type": "person", "chunk": "C1", "quote": name}
+
+
+COURSE = {
+    "ref": "e1",
+    "name": "GE-150 Glass Etching",
+    "type": "project",
+    "chunk": "C1",
+    "quote": "GE-150 Glass Etching: Course Outline",
+}
+
+
+def _draft(
+    *entities: dict[str, str], claims: list[dict[str, object]] | None = None
+) -> DraftExtraction:
+    return DraftExtraction.model_validate(
+        {"document_kind": "official", "entities": list(entities), "claims": claims or []}
+    )
+
+
+def _chunk(text: str) -> ChunkText:
+    return ChunkText(UUID(int=1), "C1", text, 0, 200)
+
+
+# --- roles -------------------------------------------------------------------------------------
+
+
+def test_a_person_with_an_authority_cue_gets_a_supervised_by_claim() -> None:
+    draft = _draft(
+        COURSE,
+        _person("e2", "Dr. Lena Kovac"),
+        _person("e3", "Piet Ruys"),
+        _person("e4", "Mara Quill"),
+        _person("e5", "Odo Brink"),
+    )
+    out = add_role_claims(draft, [_chunk(OUTLINE)])
+    got = [(c.subject, c.predicate, c.object, c.quote) for c in out.claims]
+    assert (
+        "e1",
+        Predicate.SUPERVISED_BY,
+        "e2",
+        "Instructor: Dr. Lena Kovac (lena.kovac@example.org).",
+    ) in got
+    assert (
+        "e1",
+        Predicate.SUPERVISED_BY,
+        "e4",
+        "Submit the portfolio to Mara Quill by Friday 6 March 2026.",
+    ) in got
+    # authorship, policy wording and an instruction with no role word give nothing
+    assert all(c.object != "e5" for c in out.claims)
+    assert [c.object for c in out.claims].count("e2") == 1
+    # the teaching assistant's line doesn't name the course: no works_on without evidence
+    assert all(c.subject != "e3" for c in out.claims)
+
+
+def test_a_working_role_needs_the_project_in_its_line() -> None:
+    text = "Kestrel Mill retrofit. Site contact: Ines Varga; sponsor: Tobi Ash."
+    mill = {**COURSE, "name": "Kestrel Mill", "quote": "Kestrel Mill retrofit."}
+    out = add_role_claims(
+        _draft(mill, _person("e2", "Ines Varga"), _person("e3", "Tobi Ash")), [_chunk(text)]
+    )
+    got = {(c.subject, c.predicate, c.object) for c in out.claims}
+    assert got == {("e2", Predicate.WORKS_ON, "e1"), ("e1", Predicate.SUPERVISED_BY, "e3")}
+
+
+def test_a_person_the_model_already_linked_there_is_left_alone() -> None:
+    claim = {
+        "subject": "e1",
+        "predicate": "supervised_by",
+        "object": "e2",
+        "chunk": "C1",
+        "quote": "Instructor: Dr. Lena Kovac (lena.kovac@example.org).",
+        "confidence": 0.9,
+    }
+    draft = _draft(COURSE, _person("e2", "Dr. Lena Kovac"), claims=[claim])
+    out = add_role_claims(draft, [_chunk(OUTLINE)])
+    assert len(out.claims) == 1
+
+
+def test_a_list_after_one_cue_and_a_role_column() -> None:
+    text = "Harvest Fair\nOrganised by Ruth Penn (treasurer) and Col Danby.\nTask | Owner\nTent | Ada Moss"
+    fair = {**COURSE, "name": "Harvest Fair", "type": "event", "quote": "Harvest Fair"}
+    draft = _draft(
+        fair, _person("e2", "Ruth Penn"), _person("e3", "Col Danby"), _person("e4", "Ada Moss")
+    )
+    out = add_role_claims(draft, [_chunk(text)])
+    assert {c.object for c in out.claims} == {"e2", "e3", "e4"}
+    assert {c.quote for c in out.claims if c.object == "e4"} == {"Tent | Ada Moss"}
+
+
+def test_no_document_subject_means_no_role_claim() -> None:
+    out = add_role_claims(_draft(_person("e2", "Ines Varga")), [_chunk("Sponsor: Ines Varga.")])
+    assert out.claims == []
+
+
+# --- whole values ------------------------------------------------------------------------------
+
+
+def _claim(predicate: str, value: str, quote: str) -> DraftClaim:
+    return DraftClaim.model_validate(
+        {
+            "subject": "e1",
+            "predicate": predicate,
+            "value": value,
+            "chunk": "C1",
+            "quote": quote,
+            "confidence": 0.9,
+        }
+    )
+
+
+def test_a_status_word_becomes_the_whole_status_phrase() -> None:
+    quote = "KMR status: yellow: kiln delivery at risk."
+    assert whole_value(_claim("project_status", "yellow", quote)) == "yellow: kiln delivery at risk"
+    quote = "Current status: glazing done; firing about 40% complete."
+    assert (
+        whole_value(_claim("project_status", "glazing", quote))
+        == "glazing done; firing about 40% complete"
+    )
+    quote = "Risks: firing started late, so the studio asked for more kiln time."
+    assert whole_value(_claim("project_status", "late", quote)) == "firing started late"
+    # no label: left alone
+    assert whole_value(_claim("project_status", "done", "The glazing is done.")) is None
+
+
+def test_rates_counted_places_list_items_and_titles() -> None:
+    assert whole_value(_claim("topic_of", "5%", "Late work loses 5% per day.")) == "5% per day"
+    assert whole_value(_claim("topic_of", "€900", "- Rent: €900 a month")) == "€900 a month"
+    assert whole_value(_claim("topic_of", "5%", "Labs: 5% of the grade")) is None
+    assert (
+        whole_value(_claim("assessment_weight", "5% of the grade", "Labs: 5% of the grade")) == "5%"
+    )
+    assert (
+        whole_value(_claim("topic_of", "Dunmore", "The trial runs at four farms in Dunmore."))
+        == "four farms in Dunmore"
+    )
+    assert (
+        whole_value(_claim("topic_of", "kiln logs", "- Extra: kiln logs and the weekly sketches"))
+        == "kiln logs and the weekly sketches"
+    )
+    assert (
+        whole_value(_claim("project_title", "Loomwise", "Loomwise: a pattern planner for weavers"))
+        == "Loomwise: a pattern planner for weavers"
+    )
+
+
+def test_two_parts_of_one_phrase_become_one_claim() -> None:
+    quote = "KMR status: yellow: kiln delivery at risk."
+    draft = DraftExtraction(
+        document_kind="official",
+        claims=[
+            _claim("project_status", "yellow", quote),
+            _claim("project_status", "kiln delivery at risk", quote),
+        ],
+    )
+    assert [c.value for c in extend_values(draft).claims] == ["yellow: kiln delivery at risk"]
+
+
+# --- exclusions --------------------------------------------------------------------------------
+
+
+def test_policy_change_and_fragment_values_are_dropped() -> None:
+    names: dict[str, str] = {}
+    assert excluded(_claim("topic_of", "Safety rules apply to all studio work", "x"), names)
+    assert excluded(_claim("topic_of", "kiln check moved one week", "x"), names)
+    assert excluded(_claim("topic_of", "slower", "x"), names) == "fragment"
+    assert excluded(_claim("topic_of", "could slip", "x"), names) == "fragment"
+    assert excluded(_claim("topic_of", "after the final crit", "x"), names) == "fragment"
+    assert excluded(_claim("topic_of", "kiln logs", "x"), names) is None
+    assert excluded(_claim("topic_of", "€900", "x"), names) is None
+    assert excluded(_claim("has_deadline", "kiln supplier delay", "x"), names) == "fragment"
+    assert excluded(_claim("has_deadline", "end of the month", "x"), names) is None
+    assert excluded(_claim("prefers_format", "shorter", "x"), names) == "fragment"
+
+
+def test_a_name_that_only_refers_or_a_policy_role_is_dropped() -> None:
+    names = {"e2": "Odo Brink", "e3": "Dr. Lena Kovac"}
+
+    def role(obj: str, quote: str) -> DraftClaim:
+        return DraftClaim.model_validate(
+            {
+                "subject": "e1",
+                "predicate": "supervised_by",
+                "object": obj,
+                "chunk": "C1",
+                "quote": quote,
+                "confidence": 0.9,
+            }
+        )
+
+    assert excluded(role("e2", "Prepared by Odo Brink."), names) == "name_only_refers"
+    assert (
+        excluded(
+            role("e3", "Late work is not accepted without approval from Dr. Lena Kovac."), names
+        )
+        == "policy_wording"
+    )
+    assert excluded(role("e3", "Instructor: Dr. Lena Kovac."), names) is None
+
+
+def test_checklist_items_not_marked_done_are_dropped() -> None:
+    draft = DraftExtraction(
+        document_kind="official",
+        claims=[
+            _claim(
+                "topic_of", "tested on the spare kiln", "- Cooling plan tested on the spare kiln"
+            ),
+            _claim("topic_of", "signed off", "- [x] Budget signed off"),
+        ],
+    )
+    out = drop_excluded(draft, title="Studio Opening Checklist")
+    assert [c.value for c in out.claims] == ["signed off"]
+    # the model's quote without the bullet: the chunk's line decides
+    bare = _claim("topic_of", "tested on the spare kiln", "Cooling plan tested on the spare kiln")
+    chunk = _chunk("Studio Opening Checklist\n- Cooling plan tested on the spare kiln")
+    kept = drop_excluded(
+        DraftExtraction(document_kind="official", claims=[bare]), [chunk], title="Checklist"
+    )
+    assert kept.claims == []
+    assert len(drop_excluded(draft, title="Studio notes").claims) == 2
+
+
+# --- the steps through finish_batch ---------------------------------------------------------
+
+
+def test_no_steps_is_the_earlier_behaviour_and_steps_reach_the_verifier() -> None:
+    draft = _draft(COURSE, _person("e2", "Dr. Lena Kovac"))
+    document = ExtractionInput(
+        title="GE-150 Glass Etching",
+        chunks=[_chunk(OUTLINE)],
+        anchor=datetime(2026, 2, 1, tzinfo=UTC),
+        timezone="UTC",
+        user_name="Someone Else",
+        user_email=None,
+    )
+    before = finish_batch(draft, [_chunk(OUTLINE)], document)
+    assert [c.predicate for c in before.claims] == [Predicate.EMAIL_OF]
+    after = finish_batch(draft, [_chunk(OUTLINE)], document, steps=frozenset({"roles"}))
+    assert [(c.predicate, c.value_display) for c in after.claims] == [
+        (Predicate.EMAIL_OF, "lena.kovac@example.org"),
+        (Predicate.SUPERVISED_BY, "Dr. Lena Kovac"),
+    ]
+
+
+# --- names -------------------------------------------------------------------------------------
+
+
+def test_a_name_with_other_punctuation_is_reanchored_to_the_text() -> None:
+    text = "ABC-12: Roof Works\nOwner: Ines Varga.\nABC-12 Roof Works was quoted twice?"
+    works = {
+        "ref": "e1",
+        "name": "ABC-12 Roof Works",
+        "type": "project",
+        "chunk": "C1",
+        "quote": "ABC-12 Roof Works",
+    }
+    out = reanchor_names(_draft(works), [_chunk(text)])
+    assert [(e.name, e.quote) for e in out.entities] == [
+        ("ABC-12 Roof Works", "ABC-12 Roof Works")
+    ]  # written as is somewhere: unchanged
+    text = "ABC-12: Roof Works\nOwner: Ines Varga."
+    out = reanchor_names(_draft(works), [_chunk(text)])
+    assert [(e.name, e.quote) for e in out.entities] == [
+        ("ABC-12: Roof Works", "ABC-12: Roof Works")
+    ]
+    two = "ABC-12: Roof Works\nABC 12 - Roof Works"
+    assert reanchor_names(_draft(works), [_chunk(two)]).entities[0].name == "ABC-12 Roof Works"
+
+
+# --- tables ------------------------------------------------------------------------------------
+
+
+def test_rows_of_a_when_and_where_table_become_events_with_their_place() -> None:
+    text = (
+        "Field trip plan\n"
+        "Stop | When | Where\n"
+        "Ferry out | Monday 4 May 2026, 08:10 | Gull Pier\n"
+        "Lunch | Monday 4 May 2026, 12:30 | Kelp Cafe"
+    )
+    pier = {
+        "ref": "e1",
+        "name": "Gull Pier",
+        "type": "organization",
+        "chunk": "C1",
+        "quote": "Ferry out | Monday 4 May 2026, 08:10 | Gull Pier",
+    }
+    lunch = {"ref": "e2", "name": "Lunch", "type": "event", "chunk": "C1", "quote": "Lunch"}
+    out = add_row_events(_draft(pier, lunch), [_chunk(text)])
+    assert [(e.ref, e.name, e.type.value, e.quote) for e in out.entities[2:]] == [
+        ("t1", "Ferry out", "event", "Ferry out | Monday 4 May 2026, 08:10 | Gull Pier")
+    ]  # "Lunch" was listed already
+    claims = add_table_dates(out, [_chunk(text)]).claims
+    assert {(c.subject, c.predicate.value, c.value or c.date_text) for c in claims} == {
+        ("t1", "event_time", "Monday 4 May 2026, 08:10"),
+        ("t1", "event_location", "Gull Pier"),
+        ("e2", "event_time", "Monday 4 May 2026, 12:30"),
+        ("e2", "event_location", "Kelp Cafe"),
+    }
+    no_place = "Plan\nStep | When\nKick-off | Monday 4 May 2026, 08:10"
+    assert add_row_events(_draft(), [_chunk(no_place)]).entities == []
+
+
+def test_a_date_with_other_separators_takes_the_quotes_wording() -> None:
+    def dated(text: str, quote: str) -> DraftClaim:
+        return DraftClaim.model_validate(
+            {
+                "subject": "e1",
+                "predicate": "event_time",
+                "date_text": text,
+                "chunk": "C1",
+                "quote": quote,
+                "confidence": 0.9,
+            }
+        )
+
+    quote = "- Kiln test: held on Sunday 3 May 2026, 11:30 in Shed 2"
+    draft = DraftExtraction(
+        document_kind="official",
+        claims=[
+            dated("Sunday 3 May 2026 at 11:30", quote),
+            dated("Sunday 3 May 2026, 11:30", quote),
+            dated("Monday 4 May 2026 at 11:30", quote),
+        ],
+    )
+    assert [c.date_text for c in reanchor_dates(draft).claims] == [
+        "Sunday 3 May 2026, 11:30",
+        "Sunday 3 May 2026, 11:30",
+        "Monday 4 May 2026 at 11:30",  # other words: left for the verifier to reject
+    ]
+
+
+def test_a_repeated_value_or_a_part_of_one_is_one_claim() -> None:
+    text = (
+        "- Covers glaze chemistry, kiln safety and firing logs\nRoom: Shed 2. Spare room: Shed 2."
+    )
+    first = _claim(
+        "topic_of",
+        "glaze chemistry, kiln safety and firing logs",
+        "- Covers glaze chemistry, kiln safety and firing logs",
+    )
+    part = _claim("topic_of", "kiln safety", "Covers glaze chemistry, kiln safety and firing logs")
+    room = _claim("event_location", "Shed 2", "Room: Shed 2.")
+    other_place = _claim("event_location", "Shed 2", "Spare room: Shed 2.")
+    draft = DraftExtraction(document_kind="official", claims=[first, part, room, other_place])
+    out = drop_repeated_values(draft, [_chunk(text)])
+    assert [c.quote for c in out.claims] == [first.quote, room.quote, other_place.quote]

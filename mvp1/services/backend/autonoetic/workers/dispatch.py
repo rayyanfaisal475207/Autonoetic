@@ -64,6 +64,7 @@ class WorkerDeps:
     push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
     injection_scan: str = "email"  # AUTONOETIC_INJECTION_SCAN: "all" checks every chunk
     extraction_prompt_version: str = EXTRACTION_PROMPT_VERSION
+    extraction_steps: frozenset[str] = frozenset()  # AUTONOETIC_EXTRACTION_STEPS
 
     def push_runtimes(self) -> PushRuntimes:
         return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive, gmail=self.gmail)
@@ -109,6 +110,7 @@ def _extract(deps: WorkerDeps, event: EventEnvelope) -> None:
         now=deps.clock.now(),
         injection_scan=deps.injection_scan,
         prompt_version=deps.extraction_prompt_version,
+        extraction_steps=deps.extraction_steps,
     )
 
 

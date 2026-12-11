@@ -53,7 +53,10 @@ from autonoetic.extraction.engine import (
     ExtractionOutcome,
     extract,
 )
-from autonoetic.extraction.prompt import PROMPT_ID, PROMPT_VERSION
+from autonoetic.extraction.prompt import (
+    PROMPT_ID,
+    PROMPT_VERSION,
+)
 from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
@@ -82,23 +85,27 @@ LIMITS = {"batch_tokens": BATCH_TOKENS, "gleaning_passes": GLEANING_PASSES}
 
 
 def extraction_config(
-    model_key: str, prompt_version: str = PROMPT_VERSION
+    model_key: str,
+    prompt_version: str = PROMPT_VERSION,
+    steps: frozenset[str] = frozenset(),
 ) -> tuple[str, dict[str, Any]]:
-    """The configuration version of an extraction run (QUAL-06)."""
-    return config_version(
-        "memory_extraction",
-        {
-            "rules_version": RULES_VERSION,
-            "prompts": {PROMPT_ID: prompt_version},
-            "models": {ROUTE: model_key},
-            "thresholds": {
-                "confirm_below": CONFIRM_BELOW,
-                "authority": {k.value: list(v) for k, v in AUTHORITY_BY_KIND.items()},
-                "hearsay": list(HEARSAY),
-            },
-            "limits": LIMITS,
+    """The configuration version of an extraction run (QUAL-06). The deterministic steps
+    (AUTONOETIC_EXTRACTION_STEPS) are recorded when any is on; with none the version is the
+    one MVP 1 recorded."""
+    config: dict[str, Any] = {
+        "rules_version": RULES_VERSION,
+        "prompts": {PROMPT_ID: prompt_version},
+        "models": {ROUTE: model_key},
+        "thresholds": {
+            "confirm_below": CONFIRM_BELOW,
+            "authority": {k.value: list(v) for k, v in AUTHORITY_BY_KIND.items()},
+            "hearsay": list(HEARSAY),
         },
-    )
+        "limits": LIMITS,
+    }
+    if steps:
+        config["steps"] = sorted(steps)
+    return config_version("memory_extraction", config)
 
 
 class ExtractionRetryError(Exception):
@@ -523,6 +530,7 @@ def extract_document_version(
     now: datetime,
     injection_scan: str = "email",
     prompt_version: str = PROMPT_VERSION,
+    extraction_steps: frozenset[str] = frozenset(),
 ) -> ExtractOutcome:
     """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
     chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN)."""
@@ -602,7 +610,7 @@ def extract_document_version(
             usage=usage,
         )
         run_id = uuid7(now)
-        version_id, config = extraction_config(model_key, prompt_version)
+        version_id, config = extraction_config(model_key, prompt_version, extraction_steps)
         start_run(
             session,
             RunSpec(
@@ -636,7 +644,13 @@ def extract_document_version(
     steps = Steps()
     started = time.perf_counter()
     with steps.step("extract"):
-        outcome = extract(gateway, call, document, prompt_version=prompt_version)
+        outcome = extract(
+            gateway,
+            call,
+            document,
+            prompt_version=prompt_version,
+            steps=extraction_steps,
+        )
 
     with tenant_transaction(engine, user_id) as session:
         run = session.get(ExtractionRun, run_id)

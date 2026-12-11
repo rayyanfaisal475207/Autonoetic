@@ -11,19 +11,23 @@ single answer. A failed gleaning call keeps the first answer. Extraction runs in
 off the answer path, so the extra call costs ingestion time only.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from autonoetic.extraction.draft import DraftEntity, DraftExtraction
 from autonoetic.extraction.emails import add_stated_emails
+from autonoetic.extraction.exclusions import drop_excluded
+from autonoetic.extraction.names import reanchor_dates, reanchor_names
 from autonoetic.extraction.prompt import (
     GLEAN_REQUEST,
     PROMPT_VERSION,
     PromptChunk,
     build_messages,
 )
-from autonoetic.extraction.tables import add_table_dates
+from autonoetic.extraction.roles import add_role_claims
+from autonoetic.extraction.spans import drop_repeated_values, extend_values
+from autonoetic.extraction.tables import add_row_events, add_table_dates
 from autonoetic.extraction.verify import BatchVerification, ChunkText, name_key, verify_batch
 from autonoetic.llm_gateway import (
     BudgetExceededError,
@@ -179,6 +183,41 @@ def shown_text(chunk: ChunkText) -> str:
     return text
 
 
+def finish_batch(
+    draft: DraftExtraction,
+    batch: Sequence[ChunkText],
+    document: ExtractionInput,
+    *,
+    steps: frozenset[str] = frozenset(),
+) -> BatchVerification:
+    """Everything after the model: the deterministic complements, then verification against
+    the chunk text. Pure, so a saved draft gives the same result again."""
+    if "names" in steps:
+        draft = reanchor_names(draft, batch)
+    if "dates" in steps:
+        draft = reanchor_dates(draft)
+    draft = add_stated_emails(draft, batch)
+    if "tables" in steps:
+        draft = add_row_events(draft, batch)
+    draft = add_table_dates(draft, batch)
+    if "spans" in steps:
+        draft = extend_values(draft)
+    if "dedupe" in steps:
+        draft = drop_repeated_values(draft, batch)
+    if "exclusions" in steps:
+        draft = drop_excluded(draft, batch, title=document.title)
+    if "roles" in steps:
+        draft = add_role_claims(draft, batch, title=document.title)
+    return verify_batch(
+        draft,
+        batch,
+        anchor=document.anchor,
+        timezone=document.timezone,
+        self_name_key=name_key(document.user_name) if document.user_name else None,
+        self_email=document.user_email,
+    )
+
+
 def extract(
     gateway: LlmGateway,
     ctx: CallContext,
@@ -188,11 +227,15 @@ def extract(
     batch_tokens: int = BATCH_TOKENS,
     gleaning: int = GLEANING_PASSES,
     prompt_version: str = PROMPT_VERSION,
+    steps: frozenset[str] = frozenset(),
+    on_draft: Callable[[list[str], DraftExtraction], None] | None = None,
 ) -> ExtractionOutcome:
+    """``steps``: the deterministic post-extraction steps to apply (``finish_batch``).
+    ``on_draft`` sees each batch's model draft (after gleaning, before any deterministic
+    step), so an evaluation can keep it and replay the later steps without a model."""
     outcome = ExtractionOutcome()
     log = UsageLog()
     gateway.add_usage_sink(log)
-    self_key = name_key(document.user_name) if document.user_name else None
     try:
         for batch in plan_batches(document.chunks, batch_tokens):
             labels = [c.label for c in batch]
@@ -236,16 +279,9 @@ def extract(
                 except GatewayError:
                     break  # keep what the first answer found
                 draft = merge_drafts(draft, extra.value)
-            draft = add_stated_emails(draft, batch)
-            draft = add_table_dates(draft, batch)
-            verification = verify_batch(
-                draft,
-                batch,
-                anchor=document.anchor,
-                timezone=document.timezone,
-                self_name_key=self_key,
-                self_email=document.user_email,
-            )
+            if on_draft is not None:
+                on_draft(labels, draft)
+            verification = finish_batch(draft, batch, document, steps=steps)
             outcome.batches.append(BatchResult(labels, verification, None))
     finally:
         gateway.remove_usage_sink(log)

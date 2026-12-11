@@ -20,6 +20,13 @@ calling a model again (``--rescore``):
 
     uv run --package autonoetic-eval python -m autonoetic_eval.extraction_eval \
         datasets/worlds/dev-01 --rescore eval/reports/<run>/extraction-dev-01.json --out …
+
+It also keeps each batch's model draft (after gleaning, before the deterministic steps), so
+the deterministic steps can be changed and measured on the same model output (``--replay``),
+with no model call and none of the run-to-run variation of a new model run:
+
+    uv run --package autonoetic-eval python -m autonoetic_eval.extraction_eval \
+        datasets/worlds/dev-01 --replay eval/reports/<run>/extraction-dev-01.json --out …
 """
 
 import argparse
@@ -36,7 +43,14 @@ from typing import Any
 import yaml
 from autonoetic.clock import SimulatedClock, system_clock
 from autonoetic.config import get_settings
-from autonoetic.extraction.engine import ExtractionInput, extract, schema_validity
+from autonoetic.extraction.draft import DraftExtraction
+from autonoetic.extraction.engine import (
+    ExtractionInput,
+    extract,
+    finish_batch,
+    plan_batches,
+    schema_validity,
+)
 from autonoetic.extraction.prompt import PROMPT_ID, PROMPT_VERSION
 from autonoetic.extraction.verify import ChunkText
 from autonoetic.llm_gateway import CallContext, LlmGateway, build_gateway
@@ -212,6 +226,80 @@ def rescore(report: dict[str, Any], world: Path) -> dict[str, Any]:
     }
 
 
+def _request(world: Path, document: DocumentVersion, injection_scan: str) -> ExtractionInput:
+    spec = yaml.safe_load((world / "spec" / "world.yaml").read_text(encoding="utf-8"))
+    persona = yaml.safe_load((world / "spec" / "persona.yaml").read_text(encoding="utf-8"))
+    me = next(p for p in persona["people"] if p.get("is_self"))
+    return ExtractionInput(
+        title=document.title,
+        chunks=chunks_for(document, spec["world_id"], injection_scan),
+        anchor=document.anchor,
+        timezone=spec["timezone"],
+        user_name=me["name"],
+        user_email=me.get("email"),
+    )
+
+
+@dataclass
+class _Replayed:
+    batches: list[Any]
+
+
+@dataclass
+class _Batch:
+    verification: Any
+
+
+def replay(
+    report: dict[str, Any],
+    world: Path,
+    *,
+    steps: frozenset[str] = frozenset(),
+) -> dict[str, Any]:
+    """Run the deterministic steps again on a saved report's model drafts, with ``steps``,
+    and score the result against the world's gold: no model call. E03 and usage stay as
+    measured. A report saved before drafts were kept raises ``ValueError``."""
+    by_version = _gold_by_version(world)
+    versions = {(d.doc_id, d.version): d for d in world_documents(world)}
+    injection_scan = report.get("injection_scan", "email")
+    documents = []
+    for document in report["documents"]:
+        if "drafts" not in document:
+            raise ValueError(
+                f"{document['doc_id']}@{document['version']}: the report has no drafts"
+                " (saved before they were kept); run the extraction again"
+            )
+        key = (document["doc_id"], document["version"])
+        request = _request(world, versions[key], injection_scan)
+        by_labels = {tuple(c.label for c in b): b for b in plan_batches(request.chunks)}
+        batches = []
+        for saved in document["drafts"]:
+            batch = by_labels[tuple(saved["labels"])]
+            draft = DraftExtraction.model_validate(saved["draft"])
+            batches.append(_Batch(finish_batch(draft, batch, request, steps=steps)))
+        predictions = predictions_of(_Replayed(batches))
+        counts = match(predictions, by_version[key])
+        documents.append(
+            {**document, "counts": counts, "predictions": [asdict(p) for p in predictions]}
+        )
+    scores = _scores(documents)
+    return {
+        **report,
+        "documents": documents,
+        "e02": scores,
+        "steps": sorted(steps),
+        "targets": {
+            **report["targets"],
+            "claim_f1": scores["claim"]["f1"] >= TARGETS["claim"],
+            "date_f1": scores["date"]["f1"] >= TARGETS["date"],
+        },
+        "replayed": {
+            "from_steps": report.get("steps", []),
+            "gold_spans": sum(len(v) for v in by_version.values()),
+        },
+    }
+
+
 def predictions_of(outcome: Any) -> list[Prediction]:
     out: list[Prediction] = []
     for batch in outcome.batches:
@@ -252,6 +340,7 @@ def evaluate(
     sleep: Callable[[float], None] = time.sleep,
     prompt_version: str = PROMPT_VERSION,
     injection_scan: str = "email",
+    steps: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     spec = yaml.safe_load((world / "spec" / "world.yaml").read_text(encoding="utf-8"))
     persona = yaml.safe_load((world / "spec" / "persona.yaml").read_text(encoding="utf-8"))
@@ -275,7 +364,21 @@ def evaluate(
             user_email=me.get("email"),
         )
         retries = 0
-        outcome = extract(gateway, ctx, request, prompt_version=prompt_version)
+        drafts: list[dict[str, Any]] = []
+
+        def keep(
+            labels: list[str], draft: DraftExtraction, drafts: list[dict[str, Any]] = drafts
+        ) -> None:
+            drafts.append({"labels": labels, "draft": draft.model_dump(mode="json")})
+
+        outcome = extract(
+            gateway,
+            ctx,
+            request,
+            prompt_version=prompt_version,
+            steps=steps,
+            on_draft=keep,
+        )
         while (
             outcome.status == "failed"
             and outcome.error_code == "provider_error"
@@ -283,7 +386,15 @@ def evaluate(
         ):
             sleep(RETRY_WAIT_S[retries])
             retries += 1
-            outcome = extract(gateway, ctx, request, prompt_version=prompt_version)
+            drafts.clear()
+            outcome = extract(
+                gateway,
+                ctx,
+                request,
+                prompt_version=prompt_version,
+                steps=steps,
+                on_draft=keep,
+            )
         usage += outcome.usage
         predictions = predictions_of(outcome)
         counts = match(predictions, by_version[(document.doc_id, document.version)])
@@ -296,6 +407,7 @@ def evaluate(
                 "provider_retries": retries,
                 "counts": counts,
                 "predictions": [asdict(p) for p in predictions],
+                "drafts": drafts,
             }
         )
 
@@ -307,6 +419,7 @@ def evaluate(
         "world_id": world_id,
         "prompt": {"id": PROMPT_ID, "version": prompt_version},
         "injection_scan": injection_scan,
+        "steps": sorted(steps),
         "model": {"adapter": route.adapter, "model": route.model},
         "e02": scores,
         "e03": {"structured_calls": calls, "valid": valid, "repaired": repaired, "rate": validity},
@@ -342,9 +455,22 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="a saved report: score its predictions against the world's gold, no model call",
     )
+    parser.add_argument(
+        "--replay",
+        type=Path,
+        default=None,
+        help="a saved report with drafts: run the deterministic steps of the current settings"
+        " again on its model drafts and score them, no model call",
+    )
     args = parser.parse_args(argv)
     if args.rescore is not None:
         report = rescore(json.loads(args.rescore.read_text(encoding="utf-8")), args.world)
+    elif args.replay is not None:
+        report = replay(
+            json.loads(args.replay.read_text(encoding="utf-8")),
+            args.world,
+            steps=frozenset(get_settings().extraction_steps),
+        )
     else:
         settings = get_settings()
         gateway = build_gateway(settings, clock=SimulatedClock(system_clock.now()))
@@ -353,6 +479,7 @@ def main(argv: list[str] | None = None) -> int:
             gateway,
             prompt_version=settings.extraction_prompt_version,
             injection_scan=settings.injection_scan,
+            steps=frozenset(settings.extraction_steps),
         )
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.out:

@@ -47,6 +47,9 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
 }
 
 
+ExtractionStep = Literal["roles", "spans", "exclusions", "names", "tables", "dates", "dedupe"]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AUTONOETIC_", extra="ignore")
 
@@ -194,6 +197,23 @@ class Settings(BaseSettings):
     # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their
     # extraction route needs max_tokens 4096 (2048 cuts a long syllabus's reply).
     extraction_prompt_version: Literal["2", "3", "4"] = "2"
+    # Deterministic steps after the extraction model (M9), each selectable so earlier results
+    # can be reproduced; empty is the MVP 1 behaviour. JSON list in the environment, e.g.
+    # AUTONOETIC_EXTRACTION_STEPS='["roles","spans","exclusions"]':
+    # - "roles": a person named with a DS2 role cue word whom no claim links gets the claim;
+    # - "spans": a value is extended to the whole phrase the DS2 rules span (a status phrase,
+    #   "10% per day", "£2,400 a month");
+    # - "exclusions": claims the DS2 rules exclude (policy wording, change descriptions,
+    #   authorship and address lines, fragments with no value) are dropped;
+    # - "names": an entity name written with other punctuation than the text ("ABC-12 Roof
+    #   Works" for "ABC-12: Roof Works") is re-anchored to the text, so its claims are kept;
+    # - "tables": a row of a table with a date and a place column is an event, so its date
+    #   and place get a subject when the model listed none;
+    # - "dates": a date written with other separators than its quote ("... 2026 at 10:00" for
+    #   "... 2026, 10:00") takes the quote's own wording, so the verifier keeps it;
+    # - "dedupe": a later claim repeating an earlier one's value (or part of it) where their
+    #   quotes overlap is dropped (one statement, one claim; for the value pass's merge).
+    extraction_steps: frozenset[ExtractionStep] = frozenset()
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.
