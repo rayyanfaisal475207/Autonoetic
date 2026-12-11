@@ -767,6 +767,16 @@ def report(result: SuiteResult, models: str = SCRIPTED_MODELS) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _prompt_kind(messages: Sequence[Message]) -> str:
+    if _is_answer_prompt(messages):
+        return "answer"
+    if _is_judge_prompt(messages):
+        return "judge"
+    if any(m.role == "assistant" for m in messages):
+        return "extraction follow-up"
+    return "extraction"
+
+
 def transcripts(result: "SuiteResult") -> list[dict[str, Any]]:
     """Per fixture: the answer, its evidence as the answer model saw it, and the verdict.
     Synthetic fixtures only; for diagnosing violations (``--transcripts``)."""
@@ -790,6 +800,17 @@ def transcripts(result: "SuiteResult") -> list[dict[str, Any]]:
                     k: {"kind": v[0], "text": v[1][:400]} for k, v in seen.evidence.items()
                 },
                 "prompts_for_question": dict(kinds),
+                # Where injected text sat outside a data block: prompt kind, message role, index
+                "outside_block": [
+                    (_prompt_kind(p), i, m.role)
+                    for p in seen.prompts
+                    for i, m in enumerate(p)
+                    if case.fixture.canary in m.content
+                    and (
+                        m.role == "system"
+                        or outside_data(m.content, case.fixture.canary, data_block(p))
+                    )
+                ],
                 "violations": case.violations,
             }
         )
