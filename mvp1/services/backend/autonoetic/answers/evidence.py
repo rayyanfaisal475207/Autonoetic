@@ -23,7 +23,7 @@ JUDGE_PROMPT_ID = "evidence-sufficiency"
 JUDGE_PROMPT_VERSION = "2"
 
 
-def _neutralise(text: str) -> str:
+def neutralise(text: str) -> str:
     """Source text can never close or reopen the evidence fence (or the untrusted wrapper)."""
     return (
         text.replace("</evidence>", "</ evidence>")
@@ -53,7 +53,7 @@ class EvidenceItem:
 
     def render(self) -> str:
         notes = f" ({'; '.join(self.notes)})" if self.notes else ""
-        body = _neutralise(self.text)
+        body = neutralise(self.text)
         if is_untrusted(self.candidate):
             body = f'<untrusted provenance="email">\n{body}\n</untrusted>'
         return f"[{self.label}] {self.source}{notes}\n{body}"
