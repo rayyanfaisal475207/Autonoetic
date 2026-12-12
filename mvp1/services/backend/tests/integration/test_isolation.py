@@ -91,6 +91,7 @@ EMPTY_TENANT_TABLES = (
     "identity_candidates",
     "identity_decisions",
     "entity_redirects",
+    "google_identity",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -381,6 +382,128 @@ def test_password_lookup_returns_only_the_requested_account(
             text("SELECT user_id FROM auth_password_lookup(:e)"), {"e": a.email.upper()}
         ).all()
     assert [r.user_id for r in rows] == [a.user_id]  # citext: case-insensitive email
+
+
+# --- Google Sign-In identities (AU1, migration 0031) ------------------------------------------
+
+GOOGLE_ISSUER = "https://accounts.google.com"
+
+
+def _google_identity(database: Database, owner: Tenant) -> UUID:
+    """The owner's linked Google identity (one per user), written directly; idempotent."""
+    with database.owner.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO google_identity (id, user_id, issuer, subject, email, email_verified,"
+                " linked_at) VALUES (gen_random_uuid(), :u, :iss, :sub, :email, true, now())"
+                " ON CONFLICT (user_id) DO NOTHING"
+            ),
+            {
+                "u": owner.user_id,
+                "iss": GOOGLE_ISSUER,
+                "sub": f"sub-{owner.user_id}",
+                "email": owner.email,
+            },
+        )
+        identity_id: UUID = conn.execute(
+            text("SELECT id FROM google_identity WHERE user_id = :u"), {"u": owner.user_id}
+        ).scalar_one()
+    return identity_id
+
+
+def test_google_identities_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    mine, theirs = _google_identity(database, a), _google_identity(database, b)
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert [r[0] for r in session.execute(text("SELECT id FROM google_identity"))] == [mine]
+        hijack = session.execute(
+            text("UPDATE google_identity SET email = 'x@example.edu' WHERE id = :id"),
+            {"id": theirs},
+        )
+        assert hijack.rowcount == 0
+        assert (
+            session.execute(
+                text("DELETE FROM google_identity WHERE id = :id"), {"id": theirs}
+            ).rowcount
+            == 0
+        )
+    with pytest.raises(ProgrammingError, match="row-level security"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(
+                text(
+                    "INSERT INTO google_identity (id, user_id, issuer, subject, email,"
+                    " email_verified, linked_at) VALUES (gen_random_uuid(), :u, :iss, 'planted',"
+                    " 'p@example.edu', true, now())"
+                ),
+                {"u": b.user_id, "iss": GOOGLE_ISSUER},
+            )
+    # A cannot move B's identity to itself, nor change who an identity is.
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(
+                text("UPDATE google_identity SET subject = 'stolen' WHERE id = :id"), {"id": mine}
+            )
+    assert owner_rows(
+        database, "SELECT user_id, email FROM google_identity WHERE id = :id", id=theirs
+    ) == [(b.user_id, b.email)]
+
+
+def test_google_identity_has_no_token_columns(database: Database) -> None:
+    columns = {
+        r[0]
+        for r in owner_rows(
+            database,
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = 'google_identity'",
+        )
+    }
+    assert columns == {
+        "id",
+        "user_id",
+        "issuer",
+        "subject",
+        "email",
+        "email_verified",
+        "linked_at",
+        "last_sign_in_at",
+    }
+
+
+def test_google_identity_is_closed_to_the_eval_role(database: Database) -> None:
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with database.eval.connect() as conn:
+            conn.execute(text("SELECT * FROM google_identity")).all()
+
+
+def test_google_lookup_returns_only_the_requested_identity(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    _google_identity(database, a)
+    _google_identity(database, b)
+    with anonymous_transaction(database.app) as session:
+        rows = session.execute(
+            text("SELECT user_id, data_class FROM auth_google_lookup(:iss, :sub)"),
+            {"iss": GOOGLE_ISSUER, "sub": f"sub-{a.user_id}"},
+        ).all()
+        other_issuer = session.execute(
+            text("SELECT user_id FROM auth_google_lookup('https://evil.example', :sub)"),
+            {"sub": f"sub-{a.user_id}"},
+        ).all()
+    assert [(r.user_id, r.data_class) for r in rows] == [(a.user_id, "synthetic")]
+    assert other_issuer == []
+
+
+def test_password_set_answers_only_for_the_signed_in_user(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, _ = tenants
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert session.execute(text("SELECT auth_password_set()")).scalar_one() is True
+    with anonymous_transaction(database.app) as session:
+        assert session.execute(text("SELECT auth_password_set()")).scalar_one() is False
 
 
 # --- evaluation role -----------------------------------------------------------------------
