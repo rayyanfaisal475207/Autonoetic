@@ -45,4 +45,5 @@
 ## Still open
 
 - Waivers expire on 2027-06-01; review them before then.
+- **orjson vulnerabilities waived until 2027-02-12** (added 2026-12-12, for the other team member to review): PYSEC-2026-4403, -4404, -4405 and -4406 (GHSA-8w9h-qcf8-jg86, GHSA-gxwc-9pfr-x84p, GHSA-xx49-6mph-j9xm, GHSA-x24x-6cph-g679), published 2026-12-08 and 2026-12-10, affect every orjson release up to the latest (3.13.0); no fix exists. orjson is a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (including uploaded document text) and decodes its replies. Upgrade as soon as a fixed release ships; the short expiry makes CI check again.
 - A failed scheduled run alerts by GitHub's workflow-failure notification and the job summary; MC6 adds the dashboard alert rule for a nightly drop.

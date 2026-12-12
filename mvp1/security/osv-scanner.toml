@@ -379,3 +379,45 @@ ecosystem = "PyPI"
 license.ignore = true
 effectiveUntil = 2027-06-01
 reason = "MPL-2.0 AND (Apache-2.0 OR MIT): JSON library, used unmodified (file-level copyleft)"
+
+# --- Vulnerabilities with no fixed release (reviewed 2026-12-12) ---
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4403"  # orjson 3.13.0: loads() key hash collisions
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "GHSA-8w9h-qcf8-jg86"  # orjson 3.13.0: loads() key hash collisions
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4404"  # orjson 3.13.0: dumps() heap overflow, strings followed by numbers
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "GHSA-gxwc-9pfr-x84p"  # orjson 3.13.0: dumps() heap overflow, strings followed by numbers
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4405"  # orjson 3.13.0: loads() use-after-free on a released memoryview
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "GHSA-xx49-6mph-j9xm"  # orjson 3.13.0: loads() use-after-free on a released memoryview
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4406"  # orjson 3.13.0: dumps() heap overflow closing nested arrays
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "GHSA-x24x-6cph-g679"  # orjson 3.13.0: dumps() heap overflow closing nested arrays
+ignoreUntil = 2027-02-12
+reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
