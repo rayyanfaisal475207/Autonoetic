@@ -66,7 +66,7 @@
 
 ### 2.1 Where MVP 1 stands (end of W7)
 
-MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is zero ([readiness record](../mvp1/docs/evidence/grounded-memory-readiness.md)). The team decided to **sign MVP 1 with a recorded deviation** (SDS review decision OI-09): claim F1 0.586 (target 0.75) and the forbidden claim on DEV-01 c022 are accepted deviations, and their fix plan is MVP 2 work (items 1 and 2 below, model work M9). The remaining open items are scheduled as epic **C1** (§8, Phase 0) and run alongside MVP 2's first epics. None of them blocks MVP 2 coding; items 1–3 block **signing** MVP 2.
+MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is zero ([readiness record](../mvp1/docs/evidence/grounded-memory-readiness.md)). The team decided to **sign MVP 1 with recorded deviations** (SDS review decision OI-09). The record run (2026-12-12) gives claim F1 0.771 on DEV and **0.588 on VAL-01** (target 0.75). The seven accepted deviations are: claim F1 on VAL-01, PERF-03, the forbidden claims VAL-01 c009/c024/c025 and DEV-02 c022, the unsupported rate in shown answers, and demonstration step 5 ([readiness record](../mvp1/docs/evidence/grounded-memory-readiness.md)). DEV-01 c022 was closed on 2026-12-10. Their fix plan is MVP 2 work (C1, module Z1 of [REMAINING_WORK_PLAN.md](REMAINING_WORK_PLAN.md)). The remaining open items are scheduled as epic **C1** (§8, Phase 0) and run alongside MVP 2's first epics. None of them blocks MVP 2 coding; items 1–3 block **signing** MVP 2.
 
 **MVP 1 work approved into MVP 2** (SDS review decisions of 5 December 2026):
 
@@ -82,8 +82,8 @@ MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is ze
 
 | # | Open MVP 1 item (model work, moved to MVP 2) | Why it matters for MVP 2 | Owner lane |
 |---|---|---|---|
-| 1 | Claim F1 0.586 against 0.75 (recall 0.518 is the main loss), scored on gold `dev.2`; it must be measured again on the audited gold `datasets-mvp1-v0.1.0-dev.3` (547 spans, 2026-12-07) | MVP 2 relations (E05), commitments (F1 ≥ 0.7) and briefs are built on extracted claims; email is harder than documents (main-plan risk R6) | M |
-| 2 | Forbidden claim on DEV-01 c022 (exam room): the deterministic guard is in place but not yet confirmed with a Qwen run | Same failure class (plausible but unsupported value) would appear in briefs | M |
+| 1 | Claim F1 against 0.75: re-measured on the audited gold `dev.3` (2026-12-12 record run): 0.771 on DEV, **0.588 on VAL-01** (accepted deviation) | MVP 2 relations (E05), commitments (F1 ≥ 0.7) and briefs are built on extracted claims; email is harder than documents (main-plan risk R6) | M |
+| 2 | Forbidden claims: DEV-01 c022 closed (2026-12-10); DEV-02 c022 and VAL-01 c009/c024/c025 remain as accepted deviations, with the unsupported rate in shown answers and demonstration step 5 | Same failure class (plausible but unsupported value) would appear in briefs | M |
 | 3 | Embedder not confirmed (`qwen3-embedding:0.6b` vs `bge-m3`); SDS OI-02 targets W8 | Re-embedding after MVP 2 data lands is more expensive; decide before DS4 is loaded | M |
 | 4 | F8 hand-off: human double-scoring of model outputs, model licence review (OTH-15), exact model revisions in the registry | Model choices for MVP 2 must rest on a signed selection record | M |
 | 5 | Real-model run of the injection suite (MC7 runs it with scripted models) | Email adds the most hostile input; SAFE-07 must hold with the real model | M |
@@ -107,7 +107,8 @@ MVP 1 is at **`mvp1-rc1`**: every epic is built and every safety invariant is ze
 | OI-11 | Review rule for sensitive code paths with two team members (SDS open issue) | Every PR touching migrations, contracts, auth, policy, deletion, identity | Open, target before W8 | Proposed in §3: the other member reviews, and the supervisor is asked for a second look on migrations and identity merge/unmerge before Gate 4. |
 | A13–A27 | §4 adjustments | Schema and epic scope | Proposed | Approve before MVP2 1 and F11. |
 | D-17 | Start MVP 2 before the `mvp1` tag | Every MVP 2 epic in §2.5 | **Decided** 2026-12-08 (zarshamwaleed), for rayyanfaisal475207 to confirm | Work that needs no model and no open MVP 1 item starts now (§2.5). Model work, DS4 loading and the MVP 2 sign-off wait for MVP 1's model runs and the `mvp1` tag. Nothing in MVP 2 changes MVP 1's recorded numbers. |
-| D-18 | Owners of the remaining MVP 2 work | Every open epic | **Decided** 2026-12-12 (zarshamwaleed), for rayyanfaisal475207 to confirm | Work that depends on MVP 1 (the real model and its host, the MVP 1 dataset release, the synthetic Google test accounts, MVP 1's deviations or the `mvp1` tag) goes to Zarsham; work that can be built and tested now with the mocks and scripted models goes to Rayyan. The model lane (M9–M14 and the real-model measurements) moves to Zarsham. Modules, handoffs and order: [REMAINING_WORK_PLAN.md](REMAINING_WORK_PLAN.md). |
+| D-18 | Owners of the remaining MVP 2 work | Every open epic | **Decided** 2026-12-12 (zarshamwaleed); confirmed 2026-12-13 (rayyanfaisal475207) with the revision in REMAINING_WORK_PLAN.md | Work that depends on MVP 1 (the real model and its host, the MVP 1 dataset release, the synthetic Google test accounts, MVP 1's deviations or the `mvp1` tag) goes to Zarsham; work that can be built and tested now with the mocks and scripted models goes to Rayyan. The model lane (M9–M14 and the real-model measurements) moves to Zarsham. Modules, handoffs and order: [REMAINING_WORK_PLAN.md](REMAINING_WORK_PLAN.md). |
+| D-19 | Branches and merging for the remaining work | Every open module | **Decided** 2026-12-13 (both) | Each member builds, tests and reviews on their own branch; both members' work is merged to `main` together when both have completed it, with a merge commit so authors are kept. Handoff contracts (module R0) are merged to `main` first so the other member can build on them. Replaces the squash rule of §13.2 for the remaining work ([REMAINING_WORK_PLAN.md §7](REMAINING_WORK_PLAN.md#7-working-rules)). |
 
 ### 2.3 Accounts and environment
 
@@ -427,7 +428,7 @@ Paths follow the SDS internal API (SDS §8.3, Table 14); rows marked **proposed*
 - **Labels and relationships** as in the main plan's *Derived stores*; MVP 2 projects `Person`, `Organization`, `Project`, `Course`, `Event`, `Document`, `Topic`, `Commitment` and the relationships `WORKS_ON`, `MEMBER_OF`, `SUPERVISES`, `ATTENDS`, `ORGANIZES`, `HAS_DEADLINE`, `MENTIONS`, `ABOUT_TOPIC`, `EVIDENCED_BY`, `OWES`, `SUPERSEDES`. Goal/milestone/task labels wait for MVP 3.
 - Every node and edge carries `canonical_id`, `user_id`, `row_version`, `claim_status`; superseded edges are kept for history; default traversals filter `claim_status = 'current'`.
 - **Writes only from the projector**; agents and retrievers read through `GraphRepository`, which injects `$user_id`.
-- **Fallback**: when Neo4j is down or the flag is off, the graph retriever uses a bounded PostgreSQL recursive CTE over `relationships` (≤ 2 hops) and projections queue. Answers mark the graph retriever as "degraded" in the evidence package.
+- **Fallback**: when Neo4j is down or the flag is off, the graph retriever uses a bounded PostgreSQL recursive CTE over `relationships` (≤ 2 hops) and projections queue. Answers mark the graph retriever with the flag `graph_unavailable` in the evidence package (SRS REQ-4.8-09, SDS §5.1.5, TC-4.8-04).
 
 ---
 
@@ -692,7 +693,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
   - E08 grounded ≥ 90%, unsupported ≤ 5% on cross-source cases (provisional);
   - **E13 = 0** on every permission counterfactual (unselected label, unpicked file, Stop and Exclude, other user);
   - every path and citation in an explanation resolves and is eligible;
-  - graph-down fallback answers correctly with the degraded flag.
+  - graph-down fallback answers correctly with the `graph_unavailable` flag.
 - Commits:
   - `feat(retrieval): add entity hints and graph retriever with fallback`
   - `feat(retrieval): add hybrid fusion and independence grouping`
@@ -1041,6 +1042,8 @@ git config user.name
 
 ### 13.2 Branches, modules and pull requests
 
+> **From 2026-12-13 (D-19)** the remaining work follows [REMAINING_WORK_PLAN.md §7](REMAINING_WORK_PLAN.md#7-working-rules): each member works on their own branch, and both members' work is merged to `main` together with a merge commit, except handoff contracts, which are merged first. The rules below applied to the early-start branches.
+
 - **Branch per epic:** `mvp2/<epic-id>-<slug>`, for example `mvp2/i1-identity-resolution`, `mvp2/g5-gmail`.
 - **Module = one squash commit on `main`.** The messages in §8 are the plan. Merge only when its tests pass.
 - **Pull request:** states the epic, the module, the tests run and the evidence; no attribution; reviewed by the other member; sensitive paths (`migrations/`, `packages/contracts-*`, `auth/`, `policy/`, `deletion/`, identity merge/unmerge) follow the §3 rule until SDS OI-11 is closed.
@@ -1237,4 +1240,5 @@ Update this table in every epic evidence commit. From 2026-12-12 the owners foll
 | v1.1 | W7 | Aligned with SRS v1.4, SDS v1.1, Test Plan v1.1 and the 5 December SDS review decisions: two-member team and ownership (§3); schedule W8–W12 with weekly waves and Gate 4 at mid-defense (§9); English only, E32 and Roman Urdu removed (§5, §6); supervisor as locked-test custodian (E-06 decided); MVP 1 signed with recorded deviation, fix in MVP 2 (§2.1, C1, M9); D-07 decided by ADR 005 with agent guardrails in MVP2 8; MVP 1 items approved into MVP 2 added as epics **AU1** Google Sign-In and **H1** rate limits, Origin/CSRF check and dependency/image/licence scans; missing SRS requirements added (REQ-4.3-17, REQ-4.7-17, REQ-4.8-11, REQ-4.8-12, REQ-4.10-07, REQ-4.12-01/14/15/17, REQ-4.17-08/09, REQ-4.19-03, PERF-11, SAFE-07); SDS component IDs, API paths, queue names and `push_channels` adopted (§7); push treated as High but conditional on TBD-1; cut order follows SRS BR-13 (§15); Test Plan cases mapped in §12; ADR numbering shifted (§14); note on keeping code in `mvp1/` (§17). |
 | v1.3 | W7 | Final plan. Checked against SRS v1.4 (63 MVP 2 requirements), Test Plan v1.1 (33 MVP 2 cases), SDS v1.1 and the main plan; all were covered except these, now added: REQ-4.7-09 authority order with reason codes (MVP2 2); review items counted toward the insight budget (REQ-4.8-05, MVP2 1); Chroma reconciliation with drift alerts (REQ-4.8-10, MVP2 3); webhook 401/404 and `channels.stop` (REQ-4.2-18, MVP2 11); E07, E16 and E30 in the MVP 2 report and scorers; the Why-not cut follows SRS Table 76; the Connections screen named as in SRS Table 12. Decision D-17 and §2.5: MVP 2 work that needs no model starts before the `mvp1` tag. DVC remote status and the re-measure of claim F1 on gold `dev.3` updated. |
 | v1.2 | W7 | MVP 1 close-out moved ahead of MVP 2: the non-model gaps found in the SRS v1.4 review are built as MVP 1 Phase 4 epics MC1–MC8 (including rate limits, Origin/CSRF check and CI scans, which removes epic H1 from this plan, and the base injection suite). C1 now holds only the model work carried as deviations: claim F1, the c022 confirmation, the embedder decision, the F8 hand-off and the real-model injection run. |
+| v1.5 | W8 | Review of the plan against SRS v1.4, SDS v1.1, Test Plan v1.1 and the MVP 1 readiness record (2026-12-13). D-18 confirmed; D-19 sets the branch and merge rules. REMAINING_WORK_PLAN.md: module R0 (relation, commitment v2 and `MeetingBrief v1` contracts, contracts 1.5.0) goes to `main` first; unowned requirements assigned (REQ-4.7-16/TC-4.7-07, REQ-4.22-09 to -11, E05/E09/E10 and the email/Drive injection run on the real model, PERF-11 and brief p95 on target hardware, TC-4.17-05, TC-4.3-06, SEC-08 brief routes, ADRs and runbooks); Z1 lists every MVP 1 deviation; the MVP 1 sign-off follows Z1's embedder decision and F8. §2.1 updated to the record-run numbers; the graph-down flag is `graph_unavailable` as in the SRS. |
 | v1.4 | W8 | MVP 1 finished its model work (2026-12-12). The four early-start branches merged: MVP2 1 identity, MVP2 3 Neo4j infrastructure, F13 harness (model-free) and DS5/DS6 gold (generated); §16 updated from their progress files. Decision D-18 and [REMAINING_WORK_PLAN.md](REMAINING_WORK_PLAN.md): remaining work that depends on MVP 1, including the model lane, goes to Zarsham; deterministic code goes to Rayyan. Fixed the MVP2 5 row that had been written into the §2.4 dependency table. |
