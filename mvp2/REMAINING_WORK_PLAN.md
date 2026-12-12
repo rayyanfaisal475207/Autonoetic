@@ -256,13 +256,13 @@ Model runs follow MVP 1's rules:
 ### Z1 — C1 MVP 1 model work carried into MVP 2
 - **Needs:** the model host and MVP 1's recorded deviations.
 - **Build:**
-  - **Claim F1 on VAL-01** (0.588): the Qwen3.5-9B comparison. Install `qwen3.5:9b` on the model host and record VRAM and swapping on the 8 GB GPU.
+  - **Claim F1 on VAL-01** (0.588): stays an accepted deviation until Z7. The Qwen3.5-9B comparison moved to the end of MVP 2 (Z7), decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host.
   - **c022's failure class** (a value from a related but different context): a general fix tuned on DEV.
   - **The embedder decision** (M10): record keeping `qwen3-embedding:0.6b` in the registry. If the team changes it, re-embed with R5's backfill.
   - **The F8 hand-off:** the MVP 1 human items (double scoring and the licence review).
 - **Done when:** each MVP 1 deviation is closed with numbers or re-accepted in the MVP 2 readiness record. MVP2 9 can't be signed before that.
 - **Commits:**
-  - `docs(eval): compare Qwen3.5-9B for claim recall`
+  - `fix(...)` for c022's failure class
   - `docs(eval): record embedder decision`
   - `docs(eval): sign provisional model selection hand-off`
 
@@ -285,7 +285,7 @@ Model runs follow MVP 1's rules:
 - **Needs:** the model host; R8's `MeetingBrief v1` contract.
 - **Build:**
   - prompts `brief/v1` and `judge_brief/v1`;
-  - the scorecard on the DEV meeting gold: Qwen3.5-4B versus 9B, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry.
+  - the scorecard on the DEV meeting gold: Qwen3.5-4B now, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry. Its Qwen3.5-9B column moves to Z7 (decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host).
 - **Hands to:** R8 (the brief pipeline switches from the scripted model).
 - **Commits:**
   - `feat(briefs): add brief and brief judge prompts`
@@ -345,11 +345,13 @@ Model runs follow MVP 1's rules:
 - **Build:**
   - `eval/autonoetic_eval/demonstration_mvp2.py`, with scripted models and `--model gateway`, including Neo4j stopped mid-run and the Gmail Stop-and-Exclude step;
   - the MVP 2 evaluation report: conditions A, B, B′, C, C−graph and C−temporal on DEV and VAL;
+  - the Qwen3.5-9B comparisons for claim recall (M9) and briefs (M13), on DEV then VAL once, with VRAM and latency (moved here from Z1 and Z3, decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host);
   - M14, the re-check on VAL;
   - VAL calibration of the identity bands and conflict parameters as `policy-v1.1`, which Rayyan confirms because it is his code;
   - the screen recording;
   - `mvp2/evidence/primary-workflow-readiness.md`.
 - **Commits and tags:**
+  - `docs(eval): compare Qwen3.5-9B for claim recall and briefs`
   - `test(eval): add MVP 2 demonstration scenario`
   - `docs(eval): add MVP 2 evaluation report`
   - tag `mvp2-rc1`, then the fixes, then `docs(mvp2): record Primary Workflow Readiness`

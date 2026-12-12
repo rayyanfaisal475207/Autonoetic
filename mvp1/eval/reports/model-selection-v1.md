@@ -96,6 +96,10 @@ Prompt v4 with the steps reaches 0.757 on DEV with lower date F1 (0.921); a valu
 
 **Later on 2026-12-12** (decided by Zarsham Waleed and Muhammad Rayyan Faisal): VAL-01 c025 and the shown-answer unsupported rate are accepted deviations. Demonstration step 5 and DEV-02 c022 were investigated: step 5's memory state is the same as in the 27/27 run, and the answer lost its "no longer current" sentence to the grounding check, which is model variation; c022's answer adds the pilot's start date, which the entailment judge passes in 10 of 15 runs, and no general fix was found. Nothing changed, so this record run stays the measurement of the final configuration. Both were then accepted as deviations the same day (decided by Zarsham Waleed and Muhammad Rayyan Faisal). Findings: [readiness record](../../docs/evidence/grounded-memory-readiness.md#found-by-the-record-run-not-covered-by-the-first-decisions).
 
+### Qwen3.5-9B comparison: moved to the end of MVP 2 (2026-12-13)
+
+Qwen3.5-9B comparison moved to the end of MVP 2 (Z7), decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host. On an 8 GB GPU the 9B alone loaded at 7.09 GB with 73% on the GPU in the RPWC evaluation ([hardware profile](hardware-profile.md)), so it can't stay loaded next to the embedder on the model host's RTX 2070 (8 GB). Every 9B comparison (claim recall M9, briefs M13) runs once in Z7, on DEV then VAL once, with VRAM and latency recorded ([remaining work plan](../../../mvp2/REMAINING_WORK_PLAN.md), Z7). Claim F1 on VAL-01 stays an accepted deviation until then. `qwen3.5:9b` was not pulled.
+
 ## Before signing (F8 done-when)
 
 | Item | Owner | Status |
