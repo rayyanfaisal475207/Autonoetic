@@ -73,6 +73,13 @@ def test_dev01_replays_deterministically_and_runs_are_recorded(
     c = first["conditions"]["C"]
     assert c["answered"] > 0 and c["e08_grounded_rate"] == 1.0 and c["e08_unsupported_rate"] == 0.0
     assert c["citation_accuracy"] is not None and c["forbidden_claims"] == 0
+    # Each answered case records its grounding reason codes, one per first-draft claim (C1).
+    answered = [
+        r["output"] for r in first["case_results"]["C"] if r["output"]["status"] == "answered"
+    ]
+    assert answered and all(
+        o["grounding_first"] and set(o["grounding_first"]) == {"supported"} for o in answered
+    )
 
     # Provenance rows: one per condition, 30 case results each, written by the eval role.
     query = (

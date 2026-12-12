@@ -106,6 +106,10 @@ class CaseOutput:
     first_token_ms: float | None = None  # PERF-03, from the run
     steps: list[dict[str, Any]] = field(default_factory=list)  # the run's timed steps
     model_calls: int | None = None
+    # Reason codes of the grounding checks (C1): "supported" or why a claim failed, for the
+    # first draft and the regenerated one, so a report shows which check removed a claim.
+    grounding_first: list[str] | None = None
+    grounding_retry: list[str] | None = None
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -116,6 +120,8 @@ class CaseOutput:
             "citations": self.citations,
             "retrieved": [{"key": r.key, "kind": r.kind, "id": r.id} for r in self.retrieved],
             "run_id": self.run_id,
+            "grounding_first": self.grounding_first,
+            "grounding_retry": self.grounding_retry,
         }
 
 
@@ -231,4 +237,6 @@ def answer(
         first_token_ms=(detail.get("run") or {}).get("first_token_ms"),
         steps=list((detail.get("run") or {}).get("steps") or []),
         model_calls=(detail.get("run") or {}).get("model_calls"),
+        grounding_first=first,
+        grounding_retry=trace.get("grounding_retry"),
     )
