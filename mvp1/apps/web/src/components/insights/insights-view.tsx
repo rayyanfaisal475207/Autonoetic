@@ -120,6 +120,11 @@ function InsightItem({ insight }: { insight: Insight }) {
           <Badge tone={status.tone}>{status.text}</Badge>
         </div>
         <p className="text-sm">{insight.body}</p>
+        {insight.kind === "identity_review" && insight.status !== "withdrawn" ? (
+          <Link href="/people/review" className="w-fit text-sm underline underline-offset-4">
+            Review possible duplicates
+          </Link>
+        ) : null}
         <p className="text-xs text-muted-foreground">
           {NEED_TEXT[insight.need_type]} · {formatWhen(insight.created_at)}
           {insight.read_at ? ` · read ${formatWhen(insight.read_at)}` : ""}

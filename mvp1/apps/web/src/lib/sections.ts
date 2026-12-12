@@ -39,6 +39,15 @@ export const SECTIONS: readonly Section[] = [
     built: true,
   },
   {
+    href: "/people",
+    label: "People",
+    summary: "The people your sources name, merged only on evidence, with a review for possible duplicates.",
+    epic: "MVP2 1 (screens)",
+    wireframe: "MVP 2: People and Identity review",
+    backend: "ready",
+    built: true,
+  },
+  {
     href: "/suggestions",
     label: "Suggestions",
     summary: "At most one grounded suggestion per session, with why now, its evidence and your controls.",
