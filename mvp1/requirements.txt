@@ -140,6 +140,10 @@ mypy-extensions==1.2.0
     # via
     #   librt
     #   mypy
+neo4j==6.4.1
+    # via
+    #   autonoetic-backend
+    #   testcontainers
 numpy==2.5.4
     # via chromadb-client
 opentelemetry-api==1.45.2
@@ -234,7 +238,9 @@ python-multipart==0.0.33
     #   autonoetic-backend
     #   autonoetic-mock-providers
 pytz==2026.6
-    # via dateparser
+    # via
+    #   dateparser
+    #   neo4j
 pywin32==312 ; sys_platform == 'win32'
     # via docker
 pyyaml==6.0.4

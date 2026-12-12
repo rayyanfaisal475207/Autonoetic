@@ -129,6 +129,22 @@ PUSH_CHANNEL_OPS = Counter(
     " (ok or the error code).",
     ["provider", "operation", "outcome"],
 )
+GRAPH_DEGRADED = Counter(
+    "autonoetic_graph_degraded",
+    "Graph repository calls answered without Neo4j, by operation and reason (disabled: the"
+    " capability flag is off; unavailable: Neo4j is down, slow or refused the login).",
+    ["operation", "reason"],
+)
+GRAPH_TENANT_MISMATCHES = Counter(
+    "autonoetic_graph_tenant_mismatches",
+    "Graph records dropped because they carried another user's ID (stays 0 unless the graph"
+    " is corrupt).",
+)
+GRAPH_REVALIDATION_DROPS = Counter(
+    "autonoetic_graph_revalidation_drops",
+    "Graph IDs that PostgreSQL did not confirm for the caller (stale, deleted, or not the"
+    " caller's).",
+)
 EVAL_REGRESSIONS = Gauge(
     "autonoetic_eval_regressions",
     "Tracked metrics that dropped, or invariants not zero, in the latest recorded evaluation"

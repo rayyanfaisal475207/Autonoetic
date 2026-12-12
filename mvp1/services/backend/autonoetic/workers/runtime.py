@@ -58,6 +58,7 @@ from autonoetic.metrics import (
 )
 from autonoetic.observability import ContextFilter, JsonFormatter, configure_logging
 from autonoetic.projection.embeddings import Embedder, embedder_from
+from autonoetic.projection.graph.repository import graph_repository_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
 from autonoetic.push.channels import PushConfig, claim_and_request_renewals
@@ -112,6 +113,17 @@ def _serve_worker_metrics(**_: Any) -> None:
     """In the parent process: the children write multiprocess files, served merged here."""
     reset_multiprocess_dir()
     serve(get_settings().worker_metrics_port)
+
+
+@worker_init.connect  # type: ignore[untyped-decorator]
+def _ensure_graph_schema(**_: Any) -> None:
+    """Graph constraints and indexes (MVP2 3) before anything is projected. Off or with Neo4j
+    down this reports and returns: the worker starts either way."""
+    graph = graph_repository_from(get_settings())
+    try:
+        graph.ensure_schema()
+    finally:
+        graph.close()
 
 
 @task_failure.connect  # type: ignore[untyped-decorator]

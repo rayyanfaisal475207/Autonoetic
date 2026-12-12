@@ -154,6 +154,17 @@ class Settings(BaseSettings):
 
     # Derived stores (MVP1 3). The hashing embedder is for development and CI only.
     chroma_url: str = "http://localhost:58000"
+    # Derived graph store (MVP2 3, ADR 006): Neo4j 5 Community, Compose profile world-model.
+    # Off unless enabled (capability.graph); off or unreachable, the app keeps working and the
+    # graph is reported degraded. One credential, held only by the API and the workers.
+    graph_enabled: bool = False
+    neo4j_url: str = "bolt://localhost:57687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: SecretStr | None = None
+    neo4j_database: str = "neo4j"
+    # Connection and retry budget per call; after a failure Neo4j is skipped this long.
+    neo4j_timeout_s: float = Field(default=5.0, gt=0)
+    neo4j_retry_after_s: float = Field(default=15.0, ge=0)
     # "ollama" (POST /api/embed), "openai" (an OpenAI-compatible /embeddings, e.g. Gemini),
     # or "http" (Hugging Face text-embeddings-inference). "openai" sends text off the machine,
     # so it is refused while real data is allowed.
