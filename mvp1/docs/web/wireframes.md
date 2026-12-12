@@ -1,11 +1,11 @@
-# MVP 1 wireframes
+# Wireframes (MVP 1 and MVP 2)
 
 | Field | Value |
 |---|---|
 | Epic | MVP1 0 — UX design and web scaffold (mvp1/README.md §7, adjustment A7) |
 | Status | **Draft for team review.** Lane E reviews; record the decision at the end of this file |
 | Recorded | 2026-11-25 |
-| Covers | Onboarding, consent and sources · Upload and processing status · Calendar connection · Chat with citations and abstention · Evidence inspector · Memory list and detail · Suggestion card · Settings and privacy · Evaluation view · Connections: Google Drive and Gmail (MVP2 4 and 5, draft for MVP2 0) |
+| Covers | **MVP 1 (accepted):** onboarding, consent and sources · upload and processing status · Calendar connection · chat with citations and abstention · evidence inspector · memory list and detail · suggestion card · settings and privacy · evaluation view. **MVP 2 (MVP2 0, draft for review, 2026-12-13):** §10 Connections (Drive and Gmail) · §11 People and identity review · §12 Conflicts (ConflictCard) · §13 Commitments · §14 Brief and Prepare me · §15 Why / Why-not panel with graph paths · §16 Google Sign-In |
 
 Low-fidelity on purpose: layout, content, states and the API each screen uses. Visual design follows the shadcn/ui defaults until a design pass.
 
@@ -28,10 +28,7 @@ These come from the implementation plan (C01) and the spec principles:
    - WCAG 2.2 AA: keyboard reachable, visible focus, 4.5:1 contrast;
    - labels on every input, live regions for streaming answers and status changes;
    - axe checks in CI.
-7. **Language.**
-   - English UI.
-   - Roman Urdu questions are accepted anywhere text is typed, and answers come back in the question's language.
-   - The UI copy itself stays English in MVP 1.
+7. **Language.** English only, for the UI and for questions and answers (SDS review decisions, December 2026: Roman Urdu and E32 were removed from scope).
 
 Legend: `[Button]`, `( ) radio`, `[x] checkbox`, `▸ link`, `⟦chip⟧`, `…` loading.
 
@@ -290,6 +287,13 @@ Sections:
 
 *Added with the MVP2 4 and MVP2 5 screens as a draft for the MVP2 0 review: MVP2 0 owns the Connections design.*
 
+**MVP2 0 review (2026-12-13, rayyanfaisal475207).** Checked against SRS Table 12 (the Connections screen), REQ-4.5-01 to -13 and REQ-4.3-17. Kept as built, with these changes for the MVP2 8 brief work:
+- Every `missing_access` entry in a brief (§14) links here, to the source it names: "Not connected" opens the connect flow, "Not selected" opens the label or file selection, "Excluded" opens the item's [Stop…] dialog. The link carries no content, only the source and reason.
+- Each source block gets one line on what it feeds: "Used in: answers, briefs". A source not allowed for planning says "Not used in briefs" (REQ-4.12-03).
+- The authority tag text ("the reference when your sources disagree") matches §12's reason code `AUTHORITATIVE_TAG`; the ConflictCard names the tag when it decides a conflict.
+- The Gmail label list keeps "Autonoetic ⟦Recommended⟧" first, and Inbox keeps "(every message in it)" so a broad choice is never silent.
+- Push status, when D-13 is approved, is shown only as "Updates: instant | every 15 min", never as a separate control.
+
 ```
 ┌ Connections ─────────────────────────────────────────────────┐
 │ Google Drive · student@example.edu   Allowed                 │
@@ -376,11 +380,213 @@ Disconnect dialog: the same three choices as Drive, default Stop collection.
   - `POST /connections/{id}/reauthorize` (asks again for every scope the account held);
   - `POST /connections/gmail/disconnect {account_id, choice}`.
 
+## 11. People and identity review (MVP2 1, as built)
+
+*Drawn from the built screens (`apps/web/src/components/people/`) so the review can change them.*
+
+### 11a. People (`/people`)
+
+```
+┌ People ───────────────────────── [Name or email address    ] ┐
+│ ⟦2 possible duplicates⟧ ▸ Review possible duplicates          │
+│ Ayesha (You)                ayesha@student.example.edu        │
+│ Dr. Ayesha Malik            a.malik@uni.example.edu           │
+│ Ali Khan  ⟦Possible duplicate⟧   ali.khan@vendor.example.com  │
+│ Ali Khan                    No email address known            │
+└───────────────────────────────────────────────────────────────┘
+Empty: "No people yet. They appear as your sources name them."
+No match: "Nobody matches that."
+```
+
+### 11b. Person (`/people/{entityId}`)
+
+```
+┌ ▸ Back to People ─────────────────────────────────────────────┐
+│ Dr. Ayesha Malik                                              │
+│ Known as                                                      │
+│   Dr. Ayesha Malik · name · Calendar organizer   ⟦Confirmed⟧  │
+│   a.malik@uni.example.edu · email · Gmail header ⟦Confirmed⟧  │
+│   fyp-office@uni.example.edu ⟦Shared mailbox⟧ (never merges)  │
+│ What your sources state                                       │
+│   Supervises: FYP StudySync (current) ⟦1⟧                     │
+│   Co-supervisor: ⟦Sources disagree⟧ Dr. Kamran / Dr. Nadia ⟦2⟧│
+│     ▸ Open in Conflicts                                       │
+│ Seen in   Calendar (6 events) · Documents (3) · Gmail (4)     │
+│ Merge history                                                 │
+│   12 Dec · "A. Malik" merged in (same address) [Unmerge]      │
+│ [Delete this person]                                          │
+└───────────────────────────────────────────────────────────────┘
+```
+
+- **No free-form summary** (REQ-4.12-14): only cited names, addresses, relationships and where the person was seen. Relationships show current, former or possible, and the owner is the subject ("Ali's supervisor" is shown on Ali's page).
+- **Unmerge** restores the aliases and facts and re-projects them, then shows "Unmerged. Both people are back as they were."
+- **Delete this person** (REQ-4.8-12) opens a dialog listing what is deleted (aliases, relationships, facts about them, graph nodes) and that their addresses won't be learned again. Deletion is verified, and its status appears under Settings → Deletions.
+- **API:** `GET /entities`, `GET /entities/{id}`, `POST /entities/{id}/unmerge`, `DELETE /entities/{id}`.
+
+### 11c. Identity review (`/people/review`)
+
+```
+┌ Review possible duplicates ───────────────────────────────────┐
+│ Are these the same person?                                     │
+│ ┌ Ali Khan ─────────────────┐  ┌ Ali Khan ──────────────────┐ │
+│ │ ali.khan@vendor.example.com│  │ No email address known     │ │
+│ │ Gmail · 3 threads          │  │ Meeting notes · 1 document │ │
+│ │ Known before               │  │ Seen more recently         │ │
+│ └────────────────────────────┘  └────────────────────────────┘ │
+│ Why we ask: same name; different sources; no shared address    │
+│ [Same person] [Different people] [Not sure]                    │
+└───────────────────────────────────────────────────────────────┘
+```
+
+- **Not sure** keeps them separate and doesn't ask again for 30 days (REQ-4.8-05). Each review item counts toward the insight budget and appears in the insight feed.
+- After answering: "Merged. You can unmerge them from the person's page." or "Kept as two people. You won't be asked about them again."
+- **API:** `GET /identity-review`, `POST /identity-review/{id} {decision: same | different | not_sure}`.
+
+## 12. Conflicts (`/conflicts`, MVP2 2 and MVP2 7)
+
+```
+┌ Conflicts · 2 open ───────────────────────────────────────────┐
+│ ┌ ConflictCard ─────────────────────────────────────────────┐ │
+│ │ Project budget                              ⟦Open⟧         │ │
+│ │ Current: PKR 1.2 M  · Signed SOW v2 · authoritative issuer │ │
+│ │   ⟦1⟧ 3 Dec                                                 │ │
+│ │ Other:   PKR 1.5 M  · Review meeting notes · direct        │ │
+│ │   participant ⟦2⟧ 9 Dec                                     │ │
+│ │ Why this one is current: higher authority                  │ │
+│ │   (HIGHER_AUTHORITY: signed document over meeting notes)   │ │
+│ │ [Keep current] [Choose PKR 1.5 M] [Both are wrong…]        │ │
+│ └────────────────────────────────────────────────────────────┘ │
+│ ┌ ConflictCard ─────────────────────────────────────────────┐ │
+│ │ FYP co-supervisor                         ⟦Disputed⟧       │ │
+│ │ Dr. Kamran Aslam · meeting notes 1 ⟦3⟧                      │ │
+│ │ Dr. Nadia Rauf · meeting notes 2 ⟦4⟧                        │ │
+│ │ Why no current value: equal authority, stable claim        │ │
+│ │ [Choose Dr. Kamran] [Choose Dr. Nadia] [Both are wrong…]   │ │
+│ └────────────────────────────────────────────────────────────┘ │
+│ ▸ Resolved (5)                                                  │
+└───────────────────────────────────────────────────────────────┘
+```
+
+- Every version shows its value, source, authority, time and citation. The current selection always shows its **reason code** in words (REQ-4.7-09).
+- A choice becomes a `user_correction` (REQ-4.7-17): the card moves to Resolved with history kept, and shows "[Undo]" for 10 minutes. An undo restores the previous version, and briefs that used it are marked outdated.
+- "Both are wrong…" asks for the right value and evidence or a note, and creates a user-confirmed version.
+- Forwarded copies are grouped under one source ("3 copies of one email"), because they aren't independent.
+- **API:** `GET /conflicts`, `GET /conflicts/{id}`, `POST /conflicts/{id}/resolve {choice, value?, note?}`, `POST /corrections/{id}/undo`.
+
+## 13. Commitments (`/commitments`, MVP2 7)
+
+```
+┌ Commitments ───────────── [Mine ▾] [Open ▾] ──────────────────┐
+│ Send the vendor quote          Sara Ahmed · due Thu 17 Dec     │
+│   "Sara will send the vendor quote by Thursday" ⟦1⟧            │
+│   Owner: Sara Ahmed (from the email)   ⟦Awaiting others⟧       │
+│ Share the revised charter      ⟦Owner unclear⟧ · due 14 Dec    │
+│   "I'll get the charter over before the review" ⟦2⟧            │
+│   Who owns this? ( ) Me ( ) Ali Khan ( ) Someone else          │
+│   [Confirm owner]  [Not mine]                                  │
+│ Book the demo room              You · no date                  │
+│   [Add a due date] [Mark done]                                 │
+└───────────────────────────────────────────────────────────────┘
+```
+
+- An uncertain owner is **never assigned silently** (REQ-4.12-08): it shows ⟦Owner unclear⟧ until the user confirms. No reminder or suggestion is made for it.
+- "Not mine" and "Awaiting others" record the user's view only. **Autonoetic never contacts the third party** and sends no reminders in MVP 2.
+- **API:** `GET /commitments`, `POST /commitments/{id}/confirm {owner_entity_id?, due?}`, `POST /commitments/{id}/not-mine`, `PATCH /commitments/{id} {status}`.
+
+## 14. Brief and "Prepare me" (`/briefs/{id}`, MVP2 8)
+
+"Prepare me" appears on a Calendar event (Calendar screen and event detail) and on a project page. A brief generated in the background appears in the insight feed at T−2 h.
+
+```
+┌ Brief · Project review · Tue 15 Dec 14:00 ───── ⟦Generated⟧ ──┐
+│ Purpose: quarterly review of the StudySync pilot ⟦1⟧           │
+│ Participants                                                   │
+│   Ali Khan — vendor lead on the pilot (current) ⟦2⟧            │
+│   Sara Ahmed — project coordinator ⟦3⟧                         │
+│ Project state: pilot in testing; go-live 12 Dec ⟦4⟧            │
+│ Changes since 1 Dec                                            │
+│   Go-live moved 10 Dec → 12 Dec ⟦4 v1⟧ → ⟦4 v2⟧                │
+│ Commitments                                                    │
+│   Sara Ahmed: send the vendor quote, due Thu ⟦5⟧               │
+│   ⟦Owner unclear⟧ share the revised charter ⟦6⟧                │
+│ Deadlines   Go-live 12 Dec ⟦4⟧                                 │
+│ Documents to review   Project plan v2 — the milestone changed ⟦4⟧│
+│ Questions                                                      │
+│   Which budget is current: PKR 1.2 M (SOW) or 1.5 M (notes)? ⟦7⟧│
+│ Not used in this brief                                         │
+│   Gmail label "Vendors" — not selected: vendor emails not      │
+│   considered ▸ Select labels                                   │
+├────────────────────────────────────────────────────────────────┤
+│ Was each section useful? Purpose [1–5] Participants [1–5] …    │
+│ Citations relevant? (per chip)  Convincing? [Yes] [No]         │
+│ [Something missing?]                       [Regenerate]        │
+└────────────────────────────────────────────────────────────────┘
+Outdated: amber banner "A newer version of the project plan arrived. This brief is
+          outdated." [Regenerate]   (REQ-4.12-02)
+Minimal:  "Not enough to prepare a full brief: no project state or documents found."
+          plus the explicit gaps and what would fill them   (REQ-4.12-10)
+Template: "Built from your records without the model" when generation failed (REQ-4.12-12)
+```
+
+- Every item has at least one citation chip (REQ-4.12-11). The only uncited item is a question whose reason is missing evidence, such as "Which project is this meeting about?".
+- Participants show only a cited role and relationship, **never a free-form person summary** (REQ-4.12-14).
+- "Not used in this brief" (`missing_access`) is always visible, never collapsed, and links to Connections (§10).
+- With Calendar and uploads only, the brief is complete and lists Drive and Gmail as not connected (REQ-4.12-15).
+- **API:** `GET /briefs`, `POST /briefs {event_id | project_id}` (Prepare me), `GET /briefs/{id}`, `POST /briefs/{id}/feedback`. The body is `MeetingBrief v1` (contracts 1.5.0).
+
+## 15. Why / Why-not panel with graph paths (chat, MVP2 6)
+
+Opened from "Why this answer?" under a chat answer.
+
+```
+┌ Why this answer ─────────────────────────────────── [×] ┐
+│ Evidence used                                           │
+│   ⟦1⟧ Project plan v2 (Drive) · current · authoritative │
+│   ⟦2⟧ Email from Sara Ahmed · ⚠ flagged: contains       │
+│        instructions; not used as the only support       │
+│ How the pieces connect                                  │
+│   You ─works on→ StudySync ─has deadline→ Go-live 12 Dec│
+│     ⟦1⟧              ⟦1⟧                                │
+│   Ali Khan ─member of→ Vendor team ⟦3⟧                  │
+│ Retrievers: structured · keyword · semantic · graph     │
+│   (graph unavailable: answered from PostgreSQL paths)   │
+│ ▸ Why not 10 Dec?                                       │
+│   10 Dec is the earlier version (plan v1), replaced by  │
+│   v2 on 8 Dec ⟦1 v1⟧. Recorded reason: newer version of │
+│   the same document.                                    │
+└─────────────────────────────────────────────────────────┘
+```
+
+- Each edge of a graph path carries its own citation (REQ-4.10-06). Paths follow current edges only, unless the question is historical.
+- Why-not shows only a **recorded** runner-up or earlier version and its recorded reason. It is **never produced by the model** and makes zero model calls (REQ-4.10-05). With no recorded runner-up there is no Why-not link.
+- Injection-flagged evidence is shown with a warning and is never the sole support (REQ-4.10-07).
+- When the graph store is down, the panel says so (`graph_unavailable`) and the answer still shows its PostgreSQL paths.
+- **API:** `GET /answers/{id}/explanation`, `GET /why-not/{kind}/{id}`.
+
+## 16. Google Sign-In (MVP2 AU1)
+
+```
+Sign in (/sign-in)                       Settings → Linked sign-in
+┌─────────────────────────────────┐      ┌───────────────────────────────────┐
+│ Email    [__________________]   │      │ Google: student@example.edu       │
+│ Password [__________________]   │      │ Linked 13 Dec · used to sign in   │
+│ [Sign in]                       │      │ Signing in with Google gives      │
+│ ──────────── or ────────────    │      │ Autonoetic no access to your      │
+│ [G  Continue with Google]       │      │ Drive, Gmail or Calendar.         │
+└─────────────────────────────────┘      │ [Unlink Google]                   │
+                                         └───────────────────────────────────┘
+```
+
+- Signing in grants **no connector scope**. Drive, Gmail and Calendar are connected separately on Connections (REQ-4.1-15).
+- Linking Google to an existing account asks for the password again first.
+- **API:** `POST /auth/google` (PKCE; ID token checked for issuer, audience, expiry, nonce and verified email), `GET /auth/identities`, `DELETE /auth/identities/{id}`.
+
 ## App shell
 
 ```
 ┌ Autonoetic  [Synthetic account] ─────────── 🔔 Ayesha ▾ ┐
 │ ▸ Chat  ▸ Documents  ▸ Memory  ▸ Suggestions  ▸ Insights │
+│ ▸ People  ▸ Conflicts  ▸ Commitments  ▸ Briefs   (MVP 2)  │
 │ ▸ Calendar  ▸ Connections  ▸ Sources  ▸ Settings         │
 │ (offline banner here)                                    │
 └──────────────────────────────────────────────────────────┘
@@ -394,3 +600,5 @@ On narrow screens the navigation collapses into a menu button. The skip link "Sk
 |---|---|---|---|
 | rayyanfaisal475207 | 2026-12-03 | **Accepted** (Gate 1, E-03) | Reviewed against the built screens (MVP1 1, 2, 7, 8, 10, 11) |
 | ______ (lane I) | | | Chat, abstention and evidence states |
+| rayyanfaisal475207 | 2026-12-13 | Drafted (MVP2 0) | §10 reviewed with changes; §11–§16 drafted. Accept after Zarsham's review |
+| zarshamwaleed | | | MVP2 0 review of §10–§16 (README §8: "both members have reviewed them") |
