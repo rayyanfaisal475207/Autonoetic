@@ -102,6 +102,8 @@ Qwen3.5-9B comparison moved to the end of MVP 2 (Z7), decided 2026-12-13 by Zars
 
 ## Before signing (F8 done-when)
 
+**2026-12-13 (Z1):** the hand-off for signing is prepared in [model-selection-handoff-v1.md](model-selection-handoff-v1.md), with the human items listed and unsigned.
+
 | Item | Owner | Status |
 |---|---|---|
 | Human double-scoring of the RPWC answers (final report §8): two annotators fill `score_A` / `score_B` blind, agree `score_final`, then rebuild the report | Team | **Open** |

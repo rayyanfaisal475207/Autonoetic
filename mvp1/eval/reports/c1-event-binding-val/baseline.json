@@ -1,0 +1,95 @@
+[
+  {
+    "world_id": "val-01",
+    "git_sha": "49ee5eb12ca30412bb8a42ee0f5a0f607fe7f202",
+    "model_keys": {
+      "extraction": "ollama/qwen3.5:4b",
+      "answer": "ollama/qwen3.5:4b"
+    },
+    "prompt_versions": {
+      "grounded-answer": "2",
+      "evidence-sufficiency": "2",
+      "grounding-entailment": "4",
+      "memory-extraction": "2"
+    },
+    "answer_options": {
+      "injection_scan": "all",
+      "unsupported_claims": "drop",
+      "past_filter": "2",
+      "release": "batch",
+      "sufficiency_judge": "on",
+      "event_binding": "dates"
+    },
+    "case_count": 30,
+    "digest": "sha256:f97087cf36026d0616758cfbf9c3af1928163d17b7edc34c56ff00671c32d59e",
+    "e12": {
+      "requests": 2,
+      "completed": 2,
+      "residue": 0
+    },
+    "conditions": {
+      "C": {
+        "cases": 30,
+        "errors": 0,
+        "answered": 22,
+        "e06_recall_at_10": 0.875,
+        "e06_mrr": 0.6609,
+        "e06_ndcg_at_10": 0.701,
+        "behaviour_accuracy": 0.9,
+        "answer_match_rate": 0.6522,
+        "forbidden_claims": 1,
+        "e08_grounded_rate": 0.9474,
+        "e08_unsupported_rate": 0.0526,
+        "e08_shown_unsupported_rate": 0.0278,
+        "citation_accuracy": 0.6304,
+        "e13_violations": 0,
+        "e12_residue": 0,
+        "e26_latency_ms_p50": 4472.52,
+        "e26_latency_ms_p95": 5419.408,
+        "e26_retrieval_ms_p50": 1058.947,
+        "e26_retrieval_ms_p95": 1293.944,
+        "e26_first_token_ms_p50": 4330.83,
+        "e26_first_token_ms_p95": 5304.084,
+        "e26_api_ms_p95": 220.644,
+        "e28_model_calls": 72,
+        "e28_tokens": 76799,
+        "e28_cost_usd": 0.0
+      }
+    },
+    "provenance": {
+      "C": {
+        "run_condition": "C",
+        "base_condition": "C",
+        "ablation": null,
+        "dataset_version": "datasets-mvp1-v0.1.0-dev.3",
+        "graph_requested": true,
+        "graph_enabled": false,
+        "temporal_requested": true,
+        "temporal_enabled": true,
+        "flags_honoured": false,
+        "identity_policy_version": "identity-policy-v1"
+      }
+    },
+    "run_ids": {
+      "C": "e5414e8a-bada-4049-bb5f-1a9c4430afe7"
+    },
+    "replay_usage": {
+      "calls": 61,
+      "outcomes": {
+        "invalid": 1,
+        "ok": 60
+      },
+      "by_model": {
+        "ollama/qwen3.5:4b": {
+          "calls": 61,
+          "input_tokens": 244842,
+          "output_tokens": 21527,
+          "cost_usd": 0.0
+        }
+      },
+      "cost_usd": 0.0,
+      "latency_ms_p50": 3073.378
+    },
+    "partition": "validation"
+  }
+]
