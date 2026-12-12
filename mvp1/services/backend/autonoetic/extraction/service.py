@@ -26,6 +26,7 @@ from autonoetic_contracts.extraction import (
     EvidenceSpan,
     ExtractionTask,
     GoalProposal,
+    Predicate,
 )
 from autonoetic_contracts.ids import uuid7
 from sqlalchemy import Engine, select
@@ -44,6 +45,7 @@ from autonoetic.db.models import (
     User,
 )
 from autonoetic.db.outbox import add_event
+from autonoetic.email.origin import OriginRange, canonical_from_chunks, origin_at, origin_ranges
 from autonoetic.extraction.draft import DocumentKind
 from autonoetic.extraction.engine import (
     BATCH_TOKENS,
@@ -66,15 +68,22 @@ from autonoetic.identity.resolver import resolve_mention
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
 from autonoetic.memory.entities import resolve_entity
-from autonoetic.memory.world_state import (
+from autonoetic.runs.config import config_version
+from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
+from autonoetic.safety.injection import injected_spans
+from autonoetic.world_state import (
     ClaimInput,
     ClaimSuppressedError,
     apply_claim,
     supersede_missing,
 )
-from autonoetic.runs.config import config_version
-from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
-from autonoetic.safety.injection import injected_spans
+from autonoetic.world_state.authority import (
+    AUTHORITATIVE,
+    Grant,
+    authority_map,
+    authority_tag_of,
+    resolve_authority,
+)
 
 RULES_VERSION = "mvp1-4.1"  # the extraction rules below; part of the configuration version
 CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user
@@ -86,6 +95,10 @@ AUTHORITY_BY_KIND: dict[DocumentKind, tuple[str, float]] = {
     DocumentKind.HEARSAY: ("informal_third_party", 0.5),
 }
 HEARSAY = ("informal_third_party", 0.5)
+# MVP2 2: statements take their authority from the authority map (world_state/authority.py),
+# whose v1 gives every document kind the values above, so MVP 1's configuration version and
+# numbers stay as recorded; a later map version is added to the configuration version.
+MVP1_AUTHORITY = "authority-map-v1"
 LIMITS = {"batch_tokens": BATCH_TOKENS, "gleaning_passes": GLEANING_PASSES}
 
 
@@ -109,6 +122,8 @@ def extraction_config(
         },
         "limits": LIMITS,
     }
+    if (amap := authority_map()).version != MVP1_AUTHORITY:
+        config["thresholds"]["authority_map"] = amap.version
     if steps:
         config["steps"] = sorted(steps)
     if value_pass:
@@ -143,6 +158,23 @@ class _Context:
     data_class: str
     default_authority: str
     default_reliability: float
+    authority_tag: str | None = None  # the user's tag on the upload or the Drive file
+    # Email: the origin of each part of the text (own text, forwarded blocks), MVP2 2.
+    origins: tuple[OriginRange, ...] = ()
+
+
+def _authority(
+    ctx: _Context, document_kind: Any, predicate: Predicate | None, hearsay: bool
+) -> tuple[str, float]:
+    decided = resolve_authority(
+        authority_map(),
+        predicate=predicate,
+        document_kind=document_kind.value if document_kind is not None else None,
+        authority_tag=ctx.authority_tag,
+        hearsay=hearsay,
+        default=Grant(ctx.default_authority, ctx.default_reliability),
+    )
+    return decided.authority, decided.reliability
 
 
 def _model_key(gateway: LlmGateway) -> str:
@@ -181,7 +213,7 @@ def _evidence(
         observed_at=now,
         source_authority=authority,
         source_reliability=reliability,
-        origin_fingerprint=ctx.origin_fingerprint,
+        origin_fingerprint=origin_at(ctx.origins, span.doc_start, ctx.origin_fingerprint),
         sensitivity=ctx.sensitivity,
         data_class=ctx.data_class,
     )
@@ -258,9 +290,7 @@ def _persist_batch(
     session: Session, ctx: _Context, run: ExtractionRun, batch: BatchVerification, now: datetime
 ) -> tuple[int, int, int]:
     accepted = pending = rejected = 0
-    authority, reliability = AUTHORITY_BY_KIND.get(
-        batch.document_kind, (ctx.default_authority, ctx.default_reliability)
-    )
+    authority, reliability = _authority(ctx, batch.document_kind, None, False)
     entities: dict[str, UUID] = {}
     people = {
         m.ref: _identifiers(m.name, m.email)
@@ -363,7 +393,9 @@ def _persist_batch(
             )
             rejected += 1
             continue
-        claim_authority, claim_reliability = HEARSAY if claim.hearsay else (authority, reliability)
+        claim_authority, claim_reliability = _authority(
+            ctx, batch.document_kind, claim.predicate, claim.hearsay
+        )
         evidence_id = _evidence(
             session, ctx, claim.evidence, claim_authority, claim_reliability, now
         )
@@ -402,6 +434,7 @@ def _persist_batch(
             sensitivity=ctx.sensitivity,
             timezone=ctx.timezone,
             extraction_run_id=run.id,
+            authoritative_tag=ctx.authority_tag == AUTHORITATIVE,
         )
         payload = {
             "proposal": claim_contract.model_dump(mode="json"),
@@ -677,6 +710,10 @@ def extract_document_version(
             data_class=item.data_class,
             default_authority=source.default_authority,
             default_reliability=source.default_reliability,
+            authority_tag=authority_tag_of(session, item),
+            origins=origin_ranges(canonical_from_chunks([(c.char_start, c.text) for c in chunks]))
+            if document.provenance == "email"
+            else (),
         )
         usage = RunUsage()
         call = CallContext(

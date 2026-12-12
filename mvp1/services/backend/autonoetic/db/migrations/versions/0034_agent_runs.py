@@ -1,14 +1,14 @@
 """Agent guardrails: agent runs, checkpoints and tool calls (MVP2 8, C19-C21 groundwork).
 
 Revision ID: 0034_agent_runs
-Revises: 0029_identity
+Revises: 0030_relationships_conflicts
 Create Date: 2026-12-13
 
 SRS REQ-4.22-08 to REQ-4.22-12; Test Plan TC-4.22-04, TC-4.22-05; ADR 005.
 
-NOTE: ``down_revision`` is ``0029_identity`` because 0030 to 0033 are reserved for other
-modules (R4, R1, R5, R7) that are not merged yet (REMAINING_WORK_PLAN §7). It is re-pointed at
-the latest merged revision when this module is merged into ``mvp2/rayyan``.
+NOTE: written on ``0029_identity``; re-pointed at the latest merged revision as the modules
+reserved before it (0030 R4, 0031 R1, 0032 R5, 0033 R7; REMAINING_WORK_PLAN §7) are merged into
+``mvp2/rayyan``.
 
 ``agent_runs`` (0020) already records every pipeline run. An agent run is a row in the same
 table, so the brief pipeline and later agents share one run record (``agent_run_id``):
@@ -54,8 +54,8 @@ tables, MVP 1 code reads and writes ``agent_runs`` exactly as before.
 from alembic import op
 
 revision = "0034_agent_runs"
-# Re-pointed when merged into mvp2/rayyan: 0030 to 0033 are reserved for other modules.
-down_revision = "0029_identity"
+# Re-pointed as 0030 to 0033 are merged into mvp2/rayyan (REMAINING_WORK_PLAN §7).
+down_revision = "0030_relationships_conflicts"
 branch_labels = None
 depends_on = None
 

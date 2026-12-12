@@ -11,6 +11,7 @@ from collections.abc import Iterator
 
 import pytest
 from alembic import command
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, make_url, pool, text
 from sqlalchemy.exc import IntegrityError
 
@@ -40,7 +41,10 @@ def owner_url(server_owner_url: str) -> Iterator[str]:
 
 def test_existing_runs_survive_and_still_finish(owner_url: str) -> None:
     config = alembic_config(owner_url)
-    command.upgrade(config, "0029_identity")
+    # The revision just before 0034, whichever module's migration that is once merged.
+    before = ScriptDirectory.from_config(config).get_revision("0034_agent_runs").down_revision
+    assert isinstance(before, str)
+    command.upgrade(config, before)
     engine = create_engine(owner_url, poolclass=pool.NullPool)
     try:
         with engine.begin() as conn:

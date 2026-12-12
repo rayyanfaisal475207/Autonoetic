@@ -103,6 +103,10 @@ EMPTY_TENANT_TABLES = (
     "entity_redirects",
     "agent_checkpoints",
     "agent_tool_calls",
+    "relationships",
+    "relationship_evidence",
+    "conflict_groups",
+    "fact_corrections",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -433,6 +437,138 @@ def test_agent_runs_checkpoints_and_tool_calls_never_cross_users(
     assert len(PostgresAgentStore(database.app).history(a.user_id, run)) == 5
 
 
+def _versioned_fact(database: Database, owner: Tenant, subject: object) -> tuple[object, object]:
+    """A fact with one current version of the owner's, written as the table owner."""
+    with database.owner.begin() as conn:
+        fact = conn.execute(
+            text(
+                "INSERT INTO facts (id, user_id, subject_entity_id, predicate, claim_key,"
+                " group_status, created_at, updated_at) VALUES (gen_random_uuid(), :u, :s,"
+                " 'supervised_by', 'k-' || gen_random_uuid(), 'resolved', now(), now())"
+                " RETURNING id"
+            ),
+            {"u": owner.user_id, "s": subject},
+        ).scalar_one()
+        version = conn.execute(
+            text(
+                "INSERT INTO fact_versions (id, user_id, fact_id, value, value_display, value_hash,"
+                " info_type, evidence_time, claim_status, claim_stability, verification,"
+                " retention_tier, source_authority, source_reliability, confidence,"
+                " selection_reason_code, created_by, created_at) VALUES (gen_random_uuid(), :u,"
+                " :f, '{}'::jsonb, 'x', 'h', 'asserted_fact', now(), 'current', 'stable',"
+                " 'user_confirmed', 'durable', 'user_correction', 1, 1, 'USER_CORRECTION', 'user',"
+                " now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "f": fact},
+        ).scalar_one()
+    return fact, version
+
+
+_RELATIONSHIP = (
+    "INSERT INTO relationships (id, user_id, relationship_key, owner_entity_id,"
+    " subject_entity_id, predicate, object_entity_id, rel_status, version_no, is_latest,"
+    " fact_id, source_authority, selection_reason_code, created_by, created_at)"
+    " VALUES (gen_random_uuid(), :u,"
+    " 'sha256:' || encode(sha256(gen_random_uuid()::text::bytea), 'hex'), :s, :s, 'supervised_by', :o,"
+    " 'current', 1, true, :f, 'direct_participant', 'FIRST_EVIDENCE', 'system', now())"
+    " RETURNING id"
+)
+
+
+def test_relationship_and_conflict_rows_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 2: a relationship, conflict group or correction can't name another user's entity,
+    fact or version."""
+    a, b = tenants
+    ali, sara = _person(database, a, "Ali Raza"), _person(database, a, "Sara Iqbal")
+    theirs = _person(database, b, "Omar Shah")
+    my_fact, _ = _versioned_fact(database, a, ali)
+    their_fact, their_version = _versioned_fact(database, b, theirs)
+    attempts = (
+        (_RELATIONSHIP, {"u": a.user_id, "s": ali, "o": theirs, "f": my_fact}),
+        (_RELATIONSHIP, {"u": a.user_id, "s": ali, "o": sara, "f": their_fact}),
+        (
+            "INSERT INTO conflict_groups (id, user_id, fact_id, kind, status, needs_review,"
+            " opened_reason, version_ids, opened_at) VALUES (gen_random_uuid(), :u, :f,"
+            " 'value_conflict', 'open', true, 'UNRESOLVED_CONFLICT', ARRAY[:v]::uuid[], now())",
+            {"u": a.user_id, "f": their_fact, "v": their_version},
+        ),
+        (
+            "INSERT INTO fact_corrections (id, user_id, fact_id, correction_version_id,"
+            " previous_group_status, previous_states, created_at, undo_until)"
+            " VALUES (gen_random_uuid(), :u, :f, :v, 'resolved', '[]'::jsonb, now(),"
+            " now() + interval '10 minutes')",
+            {"u": a.user_id, "f": my_fact, "v": their_version},
+        ),
+    )
+    for statement, params in attempts:
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+            session.execute(text(statement), params)
+    # A's own relationship is fine, and B sees none of it.
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(_RELATIONSHIP), {"u": a.user_id, "s": ali, "o": sara, "f": my_fact})
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert session.execute(text("SELECT count(*) FROM relationships")).scalar_one() == 0
+
+
+def test_relationship_versions_and_corrections_are_append_only(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """Only the status columns of a relationship version, and only ``undone_at`` of a
+    correction, may change; the owner must be the subject (REQ-4.8-07)."""
+    a, _ = tenants
+    ali, noor = _person(database, a, "Ali Akbar"), _person(database, a, "Noor Fatima")
+    fact, version = _versioned_fact(database, a, ali)
+    with tenant_transaction(database.app, a.user_id) as session:
+        rel = session.execute(
+            text(_RELATIONSHIP), {"u": a.user_id, "s": ali, "o": noor, "f": fact}
+        ).scalar_one()
+        correction = session.execute(
+            text(
+                "INSERT INTO fact_corrections (id, user_id, fact_id, correction_version_id,"
+                " previous_group_status, previous_states, created_at, undo_until)"
+                " VALUES (gen_random_uuid(), :u, :f, :v, 'resolved', '[]'::jsonb, now(),"
+                " now() + interval '10 minutes') RETURNING id"
+            ),
+            {"u": a.user_id, "f": fact, "v": version},
+        ).scalar_one()
+    for statement in (
+        "UPDATE relationships SET rel_status = 'former' WHERE id = :id",
+        "UPDATE relationships SET object_entity_id = subject_entity_id WHERE id = :id",
+        "UPDATE fact_corrections SET previous_states = '[{}]'::jsonb WHERE id = :id",
+    ):
+        target = correction if "fact_corrections" in statement else rel
+        with (
+            pytest.raises(ProgrammingError),
+            tenant_transaction(database.app, a.user_id) as session,
+        ):
+            session.execute(text(statement), {"id": target})
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text(
+                "UPDATE relationships SET is_latest = false, superseded_by_version_id = :id"
+                " WHERE id = :id"
+            ),
+            {"id": rel},
+        )
+        session.execute(
+            text("UPDATE fact_corrections SET undone_at = now() WHERE id = :id"), {"id": correction}
+        )
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text(
+                "INSERT INTO relationships (id, user_id, relationship_key, owner_entity_id,"
+                " subject_entity_id, predicate, object_entity_id, rel_status, version_no,"
+                " is_latest, fact_id, source_authority, selection_reason_code, created_by,"
+                " created_at) VALUES (gen_random_uuid(), :u, 'sha256:' || repeat('b', 64), :o,"
+                " :s, 'supervised_by', :o, 'current', 1, true, :f, 'direct_participant',"
+                " 'FIRST_EVIDENCE', 'system', now())"
+            ),
+            {"u": a.user_id, "s": ali, "o": noor, "f": fact},
+        )
+
+
 def test_secrets_schema_is_closed_to_the_api_role(database: Database) -> None:
     rows = owner_rows(
         database,
@@ -520,6 +656,9 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "account_id": owner.account_id,
         "proposal_id": _pending_proposal(database, owner),
         "fact_id": _fact(database, owner),
+        "correction_id": owner_rows(
+            database, "SELECT id FROM fact_corrections WHERE user_id = :u", u=owner.user_id
+        )[0][0],
         **_chat(database, owner),
         **_insight(database, owner),
         **_identity(database, owner),
@@ -633,6 +772,16 @@ def _fact(database: Database, owner: Tenant) -> object:
         conn.execute(
             text("UPDATE facts SET current_version_id = :v WHERE id = :f"),
             {"v": version, "f": fact},
+        )
+        # The version is the owner's correction, still undoable (MVP2 2).
+        conn.execute(
+            text(
+                "INSERT INTO fact_corrections (id, user_id, fact_id, correction_version_id,"
+                " previous_group_status, previous_states, created_at, undo_until)"
+                " VALUES (gen_random_uuid(), :u, :f, :v, 'resolved', '[]'::jsonb, now(),"
+                " now() + interval '10 minutes')"
+            ),
+            {"u": owner.user_id, "f": fact, "v": version},
         )
     return fact
 

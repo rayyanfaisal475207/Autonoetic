@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import GmailAttachment, GmailMessage, SourceItem
 from autonoetic.db.outbox import add_event
+from autonoetic.world_state import reselect_for_item
 
 
 def attachment_items(session: Session, message_item_id: UUID) -> list[SourceItem]:
@@ -60,8 +61,18 @@ def _set_status(
                 EventType.SOURCE_ITEM_CHANGED if new == "active" else EventType.SOURCE_ITEM_DELETED
             )
             _emit(session, event, row, now)
+            # What the message stated stops (or starts again) counting for the facts it
+            # supports: they are chosen again from the sources still usable (MVP2 2).
+            reselect_for_item(session, item_id=row.id, now=now, reason=_REASON[new])
             changed = True
     return changed
+
+
+_REASON = {
+    "active": "SOURCE_RESTORED",
+    "excluded": "SOURCE_EXCLUDED",
+    "deleted_at_provider": "DELETED_AT_PROVIDER",
+}
 
 
 def exclude(

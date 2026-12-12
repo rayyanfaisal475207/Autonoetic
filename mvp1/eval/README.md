@@ -13,6 +13,7 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `autonoetic_eval/scorers/`: MVP 2 scorers E04, E05, E09, E10, E11, E15, E16, E21 and the REQ-4.10-05 Why-not check, each checked with oracle and stub outputs | F13 | in progress |
 | `autonoetic_eval/mvp2/permissions.py`: E13 permission counterfactuals (unselected label, unpicked file, excluded, Stop and Exclude, other user) | F13 | in progress |
 | `python -m autonoetic_eval.mvp2`: the model-free MVP 2 run (replay, oracle and stub scoring, E13, C / C−graph / C−temporal), scheduled in `mvp2-eval.yml` | F13 | in progress |
+| `autonoetic_eval/mvp2/conflict_replay.py`: E11 with the product's conflict hierarchy on a real database, oracle extraction, no model | MVP2 2 | done |
 
 ## Scorecards
 
@@ -113,3 +114,11 @@ uv run --package autonoetic-eval python -m autonoetic_eval.mvp2 datasets/worlds/
 **CI** (`.github/workflows/mvp2-eval.yml`): the same run builds the worlds with `build` and `build-google` on the runner and needs no secret. Nightly on DEV-01 (the DEV regression), weekly on DEV-01..03 and VAL-01..02 (the validation run), on demand with a world list, and on pull requests that touch the MVP 2 evaluation code. A failed check fails the job; the report goes to the job summary and the artifact. MVP 1's nightly and weekly stub-stack runs (`mvp1-nightly-eval.yml`, `mvp1-weekly-eval.yml`) are unchanged. Real-model runs stay on demand on the evaluation PC (`autonoetic_eval.harness`, `autonoetic_eval.baseline`); CI never runs a model on validation worlds and never touches the locked test.
 
 Tests: `tests/test_mvp2_run.py` (DEV-01 passes; a broken E13 check fails the run).
+
+**E11 with the real conflict hierarchy** (MVP2 2; `mvp2/conflict_replay.py`). Each world is replayed into a fresh database through `autonoetic.world_state`, in time order: every document version (upload, replace, delete), calendar event, Gmail message (arrival in a selected label, exclusion, provider deletion) and picked Drive version (trash, unshare, restore) becomes a source item, and each statement the ledgers place in it becomes a claim with an evidence row. The oracle part is the extraction: the ledger's authority is turned back into the document kind extraction would report, and the product's authority map decides the authority from it; email evidence carries the world's origin fingerprints (a forward shares its original's). A `correct` step is the user's correction. At each gold conflict's moment the replay reads what the product holds (a conflict group, the current value, the decided group's resolution, every live value); a conflict group on a fact the gold has no conflict for is a false detection. Calendar events are claims here although the calendar sync doesn't extract facts yet, so the summary also scores without the calendar conflicts.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp2.conflict_replay --server postgresql+psycopg://postgres:PASSWORD@127.0.0.1:PORT/postgres datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/dev-03 --out e11.json
+```
+
+Tests: `tests/test_mvp2_conflict_replay.py` (the timeline; DEV-01 against the targets and "newest wins", `-m integration`). Results: `mvp2/evidence/mvp2-2-conflicts.md`.
