@@ -58,6 +58,9 @@ class ClaimInput:
     extraction_run_id: UUID | None
     verification: str = "unverified"
     created_by: str = "system"
+    authoritative_tag: bool = False  # stated by a source the user tagged authoritative
+    hedged: bool = False  # "possibly": waits as a possible value, never becomes current alone
+    valid_from: datetime | None = None  # when the stated value took effect, if the text says
 
 
 @dataclass
@@ -78,6 +81,23 @@ def value_hash(value: dict[str, Any]) -> str:
         identity = {"x": " ".join(str(value.get("text", "")).casefold().split())}
     raw = json.dumps(identity, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def agrees(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Two values say the same thing: the same value, or a date and a time on that date
+    ("Friday 13 March" and "Friday 13 March 2026, 12:00" are not a conflict)."""
+    if value_hash(a) == value_hash(b):
+        return True
+    if a.get("type") != "temporal" or b.get("type") != "temporal":
+        return False
+    precisions = {a.get("precision"), b.get("precision")}
+    if precisions != {TemporalPrecision.DATE.value, TemporalPrecision.DATETIME.value}:
+        return False
+    try:
+        days = {datetime.fromisoformat(str(v["value"])).date() for v in (a, b)}
+    except (KeyError, ValueError):
+        return False
+    return len(days) == 1
 
 
 def validity(

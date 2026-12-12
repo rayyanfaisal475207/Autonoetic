@@ -222,6 +222,22 @@
         "title": "AttributeOut",
         "type": "object"
       },
+      "AuthorityIn": {
+        "properties": {
+          "authority_tag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorityTag"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AuthorityIn",
+        "type": "object"
+      },
       "AuthorityTag": {
         "description": "REQ-4.3-17: an authoritative document wins conflicts with a recorded reason (MVP2 2).",
         "enum": [
@@ -1403,6 +1419,17 @@
       },
       "DocumentOut": {
         "properties": {
+          "authority_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authority Tag"
+          },
           "current_version": {
             "$ref": "#/components/schemas/VersionOut"
           },
@@ -2081,6 +2108,30 @@
           },
           "subject": {
             "$ref": "#/components/schemas/EntityOut"
+          },
+          "undo_correction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Correction Id"
+          },
+          "undo_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Until"
           },
           "versions": {
             "items": {
@@ -6454,6 +6505,57 @@
         "summary": "Get Document"
       }
     },
+    "/api/v1/documents/{item_id}/authority": {
+      "put": {
+        "description": "Tag an uploaded document authoritative, normal, or clear the tag (REQ-4.3-17). Every\nfact it states is chosen again: at equal authority a tagged document wins, with reason\n``AUTHORITATIVE_TAG`` (TC-4.3-07).",
+        "operationId": "set_document_authority_api_v1_documents__item_id__authority_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Document Authority"
+      }
+    },
     "/api/v1/documents/{item_id}/events": {
       "get": {
         "description": "SSE: a ``job.progress`` event now and on every change, until processing finishes.",
@@ -7253,6 +7355,47 @@
           }
         },
         "summary": "Reject Proposal"
+      }
+    },
+    "/api/v1/memory/corrections/{correction_id}/undo": {
+      "post": {
+        "description": "Undo a correction within 10 minutes of making it (REQ-4.7-17): the value it replaced is\ncurrent again and the correction stays in the history (``CORRECTION_UNDONE``). 409 when the\nten minutes have passed, it was already undone, or the fact changed since.",
+        "operationId": "undo_correction_api_v1_memory_corrections__correction_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "correction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Correction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Correction"
       }
     },
     "/api/v1/memory/facts": {

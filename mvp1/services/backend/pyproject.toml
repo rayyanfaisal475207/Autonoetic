@@ -79,6 +79,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "DTZ", "TID"]
 "tests/integration/test_suggestions.py" = ["F811"]
 "tests/integration/test_metrics.py" = ["F811"]
 "tests/integration/test_memory_controls.py" = ["F811"]
+"tests/integration/test_conflicts.py" = ["F811"]
 "autonoetic/clock.py" = ["TID251"]
 # Migrations are SQL: long lines and table names from constants are expected.
 "autonoetic/db/migrations/**" = ["E501", "S608"]

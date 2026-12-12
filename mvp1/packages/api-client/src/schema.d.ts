@@ -578,6 +578,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{item_id}/authority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Document Authority
+         * @description Tag an uploaded document authoritative, normal, or clear the tag (REQ-4.3-17). Every
+         *     fact it states is chosen again: at equal authority a tagged document wins, with reason
+         *     ``AUTHORITATIVE_TAG`` (TC-4.3-07).
+         */
+        put: operations["set_document_authority_api_v1_documents__item_id__authority_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{item_id}/events": {
         parameters: {
             query?: never;
@@ -923,6 +945,28 @@ export interface paths {
         put?: never;
         /** Reject Proposal */
         post: operations["reject_proposal_api_v1_memory_confirmations__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/corrections/{correction_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Correction
+         * @description Undo a correction within 10 minutes of making it (REQ-4.7-17): the value it replaced is
+         *     current again and the correction stays in the history (``CORRECTION_UNDONE``). 409 when the
+         *     ten minutes have passed, it was already undone, or the fact changed since.
+         */
+        post: operations["undo_correction_api_v1_memory_corrections__correction_id__undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1525,6 +1569,10 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** AuthorityIn */
+        AuthorityIn: {
+            authority_tag?: components["schemas"]["AuthorityTag"] | null;
+        };
         /**
          * AuthorityTag
          * @description REQ-4.3-17: an authoritative document wins conflicts with a recorded reason (MVP2 2).
@@ -1927,6 +1975,8 @@ export interface components {
         };
         /** DocumentOut */
         DocumentOut: {
+            /** Authority Tag */
+            authority_tag?: string | null;
             current_version: components["schemas"]["VersionOut"];
             /**
              * Id
@@ -2161,6 +2211,10 @@ export interface components {
             /** Row Version */
             row_version: number;
             subject: components["schemas"]["EntityOut"];
+            /** Undo Correction Id */
+            undo_correction_id?: string | null;
+            /** Undo Until */
+            undo_until?: string | null;
             /** Versions */
             versions: components["schemas"]["FactVersionOut"][];
         };
@@ -4347,6 +4401,41 @@ export interface operations {
             };
         };
     };
+    set_document_authority_api_v1_documents__item_id__authority_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     document_events_api_v1_documents__item_id__events_get: {
         parameters: {
             query?: never;
@@ -4922,6 +5011,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["autonoetic__api__routes_memory__DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_correction_api_v1_memory_corrections__correction_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                correction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
                 };
             };
             /** @description Validation Error */

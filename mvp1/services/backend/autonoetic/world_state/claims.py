@@ -13,7 +13,15 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Fact, FactVersion, Tombstone
 from autonoetic.db.outbox import add_event
-from autonoetic.world_state.hierarchy import LOSES_DISPUTED, LOSES_SUPERSEDED, WINS, compare
+from autonoetic.world_state import conflicts, dependents
+from autonoetic.world_state.hierarchy import (
+    CORROBORATION_MIN,
+    LOSES_DISPUTED,
+    LOSES_SUPERSEDED,
+    WINS,
+    compare,
+    rank,
+)
 from autonoetic.world_state.versions import (
     Applied,
     ClaimInput,
@@ -85,10 +93,15 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
             and not (
                 claim.verification == "user_confirmed" and existing.verification != "user_confirmed"
             )
+            # A hedged statement ("possibly") never reinforces an established value.
+            and not (claim.hedged and existing.claim_status == "current")
         ):
             attach(session, existing, claim.evidence_ids, "supports")
             session.flush()
+            before = existing.independent_support_count
             existing.independent_support_count = support_count(session, existing.id)
+            if existing.independent_support_count > before and existing.claim_status == "disputed":
+                _corroborated(session, fact, existing, now)
             return Applied(fact, existing, "REINFORCED")
 
     valid_until, stale_after = validity(
@@ -102,7 +115,7 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
         value_display=claim.value_display[:500],
         value_hash=digest,
         info_type=claim.info_type,
-        valid_from=None,
+        valid_from=claim.valid_from,
         valid_until=valid_until,
         evidence_time=claim.evidence_time,
         claim_status="current",
@@ -131,8 +144,16 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
     reason = "FIRST_EVIDENCE"
     source = (claim.source_item_id, claim.version_no)
 
-    if incumbents:
-        reasons = [compare(session, version, source, old) for old in incumbents]
+    if claim.hedged and claim.verification != "user_confirmed":
+        # A hedged statement ("possibly") is kept as a possible value for the user; it never
+        # replaces or disputes what is known.
+        reason = "HEDGED_CLAIM"
+        version.claim_status = "pending_verification"
+    elif incumbents:
+        reasons = [
+            compare(session, version, source, old, new_tagged=claim.authoritative_tag)
+            for old in incumbents
+        ]
         if all(r in WINS for r in reasons):
             reason = reasons[0]
             for old in incumbents:
@@ -164,6 +185,10 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
                 fact.group_status = "disputed"
         else:  # LOSES_DISPUTED against a current version
             reason = next(r for r in reasons if r in LOSES_DISPUTED)
+            if reason == "BELOW_USER_CONFIRMED" and not conflicts.material(
+                session, fact, current, now
+            ):
+                reason = "BELOW_USER_CONFIRMED_MINOR"
             version.claim_status = "disputed"
     else:
         fact.current_version_id = version.id
@@ -182,4 +207,54 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
         session, fact_event(EventType.FACT_VERSION_CREATED, fact, version, now), created_at=now
     )
     status_events(session, fact, changed, now)
+    conflicts.after_claim(
+        session,
+        fact,
+        version,
+        reason,
+        incumbents,
+        now=now,
+    )
+    previous = current.id if current is not None else None
+    if incumbents and fact.current_version_id != previous:
+        dependents.notify(
+            session,
+            dependents.FactChange(
+                user_id=fact.user_id,
+                fact_id=fact.id,
+                kind=dependents.ChangeKind.SUPERSEDED,
+                previous_version_id=previous,
+                current_version_id=fact.current_version_id,
+                reason=reason,
+                at=now,
+            ),
+        )
     return Applied(fact, version, reason, changed)
+
+
+def _corroborated(session: Session, fact: Fact, version: FactVersion, now: datetime) -> None:
+    """A disputed value gained an independent origin. Equal rivals with no current value are
+    chosen again (corroboration may now decide); a lower-authority value corroborated beyond
+    the current one is put to the user, never applied by itself."""
+    if fact.current_version_id is None:
+        # Imported here: transitions builds on this module.
+        from autonoetic.world_state.transitions import reselect_current
+
+        reselect_current(session, fact, now, "NO_CURRENT_EVIDENCE")
+        return
+    current = session.get(FactVersion, fact.current_version_id)
+    if (
+        current is not None
+        and current.verification != "user_confirmed"
+        and rank(version) > rank(current)
+        and version.independent_support_count >= CORROBORATION_MIN
+        and version.independent_support_count > current.independent_support_count
+    ):
+        conflicts.open_review(
+            session,
+            fact,
+            kind="corroborated_challenger",
+            reason="CORROBORATED_CHALLENGER",
+            version_ids=[current.id, version.id],
+            now=now,
+        )

@@ -577,6 +577,9 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "account_id": owner.account_id,
         "proposal_id": _pending_proposal(database, owner),
         "fact_id": _fact(database, owner),
+        "correction_id": owner_rows(
+            database, "SELECT id FROM fact_corrections WHERE user_id = :u", u=owner.user_id
+        )[0][0],
         **_chat(database, owner),
         **_insight(database, owner),
         **_identity(database, owner),
@@ -690,6 +693,16 @@ def _fact(database: Database, owner: Tenant) -> object:
         conn.execute(
             text("UPDATE facts SET current_version_id = :v WHERE id = :f"),
             {"v": version, "f": fact},
+        )
+        # The version is the owner's correction, still undoable (MVP2 2).
+        conn.execute(
+            text(
+                "INSERT INTO fact_corrections (id, user_id, fact_id, correction_version_id,"
+                " previous_group_status, previous_states, created_at, undo_until)"
+                " VALUES (gen_random_uuid(), :u, :f, :v, 'resolved', '[]'::jsonb, now(),"
+                " now() + interval '10 minutes')"
+            ),
+            {"u": owner.user_id, "f": fact, "v": version},
         )
     return fact
 

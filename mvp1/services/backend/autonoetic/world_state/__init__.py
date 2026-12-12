@@ -3,7 +3,9 @@
 The only writer of ``facts`` and ``fact_versions``. Versions are never overwritten; a new value
 is a new version, and the older one becomes ``superseded`` or ``disputed`` with a reason code.
 
-The MVP 1 subset of the conflict algorithm (implementation plan, "Global conflict hierarchy"):
+The conflict algorithm (implementation plan, "Global conflict hierarchy"); MVP 1 built the
+subset below, MVP2 2 the full order (``hierarchy``: authority map, authoritative tags, material
+facts, corroboration) and everything after it:
 
 1. Same value as the current (or a disputed) version → attach the evidence (``REINFORCED``).
    A value restated after being superseded, or newly confirmed by the user, is a new version.
@@ -33,7 +35,11 @@ Modules:
 * ``versions``: the claim input, value identity, validity, evidence links and fact events;
 * ``hierarchy``: authority ranks and the reason code for a new version against an incumbent;
 * ``claims``: ``apply_claim``;
-* ``transitions``: re-selection, retirement, correction and deletion.
+* ``transitions``: re-selection, retirement, correction and deletion;
+* ``authority`` (MVP2 2): the versioned authority map and the authoritative tag;
+* ``conflicts`` (MVP2 2): conflict groups, opened and resolved;
+* ``corrections`` (MVP2 2): undo a correction within 10 minutes;
+* ``dependents`` (MVP2 2): re-evaluators run on every change of a fact's current value.
 """
 
 from autonoetic.world_state.claims import ClaimSuppressedError, apply_claim
@@ -43,6 +49,7 @@ from autonoetic.world_state.transitions import (
     delete_fact,
     recompute_after_removal,
     reselect_current,
+    reselect_for_item,
     supersede_missing,
 )
 from autonoetic.world_state.versions import (
@@ -64,6 +71,7 @@ __all__ = [
     "delete_fact",
     "recompute_after_removal",
     "reselect_current",
+    "reselect_for_item",
     "supersede_missing",
     "support_count",
     "validity",

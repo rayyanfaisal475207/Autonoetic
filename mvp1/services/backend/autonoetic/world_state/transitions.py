@@ -16,8 +16,9 @@ from sqlalchemy.orm import Session
 from autonoetic.db.models import Evidence, Fact, FactVersion, FactVersionEvidence, Tombstone
 from autonoetic.db.outbox import add_event
 from autonoetic.db.stored_responses import forget_stored_responses
+from autonoetic.world_state import conflicts, corrections, dependents
 from autonoetic.world_state.claims import tombstone_hash
-from autonoetic.world_state.hierarchy import rank
+from autonoetic.world_state.hierarchy import corroboration_leader, rank, tagged
 from autonoetic.world_state.versions import (
     Applied,
     fact_event,
@@ -50,10 +51,45 @@ def reselect_current(session: Session, fact: Fact, now: datetime, reason: str) -
     """Choose the fact's current version again from the versions that are still stated.
 
     The candidates compete under the same order as new claims: user-confirmed first, then
-    authority, then the newest evidence. Equal stable claims with different values leave the
-    fact disputed. A version no longer stated anywhere stops being current (``reason``). A fact
-    with no versions left is deleted; one whose versions are all historical has no current one.
+    authority, then a source tagged authoritative, then (time-sensitive claims) the newest
+    evidence, then independent corroboration. Equal stable claims with different values that
+    none of these decides leave the fact disputed. A version no longer stated anywhere stops
+    being current (``reason``). A fact with no versions left is deleted; one whose versions are
+    all historical has no current one. The conflict group and the fact's dependents follow.
     """
+    previous = fact.current_version_id
+    result = _reselect(session, fact, now, reason)
+    if result == "FACT_REMOVED":
+        return result
+    live_ids = [
+        v.id
+        for v in session.scalars(
+            select(FactVersion).where(
+                FactVersion.fact_id == fact.id,
+                FactVersion.claim_status.in_(("current", "disputed")),
+            )
+        )
+    ]
+    conflicts.after_reselect(
+        session, fact, result, live_ids, now, changed=fact.current_version_id != previous
+    )
+    if fact.current_version_id != previous:
+        dependents.notify(
+            session,
+            dependents.FactChange(
+                user_id=fact.user_id,
+                fact_id=fact.id,
+                kind=dependents.ChangeKind.SUPERSEDED,
+                previous_version_id=previous,
+                current_version_id=fact.current_version_id,
+                reason=result,
+                at=now,
+            ),
+        )
+    return result
+
+
+def _reselect(session: Session, fact: Fact, now: datetime, reason: str) -> str:
     versions = session.scalars(select(FactVersion).where(FactVersion.fact_id == fact.id)).all()
     if not versions:
         session.delete(fact)
@@ -83,36 +119,67 @@ def reselect_current(session: Session, fact: Fact, now: datetime, reason: str) -
         key=lambda v: (v.verification != "user_confirmed", rank(v), -v.evidence_time.timestamp()),
     )
     best = ordered[0]
-    ties = [
-        v
-        for v in ordered
-        if v.verification == best.verification
-        and rank(v) == rank(best)
-        and v.value_hash != best.value_hash
-    ]
+    level = [v for v in ordered if v.verification == best.verification and rank(v) == rank(best)]
+    decided_by = "RESELECTED"
+    if len({v.value_hash for v in level}) > 1:
+        marked = [v for v in level if tagged(session, v.id)]
+        if marked and len(marked) < len(level):
+            level, best, decided_by = marked, marked[0], "AUTHORITATIVE_TAG"
+    ties = [v for v in level if v.value_hash != best.value_hash]
     if ties and best.claim_stability == ClaimStability.STABLE.value:
-        for version in [best, *ties]:
-            version.claim_status = "disputed"
-            version.selection_reason_code = "UNRESOLVED_CONFLICT"
-        fact.current_version_id = None
-        fact.group_status = "disputed"
-        return "UNRESOLVED_CONFLICT"
+        leader = corroboration_leader(level)
+        if leader is None:
+            for version in [best, *ties]:
+                version.claim_status = "disputed"
+                version.selection_reason_code = "UNRESOLVED_CONFLICT"
+            fact.current_version_id = None
+            fact.group_status = "disputed"
+            return "UNRESOLVED_CONFLICT"
+        best, decided_by = leader, "INDEPENDENT_CORROBORATION"
+        for version in level:
+            if version.value_hash != best.value_hash and version.claim_status == "disputed":
+                version.selection_reason_code = "LESS_CORROBORATED"
     if best.claim_status != "current":
         best.claim_status = "current"
         best.superseded_by_version_id = None
-        best.selection_reason_code = "RESELECTED"
+        best.selection_reason_code = decided_by
     for version in live:
         if version is not best and version.claim_status == "current":
             version.claim_status = "superseded"
             version.superseded_by_version_id = best.id
     fact.current_version_id = best.id
     fact.group_status = "resolved"
-    return "RESELECTED"
+    return decided_by  # RESELECTED, AUTHORITATIVE_TAG or INDEPENDENT_CORROBORATION
 
 
 def recompute_after_removal(session: Session, fact: Fact, now: datetime) -> str:
     """After versions lost all their evidence (a document was deleted)."""
     return reselect_current(session, fact, now, "NO_CURRENT_EVIDENCE")
+
+
+def reselect_for_item(session: Session, *, item_id: UUID, now: datetime, reason: str) -> int:
+    """Choose again every fact a source item states: after its authority tag changed, or after
+    it stopped being usable (Gmail label excluded, Drive file trashed). Returns the number of
+    facts whose current version changed."""
+    fact_ids = session.scalars(
+        select(FactVersion.fact_id)
+        .join(FactVersionEvidence, FactVersionEvidence.fact_version_id == FactVersion.id)
+        .join(Evidence, Evidence.id == FactVersionEvidence.evidence_id)
+        .where(
+            Evidence.source_item_id == item_id,
+            FactVersion.claim_status.in_(("current", "disputed")),
+        )
+        .distinct()
+    ).all()
+    changed = 0
+    for fact_id in sorted(fact_ids, key=str):
+        fact = session.scalar(select(Fact).where(Fact.id == fact_id).with_for_update())
+        if fact is None:
+            continue
+        before = fact.current_version_id
+        reselect_current(session, fact, now, reason)
+        changed += int(fact.current_version_id != before)
+    return changed
 
 
 def supersede_missing(
@@ -193,6 +260,8 @@ def apply_correction(
     session.add(version)
     session.flush()
     changed = []
+    replaced: list[tuple[FactVersion, dict[str, Any]]] = []
+    previous_current, previous_group = fact.current_version_id, fact.group_status
     for old in session.scalars(
         select(FactVersion).where(
             FactVersion.fact_id == fact.id,
@@ -200,6 +269,7 @@ def apply_correction(
             FactVersion.claim_status.in_(("current", "disputed", "pending_verification")),
         )
     ):
+        replaced.append((old, corrections.state_of(old)))
         old.claim_status = "superseded"
         old.superseded_by_version_id = version.id
         old.selection_reason_code = "USER_CORRECTION"
@@ -213,6 +283,35 @@ def apply_correction(
         session, fact_event(EventType.FACT_VERSION_CREATED, fact, version, now), created_at=now
     )
     status_events(session, fact, changed, now)
+    corrections.record_correction(
+        session,
+        fact,
+        correction=version,
+        previous_current_id=previous_current,
+        previous_group_status=previous_group,
+        superseded=replaced,
+        now=now,
+    )
+    if any(v.value_hash != version.value_hash for v, _ in replaced):
+        conflicts.record_decided(
+            session,
+            fact,
+            reason="USER_CORRECTION",
+            version_ids=[*(v.id for v, _ in replaced), version.id],
+            now=now,
+        )
+    dependents.notify(
+        session,
+        dependents.FactChange(
+            user_id=fact.user_id,
+            fact_id=fact.id,
+            kind=dependents.ChangeKind.CORRECTED,
+            previous_version_id=previous_current,
+            current_version_id=version.id,
+            reason="USER_CORRECTION",
+            at=now,
+        ),
+    )
     return Applied(fact, version, "USER_CORRECTION", changed)
 
 
@@ -220,6 +319,7 @@ def delete_fact(session: Session, fact: Fact, now: datetime) -> int:
     """The user deletes what the assistant knows: every version's content is removed, the
     evidence links go, and a claim-key tombstone stops the same claim being learned again."""
     versions = session.scalars(select(FactVersion).where(FactVersion.fact_id == fact.id)).all()
+    previous = fact.current_version_id
     if versions:
         session.execute(
             delete(FactVersionEvidence).where(
@@ -254,4 +354,19 @@ def delete_fact(session: Session, fact: Fact, now: datetime) -> int:
         add_event(
             session, fact_event(EventType.FACT_DELETED, fact, versions[-1], now), created_at=now
         )
+    conflicts.resolve_open(
+        session, fact, resolution="evidence_changed", reason="FACT_DELETED", now=now
+    )
+    dependents.notify(
+        session,
+        dependents.FactChange(
+            user_id=fact.user_id,
+            fact_id=fact.id,
+            kind=dependents.ChangeKind.DELETED,
+            previous_version_id=previous,
+            current_version_id=None,
+            reason="FACT_DELETED",
+            at=now,
+        ),
+    )
     return len(versions)

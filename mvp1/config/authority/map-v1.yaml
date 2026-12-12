@@ -1,0 +1,95 @@
+# Authority map v1 (MVP2 2, C13; main plan "Global conflict hierarchy"; REQ-4.7-09, REQ-4.3-17).
+#
+# Provisional: calibrated on the VAL worlds' conflict gold in MVP2 9 (policy-v1.1). Every fact
+# version records the authority this map gave its evidence, and extraction records the map's
+# version in its configuration version, so a later map can be compared with this one.
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/world_state/authority.py strips the
+# comment lines and parses the rest as JSON; a unit test checks PyYAML reads the same values).
+#
+# How a statement's source authority is decided, first rule that applies wins:
+#   1. "predicate_classes" with "user_only": only the user is an authority for the class
+#      (personal preferences). The user's own notes keep their authority; every other source is
+#      capped at "otherwise".
+#   2. "authoritative_tag": the user tagged the upload, or the Drive file at pick time, as
+#      authoritative (a syllabus): it speaks as an authoritative issuer (REQ-4.3-17). At equal
+#      rank the tagged document wins with reason AUTHORITATIVE_TAG (TC-4.3-07).
+#   3. "calendar": the organizer's copy of an event is the system of record for the meeting's
+#      time and place; an attendee's copy is a direct participant's.
+#   4. "document_kinds": how the document speaks, as extraction classifies it (MVP 1 values,
+#      unchanged, so no recorded MVP 1 number moves).
+#   5. "sources": the provider default when nothing above applies.
+# A statement extraction marks as hearsay ("I heard the quiz moved") is "hearsay" whatever the
+# document is (MVP 1 rule).
+#
+# The ranks (lower wins) follow the SRS order (REQ-4.7-09): user correction; the user's own
+# explicit statement; authoritative issuer or system of record; direct participant; informal
+# third party; derived inference; unknown. Newer evidence wins only at equal rank and only for
+# time-sensitive claims; independent corroboration (distinct origins) decides equal-rank stable
+# claims; otherwise a stable conflict is disputed and the user is asked.
+#
+# "predicate_classes" also names, for each class, the issuers the main plan's map lists (course
+# deadlines: syllabus and course documents; meeting time: the calendar organizer's copy; task
+# status: Google Tasks; code status: GitHub). Tasks and GitHub arrive in MVP 3 and 4; their rows
+# are recorded now so the map's shape does not change when they do.
+{
+  "map_version": "authority-map-v1",
+  "ranks": {
+    "user_correction": 0,
+    "user_explicit": 1,
+    "authoritative_issuer": 2,
+    "system_of_record": 2,
+    "direct_participant": 3,
+    "informal_third_party": 4,
+    "derived_inference": 5,
+    "unknown": 6
+  },
+  "document_kinds": {
+    "official": {"authority": "authoritative_issuer", "reliability": 0.95},
+    "record": {"authority": "system_of_record", "reliability": 0.95},
+    "participant": {"authority": "direct_participant", "reliability": 0.8},
+    "personal": {"authority": "user_explicit", "reliability": 0.9},
+    "hearsay": {"authority": "informal_third_party", "reliability": 0.5}
+  },
+  "sources": {
+    "upload": {"authority": "user_explicit", "reliability": 0.9},
+    "gmail": {"authority": "direct_participant", "reliability": 0.8},
+    "eml": {"authority": "direct_participant", "reliability": 0.8},
+    "google_drive": {"authority": "user_explicit", "reliability": 0.9},
+    "google_calendar": {"authority": "system_of_record", "reliability": 0.95}
+  },
+  "calendar": {
+    "organizer": {"authority": "system_of_record", "reliability": 0.95},
+    "attendee": {"authority": "direct_participant", "reliability": 0.8}
+  },
+  "authoritative_tag": {"authority": "authoritative_issuer", "reliability": 0.95},
+  "predicate_classes": {
+    "course_deadline": {
+      "predicates": ["has_deadline", "due_date", "assessment_weight"],
+      "issuers": ["syllabus", "course_document"],
+      "user_only": false
+    },
+    "meeting_time": {
+      "predicates": ["event_time", "event_location"],
+      "issuers": ["calendar_organizer"],
+      "user_only": false
+    },
+    "task_status": {
+      "predicates": ["milestone_status"],
+      "issuers": ["google_tasks"],
+      "user_only": false
+    },
+    "code_status": {
+      "predicates": [],
+      "issuers": ["github"],
+      "user_only": false
+    },
+    "personal_preference": {
+      "predicates": ["prefers_format", "prefers_notification_style"],
+      "issuers": ["user"],
+      "user_only": true,
+      "otherwise": {"authority": "informal_third_party", "reliability": 0.5}
+    }
+  }
+}

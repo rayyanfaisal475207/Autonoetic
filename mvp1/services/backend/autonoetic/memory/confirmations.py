@@ -25,7 +25,7 @@ from autonoetic.db.models import (
     FactVersion,
     SourceItem,
 )
-from autonoetic.world_state import ClaimInput, apply_claim
+from autonoetic.world_state import ClaimInput, apply_claim, conflicts
 
 
 class ProposalNotFoundError(Exception):
@@ -99,7 +99,7 @@ def decide(
         if challenged is not None:  # the user keeps the correction
             challenged.claim_status = "disputed"
             challenged.selection_reason_code = "REJECTED_BY_USER"
-            _settle(session, challenged.fact_id, now)
+            _settle(session, challenged.fact_id, now, "REJECTED_BY_USER")
         if commitment is not None and commitment.confirmation == "proposed":
             commitment.confirmation, commitment.updated_at = "rejected", now
             commitment.row_version += 1
@@ -117,7 +117,7 @@ def decide(
             challenged.claim_status = "superseded"
             challenged.superseded_by_version_id = applied.version.id
             challenged.selection_reason_code = "CONFIRMED_AS_NEW_VERSION"
-            _settle(session, challenged.fact_id, now)
+            _settle(session, challenged.fact_id, now, "CONFIRMED_AS_NEW_VERSION")
         return Decision(
             proposal.id, "accepted", fact_version_id=applied.version.id, reason=applied.reason
         )
@@ -127,8 +127,9 @@ def decide(
     return Decision(proposal.id, "accepted", commitment_id=proposal.commitment_id)
 
 
-def _settle(session: Session, fact_id: UUID, now: datetime) -> None:
-    """A fact with a current version and nothing left to ask about is resolved again."""
+def _settle(session: Session, fact_id: UUID, now: datetime, reason: str) -> None:
+    """A fact with a current version and nothing left to ask about is resolved again, and its
+    open conflict group is closed by the user's decision."""
     fact = session.get(Fact, fact_id)
     if fact is None or fact.current_version_id is None:
         return
@@ -141,6 +142,7 @@ def _settle(session: Session, fact_id: UUID, now: datetime) -> None:
         fact.group_status = "resolved"
         fact.updated_at = now
         fact.row_version += 1
+        conflicts.resolve_open(session, fact, resolution="user_correction", reason=reason, now=now)
 
 
 def pending(session: Session, user_id: UUID) -> list[ExtractionProposalRow]:

@@ -32,6 +32,7 @@ from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.api.rate_limits import UPLOAD, take_more
+from autonoetic.api.routes_drive import AuthorityTag
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Artifact, DocumentVersion, SourceItem
 from autonoetic.ingestion.inspect import MAX_UPLOAD_BYTES, UploadRejectedError
@@ -47,6 +48,8 @@ from autonoetic.ingestion.service import (
     item_exists,
     upload_document,
 )
+from autonoetic.policy.audit import Actor, write_audit
+from autonoetic.world_state import reselect_for_item
 
 router = APIRouter(prefix="/api/v1")
 
@@ -112,9 +115,30 @@ class DocumentOut(BaseModel):
     status: str
     current_version: VersionOut
     versions: list[VersionOut] | None = None
+    # The user's tag (REQ-4.3-17): "authoritative" wins equal-rank conflicts; None or "normal"
+    # leaves the document's authority to how it speaks.
+    authority_tag: str | None = None
 
 
-async def _read_upload(request: Request) -> tuple[bytes, str | None, bool]:
+class AuthorityIn(BaseModel):
+    # Optional so that an unknown or foreign document is a 404 before the body is checked;
+    # None clears the tag.
+    authority_tag: AuthorityTag | None = None
+
+
+def _authority_tag(value: object) -> str | None:
+    """The optional form field ``authority_tag``: ``authoritative`` or ``normal``."""
+    if value is None or value == "":
+        return None
+    try:
+        return AuthorityTag(str(value)).value
+    except ValueError:
+        raise ProblemError(
+            422, ErrorCode.VALIDATION_FAILED, "authority_tag must be 'authoritative' or 'normal'"
+        ) from None
+
+
+async def _read_upload(request: Request) -> tuple[bytes, str | None, bool, str | None]:
     length = request.headers.get("content-length")
     if length and length.isdigit() and int(length) > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD:
         raise ProblemError(413, ErrorCode.PAYLOAD_TOO_LARGE, "files must be 50 MB or smaller")
@@ -129,7 +153,7 @@ async def _read_upload(request: Request) -> tuple[bytes, str | None, bool]:
     if len(data) > MAX_UPLOAD_BYTES:
         raise ProblemError(413, ErrorCode.PAYLOAD_TOO_LARGE, "files must be 50 MB or smaller")
     confirm = str(form.get("confirm_reupload", "")).lower() in ("true", "1", "yes")
-    return data, upload.filename, confirm
+    return data, upload.filename, confirm, _authority_tag(form.get("authority_tag"))
 
 
 def _problem_from(exc: Exception) -> ProblemError:
@@ -178,7 +202,7 @@ async def upload(
     clock: ClockDep,
     store: StoreDep,
 ) -> UploadOut:
-    data, filename, confirm = await _read_upload(request)
+    data, filename, confirm, tag = await _read_upload(request)
     try:
         result = await run_in_threadpool(
             upload_document,
@@ -189,6 +213,7 @@ async def upload(
             filename,
             now=clock.now(),
             confirm_reupload=confirm,
+            authority_tag=tag,
         )
     except DuplicateUploadError as exc:
         response.status_code = 200
@@ -215,7 +240,7 @@ async def replace(
 ) -> UploadOut:
     if not await run_in_threadpool(item_exists, engine, ctx, item_id):
         raise ProblemError(404, ErrorCode.NOT_FOUND)
-    data, filename, confirm = await _read_upload(request)
+    data, filename, confirm, _ = await _read_upload(request)  # the tag stays the item's
     try:
         result = await run_in_threadpool(
             add_version,
@@ -385,7 +410,11 @@ def list_documents(ctx: ConsentedDep, engine: EngineDep) -> list[DocumentOut]:
         ).all()
         return [
             DocumentOut(
-                id=i.id, title=i.title, status=i.status, current_version=_versions(session, i.id)[0]
+                id=i.id,
+                title=i.title,
+                status=i.status,
+                current_version=_versions(session, i.id)[0],
+                authority_tag=i.authority_tag,
             )
             for i in items
         ]
@@ -404,6 +433,49 @@ def get_document(item_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> Documen
             status=item.status,
             current_version=versions[0],
             versions=versions,
+            authority_tag=item.authority_tag,
+        )
+
+
+@router.put("/documents/{item_id}/authority", dependencies=[IdempotentDep])
+def set_document_authority(
+    item_id: UUID, body: AuthorityIn, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+) -> DocumentOut:
+    """Tag an uploaded document authoritative, normal, or clear the tag (REQ-4.3-17). Every
+    fact it states is chosen again: at equal authority a tagged document wins, with reason
+    ``AUTHORITATIVE_TAG`` (TC-4.3-07)."""
+    now = clock.now()
+    with tenant_transaction(engine, ctx.user_id) as session:
+        item = session.get(SourceItem, item_id, with_for_update=True)
+        if item is None or item.status != "active" or item.item_kind != "upload":
+            raise ProblemError(404, ErrorCode.NOT_FOUND)
+        tag = body.authority_tag.value if body.authority_tag is not None else None
+        if tag != item.authority_tag:
+            item.authority_tag = tag
+            item.authority_set_at = now if tag else None
+            item.authority_set_by = "user" if tag else None
+            item.row_version += 1
+            changed = reselect_for_item(
+                session, item_id=item.id, now=now, reason="AUTHORITY_TAG_CHANGED"
+            )
+            write_audit(
+                session,
+                at=now,
+                actor=Actor.USER,
+                action="document.authority_tagged",
+                user_id=ctx.user_id,
+                target_type="source_item",
+                target_id=str(item.id),
+                details={"authority_tag": tag, "facts_changed": changed},
+            )
+        versions = _versions(session, item_id)
+        return DocumentOut(
+            id=item.id,
+            title=item.title,
+            status=item.status,
+            current_version=versions[0],
+            versions=versions,
+            authority_tag=item.authority_tag,
         )
 
 
