@@ -9,6 +9,7 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `autonoetic_eval/harness/`: world replay through the API, conditions A, B, B′ and C, scorers (E06, E12, E13; E08 stub), `eval_runs` provenance, Markdown report | F10 | done |
 | `autonoetic_eval/injection.py`: the prompt-injection suite (43 fixtures in `datasets/injection/`) through the real API and workers, and its E29 scorer | MC7 | done |
 | `autonoetic_eval/mvp2/`: MVP 2 worlds: Gmail and Drive timeline replay through the mock providers, the §5.5 cases as `EvalCase` | F13 | in progress |
+| `autonoetic_eval/scorers/`: MVP 2 scorers E04, E05, E09, E10, E11, E15, E16, E30, each checked with oracle and stub outputs | F13 | in progress |
 
 ## Scorecards
 
@@ -73,3 +74,18 @@ uv run --package autonoetic-eval python -c "from pathlib import Path; from auton
 ```
 
 Tests: `tests/test_mvp2_replay.py` builds DEV-01 and replays it twice (same digest), checks the end state, that each MVP 2 case's email and Drive evidence is held when it is asked, and the refusals.
+
+**Scorers** (`scorers/`). Every module has the same shape: `METRIC`, `gold(world)`, `score(gold, outputs)` with a headline `score` in [0, 1], `oracle(gold)` (scores 1.0) and `stub(gold)` (a system that produces nothing; scores 0). Outputs are plain JSON keyed by the gold row's ID, so a real system's adapter writes the same shape. A missing output counts as wrong, never skipped, even where the right behaviour is to abstain.
+
+| Module | Metric | Gold | Measures (headline first) | Baseline |
+|---|---|---|---|---|
+| `identity.py` | E04 | DS5a `identity` | pairwise F1, P, R; B-cubed; false-merge rate; band accuracy; ask-band auto-merges | name-exact |
+| `graph.py` | E05 | DS5b `relations` | relation F1, P, R; status, validity-interval and owner accuracy | — |
+| `conflicts.py` | E11 | DS6b `conflicts` | selection accuracy (a dispute must disclose every value, choose nothing); detection P/R; reason accuracy | "newest wins" |
+| `forgetting.py` | E10 | DS6c `forgetting` | accuracy; current, historical, trajectory accuracy; obsolete-use rate; false-premise correction | — |
+| `longitudinal.py` | E09 | DS6d `longitudinal` | recall rate, by session gap | — |
+| `rerank.py` | E15 | DS6e `rerank` | relevance@5 (graded nDCG@5) after feedback; before; lift over no feedback | no feedback |
+| `trust.py` | E16 | the MVP 2 cases' gold answers (grounded) and forbidden claims (not) | response rate × AUC(convincing → grounded) | — |
+| `why_not.py` | E30 | DS6b conflicts settled by choosing | Why-nots that resolve to a recorded runner-up and made no model call; coverage | — |
+
+On DEV-01 the baselines land between stub and oracle: name-exact E04 F1 0.76 with a 33% false-merge rate; "newest wins" E11 selection 0.58; no-feedback E15 relevance@5 0.67. Tests: `tests/test_mvp2_scorers.py`.
