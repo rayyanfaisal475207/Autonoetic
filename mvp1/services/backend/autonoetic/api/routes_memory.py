@@ -33,6 +33,7 @@ from autonoetic.db.models import (
     FeedbackEvent,
     SourceItem,
 )
+from autonoetic.identity.features import canonical_id
 from autonoetic.memory.confirmations import (
     EvidenceUnavailableError,
     ProposalNotFoundError,
@@ -205,7 +206,7 @@ def _fact_out(
                 evidence=evidence,
             )
         )
-    subject = _entity_out(session.get(Entity, fact.subject_entity_id))
+    subject = _entity_out(session.get(Entity, canonical_id(session, fact.subject_entity_id)))
     if not versions or subject is None:
         return None
     return FactOut(
@@ -480,7 +481,7 @@ def list_commitments(ctx: ConsentedDep, engine: EngineDep) -> list[CommitmentOut
             if not evidence or commitment.confirmation == "rejected":
                 continue
             owner = (
-                session.get(Entity, commitment.owner_entity_id)
+                session.get(Entity, canonical_id(session, commitment.owner_entity_id))
                 if commitment.owner_entity_id
                 else None
             )

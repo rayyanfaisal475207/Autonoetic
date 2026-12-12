@@ -143,7 +143,7 @@ def get_evidence(
                     " v.value_display,"
                     " v.claim_status, v.verification, v.source_authority FROM fact_versions v"
                     " JOIN facts f ON f.id = v.fact_id JOIN entities e ON e.id ="
-                    " f.subject_entity_id"
+                    " entity_canonical_id(f.subject_entity_id)"
                     " WHERE v.id = :v"
                 ),
                 {"v": evidence_ref},

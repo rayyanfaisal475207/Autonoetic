@@ -143,7 +143,7 @@ def _entity_documents(session: Session) -> dict[str, set[UUID]]:
     rows = session.execute(
         text(
             "SELECT DISTINCT en.display_name, ev.source_item_id FROM entities en"
-            " JOIN facts f ON f.subject_entity_id = en.id"
+            " JOIN facts f ON entity_canonical_id(f.subject_entity_id) = en.id"
             " JOIN fact_versions v ON v.fact_id = f.id AND v.claim_status = 'current'"
             " JOIN fact_version_evidence fe ON fe.fact_version_id = v.id"
             " JOIN evidence ev ON ev.id = fe.evidence_id WHERE NOT en.is_self"
@@ -258,7 +258,7 @@ def deadline_at_risk(session: Session, now: datetime, until: datetime, timezone:
             "  JOIN evidence ev ON ev.id = fe.evidence_id WHERE fe.fact_version_id = v.id"
             "  ORDER BY ev.evidence_time DESC, ev.id LIMIT 1)"
             " FROM facts f JOIN fact_versions v ON v.fact_id = f.id"
-            " JOIN entities en ON en.id = f.subject_entity_id"
+            " JOIN entities en ON en.id = entity_canonical_id(f.subject_entity_id)"
             " WHERE f.predicate IN ('has_deadline', 'due_date')"
             " AND v.claim_status IN ('current', 'disputed')"
             " AND v.valid_until > :now AND v.valid_until <= :until"
@@ -326,7 +326,8 @@ def commitment_due(session: Session, now: datetime, until: datetime, timezone: s
         text(
             "SELECT c.id, c.description, c.due_at, c.due_date, c.status, c.owner_confidence,"
             " c.confidence, c.row_version, o.display_name, coalesce(o.is_self, false)"
-            " FROM commitments c LEFT JOIN entities o ON o.id = c.owner_entity_id"
+            " FROM commitments c"
+            " LEFT JOIN entities o ON o.id = entity_canonical_id(c.owner_entity_id)"
             " WHERE c.confirmation = 'confirmed' AND c.due_precision <> 'none'"
             " ORDER BY c.description_key, c.id"
         )
