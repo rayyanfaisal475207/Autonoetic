@@ -54,6 +54,7 @@ from autonoetic_worldgen.drive_render import items as drive_items
 from autonoetic_worldgen.email_threads import EmailBuildError, Mailbox, build_mailbox, parties
 from autonoetic_worldgen.evidence import (
     Seeded,
+    check_aliases,
     check_spans,
     check_statements,
     check_text,
@@ -439,6 +440,7 @@ def check(built: Built) -> list[str]:
         *check_ledger(built.merged),
         *check_sources(built),
         *check_spans(items),
+        *check_aliases(built.merged, items),
         *check_text(built.merged, items),
         *check_statements(built.merged, {i.source: i for i in items}, ("gmail:", "drive:")),
         *check_mailbox(built),

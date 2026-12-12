@@ -55,7 +55,7 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-google
   - Three counterfactual variants, each one change away from the base: `gmail_disconnected`; `deadline_changed`, where one source states another deadline and the generator re-renders that document, email or Drive version into `meetings/variants/<id>/deadline_changed/`; and `namesake_attendee`, where an attendee is replaced by, or joined by, someone with the same name. The changed event is written to `meetings/variants/<id>/namesake_attendee/event.json`, and the gold lists what must not be attributed to them.
   - The checks: at least 3 low, 3 medium and 2 high scenarios; low is the calendar and one document, medium the calendar, documents and one thread, high several kinds of source with a superseded deadline, a shared name and a commitment in email; each variant changes the gold; and every evidence quote is the exact text at its offsets (§5.7).
 - `gold_sets.py` builds the §5.6 gold sets from the same time-based state, into `mvp2/gold/<set>.jsonl` (not `gold/`, which the MVP 1 build owns):
-  - `identity` (DS5a): 60 mention pairs across email headers, calendar attendees, documents, email bodies, Drive owners and first names, each with its gold entity. The pairs cover the same person in two sources (merge), a personal address (ask the user), two people who share a name and a role mailbox (never merge), and different people.
+  - `identity` (DS5a): 60 mention pairs across email headers, calendar attendees, documents, email bodies, Drive owners and first names, each with its gold entity. The pairs cover the same person in two sources, by a first name, by initials or by a nickname (merge), a personal address (ask the user), two people who share a name and a role mailbox (never merge), and different people. Initials and nicknames come from two MVP 2 placeholders: `{{@person:initials}}` writes "Y. Darwish" for Dr. Yousef Darwish, and `{{@person:nickname=Vik}}` writes a nickname. Both are entity spans; a person has at most one nickname, and no alias may be how another person is named (checked).
   - `relations` (DS5b): every relation fact and commitment as (subject, predicate, object, owner, status, valid time). The status is `current`, `former` or `possible` (a dispute or an uncertain owner) at the end of the world. The owner is the person responsible: the supervisor of a `supervised_by`, the subject of a `works_on`, the owner of a commitment.
   - `conflicts` (DS6b): every moment two live sources state different values, with the value to choose and the reason (`authority`, `recency`, `user_correction`) or a dispute to clarify.
   - `forgetting` (DS6c): current, historical, trajectory and false-premise questions about facts whose value changed or disappeared.
@@ -89,6 +89,16 @@ Tests:
 - `tests/test_meetings.py`: the §5.4 plan and complexities, the three variants of every scenario, conflicts with an authority expectation, and every gold quote found at its offsets in the rendered files (a variant's re-rendered item in its own folder).
 - `tests/test_gold.py`, on DEV-02 and DEV-01: the §5.6 sizes, every gold quote found at its offsets in the rendered files, identity gold checked against the persona and the `.eml` headers, calendar events and Drive resources, conflicts with the highest authority's value chosen, the forgetting, longitudinal and reranking rules, no answer in an unselected label, DEV-01 rendering end to end (verified package, `.eml` and Gmail parity, Drive parsing), and the checks catching planted mistakes.
 - `tests/test_google_e2e.py` renders DEV-02 and DEV-01 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through each world's whole timeline; the expectations come from each world's own `spec/mvp2/` input.
+
+## Gold-set sizes across the worlds (DS5/DS6)
+
+Each world's `build-google` checks its own share of the §5.6 gold sets. The §5.6 sizes are totals across the five DEV and VAL worlds, so `gold_report.py` reads the built worlds together and writes `datasets/audit/gold-sizes.md`, which git keeps:
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.gold_report datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01 datasets/worlds/dev-03 datasets/worlds/val-02 --out datasets/audit/gold-sizes.md
+```
+
+The report has each gold set per world with the total, the §5.6 target and whether it is met, each set's breakdown (identity reasons and bands, relation statuses and predicates), and the double-annotation samples (20%) with the sheet that holds them. It refuses the locked test partition and a world whose MVP 2 files don't match `mvp2/manifest.json`, and exits 1 when a size is short. The DVC stage `gold-sizes` runs it after the worlds' MVP 2 parts are built.
 
 ## MVP 2 case families, injection cases and audit sheets (DS4)
 

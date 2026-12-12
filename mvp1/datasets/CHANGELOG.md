@@ -3,6 +3,15 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## Unreleased: gold sets (DS5/DS6)
+
+Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0. MVP 1 output is unchanged: in `dvc.lock`, every MVP 1 and DS3 output keeps its hash except the world manifests, which differ only in the git commit they record.
+
+- **Gold-set sizes across the worlds:** `datasets/audit/gold-sizes.md`, written by `python -m autonoetic_worldgen.gold_report` (DVC stage `gold-sizes`), checks the §5.6 totals across the five DEV and VAL worlds and the double-annotation samples. Git keeps it.
+- **DS5a identity gold** now has initials ("Y. Darwish") and nickname ("Vik") pairs, as §5.6 lists: two people per world are named by initials and two by a nickname in selected-label mail (new MVP 2 placeholders `{{@person:initials}}` and `{{@person:nickname=…}}`). The quota per world is 4 initials and 4 nickname pairs (VAL-02 has 3 nickname pairs; the shortfall is filled from cross-source pairs, as before), and cross-source pairs go from 22 to 14. 300 pairs across the five worlds; the format is unchanged. A person has one nickname and no alias may be how someone else is named (checked).
+- **DS5b relation gold:** unchanged, 215 relations (at least 40 per world; §5.6: 200).
+- Audit: each world's `mvp2-identity.csv` and `mvp2-README.md` are regenerated (not filled yet).
+
 ## Unreleased: the new worlds DEV-03 and VAL-02 (DS4 part 2)
 
 Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0, unchanged. The existing worlds' outputs are unchanged: in `dvc.lock`, every output hash of DEV-01, DEV-02, VAL-01 and DS3 is kept.

@@ -24,6 +24,7 @@ from autonoetic.parsing.parsers import parse
 from autonoetic.parsing.quality import char_f1
 
 from autonoetic_worldgen.build import build_world, verify_world
+from autonoetic_worldgen.evidence import Item, check_aliases
 from autonoetic_worldgen.gold_sets import (
     CONFLICTS_MIN,
     FORGETTING,
@@ -38,6 +39,7 @@ from autonoetic_worldgen.gold_sets import (
     check_gold,
 )
 from autonoetic_worldgen.google_build import assemble, build_google, verify_google
+from autonoetic_worldgen.text import Span, Transcript
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02")
@@ -97,7 +99,14 @@ def test_the_gold_sets_meet_the_plan(world: Path) -> None:
     assert len(gold(world, "longitudinal")) == LONGITUDINAL
     assert len(gold(world, "rerank")) == RERANK_PAIRS
     reasons = Counter(r["reason"] for r in gold(world, "identity"))
-    assert {"name_collision", "role_mailbox", "personal_address", "first_name"} <= set(reasons)
+    assert {
+        "name_collision",
+        "role_mailbox",
+        "personal_address",
+        "first_name",
+        "initials",
+        "nickname",
+    } <= set(reasons)
     statuses = {r["status"] for r in gold(world, "relations")}
     assert {"current", "former", "possible"} <= statuses
     manifest = json.loads((world / "mvp2" / "manifest.json").read_text(encoding="utf-8"))
@@ -159,6 +168,14 @@ def test_identity_gold_agrees_with_the_entity_table(world: Path) -> None:
             assert pair["same"] and pair["band"] == "ask_user"
         if pair["reason"] == "role_mailbox":
             assert not pair["same"] and any(m["entity"].startswith("role:") for m in (a, b))
+        if pair["reason"] in ("initials", "nickname"):  # one side names the person another way
+            assert pair["same"] and pair["band"] == "merge"
+            names = [people[m["entity"].split(":")[1]]["name"] for m in (a, b)]
+            aliases = [m["name"] for m, n in zip((a, b), names, strict=True) if m["name"] != n]
+            assert len(aliases) == 1, pair["pair_id"]
+            if pair["reason"] == "initials":
+                bare = names[0].removeprefix("Dr. ").removeprefix("Prof. ")
+                assert aliases[0] == f"{bare[0]}. {bare.split(' ', 1)[1]}", pair["pair_id"]
         for mention in (a, b):
             if mention["email"]:
                 assert owner_of[mention["email"].lower()] == mention["entity"]
@@ -342,3 +359,30 @@ def test_the_gold_checks_catch_planted_mistakes(built: Any, name: str, expected:
         sets.forgetting = [r for r in sets.forgetting if r["kind"] != "trajectory"]
     problems = _check(built, sets)
     assert any(expected in p for p in problems), problems
+
+
+def _alias_item(ref: str, text: str) -> Item:
+    transcript = Transcript("alias", 1, text, spans=[Span("entity", ref, 0, len(text), text)])
+    return Item(f"gmail:alias/{ref}-{text}", transcript, True)
+
+
+def test_the_alias_check_catches_shared_second_and_taken_aliases(built: Any) -> None:
+    """A nickname or initials form names one person only, a person has one nickname, and no
+    alias is how someone else is named (DS5a: an alias must never ground a wrong merge)."""
+    items = built.mailbox.items()
+    assert check_aliases(built.merged, items) == []
+    first, second = [p for p in built.merged.persona.people if not p.role_mailbox][:2]
+    other_first = second.name.removeprefix("Dr. ").removeprefix("Prof. ").split()[0]
+    for planted, expected in (
+        (
+            [_alias_item(first.person_id, "Sunny"), _alias_item(second.person_id, "Sunny")],
+            "names 2",
+        ),
+        (
+            [_alias_item(first.person_id, "Sunny"), _alias_item(first.person_id, "Bunny")],
+            "more than one nickname",
+        ),
+        ([_alias_item(first.person_id, other_first)], "is also how"),
+    ):
+        problems = check_aliases(built.merged, [*items, *planted])
+        assert any(expected in p for p in problems), problems

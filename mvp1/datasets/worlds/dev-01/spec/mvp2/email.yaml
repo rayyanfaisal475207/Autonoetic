@@ -70,7 +70,7 @@ threads:
         body:
           - "Hi Hira,"
           - "Welcome to {{@internship:title}}! Your first day is {{internship-start}}. {{commit:fatima-contract}}"
-          - "Best,\nFatima"
+          - "Best,\n{{@fatima:initials}}"
       - key: m2
         at: "2026-02-27T15:20:00+05:00"
         sender: hira
@@ -202,7 +202,7 @@ threads:
         body:
           - "Dear students,"
           - "The {{@cs405}} lab report 4 on network scanning is due {{cs405-lab4-due}}."
-          - "Bilal"
+          - "{{@bilal:initials}}"
       - key: m2
         at: "2026-03-09T14:45:00+05:00"
         sender: hira
@@ -389,7 +389,7 @@ threads:
         body:
           - "Hi Hira,"
           - "From today's lecture: {{commit:imran-sheets}} They cover linear models and evaluation."
-          - "Maryam"
+          - "{{@maryam:nickname=Mimi}}"
       - key: m2
         at: "2026-03-08T19:20:00+05:00"
         sender: hira
@@ -716,7 +716,7 @@ threads:
         to: [hira, ali-groupmate]
         body:
           - "Quick update: no blockers this week, the dashboard work continues."
-          - "Zara"
+          - "{{@zara:nickname=Zee}}"
       - key: m2
         at: "2026-03-27T18:30:00+05:00"
         sender: hira

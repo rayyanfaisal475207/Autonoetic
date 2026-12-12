@@ -100,7 +100,7 @@ threads:
         to: [vikram]
         cc: [karim]
         body:
-          - "Hi Vikram,"
+          - "Hi {{@vikram:nickname=Vik}},"
           - "For the {{@dashboard:title}} we still need the map tiles and agreed KPI definitions. The final KPI list is approved by {{kpi-approver}}."
           - "Rania"
       - key: m2
@@ -247,7 +247,7 @@ threads:
         body:
           - "Hi Rania,"
           - "I've told the depot managers the dashboard goes live on {{dashboard-launch}}. Does that still work?"
-          - "Maya"
+          - "{{@maya:initials}}"
       - key: m2
         at: "2026-03-30T09:40:00+04:00"
         sender: rania
@@ -297,7 +297,7 @@ threads:
         sender: lina
         to: [rania]
         body:
-          - "Hi Rania,"
+          - "Hi {{@rania:nickname=Rani}},"
           - "{{commit:someone-room}} The library needs a day's notice."
           - "Lina"
       - key: m2
@@ -325,7 +325,7 @@ threads:
         to: [rania, karim]
         body:
           - "The late-delivery definition changed in the last pilot review. {{commit:we-dictionary}}"
-          - "Vikram"
+          - "{{@vikram:nickname=Vik}}"
       - key: m2
         at: "2026-04-03T11:30:00+04:00"
         sender: karim
@@ -380,7 +380,7 @@ threads:
         body:
           - "Hi Rania,"
           - "Good news from the vendor: {{commit:jonas-contract}} Then the order can go through."
-          - "Karim"
+          - "{{@karim:initials}}"
       - key: m2
         at: "2026-04-03T15:30:00+04:00"
         sender: rania

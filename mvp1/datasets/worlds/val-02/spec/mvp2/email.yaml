@@ -146,7 +146,7 @@ threads:
         to: [daniel]
         body:
           - "Done: the purchase order number is {{pinecrest-po}}."
-          - "Patricia"
+          - "{{@patricia:nickname=Trish}}"
 
   - thread_id: luis-hosting
     type: coordination
@@ -276,7 +276,7 @@ threads:
         body:
           - "Hi Daniel,"
           - "From now on our survey meetings are in {{lumen-meeting-room}}; the loft is being repainted."
-          - "Sofia"
+          - "{{@sofia:initials}}"
       - key: m2
         at: "2026-03-30T09:30:00-04:00"
         sender: daniel
@@ -325,7 +325,7 @@ threads:
         to: [daniel, luis]
         body:
           - "The new check-in flow changes where patients wait. {{commit:we-signage}}"
-          - "Megan"
+          - "{{@megan:nickname=Meg}}"
       - key: m2
         at: "2026-04-03T13:30:00-04:00"
         sender: luis
@@ -707,7 +707,7 @@ threads:
         to: [daniel, kevin, chris-pinecrest]
         body:
           - "Quick note: no blockers this week, the dashboard work continues."
-          - "Rachel"
+          - "{{@rachel:initials}}"
       - key: m2
         at: "2026-03-27T16:30:00-04:00"
         sender: daniel

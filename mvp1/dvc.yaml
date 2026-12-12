@@ -51,6 +51,30 @@ stages:
         - datasets/worlds/${item}/meetings
         - datasets/worlds/${item}/mvp2
 
+  # The §5.6 gold-set sizes across the five DEV and VAL worlds (DS5/DS6): totals, breakdowns and
+  # the double-annotation samples. It fails when a size is short. Git keeps the report (it is the
+  # evidence that the sizes are met), so DVC doesn't cache it.
+  gold-sizes:
+    cmd: >-
+      uv run --package autonoetic-worldgen python -m autonoetic_worldgen.gold_report
+      datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01
+      datasets/worlds/dev-03 datasets/worlds/val-02 --out datasets/audit/gold-sizes.md
+    deps:
+      - datasets/worlds/dev-01/meetings
+      - datasets/worlds/dev-01/mvp2
+      - datasets/worlds/dev-02/meetings
+      - datasets/worlds/dev-02/mvp2
+      - datasets/worlds/val-01/meetings
+      - datasets/worlds/val-01/mvp2
+      - datasets/worlds/dev-03/meetings
+      - datasets/worlds/dev-03/mvp2
+      - datasets/worlds/val-02/meetings
+      - datasets/worlds/val-02/mvp2
+      - tools/world-generator/autonoetic_worldgen
+    outs:
+      - datasets/audit/gold-sizes.md:
+          cache: false
+
   ds3-layout-hard:
     cmd: >-
       uv run --package autonoetic-worldgen python -m autonoetic_worldgen.layout
