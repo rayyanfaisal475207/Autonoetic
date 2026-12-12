@@ -25,6 +25,8 @@ from importlib.metadata import version as package_version
 from pathlib import Path
 from typing import Any
 
+from autonoetic_contracts.worlds import EvalCase
+
 from autonoetic_worldgen import GENERATOR_VERSION
 from autonoetic_worldgen.checks import Transcripts, run_checks
 from autonoetic_worldgen.derive import build_cases, build_gold
@@ -80,6 +82,24 @@ def _json(data: Any) -> str:
 def _jsonl(path: Path, rows: list[Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(_json(r) + "\n" for r in rows), encoding="utf-8", newline="\n")
+
+
+# EvalCase's MVP 2 fields (mvp2/README.md §5.5) are the ones declared after ``notes``, and MVP 2
+# gave each piece of evidence an optional ``source``. An MVP 1 case leaves them empty, and
+# writing them would change every MVP 1 ``cases.jsonl`` from the released files
+# (``datasets-mvp1-v0.1.0``), so they are written only when set.
+_CASE_FIELDS = list(EvalCase.model_fields)
+MVP2_CASE_FIELDS = frozenset(_CASE_FIELDS[_CASE_FIELDS.index("notes") + 1 :])
+
+
+def case_row(case: EvalCase) -> dict[str, Any]:
+    """An MVP 1 case as ``cases/cases.jsonl`` stores it: without its empty MVP 2 fields."""
+    empty = {name for name in MVP2_CASE_FIELDS if getattr(case, name) in (None, [])}
+    row = case.model_dump(mode="json", exclude=empty)
+    for evidence in row["gold_evidence"]:
+        if evidence.get("source") is None:
+            evidence.pop("source", None)
+    return row
 
 
 def _sha(data: bytes) -> str:
@@ -317,7 +337,7 @@ def build_world(world_dir: Path, *, git_sha: str | None = None) -> BuildReport:
     _write_documents(bundle, transcripts, world_dir)
     _write_robustness(bundle, transcripts, world_dir)
     _write_calendar(bundle, world_dir)
-    _jsonl(world_dir / "cases" / "cases.jsonl", [c.model_dump(mode="json") for c in cases])
+    _jsonl(world_dir / "cases" / "cases.jsonl", [case_row(c) for c in cases])
     _jsonl(world_dir / "gold" / "extraction.jsonl", [g.model_dump(mode="json") for g in gold])
     _write(
         world_dir / "audit" / "audit-report.md",
