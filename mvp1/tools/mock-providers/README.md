@@ -6,7 +6,7 @@ Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1 and Drive v3 endpoi
 - connector development before real OAuth credentials exist;
 - the offline demo path (MVP1 11).
 
-It does **not** implement push notifications. MVP 1 polls (adjustment A5).
+MVP 1 polls (adjustment A5). For MVP2 11 it also opens watch channels (Calendar `events.watch`, Drive `changes.watch`, Gmail `users.watch`) and sends push deliveries on request (see [Push deliveries](#push-deliveries)).
 
 ## World fixture layout
 
@@ -35,6 +35,13 @@ Timeline changes (moved, cancelled or new events) are applied with `POST /_admin
 - **Attachments:** a part with `body.attachmentId` is served without its `data` (as Gmail does); `GET /messages/{id}/attachments/{attachmentId}` returns `{attachmentId, size, data}`. A fixture or timeline message keeps the attachment's base64url `data` in that part's body.
 - **Search:** `q` supports `newer_than:Nd`, `after:` and `before:` only; any other term is refused with 400, so the connector can't rely on one by accident. The mock's clock is `MockState.now` (`POST /_admin/clock`).
 - **History:** `historyId` comes from a counter. Timeline steps go to `GmailState.apply_change` or `POST /_admin/changes` as `{"gmail": {"op": …}}`: `add` (`message`), `label_add` and `label_remove` (`message_id`, `label_ids`), `delete` (`message_id`) and `invalidate_history`. After `invalidate_history` (or `POST /_admin/invalidate-gmail-history`), an older `startHistoryId` gets 404, which the connector answers with a full resync.
+
+## Write endpoints (seeding tool only)
+
+The world generator's seeding tool (F12, A27) loads a world into a synthetic Google account, and is tested here. The mock serves the writes it calls (`autonoetic_mock_providers/writes.py`); the product never calls them:
+
+- Gmail: `POST labels`, `POST messages/import` (threads an imported message by its `References` and `In-Reply-To`), `POST messages/{id}/modify` and `POST messages/{id}/trash`. They need `gmail.insert`, `gmail.labels` or `gmail.modify`; a read-only token gets 403.
+- Drive: `GET /drive/v3/about`, `POST /upload/drive/v3/files?uploadType=multipart` (a text or CSV upload with a Docs or Sheets `mimeType` is converted, as Drive does), `PATCH /upload/drive/v3/files/{id}?uploadType=media` (a new version), `PATCH /drive/v3/files/{id}` (`name`, `trashed`) and `DELETE`. A file the app creates is visible to it under `drive.file`; under `drive.file` any other file is 404.
 
 ## Importing a world into a real Google account
 
@@ -65,10 +72,11 @@ with the moved dates, to make by hand after the first sync.
 
 ## Push deliveries
 
-For webhook tests (MVP2 11), the mock sends pushes the way Google does. `state.push_post` sends them over HTTP; tests can replace it to capture them.
+For webhook tests (MVP2 11), the mock sends pushes the way Google does. `state.push_post` sends them over HTTP, off the mock's event loop (the receiver may call back into the mock, as the Pub/Sub verifier does for `/oauth2/v3/certs`); tests can replace it to capture them or to post to an in-process app.
 
 - **Gmail (Pub/Sub):** `POST /_admin/push/gmail` with `{"url", "audience"}` sends the Pub/Sub envelope for the active watch (409 without one), with an RS256 OIDC token signed by the key published at `GET /oauth2/v3/certs`. Options: `forged` (signed by an unpublished key), `expired`, `wrong_audience`, `replay` (the same `messageId` twice).
-- **Drive channels:** `POST /_admin/push/drive` with `{"channel_id"}` sends the `X-Goog-Channel-*` / `X-Goog-Resource-*` notification to the channel's address. Options: `resource_state` (`sync`, `change`, ...), `wrong_token`, `replay`.
+- **Drive and Calendar channels:** `POST /_admin/push/drive` or `POST /_admin/push/calendar` with `{"channel_id"}` sends the `X-Goog-Channel-*` / `X-Goog-Resource-*` notification to the channel's address. Options: `resource_state` (Drive `sync`, `change`, ...; Calendar `sync`, `exists`, `not_exists`), `wrong_token`, `replay`. A channel lives until the `expiration` its watch asked for (milliseconds since the epoch), at most 7 days on the mock's clock (`MockState.now`); after it the admin push answers 409 and nothing is sent, as Google goes quiet. `channels.stop` (`POST /calendar/v3/channels/stop`, `POST /drive/v3/channels/stop`) needs the channel's `id` and `resourceId`, and answers 404 for a channel it doesn't have.
+- **No delivery on its own.** The mock never pushes by itself after a change: a test decides which pushes arrive, so it can drop one and check that polling and reconciliation still catch the change.
 
 ## Fault injection
 

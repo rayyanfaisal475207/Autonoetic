@@ -35,6 +35,8 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
+from autonoetic_mock_providers.push import granted_expiration
+
 BASE_TIME = datetime(2026, 1, 1, tzinfo=UTC)
 GOOGLE_APPS = "application/vnd.google-apps."
 EXPORT_EXTENSIONS = {
@@ -78,6 +80,7 @@ class DriveState:
     changes: list[DriveChange] = field(default_factory=list)
     seq: int = 0
     channels: dict[str, dict[str, Any]] = field(default_factory=dict)
+    account: str = "me@example.com"  # the Google account (about.get); the Gmail address too
     _fixture: (
         tuple[list[dict[str, Any]], dict[str, dict[int, dict[str, bytes]]], set[str]] | None
     ) = None
@@ -335,7 +338,7 @@ def add_drive_routes(
         spec = await request.json()
         if spec.get("type") != "web_hook" or not spec.get("id") or not spec.get("address"):
             return error(400, "invalid", "A web_hook channel needs id and address")
-        expiration = now() + CHANNEL_TTL
+        expiration = granted_expiration(now(), spec.get("expiration"), CHANNEL_TTL)
         resource_id = hashlib.sha256(spec["id"].encode()).hexdigest()[:24]
         channel = {
             "kind": "api#channel",

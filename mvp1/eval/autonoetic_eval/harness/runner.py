@@ -9,9 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION
+from autonoetic.answers.service import AnswerOptions
+from autonoetic.answers.service import prompt_versions as answer_prompt_versions
 from autonoetic.extraction.prompt import PROMPT_ID as EXTRACTION_PROMPT_ID
-from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_PROMPT_VERSION
 from autonoetic.llm_gateway.sinks import UsageLog
 from autonoetic.llm_gateway.types import CallRecord
 
@@ -137,7 +137,9 @@ def evaluate_world(
         for case in by_step.get(int(step["step"]), []):
             for condition in conditions:
                 usage.phase = condition.value
+                wall_start = time.time()
                 out = answer(condition, stack, replay.client, chat_id, user_id, case.question)
+                wall_end = time.time()
                 scores = score_case(case, out, items=replay.items, unselected=unselected)
                 results[condition].append(
                     {
@@ -148,6 +150,10 @@ def evaluate_world(
                         "latency_ms": round(out.latency_ms, 3),
                         "retrieval_ms": out.retrieval_ms,
                         "first_token_ms": out.first_token_ms,
+                        "steps": out.steps,  # timed steps of the run (PERF-02/03 profile)
+                        "model_calls": out.model_calls,
+                        # Wall-clock bounds (epoch s): to match a case with network retries
+                        "wall": [round(wall_start, 3), round(wall_end, 3)],
                         "error": out.error,
                     }
                 )
@@ -161,13 +167,18 @@ def evaluate_world(
     model_keys = {
         name: f"{routes[name].adapter}/{routes[name].model}" for name in ("extraction", "answer")
     }
-    prompt_versions = {PROMPT_ID: PROMPT_VERSION, EXTRACTION_PROMPT_ID: EXTRACTION_PROMPT_VERSION}
+    options = AnswerOptions.from_settings(stack.settings)
+    prompt_versions = {
+        **answer_prompt_versions(options),
+        EXTRACTION_PROMPT_ID: stack.settings.extraction_prompt_version,
+    }
     sha = git_sha(REPO)
     evaluation: dict[str, Any] = {
         "world_id": replay.world_id,
         "git_sha": sha,
         "model_keys": model_keys,
         "prompt_versions": prompt_versions,
+        "answer_options": options.as_dict(),
         "case_count": len(cases),
         "digest": digest,
         "e12": e12,

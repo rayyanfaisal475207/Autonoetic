@@ -19,11 +19,13 @@ from sqlalchemy.dialects.postgresql import insert
 
 from autonoetic.calendar.service import CalendarRuntime, revoke_account, sync_source
 from autonoetic.clock import Clock
+from autonoetic.connectors.sdk.runner import SyncOutcome
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConsumerOffset
 from autonoetic.deletion.service import DeletionIncompleteError, run_deletion
 from autonoetic.drive.service import DriveRuntime, source_type
 from autonoetic.drive.service import sync_source as sync_drive_source
+from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_PROMPT_VERSION
 from autonoetic.extraction.service import extract_document_version
 from autonoetic.gmail.service import GmailRuntime
 from autonoetic.gmail.service import sync_source as sync_gmail_source
@@ -36,6 +38,14 @@ from autonoetic.parsing.service import parse_document_version
 from autonoetic.projection.chunks import project_version
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.vector_store import VectorStore
+from autonoetic.push.channels import (
+    PushConfig,
+    PushRuntimes,
+    ensure_push_channel,
+    maintain_channel,
+    stop_account_channels,
+    stop_channel,
+)
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +61,14 @@ class WorkerDeps:
     gateway: LlmGateway | None = None  # None: extraction runs on the deterministic stub
     drive: DriveRuntime | None = None  # None where Google isn't configured
     gmail: GmailRuntime | None = None  # None where Google isn't configured
+    push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
+    injection_scan: str = "email"  # AUTONOETIC_INJECTION_SCAN: "all" checks every chunk
+    extraction_prompt_version: str = EXTRACTION_PROMPT_VERSION
+    extraction_steps: frozenset[str] = frozenset()  # AUTONOETIC_EXTRACTION_STEPS
+    extraction_value_pass: bool = False  # AUTONOETIC_EXTRACTION_VALUE_PASS
+
+    def push_runtimes(self) -> PushRuntimes:
+        return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive, gmail=self.gmail)
 
 
 Consumer = Callable[[WorkerDeps, EventEnvelope], None]
@@ -91,6 +109,10 @@ def _extract(deps: WorkerDeps, event: EventEnvelope) -> None:
         user_id=event.user_id,
         document_version_id=event.aggregate_id,
         now=deps.clock.now(),
+        injection_scan=deps.injection_scan,
+        prompt_version=deps.extraction_prompt_version,
+        extraction_steps=deps.extraction_steps,
+        value_pass=deps.extraction_value_pass,
     )
 
 
@@ -114,9 +136,10 @@ class ConnectorNotConfiguredError(Exception):
 
 
 def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
-    """Google sync requests (schedule, selection or pick, manual refresh) and disconnect
-    revocations. The consumer keeps its MVP 1 name; it runs every Google connector, routed by
-    the source's type (a picked Drive file, a Gmail mailbox or a calendar)."""
+    """Google sync requests (schedule, selection or pick, manual refresh, push), push channel
+    upkeep, and disconnect revocations. The consumer keeps its MVP 1 name; it runs every Google
+    connector, routed by the source's type (a picked Drive file, a Gmail mailbox or a
+    calendar)."""
     if deps.calendar is None:
         raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
     action = event.payload.get("action")
@@ -124,46 +147,105 @@ def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
         source_id, kind = event.payload.get("source_id"), event.payload.get("kind", "poll")
         if not (isinstance(source_id, str) and isinstance(kind, str)):
             return
-        kind_of_source = source_type(deps.engine, event.user_id, UUID(source_id))
-        if kind_of_source == "gmail_mailbox":
-            if deps.gmail is None:
-                raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
-            sync_gmail_source(
+        outcome = _sync(deps, event.user_id, UUID(source_id), kind)
+        if outcome is not None and outcome.status in ("succeeded", "partial"):
+            _push_upkeep(deps, event.user_id, UUID(source_id))
+    elif action == "watch":
+        source_id = event.payload.get("source_id")
+        if isinstance(source_id, str):
+            ensure_push_channel(
                 deps.engine,
-                deps.gmail,
-                deps.objects,
+                deps.push_runtimes(),
                 deps.clock,
                 user_id=event.user_id,
                 source_id=UUID(source_id),
-                kind=kind,
             )
-        elif kind_of_source == "gdrive_file":
-            if deps.drive is None:
-                raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
-            sync_drive_source(
+    elif action == "push_channel":
+        channel_row_id = event.payload.get("channel_row_id")
+        if isinstance(channel_row_id, str):
+            maintain_channel(
                 deps.engine,
-                deps.drive,
-                deps.objects,
+                deps.push_runtimes(),
                 deps.clock,
                 user_id=event.user_id,
-                source_id=UUID(source_id),
-                kind=kind,
+                channel_row_id=UUID(channel_row_id),
             )
-        else:
-            sync_source(
+    elif action == "stop_channel":
+        channel_row_id, resource_id = (
+            event.payload.get("channel_row_id"),
+            event.payload.get("resource_id"),
+        )
+        if isinstance(channel_row_id, str):
+            stop_channel(
                 deps.engine,
-                deps.calendar,
+                deps.push_runtimes(),
                 deps.clock,
                 user_id=event.user_id,
-                source_id=UUID(source_id),
-                kind=kind,
+                channel_row_id=UUID(channel_row_id),
+                resource_id=resource_id if isinstance(resource_id, str) else None,
+                force=True,
             )
     elif action == "revoke":
         account_id = event.payload.get("account_id")
         if isinstance(account_id, str):
+            # Channels first, while the grant still works (also after push was turned off).
+            stop_account_channels(
+                deps.engine,
+                deps.push_runtimes(),
+                deps.clock,
+                user_id=event.user_id,
+                account_id=UUID(account_id),
+            )
             revoke_account(
                 deps.engine, deps.calendar, user_id=event.user_id, account_id=UUID(account_id)
             )
+
+
+def _sync(deps: WorkerDeps, user_id: UUID, source_id: UUID, kind: str) -> SyncOutcome | None:
+    if deps.calendar is None:
+        raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
+    kind_of_source = source_type(deps.engine, user_id, source_id)
+    if kind_of_source == "gmail_mailbox":
+        if deps.gmail is None:
+            raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
+        return sync_gmail_source(
+            deps.engine,
+            deps.gmail,
+            deps.objects,
+            deps.clock,
+            user_id=user_id,
+            source_id=source_id,
+            kind=kind,
+        )
+    if kind_of_source == "gdrive_file":
+        if deps.drive is None:
+            raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
+        return sync_drive_source(
+            deps.engine,
+            deps.drive,
+            deps.objects,
+            deps.clock,
+            user_id=user_id,
+            source_id=source_id,
+            kind=kind,
+        )
+    return sync_source(
+        deps.engine, deps.calendar, deps.clock, user_id=user_id, source_id=source_id, kind=kind
+    )
+
+
+def _push_upkeep(deps: WorkerDeps, user_id: UUID, source_id: UUID) -> None:
+    """After a sync: open the source's push channel if it wants one and has none (or stop one
+    it no longer wants). Push is an optimisation over polling, so a failure here is logged and
+    never fails the sync event."""
+    if deps.push is None:
+        return
+    try:
+        ensure_push_channel(
+            deps.engine, deps.push_runtimes(), deps.clock, user_id=user_id, source_id=source_id
+        )
+    except Exception as exc:  # noqa: BLE001 - polling covers the source whatever happens here
+        log.warning("push channel upkeep failed after a sync: %s", type(exc).__name__)
 
 
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {

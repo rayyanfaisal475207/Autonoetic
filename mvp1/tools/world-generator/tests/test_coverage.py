@@ -13,7 +13,7 @@ from autonoetic_worldgen.layout import LockedPartitionError
 from autonoetic_worldgen.spec import load_spec
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
-WORLDS = ("dev-01", "dev-02", "val-01")
+WORLDS = ("dev-01", "dev-02", "val-01", "dev-03", "val-02")
 
 
 @pytest.mark.parametrize("world_id", WORLDS)

@@ -30,14 +30,20 @@ from autonoetic.connectors.google_drive.connector import (
 from autonoetic.connectors.sdk.crypto import Keyring
 from autonoetic.connectors.sdk.http import ProviderHttp, TokenSource
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
-from autonoetic.connectors.sdk.runner import SourceNotSyncableError, SyncOutcome, run_sync
+from autonoetic.connectors.sdk.runner import (
+    SourceNotSyncableError,
+    SyncOutcome,
+    mark_push_job,
+    run_sync,
+)
 from autonoetic.connectors.sdk.tokens import StoredTokenSource
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import DriveFile, Source, SyncCursor, SyncJob, User
 from autonoetic.drive.sink import DriveSink
 from autonoetic.ingestion.objects import ObjectStore
 
-SYNC_KINDS = frozenset({"initial", "poll", "reconcile", "manual"})
+# "push": a push notification asked for it (MVP2 11); it runs as a poll does.
+SYNC_KINDS = frozenset({"initial", "poll", "reconcile", "manual", "push"})
 
 
 @dataclass
@@ -138,6 +144,8 @@ def sync_source(
             job = session.get(SyncJob, outcome.job_id)
             if job is not None:
                 job.kind = "reconcile"
+    if kind == "push":
+        mark_push_job(engine, user_id, outcome.job_id)
     return outcome
 
 

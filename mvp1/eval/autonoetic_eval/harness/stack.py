@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
-from autonoetic.answers.service import AnswerDeps
+from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api.app import create_app
 from autonoetic.api.csrf import attach_csrf_header
 from autonoetic.calendar.service import CalendarRuntime
@@ -34,9 +34,18 @@ from sqlalchemy import Engine
 def harness_settings() -> Settings:
     """The API's settings for a replay. The harness is a machine client: it asks a world's
     questions back to back under a simulated clock that barely moves, so product rate limits
-    (SEC-08) would refuse most of them. Every route class gets a bucket no replay can empty."""
+    (SEC-08) would refuse most of them. Every route class gets a bucket no replay can empty.
+
+    It also reads the OAuth callback's JSON, so the callback must not redirect to the web app:
+    ``connections_return_url`` is always off here, even when the environment sets it (as a
+    developer's ``.env`` does for the browser flow). Otherwise the connection fails and a
+    replay quietly runs without its calendar."""
     unlimited = RateLimitSetting(capacity=1_000_000, per_minute=1_000_000)
-    return Settings(environment="test", rate_limits=dict.fromkeys(DEFAULT_RATE_LIMITS, unlimited))
+    return Settings(
+        environment="test",
+        rate_limits=dict.fromkeys(DEFAULT_RATE_LIMITS, unlimited),
+        connections_return_url=None,
+    )
 
 
 @dataclass
@@ -84,6 +93,10 @@ class Stack:
             self.clock,
             calendar=self.runtime,
             gateway=self.gateway,
+            injection_scan=self.settings.injection_scan,
+            extraction_prompt_version=self.settings.extraction_prompt_version,
+            extraction_steps=frozenset(self.settings.extraction_steps),
+            extraction_value_pass=self.settings.extraction_value_pass,
         )
         self.consumers_run: list[str] = []
 
@@ -99,6 +112,7 @@ class Stack:
                 gateway=self.gateway,
                 vectors=self.vectors,
                 embedder=self.embedder,
+                options=AnswerOptions.from_settings(self.settings),
             ),
         )
         client = TestClient(app)

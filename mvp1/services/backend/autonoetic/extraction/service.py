@@ -53,7 +53,12 @@ from autonoetic.extraction.engine import (
     ExtractionOutcome,
     extract,
 )
-from autonoetic.extraction.prompt import PROMPT_ID, PROMPT_VERSION
+from autonoetic.extraction.prompt import (
+    PROMPT_ID,
+    PROMPT_VERSION,
+    VALUE_PROMPT_ID,
+    VALUE_PROMPT_VERSION,
+)
 from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
@@ -66,6 +71,7 @@ from autonoetic.memory.world_state import (
 )
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
+from autonoetic.safety.injection import injected_spans
 
 RULES_VERSION = "mvp1-4.1"  # the extraction rules below; part of the configuration version
 CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user
@@ -80,22 +86,31 @@ HEARSAY = ("informal_third_party", 0.5)
 LIMITS = {"batch_tokens": BATCH_TOKENS, "gleaning_passes": GLEANING_PASSES}
 
 
-def extraction_config(model_key: str) -> tuple[str, dict[str, Any]]:
-    """The configuration version of an extraction run (QUAL-06)."""
-    return config_version(
-        "memory_extraction",
-        {
-            "rules_version": RULES_VERSION,
-            "prompts": {PROMPT_ID: PROMPT_VERSION},
-            "models": {ROUTE: model_key},
-            "thresholds": {
-                "confirm_below": CONFIRM_BELOW,
-                "authority": {k.value: list(v) for k, v in AUTHORITY_BY_KIND.items()},
-                "hearsay": list(HEARSAY),
-            },
-            "limits": LIMITS,
+def extraction_config(
+    model_key: str,
+    prompt_version: str = PROMPT_VERSION,
+    steps: frozenset[str] = frozenset(),
+    value_pass: bool = False,
+) -> tuple[str, dict[str, Any]]:
+    """The configuration version of an extraction run (QUAL-06). The deterministic steps
+    (AUTONOETIC_EXTRACTION_STEPS) are recorded when any is on; with none the version is the
+    one MVP 1 recorded."""
+    config: dict[str, Any] = {
+        "rules_version": RULES_VERSION,
+        "prompts": {PROMPT_ID: prompt_version},
+        "models": {ROUTE: model_key},
+        "thresholds": {
+            "confirm_below": CONFIRM_BELOW,
+            "authority": {k.value: list(v) for k, v in AUTHORITY_BY_KIND.items()},
+            "hearsay": list(HEARSAY),
         },
-    )
+        "limits": LIMITS,
+    }
+    if steps:
+        config["steps"] = sorted(steps)
+    if value_pass:
+        config["prompts"][VALUE_PROMPT_ID] = VALUE_PROMPT_VERSION
+    return config_version("memory_extraction", config)
 
 
 class ExtractionRetryError(Exception):
@@ -518,7 +533,13 @@ def extract_document_version(
     user_id: UUID,
     document_version_id: UUID,
     now: datetime,
+    injection_scan: str = "email",
+    prompt_version: str = PROMPT_VERSION,
+    extraction_steps: frozenset[str] = frozenset(),
+    value_pass: bool = False,
 ) -> ExtractOutcome:
+    """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
+    chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN)."""
     model_key = _model_key(gateway)
     route = gateway.routes[ROUTE]
     with tenant_transaction(engine, user_id) as session:
@@ -536,7 +557,7 @@ def extract_document_version(
             select(ExtractionRun.id).where(
                 ExtractionRun.document_version_id == version.id,
                 ExtractionRun.task == ExtractionTask.COMBINED.value,
-                ExtractionRun.prompt_version == PROMPT_VERSION,
+                ExtractionRun.prompt_version == prompt_version,
                 ExtractionRun.model_key == model_key,
                 ExtractionRun.status.in_(("succeeded", "partial")),
             )
@@ -562,6 +583,7 @@ def extract_document_version(
                     c.char_start,
                     c.token_count,
                     flagged=c.injection_rule is not None,
+                    injected=tuple(injected_spans(c.text)) if injection_scan == "all" else (),
                 )
                 for c in chunks
             ],
@@ -589,12 +611,14 @@ def extract_document_version(
             data_class=DataClass(user.data_class),
             purpose="extraction",
             prompt_id=PROMPT_ID,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=prompt_version,
             user_id=user_id,
             usage=usage,
         )
         run_id = uuid7(now)
-        version_id, config = extraction_config(model_key)
+        version_id, config = extraction_config(
+            model_key, prompt_version, extraction_steps, value_pass
+        )
         start_run(
             session,
             RunSpec(
@@ -618,7 +642,7 @@ def extract_document_version(
                 adapter=route.adapter,
                 model_key=model_key,
                 prompt_id=PROMPT_ID,
-                prompt_version=PROMPT_VERSION,
+                prompt_version=prompt_version,
                 config_version=version_id,
                 status="running",
                 started_at=now,
@@ -628,7 +652,14 @@ def extract_document_version(
     steps = Steps()
     started = time.perf_counter()
     with steps.step("extract"):
-        outcome = extract(gateway, call, document)
+        outcome = extract(
+            gateway,
+            call,
+            document,
+            prompt_version=prompt_version,
+            steps=extraction_steps,
+            value_pass=value_pass,
+        )
 
     with tenant_transaction(engine, user_id) as session:
         run = session.get(ExtractionRun, run_id)

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Step | M4, part of F8 (mvp1/README.md §6) |
-| Status | **Draft.** The evaluation PC is measured. The other team machines, and any rented GPU, are still to add. |
+| Status | **Draft.** The evaluation PC, the project advisor's PC and Zarsham's laptop are recorded (2026-12-10). Rayyan's machine, and any rented GPU, are still to add. |
 | Recorded | 2026-12-03, from `model-eval/eval_results/check.txt` and each model's `run_info.json` |
 
 The model must run locally on a consumer GPU with 8 GB of VRAM ([model-eval final report](../../../model-eval/report/FINAL_REPORT.md) §2). This file records the machines the models were measured on, so timings can be read in context.
@@ -44,8 +44,10 @@ Fill one row per developer machine and any rented GPU. On Windows, `dxdiag` and 
 
 | Owner | CPU | RAM | GPU / VRAM | Disk free | OS | Runs models? |
 |---|---|---|---|---|---|---|
-| | | | | | | |
-| | | | | | | |
+| Zarsham, laptop (backend, Docker and eval tools for the MC8 close-out runs; F1 second-machine check) | Intel Core i5-12500H, 12 cores / 16 threads | 15.6 GB | NVIDIA GeForce RTX 3050 Laptop GPU, 4 GB (4,096 MiB), driver 610.91 | C: 31.5 GB, D: 6.5 GB (2026-12-10) | Windows 11 Pro (build 26300) | No: Ollama 0.40.21 is installed, but 4 GB of VRAM is under the 8 GB target, so its model calls go to the advisor's PC |
+| Project advisor's PC (model host for the MC8 close-out runs, 2026-12-10) | Intel Core i7-8700, 6 cores / 12 threads | 15.9 GB | NVIDIA GeForce RTX 2070, 8 GB (8,192 MiB), driver 560.94 | not recorded | Windows 10 Pro (build 19045) | Yes: Ollama 0.40.21 with the MVP 1 settings below and `OLLAMA_MAX_LOADED_MODELS=2`, `OLLAMA_KEEP_ALIVE=24h`. `qwen3.5:4b` (3.4 GB at `num_ctx` 16384) and `qwen3-embedding:0.6b` both load 100% on the GPU. Reached from the laptop through an ngrok tunnel (synthetic data only) |
+
+The advisor's PC uses the same Ollama settings as the evaluation PC (`OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_NUM_PARALLEL=1`). Its GPU is an older generation than the evaluation PC's RTX 4060, and every request crosses the tunnel, so timings measured there are not directly comparable with the evaluation PC's.
 
 ## What this means for MVP 1
 

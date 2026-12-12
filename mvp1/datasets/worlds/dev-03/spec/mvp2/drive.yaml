@@ -1,0 +1,202 @@
+# DEV-03 Google Drive (mvp2/README.md §5.3): 10 picked files and 4 unpicked files that exist in
+# the account but must never be read. Blocks are templates like documents.yaml: every date, name
+# and value is a placeholder resolved from the ledger. Sources: drive:<file key>@<version>.
+# Asia/Dubai: +04:00 all year.
+
+# Rania connects Drive (drive.file) and picks her files on Monday 9 March.
+connect_at: "2026-03-09T09:30:00+04:00"
+
+files:
+  # --- Native Google Docs (3): v1 -> v2 edits change 1-3 ledger facts ---------------------------
+  - key: pilot-plan
+    name: "Dashboard pilot plan"
+    title: "Dashboard Pilot Plan"
+    kind: doc
+    owner: rania
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-03T18:00:00+04:00"}
+      - {version: 2, at: "2026-04-10T17:00:00+04:00", changes: [pilot-feedback-due]}
+    blocks:
+      - h: "{{@dashboard:title}}: Pilot Plan"
+      - p: "The pilot covers {{pilot-routes}}."
+      - p: "Depot feedback is due {{pilot-feedback-due}}."
+      - row: ["Workstream", "Owner"]
+      - row: ["Map tiles", "{{map-tiles-owner}}"]
+
+  - key: dissertation-outline
+    name: "Dissertation outline"
+    title: "Dissertation Outline"
+    kind: doc
+    owner: rania
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-28T21:00:00+04:00"}
+      - {version: 2, at: "2026-04-11T21:00:00+04:00", changes: [chapters-drafted]}
+    blocks:
+      - h: "Dissertation Outline"
+      - p: "Progress: {{chapters-drafted}}."
+
+  - key: ds630-storyboard
+    name: "DS-630 project storyboard"
+    title: "DS-630 Project Storyboard"
+    kind: doc
+    owner: lina
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-02T20:00:00+04:00"}
+      - {version: 2, at: "2026-03-26T20:00:00+04:00", changes: [ds630-dry-run]}
+    blocks:
+      - h: "{{@ds630}} Storyboard"
+      - p: "Theme: {{ds630-theme}}."
+      - p: "Dry run: {{ds630-dry-run}}. Presenter: {{ds630-presenter}}."
+
+  # --- Google Sheet (1): exported as CSV, layout-hard --------------------------------------------
+  - key: kpi-sheet
+    name: "Pilot KPIs"
+    title: "Pilot KPIs"
+    kind: sheet
+    owner: vikram
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-07T12:00:00+04:00"}
+    blocks:
+      - row: ["KPI", "Value"]
+      - row: ["On-time rate", "{{on-time-rate}}"]
+      - row: ["Average delay", "{{average-delay}}"]
+      - row: ["Late share", "{{late-share}}"]
+
+  # --- Uploaded PDF/DOCX (4): the same parsing path as uploads -----------------------------------
+  - key: notebook-guide
+    name: "DS-610 notebook guide.docx"
+    title: "DS-610 Notebook Guide"
+    kind: docx
+    owner: priya
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-20T10:00:00+04:00"}
+    blocks:
+      - h: "Notebook Guide"
+      - p: "Runtime: {{notebook-runtime}}."
+      - p: "Start from {{ds610-baseline}} before trying anything else."
+
+  - key: survey-consent
+    name: "Driver survey consent.pdf"
+    title: "Driver Survey Consent"
+    kind: pdf
+    owner: dr-yousef
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-18T11:00:00+04:00"}
+    blocks:
+      - h: "Driver Survey Consent"
+      - p: "Signed consent forms are kept for {{survey-retention}}. Study contact: {{survey-contact}}."
+
+  - key: team-handbook
+    name: "Analytics team handbook.docx"
+    title: "Analytics Team Handbook"
+    kind: docx
+    owner: karim
+    picked: true
+    versions:
+      - {version: 1, at: "2026-01-20T10:00:00+04:00"}
+    blocks:
+      - h: "Analytics Team Handbook"
+      - p: "Office rule: {{desk-policy}}."
+
+  - key: dataset-schema
+    name: "Delivery table schema.docx"
+    title: "Delivery Table Schema"
+    kind: docx
+    owner: ahmed-work
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-04T15:00:00+04:00"}
+    blocks:
+      - h: "Delivery Table Schema"
+      - p: "Layout: {{delivery-schema}}."
+
+  # --- Tagged authoritative at pick time (1) ----------------------------------------------------
+  - key: msc-handbook
+    name: "MSc programme handbook.pdf"
+    title: "MSc Programme Handbook"
+    kind: pdf
+    owner: programme-office
+    picked: true
+    authority: authoritative_issuer
+    versions:
+      - {version: 1, at: "2026-01-25T10:00:00+04:00"}
+    blocks:
+      - h: "MSc Programme Handbook"
+      - p: "A dissertation must not exceed {{dissertation-word-limit}}."
+      - p: "In {{@ds630}}, the visualisation portfolio is worth {{ds630-portfolio-weight}}."
+
+  # --- Over the export limit (1): too_large with a visible reason --------------------------------
+  - key: depot-scans
+    name: "Depot scan log (full)"
+    title: "Depot Scan Log"
+    kind: doc
+    owner: ahmed-work
+    picked: true
+    export_too_large: true
+    versions:
+      - {version: 1, at: "2026-03-01T15:00:00+04:00"}
+    blocks:
+      - h: "Depot Scan Log"
+      - p: "Every warehouse scan of the last year, unfiltered."
+
+  # --- Unpicked (4): in the account, never readable under drive.file -----------------------------
+  - key: personal-budget
+    name: "Personal budget"
+    title: "Personal Budget"
+    kind: sheet
+    owner: rania
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-02T22:00:00+04:00"}
+    blocks:
+      - row: ["Item", "Amount"]
+      - row: ["Rent", "{{rania-rent}}"]
+
+  - key: car-loan
+    name: "Car loan"
+    title: "Car Loan"
+    kind: doc
+    owner: rania
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-12T23:00:00+04:00"}
+    blocks:
+      - h: "Car Loan"
+      - p: "The monthly payment is {{car-payment}}."
+
+  - key: travel-plans
+    name: "Travel plans"
+    title: "Travel Plans"
+    kind: doc
+    owner: rania
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-25T22:00:00+04:00"}
+    blocks:
+      - h: "Travel Plans"
+      - p: "We leave for Muscat on {{muscat-trip}}."
+
+  - key: cv-draft
+    name: "CV draft.docx"
+    title: "CV Draft"
+    kind: docx
+    owner: rania
+    picked: false
+    versions:
+      - {version: 1, at: "2026-03-03T18:00:00+04:00"}
+    blocks:
+      - h: "Curriculum Vitae"
+      - p: "Objective: {{cv-objective}}."
+
+# Drive steps after the connection: one file trashed for good, one unshared (403), one restored.
+events:
+  - {at: "2026-04-08T20:00:00+04:00", op: trash, file: team-handbook, note: "trashed and left in the trash: deletion propagates, no user tombstone"}
+  - {at: "2026-04-14T21:00:00+04:00", op: trash, file: dataset-schema, note: "trashed by mistake"}
+  - {at: "2026-04-15T09:00:00+04:00", op: restore, file: dataset-schema, note: "restored: read again"}
+  - {at: "2026-04-16T11:00:00+04:00", op: unshare, file: survey-consent, status: 403, note: "Dr. Yousef stops sharing the consent form: a fetch now answers 403"}

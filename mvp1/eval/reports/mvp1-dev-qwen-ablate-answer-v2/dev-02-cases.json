@@ -1,0 +1,4801 @@
+{
+  "C": [
+    {
+      "case_id": "dev-02-c010",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "Your weekly team stand-up is on Monday 2 February 2026 at 09:30-09:45. The event repeats weekly on Mondays for 20 times.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E3"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "c220db1b-0250-5725-9c34-6aa1d6e2dbc0"
+          },
+          {
+            "key": "E2",
+            "kind": "fact_version",
+            "id": "019c3377-9180-7d42-8768-aa23171d28b7"
+          },
+          {
+            "key": "E3",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-72e8-bfc2-53fa64f77ddf"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "4995f3a1-cf1c-5ff4-a9e1-5f094a8d81ec"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c3377-9180-78c9-ad00-828ad6ed57fb"
+          },
+          {
+            "key": "E6",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-7b89-835a-8a1ace747c4c"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "dfb444e5-55cf-573d-8ff9-7d81e32c030d"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c3377-9180-7187-b143-e86c105431f5"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "95f5babe-68a2-5ae5-9cdd-12d75cde8dff"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          }
+        ],
+        "run_id": "019c3377-9180-708a-b6b9-ac485b38b468"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.3333333333333333,
+          "ndcg_at_10": 0.5
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4530.16,
+      "retrieval_ms": 751.621,
+      "first_token_ms": 4374.374,
+      "steps": [
+        {
+          "ms": 751.621,
+          "name": "retrieve",
+          "embed_ms": 540.283
+        },
+        {
+          "ms": 995.187,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 994.677,
+              "load_ms": 13.477,
+              "decode_ms": 288.729,
+              "server_ms": 671.407,
+              "tokens_in": 1067,
+              "prefill_ms": 303.139,
+              "tokens_out": 23,
+              "decode_tokens": 23.0,
+              "prefill_tokens": 1067.0
+            }
+          ]
+        },
+        {
+          "ms": 1700.827,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1699.83,
+              "load_ms": 8.741,
+              "decode_ms": 994.391,
+              "server_ms": 1376.938,
+              "tokens_in": 1296,
+              "prefill_ms": 333.727,
+              "tokens_out": 87,
+              "decode_tokens": 87.0,
+              "prefill_tokens": 1296.0
+            }
+          ]
+        },
+        {
+          "ms": 813.85,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 813.163,
+              "load_ms": 8.908,
+              "decode_ms": 125.155,
+              "server_ms": 478.313,
+              "tokens_in": 551,
+              "prefill_ms": 303.455,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 551.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1796999928.842,
+        1796999933.703
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c004",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "You are staying at the Harbour View Hotel in Leith for two nights. The Edinburgh trip includes a Northwind requirements workshop on Wednesday 25 March 2026 at Northwind Health, Leith.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "c0b9e6e2-43ee-5b5e-8933-ecbecfb6ab6a"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019cb391-c200-7345-9552-085b506e43d7"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019cb391-c200-7a5d-b8bb-aa21e471734f"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "4995f3a1-cf1c-5ff4-a9e1-5f094a8d81ec"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c659f-d6e0-7839-94d3-ebc78f57e54e"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "c220db1b-0250-5725-9c34-6aa1d6e2dbc0"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "95f5babe-68a2-5ae5-9cdd-12d75cde8dff"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "24b02e30-ad26-592e-81ca-6e901fe96e2b"
+          }
+        ],
+        "run_id": "019cb391-c200-7de6-b9c6-c5ee19d5cf18"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4542.863,
+      "retrieval_ms": 700.332,
+      "first_token_ms": 4366.466,
+      "steps": [
+        {
+          "ms": 700.332,
+          "name": "retrieve",
+          "embed_ms": 517.342
+        },
+        {
+          "ms": 984.132,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 983.275,
+              "load_ms": 9.497,
+              "decode_ms": 288.483,
+              "server_ms": 658.358,
+              "tokens_in": 1087,
+              "prefill_ms": 307.215,
+              "tokens_out": 23,
+              "decode_tokens": 23.0,
+              "prefill_tokens": 1087.0
+            }
+          ]
+        },
+        {
+          "ms": 1779.659,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1778.633,
+              "load_ms": 7.421,
+              "decode_ms": 1055.841,
+              "server_ms": 1455.246,
+              "tokens_in": 1316,
+              "prefill_ms": 351.566,
+              "tokens_out": 92,
+              "decode_tokens": 92.0,
+              "prefill_tokens": 1316.0
+            }
+          ]
+        },
+        {
+          "ms": 802.767,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 802.039,
+              "load_ms": 12.407,
+              "decode_ms": 94.123,
+              "server_ms": 481.373,
+              "tokens_in": 621,
+              "prefill_ms": 341.167,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 621.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000050.496,
+        1797000055.374
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c014",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "User acceptance testing starts on Monday 6 April 2026, 09:00. UAT was moved one week to absorb the design-freeze slip.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "95f5babe-68a2-5ae5-9cdd-12d75cde8dff"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019cbd70-9d00-7648-a2a1-bbeb57bd2b29"
+          },
+          {
+            "key": "E9",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-76bf-bd5a-719716bb76dc"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c52cb-9680-7cfd-bb73-8340ac689d9b"
+          }
+        ],
+        "run_id": "019cbd70-9d00-7278-bc94-5b4aa5a6fd13"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4589.05,
+      "retrieval_ms": 685.308,
+      "first_token_ms": 4411.517,
+      "steps": [
+        {
+          "ms": 685.308,
+          "name": "retrieve",
+          "embed_ms": 497.734
+        },
+        {
+          "ms": 1027.028,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1026.509,
+              "load_ms": 7.805,
+              "decode_ms": 290.281,
+              "server_ms": 698.54,
+              "tokens_in": 1141,
+              "prefill_ms": 349.566,
+              "tokens_out": 23,
+              "decode_tokens": 23.0,
+              "prefill_tokens": 1141.0
+            }
+          ]
+        },
+        {
+          "ms": 1789.073,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1788.087,
+              "load_ms": 20.398,
+              "decode_ms": 1040.664,
+              "server_ms": 1465.218,
+              "tokens_in": 1370,
+              "prefill_ms": 360.868,
+              "tokens_out": 85,
+              "decode_tokens": 85.0,
+              "prefill_tokens": 1370.0
+            }
+          ]
+        },
+        {
+          "ms": 795.853,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 794.891,
+              "load_ms": 8.322,
+              "decode_ms": 93.488,
+              "server_ms": 460.473,
+              "tokens_in": 641,
+              "prefill_ms": 332.908,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 641.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000085.188,
+        1797000090.111
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c005",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "Regression testing will be complete by Jumma 20 March, shaam 5 baje. This is stated in the QA Team Chat Note.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "dc6fdc4c-2ee4-5ef7-89df-e0bcad8e5d42"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019cbd70-9d00-7fad-87c4-a586a898b551"
+          },
+          {
+            "key": "E8",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-76bf-bd5a-719716bb76dc"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c52cb-9680-7cfd-bb73-8340ac689d9b"
+          },
+          {
+            "key": "E10",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-7ab9-8f53-63b6f440a4e8"
+          }
+        ],
+        "run_id": "019cd3c1-8100-734f-a7b5-1530eaba15a0"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4439.816,
+      "retrieval_ms": 735.694,
+      "first_token_ms": 4247.129,
+      "steps": [
+        {
+          "ms": 735.694,
+          "name": "retrieve",
+          "embed_ms": 562.851
+        },
+        {
+          "ms": 1014.876,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1014.399,
+              "load_ms": 11.788,
+              "decode_ms": 266.589,
+              "server_ms": 679.071,
+              "tokens_in": 1164,
+              "prefill_ms": 352.279,
+              "tokens_out": 21,
+              "decode_tokens": 21.0,
+              "prefill_tokens": 1164.0
+            }
+          ]
+        },
+        {
+          "ms": 1627.073,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1626.092,
+              "load_ms": 9.179,
+              "decode_ms": 895.3,
+              "server_ms": 1306.136,
+              "tokens_in": 1393,
+              "prefill_ms": 362.322,
+              "tokens_out": 75,
+              "decode_tokens": 75.0,
+              "prefill_tokens": 1393.0
+            }
+          ]
+        },
+        {
+          "ms": 773.914,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 773.128,
+              "load_ms": 6.018,
+              "decode_ms": 93.823,
+              "server_ms": 432.909,
+              "tokens_in": 519,
+              "prefill_ms": 287.019,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 519.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000106.588,
+        1797000111.338
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c024",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "c0b9e6e2-43ee-5b5e-8933-ecbecfb6ab6a"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019cd707-3620-7b8e-b19c-5437295357e7"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019cb391-c200-7a5d-b8bb-aa21e471734f"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c659f-d6e0-7839-94d3-ebc78f57e54e"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "4995f3a1-cf1c-5ff4-a9e1-5f094a8d81ec"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "95f5babe-68a2-5ae5-9cdd-12d75cde8dff"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "aef12b61-3a2d-5764-9279-c5b825fb2c66"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "c220db1b-0250-5725-9c34-6aa1d6e2dbc0"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "7d3d6f7f-8d1e-5926-a4bb-581442f55646"
+          }
+        ],
+        "run_id": "019cd707-3620-730a-8c36-fc6ee549eb3d"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.3333333333333333,
+          "ndcg_at_10": 0.5
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": false,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2012.099,
+      "retrieval_ms": 685.405,
+      "first_token_ms": 1878.069,
+      "steps": [
+        {
+          "ms": 685.405,
+          "name": "retrieve",
+          "embed_ms": 500.382
+        },
+        {
+          "ms": 1146.063,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1145.383,
+              "load_ms": 7.574,
+              "decode_ms": 298.866,
+              "server_ms": 824.903,
+              "tokens_in": 1055,
+              "prefill_ms": 483.335,
+              "tokens_out": 24,
+              "decode_tokens": 24.0,
+              "prefill_tokens": 1055.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797000112.156,
+        1797000114.421
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c019",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "User acceptance testing starts on Monday 6 April 2026, 09:00. UAT was moved one week to absorb the design-freeze slip.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "62817fcb-5b32-50ac-92f6-f65fb520adf6"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "aef12b61-3a2d-5764-9279-c5b825fb2c66"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "97c26772-6f78-5380-857a-194d1bf1f41d"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "1e15db00-9cb1-5c4f-8d4a-be620c431b0b"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "7d3d6f7f-8d1e-5926-a4bb-581442f55646"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "c0b9e6e2-43ee-5b5e-8933-ecbecfb6ab6a"
+          }
+        ],
+        "run_id": "019cf77b-9f40-7bd9-8c33-03203885486f"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5072.739,
+      "retrieval_ms": 765.975,
+      "first_token_ms": 4895.888,
+      "steps": [
+        {
+          "ms": 765.975,
+          "name": "retrieve",
+          "embed_ms": 502.93
+        },
+        {
+          "ms": 1489.04,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1488.535,
+              "load_ms": 8.004,
+              "decode_ms": 681.941,
+              "server_ms": 1167.538,
+              "tokens_in": 1271,
+              "prefill_ms": 426.31,
+              "tokens_out": 54,
+              "decode_tokens": 54.0,
+              "prefill_tokens": 1271.0
+            }
+          ]
+        },
+        {
+          "ms": 1745.974,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1744.98,
+              "load_ms": 10.84,
+              "decode_ms": 961.199,
+              "server_ms": 1421.581,
+              "tokens_in": 1500,
+              "prefill_ms": 404.17,
+              "tokens_out": 81,
+              "decode_tokens": 81.0,
+              "prefill_tokens": 1500.0
+            }
+          ]
+        },
+        {
+          "ms": 789.509,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 788.803,
+              "load_ms": 4.525,
+              "decode_ms": 93.759,
+              "server_ms": 461.456,
+              "tokens_in": 614,
+              "prefill_ms": 328.282,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 614.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000147.863,
+        1797000153.236
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c027",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The Brightline design freeze is scheduled for Friday 13 March 2026, 12:00. The project status regarding the design freeze is amber, indicating it is at risk.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E10",
+          "E2",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "db58640c-b10a-538b-91ae-b301baa72793"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c22df-8580-7353-9d8c-9726964f6bba"
+          },
+          {
+            "key": "E9",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-76bf-bd5a-719716bb76dc"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c7196-4740-7ace-8bce-4b9c9bcbae68"
+          }
+        ],
+        "run_id": "019cfb05-fe80-7e25-9c3e-6d140a78a9ce"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 4,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4967.257,
+      "retrieval_ms": 780.823,
+      "first_token_ms": 4818.496,
+      "steps": [
+        {
+          "ms": 780.823,
+          "name": "retrieve",
+          "embed_ms": 514.135
+        },
+        {
+          "ms": 1203.801,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1203.039,
+              "load_ms": 8.212,
+              "decode_ms": 267.202,
+              "server_ms": 868.728,
+              "tokens_in": 1147,
+              "prefill_ms": 555.367,
+              "tokens_out": 21,
+              "decode_tokens": 21.0,
+              "prefill_tokens": 1147.0
+            }
+          ]
+        },
+        {
+          "ms": 1869.455,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1868.503,
+              "load_ms": 10.986,
+              "decode_ms": 1132.207,
+              "server_ms": 1544.916,
+              "tokens_in": 1376,
+              "prefill_ms": 360.063,
+              "tokens_out": 96,
+              "decode_tokens": 96.0,
+              "prefill_tokens": 1376.0
+            }
+          ]
+        },
+        {
+          "ms": 851.761,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 850.998,
+              "load_ms": 8.848,
+              "decode_ms": 95.529,
+              "server_ms": 529.79,
+              "tokens_in": 762,
+              "prefill_ms": 384.7,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 762.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000154.261,
+        1797000159.457
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c030",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The CloudForge renewal call is at Meeting Room Thames.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E4",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "24b02e30-ad26-592e-81ca-6e901fe96e2b"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7cdd-afe0-8458834cc329"
+          },
+          {
+            "key": "E4",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-74aa-8eee-10979549b03c"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-743f-aaae-60e887aeab03"
+          },
+          {
+            "key": "E6",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-7552-b160-d65326a7c8da"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7b27-aecc-d3f63cfe1c79"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d069c-4d80-7139-be54-62d135191f9b"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-737b-8271-75373b3a0401"
+          }
+        ],
+        "run_id": "019d069c-4d80-76d6-aaa7-899c9e5e2cd8"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 3887.247,
+      "retrieval_ms": 671.843,
+      "first_token_ms": 3726.223,
+      "steps": [
+        {
+          "ms": 671.843,
+          "name": "retrieve",
+          "embed_ms": 500.195
+        },
+        {
+          "ms": 949.688,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 948.975,
+              "load_ms": 9.94,
+              "decode_ms": 255.143,
+              "server_ms": 616.063,
+              "tokens_in": 997,
+              "prefill_ms": 289.317,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 997.0
+            }
+          ]
+        },
+        {
+          "ms": 1294.977,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1294.09,
+              "load_ms": 5.967,
+              "decode_ms": 622.645,
+              "server_ms": 972.168,
+              "tokens_in": 1226,
+              "prefill_ms": 304.581,
+              "tokens_out": 48,
+              "decode_tokens": 48.0,
+              "prefill_tokens": 1226.0
+            }
+          ]
+        },
+        {
+          "ms": 692.569,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 691.964,
+              "load_ms": 7.583,
+              "decode_ms": 70.687,
+              "server_ms": 369.239,
+              "tokens_in": 529,
+              "prefill_ms": 253.621,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 529.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000178.464,
+        1797000182.65
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c011",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The CloudForge renewal call is on Tuesday 31 March 2026, 10:00-10:45 (Europe/London). The CloudForge renewal call location is Meeting Room Thames.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E4",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "24b02e30-ad26-592e-81ca-6e901fe96e2b"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7cdd-afe0-8458834cc329"
+          },
+          {
+            "key": "E4",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-74aa-8eee-10979549b03c"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-743f-aaae-60e887aeab03"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7b27-aecc-d3f63cfe1c79"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d069c-4d80-7139-be54-62d135191f9b"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "1e15db00-9cb1-5c4f-8d4a-be620c431b0b"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          }
+        ],
+        "run_id": "019d2f2a-6200-70f3-97bb-b2b591b8e16d"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.25,
+          "ndcg_at_10": 0.43067655807339306
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4764.313,
+      "retrieval_ms": 704.948,
+      "first_token_ms": 4583.731,
+      "steps": [
+        {
+          "ms": 704.948,
+          "name": "retrieve",
+          "embed_ms": 530.542
+        },
+        {
+          "ms": 1161.371,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1160.874,
+              "load_ms": 8.024,
+              "decode_ms": 253.768,
+              "server_ms": 839.548,
+              "tokens_in": 1026,
+              "prefill_ms": 530.882,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1026.0
+            }
+          ]
+        },
+        {
+          "ms": 1804.524,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1803.499,
+              "load_ms": 20.032,
+              "decode_ms": 1115.728,
+              "server_ms": 1478.866,
+              "tokens_in": 1255,
+              "prefill_ms": 306.496,
+              "tokens_out": 92,
+              "decode_tokens": 92.0,
+              "prefill_tokens": 1255.0
+            }
+          ]
+        },
+        {
+          "ms": 797.206,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 796.558,
+              "load_ms": 7.773,
+              "decode_ms": 125.088,
+              "server_ms": 472.452,
+              "tokens_in": 573,
+              "prefill_ms": 305.375,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 573.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000195.063,
+        1797000200.136
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c012",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The stand-up on Monday 30 March 2026 is at 10:30. The usual time for the stand-up is 09:30.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E10",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "62817fcb-5b32-50ac-92f6-f65fb520adf6"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "c0b9e6e2-43ee-5b5e-8933-ecbecfb6ab6a"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "296be7fa-5508-5bb1-9ff3-58e8b8fa3052"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "3f8cbb80-f015-5525-8d43-70b480b0b03b"
+          },
+          {
+            "key": "E8",
+            "kind": "calendar_event",
+            "id": "019d2f2a-6200-7621-9925-ce489478cc1a"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "7d3d6f7f-8d1e-5926-a4bb-581442f55646"
+          },
+          {
+            "key": "E10",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-72e8-bfc2-53fa64f77ddf"
+          }
+        ],
+        "run_id": "019d2f2a-6200-7ad3-95bc-4dc2900f6700"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.125,
+          "ndcg_at_10": 0.31546487678572877
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4913.274,
+      "retrieval_ms": 763.4,
+      "first_token_ms": 4746.269,
+      "steps": [
+        {
+          "ms": 763.4,
+          "name": "retrieve",
+          "embed_ms": 500.513
+        },
+        {
+          "ms": 1225.61,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1225.087,
+              "load_ms": 8.586,
+              "decode_ms": 266.238,
+              "server_ms": 903.256,
+              "tokens_in": 1324,
+              "prefill_ms": 587.201,
+              "tokens_out": 21,
+              "decode_tokens": 21.0,
+              "prefill_tokens": 1324.0
+            }
+          ]
+        },
+        {
+          "ms": 1869.851,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1868.877,
+              "load_ms": 16.622,
+              "decode_ms": 1042.585,
+              "server_ms": 1545.778,
+              "tokens_in": 1553,
+              "prefill_ms": 446.323,
+              "tokens_out": 88,
+              "decode_tokens": 88.0,
+              "prefill_tokens": 1553.0
+            }
+          ]
+        },
+        {
+          "ms": 793.57,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 792.847,
+              "load_ms": 8.088,
+              "decode_ms": 92.616,
+              "server_ms": 470.83,
+              "tokens_in": 655,
+              "prefill_ms": 334.078,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 655.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000200.136,
+        1797000205.33
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c026",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "dc6fdc4c-2ee4-5ef7-89df-e0bcad8e5d42"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c3377-9180-7d42-8768-aa23171d28b7"
+          },
+          {
+            "key": "E4",
+            "kind": "calendar_event",
+            "id": "019d2f2a-6200-7621-9925-ce489478cc1a"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c41d7-fd00-723c-acfe-c187b45e95a2"
+          },
+          {
+            "key": "E7",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-72e8-bfc2-53fa64f77ddf"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c41d7-fd00-7ca9-a176-15ddb4c7b557"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "c220db1b-0250-5725-9c34-6aa1d6e2dbc0"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          }
+        ],
+        "run_id": "019d480e-7400-75b9-b370-a2a44bc9be2f"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2154.884,
+      "retrieval_ms": 728.49,
+      "first_token_ms": 2012.637,
+      "steps": [
+        {
+          "ms": 728.49,
+          "name": "retrieve",
+          "embed_ms": 520.72
+        },
+        {
+          "ms": 1219.194,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1218.616,
+              "load_ms": 8.63,
+              "decode_ms": 301.66,
+              "server_ms": 897.613,
+              "tokens_in": 1108,
+              "prefill_ms": 551.301,
+              "tokens_out": 24,
+              "decode_tokens": 24.0,
+              "prefill_tokens": 1108.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797000206.276,
+        1797000208.734
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c025",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The new QA engineer starts on Monday 27 April 2026.",
+        "status": "answered",
+        "grounding": "partial",
+        "reason_code": null,
+        "citations": [
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3f8cbb80-f015-5525-8d43-70b480b0b03b"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "61c25977-019e-5b35-8545-d10b5d1bd60b"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "62817fcb-5b32-50ac-92f6-f65fb520adf6"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019cb813-5280-7164-820b-00eb61de16ae"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019d4d6b-be80-7f19-b6a5-4d41aa1bdc24"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "dc6fdc4c-2ee4-5ef7-89df-e0bcad8e5d42"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          }
+        ],
+        "run_id": "019d4d6b-be80-7237-8adc-2232bb94a0fe"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.16666666666666666,
+          "ndcg_at_10": 0.3562071871080222
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "partial",
+          "claims_first": 2,
+          "claims_supported": 1,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4689.519,
+      "retrieval_ms": 764.763,
+      "first_token_ms": 4520.111,
+      "steps": [
+        {
+          "ms": 764.763,
+          "name": "retrieve",
+          "embed_ms": 549.125
+        },
+        {
+          "ms": 1190.119,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1189.562,
+              "load_ms": 8.614,
+              "decode_ms": 254.479,
+              "server_ms": 865.044,
+              "tokens_in": 1135,
+              "prefill_ms": 578.265,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1135.0
+            }
+          ]
+        },
+        {
+          "ms": 1723.457,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1722.48,
+              "load_ms": 10.824,
+              "decode_ms": 981.23,
+              "server_ms": 1398.565,
+              "tokens_in": 1364,
+              "prefill_ms": 359.782,
+              "tokens_out": 83,
+              "decode_tokens": 83.0,
+              "prefill_tokens": 1364.0
+            }
+          ]
+        },
+        {
+          "ms": 770.14,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 769.555,
+              "load_ms": 7.008,
+              "decode_ms": 124.747,
+              "server_ms": 447.579,
+              "tokens_in": 496,
+              "prefill_ms": 281.127,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 496.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000209.685,
+        1797000214.644
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c015",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The NWS-14 data migration is due on Friday 10 April 2026 at 17:00. The migration was extended twice because the client's export was fixed late.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "25ca8e6b-8705-5ab8-bd05-36695035cba4"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "db58640c-b10a-538b-91ae-b301baa72793"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "6f61d593-7a8c-56ce-8196-f63e02a25fc6"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "1e15db00-9cb1-5c4f-8d4a-be620c431b0b"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019d5276-a340-76b5-8223-4053220f9378"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c7196-4740-7b0a-a3cc-f134b95ec953"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          }
+        ],
+        "run_id": "019d5276-a340-7439-aec9-87b751cd07b2"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4669.709,
+      "retrieval_ms": 666.071,
+      "first_token_ms": 4516.884,
+      "steps": [
+        {
+          "ms": 666.071,
+          "name": "retrieve",
+          "embed_ms": 502.362
+        },
+        {
+          "ms": 1087.995,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1087.399,
+              "load_ms": 5.939,
+              "decode_ms": 255.81,
+              "server_ms": 693.38,
+              "tokens_in": 1116,
+              "prefill_ms": 364.042,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1116.0
+            }
+          ]
+        },
+        {
+          "ms": 1880.796,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1879.794,
+              "load_ms": 42.752,
+              "decode_ms": 1120.528,
+              "server_ms": 1558.588,
+              "tokens_in": 1345,
+              "prefill_ms": 357.246,
+              "tokens_out": 92,
+              "decode_tokens": 92.0,
+              "prefill_tokens": 1345.0
+            }
+          ]
+        },
+        {
+          "ms": 789.33,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 788.602,
+              "load_ms": 7.803,
+              "decode_ms": 93.341,
+              "server_ms": 465.437,
+              "tokens_in": 622,
+              "prefill_ms": 329.685,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 622.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000227.683,
+        1797000232.699
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c006",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "Marcus Bell is the release approver. The release checklist states Marcus Bell as the release approver.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "c220db1b-0250-5725-9c34-6aa1d6e2dbc0"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019d6205-2e80-7513-b662-3d694537d102"
+          },
+          {
+            "key": "E10",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-76bf-bd5a-719716bb76dc"
+          }
+        ],
+        "run_id": "019d6205-2e80-7bd9-8355-191fffd08a6b"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4238.973,
+      "retrieval_ms": 738.429,
+      "first_token_ms": 4087.795,
+      "steps": [
+        {
+          "ms": 738.429,
+          "name": "retrieve",
+          "embed_ms": 525.499
+        },
+        {
+          "ms": 986.363,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 985.881,
+              "load_ms": 23.161,
+              "decode_ms": 256.131,
+              "server_ms": 678.867,
+              "tokens_in": 1149,
+              "prefill_ms": 349.503,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1149.0
+            }
+          ]
+        },
+        {
+          "ms": 1486.297,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1485.327,
+              "load_ms": 7.711,
+              "decode_ms": 742.369,
+              "server_ms": 1157.269,
+              "tokens_in": 1378,
+              "prefill_ms": 357.898,
+              "tokens_out": 65,
+              "decode_tokens": 65.0,
+              "prefill_tokens": 1378.0
+            }
+          ]
+        },
+        {
+          "ms": 773.312,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 772.718,
+              "load_ms": 4.41,
+              "decode_ms": 125.183,
+              "server_ms": 451.807,
+              "tokens_in": 494,
+              "prefill_ms": 285.562,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 494.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000241.41,
+        1797000245.949
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c013",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "db58640c-b10a-538b-91ae-b301baa72793"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "6f61d593-7a8c-56ce-8196-f63e02a25fc6"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          }
+        ],
+        "run_id": "019d6c1a-f800-7e00-8027-c943cb113b7b"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": false,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2165.669,
+      "retrieval_ms": 781.88,
+      "first_token_ms": 2060.61,
+      "steps": [
+        {
+          "ms": 781.88,
+          "name": "retrieve",
+          "embed_ms": 534.995
+        },
+        {
+          "ms": 1223.632,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1223.092,
+              "load_ms": 8.841,
+              "decode_ms": 324.737,
+              "server_ms": 883.379,
+              "tokens_in": 1170,
+              "prefill_ms": 500.409,
+              "tokens_out": 26,
+              "decode_tokens": 26.0,
+              "prefill_tokens": 1170.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797000259.422,
+        1797000261.914
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c016",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "db9e5aff-bc3e-563b-a504-96581bea9392"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "dc6fdc4c-2ee4-5ef7-89df-e0bcad8e5d42"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "1e15db00-9cb1-5c4f-8d4a-be620c431b0b"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          }
+        ],
+        "run_id": "019d8c4a-b700-7de5-8aeb-d7a6460d932a"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": false,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 1843.073,
+      "retrieval_ms": 636.968,
+      "first_token_ms": 1720.13,
+      "steps": [
+        {
+          "ms": 636.968,
+          "name": "retrieve",
+          "embed_ms": 500.477
+        },
+        {
+          "ms": 1014.459,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1013.941,
+              "load_ms": 9.772,
+              "decode_ms": 300.8,
+              "server_ms": 692.131,
+              "tokens_in": 1121,
+              "prefill_ms": 330.331,
+              "tokens_out": 24,
+              "decode_tokens": 24.0,
+              "prefill_tokens": 1121.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797000274.221,
+        1797000276.325
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c020",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "Claims above \u00a3750 need approval from a director before the money is spent.",
+        "status": "answered",
+        "grounding": "partial",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "db9e5aff-bc3e-563b-a504-96581bea9392"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          }
+        ],
+        "run_id": "019d8c4a-b700-770b-b374-8ef52afd065d"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "partial",
+          "claims_first": 2,
+          "claims_supported": 1,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4402.336,
+      "retrieval_ms": 702.454,
+      "first_token_ms": 4269.617,
+      "steps": [
+        {
+          "ms": 702.454,
+          "name": "retrieve",
+          "embed_ms": 501.648
+        },
+        {
+          "ms": 1030.303,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1029.67,
+              "load_ms": 8.989,
+              "decode_ms": 325.53,
+              "server_ms": 707.805,
+              "tokens_in": 1204,
+              "prefill_ms": 349.589,
+              "tokens_out": 26,
+              "decode_tokens": 26.0,
+              "prefill_tokens": 1204.0
+            }
+          ]
+        },
+        {
+          "ms": 1786.038,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1785.111,
+              "load_ms": 4.29,
+              "decode_ms": 995.93,
+              "server_ms": 1447.039,
+              "tokens_in": 1433,
+              "prefill_ms": 391.62,
+              "tokens_out": 84,
+              "decode_tokens": 84.0,
+              "prefill_tokens": 1433.0
+            }
+          ]
+        },
+        {
+          "ms": 685.156,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 684.366,
+              "load_ms": 7.308,
+              "decode_ms": 70.553,
+              "server_ms": 362.428,
+              "tokens_in": 512,
+              "prefill_ms": 249.588,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 512.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000276.325,
+        1797000281.035
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c009",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The Brightline project status is green. Critical defects have been fixed and UAT is on track.",
+        "status": "answered",
+        "grounding": "partial",
+        "reason_code": null,
+        "citations": [
+          "E7"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "db58640c-b10a-538b-91ae-b301baa72793"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "6f61d593-7a8c-56ce-8196-f63e02a25fc6"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "0b47289d-b4c8-5656-9c42-2111a15a91b4"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          }
+        ],
+        "run_id": "019d91c3-78c0-785e-9176-ebeb1daee018"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.14285714285714285,
+          "ndcg_at_10": 0.3333333333333333
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "partial",
+          "claims_first": 3,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4628.941,
+      "retrieval_ms": 735.61,
+      "first_token_ms": 4483.81,
+      "steps": [
+        {
+          "ms": 735.61,
+          "name": "retrieve",
+          "embed_ms": 505.689
+        },
+        {
+          "ms": 1040.224,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1039.745,
+              "load_ms": 5.773,
+              "decode_ms": 313.375,
+              "server_ms": 717.739,
+              "tokens_in": 1159,
+              "prefill_ms": 352.362,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1159.0
+            }
+          ]
+        },
+        {
+          "ms": 1832.145,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1831.191,
+              "load_ms": 109.893,
+              "decode_ms": 997.725,
+              "server_ms": 1509.336,
+              "tokens_in": 1388,
+              "prefill_ms": 362.251,
+              "tokens_out": 87,
+              "decode_tokens": 87.0,
+              "prefill_tokens": 1388.0
+            }
+          ]
+        },
+        {
+          "ms": 766.337,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 765.703,
+              "load_ms": 7.673,
+              "decode_ms": 116.359,
+              "server_ms": 444.899,
+              "tokens_in": 525,
+              "prefill_ms": 287.192,
+              "tokens_out": 11,
+              "decode_tokens": 11.0,
+              "prefill_tokens": 525.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000287.626,
+        1797000292.544
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c007",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The go-live is scheduled for Monday 4 May 2026, 09:00. All changes to milestones need sign-off from both product owners. Marcus Bell is the release approver.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "663ec0d9-8ff2-5db7-8abf-b645781e15ea"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "296be7fa-5508-5bb1-9ff3-58e8b8fa3052"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          }
+        ],
+        "run_id": "019daa1e-3680-7e07-b979-1a52f6910de1"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 3,
+          "claims_supported": 3,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4923.013,
+      "retrieval_ms": 751.744,
+      "first_token_ms": 4738.307,
+      "steps": [
+        {
+          "ms": 751.744,
+          "name": "retrieve",
+          "embed_ms": 536.528
+        },
+        {
+          "ms": 1102.436,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1101.928,
+              "load_ms": 8.295,
+              "decode_ms": 324.296,
+              "server_ms": 775.201,
+              "tokens_in": 1205,
+              "prefill_ms": 376.061,
+              "tokens_out": 26,
+              "decode_tokens": 26.0,
+              "prefill_tokens": 1205.0
+            }
+          ]
+        },
+        {
+          "ms": 1928.912,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1927.886,
+              "load_ms": 7.266,
+              "decode_ms": 1158.136,
+              "server_ms": 1597.441,
+              "tokens_in": 1434,
+              "prefill_ms": 394.512,
+              "tokens_out": 101,
+              "decode_tokens": 101.0,
+              "prefill_tokens": 1434.0
+            }
+          ]
+        },
+        {
+          "ms": 844.792,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 843.99,
+              "load_ms": 9.349,
+              "decode_ms": 117.02,
+              "server_ms": 522.443,
+              "tokens_in": 693,
+              "prefill_ms": 353.366,
+              "tokens_out": 11,
+              "decode_tokens": 11.0,
+              "prefill_tokens": 693.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000312.503,
+        1797000317.745
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c017",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The go-live date was Monday 27 April 2026, 09:00 before it moved.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "663ec0d9-8ff2-5db7-8abf-b645781e15ea"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "3b8f84c9-5246-571d-9e5a-8d2fb8332e2c"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "dfb444e5-55cf-573d-8ff9-7d81e32c030d"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "3b257df7-7324-532a-9ca0-ae96c76243fc"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "296be7fa-5508-5bb1-9ff3-58e8b8fa3052"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          }
+        ],
+        "run_id": "019daa1e-3680-759e-b5eb-da9f54ec5caa"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6934264036172708
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            1
+          ],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 3,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4706.355,
+      "retrieval_ms": 764.7,
+      "first_token_ms": 4538.213,
+      "steps": [
+        {
+          "ms": 764.7,
+          "name": "retrieve",
+          "embed_ms": 497.064
+        },
+        {
+          "ms": 1142.46,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1141.914,
+              "load_ms": 9.59,
+              "decode_ms": 326.186,
+              "server_ms": 818.453,
+              "tokens_in": 1376,
+              "prefill_ms": 445.186,
+              "tokens_out": 26,
+              "decode_tokens": 26.0,
+              "prefill_tokens": 1376.0
+            }
+          ]
+        },
+        {
+          "ms": 1669.945,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1668.821,
+              "load_ms": 9.704,
+              "decode_ms": 810.151,
+              "server_ms": 1346.918,
+              "tokens_in": 1605,
+              "prefill_ms": 485.846,
+              "tokens_out": 67,
+              "decode_tokens": 67.0,
+              "prefill_tokens": 1605.0
+            }
+          ]
+        },
+        {
+          "ms": 853.411,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 852.548,
+              "load_ms": 5.597,
+              "decode_ms": 70.478,
+              "server_ms": 527.082,
+              "tokens_in": 883,
+              "prefill_ms": 394.399,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 883.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000317.745,
+        1797000322.753
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c018",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The first payment was due on Friday 22 May 2026.",
+        "status": "answered",
+        "grounding": "partial",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "1e15db00-9cb1-5c4f-8d4a-be620c431b0b"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "663ec0d9-8ff2-5db7-8abf-b645781e15ea"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          }
+        ],
+        "run_id": "019dafb2-6f80-7cba-8783-aef55a5a26e9"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "partial",
+          "claims_first": 2,
+          "claims_supported": 1,
+          "citations": 1,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4455.355,
+      "retrieval_ms": 722.746,
+      "first_token_ms": 4296.032,
+      "steps": [
+        {
+          "ms": 722.746,
+          "name": "retrieve",
+          "embed_ms": 504.213
+        },
+        {
+          "ms": 1005.287,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1004.786,
+              "load_ms": 7.913,
+              "decode_ms": 255.167,
+              "server_ms": 680.904,
+              "tokens_in": 1219,
+              "prefill_ms": 364.908,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1219.0
+            }
+          ]
+        },
+        {
+          "ms": 1706.875,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1705.527,
+              "load_ms": 8.272,
+              "decode_ms": 904.632,
+              "server_ms": 1382.997,
+              "tokens_in": 1448,
+              "prefill_ms": 428.926,
+              "tokens_out": 76,
+              "decode_tokens": 76.0,
+              "prefill_tokens": 1448.0
+            }
+          ]
+        },
+        {
+          "ms": 797.5,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 796.813,
+              "load_ms": 5.368,
+              "decode_ms": 126.889,
+              "server_ms": 475.297,
+              "tokens_in": 580,
+              "prefill_ms": 307.146,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 580.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000334.667,
+        1797000339.411
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c001",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The CloudForge agreement renews automatically on Wednesday 1 July 2026. Cancellation notice must be given by Monday 1 June 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2",
+          "E3",
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "24b02e30-ad26-592e-81ca-6e901fe96e2b"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-743f-aaae-60e887aeab03"
+          },
+          {
+            "key": "E4",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-74aa-8eee-10979549b03c"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7b27-aecc-d3f63cfe1c79"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7cdd-afe0-8458834cc329"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-737b-8271-75373b3a0401"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-7901-a7dc-680d94a61fc7"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4304.69,
+      "retrieval_ms": 682.32,
+      "first_token_ms": 4164.11,
+      "steps": [
+        {
+          "ms": 682.32,
+          "name": "retrieve",
+          "embed_ms": 500.321
+        },
+        {
+          "ms": 925.959,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 925.412,
+              "load_ms": 6.987,
+              "decode_ms": 254.742,
+              "server_ms": 603.534,
+              "tokens_in": 1061,
+              "prefill_ms": 303.875,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1061.0
+            }
+          ]
+        },
+        {
+          "ms": 1690.032,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1689.033,
+              "load_ms": 4.613,
+              "decode_ms": 996.289,
+              "server_ms": 1368.339,
+              "tokens_in": 1290,
+              "prefill_ms": 328.523,
+              "tokens_out": 87,
+              "decode_tokens": 87.0,
+              "prefill_tokens": 1290.0
+            }
+          ]
+        },
+        {
+          "ms": 756.8,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 755.916,
+              "load_ms": 5.955,
+              "decode_ms": 93.199,
+              "server_ms": 434.948,
+              "tokens_in": 629,
+              "prefill_ms": 301.677,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 629.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000339.54,
+        1797000344.158
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c002",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "CloudForge costs \u00a32,400 a month. The CloudForge hosting contract renews automatically on Wednesday 1 July 2026. Cancellation notice for CloudForge must be given by Monday 1 June 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2",
+          "E3",
+          "E5",
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "24b02e30-ad26-592e-81ca-6e901fe96e2b"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-743f-aaae-60e887aeab03"
+          },
+          {
+            "key": "E4",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-74aa-8eee-10979549b03c"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7b27-aecc-d3f63cfe1c79"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-7cdd-afe0-8458834cc329"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c47ec-6280-737b-8271-75373b3a0401"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-724e-a2d1-199320a52984"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 3,
+          "claims_supported": 3,
+          "citations": 4,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4803.615,
+      "retrieval_ms": 696.576,
+      "first_token_ms": 4657.529,
+      "steps": [
+        {
+          "ms": 696.576,
+          "name": "retrieve",
+          "embed_ms": 502.468
+        },
+        {
+          "ms": 936.952,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 936.447,
+              "load_ms": 8.957,
+              "decode_ms": 255.501,
+              "server_ms": 609.244,
+              "tokens_in": 1073,
+              "prefill_ms": 308.324,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1073.0
+            }
+          ]
+        },
+        {
+          "ms": 2087.21,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 2086.186,
+              "load_ms": 6.76,
+              "decode_ms": 1372.431,
+              "server_ms": 1765.014,
+              "tokens_in": 1302,
+              "prefill_ms": 347.902,
+              "tokens_out": 120,
+              "decode_tokens": 120.0,
+              "prefill_tokens": 1302.0
+            }
+          ]
+        },
+        {
+          "ms": 839.437,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 838.553,
+              "load_ms": 5.581,
+              "decode_ms": 116.219,
+              "server_ms": 511.382,
+              "tokens_in": 692,
+              "prefill_ms": 351.265,
+              "tokens_out": 11,
+              "decode_tokens": 11.0,
+              "prefill_tokens": 692.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000344.159,
+        1797000349.311
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c003",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "The Northwind pilot starts on Monday 1 June 2026, 09:00. The Northwind pilot runs at three clinics in Leith.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "62817fcb-5b32-50ac-92f6-f65fb520adf6"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "c0b9e6e2-43ee-5b5e-8933-ecbecfb6ab6a"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "0b47289d-b4c8-5656-9c42-2111a15a91b4"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "663ec0d9-8ff2-5db7-8abf-b645781e15ea"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019cdd32-7f00-7823-a15e-e0edc2788cc3"
+          },
+          {
+            "key": "E9",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-73fb-bc98-e0b44bf2bb19"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c659f-d6e0-7839-94d3-ebc78f57e54e"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-792c-b2ea-4877cb8f228e"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4720.157,
+      "retrieval_ms": 758.632,
+      "first_token_ms": 4576.085,
+      "steps": [
+        {
+          "ms": 758.632,
+          "name": "retrieve",
+          "embed_ms": 528.61
+        },
+        {
+          "ms": 1139.78,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1139.133,
+              "load_ms": 7.614,
+              "decode_ms": 312.511,
+              "server_ms": 816.908,
+              "tokens_in": 1185,
+              "prefill_ms": 457.627,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1185.0
+            }
+          ]
+        },
+        {
+          "ms": 1782.394,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1781.417,
+              "load_ms": 8.812,
+              "decode_ms": 1023.595,
+              "server_ms": 1458.796,
+              "tokens_in": 1414,
+              "prefill_ms": 389.049,
+              "tokens_out": 84,
+              "decode_tokens": 84.0,
+              "prefill_tokens": 1414.0
+            }
+          ]
+        },
+        {
+          "ms": 798.796,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 798.03,
+              "load_ms": 10.421,
+              "decode_ms": 93.405,
+              "server_ms": 455.603,
+              "tokens_in": 579,
+              "prefill_ms": 317.113,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 579.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000349.311,
+        1797000354.323
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c008",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "User acceptance testing for Brightline will be led by Grace Liu. James Carter is the UAT lead for the client side.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "663ec0d9-8ff2-5db7-8abf-b645781e15ea"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "dc6fdc4c-2ee4-5ef7-89df-e0bcad8e5d42"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-7bb5-99c3-d4b7133263b4"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4568.37,
+      "retrieval_ms": 782.199,
+      "first_token_ms": 4422.52,
+      "steps": [
+        {
+          "ms": 782.199,
+          "name": "retrieve",
+          "embed_ms": 501.292
+        },
+        {
+          "ms": 1118.585,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1117.805,
+              "load_ms": 8.501,
+              "decode_ms": 311.41,
+              "server_ms": 795.643,
+              "tokens_in": 1196,
+              "prefill_ms": 440.482,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1196.0
+            }
+          ]
+        },
+        {
+          "ms": 1663.825,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1662.849,
+              "load_ms": 20.178,
+              "decode_ms": 868.172,
+              "server_ms": 1323.518,
+              "tokens_in": 1425,
+              "prefill_ms": 391.989,
+              "tokens_out": 70,
+              "decode_tokens": 70.0,
+              "prefill_tokens": 1425.0
+            }
+          ]
+        },
+        {
+          "ms": 758.54,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 758.023,
+              "load_ms": 5.703,
+              "decode_ms": 93.379,
+              "server_ms": 437.523,
+              "tokens_in": 565,
+              "prefill_ms": 303.899,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 565.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000354.324,
+        1797000359.223
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c021",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "b6899d2f-03ff-51e2-9a94-cd7493538aa6"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "663ec0d9-8ff2-5db7-8abf-b645781e15ea"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019d6205-2e80-7513-b662-3d694537d102"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-7154-87fa-ab9128c2807c"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2194.339,
+      "retrieval_ms": 768.115,
+      "first_token_ms": 2045.125,
+      "steps": [
+        {
+          "ms": 768.115,
+          "name": "retrieve",
+          "embed_ms": 504.8
+        },
+        {
+          "ms": 1236.048,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1235.54,
+              "load_ms": 10.027,
+              "decode_ms": 316.358,
+              "server_ms": 884.526,
+              "tokens_in": 1178,
+              "prefill_ms": 520.912,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1178.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797000359.224,
+        1797000361.693
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c022",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "Text reminders move to phase two, after the pilot.",
+        "status": "answered",
+        "grounding": "partial",
+        "reason_code": null,
+        "citations": [
+          "E10",
+          "E3"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "62817fcb-5b32-50ac-92f6-f65fb520adf6"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "296be7fa-5508-5bb1-9ff3-58e8b8fa3052"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          },
+          {
+            "key": "E6",
+            "kind": "calendar_event",
+            "id": "019c2cfe-76c0-73fb-bc98-e0b44bf2bb19"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019cdd32-7f00-7823-a15e-e0edc2788cc3"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c659f-d6e0-7839-94d3-ebc78f57e54e"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "c0b9e6e2-43ee-5b5e-8933-ecbecfb6ab6a"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019cdd32-7f00-70c1-8370-f72579a55be3"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-7710-9b74-4cceb27ef3bd"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": false,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "partial",
+          "claims_first": 2,
+          "claims_supported": 1,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4652.052,
+      "retrieval_ms": 715.189,
+      "first_token_ms": 4482.67,
+      "steps": [
+        {
+          "ms": 715.189,
+          "name": "retrieve",
+          "embed_ms": 509.857
+        },
+        {
+          "ms": 1226.617,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1225.973,
+              "load_ms": 8.183,
+              "decode_ms": 509.788,
+              "server_ms": 905.202,
+              "tokens_in": 1134,
+              "prefill_ms": 348.784,
+              "tokens_out": 42,
+              "decode_tokens": 42.0,
+              "prefill_tokens": 1134.0
+            }
+          ]
+        },
+        {
+          "ms": 1752.298,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1751.334,
+              "load_ms": 7.903,
+              "decode_ms": 1018.976,
+              "server_ms": 1428.282,
+              "tokens_in": 1363,
+              "prefill_ms": 360.698,
+              "tokens_out": 83,
+              "decode_tokens": 83.0,
+              "prefill_tokens": 1363.0
+            }
+          ]
+        },
+        {
+          "ms": 689.75,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 689.144,
+              "load_ms": 6.971,
+              "decode_ms": 70.216,
+              "server_ms": 355.815,
+              "tokens_in": 527,
+              "prefill_ms": 254.807,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 527.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797000361.693,
+        1797000366.637
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c023",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3f8cbb80-f015-5525-8d43-70b480b0b03b"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "02ffc860-32fc-5bfe-9078-fac6ea413634"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019d6205-2e80-7202-83f2-679ef28a304a"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019cb813-5280-7164-820b-00eb61de16ae"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "dc6fdc4c-2ee4-5ef7-89df-e0bcad8e5d42"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019d4d6b-be80-7f19-b6a5-4d41aa1bdc24"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "25ca8e6b-8705-5ab8-bd05-36695035cba4"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "dfe5ed45-6428-5494-881b-1953f4e5e848"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-7c81-b0d3-964d6683cafb"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 1995.881,
+      "retrieval_ms": 704.628,
+      "first_token_ms": 1864.826,
+      "steps": [
+        {
+          "ms": 704.628,
+          "name": "retrieve",
+          "embed_ms": 502.98
+        },
+        {
+          "ms": 1096.591,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1096.004,
+              "load_ms": 11.201,
+              "decode_ms": 359.006,
+              "server_ms": 715.77,
+              "tokens_in": 1073,
+              "prefill_ms": 309.75,
+              "tokens_out": 29,
+              "decode_tokens": 29.0,
+              "prefill_tokens": 1073.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797000366.637,
+        1797000368.934
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c028",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "25ca8e6b-8705-5ab8-bd05-36695035cba4"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "62817fcb-5b32-50ac-92f6-f65fb520adf6"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "9ee0a633-c7f3-5151-a0f8-4bc695219a73"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "3f8cbb80-f015-5525-8d43-70b480b0b03b"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "663ec0d9-8ff2-5db7-8abf-b645781e15ea"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "1e15db00-9cb1-5c4f-8d4a-be620c431b0b"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-7253-806a-0e8436c387da"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 1913.453,
+      "retrieval_ms": 681.851,
+      "first_token_ms": 1777.414,
+      "steps": [
+        {
+          "ms": 681.851,
+          "name": "retrieve",
+          "embed_ms": 502.543
+        },
+        {
+          "ms": 1045.732,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1045.149,
+              "load_ms": 7.163,
+              "decode_ms": 302.777,
+              "server_ms": 721.56,
+              "tokens_in": 1302,
+              "prefill_ms": 389.515,
+              "tokens_out": 24,
+              "decode_tokens": 24.0,
+              "prefill_tokens": 1302.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797000368.934,
+        1797000371.14
+      ],
+      "error": null
+    },
+    {
+      "case_id": "dev-02-c029",
+      "user_id": "019c22d6-5dc0-78c4-bb19-7c06467d26d4",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "no_relevant_evidence",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "dc6fdc4c-2ee4-5ef7-89df-e0bcad8e5d42"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "085d8840-abc8-5e23-bebb-84d3db4bf20c"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "ba0a9761-ad69-582c-b5d2-9f4cf9f397fb"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "19a5a3ea-86c6-5595-b177-773e4a2f3f46"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "a644b181-2dc1-57a4-aca5-57b7b66a8760"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "cda971f7-ea9a-5c4f-af0e-c34b66de50b5"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "24a61cbc-9727-579a-a641-3b751ce8a6b5"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "56ce0494-31d0-579d-8f0d-503209dd21dd"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "0b47289d-b4c8-5656-9c42-2111a15a91b4"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "62817fcb-5b32-50ac-92f6-f65fb520adf6"
+          }
+        ],
+        "run_id": "019dcdf3-cc00-7537-b9f4-1a5ae1b86daf"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 870.995,
+      "retrieval_ms": 672.251,
+      "first_token_ms": 714.113,
+      "steps": [
+        {
+          "ms": 672.251,
+          "name": "retrieve",
+          "embed_ms": 499.512
+        },
+        {
+          "ms": 0.002,
+          "name": "check_evidence"
+        }
+      ],
+      "model_calls": 0,
+      "wall": [
+        1797000371.141,
+        1797000372.311
+      ],
+      "error": null
+    }
+  ]
+}

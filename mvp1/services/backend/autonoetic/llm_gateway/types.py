@@ -115,6 +115,9 @@ class Completion:
     output_tokens: int
     model_revision: str | None = None  # the exact model the provider reports, when it does
     stop_reason: str | None = None
+    # What the server reports about its own time, in ms (Ollama: load, prefill, decode, total)
+    # and the token counts behind it. ``None`` when the provider does not report it.
+    timings: dict[str, float] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,6 +163,7 @@ class CallRecord:
     latency_ms: float
     cost_usd: float
     reason: str | None = None  # short code for blocked, over-budget and failed calls
+    timings: dict[str, float] | None = None  # the server's own time (``Completion.timings``)
 
 
 @dataclass(frozen=True, slots=True)

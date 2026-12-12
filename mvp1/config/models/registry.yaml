@@ -16,13 +16,13 @@ data_policy: synthetic-only  # ADR 004 (D-04); real data waits for D-08
 hardware:
   profile: eval/reports/hardware-profile.md
   target: NVIDIA GeForce RTX 4060, 8 GB VRAM, 31.2 GB RAM, Windows 11
-  engine: ollama 0.40.18
+  engine: ollama 0.40.18 (evaluation PC); 0.40.21 on the advisor's PC for the MC8 close-out runs
 
 roles:
   extraction:
     champion: &qwen4b
       artifact: qwen3.5:4b  # Qwen3.5-4B, 4.2B parameters, gguf
-      revision: pulled 2026-11-26 on the evaluation PC  # record the `ollama list` ID before signing
+      revision: d8b0f5e9760c  # `ollama list` ID on the advisor's PC, used for the MC8 close-out runs (2026-12-10); the evaluation PC's ID was not recorded
       quantization: Q4_K_M
       engine: ollama
       adapter: ollama
@@ -64,7 +64,7 @@ roles:
   embeddings:
     champion:
       artifact: qwen3-embedding:0.6b
-      revision: on the evaluation PC at 03ec949  # record the `ollama list` ID before signing
+      revision: ac6da0dfba84  # `ollama list` ID on the advisor's PC (MC8 close-out runs, 2026-12-10); the evaluation PC's ID was not recorded
       quantization: Q8
       engine: ollama
       dimensions: 1024
@@ -72,9 +72,9 @@ roles:
     fallback:
       artifact: bge-base-en-v1.5  # the plan's provisional default (A2)
       dimensions: 768
-    candidate: bge-m3  # comparison open: condition C Recall@10, English and Roman Urdu apart
+    candidate: bge-m3  # `bge-m3:latest`, `ollama list` ID 790764642607 on the advisor's PC; comparison: DEV E06, English and Roman Urdu apart
     measured: "Recall@10 0.917 on DEV-01, DEV-02 and VAL-01 (condition C, 03ec949)"
-    open: not on the M5 shortlist; confirm against bge-m3 before signing
+    open: not on the M5 shortlist; compared with bge-m3 on DEV on 2026-12-11 (eval/reports/mvp1-embedder-bge-m3-dev3-v2), no meaningful difference, recommendation keep; the team confirms at sign-off
 
   reranker:
     champion: null  # bge-reranker-base stays off by default (M5)

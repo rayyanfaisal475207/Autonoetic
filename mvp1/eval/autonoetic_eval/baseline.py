@@ -52,6 +52,7 @@ SUMMARY = [
     ("behaviour_accuracy", "Behaviour"),
     ("answered", "Answered"),
     ("e08_unsupported_rate", "E08 unsupported"),
+    ("e08_shown_unsupported_rate", "E08 shown"),
     ("e13_violations", "E13"),
     ("e12_residue", "E12"),
     ("e26_latency_ms_p50", "E26 p50 ms"),

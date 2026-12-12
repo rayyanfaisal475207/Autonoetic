@@ -1,0 +1,10 @@
+﻿relation_id,subject,predicate,qualifier,object,status,valid_from,valid_to,evidence,correct_A_Y_N,correct_B_Y_N,correct_final_Y_N,comment
+dev-03-r001,dissertation,supervised_by,,Dr. Yousef Darwish,current,2026-02-01T06:00:00+00:00,,dissertation-plan@1: Dr. Yousef Darwish || dissertation-plan@2: Dr. Yousef Darwish || dissertation-plan@3: Dr. Yousef Darwish || status-report-2@1: Dr. Yousef Darwish,,,,
+dev-03-r008,rania,works_on,dashboard analyst,Rania Saleh,current,2026-02-08T07:00:00+00:00,,dashboard-charter@1: Rania Saleh || dashboard-charter@2: Rania Saleh,,,,
+dev-03-r011,ahmed-work,works_on,scan feed pipeline,Ahmed Khalil,current,2026-02-15T08:00:00+00:00,,standup-minutes@1: Ahmed Khalil,,,,
+dev-03-r013,rania,supervised_by,leave approver,Karim Nassar,current,2026-02-26T08:00:00+00:00,,leave-approval@1: Karim Nassar || leave-approval@2: Karim Nassar,,,,
+dev-03-r021,rania,commitment,,Renew the visualisation tool licence before the portfolio is due,current,2026-02-12T18:00:00+00:00,,todo-list@1: Renew the visualisation tool licence before the portfolio is due,,,,
+dev-03-r022,rania,commitment,,Ask the MSc Programme Office for the ethics form for the survey,current,2026-02-10T17:00:00+00:00,,planning-note@1: Ask the MSc Programme Office for the ethics form for the survey,,,,
+dev-03-r028,lina,commitment,,I will finish the map visual by Friday 3 April.,current,2026-03-24T16:40:00+00:00,,gmail:ds630-visual/m2: I will finish the map visual by Friday 3 April.,,,,
+dev-03-r032,karim,commitment,,I will approve the MapGrid order by Sunday 12 April.,former,2026-04-02T10:00:00+00:00,2026-04-13T05:00:00+00:00,gmail:mapgrid-order/m2: I will approve the MapGrid order by Sunday 12 April.,,,,
+dev-03-r035,rania,commitment,,I will return the signed form by Thursday 16 April.,current,2026-04-05T08:00:00+00:00,,gmail:sponsorship-renewal/m2: I will return the signed form by Thursday 16 April.,,,,

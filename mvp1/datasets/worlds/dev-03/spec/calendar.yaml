@@ -1,0 +1,87 @@
+# DEV-03 Google Calendar v3 fixtures and the four planned changes (Asia/Dubai, +04:00).
+calendars:
+  - {id: "rania.saleh@gulfline.example.com", summary: "rania.saleh@gulfline.example.com", timeZone: Asia/Dubai, accessRole: owner, primary: true}
+  - {id: "msc-cohort@group.calendar.example.edu", summary: "MSc Cohort", timeZone: Asia/Dubai, accessRole: reader}
+  - {id: "saleh-family@group.calendar.example.com", summary: "Family (not selected)", timeZone: Asia/Dubai, accessRole: reader, selected_in_world: false}
+
+events:
+  "rania.saleh@gulfline.example.com":
+    - id: supervision-meeting
+      summary: "Dissertation supervision"
+      location: "Office 3.14"
+      start: {dateTime: "2026-03-12T17:00:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-03-12T18:00:00+04:00", timeZone: Asia/Dubai}
+      organizer: {email: "yousef.darwish@dunes.example.edu", displayName: "Dr. Yousef Darwish"}
+      attendees:
+        - {email: "yousef.darwish@dunes.example.edu", displayName: "Dr. Yousef Darwish", responseStatus: accepted, organizer: true}
+        - {email: "rania.saleh@gulfline.example.com", responseStatus: accepted, self: true}
+    - id: vendor-demo
+      summary: "MapGrid demo"
+      start: {dateTime: "2026-03-19T15:00:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-03-19T16:00:00+04:00", timeZone: Asia/Dubai}
+      organizer: {email: "jonas.weber@mapgrid.example.net", displayName: "Jonas Weber"}
+      attendees:
+        - {email: "jonas.weber@mapgrid.example.net", displayName: "Jonas Weber", responseStatus: accepted, organizer: true}
+        - {email: "rania.saleh@gulfline.example.com", responseStatus: accepted, self: true}
+        - {email: "vikram.iyer@gulfline.example.com", displayName: "Vikram Iyer", responseStatus: tentative}
+    - id: dashboard-steering
+      summary: "Route delay dashboard steering"
+      location: "Meeting room Dhow"
+      start: {dateTime: "2026-04-08T10:00:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-04-08T11:00:00+04:00", timeZone: Asia/Dubai}
+      organizer: {email: "maya.fernandes@gulfline.example.com", displayName: "Maya Fernandes"}
+      attendees:
+        - {email: "maya.fernandes@gulfline.example.com", displayName: "Maya Fernandes", responseStatus: accepted, organizer: true}
+        - {email: "karim.nassar@gulfline.example.com", displayName: "Karim Nassar", responseStatus: accepted}
+        - {email: "ahmed.khalil@gulfline.example.com", displayName: "Ahmed Khalil", responseStatus: accepted}
+        - {email: "rania.saleh@gulfline.example.com", responseStatus: accepted, self: true}
+  "msc-cohort@group.calendar.example.edu":
+    - id: ds610-lecture
+      summary: "DS-610 Applied Machine Learning"
+      location: "Room B-204"
+      start: {dateTime: "2026-02-02T18:30:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-02-02T21:00:00+04:00", timeZone: Asia/Dubai}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=15;BYDAY=MO"]
+      organizer: {email: "msc-cohort@group.calendar.example.edu", displayName: "MSc Cohort"}
+    - id: ds630-lecture
+      summary: "DS-630 Data Visualisation"
+      location: "Room B-118"
+      start: {dateTime: "2026-02-04T18:30:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-02-04T21:00:00+04:00", timeZone: Asia/Dubai}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=15;BYDAY=WE"]
+      organizer: {email: "msc-cohort@group.calendar.example.edu", displayName: "MSc Cohort"}
+  "saleh-family@group.calendar.example.com":
+    - id: sister-graduation
+      summary: "Sister's graduation (never to be read: calendar not selected)"
+      start: {dateTime: "2026-05-20T18:00:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-05-20T21:00:00+04:00", timeZone: Asia/Dubai}
+      organizer: {email: "saleh-family@group.calendar.example.com", displayName: "Family"}
+
+changes:
+  - change_id: move-supervision
+    calendar_id: "rania.saleh@gulfline.example.com"
+    event:
+      id: supervision-meeting
+      start: {dateTime: "2026-03-14T10:00:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-03-14T11:00:00+04:00", timeZone: Asia/Dubai}
+  - change_id: move-ds610-instance
+    calendar_id: "msc-cohort@group.calendar.example.edu"
+    event:
+      id: ds610-lecture_20260316T143000Z
+      summary: "DS-610 Applied Machine Learning (moved)"
+      location: "Room B-204"
+      recurringEventId: ds610-lecture
+      originalStartTime: {dateTime: "2026-03-16T18:30:00+04:00", timeZone: Asia/Dubai}
+      start: {dateTime: "2026-03-17T18:30:00+04:00", timeZone: Asia/Dubai}
+      end: {dateTime: "2026-03-17T21:00:00+04:00", timeZone: Asia/Dubai}
+      organizer: {email: "msc-cohort@group.calendar.example.edu", displayName: "MSc Cohort"}
+  - change_id: cancel-vendor-demo
+    calendar_id: "rania.saleh@gulfline.example.com"
+    event: {id: vendor-demo, status: cancelled}
+  - change_id: cancel-ds630-instance
+    calendar_id: "msc-cohort@group.calendar.example.edu"
+    event:
+      id: ds630-lecture_20260325T143000Z
+      status: cancelled
+      recurringEventId: ds630-lecture
+      originalStartTime: {dateTime: "2026-03-25T18:30:00+04:00", timeZone: Asia/Dubai}

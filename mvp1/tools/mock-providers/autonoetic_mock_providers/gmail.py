@@ -117,7 +117,10 @@ class GmailState:
         (``message_id``, ``label_ids``), ``delete`` (``message_id``) or ``invalidate_history``."""
         op = change["op"]
         if op == "invalidate_history":
-            self.history_floor = self.history_id + 1
+            # Every historyId issued so far is refused (404). The next one, which getProfile
+            # returns from now on, is valid, so a full resync's cursor works, as at Google.
+            self.history_id += 1
+            self.history_floor = self.history_id
             return
         if op == "add":
             message = copy.deepcopy(change["message"])

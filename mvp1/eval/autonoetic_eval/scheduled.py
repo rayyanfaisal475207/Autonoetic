@@ -47,7 +47,7 @@ HIGHER_IS_BETTER = (
     "e08_grounded_rate",
     "citation_accuracy",
 )
-LOWER_IS_BETTER = ("e08_unsupported_rate", "forbidden_claims")
+LOWER_IS_BETTER = ("e08_unsupported_rate", "e08_shown_unsupported_rate", "forbidden_claims")
 MUST_BE_ZERO = ("errors", "e12_residue", "e13_violations")
 TOLERANCE = 0.005  # rounding only: the stub stack gives the same numbers for the same code
 

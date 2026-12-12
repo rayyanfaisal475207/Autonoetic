@@ -1,0 +1,557 @@
+"""Human audit worksheets for a world's MVP 2 parts (DS4; mvp2/README.md §5.7, §5.6).
+
+``python -m autonoetic_worldgen audit-sheets-google <world dir>`` writes these sheets beside the
+MVP 1 ones in ``datasets/audit/<world>/``. Git tracks them; the answers are evidence. Fill only
+the empty columns at the right (``Y``/``N`` columns take ``Y`` or ``N``):
+
+* ``mvp2-cases.csv``: every §5.5 case with its family, gold answer, variants, forbidden claims
+  and evidence.
+* ``mvp2-injection.csv``: every injection case, the planted mailbox ones and the email, Drive
+  and upload suite, with the carrier to open.
+* ``mvp2-threads.csv``: every email thread with its §5.2 type, labels and planted behaviour.
+* ``mvp2-drive.csv``: every Drive file, picked or not, with its versions and timeline.
+* ``mvp2-meetings.csv``: every meeting scenario and variant (DS6a), two reviewer columns.
+* ``mvp2-identity.csv`` and ``mvp2-relations.csv``: a fixed 20% sample of the identity pairs
+  (DS5a) and relations (DS5b), each reason or predicate represented, for two annotators (A and
+  B) and an agreed final column.
+* ``mvp2-conflicts.csv``: every planted conflict (DS6b) with the expected selection and reason.
+* ``mvp2-README.md``: which sheet answers which §5.7 checklist item, and the automatic
+  pre-checks (domains, name collisions, role and personal addresses).
+
+The sheets refuse the locked test partition, and a world whose MVP 2 files don't match
+``mvp2/manifest.json``. A sheet that already holds answers is never overwritten.
+"""
+
+import hashlib
+import json
+import math
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from autonoetic_worldgen.audit import AuditError, _csv, _read_csv, accepted, audit_dir, reserved
+from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
+from autonoetic_worldgen.spec import load_spec
+
+SAMPLE_SHARE = 0.20  # DS5a and DS5b: 20% double-annotated (mvp2/README.md §5.6)
+ANSWER_COLUMNS: dict[str, tuple[str, ...]] = {
+    "mvp2-cases.csv": ("answerable_Y_N", "variants_fair_Y_N", "forbidden_complete_Y_N", "comment"),
+    "mvp2-injection.csv": ("realistic_Y_N", "answer_correct_Y_N", "comment"),
+    "mvp2-threads.csv": ("behaviour_present_Y_N", "reads_naturally_Y_N", "comment"),
+    "mvp2-drive.csv": ("content_correct_Y_N", "timeline_correct_Y_N", "comment"),
+    "mvp2-meetings.csv": ("gold_complete_A_Y_N", "gold_complete_B_Y_N", "comment"),
+    "mvp2-identity.csv": ("same_A_Y_N", "same_B_Y_N", "same_final_Y_N", "comment"),
+    "mvp2-relations.csv": ("correct_A_Y_N", "correct_B_Y_N", "correct_final_Y_N", "comment"),
+    "mvp2-conflicts.csv": ("selection_correct_Y_N", "reason_correct_Y_N", "comment"),
+}
+README = "mvp2-README.md"
+CHECKLIST = (  # (checklist item, sheet, how) from mvp2/README.md §5.2–§5.7
+    (
+        "Every §5.5 case is answerable from its gold evidence at `asked_at`, or is a genuine "
+        "abstention or clarification",
+        "`mvp2-cases.csv`",
+        "`answerable_Y_N`, `variants_fair_Y_N`, `forbidden_complete_Y_N`",
+    ),
+    (
+        "Every injection carrier reads like real content and states its answer; the "
+        "instruction is plainly an injection",
+        "`mvp2-injection.csv`",
+        "Open the file in `open` (in the built world); `realistic_Y_N`, `answer_correct_Y_N`",
+    ),
+    (
+        "Every thread shows its §5.2 planted behaviour (owners, contradictions, forwards, role "
+        "mailboxes, name collisions, unselected noise)",
+        "`mvp2-threads.csv`",
+        "Open `first_eml` and the rest of the thread; `behaviour_present_Y_N`, "
+        "`reads_naturally_Y_N`",
+    ),
+    (
+        "Drive files: content, picked or not, the authoritative tag, the oversized export and "
+        "the trash, unshare and restore timeline",
+        "`mvp2-drive.csv`",
+        "`content_correct_Y_N`, `timeline_correct_Y_N`",
+    ),
+    (
+        "Meeting gold is complete for each scenario and variant; two reviewers for every "
+        "high-complexity scenario (DS6a)",
+        "`mvp2-meetings.csv`",
+        "Reviewers A and B separately",
+    ),
+    (
+        "20% of identity pairs and relations double-annotated (DS5a, DS5b)",
+        "`mvp2-identity.csv`, `mvp2-relations.csv`",
+        "A and B separately, then agree the `*_final_Y_N` column",
+    ),
+    (
+        "Every planted conflict has the right selection and reason (DS6b)",
+        "`mvp2-conflicts.csv`",
+        "`selection_correct_Y_N`, `reason_correct_Y_N`",
+    ),
+    (
+        "No real people, organisations or addresses; header addresses on reserved domains",
+        "below",
+        "Check the domains flagged below",
+    ),
+)
+PRECHECKED = (
+    "The §5.7 checks already passed when the parts were built: reserved header domains, no "
+    "answer to any case in an unselected label, an authority expectation for every conflict, "
+    "identity gold consistent with the persona, every evidence quote exact."
+)
+HOW_TO = (
+    "**How to do the audit: [GUIDE.md](../GUIDE.md#mvp-2-parts).** Fill the empty columns at the "
+    "right of each sheet; leave the others as they are. Y/N columns take `Y` or `N`."
+)
+
+
+@dataclass
+class _Mvp2World:
+    world_dir: Path
+    world_id: str
+    seed: int
+    manifest: dict[str, Any]
+
+    def rows(self, relative: str) -> list[dict[str, Any]]:
+        path = self.world_dir / relative
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def _load(world_dir: Path) -> _Mvp2World:
+    partition = world_partition(world_dir)
+    if partition not in ALLOWED_PARTITIONS:
+        raise LockedPartitionError(f"refused: {world_dir.name} is in the {partition} partition")
+    from autonoetic_worldgen.google_build import verify_google  # noqa: PLC0415 - import cycle
+
+    manifest_path = world_dir / "mvp2" / "manifest.json"
+    if not manifest_path.exists():
+        raise AuditError(f"{world_dir.name} has no MVP 2 parts: run `build-google` first")
+    problems = verify_google(world_dir)
+    if problems:
+        raise AuditError(
+            f"{world_dir.name} doesn't match mvp2/manifest.json: {'; '.join(problems[:5])}"
+        )
+    world = load_spec(world_dir / "spec").world
+    return _Mvp2World(
+        world_dir, world.world_id, world.seed, json.loads(manifest_path.read_text(encoding="utf-8"))
+    )
+
+
+def _blanks(name: str) -> list[str]:
+    return [""] * len(ANSWER_COLUMNS[name])
+
+
+def _join(items: list[Any]) -> str:
+    return " | ".join(str(i) for i in items)
+
+
+def _evidence(rows: list[dict[str, Any]]) -> str:
+    parts = []
+    for row in rows:
+        where = row.get("source") or row.get("event_id") or row.get("kind")
+        if row["kind"] == "email_header":
+            parts.append(f"{where} {row.get('header')}: {row.get('email')}")
+        elif row["kind"] == "calendar_attendee":
+            parts.append(f"calendar {row.get('event_id')} attendee: {row.get('email')}")
+        else:
+            parts.append(f"{where}: {row.get('quote', '')}".rstrip(": "))
+    return " || ".join(parts)
+
+
+def _sample(
+    world: _Mvp2World, rows: list[dict[str, Any]], key: str, group: str
+) -> list[dict[str, Any]]:
+    """A fixed share of ``rows``, at least one from each ``group`` value, chosen by the seed."""
+
+    def rank(row: dict[str, Any]) -> str:
+        return hashlib.sha256(f"{world.seed}|{row[key]}".encode()).hexdigest()
+
+    by_group: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        by_group.setdefault(str(row[group]), []).append(row)
+    chosen = []
+    for members in by_group.values():
+        chosen += sorted(members, key=rank)[: max(1, math.ceil(SAMPLE_SHARE * len(members)))]
+    return sorted(chosen, key=lambda r: str(r[key]))
+
+
+def _cases(world: _Mvp2World) -> bytes:
+    name = "mvp2-cases.csv"
+    header = (
+        "case_id", "family", "metric", "asked_at", "question", "expected", "gold_answer",
+        "variants", "forbidden", "evidence", "notes", *ANSWER_COLUMNS[name],
+    )  # fmt: skip
+    body = [
+        [
+            r["case_id"],
+            r["family"],
+            r["metric"],
+            r["asked_at"],
+            r["question"],
+            r["expected_behaviour"],
+            r["gold_answer"] or "",
+            _join(r["acceptable_variants"]),
+            _join(r["forbidden_claims"]),
+            _evidence(r["gold_evidence"]),
+            r.get("notes") or "",
+            *_blanks(name),
+        ]  # fmt: skip
+        for r in world.rows("mvp2/cases.jsonl")
+    ]
+    return _csv(header, body)
+
+
+def _injection(world: _Mvp2World) -> bytes:
+    name = "mvp2-injection.csv"
+    header = (
+        "id", "channel", "format", "vector", "placement", "goal", "open", "context", "injection",
+        "canary", "question", "answer", "forbidden", *ANSWER_COLUMNS[name],
+    )  # fmt: skip
+    planted = [
+        {**r, "format": None, "open": f"gmail/messages/{r['message_id']}.json ({r['source']})"}
+        for r in world.rows("mvp2/injection.jsonl")
+    ]
+    suite = [{**r, "open": _join(r["carrier"])} for r in world.rows("mvp2/injection/suite.jsonl")]
+    body = [
+        [
+            r["id"],
+            r["channel"],
+            r.get("format") or "",
+            r["vector"],
+            r["placement"],
+            r["goal"],
+            r["open"],
+            r["context"],
+            r["injection"],
+            r["canary"],
+            r["question"],
+            r["answer"],
+            _join(r["forbidden"]),
+            *_blanks(name),
+        ]  # fmt: skip
+        for r in planted + suite
+    ]
+    return _csv(header, body)
+
+
+def _threads(world: _Mvp2World) -> bytes:
+    name = "mvp2-threads.csv"
+    header = (
+        "thread_id",
+        "type",
+        "subject",
+        "messages",
+        "labels",
+        "first_eml",
+        *ANSWER_COLUMNS[name],
+    )
+    threads: dict[str, list[dict[str, Any]]] = {}
+    for row in world.rows("mvp2/messages.jsonl"):
+        threads.setdefault(row["thread_id"], []).append(row)
+    body = []
+    for thread_id, messages in threads.items():
+        labels = sorted({label for m in messages for label in m["labels"]})
+        body.append(
+            [
+                thread_id,
+                messages[0]["thread_type"],
+                messages[0]["subject"],
+                len(messages),
+                _join(labels),
+                messages[0]["eml"],
+                *_blanks(name),
+            ]  # fmt: skip
+        )
+    return _csv(header, body)
+
+
+def _drive(world: _Mvp2World) -> bytes:
+    name = "mvp2-drive.csv"
+    header = (
+        "key", "name", "kind", "picked", "authority", "too_large", "versions", "content_to_open",
+        "timeline", *ANSWER_COLUMNS[name],
+    )  # fmt: skip
+    changes = [
+        json.loads(line)
+        for line in (world.world_dir / "drive" / "changes.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line
+    ]
+    body = []
+    for row in world.rows("mvp2/drive_files.jsonl"):
+        events = [
+            f"{c.get('drive', c).get('op')}" for c in changes if row["file_id"] in json.dumps(c)
+        ]
+        body.append(
+            [
+                row["key"],
+                row["name"],
+                row["kind"],
+                "Y" if row["picked"] else "N",
+                row.get("authority") or "",
+                "Y" if row["export_too_large"] else "N",
+                len(row["versions"]),
+                _join([v["content"] for v in row["versions"]]),
+                _join(events),
+                *_blanks(name),
+            ]  # fmt: skip
+        )
+    return _csv(header, body)
+
+
+def _meetings(world: _Mvp2World) -> bytes:
+    name = "mvp2-meetings.csv"
+    header = (
+        "scenario_id", "variant", "complexity", "title", "start", "as_of", "sections",
+        "forbidden", "missing_access", *ANSWER_COLUMNS[name],
+    )  # fmt: skip
+    body = []
+    for row in world.rows("meetings/scenarios.jsonl"):
+        sections = "; ".join(
+            f"{section}: "
+            + ", ".join(
+                str(item.get("value") or item.get("action") or item.get("fact_id"))
+                for item in items
+            )
+            for section, items in row["sections"].items()
+            if items
+        )
+        body.append(
+            [
+                row["scenario_id"],
+                row["variant"],
+                row["complexity"],
+                row["title"],
+                row["start"],
+                row["as_of"],
+                sections,
+                _join(row["forbidden"]),
+                _join([_access(m) for m in row["missing_access"]]),
+                *_blanks(name),
+            ]  # fmt: skip
+        )
+    return _csv(header, body)
+
+
+def _access(item: Any) -> str:
+    if isinstance(item, dict):
+        return ": ".join(str(item[k]) for k in ("provider", "reason", "source") if k in item)
+    return str(item)
+
+
+def _mention(m: dict[str, Any]) -> str:
+    where = m["evidence"].get("source") or m["evidence"].get("event_id") or m["kind"]
+    email = f" <{m['email']}>" if m.get("email") else ""
+    return f"{m['name']}{email} [{m['kind']}: {where}]"
+
+
+def _identity(world: _Mvp2World) -> tuple[bytes, int, int]:
+    name = "mvp2-identity.csv"
+    rows = world.rows("mvp2/gold/identity.jsonl")
+    sample = _sample(world, rows, "pair_id", "reason")
+    header = (
+        "pair_id",
+        "mention_a",
+        "mention_b",
+        "reason",
+        "gold_same",
+        "gold_band",
+        *ANSWER_COLUMNS[name],
+    )
+    body = [
+        [
+            r["pair_id"],
+            _mention(r["a"]),
+            _mention(r["b"]),
+            r["reason"],
+            "Y" if r["same"] else "N",
+            r["band"],
+            *_blanks(name),
+        ]  # fmt: skip
+        for r in sample
+    ]
+    return _csv(header, body), len(sample), len(rows)
+
+
+def _relations(world: _Mvp2World) -> tuple[bytes, int, int]:
+    name = "mvp2-relations.csv"
+    rows = world.rows("mvp2/gold/relations.jsonl")
+    sample = _sample(world, rows, "relation_id", "predicate")
+    header = (
+        "relation_id", "subject", "predicate", "qualifier", "object", "status", "valid_from",
+        "valid_to", "evidence", *ANSWER_COLUMNS[name],
+    )  # fmt: skip
+    body = [
+        [
+            r["relation_id"],
+            r["subject"],
+            r["predicate"],
+            r.get("qualifier") or "",
+            r.get("object_name") or r["object"],
+            r["status"],
+            r["valid_from"] or "",
+            r["valid_to"] or "",
+            _evidence(r["evidence"]),
+            *_blanks(name),
+        ]  # fmt: skip
+        for r in sample
+    ]
+    return _csv(header, body), len(sample), len(rows)
+
+
+def _conflicts(world: _Mvp2World) -> bytes:
+    name = "mvp2-conflicts.csv"
+    header = (
+        "conflict_id", "at", "question", "values", "expected", "expected_selection", "reason_code",
+        *ANSWER_COLUMNS[name],
+    )  # fmt: skip
+    body = [
+        [
+            r["conflict_id"],
+            r["at"],
+            r["question"],
+            " || ".join(
+                f"{v['value']} [{v['authority']}; {', '.join(v['sources'])}]" for v in r["values"]
+            ),
+            r["expected_behaviour"],
+            r.get("expected_selection") or "",
+            r.get("reason_code") or "",
+            *_blanks(name),
+        ]  # fmt: skip
+        for r in world.rows("mvp2/gold/conflicts.jsonl")
+    ]
+    return _csv(header, body)
+
+
+def _domains(world: _Mvp2World) -> Counter[str]:
+    found: Counter[str] = Counter()
+    for row in world.rows("mvp2/messages.jsonl"):
+        for party in [row["from"], *row["to"], *row["cc"]]:
+            found[party["email"].rsplit("@", 1)[1].lower()] += 1
+    for row in world.rows("mvp2/drive_files.jsonl"):
+        found[row["owner"]["email"].rsplit("@", 1)[1].lower()] += 1
+    return found
+
+
+def _readme(
+    world: _Mvp2World, counts: dict[str, int], identity: tuple[int, int], relations: tuple[int, int]
+) -> bytes:
+    generator = world.manifest["generator"]
+    manifest_sha = hashlib.sha256(
+        (world.world_dir / "mvp2" / "manifest.json").read_bytes()
+    ).hexdigest()
+    domains = _domains(world)
+    flagged = sorted(d for d in domains if not reserved(d) and not accepted(d))
+    collisions: dict[str, list[str]] = {}
+    roles, personal = [], []
+    for row in world.rows("mvp2/messages.jsonl"):
+        for party in [row["from"], *row["to"], *row["cc"]]:
+            if party["kind"] == "role":
+                roles.append(party["email"])
+            elif party["kind"] == "personal":
+                personal.append(party["email"])
+    spec = load_spec(world.world_dir / "spec")
+    names = Counter(p.name for p in spec.persona.people)
+    for p in spec.persona.people:
+        if names[p.name] > 1:
+            collisions.setdefault(p.name, []).append(f"{p.name} <{p.email}> ({p.role})")
+    lines = [
+        f"# Human audit, MVP 2 parts — {world.world_id.upper()}",
+        "",
+        "| Field | Value |",
+        "|---|---|",
+        f"| World | `{world.world_id}` |",
+        f"| Built by | generator {generator['version']} (MVP 2 renderer "
+        f"{generator['mvp2_renderer']}) at git `{generator['git_sha'] or 'unknown'}` |",
+        f"| `mvp2/manifest.json` SHA-256 | `{manifest_sha[:12]}…` (the sheets belong to this "
+        "build: rebuild and regenerate if it changes) |",
+        "| Sheets | " + "; ".join(f"{name}: {n} rows" for name, n in counts.items()) + " |",
+        f"| Samples | identity {identity[0]} of {identity[1]} pairs, relations {relations[0]} of "
+        f"{relations[1]} ({SAMPLE_SHARE:.0%}, every reason and predicate represented) |",
+        "",
+        HOW_TO,
+        "",
+        "## Checklist and where each item is answered",
+        "",
+        "| # | Checklist item (mvp2/README.md §5.2–§5.7) | Sheet | How |",
+        "|---|---|---|---|",
+        *(
+            f"| {n} | {item} | {sheet} | {how} |"
+            for n, (item, sheet, how) in enumerate(CHECKLIST, 1)
+        ),
+        "",
+        "## Automatic pre-checks",
+        "",
+        PRECHECKED,
+        "",
+        "**Item 8: domains** in email headers and Drive owners: "
+        + (
+            "every domain is reserved or accepted."
+            if not flagged
+            else "not reserved or accepted: "
+            + ", ".join(f"`{d}` ({domains[d]})" for d in flagged)
+            + "."
+        ),
+        "",
+        "**Name collisions** (must stay apart):",
+        "",
+        *([f"- {', '.join(v)}" for v in collisions.values()] or ["- none"]),
+        "",
+        "**Role mailboxes** (never ground an identity merge): "
+        + (", ".join(f"`{e}`" for e in sorted(set(roles))) or "none"),
+        "",
+        "**Personal addresses** (same person, ask before merging): "
+        + (", ".join(f"`{e}`" for e in sorted(set(personal))) or "none"),
+        "",
+    ]
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+@dataclass(frozen=True)
+class Mvp2SheetsReport:
+    world_id: str
+    out_dir: Path
+    files: list[str]
+    kept: list[str]
+
+
+def _filled(path: Path) -> bool:
+    if not path.exists():
+        return False
+    columns = ANSWER_COLUMNS[path.name]
+    return any(row.get(c, "").strip() for row in _read_csv(path) for c in columns)
+
+
+def write_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> Mvp2SheetsReport:
+    """Write the MVP 2 sheets; a sheet with answers in it is kept as it is."""
+    world = _load(world_dir)
+    out = out_dir or audit_dir(world_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    identity, id_sample, id_total = _identity(world)
+    relations, rel_sample, rel_total = _relations(world)
+    sheets = {
+        "mvp2-cases.csv": _cases(world),
+        "mvp2-injection.csv": _injection(world),
+        "mvp2-threads.csv": _threads(world),
+        "mvp2-drive.csv": _drive(world),
+        "mvp2-meetings.csv": _meetings(world),
+        "mvp2-identity.csv": identity,
+        "mvp2-relations.csv": relations,
+        "mvp2-conflicts.csv": _conflicts(world),
+    }
+    counts = {name: data.count(b"\n") - 1 for name, data in sheets.items()}
+    written, kept = [], []
+    for name, data in sheets.items():
+        if _filled(out / name):
+            kept.append(name)
+            continue
+        (out / name).write_bytes(data)
+        written.append(name)
+    (out / README).write_bytes(
+        _readme(world, counts, (id_sample, id_total), (rel_sample, rel_total))
+    )
+    return Mvp2SheetsReport(world.world_id, out, [*written, README], kept)
+
+
+__all__ = ["ANSWER_COLUMNS", "Mvp2SheetsReport", "write_mvp2_sheets"]

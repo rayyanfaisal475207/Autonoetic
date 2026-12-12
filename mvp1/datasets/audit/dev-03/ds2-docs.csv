@@ -1,0 +1,10 @@
+﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
+classmate-chat@1,transcripts/classmate-chat/v1.txt,documents/classmate-chat/v1.txt,2,,,,
+data-access-approval@1,transcripts/data-access-approval/v1.txt,documents/data-access-approval/v1.pdf,2,,,,
+data-dictionary@1,transcripts/data-dictionary/v1.txt,documents/data-dictionary/v1.docx,2,,,,
+dissertation-plan@3,transcripts/dissertation-plan/v3.txt,documents/dissertation-plan/v3.pdf,10,,,,
+leave-approval@2,transcripts/leave-approval/v2.txt,documents/leave-approval/v2.docx,3,,,,
+sponsorship-letter@1,transcripts/sponsorship-letter/v1.txt,documents/sponsorship-letter/v1.pdf,5,,,,
+supervision-notes-1@1,transcripts/supervision-notes-1/v1.txt,documents/supervision-notes-1/v1.docx,3,,,,
+supervision-notes-2@1,transcripts/supervision-notes-2/v1.txt,documents/supervision-notes-2/v1.pdf,3,,,,
+todo-list@1,transcripts/todo-list/v1.txt,documents/todo-list/v1.txt,5,,,,

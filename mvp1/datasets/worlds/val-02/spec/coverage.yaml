@@ -1,0 +1,62 @@
+# VAL-02 DS2 coverage review (docs/evidence/ds2-coverage.md). The coverage check
+# (python -m autonoetic_worldgen coverage) flags sentences that look like a supported fact
+# but have no gold span. Each flag below was read in the document and judged not to be a
+# fact of a supported kind; every other flag became a ledger fact or commitment. Reviewed
+# from the documents only: no model output was used.
+not_facts:
+  - doc: change-request
+    rule: list
+    match: "- Printed intake checklist for the front desk"
+    reason: "A scope item that names a deliverable; it states no date, owner, status or value."
+  - doc: coworking-schedule
+    rule: place
+    match: "room"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: coworking-schedule
+    rule: place
+    match: "building is"
+    reason: "Says when the building is open (the gold opening hours); no place of an event is stated."
+  - doc: hallway-note
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: harbor-sow
+    rule: amount
+    match: "two clinics"
+    reason: "Gives the reason for an amendment; the changed date it refers to is gold where the document states it."
+  - doc: lumen-brief
+    rule: status
+    match: "delayed"
+    reason: "Gives the reason for the extension; the new due date is gold where the document states it."
+  - doc: lumen-notes-1
+    rule: commitment
+    match: "will"
+    reason: "A scheduled event or a role stated in the future tense, not a promise to act; the date, place or person it states is already gold."
+  - doc: pinecrest-notes
+    rule: role
+    match: "Daniel Okafor"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: pinecrest-notes
+    rule: role
+    match: "Chris Taylor"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: pinecrest-notes
+    rule: role
+    match: "Kevin Walsh"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: pinecrest-notes
+    rule: role
+    match: "Rachel Kim"
+    reason: "An attendance or address list (Attendees, Present, From/To): it says who was there or who is written to, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: research-note
+    rule: status
+    match: "waiting"
+    reason: "Part of the gold interview method ('in the waiting room'); no status is stated."
+  - doc: status-report-1
+    rule: status
+    match: "Status"
+    reason: "A heading, title or column label, not a statement about a subject."
+  - doc: status-report-2
+    rule: status
+    match: "Status"
+    reason: "A heading, title or column label, not a statement about a subject."

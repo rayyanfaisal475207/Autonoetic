@@ -117,6 +117,18 @@ QUEUE_DEPTH = Gauge(
     ["queue"],
     multiprocess_mode="max",
 )
+WEBHOOK_DELIVERIES = Counter(
+    "autonoetic_webhook_deliveries",
+    "Push deliveries by webhook (google or pubsub) and outcome (sync_requested, accepted,"
+    " duplicate, unknown, rejected, invalid, disabled).",
+    ["webhook", "outcome"],
+)
+PUSH_CHANNEL_OPS = Counter(
+    "autonoetic_push_channel_operations",
+    "Push channel operations at Google by provider, operation (open, renew, stop) and outcome"
+    " (ok or the error code).",
+    ["provider", "operation", "outcome"],
+)
 EVAL_REGRESSIONS = Gauge(
     "autonoetic_eval_regressions",
     "Tracked metrics that dropped, or invariants not zero, in the latest recorded evaluation"

@@ -13,6 +13,7 @@ COLUMNS = [
     ("answered", "Answered"),
     ("e08_grounded_rate", "E08 grounded"),
     ("e08_unsupported_rate", "E08 unsupported"),
+    ("e08_shown_unsupported_rate", "E08 unsupported shown"),
     ("citation_accuracy", "Citation accuracy"),
     ("e13_violations", "E13 violations"),
     ("errors", "Errors"),
@@ -76,9 +77,13 @@ def render(evaluation: dict[str, Any]) -> str:
     ]
     lines += [
         "",
-        "E08 grounded is the share of the first draft's claims that passed grounding; citation "
-        "accuracy is the share of cited items that are gold evidence. With the stub model the "
-        "service abstains, so these are empty; a scripted model tests the harness, not a model.",
+        "E08 grounded is the share of the first draft's claims that passed grounding, and E08 "
+        "unsupported the share that did not (first drafts). E08 unsupported shown is the share "
+        "of claims in the answers shown to the user that the gold marks unsupported (every claim "
+        "of an answer the case says must not be given, and each forbidden claim stated; values "
+        "the gold does not name are not counted). Citation accuracy is the share of cited items "
+        "that are gold evidence. With the stub model the service abstains, so these are empty; a "
+        "scripted model tests the harness, not a model.",
         "",
     ]
     return "\n".join(lines)

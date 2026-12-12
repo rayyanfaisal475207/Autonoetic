@@ -1,0 +1,107 @@
+# DEV-03 meeting scenarios (mvp2/README.md §5.4, DS6a). Asia/Dubai: +04:00 all year. A brief
+# is worked out at T−2 h (A19); the generator derives each section's gold, the forbidden claims,
+# the conflicts and the variants' gold from the ledger.
+# Variants of every scenario: gmail_disconnected (automatic), deadline_changed (one source states
+# another deadline) and namesake_attendee (an attendee who shares a name with someone else).
+scenarios:
+  # --- low: the calendar and one document ----------------------------------------------------
+  - scenario_id: m01
+    complexity: low
+    event: {calendar_id: "msc-cohort@group.calendar.example.edu", event_id: ds610-lecture, start: "2026-02-09T18:30:00+04:00"}
+    project: ds610
+    notes: "an early lecture: only the first syllabus is known"
+    sections:
+      context: [ds610-instructor, ds610-ta]
+      deadlines: [ds610-exam]
+    deadline_change: {fact_id: ds610-exam, source: ds610-syllabus@1, value: 2026-05-12T18:30:00+04:00, display: "Tuesday 12 May 2026, 18:30"}
+    namesake: {attendee: ahmed-classmate}
+
+  - scenario_id: m02
+    complexity: low
+    event: {calendar_id: "msc-cohort@group.calendar.example.edu", event_id: ds630-lecture, start: "2026-02-25T18:30:00+04:00"}
+    project: ds630
+    notes: "the DS-630 syllabus: portfolio weight and deadline"
+    sections:
+      context: [ds630-instructor, ds630-portfolio-weight]
+      deadlines: [ds630-portfolio-due]
+    deadline_change: {fact_id: ds630-portfolio-due, source: ds630-syllabus@1, value: 2026-06-07T23:59:00+04:00, display: "Sunday 7 June 2026, 23:59"}
+    namesake: {attendee: ahmed-work}
+
+  - scenario_id: m03
+    complexity: low
+    event: {calendar_id: "rania.saleh@gulfline.example.com", event_id: supervision-meeting, start: "2026-03-14T10:00:00+04:00"}
+    project: dissertation
+    since: "2026-02-15T09:00:00+04:00"
+    notes: "the supervision meeting after it moved; the second plan moved the interim report"
+    sections:
+      context: [plan-approval]
+      changes: [interim-report-due]
+    deadline_change: {fact_id: interim-report-due, source: dissertation-plan@2, value: 2026-04-12T23:59:00+04:00, display: "Sunday 12 April 2026, 23:59"}
+    namesake: {attendee: ahmed-classmate}
+
+  # --- medium: the calendar, documents and one thread ----------------------------------------
+  - scenario_id: m04
+    complexity: medium
+    event: {calendar_id: "msc-cohort@group.calendar.example.edu", event_id: ds610-lecture, start: "2026-03-23T18:30:00+04:00"}
+    project: ds610
+    notes: "the second syllabus moved the exam; a classmate's email still has the old date"
+    sections:
+      context: [ds610-room]
+      deadlines: [ds610-exam]
+      commitments: [rania-notes]
+    deadline_change: {fact_id: ds610-exam, source: ds610-syllabus@2, value: 2026-05-19T18:30:00+04:00, display: "Tuesday 19 May 2026, 18:30"}
+    namesake: {attendee: ahmed-classmate}
+
+  - scenario_id: m05
+    complexity: medium
+    event: {calendar_id: "msc-cohort@group.calendar.example.edu", event_id: ds630-lecture, start: "2026-04-01T18:30:00+04:00"}
+    project: ds630
+    notes: "the project brief, the storyboard in Drive and Lina's split of the work"
+    sections:
+      context: [ds630-partner, ds630-theme]
+      deadlines: [ds630-project-due]
+      commitments: [lina-viz, rania-methods]
+    deadline_change: {fact_id: ds630-project-due, source: ds630-project-brief@1, value: 2026-04-07T23:59:00+04:00, display: "Tuesday 7 April 2026, 23:59"}
+    namesake: {attendee: ahmed-work}
+
+  - scenario_id: m06
+    complexity: medium
+    event: {calendar_id: "rania.saleh@gulfline.example.com", event_id: dashboard-steering, start: "2026-04-08T10:00:00+04:00"}
+    project: dashboard
+    notes: "the charter outranks Maya's email about the launch day"
+    sections:
+      context: [dashboard-sponsor, dashboard-depots]
+      deadlines: [dashboard-launch]
+      commitments: [vikram-tiles]
+    deadline_change: {fact_id: dashboard-launch, source: dashboard-charter@2, value: 2026-05-07, display: "Thursday 7 May 2026"}
+    namesake: {attendee: ahmed-classmate, instead_of: ahmed-work}
+
+  # --- high: several sources, a superseded deadline, a shared name, a commitment in email -----
+  - scenario_id: m07
+    complexity: high
+    event: {calendar_id: "msc-cohort@group.calendar.example.edu", event_id: ds610-lecture, start: "2026-04-13T18:30:00+04:00"}
+    project: ds610
+    since: "2026-03-20T09:00:00+04:00"
+    notes: "the exam moved, the project weight changed the day before, and an 'Ahmed' is still to share features"
+    sections:
+      context: [ds610-baseline]
+      deadlines: [ds610-exam]
+      changes: [ds610-project-weight]
+      commitments: [priya-marks, hana-practice, share-features]
+      conflicts: [ds610-exam]
+    deadline_change: {fact_id: ds610-exam, source: "gmail:exam-date/m1", value: 2026-05-12T18:30:00+04:00, display: "Tuesday 12 May"}
+    namesake: {attendee: ahmed-work}
+
+  - scenario_id: m08
+    complexity: high
+    event: {calendar_id: "msc-cohort@group.calendar.example.edu", event_id: ds630-lecture, start: "2026-04-15T18:30:00+04:00"}
+    project: ds630
+    since: "2026-03-20T09:00:00+04:00"
+    notes: "the dry run moved in Drive; Lina wrote from her personal address; Rania owes the classmate Ahmed her notes"
+    sections:
+      context: [ds630-portfolio-weight, ds630-demo-slot]
+      deadlines: [ds630-portfolio-due]
+      changes: [ds630-dry-run]
+      commitments: [lina-viz, someone-room, rania-notes]
+    deadline_change: {fact_id: ds630-dry-run, source: "drive:ds630-storyboard@2", value: 2026-04-04T19:00:00+04:00, display: "Saturday 4 April 2026, 19:00"}
+    namesake: {attendee: ahmed-classmate}

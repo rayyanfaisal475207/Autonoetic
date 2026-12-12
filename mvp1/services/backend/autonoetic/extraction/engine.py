@@ -11,14 +11,25 @@ single answer. A failed gleaning call keeps the first answer. Extraction runs in
 off the answer path, so the extra call costs ingestion time only.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from autonoetic.extraction.draft import DraftEntity, DraftExtraction
 from autonoetic.extraction.emails import add_stated_emails
-from autonoetic.extraction.prompt import GLEAN_REQUEST, PromptChunk, build_messages
-from autonoetic.extraction.tables import add_table_dates
+from autonoetic.extraction.exclusions import drop_excluded
+from autonoetic.extraction.names import reanchor_dates, reanchor_names
+from autonoetic.extraction.prompt import (
+    GLEAN_REQUEST,
+    PROMPT_VERSION,
+    VALUE_PREDICATES,
+    PromptChunk,
+    build_messages,
+    build_value_messages,
+)
+from autonoetic.extraction.roles import add_role_claims
+from autonoetic.extraction.spans import drop_repeated_values, extend_values
+from autonoetic.extraction.tables import add_row_events, add_table_dates
 from autonoetic.extraction.verify import BatchVerification, ChunkText, name_key, verify_batch
 from autonoetic.llm_gateway import (
     BudgetExceededError,
@@ -32,6 +43,7 @@ from autonoetic.llm_gateway import (
     UsageLog,
 )
 from autonoetic.llm_gateway.types import CallRecord, Message
+from autonoetic.safety.injection import REMOVED
 
 ROUTE = "extraction"
 BATCH_TOKENS = 2500
@@ -163,6 +175,87 @@ def plan_batches(
     return batches
 
 
+def shown_text(chunk: ChunkText) -> str:
+    """The chunk as the model sees it: injected text the detector found (``chunk.injected``,
+    AUTONOETIC_INJECTION_SCAN=all) is replaced by a marker, so the model can neither follow
+    it nor quote it back (in its draft, or in the gleaning turn that replays the draft)."""
+    text = chunk.text
+    for start, end in sorted(chunk.injected, reverse=True):
+        text = text[:start] + REMOVED + text[end:]
+    return text
+
+
+def _value_pass(
+    gateway: LlmGateway,
+    ctx: CallContext,
+    route: str,
+    document: ExtractionInput,
+    batch: Sequence[ChunkText],
+    draft: DraftExtraction,
+) -> DraftExtraction:
+    """One more call for the value predicates (``VALUE_PREDICATES``), merged into ``draft``.
+    Only its value claims and the entities they need are kept; a failed call keeps ``draft``."""
+    messages = build_value_messages(
+        title=document.title,
+        chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
+        entities=[(e.ref, e.type.value, e.name) for e in draft.entities],
+        provenance=document.provenance,
+    )
+    try:
+        extra = gateway.generate_structured(ctx, route, messages, DraftExtraction).value
+    except GatewayError:
+        return draft
+    claims = [
+        c
+        for c in extra.claims
+        if c.predicate in VALUE_PREDICATES and c.value and not c.date_text and c.object is None
+    ]
+    used = {c.subject for c in claims}
+    known = {e.ref for e in draft.entities}
+    entities = [e for e in extra.entities if e.ref in used and e.ref not in known]
+    return merge_drafts(
+        draft,
+        extra.model_copy(
+            update={"entities": entities, "claims": claims, "commitments": [], "goals": []}
+        ),
+    )
+
+
+def finish_batch(
+    draft: DraftExtraction,
+    batch: Sequence[ChunkText],
+    document: ExtractionInput,
+    *,
+    steps: frozenset[str] = frozenset(),
+) -> BatchVerification:
+    """Everything after the model: the deterministic complements, then verification against
+    the chunk text. Pure, so a saved draft gives the same result again."""
+    if "names" in steps:
+        draft = reanchor_names(draft, batch)
+    if "dates" in steps:
+        draft = reanchor_dates(draft)
+    draft = add_stated_emails(draft, batch)
+    if "tables" in steps:
+        draft = add_row_events(draft, batch)
+    draft = add_table_dates(draft, batch)
+    if "spans" in steps:
+        draft = extend_values(draft)
+    if "dedupe" in steps:
+        draft = drop_repeated_values(draft, batch)
+    if "exclusions" in steps:
+        draft = drop_excluded(draft, batch, title=document.title)
+    if "roles" in steps:
+        draft = add_role_claims(draft, batch, title=document.title)
+    return verify_batch(
+        draft,
+        batch,
+        anchor=document.anchor,
+        timezone=document.timezone,
+        self_name_key=name_key(document.user_name) if document.user_name else None,
+        self_email=document.user_email,
+    )
+
+
 def extract(
     gateway: LlmGateway,
     ctx: CallContext,
@@ -171,22 +264,29 @@ def extract(
     route: str = ROUTE,
     batch_tokens: int = BATCH_TOKENS,
     gleaning: int = GLEANING_PASSES,
+    prompt_version: str = PROMPT_VERSION,
+    steps: frozenset[str] = frozenset(),
+    value_pass: bool = False,
+    on_draft: Callable[[list[str], DraftExtraction], None] | None = None,
 ) -> ExtractionOutcome:
+    """``steps``: the deterministic post-extraction steps to apply (``finish_batch``).
+    ``on_draft`` sees each batch's model draft (after gleaning, before any deterministic
+    step), so an evaluation can keep it and replay the later steps without a model."""
     outcome = ExtractionOutcome()
     log = UsageLog()
     gateway.add_usage_sink(log)
-    self_key = name_key(document.user_name) if document.user_name else None
     try:
         for batch in plan_batches(document.chunks, batch_tokens):
             labels = [c.label for c in batch]
             messages = build_messages(
                 title=document.title,
-                chunks=[PromptChunk(c.label, c.text) for c in batch],
+                chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
                 anchor=document.anchor,
                 timezone=document.timezone,
                 user_name=document.user_name,
                 user_email=document.user_email,
                 provenance=document.provenance,
+                version=prompt_version,
             )
             try:
                 result = gateway.generate_structured(ctx, route, messages, DraftExtraction)
@@ -218,16 +318,11 @@ def extract(
                 except GatewayError:
                     break  # keep what the first answer found
                 draft = merge_drafts(draft, extra.value)
-            draft = add_stated_emails(draft, batch)
-            draft = add_table_dates(draft, batch)
-            verification = verify_batch(
-                draft,
-                batch,
-                anchor=document.anchor,
-                timezone=document.timezone,
-                self_name_key=self_key,
-                self_email=document.user_email,
-            )
+            if value_pass:
+                draft = _value_pass(gateway, ctx, route, document, batch, draft)
+            if on_draft is not None:
+                on_draft(labels, draft)
+            verification = finish_batch(draft, batch, document, steps=steps)
             outcome.batches.append(BatchResult(labels, verification, None))
     finally:
         gateway.remove_usage_sink(log)

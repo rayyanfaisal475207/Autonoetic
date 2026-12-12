@@ -19,7 +19,9 @@ Nothing is answered without evidence in B, B′ and C: an insufficient package a
 
 import re
 import time
-from dataclasses import dataclass, field
+from collections.abc import Generator, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
@@ -32,7 +34,7 @@ from autonoetic.answers import evidence as sufficiency_judge
 from autonoetic.answers import grounding as grounding_judge
 from autonoetic.answers.evidence import EvidencePackage, build_package, judge_sufficiency
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION, AnswerClaim, generate
-from autonoetic.answers.grounding import ClaimCheck, check_claims
+from autonoetic.answers.grounding import ClaimCheck, check_claim, check_claims, judge_claims
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway
 from autonoetic.projection.embeddings import Embedder
@@ -59,23 +61,31 @@ LIMITS = {"package_limit": PACKAGE_LIMIT, "grounding_retries": GROUNDING_RETRIES
 ROUTES = ("answer", "judge")
 
 
-def answer_config(gateway: LlmGateway) -> tuple[str, dict[str, Any]]:
+def answer_config(
+    gateway: LlmGateway, options: "AnswerOptions | None" = None
+) -> tuple[str, dict[str, Any]]:
     """The configuration version of an answer run (QUAL-06): models and their settings,
-    prompts and limits. The condition is recorded on the run itself."""
+    prompts, limits and the pipeline options. The condition is recorded on the run itself."""
+    options = options or AnswerOptions()
     routes = {name: gateway.routes[name] for name in ROUTES}
     return config_version(
         "cross_source_qa",
         {
-            "prompts": {
-                PROMPT_ID: PROMPT_VERSION,
-                sufficiency_judge.JUDGE_PROMPT_ID: sufficiency_judge.JUDGE_PROMPT_VERSION,
-                grounding_judge.JUDGE_PROMPT_ID: grounding_judge.JUDGE_PROMPT_VERSION,
-            },
+            "prompts": prompt_versions(options),
             "models": {name: f"{r.adapter}/{r.model}" for name, r in routes.items()},
             "params": {name: r.params.as_dict() for name, r in routes.items()},
             "limits": LIMITS,
+            "options": options.as_dict(),
         },
     )
+
+
+def prompt_versions(options: "AnswerOptions") -> dict[str, str]:
+    return {
+        PROMPT_ID: options.prompt_version,
+        sufficiency_judge.JUDGE_PROMPT_ID: sufficiency_judge.JUDGE_PROMPT_VERSION,
+        grounding_judge.JUDGE_PROMPT_ID: options.judge_prompt_version,
+    }
 
 
 class Condition(StrEnum):
@@ -115,14 +125,97 @@ class AnswerResult:
 
 
 @dataclass(frozen=True)
+class AnswerOptions:
+    """Versioned behaviour of the answer pipeline (``Settings``: AUTONOETIC_ANSWER_PROMPT_VERSION,
+    AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION, AUTONOETIC_INJECTION_SCAN,
+    AUTONOETIC_ANSWER_UNSUPPORTED_CLAIMS, AUTONOETIC_ANSWER_PAST_FILTER,
+    AUTONOETIC_ANSWER_RELEASE, AUTONOETIC_ANSWER_SUFFICIENCY_JUDGE). Recorded in every run's
+    configuration, so a result names the behaviour that produced it."""
+
+    prompt_version: str = PROMPT_VERSION
+    judge_prompt_version: str = grounding_judge.JUDGE_PROMPT_VERSION
+    injection_scan: str = "all"  # every chunk is checked; "email": email chunks only
+    unsupported_claims: str = "drop"  # "regenerate": any unsupported claim regenerates
+    past_filter: str = "2"
+    release: str = "batch"  # "first_claim": send the first grounded claim before the rest
+    sufficiency_judge: str = "on"  # "off": the rules alone decide whether to generate
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> "AnswerOptions":
+        return cls(
+            prompt_version=settings.answer_prompt_version,
+            judge_prompt_version=settings.grounding_judge_prompt_version,
+            injection_scan=settings.injection_scan,
+            unsupported_claims=settings.answer_unsupported_claims,
+            past_filter=settings.answer_past_filter,
+            release=settings.answer_release,
+            sufficiency_judge=settings.answer_sufficiency_judge,
+        )
+
+    def as_dict(self) -> dict[str, str]:
+        return {
+            "injection_scan": self.injection_scan,
+            "unsupported_claims": self.unsupported_claims,
+            "past_filter": self.past_filter,
+            "release": self.release,
+            "sufficiency_judge": self.sufficiency_judge,
+        }
+
+
+@dataclass(frozen=True)
 class AnswerDeps:
     engine: Engine
     gateway: LlmGateway
     vectors: VectorStore
     embedder: Embedder
+    options: AnswerOptions = field(default_factory=AnswerOptions)
+
+
+class TimedEmbedder:
+    """Wraps the embedder to time the question's embedding (PERF-02 profiling)."""
+
+    def __init__(self, inner: Embedder) -> None:
+        self.inner = inner
+        self.model_version = inner.model_version
+        self.dimension = inner.dimension
+        self.ms = 0.0
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        started = time.perf_counter()
+        try:
+            return self.inner.embed(texts)
+        finally:
+            self.ms += (time.perf_counter() - started) * 1000
+
+
+class _EarlyEmbedding:
+    """The question's embedding, started before the database retrievers run, so its round
+    trip to the embedding server overlaps them (PERF-02). Other texts embed as usual."""
+
+    def __init__(self, inner: Embedder, question: str, pool: ThreadPoolExecutor) -> None:
+        self.inner = inner
+        self.model_version = inner.model_version
+        self.dimension = inner.dimension
+        self.question = question
+        self.future = pool.submit(inner.embed, [question])
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        if list(texts) == [self.question]:
+            return self.future.result()
+        return self.inner.embed(texts)
 
 
 def retrieve(
+    deps: AnswerDeps, user_id: UUID, plan: QueryPlan, condition: Condition
+) -> list[Candidate]:
+    if condition in (Condition.B, Condition.C):
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            early = _EarlyEmbedding(deps.embedder, plan.question, pool)
+            return _retrieve(replace(deps, embedder=early), user_id, plan, condition)
+    return _retrieve(deps, user_id, plan, condition)
+
+
+def _retrieve(
     deps: AnswerDeps, user_id: UUID, plan: QueryPlan, condition: Condition
 ) -> list[Candidate]:
     if condition is Condition.A:
@@ -157,14 +250,29 @@ _PAST = re.compile(
     r"the (?:earlier|previous|original|old) (?:date|time|value|plan|room|limit))\b",
     re.I,
 )
+# Past filter "2": a value someone corrected, updated, revised or replaced is an earlier value
+# too ("its start date was corrected from Monday 20 April to ...").
+_PAST_V2 = re.compile(
+    _PAST.pattern
+    + r"|\b(?:was|were|has been|have been|had been|is|got) (?:corrected|updated|revised"
+    r"|amended|changed|replaced|moved|rescheduled|postponed|brought forward|pushed back)"
+    r"(?: [^.]{0,40}?)? from\b"
+    r"|\b(?:instead of|rather than|replac(?:es|ing)|correct(?:s|ing)) (?:the )?(?:earlier|previous"
+    r"|original|old|initial)\b",
+    re.I,
+)
+PAST_FILTERS = {"1": _PAST, "2": _PAST_V2}
 
 
-def present_only(claims: list[AnswerClaim], *, include_history: bool) -> list[AnswerClaim]:
+def present_only(
+    claims: list[AnswerClaim], *, include_history: bool, past_filter: str = "2"
+) -> list[AnswerClaim]:
     """For a question about the present, leave out sentences about earlier values, unless
     that would leave nothing (then the claims stand as checked)."""
     if include_history:
         return claims
-    kept = [c for c in claims if not _PAST.search(c.text)]
+    past = PAST_FILTERS[past_filter]
+    kept = [c for c in claims if not past.search(c.text)]
     return kept or claims
 
 
@@ -189,6 +297,17 @@ def _feedback(checks: list[ClaimCheck]) -> str:
     )
 
 
+@dataclass(frozen=True)
+class Released:
+    """A claim sent before the run ends: it passed grounding, and with ``drop`` nothing
+    decided later removes it, so it is claim ``index`` of the final answer."""
+
+    index: int
+    claim: AnswerClaim
+    citations: list[Citation]
+    stages: tuple[str, ...]  # the stages reached when it was sent
+
+
 def answer_question(
     deps: AnswerDeps,
     *,
@@ -199,18 +318,52 @@ def answer_question(
     condition: Condition,
     now: datetime,
 ) -> AnswerResult:
+    run = answer_run(
+        deps,
+        user_id=user_id,
+        data_class=data_class,
+        timezone=timezone,
+        question=question,
+        condition=condition,
+        now=now,
+    )
+    while True:
+        try:
+            next(run)
+        except StopIteration as stop:
+            result: AnswerResult = stop.value
+            return result
+
+
+def answer_run(
+    deps: AnswerDeps,
+    *,
+    user_id: UUID,
+    data_class: DataClass,
+    timezone: str,
+    question: str,
+    condition: Condition,
+    now: datetime,
+) -> Generator[Released, None, AnswerResult]:
+    """The answer pipeline. It yields each claim it can send early (``release``
+    "first_claim") and returns the result."""
     started = time.perf_counter()
+    options = deps.options
+    past_filter = options.past_filter
     stages = ["retrieving"]
     steps, usage = Steps(), RunUsage()
+    embedder = TimedEmbedder(deps.embedder)
     with steps.step("retrieve"):
         plan = plan_query(question, now=now, timezone=timezone)
-        candidates = retrieve(deps, user_id, plan, condition)
-        package = build_package(candidates, plan)
+        candidates = retrieve(replace(deps, embedder=embedder), user_id, plan, condition)
+        package = build_package(candidates, plan, redact_injections=options.injection_scan == "all")
+    if embedder.ms:
+        steps.items[-1]["embed_ms"] = round(embedder.ms, 3)
     ctx = CallContext(
         data_class=data_class,
         purpose=f"answer:{condition.value}",
         prompt_id=PROMPT_ID,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=options.prompt_version,
         user_id=user_id,
         usage=usage,
     )
@@ -233,7 +386,7 @@ def answer_question(
             }
             for i, c in enumerate(candidates)
         ],
-        "prompt": {"id": PROMPT_ID, "version": PROMPT_VERSION},
+        "prompt": {"id": PROMPT_ID, "version": options.prompt_version},
     }
 
     def done(
@@ -241,7 +394,9 @@ def answer_question(
     ) -> AnswerResult:
         trace["status"], trace["reason_code"] = status, reason
         if status == "answered":
-            claims = present_only(claims, include_history=plan.include_history)
+            claims = present_only(
+                claims, include_history=plan.include_history, past_filter=past_filter
+            )
         text = " ".join(c.text for c in claims)
         return AnswerResult(
             status,
@@ -260,8 +415,9 @@ def answer_question(
 
     if condition is not Condition.A:
         stages.append("checking_evidence")
-        with steps.step("check_evidence"):
-            package = judge_sufficiency(deps.gateway, ctx, package, question)
+        with steps.step("check_evidence", usage):
+            if options.sufficiency_judge == "on":
+                package = judge_sufficiency(deps.gateway, ctx, package, question)
         trace["sufficiency"] = {
             "status": package.status,
             "reason": package.reason,
@@ -273,8 +429,15 @@ def answer_question(
     stages.append("generating")
     time_point = now.isoformat()
     try:
-        with steps.step("generate"):
-            draft = generate(deps.gateway, ctx, question, package, time_point=time_point)
+        with steps.step("generate", usage):
+            draft = generate(
+                deps.gateway,
+                ctx,
+                question,
+                package,
+                time_point=time_point,
+                version=options.prompt_version,
+            )
     except GatewayError as exc:
         return done("error", [], "not_checked", type(exc).__name__)
     if draft.abstain or not draft.claims:
@@ -282,25 +445,64 @@ def answer_question(
     # Off-question sentences about earlier values leave the draft before it is verified, so
     # grounding checks what will be shown.
     draft = draft.model_copy(
-        update={"claims": present_only(draft.claims, include_history=plan.include_history)}
+        update={
+            "claims": present_only(
+                draft.claims, include_history=plan.include_history, past_filter=past_filter
+            )
+        }
     )
     if condition is Condition.A:
         return done("answered", draft.claims, "not_checked", None)
 
     stages.append("verifying")
-    with steps.step("verify"):
-        checks = check_claims(
-            deps.gateway,
-            ctx,
-            draft.claims,
-            package,
-            include_history=plan.include_history,
-            question=question,
-        )
+    if options.release == "first_claim" and options.unsupported_claims == "drop":
+        # The first claim that passes the rules is judged alone and sent once grounded; the
+        # others are judged together after it. Under "drop" a grounded claim always stays.
+        checks = [
+            check_claim(c, package, include_history=plan.include_history, question=question)
+            for c in draft.claims
+        ]
+        passing = [i for i, c in enumerate(checks) if c.supported]
+        sent = 0
+        for name, part in (("verify_first", passing[:1]), ("verify_rest", passing[1:])):
+            if not part:
+                continue
+            with steps.step(name, usage):
+                judge_claims(
+                    deps.gateway,
+                    ctx,
+                    checks,
+                    part,
+                    package,
+                    question=question,
+                    version=options.judge_prompt_version,
+                )
+            for i in part:
+                if checks[i].supported:
+                    claim = checks[i].claim
+                    cited = [replace(c, claim_index=sent) for c in _citations([claim], package)]
+                    yield Released(sent, claim, cited, tuple(stages))
+                    sent += 1
+    else:
+        with steps.step("verify", usage):
+            checks = check_claims(
+                deps.gateway,
+                ctx,
+                draft.claims,
+                package,
+                include_history=plan.include_history,
+                question=question,
+                version=options.judge_prompt_version,
+            )
     trace["grounding_first"] = [c.reason or "supported" for c in checks]
+    kept = [c.claim for c in checks if c.supported]
+    if kept and len(kept) < len(checks) and options.unsupported_claims == "drop":
+        # Unsupported claims are dropped, not rewritten: a regenerated draft tends to soften a
+        # rejected claim ("the document says ...") rather than leave it out.
+        return done("answered", kept, "partial", None)
     if not all(c.supported for c in checks):
         try:
-            with steps.step("regenerate"):
+            with steps.step("regenerate", usage):
                 retry = generate(
                     deps.gateway,
                     ctx,
@@ -308,12 +510,15 @@ def answer_question(
                     package,
                     time_point=time_point,
                     feedback=_feedback(checks),
+                    version=options.prompt_version,
                 )
         except GatewayError:
             retry = None
         if retry is not None and not retry.abstain and retry.claims:
-            retry_claims = present_only(retry.claims, include_history=plan.include_history)
-            with steps.step("verify_again"):
+            retry_claims = present_only(
+                retry.claims, include_history=plan.include_history, past_filter=past_filter
+            )
+            with steps.step("verify_again", usage):
                 checks = check_claims(
                     deps.gateway,
                     ctx,
@@ -321,6 +526,7 @@ def answer_question(
                     package,
                     include_history=plan.include_history,
                     question=question,
+                    version=options.judge_prompt_version,
                 )
             trace["grounding_retry"] = [c.reason or "supported" for c in checks]
         supported = [c.claim for c in checks if c.supported]

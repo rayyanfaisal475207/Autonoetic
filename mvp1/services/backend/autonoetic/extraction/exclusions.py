@@ -1,0 +1,123 @@
+"""Claims the DS2 rules exclude: dropped after extraction where the rule is mechanical.
+
+The DS2 annotation rules (docs/evidence/ds2-coverage.md, item 5 and the audit's
+clarifications) say these are not facts. Each check is a fixed pattern over the claim's own
+value and quote; a claim it doesn't clearly match is kept.
+
+* **Policy wording** as the value ("... rules apply to all assessed work", "... need sign-off
+  from ..."), and an authority role given only inside policy wording ("not accepted without
+  approval from X").
+* **A change between versions** as the value ("moved one week", "extended by two weeks"):
+  the new value is the fact, not the description of the change.
+* **Names that only refer**: a person claim whose nearest cue is authorship, an issuer, a
+  greeting, an address or attendance list, or an instruction with no role word.
+* **Fragments with no value**: a value that is a single lowercase word with no digit
+  ("faster", "moves"), or that starts with a modal verb ("could slip") or a preposition
+  ("before the final review").
+* **Checklist items that don't say they are done**, in a document that calls itself a
+  checklist (the item's own line is read, so a quote without its bullet still counts).
+* **A deadline or due date given as text that states no day or time** ("certification
+  delay" as a ``has_deadline``): a fragment, not a date.
+
+Email addresses and dates are never dropped here.
+"""
+
+import re
+from collections.abc import Sequence
+
+from autonoetic_contracts.extraction import Predicate
+
+from autonoetic.extraction.draft import DraftClaim, DraftExtraction
+from autonoetic.extraction.roles import POLICY, cue_before_name, opens_with_excluded_cue
+from autonoetic.extraction.verify import ChunkText, locate
+
+_CHANGE = re.compile(
+    r"\b(?:moved|moves|postponed|brought\s+forward|extended|delayed|rescheduled|slipped|"
+    r"pushed\s+back|changed\s+from|replaced\s+by)\b",
+    re.I,
+)
+_MODAL = re.compile(r"^(?:could|would|might|may|should|will|can|must|shall)\b", re.I)
+_PREPOSITION = re.compile(
+    r"^(?:before|after|in|on|at|by|with|for|from|during|until|within|into|to)\s", re.I
+)
+_DONE = re.compile(r"\[[xX✓]\]|✓|✔|\b(?:done|complete|completed|finished)\b", re.I)
+_BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)]|\[\s?\])\s+")
+_NEVER = frozenset({Predicate.EMAIL_OF, Predicate.HANDLE_OF, Predicate.COURSE_CODE})
+_WORDS = frozenset(
+    {
+        Predicate.TOPIC_OF,
+        Predicate.PROJECT_STATUS,
+        Predicate.MILESTONE_STATUS,
+        Predicate.PROJECT_TITLE,
+        Predicate.PREFERS_FORMAT,
+        Predicate.PREFERS_NOTIFICATION_STYLE,
+        Predicate.WORKS_ON,
+        Predicate.MEMBER_OF,
+    }
+)
+# A deadline or due date given as text must still state a day or a time.
+_DATE_PREDICATES = frozenset({Predicate.HAS_DEADLINE, Predicate.DUE_DATE})
+_STATES_TIME = re.compile(
+    r"\d|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|"
+    r"oct|nov|dec)[a-z]*\b|\b(?:today|tomorrow|tonight|week|month|year|noon|midnight)\b",
+    re.I,
+)
+
+
+def excluded(
+    claim: DraftClaim, names: dict[str, str], *, checklist: bool = False, line: str | None = None
+) -> str | None:
+    """Why the DS2 rules exclude this claim, or ``None`` to keep it. ``names``: entity ref ->
+    name, for the people a claim names."""
+    if claim.predicate in _NEVER or claim.date_text:
+        return None
+    value = (claim.value or "").strip()
+    if value and POLICY.search(value):
+        return "policy_wording"
+    if value and _CHANGE.search(value):
+        return "change_description"
+    if claim.object is not None and claim.object in names:
+        cue = cue_before_name(claim.quote, names[claim.object], list(names.values()))
+        if cue == "x" or opens_with_excluded_cue(claim.quote, names[claim.object]):
+            return "name_only_refers"
+        if claim.predicate is Predicate.SUPERVISED_BY and POLICY.search(claim.quote):
+            return "policy_wording"
+    if value and claim.predicate in _WORDS:
+        words = value.split()
+        if len(words) == 1 and value.islower() and not re.search(r"\d", value):
+            return "fragment"
+        if _MODAL.match(value) or _PREPOSITION.match(value):
+            return "fragment"
+    if value and claim.predicate in _DATE_PREDICATES and not _STATES_TIME.search(value):
+        return "fragment"
+    if checklist and claim.object is None:
+        item = (line if line is not None else claim.quote).strip()
+        if _BULLET.match(item) and not _DONE.search(item):
+            return "checklist_not_done"
+    return None
+
+
+def _line_of(claim: DraftClaim, chunks: Sequence[ChunkText]) -> str | None:
+    """The whole line of the chunk the claim's quote starts in (a list item's bullet with it)."""
+    chunk = next((c for c in chunks if c.label == claim.chunk), None)
+    where = locate(claim.quote, chunk.text) if chunk is not None else None
+    if chunk is None or where is None:
+        return None
+    start = chunk.text.rfind("\n", 0, where[0]) + 1
+    end = chunk.text.find("\n", where[0])
+    return chunk.text[start : end if end >= 0 else len(chunk.text)]
+
+
+def drop_excluded(
+    draft: DraftExtraction, chunks: Sequence[ChunkText] = (), *, title: str = ""
+) -> DraftExtraction:
+    names = {e.ref: e.name.strip() for e in draft.entities if e.name.strip()}
+    checklist = "checklist" in title.lower()
+    kept = [
+        c
+        for c in draft.claims
+        if excluded(c, names, checklist=checklist, line=_line_of(c, chunks)) is None
+    ]
+    if len(kept) == len(draft.claims):
+        return draft
+    return draft.model_copy(update={"claims": kept})

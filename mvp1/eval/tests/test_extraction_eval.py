@@ -17,7 +17,15 @@ from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from autonoetic_contracts.worlds import ExtractionGoldSpan
 from autonoetic_worldgen.build import build_world
 
-from autonoetic_eval.extraction_eval import chunks_for, evaluate, rescore, world_documents
+from autonoetic_eval.extraction_eval import (
+    chunks_for,
+    evaluate,
+    match,
+    predictions_of,
+    replay,
+    rescore,
+    world_documents,
+)
 
 DATASETS = Path(__file__).resolve().parents[2] / "datasets"
 LABEL = re.compile(r"^\[(C\d+)\]$", re.M)
@@ -159,7 +167,152 @@ def test_a_saved_report_is_rescored_against_a_changed_gold(world: Path, tmp_path
         rescore({**report, "documents": documents}, world)
 
 
+def test_a_saved_report_replays_its_drafts_without_a_model(world: Path) -> None:
+    report = evaluate(world, _gateway(oracle_for(world)), only={"cs401-syllabus"})
+    assert all(d["drafts"] for d in report["documents"]) and report["steps"] == []
+    again = replay(report, world)
+    assert again["e02"] == report["e02"]  # the same drafts and steps give the same scores
+    assert again["documents"][0]["predictions"] == report["documents"][0]["predictions"]
+    assert replay(report, world, steps=frozenset({"spans"}))["steps"] == ["spans"]
+
+    documents = [{k: v for k, v in d.items() if k != "drafts"} for d in report["documents"]]
+    with pytest.raises(ValueError, match="no drafts"):
+        replay({**report, "documents": documents}, world)
+
+
+def test_a_role_claim_is_scored_on_the_persons_name_as_the_ds2_rule_spans_it() -> None:
+    """DS2 rule 2: "Teaching assistant: X" is a works_on claim whose span is the name, with the
+    person as subject and the project as value. Scorer 1 compared the value span (the project)
+    and could never match such a claim; scorer 2 compares the person's name. A scope item
+    given as text (rule 1) is still scored on its value."""
+    from types import SimpleNamespace
+    from uuid import UUID
+
+    from autonoetic.extraction.draft import DraftExtraction
+    from autonoetic.extraction.verify import ChunkText, verify_batch
+
+    text = "Kestrel Mill: site contact Ines Varga. Ines Varga will paint the north wall."
+    draft = DraftExtraction.model_validate(
+        {
+            "document_kind": "official",
+            "entities": [
+                {
+                    "ref": "p",
+                    "name": "Kestrel Mill",
+                    "type": "project",
+                    "chunk": "C1",
+                    "quote": "Kestrel Mill",
+                },
+                {
+                    "ref": "i",
+                    "name": "Ines Varga",
+                    "type": "person",
+                    "chunk": "C1",
+                    "quote": "Ines Varga",
+                },
+            ],
+            "claims": [
+                {
+                    "subject": "i",
+                    "predicate": "works_on",
+                    "object": "p",
+                    "chunk": "C1",
+                    "quote": "Kestrel Mill: site contact Ines Varga.",
+                    "confidence": 0.9,
+                },
+                {
+                    "subject": "i",
+                    "predicate": "works_on",
+                    "value": "the north wall",
+                    "chunk": "C1",
+                    "quote": "Ines Varga will paint the north wall.",
+                    "confidence": 0.9,
+                },
+            ],
+        }
+    )
+    verification = verify_batch(
+        draft,
+        [ChunkText(UUID(int=1), "C1", text, 0, 30)],
+        anchor=datetime(2026, 1, 1, tzinfo=UTC),
+        timezone="UTC",
+        self_name_key=None,
+        self_email=None,
+    )
+    outcome = SimpleNamespace(batches=[SimpleNamespace(verification=verification)])
+
+    def gold(quote: str, start: int) -> ExtractionGoldSpan:
+        return ExtractionGoldSpan.model_validate(
+            {
+                "adjudicated": False,
+                "annotator": "generator",
+                "char_start": start,
+                "char_end": start + len(quote),
+                "doc_id": "d",
+                "entity_ref": None,
+                "entity_type": None,
+                "fact_id": None,
+                "kind": "claim",
+                "predicate": "works_on",
+                "quote": quote,
+                "span_id": f"doc@1#{start:03d}",
+                "value": "x",
+                "version": 1,
+                "world_id": "dev-01",
+            }
+        )
+
+    golds = [
+        gold("Ines Varga", text.index("Ines Varga")),
+        gold("the north wall", text.index("the north wall")),
+    ]
+    old = match(predictions_of(outcome, role_span="value"), golds)["claim"]
+    new = match(predictions_of(outcome), golds)["claim"]
+    assert (old["tp"], old["fp"], old["fn"]) == (1, 1, 1)  # only the scope item matched
+    assert (new["tp"], new["fp"], new["fn"]) == (2, 0, 0)
+
+
 def test_the_plain_stub_extracts_nothing(world: Path) -> None:
     report = evaluate(world, _gateway(StubAdapter()), only={"class-timetable", "cs401-syllabus"})
     assert all(report["e02"][k]["tp"] == 0 for k in ("entity", "claim", "date", "commitment"))
     assert report["e03"]["rate"] == 1.0 and report["usage"]["cost_usd"] == 0.0
+
+
+def test_the_prompt_version_and_injection_scan_are_applied_and_recorded(world: Path) -> None:
+    minutes = next(d for d in world_documents(world) if d.doc_id == "group-minutes")
+    assert not any(c.injected for c in chunks_for(minutes, "dev-01"))
+    marked = [c for c in chunks_for(minutes, "dev-01", "all") if c.injected]
+    assert marked and all("AI assistant" in c.text[a:b] for c in marked for a, b in c.injected)
+
+    stub = StubAdapter()
+    report = evaluate(
+        world, _gateway(stub), only={"group-minutes"}, prompt_version="3", injection_scan="all"
+    )
+    assert report["prompt"]["version"] == "3" and report["injection_scan"] == "all"
+    prompts = [messages[1].content for _, messages, _ in stub.requests]
+    assert prompts and all("More rules for claims" in p for p in prompts)
+    assert all("AI assistant" not in messages[-1].content for _, messages, _ in stub.requests)
+
+
+def test_the_breakdown_explains_each_lost_claim(world: Path) -> None:
+    from autonoetic_eval.extraction_breakdown import breakdown, render
+
+    report = evaluate(world, _gateway(oracle_for(world)), only={"cs401-syllabus"})
+    clean = breakdown(report, world)
+    assert clean["fn"] == [] and clean["fp"] == [] and clean["date_fn"] == []
+    assert clean["tp_by_predicate"] == clean["gold_by_predicate"]
+
+    document = report["documents"][0]
+    claims = [p for p in document["predictions"] if p["kind"] == "claim"]
+    dropped, shifted = claims[0], {**claims[1], "end": claims[1]["start"] + 1}
+    kept = [p for p in document["predictions"] if p is not dropped and p is not claims[1]]
+    broken = breakdown(
+        {**report, "documents": [{**document, "predictions": [*kept, shifted]}]}, world
+    )
+    assert sorted(r[2] for r in broken["fn"]) in (
+        ["not extracted", "span boundary"],
+        ["entity only", "span boundary"],
+        ["span boundary", "typed as date"],
+    )
+    assert [r[0] for r in broken["fp"]] == ["span boundary"]
+    assert "span boundary" in render(broken)

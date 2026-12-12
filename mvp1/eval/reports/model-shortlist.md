@@ -53,10 +53,12 @@ The embedder decision needs one more run: condition C on DEV-01 and DEV-02 with 
 
 | Model | Licence (from the model card) | Commercial use | Attribution or notice | Use restrictions | Checked by, date |
 |---|---|---|---|---|---|
-| Qwen3.5-4B (champion) | | | | | |
-| Qwen3.5-9B (backup) | | | | | |
-| `qwen3-embedding:0.6b` (embedder in use) | | | | | |
-| `bge-m3` (embedder candidate) | | | | | |
+| Qwen3.5-4B (champion) | Apache 2.0: card metadata `apache-2.0` and the full Apache 2.0 text in the repository's [LICENSE](https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE) ("Copyright 2026 Alibaba Cloud"). Ollama's [`qwen3.5:4b`](https://ollama.com/library/qwen3.5:4b) page shows the same Apache 2.0 licence. [Card](https://huggingface.co/Qwen/Qwen3.5-4B) | Allowed: Apache 2.0 has no field-of-use limit | Ship a copy of the licence; keep the copyright and attribution notices; mark files we change (Apache 2.0 §4). No NOTICE file was checked for | None on the card (no use policy or extra terms). No trademark rights (§6) | |
+| Qwen3.5-9B (backup) | Apache 2.0: card metadata `apache-2.0` and the full Apache 2.0 text in the repository's [LICENSE](https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE) ("Copyright 2026 Alibaba Cloud"). Ollama's `qwen3.5:9b` page was not checked. [Card](https://huggingface.co/Qwen/Qwen3.5-9B) | Allowed: Apache 2.0 | As for the 4B | None on the card | |
+| `qwen3-embedding:0.6b` (embedder in use) | Card metadata `apache-2.0`, but **the repository has no LICENSE file** (404), and the card's text calls it "the latest proprietary model of the Qwen family". Ollama's [`qwen3-embedding`](https://ollama.com/library/qwen3-embedding) page shows no licence. [Card](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) | Allowed if Apache 2.0 applies; **to confirm** | As for Apache 2.0, if it applies | None on the card | |
+| `bge-m3` (embedder candidate) | Card metadata `mit`. **The repository has no LICENSE file** (404; none in the file list), and the README was not read. Ollama's [`bge-m3`](https://ollama.com/library/bge-m3) page shows no licence. [Card](https://huggingface.co/BAAI/bge-m3) | Allowed if MIT applies; **to confirm** | MIT: keep the copyright and permission notice. The card asks for a citation | None on the card | |
+
+Read from the cards on 2026-12-10, through a page fetch rather than the browser extension. **Before signing "Checked by", a person must confirm each row**, in particular: whether the "proprietary" wording on the Qwen3-Embedding card changes anything given its `apache-2.0` tag and missing LICENSE file; and the licence text for `bge-m3` (its README, or BAAI's FlagEmbedding repository), since only the metadata tag says MIT.
 
 The other candidates were only evaluated, so they need no review unless one is chosen later.
 

@@ -40,14 +40,15 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 # Bump when DEFAULT_RATE_LIMITS changes, so evidence and dashboards can name the policy.
-RATE_LIMIT_POLICY_VERSION = "2026-12-07"
+RATE_LIMIT_POLICY_VERSION = "2026-12-09"
 
-AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, DEFAULT = (
+AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, DEFAULT = (
     "auth",
     "upload",
     "chat",
     "connector_sync",
     "feedback",
+    "webhook",
     "default",
 )
 
@@ -63,6 +64,9 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/connections/drive/picker"): CONNECTOR_SYNC,  # picking starts syncs
     ("PUT", "/api/v1/connections/gmail/labels"): CONNECTOR_SYNC,  # selecting starts a sync
     ("POST", "/api/v1/feedback"): FEEDBACK,
+    # Counted per channel (Calendar, Drive) or per client IP (Pub/Sub); never per user.
+    ("POST", "/api/v1/webhooks/google"): WEBHOOK,
+    ("POST", "/api/v1/webhooks/pubsub"): WEBHOOK,
 }
 
 

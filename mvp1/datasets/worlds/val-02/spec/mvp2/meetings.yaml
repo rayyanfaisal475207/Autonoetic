@@ -1,0 +1,108 @@
+# VAL-02 meeting scenarios (mvp2/README.md §5.4, DS6a). America/New_York: -04:00 from 8 March
+# 2026, -05:00 before. A brief is worked out at T−2 h (A19); the generator derives each section's
+# gold, the forbidden claims, the conflicts and the variants' gold from the ledger.
+# Variants of every scenario: gmail_disconnected (automatic), deadline_changed (one source states
+# another deadline) and namesake_attendee (an attendee who shares a name with someone else).
+scenarios:
+  # --- low: the calendar and one document ----------------------------------------------------
+  - scenario_id: m01
+    complexity: low
+    event: {calendar_id: "daniel@okafor-advisory.example.com", event_id: harbor-checkin, start: "2026-02-10T10:00:00-05:00"}
+    project: harborview
+    notes: "an early check-in: only the first statement of work is known"
+    sections:
+      context: [harbor-sponsor, harbor-sow-status]
+      deadlines: [harbor-research-due]
+    deadline_change: {fact_id: harbor-research-due, source: harbor-sow@1, value: 2026-03-27T17:00:00-04:00, display: "Friday 27 March 2026, 17:00"}
+    namesake: {attendee: chris-designer}
+
+  - scenario_id: m02
+    complexity: low
+    event: {calendar_id: "pinecrest-project@group.calendar.example.com", event_id: pinecrest-standup, start: "2026-02-19T09:30:00-05:00"}
+    project: pinecrest
+    notes: "the first proposal: sponsor, scope and launch"
+    sections:
+      context: [pinecrest-sponsor, pinecrest-scope]
+      deadlines: [pinecrest-launch]
+    deadline_change: {fact_id: pinecrest-launch, source: pinecrest-proposal@1, value: 2026-05-01, display: "Friday 1 May 2026"}
+    namesake: {attendee: chris-pinecrest}
+
+  - scenario_id: m03
+    complexity: low
+    event: {calendar_id: "daniel@okafor-advisory.example.com", event_id: lumen-workshop, start: "2026-03-13T13:00:00-04:00"}
+    project: lumen
+    since: "2026-03-01T09:00:00-05:00"
+    notes: "the workshop after it moved; the extended brief moved the report deadline that morning"
+    sections:
+      context: [lumen-sponsor, lumen-sample]
+      changes: [lumen-survey-due]
+    deadline_change: {fact_id: lumen-survey-due, source: lumen-brief@2, value: 2026-04-24T17:00:00-04:00, display: "Friday 24 April 2026, 17:00"}
+    namesake: {attendee: chris-designer}
+
+  # --- medium: the calendar, documents and one thread ----------------------------------------
+  - scenario_id: m04
+    complexity: medium
+    event: {calendar_id: "daniel@okafor-advisory.example.com", event_id: harbor-checkin, start: "2026-03-24T10:00:00-04:00"}
+    project: harborview
+    notes: "the amended research date; IT's email still has the old one; Daniel owes Megan a summary"
+    sections:
+      context: [harbor-clinics, interview-method]
+      deadlines: [harbor-research-due]
+      commitments: [daniel-summary]
+    deadline_change: {fact_id: harbor-research-due, source: harbor-sow@2, value: 2026-04-10T17:00:00-04:00, display: "Friday 10 April 2026, 17:00"}
+    namesake: {attendee: chris-designer}
+
+  - scenario_id: m05
+    complexity: medium
+    event: {calendar_id: "pinecrest-project@group.calendar.example.com", event_id: pinecrest-standup, start: "2026-04-09T09:30:00-04:00"}
+    project: pinecrest
+    notes: "the revised proposal, the data request and Kevin's split of the work"
+    sections:
+      context: [pinecrest-scope, data-extract-format]
+      deadlines: [pinecrest-launch]
+      commitments: [kevin-definitions, daniel-pages]
+    deadline_change: {fact_id: pinecrest-launch, source: pinecrest-proposal@2, value: 2026-05-15, display: "Friday 15 May 2026"}
+    namesake: {attendee: chris-pinecrest}
+
+  - scenario_id: m06
+    complexity: medium
+    event: {calendar_id: "daniel@okafor-advisory.example.com", event_id: pinecrest-steering, start: "2026-04-14T11:00:00-04:00"}
+    project: pinecrest
+    notes: "the proposal outranks Kevin's email about the launch day; the fee changed two days before"
+    sections:
+      context: [pinecrest-sponsor, pinecrest-fee]
+      deadlines: [pinecrest-launch]
+      commitments: [kevin-definitions]
+    deadline_change: {fact_id: pinecrest-launch, source: pinecrest-proposal@3, value: 2026-05-15, display: "Friday 15 May 2026"}
+    namesake: {attendee: chris-designer, instead_of: chris-pinecrest}
+
+  # --- high: several sources, a superseded deadline, a shared name, a commitment in email -----
+  - scenario_id: m07
+    complexity: high
+    event: {calendar_id: "daniel@okafor-advisory.example.com", event_id: harbor-checkin, start: "2026-04-14T10:00:00-04:00"}
+    project: harborview
+    since: "2026-03-20T09:00:00-04:00"
+    notes: "the journey map review moved in Drive, the form platform is settled by email, and a 'Chris' owes the screen mockups"
+    sections:
+      context: [form-platform, journey-stages]
+      deadlines: [harbor-final-due]
+      changes: [journey-review]
+      commitments: [megan-feedback, chris-screens, megan-board-pack]
+      conflicts: [harbor-research-due]
+    deadline_change: {fact_id: harbor-final-due, source: harbor-sow@2, value: 2026-06-05T17:00:00-04:00, display: "Friday 5 June 2026, 17:00"}
+    namesake: {attendee: chris-pinecrest}
+
+  - scenario_id: m08
+    complexity: high
+    event: {calendar_id: "pinecrest-project@group.calendar.example.com", event_id: pinecrest-standup, start: "2026-04-16T09:30:00-04:00"}
+    project: pinecrest
+    since: "2026-03-20T09:00:00-04:00"
+    notes: "the demo moved in Drive; Kevin's email has the old launch; the risk officer Chris owes the risk flags"
+    sections:
+      context: [risk-threshold, approval-rate]
+      deadlines: [pinecrest-launch]
+      changes: [pinecrest-demo]
+      commitments: [kevin-definitions, chris-risk-flags, daniel-pages]
+      conflicts: [pinecrest-launch]
+    deadline_change: {fact_id: pinecrest-launch, source: "gmail:launch-check/m1", value: 2026-05-01, display: "Friday 1 May"}
+    namesake: {attendee: chris-designer}

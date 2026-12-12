@@ -1,0 +1,8 @@
+# Seeding allow-list (A27): the only Google accounts the seeding tool will write to.
+# Copy to seeding-allowlist.txt (git-ignored) and list each synthetic test account with the
+# world(s) it may receive. Never a personal account. One account per line:
+#
+#   <account address> <world id> [<world id> ...]
+#
+autonoetic.synthetic.dev02@example.com dev-02
+autonoetic.synthetic.dev01@example.com dev-01

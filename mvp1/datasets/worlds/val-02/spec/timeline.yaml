@@ -1,0 +1,44 @@
+# VAL-02 timeline (America/New_York: -05:00 until 8 March 2026, -04:00 after).
+steps:
+  - {step: 1, at: "2026-02-01T09:00:00-05:00", kind: upload, doc_id: harbor-sow, version: 1}
+  - {step: 2, at: "2026-02-01T09:20:00-05:00", kind: upload, doc_id: pinecrest-proposal, version: 1}
+  - {step: 3, at: "2026-02-02T10:00:00-05:00", kind: upload, doc_id: lumen-brief, version: 1}
+  - {step: 4, at: "2026-02-02T18:00:00-05:00", kind: connect_calendar, note: "selects the primary and Pinecrest Project calendars, not Family"}
+  - {step: 5, at: "2026-02-03T11:00:00-05:00", kind: upload, doc_id: coworking-schedule, version: 1}
+  - {step: 6, at: "2026-02-04T09:00:00-05:00", kind: upload, doc_id: tax-note, version: 1}
+  - {step: 7, at: "2026-02-05T14:00:00-05:00", kind: upload, doc_id: subcontract, version: 1}
+  - {step: 8, at: "2026-02-06T15:00:00-05:00", kind: upload, doc_id: invoice-terms, version: 1}
+  - {step: 9, at: "2026-02-09T10:00:00-05:00", kind: upload, doc_id: research-note, version: 1}
+  - {step: 10, at: "2026-02-10T16:00:00-05:00", kind: upload, doc_id: planning-note, version: 1}
+  - {step: 11, at: "2026-02-11T12:00:00-05:00", kind: upload, doc_id: pinecrest-notes, version: 1}
+  - {step: 12, at: "2026-02-12T17:00:00-05:00", kind: upload, doc_id: todo-list, version: 1}
+  - {step: 13, at: "2026-02-13T15:00:00-05:00", kind: upload, doc_id: insurance-certificate, version: 1}
+  - {step: 14, at: "2026-02-16T11:00:00-05:00", kind: upload, doc_id: data-request, version: 1}
+  - {step: 15, at: "2026-02-17T14:00:00-05:00", kind: upload, doc_id: change-request, version: 1}
+  - {step: 16, at: "2026-02-18T16:00:00-05:00", kind: upload, doc_id: lumen-notes-1, version: 1}
+  - {step: 17, at: "2026-02-20T10:00:00-05:00", kind: upload, doc_id: lumen-nda, version: 1}
+  - {step: 18, at: "2026-02-23T09:00:00-05:00", kind: replace, doc_id: harbor-sow, version: 2}
+  - {step: 19, at: "2026-02-25T15:00:00-05:00", kind: upload, doc_id: lumen-notes-2, version: 1}
+  - {step: 20, at: "2026-02-27T16:00:00-05:00", kind: upload, doc_id: status-report-1, version: 1}
+  - {step: 21, at: "2026-03-02T09:00:00-05:00", kind: calendar_change, calendar_change: move-lumen-workshop}
+  - {step: 22, at: "2026-03-03T11:00:00-05:00", kind: replace, doc_id: pinecrest-proposal, version: 2}
+  - {step: 23, at: "2026-03-04T18:00:00-05:00", kind: correct, fact_id: q2-tax-payment, corrected_value: "Monday 15 June 2026", note: "the planning note had the wrong day; the payment is due on the 15th"}
+  - {step: 24, at: "2026-03-05T10:00:00-05:00", kind: upload, doc_id: meetup-flyer, version: 1}
+  - {step: 25, at: "2026-03-06T14:00:00-05:00", kind: upload, doc_id: hallway-note, version: 1}
+  - {step: 26, at: "2026-03-09T10:00:00-04:00", kind: replace, doc_id: change-request, version: 2}
+  - {step: 27, at: "2026-03-10T15:00:00-04:00", kind: upload, doc_id: status-report-2, version: 1}
+  - {step: 28, at: "2026-03-11T09:00:00-04:00", kind: upload, doc_id: style-guide, version: 1}
+  - {step: 29, at: "2026-03-12T09:00:00-04:00", kind: calendar_change, calendar_change: move-harbor-instance}
+  - {step: 30, at: "2026-03-13T10:00:00-04:00", kind: replace, doc_id: lumen-brief, version: 2}
+  - {step: 31, at: "2026-03-16T10:00:00-04:00", kind: upload, doc_id: workshop-notes, version: 1}
+  - {step: 32, at: "2026-03-18T09:00:00-04:00", kind: calendar_change, calendar_change: cancel-tax-appointment}
+  - {step: 33, at: "2026-03-20T18:00:00-04:00", kind: correct, fact_id: tax-rate, corrected_value: "25% of every invoice", note: "Nina Alvarez advised a lower set-aside after the first quarter"}
+  - {step: 34, at: "2026-03-23T09:00:00-04:00", kind: calendar_change, calendar_change: cancel-standup-instance}
+  - {step: 35, at: "2026-03-25T10:00:00-04:00", kind: upload, doc_id: lumen-notes-3, version: 1}
+  - {step: 36, at: "2026-03-28T10:00:00-04:00", kind: goal_change, goal_id: hire-designer, note: "abandoned: the subcontract with the designer covers the spring work"}
+  - {step: 37, at: "2026-03-30T09:00:00-04:00", kind: delete, doc_id: meetup-flyer, note: "its facts exist only in this document"}
+  - {step: 38, at: "2026-04-02T15:00:00-04:00", kind: replace, doc_id: invoice-terms, version: 2}
+  - {step: 39, at: "2026-04-07T20:00:00-04:00", kind: delete, doc_id: workshop-notes, note: "the survey deadline is also in the Lumen brief, so the fact remains"}
+  - {step: 40, at: "2026-04-12T10:00:00-04:00", kind: replace, doc_id: pinecrest-proposal, version: 3}
+  - {step: 41, at: "2026-04-14T09:00:00-04:00", kind: goal_change, goal_id: pinecrest-retainer, note: "the steering group asked for a retainer quote after launch"}
+  - {step: 42, at: "2026-05-04T10:00:00-04:00", kind: replace, doc_id: harbor-sow, version: 3}

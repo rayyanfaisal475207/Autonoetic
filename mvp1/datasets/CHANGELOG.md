@@ -3,6 +3,27 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## Unreleased: the new worlds DEV-03 and VAL-02 (DS4 part 2)
+
+Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0, unchanged. The existing worlds' outputs are unchanged: in `dvc.lock`, every output hash of DEV-01, DEV-02, VAL-01 and DS3 is kept.
+
+- DEV-03 (development; a data analyst doing a part-time master's, Asia/Dubai; seed 403). English only, built with all sources. MVP 1 part: 25 documents (32 files with versions), 53 facts, 7 commitments, 30 cases in MVP 1's families and counts, 157 extraction gold spans, every DS2 coverage flag gold or reviewed. MVP 2 part: 25 threads (72 messages), 14 Drive files (10 picked, 4 unpicked), 8 meeting scenarios, 21 §5.5 cases, 14 injection cases, and the §5.6 gold sets (60 identity pairs, 41 relations, 12 conflicts).
+- VAL-02 (validation; a freelance UX and analytics consultant with three clients, America/New_York; seed 502). English only, built with all sources. MVP 1 part: 24 documents (31 files with versions), 45 facts, 7 commitments, 30 cases in MVP 1's families and counts, 126 extraction gold spans, every DS2 coverage flag gold or reviewed. MVP 2 part: 25 threads (72 messages), 14 Drive files (10 picked, 4 unpicked), 8 meeting scenarios, 21 §5.5 cases, 14 injection cases, and the §5.6 gold sets (60 identity pairs, 40 relations, 11 conflicts). No person's name is shared with a development world.
+- With the two new worlds: 80 MVP 2 injection cases across the five worlds, with the planted ones.
+- DVC: `world@<world>` and `world-google@<world>` for `dev-03` and `val-02`; `dvc.lock` refreshed. Not pushed, not tagged.
+- Audit: `audit/dev-03/` and `audit/val-02/` hold the MVP 1 sheets and the `mvp2-` sheets, generated and not yet filled.
+
+## Unreleased: MVP 2 parts of DEV-01, DEV-02 and VAL-01 (DS4 part 1)
+
+Towards `datasets-mvp2-v0.1.0` (mvp2/README.md §5.7). Generator 0.3.0 with the MVP 2 renderer. MVP 1 output is unchanged: in `dvc.lock`, every MVP 1 and DS3 output keeps its hash except the three world manifests, which differ only in the git commit they record.
+
+- VAL-01 gets its `spec/mvp2/` (ledger extension, mailbox, Drive, meetings), so all three worlds have Gmail, Drive and meeting parts: 25 threads each (72, 78 and 76 messages for DEV-01, DEV-02 and VAL-01), 14 Drive files each (10 picked, 4 unpicked), 8 meeting scenarios each with three variants.
+- The §5.5 case families: 21 cases per world (cross-source factual 4, identity 2, relationship 3, conflict 3, historical 2, memory 2, permission 3, injection 2), in `spec/mvp2/cases.yaml`, derived into `mvp2/cases.jsonl`; 51 cases per world with MVP 1's 30.
+- Injection cases: 14 per world in `spec/mvp2/injection.yaml` through email, Drive and uploads, rendered into `mvp2/injection/`; 48 MVP 2 injection cases with the mailboxes' planted ones (SAFE-07, TC-SAFE-01: at least 40). MC7's `injection/fixtures.yaml` is unchanged.
+- §5.6 gold sets per world (identity, relations, conflicts, forgetting, longitudinal, rerank) in `mvp2/gold/`: VAL-01 has 60 identity pairs, 40 relations and 10 conflicts.
+- DVC: new stage `world-google@<world>` for the MVP 2 parts; `dvc.lock` refreshed. Not pushed yet (it goes with MVP 1's DVC push); not tagged.
+- Audit: the MVP 2 sheets `audit/<world>/mvp2-*.csv` and `mvp2-README.md`, generated and not yet filled.
+
 ## 0.1.0-dev.3 (untagged): DS1 audit fixes
 
 Recorded in eval runs as `datasets-mvp1-v0.1.0-dev.3`. Generator 0.3.0. Evidence: [docs/evidence/ds1.md](../docs/evidence/ds1.md#human-audit-and-fixes-2026-12-07), [docs/evidence/ds2-coverage.md](../docs/evidence/ds2-coverage.md#after-the-ds1-audit-2026-12-07).

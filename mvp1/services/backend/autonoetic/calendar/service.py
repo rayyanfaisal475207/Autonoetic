@@ -35,7 +35,12 @@ from autonoetic.connectors.sdk.crypto import DecryptionError, Keyring
 from autonoetic.connectors.sdk.errors import AuthProviderError, ProviderError
 from autonoetic.connectors.sdk.http import ProviderHttp, TokenSource
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig, revoke_token
-from autonoetic.connectors.sdk.runner import SourceNotSyncableError, SyncOutcome, run_sync
+from autonoetic.connectors.sdk.runner import (
+    SourceNotSyncableError,
+    SyncOutcome,
+    mark_push_job,
+    run_sync,
+)
 from autonoetic.connectors.sdk.tokens import StoredTokenSource, delete_tokens, load_tokens
 from autonoetic.connectors.sdk.types import SelectableSource
 from autonoetic.db.engine import tenant_transaction
@@ -55,7 +60,8 @@ POLL_INTERVAL = timedelta(minutes=15)
 RECONCILE_INTERVAL = timedelta(hours=1)
 LIST_REFRESH_AFTER = timedelta(minutes=50)  # once per hourly reconciliation round
 DEFAULT_WINDOW_DAYS = 90  # provisional (implementation plan: "provisional minimization window")
-SYNC_KINDS = frozenset({"initial", "poll", "reconcile", "manual"})
+# "push": a push notification asked for it (MVP2 11); it runs as a poll does.
+SYNC_KINDS = frozenset({"initial", "poll", "reconcile", "manual", "push"})
 
 
 class StaticTokenSource:
@@ -183,6 +189,8 @@ def sync_source(
                 job.kind = "reconcile"
                 job.items_deleted += missing
         refresh_calendar_list(engine, connector, clock, user_id=user_id, account_id=plan.account_id)
+    if kind == "push":
+        mark_push_job(engine, user_id, outcome.job_id)
     return outcome
 
 

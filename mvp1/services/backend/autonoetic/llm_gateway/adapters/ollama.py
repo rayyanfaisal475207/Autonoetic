@@ -30,6 +30,24 @@ from autonoetic.llm_gateway.types import (
     ProviderKind,
 )
 
+_TIMINGS = (
+    ("load_ms", "load_duration", 1e6),
+    ("prefill_ms", "prompt_eval_duration", 1e6),
+    ("prefill_tokens", "prompt_eval_count", 1),
+    ("decode_ms", "eval_duration", 1e6),
+    ("decode_tokens", "eval_count", 1),
+    ("server_ms", "total_duration", 1e6),
+)
+
+
+def timings(data: dict[str, Any]) -> dict[str, float] | None:
+    """Ollama's own account of a request (nanoseconds) in ms, with its token counts: the
+    request's time minus ``server_ms`` is the network and the queue."""
+    out = {
+        key: round(float(data[field]) / scale, 3) for key, field, scale in _TIMINGS if field in data
+    }
+    return out or None
+
 
 class OllamaAdapter:
     kind = ProviderKind.LOCAL
@@ -110,6 +128,7 @@ class OllamaAdapter:
             output_tokens=int(data.get("eval_count") or approx_tokens(text)),
             model_revision=data.get("model") or model,
             stop_reason=data.get("done_reason"),
+            timings=timings(data),
         )
 
     def embed(self, model: str, texts: Sequence[str]) -> EmbeddingBatch:

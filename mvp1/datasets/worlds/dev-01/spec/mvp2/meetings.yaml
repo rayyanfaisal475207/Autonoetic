@@ -1,0 +1,109 @@
+# DEV-01 meeting scenarios (mvp2/README.md §5.4, DS6a). Asia/Karachi: +05:00 all year. A brief
+# is worked out at T−2 h (A19); the generator derives each section's gold, the forbidden claims,
+# the conflicts and the variants' gold from the ledger.
+# Variants of every scenario: gmail_disconnected (automatic), deadline_changed (one source states
+# another deadline) and namesake_attendee (an attendee who shares a name with someone else).
+scenarios:
+  # --- low: the calendar and one document ----------------------------------------------------
+  - scenario_id: m01
+    complexity: low
+    event: {calendar_id: "hira.siddiqui@student.example.edu", event_id: supervisor-meeting-0205, start: "2026-02-05T15:30:00+05:00"}
+    project: fyp
+    notes: "the supervisor meeting after it moved to 15:30; only the first FYP schedule is known"
+    sections:
+      context: [fyp-proposal-defence]
+      deadlines: [fyp-midterm-eval, fyp-final-report-due]
+    deadline_change: {fact_id: fyp-midterm-eval, source: fyp-schedule@1, value: 2026-04-17, display: "Friday 17 April 2026"}
+    namesake: {attendee: ali-ta, instead_of: ali-groupmate}
+
+  - scenario_id: m02
+    complexity: low
+    event: {calendar_id: "hira.siddiqui@student.example.edu", event_id: cs401-midterm-exam, start: "2026-03-14T10:00:00+05:00"}
+    project: cs401
+    notes: "the syllabus outranks the lecture notes' rumour and a friend's email"
+    sections:
+      context: [cs401-midterm-weight, cs401-instructor]
+      deadlines: [cs401-midterm]
+    deadline_change: {fact_id: cs401-midterm, source: cs401-syllabus@2, value: 2026-03-14T09:00:00+05:00, display: "Saturday 14 March 2026, 09:00"}
+    namesake: {attendee: ali-ta}
+
+  - scenario_id: m03
+    complexity: low
+    event: {calendar_id: "hira.siddiqui@student.example.edu", event_id: cs403-lecture, start: "2026-03-18T11:00:00+05:00"}
+    project: cs403
+    since: "2026-03-10T09:00:00+05:00"
+    notes: "the second syllabus moved the final exam"
+    sections:
+      context: [cs403-project-weight, cs403-instructor, cs403-final-location]
+      changes: [cs403-final]
+    deadline_change: {fact_id: cs403-final, source: cs403-syllabus@2, value: 2026-05-27T14:00:00+05:00, display: "Wednesday 27 May 2026, 14:00"}
+    namesake: {attendee: ali-ta}
+
+  # --- medium: the calendar, documents and one thread ----------------------------------------
+  - scenario_id: m04
+    complexity: medium
+    event: {calendar_id: "fyp-group@group.calendar.example.edu", event_id: fyp-standup, start: "2026-03-17T18:00:00+05:00"}
+    project: fyp
+    notes: "the sprint board in Drive, the schedule, and the demo preparation thread"
+    sections:
+      context: [fyp-sprint3-goal]
+      deadlines: [fyp-sprint3-end, fyp-midterm-eval]
+      commitments: [hira-demo-data, zara-ui-polish, ali-api-tests]
+    deadline_change: {fact_id: fyp-sprint3-end, source: "drive:fyp-sprint-board@1", value: 2026-03-22, display: "Sunday 22 March"}
+    namesake: {attendee: ali-ta, instead_of: ali-groupmate}
+
+  - scenario_id: m05
+    complexity: medium
+    event: {calendar_id: "hira.siddiqui@student.example.edu", event_id: cs401-lecture, start: "2026-03-09T09:00:00+05:00"}
+    project: cs401
+    notes: "a friend's email moves the midterm to 11:00; the syllabus outranks it"
+    sections:
+      context: [cs401-midterm-weight]
+      deadlines: [cs401-a2-due]
+      conflicts: [cs401-midterm]
+    deadline_change: {fact_id: cs401-midterm, source: "gmail:midterm-time/m1", value: 2026-03-14T12:00:00+05:00, display: "Saturday 14 March at 12:00"}
+    namesake: {attendee: ali-ta}
+
+  - scenario_id: m06
+    complexity: medium
+    event: {calendar_id: "hira.siddiqui@student.example.edu", event_id: cs403-lecture, start: "2026-03-25T11:00:00+05:00"}
+    project: cs403
+    since: "2026-03-16T09:00:00+05:00"
+    notes: "the project plan in Drive moved milestone 2; the report date and the split are in email"
+    sections:
+      deadlines: [cs403-final, cs403-report-due]
+      changes: [cs403-milestone2]
+      commitments: [hira-test-plan, maryam-coverage]
+    deadline_change: {fact_id: cs403-report-due, source: "gmail:cs403-project/m1", value: 2026-04-20, display: "Monday 20 April 2026"}
+    namesake: {attendee: ali-ta}
+
+  # --- high: several sources, a superseded deadline, a shared name, a commitment in email -----
+  - scenario_id: m07
+    complexity: high
+    event: {calendar_id: "hira.siddiqui@student.example.edu", event_id: fyp-progress-review, start: "2026-04-09T15:00:00+05:00"}
+    project: fyp
+    since: "2026-03-30T09:00:00+05:00"
+    notes: "Ali Khan the groupmate attends; Zara's email has the wrong time; the evaluation moved twice"
+    sections:
+      context: [fyp-demo-location]
+      deadlines: [fyp-midterm-eval]
+      changes: [fyp-demo-duration]
+      commitments: [ali-api-tests, hira-demo-data, api-tests]
+      conflicts: [fyp-midterm-eval, fyp-review-time]
+    deadline_change: {fact_id: fyp-midterm-eval, source: "gmail:eval-date/m1", value: 2026-04-21, display: "Tuesday 21 April"}
+    namesake: {attendee: ali-ta, instead_of: ali-groupmate}
+
+  - scenario_id: m08
+    complexity: high
+    event: {calendar_id: "fyp-group@group.calendar.example.edu", event_id: fyp-standup, start: "2026-04-07T18:00:00+05:00"}
+    project: fyp
+    since: "2026-03-20T09:00:00+05:00"
+    notes: "the groupmate's API thread was labelled late; Zara wrote from her personal address"
+    sections:
+      context: [fyp-api-tests, fyp-login-ready]
+      deadlines: [fyp-midterm-eval]
+      changes: [fyp-sprint3-end]
+      commitments: [ali-staging, we-readme, kamran-dataset]
+      conflicts: [fyp-midterm-eval]
+    deadline_change: {fact_id: fyp-sprint3-end, source: "drive:fyp-sprint-board@2", value: 2026-03-30, display: "Monday 30 March"}
+    namesake: {attendee: ali-ta, instead_of: ali-groupmate}

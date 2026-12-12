@@ -28,6 +28,7 @@ from autonoetic_contracts.connectors import (
 from autonoetic_contracts.enums import SourceAuthority
 from pydantic import ValidationError
 
+from autonoetic.connectors.sdk.channels import opened_channel, stop_body, watch_body
 from autonoetic.connectors.sdk.errors import (
     CursorInvalidError,
     MalformedResponseError,
@@ -37,14 +38,15 @@ from autonoetic.connectors.sdk.errors import (
 from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.types import (
     Capability,
+    ChannelRequest,
     Cursor,
     DisconnectChoice,
     ItemFailure,
+    OpenedChannel,
     SelectableSource,
     SourceRef,
     SyncBudget,
     SyncResult,
-    WebhookVerification,
 )
 
 # Narrowest verified read combination (docs/connectors/google-calendar-checklist.md):
@@ -211,14 +213,22 @@ class GoogleCalendarConnector:
         except (ValidationError, ValueError) as exc:
             raise MalformedResponseError("invalid_event", str(exc)[:200]) from exc
 
-    def ensure_push_channel(self, source: SourceRef) -> None:
-        return None  # MVP 1 polls (A5); watch channels arrive in MVP 2
+    def open_push_channel(self, source: SourceRef, request: ChannelRequest) -> OpenedChannel:
+        """``events.watch`` on the calendar (MVP2 11): Google then posts to the webhook when
+        any of its events changes; the notification carries no event data."""
+        calendar = quote(source.provider_container_id, safe="")
+        body = self._http.post_json(
+            f"{self._config.api_base}/calendars/{calendar}/events/watch", watch_body(request)
+        )
+        return opened_channel(body, request)
 
-    def verify_webhook(self, headers: Mapping[str, str], body: bytes) -> WebhookVerification:
-        return WebhookVerification(False, "push notifications are not enabled in MVP 1")
+    def stop_push_channel(self, channel_id: str, resource_id: str | None) -> None:
+        self._http.post_json(
+            f"{self._config.api_base}/channels/stop", stop_body(channel_id, resource_id)
+        )
 
     def on_disconnect(self, source: SourceRef, choice: DisconnectChoice) -> None:
-        return None  # no channel to stop while polling; token revocation is an SDK step
+        return None  # channels are stopped by autonoetic.push; token revocation is an SDK step
 
 
 def _items(body: Any) -> list[dict[str, Any]]:

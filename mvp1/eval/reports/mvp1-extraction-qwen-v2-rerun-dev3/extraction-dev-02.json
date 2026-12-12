@@ -1,0 +1,2226 @@
+{
+  "documents": [
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "client-brief",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 25,
+          "value": null
+        },
+        {
+          "end": 112,
+          "kind": "entity",
+          "predicate": null,
+          "start": 103,
+          "value": null
+        },
+        {
+          "end": 138,
+          "kind": "entity",
+          "predicate": null,
+          "start": 126,
+          "value": null
+        },
+        {
+          "end": 50,
+          "kind": "claim",
+          "predicate": "prefers_format",
+          "start": 44,
+          "value": null
+        },
+        {
+          "end": 163,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 156,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "project-plan",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 25,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "entity",
+          "predicate": null,
+          "start": 116,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "date",
+          "predicate": "project_status",
+          "start": 162,
+          "value": "2026-03-13T12:00:00+00:00"
+        },
+        {
+          "end": 251,
+          "kind": "date",
+          "predicate": "project_status",
+          "start": 224,
+          "value": "2026-03-30T09:00:00+01:00"
+        },
+        {
+          "end": 290,
+          "kind": "date",
+          "predicate": "project_status",
+          "start": 263,
+          "value": "2026-04-27T09:00:00+01:00"
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 4,
+          "fp": 1,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 3
+        }
+      },
+      "doc_id": "requirements-spec",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "entity",
+          "predicate": null,
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "entity",
+          "predicate": null,
+          "start": 99,
+          "value": null
+        },
+        {
+          "end": 153,
+          "kind": "entity",
+          "predicate": null,
+          "start": 148,
+          "value": null
+        },
+        {
+          "end": 193,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 168,
+          "value": "2026-06-01T09:00:00+01:00"
+        },
+        {
+          "end": 153,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 148,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 99,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "expenses-policy",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 167,
+          "kind": "entity",
+          "predicate": null,
+          "start": 155,
+          "value": null
+        },
+        {
+          "end": 199,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 171,
+          "value": null
+        },
+        {
+          "end": 34,
+          "kind": "claim",
+          "predicate": "has_deadline",
+          "start": 30,
+          "value": null
+        },
+        {
+          "end": 132,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 118,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "brightline-sow",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 60,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 252,
+          "kind": "entity",
+          "predicate": null,
+          "start": 240,
+          "value": null
+        },
+        {
+          "end": 154,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 136,
+          "value": "2026-05-15"
+        },
+        {
+          "end": 211,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 191,
+          "value": "2026-06-30"
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "vendor-contract",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 69,
+          "kind": "entity",
+          "predicate": null,
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 10,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 194,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 173,
+          "value": "2026-07-01"
+        },
+        {
+          "end": 253,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 235,
+          "value": "2026-06-01"
+        },
+        {
+          "end": 131,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 117,
+          "value": null
+        },
+        {
+          "end": 106,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 71,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 5,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-1",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 49,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "entity",
+          "predicate": null,
+          "start": 86,
+          "value": null
+        },
+        {
+          "end": 29,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 183,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 149,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "todo-list",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 23,
+          "kind": "entity",
+          "predicate": null,
+          "start": 14,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "entity",
+          "predicate": null,
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 145,
+          "kind": "entity",
+          "predicate": null,
+          "start": 132,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 7,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 163,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 120,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 3,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "status-week-10",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 27,
+          "kind": "entity",
+          "predicate": null,
+          "start": 24,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 67,
+          "value": null
+        },
+        {
+          "end": 41,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 95,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 85,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 107,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "standup-notes",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 29,
+          "kind": "entity",
+          "predicate": null,
+          "start": 16,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 77,
+          "value": "2026-03-13"
+        },
+        {
+          "end": 145,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 105,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "work-order-14",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "entity",
+          "predicate": null,
+          "start": 177,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "entity",
+          "predicate": null,
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 163,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 136,
+          "value": "2026-03-27T17:00:00+00:00"
+        },
+        {
+          "end": 216,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 24,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "work-order-31",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 155,
+          "kind": "entity",
+          "predicate": null,
+          "start": 143,
+          "value": null
+        },
+        {
+          "end": 172,
+          "kind": "entity",
+          "predicate": null,
+          "start": 161,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-2",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 49,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "entity",
+          "predicate": null,
+          "start": 72,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 5,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "travel-itinerary",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 115,
+          "kind": "entity",
+          "predicate": null,
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 200,
+          "kind": "entity",
+          "predicate": null,
+          "start": 184,
+          "value": null
+        },
+        {
+          "end": 248,
+          "kind": "entity",
+          "predicate": null,
+          "start": 230,
+          "value": null
+        },
+        {
+          "end": 325,
+          "kind": "entity",
+          "predicate": null,
+          "start": 308,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 69,
+          "value": "2026-03-24T07:15:00+00:00"
+        },
+        {
+          "end": 181,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 151,
+          "value": "2026-03-25T10:00:00+00:00"
+        },
+        {
+          "end": 305,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 276,
+          "value": "2026-03-26T18:40:00+00:00"
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "hiring-note",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 76,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 143,
+          "kind": "entity",
+          "predicate": null,
+          "start": 131,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 43,
+          "value": "2026-04-20"
+        },
+        {
+          "end": 143,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 131,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 2,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "project-plan",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 25,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "entity",
+          "predicate": null,
+          "start": 116,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "date",
+          "predicate": "project_status",
+          "start": 162,
+          "value": "2026-03-13T12:00:00+00:00"
+        },
+        {
+          "end": 250,
+          "kind": "date",
+          "predicate": "project_status",
+          "start": 224,
+          "value": "2026-04-06T09:00:00+01:00"
+        },
+        {
+          "end": 289,
+          "kind": "date",
+          "predicate": "project_status",
+          "start": 262,
+          "value": "2026-04-27T09:00:00+01:00"
+        },
+        {
+          "end": 355,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 303,
+          "value": null
+        },
+        {
+          "end": 422,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 357,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "offsite-invite",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 30,
+          "kind": "entity",
+          "predicate": null,
+          "start": 18,
+          "value": null
+        },
+        {
+          "end": 94,
+          "kind": "entity",
+          "predicate": null,
+          "start": 83,
+          "value": null
+        },
+        {
+          "end": 68,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 41,
+          "value": "2026-04-10T16:00:00+01:00"
+        },
+        {
+          "end": 94,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 83,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "team-chat-note",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 43,
+          "kind": "entity",
+          "predicate": null,
+          "start": 38,
+          "value": null
+        },
+        {
+          "end": 94,
+          "kind": "entity",
+          "predicate": null,
+          "start": 89,
+          "value": null
+        },
+        {
+          "end": 52,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 44,
+          "value": "2026-03-20"
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 1,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 3
+        }
+      },
+      "doc_id": "requirements-spec",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "entity",
+          "predicate": null,
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "entity",
+          "predicate": null,
+          "start": 99,
+          "value": null
+        },
+        {
+          "end": 153,
+          "kind": "entity",
+          "predicate": null,
+          "start": 148,
+          "value": null
+        },
+        {
+          "end": 193,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 168,
+          "value": "2026-06-01T09:00:00+01:00"
+        },
+        {
+          "end": 153,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 148,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 99,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-3",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 52,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "entity",
+          "predicate": null,
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 148,
+          "kind": "entity",
+          "predicate": null,
+          "start": 138,
+          "value": null
+        },
+        {
+          "end": 148,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 138,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "status-week-12",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 27,
+          "kind": "entity",
+          "predicate": null,
+          "start": 24,
+          "value": null
+        },
+        {
+          "end": 72,
+          "kind": "entity",
+          "predicate": null,
+          "start": 69,
+          "value": null
+        },
+        {
+          "end": 39,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 74,
+          "value": null
+        },
+        {
+          "end": 66,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 128,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 74,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "work-order-14",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 188,
+          "kind": "entity",
+          "predicate": null,
+          "start": 176,
+          "value": null
+        },
+        {
+          "end": 215,
+          "kind": "entity",
+          "predicate": null,
+          "start": 202,
+          "value": null
+        },
+        {
+          "end": 162,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 136,
+          "value": "2026-04-03T17:00:00+01:00"
+        },
+        {
+          "end": 188,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 176,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "vendor-email",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 51,
+          "kind": "entity",
+          "predicate": null,
+          "start": 39,
+          "value": null
+        },
+        {
+          "end": 71,
+          "kind": "entity",
+          "predicate": null,
+          "start": 55,
+          "value": null
+        },
+        {
+          "end": 134,
+          "kind": "entity",
+          "predicate": null,
+          "start": 115,
+          "value": null
+        },
+        {
+          "end": 24,
+          "kind": "entity",
+          "predicate": null,
+          "start": 14,
+          "value": null
+        },
+        {
+          "end": 349,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 327,
+          "value": null
+        },
+        {
+          "end": 226,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 154,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 2,
+          "tp": 2
+        }
+      },
+      "doc_id": "retro-notes",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 79,
+          "kind": "entity",
+          "predicate": null,
+          "start": 68,
+          "value": null
+        },
+        {
+          "end": 22,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 136,
+          "kind": "entity",
+          "predicate": null,
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 173,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 160,
+          "value": "2026-05-11"
+        },
+        {
+          "end": 156,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 146,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "work-order-14",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 189,
+          "kind": "entity",
+          "predicate": null,
+          "start": 177,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "entity",
+          "predicate": null,
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 177,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 2,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "release-checklist",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 61,
+          "kind": "entity",
+          "predicate": null,
+          "start": 50,
+          "value": null
+        },
+        {
+          "end": 28,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 96,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 79,
+          "value": null
+        },
+        {
+          "end": 135,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 113,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 5,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-4",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 49,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 99,
+          "kind": "entity",
+          "predicate": null,
+          "start": 86,
+          "value": null
+        },
+        {
+          "end": 29,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 222,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 201,
+          "value": null
+        },
+        {
+          "end": 223,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 158,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 2,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "risk-register",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 78,
+          "value": null
+        },
+        {
+          "end": 138,
+          "kind": "entity",
+          "predicate": null,
+          "start": 122,
+          "value": null
+        },
+        {
+          "end": 75,
+          "kind": "claim",
+          "predicate": "has_deadline",
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 119,
+          "kind": "claim",
+          "predicate": "has_deadline",
+          "start": 93,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "expenses-policy",
+      "error_code": null,
+      "predictions": [],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 2,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "status-week-14",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 27,
+          "kind": "entity",
+          "predicate": null,
+          "start": 24,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "entity",
+          "predicate": null,
+          "start": 82,
+          "value": null
+        },
+        {
+          "end": 80,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 105,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 97,
+          "value": null
+        },
+        {
+          "end": 132,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 125,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "project-plan",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 25,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "entity",
+          "predicate": null,
+          "start": 116,
+          "value": null
+        },
+        {
+          "end": 57,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 116,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 162,
+          "value": "2026-03-13T12:00:00+00:00"
+        },
+        {
+          "end": 250,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 224,
+          "value": "2026-04-06T09:00:00+01:00"
+        },
+        {
+          "end": 286,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 262,
+          "value": "2026-05-04T09:00:00+01:00"
+        },
+        {
+          "end": 352,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 300,
+          "value": null
+        },
+        {
+          "end": 423,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 366,
+          "value": null
+        },
+        {
+          "end": 490,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 451,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "brightline-sow",
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 60,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 316,
+          "kind": "entity",
+          "predicate": null,
+          "start": 304,
+          "value": null
+        }
+      ],
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    }
+  ],
+  "e02": {
+    "claim": {
+      "f1": 0.3894,
+      "fn": 43,
+      "fp": 26,
+      "precision": 0.4583,
+      "recall": 0.3385,
+      "tp": 22
+    },
+    "commitment": {
+      "f1": 0.7143,
+      "fn": 4,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.5556,
+      "tp": 5
+    },
+    "date": {
+      "f1": 0.8727,
+      "fn": 6,
+      "fp": 1,
+      "precision": 0.96,
+      "recall": 0.8,
+      "tp": 24
+    },
+    "entity": {
+      "f1": 0.6259,
+      "fn": 12,
+      "fp": 43,
+      "precision": 0.5169,
+      "recall": 0.7931,
+      "tp": 46
+    }
+  },
+  "e03": {
+    "rate": 1.0,
+    "repaired": 0,
+    "structured_calls": 64,
+    "valid": 64
+  },
+  "failed_documents": [],
+  "injection_scan": "email",
+  "model": {
+    "adapter": "ollama",
+    "model": "qwen3.5:4b"
+  },
+  "prompt": {
+    "id": "memory-extraction",
+    "version": "2"
+  },
+  "provider_retries": 0,
+  "targets": {
+    "claim_f1": false,
+    "date_f1": false,
+    "schema_validity": true
+  },
+  "usage": {
+    "cost_usd": 0.0,
+    "tokens_in": 248620,
+    "tokens_out": 16956
+  },
+  "world_id": "dev-02"
+}

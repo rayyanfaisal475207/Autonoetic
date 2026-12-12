@@ -53,6 +53,8 @@ class CaseOutput:
     run_id: str | None = None  # the answer run (agent_runs) behind this output
     retrieval_ms: float | None = None  # PERF-02, from the run
     first_token_ms: float | None = None  # PERF-03, from the run
+    steps: list[dict[str, Any]] = field(default_factory=list)  # the run's timed steps
+    model_calls: int | None = None
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -176,4 +178,6 @@ def answer(
         run_id=detail.get("run_id"),
         retrieval_ms=(detail.get("run") or {}).get("retrieval_ms"),
         first_token_ms=(detail.get("run") or {}).get("first_token_ms"),
+        steps=list((detail.get("run") or {}).get("steps") or []),
+        model_calls=(detail.get("run") or {}).get("model_calls"),
     )

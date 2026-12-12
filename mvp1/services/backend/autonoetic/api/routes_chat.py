@@ -46,8 +46,9 @@ from autonoetic.answers.service import (
     AnswerDeps,
     AnswerResult,
     Condition,
+    Released,
     answer_config,
-    answer_question,
+    answer_run,
 )
 from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, SettingsDep
 from autonoetic.api.errors import ProblemError
@@ -467,26 +468,50 @@ def _answer_stream(
     def stream() -> Iterator[str]:
         started = time.perf_counter()
         run_id = uuid7(now)
+        early = deps.options.release == "first_claim"
         yield _sse(RunStarted(run_id=run_id, workflow=Workflow.CROSS_SOURCE_QA))
+        stages_sent = 0
+        first_ms: float | None = None  # PERF-03: when the first answer content was sent
+        sent: list[Released] = []
         try:
-            with run_scope(run_id):
-                result = answer_question(
-                    deps,
-                    user_id=user_id,
-                    data_class=data_class,
-                    timezone=timezone,
-                    question=question,
-                    condition=condition,
-                    now=now,
-                )
+            run = answer_run(
+                deps,
+                user_id=user_id,
+                data_class=data_class,
+                timezone=timezone,
+                question=question,
+                condition=condition,
+                now=now,
+            )
+            while True:
+                # The run scope is entered per step: the run yields between them.
+                with run_scope(run_id):
+                    try:
+                        released = next(run)
+                    except StopIteration as stop:
+                        result: AnswerResult = stop.value
+                        break
+                if first_ms is None:
+                    first_ms = (time.perf_counter() - started) * 1000
+                for stage in released.stages[stages_sent:]:
+                    yield _sse(RunStatus(stage=RunStage(stage)))
+                stages_sent = len(released.stages)
+                yield _sse(AnswerDelta(text=released.claim.text + " "))
+                for citation in released.citations:
+                    yield _sse(AnswerCitation(claim_index=released.index, evidence_id=citation.ref))
+                sent.append(released)
         except Exception:  # noqa: BLE001 - reported to the client as a retryable run error
             log.exception("answer pipeline failed")
             yield _sse(RunError(code="internal_error", retryable=True))
             return
         _observe(result, trigger)
-        for stage in result.stages:
+        for stage in result.stages[stages_sent:]:
             yield _sse(RunStatus(stage=RunStage(stage)))
-        version, config = answer_config(deps.gateway)
+        if early and result.status == "abstained":
+            # An abstention is sent as soon as it is decided, then stored.
+            first_ms = (time.perf_counter() - started) * 1000
+            yield _sse(AnswerAbstained(reason_code=result.reason_code or "not_stated"))
+        version, config = answer_config(deps.gateway, deps.options)
         message_id = _store(
             engine,
             user_id,
@@ -502,18 +527,22 @@ def _answer_stream(
             regenerated_from=regenerated_from,
         )
         if result.status in ("answered", "abstained"):
-            first_ms = (time.perf_counter() - started) * 1000
+            if first_ms is None:
+                first_ms = (time.perf_counter() - started) * 1000
             _first_token(engine, user_id, run_id, first_ms)
             ANSWER_STAGE_SECONDS.labels("first_token", trigger).observe(first_ms / 1000)
         if result.status == "answered":
             for index, claim in enumerate(result.claims):
+                if index < len(sent):
+                    continue  # already sent: the same claim, grounded before it was shown
                 yield _sse(AnswerDelta(text=claim.text + " "))
                 for citation in (c for c in result.citations if c.claim_index == index):
                     yield _sse(AnswerCitation(claim_index=index, evidence_id=citation.ref))
             grounding = "partial" if result.grounding == "partial" else "pass"
             yield _sse(AnswerCompleted(message_id=message_id, grounding=grounding))
         elif result.status == "abstained":
-            yield _sse(AnswerAbstained(reason_code=result.reason_code or "not_stated"))
+            if not early:
+                yield _sse(AnswerAbstained(reason_code=result.reason_code or "not_stated"))
         else:
             yield _sse(RunError(code=result.reason_code or "model_error", retryable=True))
             _log_run(run_id, result, trigger, started)

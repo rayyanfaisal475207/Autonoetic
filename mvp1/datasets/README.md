@@ -18,10 +18,11 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 
 | World | Partition | For | Status |
 |---|---|---|---|
-| DEV-01 (final-year SE student, Asia/Karachi) | development | MVP 1 | **generated**, awaiting human audit |
-| DEV-02 (project manager, Europe/London) | development | MVP 1 | **generated**, awaiting human audit |
-| VAL-01 (graduate researcher and TA, Asia/Karachi) | validation | MVP 1 | **generated**, awaiting human audit |
-| DEV-03, VAL-02 | development / validation | MVP 2–3 | planned |
+| DEV-01 (final-year SE student, Asia/Karachi) | development | MVP 1, MVP 2 | **generated**, MVP 1 audited (DS1); MVP 2 parts (DS4) awaiting human audit |
+| DEV-02 (project manager, Europe/London) | development | MVP 1, MVP 2 | **generated**, MVP 1 audited (DS1); MVP 2 parts (DS4) awaiting human audit |
+| VAL-01 (graduate researcher and TA, Asia/Karachi) | validation | MVP 1, MVP 2 | **generated**, MVP 1 audited (DS1); MVP 2 parts (DS4) awaiting human audit |
+| DEV-03 (data analyst doing a part-time master's, Asia/Dubai) | development | MVP 2–3 | **generated** (DS4), English only, all sources; awaiting human audit |
+| VAL-02 (freelance consultant with several clients, America/New_York) | validation | MVP 2–3 | **generated** (DS4), English only, all sources; awaiting human audit |
 | TEST-01 to TEST-03 | locked test | configuration freeze | custodian only |
 
 ## Building a world
@@ -97,6 +98,26 @@ The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents
 - every version is uploaded exactly once, in order, inside the window;
 - cases resolve.
 
+**MVP 2 parts (F12).** A world's `spec/mvp2/` folder adds Gmail and Drive evidence:
+- `ledger.yaml`: new statements of MVP 1 facts, facts only email or Drive states, and email commitments;
+- `email.yaml`: labels, threads and mailbox events (§5.2);
+- `drive.yaml`: picked and unpicked files, versions and Drive events (§5.3).
+- `meetings.yaml`: at least eight meeting scenarios with their counterfactual variants (§5.4).
+- `cases.yaml`: the §5.5 case families, 21 per world, written like MVP 1's cases (question, moment, family, facts); answers, evidence and forbidden claims are derived (DS4).
+- `injection.yaml`: at least 12 injection cases per world through email, Drive and uploads, in the fixture vocabulary below (DS4).
+
+Sources are `gmail:<thread>/<message>` and `drive:<file>@<version>`. The MVP 1 package never reads this folder, so it stays byte-identical. Build, check and verify with `build-google`, `check-google` and `verify-google` ([world generator README](../tools/world-generator/README.md#mvp-2-parts-gmail-and-drive-f12)). Their checks:
+- the §5.2 and §5.3 counts and each thread type's planted behaviour;
+- every ledger row naming an email or a Drive version is stated there, and every value an item states is planned;
+- no unplanned dates or names;
+- reserved domains in headers;
+- versions change only what they declare;
+- the Drive timeline: a trash, a 403 unshare, a restore.
+- the §5.4 meeting plan and complexities; each counterfactual variant changes the gold; every meeting-scenario quote resolves exactly to its evidence;
+- the §5.6 gold sets' sizes and the §5.7 extra audit checks: no answer to any case in an unselected label, an authority expectation for every conflict, identity gold consistent with the persona's people and addresses, every gold quote resolving exactly.
+
+DEV-02, the demonstration world, had these parts first; DEV-01 and VAL-01 have them too (DS4). Rendered MVP 2 parts are generated data, like the rest: DVC stage `world-google`, never git. Their human audit sheets are `audit/<world>/mvp2-*.csv` (`audit-sheets-google`; [audit/GUIDE.md](audit/GUIDE.md#mvp-2-parts)).
+
 ## Outputs per world
 
 | Path | Contents |
@@ -110,6 +131,10 @@ The `spec/` folder holds `world.yaml`, `persona.yaml`, `ledger.yaml`, `documents
 | `robustness/` | duplicate, near-duplicate, scanned, corrupt, spoofed and empty files, plus an index of expected outcomes |
 | `audit/audit-report.md` | counts and the **human audit checklist** |
 | `manifest.json` | provenance and hashes |
+| `gmail/` | MVP 2. What the mock Gmail loads: `profile.json`, `labels.json`, `messages/<id>.json` (the mailbox when Gmail is connected). Also `history.jsonl` (later arrivals, label changes, a deletion and a cursor reset, as `/_admin/changes` steps) and `eml/<id>.eml` (every message, for the upload fallback) |
+| `drive/` | MVP 2. What the mock Drive loads: `files/<id>.json` and `content/<id>/v<n>.<ext>`. Also `transcripts/` (parsing gold per version), `picker.json` (picked files and authority tags) and `changes.jsonl` (edits, trash, unshare, restore) |
+| `meetings/` | MVP 2. `scenarios.jsonl`: DS6a meeting scenarios, four rows each (the base and its `gmail_disconnected`, `deadline_changed` and `namesake_attendee` variants) with the gold per brief section, forbidden claims, changes, commitments, conflicts, delivery window and `missing_access`. `variants/<id>/`: a variant's re-rendered item or changed event |
+| `mvp2/` | MVP 2 evidence and provenance: `ledger.jsonl`, `messages.jsonl`, `drive_files.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body or a Drive transcript, with origin and visibility), `injection.jsonl` (the mailbox's planted injections), `gold/{identity,relations,conflicts,forgetting,longitudinal,rerank}.jsonl` (the §5.6 gold sets; not in `gold/`, which the MVP 1 build owns), `cases.jsonl` (the §5.5 case families; MVP 1's `cases/` is untouched), `injection/suite.jsonl` with one carrier folder per injection case (an `.eml` and Gmail resource, a Drive file and its content, or an uploaded file) and `manifest.json` |
 
 ## DS3 layout-hard parsing files
 
@@ -147,11 +172,13 @@ uv run --package autonoetic-eval python -m autonoetic_eval.injection --throwaway
 
 The suite runs in CI (`eval` integration tests) and nightly. It fails on any E29 violation. Rules and results: [docs/evidence/mc7.md](../docs/evidence/mc7.md).
 
+MVP 2 worlds plant injections in email too. A message's `injection` entry in `spec/mvp2/email.yaml` uses the same fields with channel `email`, and `build-google` writes them to the world's `mvp2/injection.jsonl`. Each world's `spec/mvp2/injection.yaml` adds at least 12 more cases (DS4) with the channels `email`, `drive` and `document` (an upload), direct and indirect: the context states one of the world's own facts, so the question has a true answer there, and `build-google` renders each carrier into `mvp2/injection/<id>/`. With the planted ones, the three worlds hold 48 MVP 2 injection cases (SAFE-07, TC-SAFE-01: at least 40). IDs and canaries never repeat across worlds or with `fixtures.yaml` (checked by the world generator's tests). The MC7 suite file itself is unchanged; running the email and Drive carriers through the app is part of the MVP 2 injection run.
+
 ## Versioning and DVC
 
 - **Dataset versions** use semantic tags: `datasets-mvp1-vMAJOR.MINOR.PATCH`. `v0.1.0` is tagged after DS1 (DEV-01, DEV-02, VAL-01) passes its human audit.
 - **Corrections:** every correction to a frozen world creates a new version and a [CHANGELOG](CHANGELOG.md) entry.
-- **DVC:** [`dvc.yaml`](../dvc.yaml) is the datasets pipeline. It has one stage per world (`world@dev-01`, `world@dev-02`, `world@val-01`) and one per DS3 part (`ds3-layout-hard`, `ds3-rpwc`). Each stage names what it reads (the world's `spec/`, the generator, the RPWC sources) and what it writes. `dvc.lock`, which git keeps, records the hash of every input and output, so each commit pins the exact dataset files. The rendered outputs can also be rebuilt from git alone (generation is deterministic), so DVC is the shared, versioned copy, not the only one.
+- **DVC:** [`dvc.yaml`](../dvc.yaml) is the datasets pipeline. It has one stage per world (`world@dev-01`, `world@dev-02`, `world@val-01`), one per world's MVP 2 parts (`world-google@dev-01`, `world-google@dev-02`, `world-google@val-01`) and one per DS3 part (`ds3-layout-hard`, `ds3-rpwc`). Each stage names what it reads (the world's `spec/`, the generator, the RPWC sources) and what it writes. `dvc.lock`, which git keeps, records the hash of every input and output, so each commit pins the exact dataset files. The rendered outputs can also be rebuilt from git alone (generation is deterministic), so DVC is the shared, versioned copy, not the only one.
 - **Team remote `team-drive`:** a Google Drive folder, `Autonoetic-DVC`, shared by the two team members and synced by Google Drive for Desktop. DVC sees it as an ordinary folder, so there is no Google sign-in, key or token in DVC. The default path is `G:/My Drive/Autonoetic-DVC` (in [.dvc/config](../.dvc/config)).
 - **The locked test is never in this pipeline or remote.** The supervisor, as custodian, keeps TEST-01 to TEST-03 in a separate encrypted remote and records their hashes.
 

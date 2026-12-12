@@ -75,6 +75,7 @@ class _Call:
     latency_ms: float = 0.0
     cost_usd: float = 0.0
     model_revision: str | None = None
+    timings: dict[str, float] = field(default_factory=dict)
 
     @property
     def hosted(self) -> bool:
@@ -100,6 +101,7 @@ class _Call:
             latency_ms=round(self.latency_ms, 3),
             cost_usd=self.cost_usd,
             reason=reason,
+            timings=dict(self.timings) or None,
         )
 
     def provenance(self, params: GenerationParams, **extra: Any) -> Provenance:
@@ -310,6 +312,8 @@ class LlmGateway:
         call.input_tokens += completion.input_tokens
         call.output_tokens += completion.output_tokens
         call.model_revision = completion.model_revision
+        for key, value in (completion.timings or {}).items():  # summed over a repair
+            call.timings[key] = round(call.timings.get(key, 0.0) + value, 3)
         if call.hosted:
             call.cost_usd += self.spend_cap.charge(
                 call.route.model, completion.input_tokens, completion.output_tokens

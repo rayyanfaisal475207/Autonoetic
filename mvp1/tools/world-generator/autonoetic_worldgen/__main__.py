@@ -6,6 +6,10 @@ python -m autonoetic_worldgen verify datasets/worlds/dev-01     # files match ma
 python -m autonoetic_worldgen coverage datasets/worlds/dev-01   # DS2 statements without gold
 python -m autonoetic_worldgen audit-sheets datasets/worlds/dev-01  # human audit worksheets
 python -m autonoetic_worldgen audit-score  datasets/worlds/dev-01  # score the filled worksheets
+python -m autonoetic_worldgen check-google  datasets/worlds/dev-02  # MVP 2 input only (F12)
+python -m autonoetic_worldgen build-google  datasets/worlds/dev-02  # write gmail/, drive/, mvp2/
+python -m autonoetic_worldgen verify-google datasets/worlds/dev-02  # files match mvp2/manifest.json
+python -m autonoetic_worldgen audit-sheets-google datasets/worlds/dev-02  # MVP 2 audit sheets
 """
 
 import argparse
@@ -14,8 +18,10 @@ import sys
 from pathlib import Path
 
 from autonoetic_worldgen.audit import AuditError, score_sheets, write_sheets
+from autonoetic_worldgen.audit_mvp2 import write_mvp2_sheets
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
 from autonoetic_worldgen.coverage import check_coverage
+from autonoetic_worldgen.google_build import build_google, check_google, verify_google
 from autonoetic_worldgen.layout import LockedPartitionError
 
 
@@ -54,6 +60,11 @@ def _coverage(world_dir: Path) -> int:
 def _audit(command: str, world_dir: Path) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr] # quotes on Windows
     try:
+        if command == "audit-sheets-google":
+            mvp2 = write_mvp2_sheets(world_dir)
+            kept = f"; kept (answers in them): {', '.join(mvp2.kept)}" if mvp2.kept else ""
+            print(f"{mvp2.world_id}: {len(mvp2.files)} MVP 2 files in {mvp2.out_dir}{kept}")
+            return 0
         if command == "audit-sheets":
             sheets = write_sheets(world_dir)
             print(
@@ -72,12 +83,59 @@ def _audit(command: str, world_dir: Path) -> int:
     return 0 if score.complete else 1
 
 
+def _google(command: str, world_dir: Path) -> int:
+    """The MVP 2 parts (F12): Gmail and Drive renders, meeting scenarios, gold sets, evidence."""
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    try:
+        if command == "check-google":
+            problems = check_google(world_dir)
+        elif command == "verify-google":
+            problems = verify_google(world_dir)
+        else:
+            report = build_google(world_dir, git_sha=_git_sha(world_dir))
+            print(
+                f"{report.world_id}: {report.threads} threads, {report.messages} messages "
+                f"({report.initial_messages} at connection), {report.timeline_steps} timeline "
+                f"steps, {report.drive_files} Drive files, {report.drive_steps} Drive steps, "
+                f"{report.evidence_spans} evidence spans, {report.scenarios} meeting scenarios, "
+                "gold " + ", ".join(f"{k} {v}" for k, v in report.gold.items()) + ", "
+                f"{report.cases} cases, {report.injection_cases} injection cases, "
+                f"{report.files} files "
+                f"(manifest {report.manifest_sha256[:12]})"
+            )
+            return 0
+    except LockedPartitionError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    except BuildError as exc:
+        problems = exc.problems
+    for problem in problems:
+        print(f"- {problem}", file=sys.stderr)
+    print(
+        f"{len(problems)} problem(s)" if problems else "ok",
+        file=sys.stderr if problems else sys.stdout,
+    )
+    return 1 if problems else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "command", choices=["check", "build", "verify", "coverage", "audit-sheets", "audit-score"]
+        "command",
+        choices=[
+            "check",
+            "build",
+            "verify",
+            "coverage",
+            "audit-sheets",
+            "audit-score",
+            "audit-sheets-google",
+            "check-google",
+            "build-google",
+            "verify-google",
+        ],
     )
     parser.add_argument("world_dir", type=Path)
     args = parser.parse_args(argv)
@@ -85,6 +143,8 @@ def main(argv: list[str] | None = None) -> int:
         return _coverage(args.world_dir)
     if args.command.startswith("audit-"):
         return _audit(args.command, args.world_dir)
+    if args.command.endswith("-google"):
+        return _google(args.command, args.world_dir)
     if args.command == "check":
         problems = check_world(args.world_dir / "spec")
     elif args.command == "verify":

@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from autonoetic.answers.generate import PROMPT_VERSION as ANSWER_VERSION
+from autonoetic.answers.grounding import JUDGE_PROMPT_VERSION as JUDGE_VERSION
 from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_VERSION
 from autonoetic_worldgen.build import build_world
 from sqlalchemy import text
@@ -88,6 +89,8 @@ def test_dev01_replays_deterministically_and_runs_are_recorded(
         assert row[1] and row[2] == {"extraction": "stub/stub-v1", "answer": "stub/stub-v1"}
         assert row[3] == {
             "grounded-answer": ANSWER_VERSION,
+            "evidence-sufficiency": "2",
+            "grounding-entailment": JUDGE_VERSION,
             "memory-extraction": EXTRACTION_VERSION,
         }
         assert (row[4], row[5], row[6], row[7]) == ("succeeded", "worlds_dev", "development", 30)

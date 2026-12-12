@@ -1,0 +1,31 @@
+self_id: daniel
+working_pattern: "Client calls in the mornings, design and analysis in the afternoons, invoices and admin on Friday afternoons"
+preferences:
+  - "Prefers answers that name the client first"
+  - "Keeps Friday afternoons free for admin"
+goals:
+  - {goal_id: pinecrest-retainer, description: "Turn the Pinecrest project into a monthly retainer"}
+  - {goal_id: quarterly-taxes, description: "Pay every quarterly estimated tax on time"}
+  - {goal_id: case-study, description: "Publish a case study of the Harborview redesign"}
+  - {goal_id: hire-designer, description: "Hire a second designer this spring"}
+projects:
+  - {project_id: harborview, kind: project, title: "Harborview patient intake redesign"}
+  - {project_id: pinecrest, kind: project, title: "Pinecrest loan pipeline dashboard"}
+  - {project_id: lumen, kind: project, title: "Lumen Books reader survey"}
+  - {project_id: business, kind: project, title: "Okafor Advisory"}
+people:
+  - {person_id: daniel, name: "Daniel Okafor", email: "daniel@okafor-advisory.example.com", role: "independent UX and analytics consultant", organization: "Okafor Advisory", is_self: true}
+  - {person_id: megan, name: "Megan Brooks", email: "megan.brooks@harborview.example.com", role: "director of patient experience", organization: "Harborview Clinics"}
+  - {person_id: luis, name: "Luis Ortega", email: "luis.ortega@harborview.example.com", role: "IT lead", organization: "Harborview Clinics"}
+  - {person_id: harbor-ap, name: "Harborview Accounts Payable", email: "ap@harborview.example.com", role: "accounts payable (shared inbox)", organization: "Harborview Clinics", role_mailbox: true}
+  - {person_id: rachel, name: "Rachel Kim", email: "rachel.kim@pinecrest.example.com", role: "chief operating officer", organization: "Pinecrest Credit Union"}
+  - {person_id: kevin, name: "Kevin Walsh", email: "kevin.walsh@pinecrest.example.com", role: "lending analyst", organization: "Pinecrest Credit Union"}
+  - {person_id: chris-pinecrest, name: "Chris Taylor", email: "chris.taylor@pinecrest.example.com", role: "risk officer", organization: "Pinecrest Credit Union", collision_group: chris-taylor}
+  - {person_id: chris-designer, name: "Chris Taylor", email: "chris@taylor-design.example.net", role: "freelance designer (subcontractor)", organization: "Taylor Design", collision_group: chris-taylor}
+  - {person_id: patricia, name: "Patricia Novak", email: "patricia.novak@pinecrest.example.com", role: "procurement manager", organization: "Pinecrest Credit Union"}
+  - {person_id: sofia, name: "Sofia Marino", email: "sofia.marino@lumenbooks.example.org", role: "marketing director", organization: "Lumen Books"}
+  - {person_id: ethan, name: "Ethan Clarke", email: "ethan.clarke@lumenbooks.example.org", role: "senior editor", organization: "Lumen Books"}
+  - {person_id: nina, name: "Nina Alvarez", email: "nina@alvarez-cpa.example.com", role: "accountant", organization: "Alvarez CPA"}
+  - {person_id: joanna, name: "Joanna Reyes", email: "joanna.reyes@reyes-law.example.com", role: "contracts attorney", organization: "Reyes Law"}
+  - {person_id: jordan, name: "Jordan Lee", email: "jordan.lee@hudsonworks.example.com", role: "community manager", organization: "Hudson Works coworking"}
+  - {person_id: amara, name: "Amara Osei", email: "amara.osei@lumenbooks.example.org", role: "survey analyst", organization: "Lumen Books"}

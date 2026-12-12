@@ -263,3 +263,12 @@ def _set_source_state(
     if blocked is not None:
         values["retrieval_blocked_reason"] = blocked
     session.execute(update(Source).where(Source.id == source_id).values(**values))
+
+
+def mark_push_job(engine: Engine, user_id: UUID, job_id: UUID) -> None:
+    """A sync a push notification asked for (MVP2 11) is recorded as a ``webhook`` job when it
+    ran incrementally (a full resync keeps its ``initial`` kind)."""
+    with tenant_transaction(engine, user_id) as session:
+        job = session.get(SyncJob, job_id)
+        if job is not None and job.kind == "incremental":
+            job.kind = "webhook"

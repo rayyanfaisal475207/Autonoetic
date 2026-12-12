@@ -591,6 +591,46 @@ class GmailAttachment(Base):
     updated_at: Mapped[datetime]
 
 
+class PushChannel(Base):
+    """A watch the app opened at Google: a Calendar or Drive channel, or the Gmail watch
+    (migration 0028, MVP2 11). The channel token is stored only as its SHA-256."""
+
+    __tablename__ = "push_channels"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    account_id: Mapped[UUID]
+    source_id: Mapped[UUID | None]  # None: the account's Drive change list
+    provider: Mapped[str] = mapped_column(Text)  # google_calendar | google_drive | gmail
+    channel_id: Mapped[str] = mapped_column(Text)
+    resource_id: Mapped[str | None] = mapped_column(Text)
+    token_hash: Mapped[str | None] = mapped_column(Text)
+    address_hash: Mapped[str | None] = mapped_column(Text)
+    label_ids: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    state: Mapped[str] = mapped_column(Text)  # opening | active | stopping | stopped | failed
+    expires_at: Mapped[datetime | None]
+    renew_at: Mapped[datetime | None]
+    renew_failures: Mapped[int] = mapped_column(Integer)
+    last_error_code: Mapped[str | None] = mapped_column(Text)
+    last_message_number: Mapped[int | None] = mapped_column(BigInteger)
+    last_push_at: Mapped[datetime | None]
+    replaced_by: Mapped[UUID | None]
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer)
+
+
+class PushDelivery(Base):
+    """A webhook delivery already handled: a channel message number or a Pub/Sub message ID."""
+
+    __tablename__ = "push_deliveries"
+
+    channel_row_id: Mapped[UUID] = mapped_column(primary_key=True)
+    delivery_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[UUID]
+    received_at: Mapped[datetime]
+
+
 class SyncSchedule(Base):
     __tablename__ = "sync_schedule"
 

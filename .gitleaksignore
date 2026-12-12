@@ -1,0 +1,6 @@
+# Reviewed gitleaks false positives. One fingerprint per line: commit:file:rule:line.
+# Add a finding here only after checking that the value is not a secret; never ignore a rule.
+
+# 2026-12-12: "key: cs401-a2-brief" names a synthetic Drive file ("Assignment 2 brief.pdf") in
+# the DEV-01 world spec; the generic-api-key rule matched the word "key:".
+5a78c4fd9c0065b40a108a0b3983c6208bc067cf:mvp1/datasets/worlds/dev-01/spec/mvp2/drive.yaml:generic-api-key:112

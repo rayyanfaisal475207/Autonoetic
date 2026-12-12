@@ -1,0 +1,9 @@
+{
+  "installed": {
+    "client_id": "000000000000-seedingtoolonly.apps.googleusercontent.com",
+    "client_secret": "replace-with-the-seeding-client-secret",
+    "auth_uri": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "redirect_uris": ["http://localhost"]
+  }
+}

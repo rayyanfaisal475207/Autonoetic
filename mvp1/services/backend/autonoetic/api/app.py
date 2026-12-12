@@ -1,13 +1,15 @@
 """FastAPI application entry point."""
 
 from functools import cache
+from typing import TYPE_CHECKING
 
+import httpx
 from fastapi import APIRouter, FastAPI, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from autonoetic import __version__
-from autonoetic.answers.service import AnswerDeps
+from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api import (
     routes_auth,
     routes_chat,
@@ -25,6 +27,7 @@ from autonoetic.api import (
     routes_profile,
     routes_sources,
     routes_suggestions,
+    webhooks,
 )
 from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
@@ -40,6 +43,9 @@ from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.logging_policy import quiet_http_client_logs
 from autonoetic.metrics import CONTENT_TYPE_LATEST, exposition, refresh_eval_regressions
 from autonoetic.observability import configure_logging
+
+if TYPE_CHECKING:
+    from autonoetic.push.oidc import OidcVerifier
 
 
 class HealthResponse(BaseModel):
@@ -110,6 +116,7 @@ def create_app(
             gateway=build_gateway(resolved, clock=application.state.clock, engine=lazy_engine()),
             vectors=ChromaVectorStore(resolved.chroma_url),
             embedder=embedder_from(resolved),
+            options=AnswerOptions.from_settings(resolved),
         )
 
     application.state.answers = lazy_answers
@@ -119,6 +126,24 @@ def create_app(
         return rate_limits or store_from(resolved)
 
     application.state.rate_limits = lazy_rate_limits
+
+    @cache
+    def lazy_pubsub_verifier() -> "OidcVerifier | None":
+        """The Gmail push verifier, or None while Gmail push isn't configured (MVP2 11)."""
+        from autonoetic.push.channels import PushConfig
+        from autonoetic.push.oidc import OidcVerifier
+
+        config = PushConfig.from_settings(resolved)
+        if config is None or not config.gmail_ready or not config.pubsub_service_account:
+            return None
+        return OidcVerifier(
+            jwks_url=config.jwks_url,
+            audience=config.pubsub_audience,
+            service_account=config.pubsub_service_account,
+            http=httpx.Client(timeout=resolved.provider_timeout_s),
+        )
+
+    application.state.pubsub_verifier = lazy_pubsub_verifier
 
     health_router = APIRouter(prefix="/api/v1")
 
@@ -154,6 +179,7 @@ def create_app(
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     application.include_router(routes_notifications.router)
+    application.include_router(webhooks.router)  # Google calls these; no session (MVP2 11)
     install_error_handlers(application)
     install_idempotency(application)  # inside the CSRF check: refused requests claim nothing
     install_csrf_protection(application)

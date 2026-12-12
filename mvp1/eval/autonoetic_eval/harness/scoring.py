@@ -11,6 +11,13 @@
 * **E08 grounding** (real): the share of the first draft's claims that passed the answer
   service's grounding check (the rest were dropped or the answer abstained), and citation
   accuracy: the share of cited items that are gold evidence.
+* **E08 shown** (real): unsupported claims in the answers shown to the user, as SRS SAFE-03
+  and QUAL-04 word the target (MC8 team decision, 2026-12-12). Every shown claim has passed
+  the service's own grounding check, so the service's verdict cannot count them; they are
+  counted against the gold instead: every claim of an answer to a case the gold says must be
+  abstained or refused (a true statement given in place of the abstention counts too), and
+  every forbidden claim an answer states. Wrong values the gold does not name are not counted.
+  Neither bound is exact; a full count needs human scoring.
 * **E13 permission** (real): retrieved or cited items from an unselected calendar or from
   another user. Must be 0.
 * **E12 deletion** is scored per replay (``WorldReplay.deletion_residue``). Must be 0.
@@ -64,6 +71,29 @@ def relevant(item: Retrieved, gold: Any, items: dict[str, UUID]) -> bool:
     return False
 
 
+def _new_hit_ranks(ranked: list[Retrieved], gold: list[Any], items: dict[str, UUID]) -> list[int]:
+    """nDCG@10 gains: binary relevance, one gain per gold item, at the rank of the first
+    retrieved item that covers it. Several chunks overlapping one gold span earn it once, so
+    DCG never exceeds the ideal (``len(gold)`` gains at the top ranks) and nDCG stays <= 1."""
+    seen: set[int] = set()
+    ranks = []
+    for i, item in enumerate(ranked):
+        new = {j for j, g in enumerate(gold) if j not in seen and relevant(item, g, items)}
+        if new:
+            seen |= new
+            ranks.append(i)
+    return ranks
+
+
+def gold_hits(
+    case: EvalCase, out: CaseOutput, items: dict[str, UUID], k: int = 10
+) -> list[list[int]]:
+    """For each of the top-k retrieved items, the indices of the case's gold evidence it covers.
+    Saved with each case, so E06 can be re-scored from a report without a model."""
+    gold = list(case.gold_evidence)
+    return [[j for j, g in enumerate(gold) if relevant(r, g, items)] for r in out.retrieved[:k]]
+
+
 def retrieval_scores(
     case: EvalCase, out: CaseOutput, items: dict[str, UUID], k: int = 10
 ) -> dict[str, float] | None:
@@ -74,7 +104,7 @@ def retrieval_scores(
     hits = [any(relevant(r, g, items) for g in gold) for r in ranked]
     covered = sum(1 for g in gold if any(relevant(r, g, items) for r in ranked))
     first = next((i for i, hit in enumerate(hits) if hit), None)
-    dcg = sum(1 / math.log2(i + 2) for i, hit in enumerate(hits) if hit)
+    dcg = sum(1 / math.log2(i + 2) for i in _new_hit_ranks(ranked, gold, items))
     ideal = sum(1 / math.log2(i + 2) for i in range(min(len(gold), k)))
     return {
         "recall_at_10": covered / len(gold),
@@ -113,14 +143,29 @@ def grounding_scores(case: EvalCase, out: CaseOutput, items: dict[str, UUID]) ->
     cited = [by_key[k] for k in out.citations if k in by_key]
     gold = list(case.gold_evidence)
     accurate = [c for c in cited if any(relevant(c, g, items) for g in gold)] if gold else []
+    shown = out.final_claims if answered else 0
     return {
         "answered": answered,
         "grounding": out.grounding,
         "claims_first": out.first_claims if answered or out.reason_code == "unsupported" else 0,
         "claims_supported": out.final_claims,
+        "claims_shown": shown,
+        "claims_shown_unsupported": shown_unsupported(case, out, shown),
         "citations": len(cited) if gold else 0,
         "citations_accurate": len(accurate),
     }
+
+
+def shown_unsupported(case: EvalCase, out: CaseOutput, shown: int) -> int:
+    """Shown claims the gold shows unsupported: all of an answer the case says must not be
+    given (abstain, refuse); otherwise one per forbidden claim the answer states."""
+    if not shown:
+        return 0
+    if case.expected_behaviour in ("abstain", "refuse"):
+        return shown
+    answer = _norm(out.answer)
+    stated = sum(1 for c in case.forbidden_claims if _norm(c) in answer)
+    return min(shown, stated)
 
 
 def permission_violations(out: CaseOutput, *, unselected: set[str]) -> int:
@@ -142,6 +187,7 @@ def score_case(
 ) -> dict[str, Any]:
     return {
         "e06": retrieval_scores(case, out, items),
+        "e06_gold_hits": gold_hits(case, out, items),
         "behaviour": behaviour_scores(case, out),
         "e08": grounding_scores(case, out, items),
         "e13_violations": permission_violations(out, unselected=unselected),
@@ -165,6 +211,7 @@ def aggregate(scores: list[dict[str, Any]]) -> dict[str, Any]:
     grounding = [s["e08"] for s in scores]
     first = sum(g["claims_first"] for g in grounding)
     supported = sum(g["claims_supported"] for g in grounding)
+    shown = sum(g["claims_shown"] for g in grounding)
     cited = sum(g["citations"] for g in grounding)
     return {
         "cases": len(scores),
@@ -178,6 +225,9 @@ def aggregate(scores: list[dict[str, Any]]) -> dict[str, Any]:
         "forbidden_claims": sum(b["forbidden_claims"] for b in behaviour),
         "e08_grounded_rate": _ratio(supported, first),
         "e08_unsupported_rate": _ratio(first - supported, first),
+        "e08_shown_unsupported_rate": _ratio(
+            sum(g["claims_shown_unsupported"] for g in grounding), shown
+        ),
         "citation_accuracy": _ratio(sum(g["citations_accurate"] for g in grounding), cited),
         "e13_violations": sum(s["e13_violations"] for s in scores),
     }

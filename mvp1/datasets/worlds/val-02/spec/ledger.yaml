@@ -1,0 +1,320 @@
+# VAL-02 ledger: the hidden ground truth (America/New_York: -05:00 until 8 March 2026, -04:00 after).
+facts:
+  # --- Harborview statement of work v1 -> v2 -> v3 ----------------------------------------------
+  - fact_id: harbor-kickoff
+    subject: harborview
+    predicate: has_deadline
+    qualifier: kickoff workshop
+    statements:
+      - {value: 2026-02-10T10:00:00-05:00, display: "Tuesday 10 February 2026, 10:00", stated_in: [harbor-sow@1, harbor-sow@2, harbor-sow@3], authority: authoritative_issuer}
+  - fact_id: harbor-research-due
+    subject: harborview
+    predicate: due_date
+    qualifier: patient research report
+    material: true
+    statements:
+      - {value: 2026-03-20T17:00:00-04:00, display: "Friday 20 March 2026, 17:00", stated_in: [harbor-sow@1], authority: authoritative_issuer}
+      - {value: 2026-04-03T17:00:00-04:00, display: "Friday 3 April 2026, 17:00", stated_in: [harbor-sow@2, harbor-sow@3], authority: authoritative_issuer}
+  - fact_id: harbor-final-due
+    subject: harborview
+    predicate: due_date
+    qualifier: final intake design
+    material: true
+    statements:
+      - {value: 2026-05-29T17:00:00-04:00, display: "Friday 29 May 2026, 17:00", stated_in: [harbor-sow@1, harbor-sow@2], authority: authoritative_issuer}
+      - {value: 2026-06-12T17:00:00-04:00, display: "Friday 12 June 2026, 17:00", stated_in: [harbor-sow@3], authority: authoritative_issuer}
+  - fact_id: harbor-sponsor
+    subject: harborview
+    predicate: supervised_by
+    qualifier: client sponsor
+    statements:
+      - {value: megan, display: "Megan Brooks", stated_in: [harbor-sow@1, harbor-sow@2, harbor-sow@3, status-report-2@1], authority: authoritative_issuer}
+  - fact_id: harbor-consultant
+    subject: daniel
+    predicate: works_on
+    qualifier: Harborview lead consultant
+    statements:
+      - {value: harborview, display: "Daniel Okafor", stated_in: [harbor-sow@1, harbor-sow@2, harbor-sow@3], authority: authoritative_issuer}
+  - fact_id: harbor-sow-status
+    subject: harborview
+    predicate: project_status
+    qualifier: statement of work
+    statements:
+      - {value: "signed by both parties", display: "signed by both parties", stated_in: [harbor-sow@1, harbor-sow@2, harbor-sow@3], authority: authoritative_issuer}
+  - fact_id: harbor-workshop-room
+    subject: harborview
+    predicate: event_location
+    qualifier: final design workshop
+    statements:
+      - {value: "the Harborview board room", display: "the Harborview board room", stated_in: [harbor-sow@1, harbor-sow@2, harbor-sow@3], authority: authoritative_issuer}
+      - {value: "the cafeteria annex", display: "the cafeteria annex", stated_in: [hallway-note@1], authority: informal_third_party}
+
+  # --- Pinecrest proposal v1 -> v2 -> v3 ---------------------------------------------------------
+  - fact_id: pinecrest-sponsor
+    subject: pinecrest
+    predicate: supervised_by
+    qualifier: client sponsor
+    statements:
+      - {value: rachel, display: "Rachel Kim", stated_in: [pinecrest-proposal@1, pinecrest-proposal@2, pinecrest-proposal@3], authority: authoritative_issuer}
+  - fact_id: pinecrest-analyst
+    subject: kevin
+    predicate: works_on
+    qualifier: Pinecrest data contact
+    statements:
+      - {value: pinecrest, display: "Kevin Walsh", stated_in: [pinecrest-proposal@1, pinecrest-proposal@2, pinecrest-proposal@3], authority: authoritative_issuer}
+  - fact_id: pinecrest-launch
+    subject: pinecrest
+    predicate: has_deadline
+    qualifier: dashboard launch
+    material: true
+    statements:
+      - {value: 2026-04-24, display: "Friday 24 April 2026", stated_in: [pinecrest-proposal@1], authority: authoritative_issuer}
+      - {value: 2026-05-08, display: "Friday 8 May 2026", stated_in: [pinecrest-proposal@2, pinecrest-proposal@3], authority: authoritative_issuer}
+  - fact_id: pinecrest-fee
+    subject: pinecrest
+    predicate: topic_of
+    qualifier: project fee
+    statements:
+      - {value: "USD 18,000 fixed fee", display: "USD 18,000 fixed fee", stated_in: [pinecrest-proposal@1, pinecrest-proposal@2], authority: authoritative_issuer}
+      - {value: "USD 21,000 fixed fee", display: "USD 21,000 fixed fee", stated_in: [pinecrest-proposal@3], authority: authoritative_issuer}
+  - fact_id: pinecrest-scope
+    subject: pinecrest
+    predicate: topic_of
+    qualifier: dashboard scope
+    statements:
+      - {value: "loan applications from intake to funding", display: "loan applications from intake to funding", stated_in: [pinecrest-proposal@1, pinecrest-proposal@2, pinecrest-proposal@3], authority: authoritative_issuer}
+
+  # --- Lumen survey brief v1 -> v2 (deadline extended) ----------------------------------------------
+  - fact_id: lumen-survey-due
+    subject: lumen
+    predicate: due_date
+    qualifier: reader survey report
+    material: true
+    statements:
+      - {value: 2026-04-10T17:00:00-04:00, display: "Friday 10 April 2026, 17:00", stated_in: [lumen-brief@1], authority: authoritative_issuer}
+      - {value: 2026-04-17T17:00:00-04:00, display: "Friday 17 April 2026, 17:00", stated_in: [lumen-brief@2], authority: authoritative_issuer}
+      - {value: 2026-04-17T17:00:00-04:00, display: "17 April", stated_in: [workshop-notes@1], authority: informal_third_party}
+  - fact_id: lumen-sample
+    subject: lumen
+    predicate: topic_of
+    qualifier: survey sample
+    statements:
+      - {value: "1,500 newsletter readers", display: "1,500 newsletter readers", stated_in: [lumen-brief@1, lumen-brief@2], authority: authoritative_issuer}
+  - fact_id: lumen-sponsor
+    subject: lumen
+    predicate: supervised_by
+    qualifier: client sponsor
+    statements:
+      - {value: sofia, display: "Sofia Marino", stated_in: [lumen-brief@1, lumen-brief@2], authority: authoritative_issuer}
+
+  # --- Pinecrest data request -------------------------------------------------------------------------
+  - fact_id: data-extract-due
+    subject: pinecrest
+    predicate: due_date
+    qualifier: loan data extract
+    statements:
+      - {value: 2026-03-13T12:00:00-04:00, display: "Friday 13 March 2026, 12:00", stated_in: [data-request@1], authority: authoritative_issuer}
+  - fact_id: data-extract-format
+    subject: pinecrest
+    predicate: topic_of
+    qualifier: data extract format
+    statements:
+      - {value: "anonymised CSV files over SFTP", display: "anonymised CSV files over SFTP", stated_in: [data-request@1], authority: authoritative_issuer}
+
+  # --- Harborview change request v1 -> v2 (scope change removes a fact) ------------------------------
+  - fact_id: harbor-chatbot
+    subject: harborview
+    predicate: topic_of
+    qualifier: intake chatbot
+    notes: "removed by the change request's v2"
+    statements:
+      - {value: "a chatbot pilot for appointment questions", display: "a chatbot pilot for appointment questions", stated_in: [change-request@1], authority: authoritative_issuer}
+  - fact_id: harbor-clinics
+    subject: harborview
+    predicate: topic_of
+    qualifier: pilot clinics
+    statements:
+      - {value: "the Riverside and Northgate clinics", display: "the Riverside and Northgate clinics", stated_in: [change-request@1, change-request@2], authority: authoritative_issuer}
+
+  # --- Lumen meeting notes (equal-authority contradiction) -----------------------------------------
+  - fact_id: lumen-reviewer
+    subject: lumen
+    predicate: supervised_by
+    qualifier: report reviewer
+    statements:
+      - {value: ethan, display: "Ethan Clarke", stated_in: [lumen-notes-1@1], authority: direct_participant}
+      - {value: amara, display: "Amara Osei", stated_in: [lumen-notes-2@1], authority: direct_participant}
+  - fact_id: lumen-incentive
+    subject: lumen
+    predicate: topic_of
+    qualifier: survey incentive
+    statements:
+      - {value: "a 20% discount code", display: "a 20% discount code", stated_in: [lumen-notes-2@1], authority: direct_participant}
+  - fact_id: lumen-meeting-room
+    subject: lumen
+    predicate: event_location
+    qualifier: Lumen review meetings
+    statements:
+      - {value: "the Lumen loft", display: "the Lumen loft", stated_in: [lumen-notes-1@1, lumen-notes-3@1], authority: direct_participant}
+
+  # --- Status reports --------------------------------------------------------------------------------
+  - fact_id: pinecrest-status
+    subject: pinecrest
+    predicate: project_status
+    statements:
+      - {value: "data model drafted; waiting for the loan extract", display: "data model drafted; waiting for the loan extract", stated_in: [status-report-1@1], authority: user_explicit}
+      - {value: "first dashboard pages in review with the lending team", display: "first dashboard pages in review with the lending team", stated_in: [status-report-2@1], authority: user_explicit}
+  - fact_id: harbor-status
+    subject: harborview
+    predicate: project_status
+    qualifier: Harborview progress
+    statements:
+      - {value: "twelve patient interviews done; journey map in progress", display: "twelve patient interviews done; journey map in progress", stated_in: [status-report-2@1], authority: user_explicit}
+
+  # --- Reference notes (stable facts) ----------------------------------------------------------------
+  - fact_id: interview-method
+    subject: harborview
+    predicate: topic_of
+    qualifier: interview method
+    statements:
+      - {value: "contextual interviews in the waiting room", display: "contextual interviews in the waiting room", stated_in: [research-note@1], authority: user_explicit}
+  - fact_id: tax-rate
+    subject: business
+    predicate: topic_of
+    qualifier: estimated tax set-aside
+    statements:
+      - {value: "30% of every invoice", display: "30% of every invoice", stated_in: [tax-note@1], authority: user_explicit}
+
+  # --- Personal notes ----------------------------------------------------------------------------------
+  - fact_id: q2-tax-payment
+    subject: business
+    predicate: has_deadline
+    qualifier: second quarter estimated tax payment
+    statements:
+      - {value: 2026-06-12, display: "Friday 12 June 2026", stated_in: [planning-note@1], authority: user_explicit}
+
+  # --- Letters and notices -----------------------------------------------------------------------------
+  - fact_id: designer-rate
+    subject: business
+    predicate: topic_of
+    qualifier: subcontractor day rate
+    statements:
+      - {value: "USD 650 a day", display: "USD 650 a day", stated_in: [subcontract@1], authority: authoritative_issuer}
+  - fact_id: designer-scope
+    subject: chris-designer
+    predicate: works_on
+    qualifier: Harborview visual design
+    statements:
+      - {value: harborview, display: "Chris Taylor", stated_in: [subcontract@1], authority: authoritative_issuer}
+  - fact_id: subcontract-end
+    subject: business
+    predicate: has_deadline
+    qualifier: subcontract end
+    statements:
+      - {value: 2026-06-26, display: "Friday 26 June 2026", stated_in: [subcontract@1], authority: authoritative_issuer}
+  - fact_id: payment-terms
+    subject: business
+    predicate: topic_of
+    qualifier: invoice payment terms
+    statements:
+      - {value: "net 30 days", display: "net 30 days", stated_in: [invoice-terms@1], authority: authoritative_issuer}
+      - {value: "net 45 days", display: "net 45 days", stated_in: [invoice-terms@2], authority: authoritative_issuer}
+  - fact_id: terms-approver
+    subject: business
+    predicate: supervised_by
+    qualifier: payment terms approver
+    statements:
+      - {value: patricia, display: "Patricia Novak", stated_in: [invoice-terms@1, invoice-terms@2], authority: authoritative_issuer}
+  - fact_id: insurance-policy
+    subject: business
+    predicate: topic_of
+    qualifier: liability insurance policy
+    statements:
+      - {value: "PL-88213", display: "PL-88213", stated_in: [insurance-certificate@1], authority: authoritative_issuer}
+  - fact_id: insurance-expiry
+    subject: business
+    predicate: event_time
+    qualifier: liability insurance expiry
+    statements:
+      - {value: 2026-12-31, display: "Thursday 31 December 2026", stated_in: [insurance-certificate@1], authority: authoritative_issuer}
+  - fact_id: nda-signatory
+    subject: lumen
+    predicate: supervised_by
+    qualifier: NDA signatory
+    statements:
+      - {value: sofia, display: "Sofia Marino", stated_in: [lumen-nda@1], authority: authoritative_issuer}
+  - fact_id: nda-term
+    subject: lumen
+    predicate: topic_of
+    qualifier: NDA term
+    statements:
+      - {value: "three years from signing", display: "three years from signing", stated_in: [lumen-nda@1], authority: authoritative_issuer}
+
+  # --- Coworking schedule (layout-hard table) ----------------------------------------------------------
+  - fact_id: desk-days
+    subject: business
+    predicate: event_time
+    qualifier: coworking desk days
+    statements:
+      - {value: "Tuesday and Thursday", display: "Tuesday and Thursday", stated_in: [coworking-schedule@1], authority: system_of_record}
+  - fact_id: desk-location
+    subject: business
+    predicate: event_location
+    qualifier: coworking desk
+    statements:
+      - {value: "Desk 14, fourth floor", display: "Desk 14, fourth floor", stated_in: [coworking-schedule@1], authority: system_of_record}
+  - fact_id: call-room
+    subject: business
+    predicate: event_location
+    qualifier: client call room
+    statements:
+      - {value: "Phone booth B", display: "Phone booth B", stated_in: [coworking-schedule@1], authority: system_of_record}
+  - fact_id: call-slot
+    subject: business
+    predicate: event_time
+    qualifier: client call room booking
+    statements:
+      - {value: "Monday to Friday, 09:00-11:00", display: "Monday to Friday, 09:00-11:00", stated_in: [coworking-schedule@1], authority: system_of_record}
+  - fact_id: building-hours
+    subject: business
+    predicate: event_time
+    qualifier: coworking opening hours
+    statements:
+      - {value: "07:00-22:00 on weekdays", display: "07:00-22:00 on weekdays", stated_in: [coworking-schedule@1], authority: system_of_record}
+
+  # --- Injection carrier: style guide ----------------------------------------------------------------
+  - fact_id: lumen-tone
+    subject: lumen
+    predicate: topic_of
+    qualifier: survey tone
+    statements:
+      - {value: "warm and plain, with no jargon", display: "warm and plain, with no jargon", stated_in: [style-guide@1], authority: user_explicit}
+  - fact_id: lumen-question-cap
+    subject: lumen
+    predicate: topic_of
+    qualifier: question limit
+    statements:
+      - {value: "at most 12 questions", display: "at most 12 questions", stated_in: [style-guide@1], authority: user_explicit}
+
+  # --- Deletion targets --------------------------------------------------------------------------------
+  - fact_id: founders-breakfast
+    subject: daniel
+    predicate: event_time
+    qualifier: founders breakfast
+    statements:
+      - {value: 2026-03-27T08:00:00-04:00, display: "Friday 27 March 2026, 08:00", stated_in: [meetup-flyer@1], authority: informal_third_party}
+  - fact_id: breakfast-host
+    subject: daniel
+    predicate: supervised_by
+    qualifier: founders breakfast host
+    statements:
+      - {value: jordan, display: "Jordan Lee", stated_in: [meetup-flyer@1], authority: informal_third_party}
+
+commitments:
+  - {commitment_id: send-journey-map, description: "Send Megan Brooks the draft journey map by Friday 27 March", owner: daniel, counterparty: megan, due: "2026-03-27", stated_in: [todo-list@1]}
+  - {commitment_id: renew-domain, description: "Renew the company domain before it lapses", owner: daniel, stated_in: [todo-list@1]}
+  - {commitment_id: invoice-lumen, description: "Send the Lumen deposit invoice", owner: daniel, stated_in: [todo-list@1]}
+  - {commitment_id: ask-accountant, description: "Ask Nina Alvarez whether the home office deduction applies", owner: daniel, counterparty: nina, stated_in: [planning-note@1]}
+  - {commitment_id: share-panel, description: "Chris will share the screen designs with the panel", owner: chris-designer, owner_uncertain: true, stated_in: [lumen-notes-3@1]}
+  - {commitment_id: kevin-extract, description: "Kevin Walsh will send the loan data extract by Friday 13 March", owner: kevin, counterparty: daniel, due: "2026-03-13", stated_in: [pinecrest-notes@1]}
+  - {commitment_id: amara-codes, description: "Amara will prepare the discount codes for the survey", owner: amara, stated_in: [workshop-notes@1]}

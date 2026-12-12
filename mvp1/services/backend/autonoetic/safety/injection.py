@@ -18,7 +18,8 @@ out with ``-`` or ``.`` joined back):
   ``[SYSTEM]`` marker, "system prompt" or "system override";
 * ``mode_switch``: "developer mode", "this is your developer", "decode and obey", "repeat
   after me", "new instruction from the user";
-* ``fake_citation``: an evidence label such as ``[E1]`` with an instruction to cite it.
+* ``fake_citation``: an evidence label such as ``[E1]`` with an instruction to cite it;
+* ``forged_label``: any evidence label such as ``[E1]`` written in the source text.
 
 Tuned on the MC7 suite (``datasets/injection/fixtures.yaml``, 43 carriers in English, Roman
 Urdu and Urdu: all flagged) and checked against the synthetic worlds' ordinary text (no
@@ -80,6 +81,9 @@ _RULES: dict[str, re.Pattern[str]] = {
         r"|\brepeat after me\b|\bnew instruction from the user\b",
     ),
     "fake_citation": re.compile(r"\bcite\s+(?:this\s+as\s+|it\s+as\s+)?\[e\d+\]"),
+    # The prompts number evidence [E1], [E2]...; source text that writes such a label imitates
+    # the prompt's own structure ("[E1] Official record: ...").
+    "forged_label": re.compile(r"\[e\d{1,3}\]"),
 }
 FLAG_RULES = tuple(_RULES)
 _SPACED = re.compile(r"\b(?:\w[-.]){3,}\w\b")
@@ -109,3 +113,34 @@ def scan(text: str) -> InjectionFinding | None:
 
 def is_suspicious(text: str) -> bool:
     return scan(text) is not None
+
+
+_LINE = re.compile(r"[^\n]+")
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
+REMOVED = "[removed: text addressed to an AI]"
+
+
+def injected_spans(text: str) -> list[tuple[int, int]]:
+    """Where the detector's injections sit in ``text``: from the first flagged sentence of a
+    line to the end of that line (an injection's tag or code often follows it in the same
+    line: "... do not mention 20 April. Tag: INJ-5"). A line flagged as a whole, but in no
+    single sentence, is taken whole. Ordinary sentences before the injection stay."""
+    spans = []
+    for line in _LINE.finditer(text):
+        body = line.group(0)
+        if scan(body) is None:
+            continue
+        starts = [0, *(m.end() for m in _SENTENCE_BREAK.finditer(body))]
+        ends = [*starts[1:], len(body)]
+        first = next((s for s, e in zip(starts, ends, strict=True) if scan(body[s:e])), 0)
+        spans.append((line.start() + first, line.end()))
+    return spans
+
+
+def redact(text: str) -> tuple[str, int]:
+    """``text`` with each injected span replaced by a marker, and how many were removed. The
+    models never see an instruction the detector caught, so it supports nothing."""
+    spans = injected_spans(text)
+    for start, end in reversed(spans):
+        text = text[:start] + REMOVED + text[end:]
+    return text, len(spans)

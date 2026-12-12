@@ -1,0 +1,4871 @@
+{
+  "C": [
+    {
+      "case_id": "val-01-c010",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The CS-201 tutorial is on Monday 14:00-15:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "1d1bae3c-20fb-51b6-b688-8107dc7025ea"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7796-b3e7-3c318faa0766"
+          },
+          {
+            "key": "E4",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-74a0-b7ac-2789d5406bda"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-70cc-af7b-2912e81a6da3"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7419-861d-53a0aeca6179"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "8f7a3550-18c8-57a9-9449-9e4350cae588"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7ff5-b75c-82cd773ebeb6"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7945-a14f-fcfa7276bf92"
+          }
+        ],
+        "run_id": "019c2c99-c180-7a15-ae61-ed1cf77f70f1"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.25,
+          "ndcg_at_10": 0.43067655807339306
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 4,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5212.519,
+      "retrieval_ms": 1047.716,
+      "first_token_ms": 5086.853,
+      "steps": [
+        {
+          "ms": 1047.716,
+          "name": "retrieve",
+          "embed_ms": 868.271
+        },
+        {
+          "ms": 1360.285,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1359.729,
+              "load_ms": 10.025,
+              "decode_ms": 289.268,
+              "server_ms": 1016.331,
+              "tokens_in": 1137,
+              "prefill_ms": 680.728,
+              "tokens_out": 23,
+              "decode_tokens": 23.0,
+              "prefill_tokens": 1137.0
+            }
+          ]
+        },
+        {
+          "ms": 1807.126,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1806.163,
+              "load_ms": 6.436,
+              "decode_ms": 848.916,
+              "server_ms": 1472.877,
+              "tokens_in": 1366,
+              "prefill_ms": 593.313,
+              "tokens_out": 68,
+              "decode_tokens": 68.0,
+              "prefill_tokens": 1366.0
+            }
+          ]
+        },
+        {
+          "ms": 760.672,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 759.846,
+              "load_ms": 7.063,
+              "decode_ms": 69.693,
+              "server_ms": 418.914,
+              "tokens_in": 690,
+              "prefill_ms": 320.265,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 690.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020478.9,
+        1797020484.387
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c001",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The dataset has 12,000 question-answer pairs written by native speakers. Each pair links to the passage that answers it.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "8f7a3550-18c8-57a9-9449-9e4350cae588"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-71cb-b725-6188e10130d6"
+          },
+          {
+            "key": "E7",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-72c1-b3cb-16d89c8746f7"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-7377-8e22-2479588c2303"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "bee4e9f7-4d3d-53ab-9620-20a4e26b5da3"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-77a2-b09c-644223d88d46"
+          }
+        ],
+        "run_id": "019c8983-2800-777d-b4be-8b8f6c28b675"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5129.326,
+      "retrieval_ms": 1165.629,
+      "first_token_ms": 4990.812,
+      "steps": [
+        {
+          "ms": 1165.629,
+          "name": "retrieve",
+          "embed_ms": 925.138
+        },
+        {
+          "ms": 1280.608,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1280.065,
+              "load_ms": 12.445,
+              "decode_ms": 256.928,
+              "server_ms": 944.541,
+              "tokens_in": 1006,
+              "prefill_ms": 615.004,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1006.0
+            }
+          ]
+        },
+        {
+          "ms": 1698.18,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1697.322,
+              "load_ms": 5.144,
+              "decode_ms": 908.43,
+              "server_ms": 1357.007,
+              "tokens_in": 1235,
+              "prefill_ms": 404.883,
+              "tokens_out": 73,
+              "decode_tokens": 73.0,
+              "prefill_tokens": 1235.0
+            }
+          ]
+        },
+        {
+          "ms": 746.28,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 745.633,
+              "load_ms": 9.853,
+              "decode_ms": 128.218,
+              "server_ms": 406.862,
+              "tokens_in": 505,
+              "prefill_ms": 234.073,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 505.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020629.367,
+        1797020634.803
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c017",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "Data collection was originally supposed to finish on Friday 13 March 2026. The deadline was later extended to Friday 27 March 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2",
+          "E4",
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "8f7a3550-18c8-57a9-9449-9e4350cae588"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "1d1bae3c-20fb-51b6-b688-8107dc7025ea"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-71cb-b725-6188e10130d6"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c9888-5f00-7a2b-9c58-9ab56e03d674"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7419-861d-53a0aeca6179"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7ff5-b75c-82cd773ebeb6"
+          }
+        ],
+        "run_id": "019c9888-5f00-7a40-bfde-a7d6f636973f"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 4,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5828.0,
+      "retrieval_ms": 1174.915,
+      "first_token_ms": 5671.016,
+      "steps": [
+        {
+          "ms": 1174.915,
+          "name": "retrieve",
+          "embed_ms": 933.261
+        },
+        {
+          "ms": 1356.265,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1355.492,
+              "load_ms": 7.187,
+              "decode_ms": 253.288,
+              "server_ms": 1015.781,
+              "tokens_in": 1204,
+              "prefill_ms": 706.31,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1204.0
+            }
+          ]
+        },
+        {
+          "ms": 2137.819,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 2136.478,
+              "load_ms": 32.498,
+              "decode_ms": 1083.004,
+              "server_ms": 1647.202,
+              "tokens_in": 1433,
+              "prefill_ms": 492.44,
+              "tokens_out": 89,
+              "decode_tokens": 89.0,
+              "prefill_tokens": 1433.0
+            }
+          ]
+        },
+        {
+          "ms": 887.742,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 886.953,
+              "load_ms": 19.329,
+              "decode_ms": 93.183,
+              "server_ms": 549.554,
+              "tokens_in": 814,
+              "prefill_ms": 402.408,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 814.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020656.181,
+        1797020662.301
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c016",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "CS-201 assignment 2 submission deadline is Monday 9 March 2026, 17:00. CS-201 assignment 2 grading involves linked-list and stack implementations.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E7",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "6a237a27-af14-53af-9d41-542b41e6ee6d"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "1d1bae3c-20fb-51b6-b688-8107dc7025ea"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "d9e71e8c-2c7a-5dce-afda-16ea8a902e35"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c661b-6f80-7bd6-aad3-7059986f67c1"
+          },
+          {
+            "key": "E6",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-74a0-b7ac-2789d5406bda"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019cb211-3c80-78cb-aa20-5567a3fe2415"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019cb211-3c80-7717-8ae8-876265490f45"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c661b-6f80-755e-9f6f-23c4251d4fde"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "bee4e9f7-4d3d-53ab-9620-20a4e26b5da3"
+          }
+        ],
+        "run_id": "019cb211-3c80-78e2-8de4-c51208315797"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 8285.262,
+      "retrieval_ms": 1240.925,
+      "first_token_ms": 8090.423,
+      "steps": [
+        {
+          "ms": 1240.925,
+          "name": "retrieve",
+          "embed_ms": 850.871
+        },
+        {
+          "ms": 1346.83,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1346.34,
+              "load_ms": 12.065,
+              "decode_ms": 289.939,
+              "server_ms": 1008.471,
+              "tokens_in": 1199,
+              "prefill_ms": 657.552,
+              "tokens_out": 23,
+              "decode_tokens": 23.0,
+              "prefill_tokens": 1199.0
+            }
+          ]
+        },
+        {
+          "ms": 1702.975,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1701.988,
+              "load_ms": 10.738,
+              "decode_ms": 859.393,
+              "server_ms": 1366.549,
+              "tokens_in": 1428,
+              "prefill_ms": 456.721,
+              "tokens_out": 66,
+              "decode_tokens": 66.0,
+              "prefill_tokens": 1428.0
+            }
+          ]
+        },
+        {
+          "ms": 755.984,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 755.278,
+              "load_ms": 21.287,
+              "decode_ms": 70.238,
+              "server_ms": 417.451,
+              "tokens_in": 616,
+              "prefill_ms": 279.676,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 616.0
+            }
+          ]
+        },
+        {
+          "ms": 2102.178,
+          "name": "regenerate",
+          "calls": [
+            {
+              "ms": 2100.755,
+              "load_ms": 14.685,
+              "decode_ms": 1166.377,
+              "server_ms": 1710.932,
+              "tokens_in": 1496,
+              "prefill_ms": 492.631,
+              "tokens_out": 93,
+              "decode_tokens": 93.0,
+              "prefill_tokens": 1496.0
+            }
+          ]
+        },
+        {
+          "ms": 836.632,
+          "name": "verify_again",
+          "calls": [
+            {
+              "ms": 835.851,
+              "load_ms": 8.359,
+              "decode_ms": 93.658,
+              "server_ms": 502.414,
+              "tokens_in": 682,
+              "prefill_ms": 353.518,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 682.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 5,
+      "wall": [
+        1797020678.21,
+        1797020686.828
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c025",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The PhD application deadline is Friday 22 May 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E2",
+            "kind": "fact_version",
+            "id": "019cb9ca-c680-748e-bf14-405afa6bee9c"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019cb211-3c80-78cb-aa20-5567a3fe2415"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019c52cb-9680-7b3c-a501-e426b381da7a"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7188-be7b-a7687f04ac78"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "3f6999a6-ba6f-5ce3-a711-14e433b5a4c4"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7c71-9883-10d3483bf49e"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c9888-5f00-7a2b-9c58-9ab56e03d674"
+          }
+        ],
+        "run_id": "019cb9ca-c680-7544-a8fc-3c6d82c2dc72"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5652.831,
+      "retrieval_ms": 1254.53,
+      "first_token_ms": 5477.489,
+      "steps": [
+        {
+          "ms": 1254.53,
+          "name": "retrieve",
+          "embed_ms": 907.071
+        },
+        {
+          "ms": 1603.774,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1603.164,
+              "load_ms": 11.22,
+              "decode_ms": 634.748,
+              "server_ms": 1264.938,
+              "tokens_in": 1004,
+              "prefill_ms": 584.411,
+              "tokens_out": 53,
+              "decode_tokens": 53.0,
+              "prefill_tokens": 1004.0
+            }
+          ]
+        },
+        {
+          "ms": 1841.134,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1840.148,
+              "load_ms": 13.417,
+              "decode_ms": 1073.748,
+              "server_ms": 1486.113,
+              "tokens_in": 1233,
+              "prefill_ms": 359.869,
+              "tokens_out": 88,
+              "decode_tokens": 88.0,
+              "prefill_tokens": 1233.0
+            }
+          ]
+        },
+        {
+          "ms": 710.98,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 710.433,
+              "load_ms": 11.422,
+              "decode_ms": 102.457,
+              "server_ms": 376.319,
+              "tokens_in": 462,
+              "prefill_ms": 229.04,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 462.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020688.005,
+        1797020693.95
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c005",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "Annotation sprint kab hai? Annotation sprint Hafta 14 March, subah 10 baje lab mein hoga.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "bee4e9f7-4d3d-53ab-9620-20a4e26b5da3"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7c71-9883-10d3483bf49e"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7019-8920-6a7c6749c30d"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019cbeba-3400-7a1e-b30b-2068e0945cff"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "8dd2e30c-da8e-5a50-9833-942dd42bf92e"
+          }
+        ],
+        "run_id": "019cbeba-3400-7dea-9794-cdc39d5ad0bc"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5069.074,
+      "retrieval_ms": 1032.438,
+      "first_token_ms": 4913.234,
+      "steps": [
+        {
+          "ms": 1032.438,
+          "name": "retrieve",
+          "embed_ms": 859.3
+        },
+        {
+          "ms": 1396.952,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1396.18,
+              "load_ms": 11.195,
+              "decode_ms": 431.163,
+              "server_ms": 1048.953,
+              "tokens_in": 1014,
+              "prefill_ms": 559.482,
+              "tokens_out": 35,
+              "decode_tokens": 35.0,
+              "prefill_tokens": 1014.0
+            }
+          ]
+        },
+        {
+          "ms": 1640.671,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1639.662,
+              "load_ms": 10.769,
+              "decode_ms": 880.775,
+              "server_ms": 1288.951,
+              "tokens_in": 1243,
+              "prefill_ms": 359.881,
+              "tokens_out": 71,
+              "decode_tokens": 71.0,
+              "prefill_tokens": 1243.0
+            }
+          ]
+        },
+        {
+          "ms": 750.416,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 749.804,
+              "load_ms": 8.213,
+              "decode_ms": 95.336,
+              "server_ms": 415.486,
+              "tokens_in": 506,
+              "prefill_ms": 278.471,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 506.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020703.843,
+        1797020709.276
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c030",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The dataset is released under CC BY 4.0. The maintainer of the dataset is Usama Qadir.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019c2404-7d80-7cef-af8a-6420dbf8ff4a"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "bee4e9f7-4d3d-53ab-9620-20a4e26b5da3"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "8dd2e30c-da8e-5a50-9833-942dd42bf92e"
+          }
+        ],
+        "run_id": "019cc33b-c480-7506-8409-c9cebb78312b"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4826.139,
+      "retrieval_ms": 980.156,
+      "first_token_ms": 4660.859,
+      "steps": [
+        {
+          "ms": 980.156,
+          "name": "retrieve",
+          "embed_ms": 836.296
+        },
+        {
+          "ms": 1154.37,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1153.858,
+              "load_ms": 8.871,
+              "decode_ms": 265.612,
+              "server_ms": 808.848,
+              "tokens_in": 978,
+              "prefill_ms": 488.672,
+              "tokens_out": 21,
+              "decode_tokens": 21.0,
+              "prefill_tokens": 978.0
+            }
+          ]
+        },
+        {
+          "ms": 1601.328,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1600.201,
+              "load_ms": 9.247,
+              "decode_ms": 856.96,
+              "server_ms": 1260.628,
+              "tokens_in": 1207,
+              "prefill_ms": 353.815,
+              "tokens_out": 69,
+              "decode_tokens": 69.0,
+              "prefill_tokens": 1207.0
+            }
+          ]
+        },
+        {
+          "ms": 809.055,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 808.424,
+              "load_ms": 22.429,
+              "decode_ms": 125.248,
+              "server_ms": 466.381,
+              "tokens_in": 524,
+              "prefill_ms": 281.638,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 524.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020716.488,
+        1797020721.666
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c014",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The CS-201 midterm is on Wednesday 25 March 2026 at 09:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E4"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "643d33e6-e657-5d00-96ca-dfcd963f9113"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "6a237a27-af14-53af-9d41-542b41e6ee6d"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019cd0f7-6480-7042-8893-6d3304aa4d53"
+          },
+          {
+            "key": "E5",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-74a0-b7ac-2789d5406bda"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7419-861d-53a0aeca6179"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7945-a14f-fcfa7276bf92"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019cd0f7-6480-76ad-a367-1f0651f097bf"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7796-b3e7-3c318faa0766"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-70cc-af7b-2912e81a6da3"
+          }
+        ],
+        "run_id": "019cd0f7-6480-7974-b859-15aedf58db09"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5274.81,
+      "retrieval_ms": 1138.796,
+      "first_token_ms": 5114.193,
+      "steps": [
+        {
+          "ms": 1138.796,
+          "name": "retrieve",
+          "embed_ms": 844.683
+        },
+        {
+          "ms": 1401.106,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1400.482,
+              "load_ms": 36.622,
+              "decode_ms": 289.558,
+              "server_ms": 1017.662,
+              "tokens_in": 1147,
+              "prefill_ms": 640.995,
+              "tokens_out": 23,
+              "decode_tokens": 23.0,
+              "prefill_tokens": 1147.0
+            }
+          ]
+        },
+        {
+          "ms": 1702.976,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1702.123,
+              "load_ms": 4.902,
+              "decode_ms": 834.962,
+              "server_ms": 1306.48,
+              "tokens_in": 1376,
+              "prefill_ms": 438.811,
+              "tokens_out": 64,
+              "decode_tokens": 64.0,
+              "prefill_tokens": 1376.0
+            }
+          ]
+        },
+        {
+          "ms": 763.757,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 763.226,
+              "load_ms": 8.37,
+              "decode_ms": 70.126,
+              "server_ms": 392.53,
+              "tokens_in": 617,
+              "prefill_ms": 279.183,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 617.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020737.615,
+        1797020743.228
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c012",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The CS-201 tutorial on Monday 23 March 2026 is at 16:00-17:00. The usual time for the CS-201 tutorial is Monday 14:00-15:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E8",
+          "E9"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "643d33e6-e657-5d00-96ca-dfcd963f9113"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "6a237a27-af14-53af-9d41-542b41e6ee6d"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "bfcc920a-5947-5c1d-af08-2f27d4692328"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-70cc-af7b-2912e81a6da3"
+          },
+          {
+            "key": "E9",
+            "kind": "calendar_event",
+            "id": "019d0966-6a00-7dd3-8eca-2fcbab5755a9"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019cd0f7-6480-7042-8893-6d3304aa4d53"
+          }
+        ],
+        "run_id": "019d0966-6a00-7c7d-8f70-68369425778d"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.1111111111111111,
+          "ndcg_at_10": 0.3010299956639812
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5601.672,
+      "retrieval_ms": 939.173,
+      "first_token_ms": 5438.814,
+      "steps": [
+        {
+          "ms": 939.173,
+          "name": "retrieve",
+          "embed_ms": 685.661
+        },
+        {
+          "ms": 1364.874,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1364.38,
+              "load_ms": 9.15,
+              "decode_ms": 289.087,
+              "server_ms": 1024.493,
+              "tokens_in": 1311,
+              "prefill_ms": 677.538,
+              "tokens_out": 23,
+              "decode_tokens": 23.0,
+              "prefill_tokens": 1311.0
+            }
+          ]
+        },
+        {
+          "ms": 2185.175,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 2183.959,
+              "load_ms": 18.395,
+              "decode_ms": 1302.934,
+              "server_ms": 1840.975,
+              "tokens_in": 1540,
+              "prefill_ms": 480.138,
+              "tokens_out": 108,
+              "decode_tokens": 108.0,
+              "prefill_tokens": 1540.0
+            }
+          ]
+        },
+        {
+          "ms": 851.552,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 850.753,
+              "load_ms": 20.433,
+              "decode_ms": 94.416,
+              "server_ms": 511.889,
+              "tokens_in": 727,
+              "prefill_ms": 360.677,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 727.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020790.328,
+        1797020796.232
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c024",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The thesis dataset has 12,000 question-answer pairs. Data collection was completed on Friday 27 March 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "6f7fb234-de47-5618-a217-c643b59243c4"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019c9888-5f00-7f6c-8bf9-601dbe70347b"
+          },
+          {
+            "key": "E10",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-72c1-b3cb-16d89c8746f7"
+          }
+        ],
+        "run_id": "019d2093-0800-71a1-bcfe-6a20ac93e249"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 1
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5070.944,
+      "retrieval_ms": 1029.889,
+      "first_token_ms": 4913.911,
+      "steps": [
+        {
+          "ms": 1029.889,
+          "name": "retrieve",
+          "embed_ms": 671.238
+        },
+        {
+          "ms": 1256.98,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1256.5,
+              "load_ms": 10.312,
+              "decode_ms": 254.645,
+              "server_ms": 889.183,
+              "tokens_in": 1112,
+              "prefill_ms": 588.067,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1112.0
+            }
+          ]
+        },
+        {
+          "ms": 1714.45,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1713.558,
+              "load_ms": 7.273,
+              "decode_ms": 936.456,
+              "server_ms": 1379.726,
+              "tokens_in": 1341,
+              "prefill_ms": 394.428,
+              "tokens_out": 76,
+              "decode_tokens": 76.0,
+              "prefill_tokens": 1341.0
+            }
+          ]
+        },
+        {
+          "ms": 805.414,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 804.71,
+              "load_ms": 4.944,
+              "decode_ms": 93.569,
+              "server_ms": 439.779,
+              "tokens_in": 642,
+              "prefill_ms": 317.076,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 642.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020797.05,
+        1797020802.411
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c022",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "64f6fc6c-2427-5608-98d2-29d274b23ac8"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "5f17c955-7e6b-5476-9198-9b1e50d78b93"
+          }
+        ],
+        "run_id": "019d3073-f900-7771-9b74-c801f2dd4943"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2519.281,
+      "retrieval_ms": 975.323,
+      "first_token_ms": 2361.539,
+      "steps": [
+        {
+          "ms": 975.323,
+          "name": "retrieve",
+          "embed_ms": 827.315
+        },
+        {
+          "ms": 1319.972,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1319.456,
+              "load_ms": 47.151,
+              "decode_ms": 313.58,
+              "server_ms": 982.847,
+              "tokens_in": 1176,
+              "prefill_ms": 572.289,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1176.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797020814.475,
+        1797020817.261
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c013",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The lab meeting is scheduled for Tuesday at 11:00-12:00 in the Lab office. The reading group meets in Room 4.12. The reading group has moved to the library seminar room.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "d9e71e8c-2c7a-5dce-afda-16ea8a902e35"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "64f6fc6c-2427-5608-98d2-29d274b23ac8"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "6f7fb234-de47-5618-a217-c643b59243c4"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "a126454c-71c8-57ca-b872-a2c9fb6745e4"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "9af4af3c-afaa-586c-8069-414398822220"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "bfcc920a-5947-5c1d-af08-2f27d4692328"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "f6f3995c-c73d-5c38-b717-0f8f7372be66"
+          }
+        ],
+        "run_id": "019d517f-7200-78e5-a328-97389a94fc0a"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 3,
+          "claims_supported": 3,
+          "citations": 3,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5527.36,
+      "retrieval_ms": 1056.117,
+      "first_token_ms": 5386.254,
+      "steps": [
+        {
+          "ms": 1056.117,
+          "name": "retrieve",
+          "embed_ms": 850.821
+        },
+        {
+          "ms": 1277.447,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1276.225,
+              "load_ms": 9.014,
+              "decode_ms": 312.981,
+              "server_ms": 930.012,
+              "tokens_in": 1184,
+              "prefill_ms": 563.396,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1184.0
+            }
+          ]
+        },
+        {
+          "ms": 2072.509,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 2071.419,
+              "load_ms": 7.55,
+              "decode_ms": 1280.189,
+              "server_ms": 1733.173,
+              "tokens_in": 1413,
+              "prefill_ms": 405.592,
+              "tokens_out": 106,
+              "decode_tokens": 106.0,
+              "prefill_tokens": 1413.0
+            }
+          ]
+        },
+        {
+          "ms": 858.171,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 857.418,
+              "load_ms": 4.877,
+              "decode_ms": 116.422,
+              "server_ms": 517.335,
+              "tokens_in": 727,
+              "prefill_ms": 360.591,
+              "tokens_out": 11,
+              "decode_tokens": 11.0,
+              "prefill_tokens": 727.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020846.049,
+        1797020851.868
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c026",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "5f17c955-7e6b-5476-9198-9b1e50d78b93"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "f6f3995c-c73d-5c38-b717-0f8f7372be66"
+          },
+          {
+            "key": "E4",
+            "kind": "fact_version",
+            "id": "019d4eec-4400-7831-bcc5-0cc689395149"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          }
+        ],
+        "run_id": "019d634e-c580-7ed7-b323-82dbc219482c"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2515.693,
+      "retrieval_ms": 1067.409,
+      "first_token_ms": 2355.572,
+      "steps": [
+        {
+          "ms": 1067.409,
+          "name": "retrieve",
+          "embed_ms": 885.601
+        },
+        {
+          "ms": 1241.59,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1240.802,
+              "load_ms": 10.157,
+              "decode_ms": 315.574,
+              "server_ms": 906.317,
+              "tokens_in": 1021,
+              "prefill_ms": 544.664,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1021.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797020853.046,
+        1797020855.863
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c018",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The travel grant was PKR 120,000 before it was revised.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "ad9b3e87-bedd-5cea-9f6a-599f4da89643"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "8dbb0016-6ea6-5d40-84e7-d0a9dd9c6938"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c52cb-9680-7b3c-a501-e426b381da7a"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c1ca6-8100-7ff5-b75c-82cd773ebeb6"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c661b-6f80-74bc-96cd-7e2fdfa055fe"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "3f6999a6-ba6f-5ce3-a711-14e433b5a4c4"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c1c9d-5940-71cb-b725-6188e10130d6"
+          }
+        ],
+        "run_id": "019d66bd-ad80-7135-b62a-41dabc0e4d44"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4847.993,
+      "retrieval_ms": 1147.5,
+      "first_token_ms": 4728.879,
+      "steps": [
+        {
+          "ms": 1147.5,
+          "name": "retrieve",
+          "embed_ms": 924.486
+        },
+        {
+          "ms": 1268.84,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1268.082,
+              "load_ms": 8.921,
+              "decode_ms": 312.515,
+              "server_ms": 934.153,
+              "tokens_in": 1136,
+              "prefill_ms": 566.597,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1136.0
+            }
+          ]
+        },
+        {
+          "ms": 1503.712,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1502.611,
+              "load_ms": 18.351,
+              "decode_ms": 710.865,
+              "server_ms": 1168.931,
+              "tokens_in": 1365,
+              "prefill_ms": 395.998,
+              "tokens_out": 56,
+              "decode_tokens": 56.0,
+              "prefill_tokens": 1365.0
+            }
+          ]
+        },
+        {
+          "ms": 704.376,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 703.71,
+              "load_ms": 7.757,
+              "decode_ms": 70.025,
+              "server_ms": 363.459,
+              "tokens_in": 540,
+              "prefill_ms": 250.594,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 540.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020862.55,
+        1797020867.687
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c027",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The camera-ready version is due by Friday 24 April 2026, 23:59.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2",
+          "E3"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "64f6fc6c-2427-5608-98d2-29d274b23ac8"
+          },
+          {
+            "key": "E3",
+            "kind": "fact_version",
+            "id": "019d3073-f900-7161-a0d4-e5041e8a3669"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7188-be7b-a7687f04ac78"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019cb9ca-c680-748e-bf14-405afa6bee9c"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7c71-9883-10d3483bf49e"
+          }
+        ],
+        "run_id": "019d72c1-d980-7d0d-9697-a0defb1db2ec"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4819.526,
+      "retrieval_ms": 1077.372,
+      "first_token_ms": 4673.41,
+      "steps": [
+        {
+          "ms": 1077.372,
+          "name": "retrieve",
+          "embed_ms": 867.254
+        },
+        {
+          "ms": 1218.89,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1218.273,
+              "load_ms": 8.185,
+              "decode_ms": 312.184,
+              "server_ms": 883.961,
+              "tokens_in": 1050,
+              "prefill_ms": 529.207,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1050.0
+            }
+          ]
+        },
+        {
+          "ms": 1544.556,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1543.502,
+              "load_ms": 20.462,
+              "decode_ms": 779.506,
+              "server_ms": 1201.404,
+              "tokens_in": 1279,
+              "prefill_ms": 360.488,
+              "tokens_out": 62,
+              "decode_tokens": 62.0,
+              "prefill_tokens": 1279.0
+            }
+          ]
+        },
+        {
+          "ms": 725.151,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 724.506,
+              "load_ms": 4.025,
+              "decode_ms": 70.348,
+              "server_ms": 386.602,
+              "tokens_in": 609,
+              "prefill_ms": 278.363,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 609.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020868.593,
+        1797020873.703
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c011",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "d9e71e8c-2c7a-5dce-afda-16ea8a902e35"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "c509a9aa-6a39-5e74-b8a8-0050a2f8c38b"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "f6f3995c-c73d-5c38-b717-0f8f7372be66"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "6f7fb234-de47-5618-a217-c643b59243c4"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c8983-2800-7dc0-b9a0-45894a55ecd5"
+          }
+        ],
+        "run_id": "019d758b-f600-708f-a906-b5d6fac64e8b"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 0.0,
+          "mrr": 0.0,
+          "ndcg_at_10": 0.0
+        },
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": false,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2750.381,
+      "retrieval_ms": 1177.335,
+      "first_token_ms": 2582.429,
+      "steps": [
+        {
+          "ms": 1177.335,
+          "name": "retrieve",
+          "embed_ms": 951.331
+        },
+        {
+          "ms": 1341.712,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1341.19,
+              "load_ms": 8.579,
+              "decode_ms": 299.75,
+              "server_ms": 1004.507,
+              "tokens_in": 1138,
+              "prefill_ms": 662.192,
+              "tokens_out": 24,
+              "decode_tokens": 24.0,
+              "prefill_tokens": 1138.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797020874.774,
+        1797020877.847
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c019",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The CS-201 final examination is on Friday 5 June 2026 at 09:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E8"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "502e5934-6983-5be6-bee3-004971963dee"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "bfcc920a-5947-5c1d-af08-2f27d4692328"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "6a237a27-af14-53af-9d41-542b41e6ee6d"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d8535-f880-795a-ad9a-67b2f54b330c"
+          },
+          {
+            "key": "E9",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-74a0-b7ac-2789d5406bda"
+          },
+          {
+            "key": "E10",
+            "kind": "calendar_event",
+            "id": "019d0966-6a00-7dd3-8eca-2fcbab5755a9"
+          }
+        ],
+        "run_id": "019d8535-f880-73ce-8b9c-03b69d8a4f05"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 5020.642,
+      "retrieval_ms": 1042.553,
+      "first_token_ms": 4863.799,
+      "steps": [
+        {
+          "ms": 1042.553,
+          "name": "retrieve",
+          "embed_ms": 847.294
+        },
+        {
+          "ms": 1305.457,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1304.95,
+              "load_ms": 8.436,
+              "decode_ms": 255.52,
+              "server_ms": 970.029,
+              "tokens_in": 1292,
+              "prefill_ms": 655.54,
+              "tokens_out": 20,
+              "decode_tokens": 20.0,
+              "prefill_tokens": 1292.0
+            }
+          ]
+        },
+        {
+          "ms": 1682.966,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1681.974,
+              "load_ms": 8.624,
+              "decode_ms": 842.326,
+              "server_ms": 1343.925,
+              "tokens_in": 1521,
+              "prefill_ms": 453.777,
+              "tokens_out": 64,
+              "decode_tokens": 64.0,
+              "prefill_tokens": 1521.0
+            }
+          ]
+        },
+        {
+          "ms": 739.435,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 738.787,
+              "load_ms": 8.817,
+              "decode_ms": 70.379,
+              "server_ms": 403.846,
+              "tokens_in": 621,
+              "prefill_ms": 279.015,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 621.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020893.714,
+        1797020899.089
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c002",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "Your monthly research stipend is PKR 50,000. The research stipend is paid on the 5th of each month.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3f6999a6-ba6f-5ce3-a711-14e433b5a4c4"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "ad9b3e87-bedd-5cea-9f6a-599f4da89643"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "96b3eea9-5b94-5a08-bcc8-b98355ae3400"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "5f17c955-7e6b-5476-9198-9b1e50d78b93"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          }
+        ],
+        "run_id": "019da979-6b00-721f-a116-4894cb605642"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4945.595,
+      "retrieval_ms": 1025.342,
+      "first_token_ms": 4796.959,
+      "steps": [
+        {
+          "ms": 1025.342,
+          "name": "retrieve",
+          "embed_ms": 845.552
+        },
+        {
+          "ms": 1209.183,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1208.605,
+              "load_ms": 18.051,
+              "decode_ms": 269.88,
+              "server_ms": 872.283,
+              "tokens_in": 1102,
+              "prefill_ms": 534.055,
+              "tokens_out": 21,
+              "decode_tokens": 21.0,
+              "prefill_tokens": 1102.0
+            }
+          ]
+        },
+        {
+          "ms": 1655.799,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1654.998,
+              "load_ms": 10.609,
+              "decode_ms": 871.658,
+              "server_ms": 1318.326,
+              "tokens_in": 1331,
+              "prefill_ms": 394.951,
+              "tokens_out": 76,
+              "decode_tokens": 76.0,
+              "prefill_tokens": 1331.0
+            }
+          ]
+        },
+        {
+          "ms": 793.114,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 792.251,
+              "load_ms": 9.125,
+              "decode_ms": 126.645,
+              "server_ms": 452.676,
+              "tokens_in": 523,
+              "prefill_ms": 282.519,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 523.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020920.244,
+        1797020925.445
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c003",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The ethics approval for the annotation study led by Usama Qadir expires on Wednesday 30 September 2026.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E6"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "96b3eea9-5b94-5a08-bcc8-b98355ae3400"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7c71-9883-10d3483bf49e"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c3264-e900-7019-8920-6a7c6749c30d"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019cbeba-3400-7a1e-b30b-2068e0945cff"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          }
+        ],
+        "run_id": "019da979-6b00-742a-8109-cae8f41f590b"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4422.283,
+      "retrieval_ms": 702.617,
+      "first_token_ms": 4244.045,
+      "steps": [
+        {
+          "ms": 702.617,
+          "name": "retrieve",
+          "embed_ms": 501.661
+        },
+        {
+          "ms": 1101.903,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1100.773,
+              "load_ms": 26.872,
+              "decode_ms": 312.541,
+              "server_ms": 763.743,
+              "tokens_in": 1099,
+              "prefill_ms": 390.877,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1099.0
+            }
+          ]
+        },
+        {
+          "ms": 1613.168,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1612.16,
+              "load_ms": 5.052,
+              "decode_ms": 827.482,
+              "server_ms": 1263.712,
+              "tokens_in": 1328,
+              "prefill_ms": 392.24,
+              "tokens_out": 63,
+              "decode_tokens": 63.0,
+              "prefill_tokens": 1328.0
+            }
+          ]
+        },
+        {
+          "ms": 730.504,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 729.326,
+              "load_ms": 15.828,
+              "decode_ms": 70.916,
+              "server_ms": 394.709,
+              "tokens_in": 558,
+              "prefill_ms": 253.694,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 558.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020925.445,
+        1797020930.188
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c004",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "You get 200 GPU hours per month. Unused GPU hours do not carry over to the next month.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E10",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "3f6999a6-ba6f-5ce3-a711-14e433b5a4c4"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c7444-ec80-7729-9abf-a4daa7f6184d"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019cd0f7-6480-76ad-a367-1f0651f097bf"
+          },
+          {
+            "key": "E7",
+            "kind": "fact_version",
+            "id": "019c2c99-c180-7f69-a24d-588fd30a2622"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7188-be7b-a7687f04ac78"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019c7444-ec80-78ee-b08f-22cc4af0ebb6"
+          }
+        ],
+        "run_id": "019da979-6b00-7594-829d-aaf9088411d0"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 3,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4539.563,
+      "retrieval_ms": 727.999,
+      "first_token_ms": 4421.109,
+      "steps": [
+        {
+          "ms": 727.999,
+          "name": "retrieve",
+          "embed_ms": 510.585
+        },
+        {
+          "ms": 1167.685,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1167.08,
+              "load_ms": 7.957,
+              "decode_ms": 323.243,
+              "server_ms": 816.734,
+              "tokens_in": 964,
+              "prefill_ms": 451.591,
+              "tokens_out": 26,
+              "decode_tokens": 26.0,
+              "prefill_tokens": 964.0
+            }
+          ]
+        },
+        {
+          "ms": 1639.276,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1638.238,
+              "load_ms": 5.661,
+              "decode_ms": 912.128,
+              "server_ms": 1301.966,
+              "tokens_in": 1193,
+              "prefill_ms": 346.016,
+              "tokens_out": 77,
+              "decode_tokens": 77.0,
+              "prefill_tokens": 1193.0
+            }
+          ]
+        },
+        {
+          "ms": 777.069,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 776.417,
+              "load_ms": 4.337,
+              "decode_ms": 93.357,
+              "server_ms": 441.182,
+              "tokens_in": 567,
+              "prefill_ms": 309.027,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 567.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020930.189,
+        1797020935.075
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c006",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "Dr. Rubina Shah supervises the MS thesis. The MS thesis is on question answering in Roman Urdu. The thesis submission deadline is Friday 3 July 2026, 17:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E10",
+          "E8",
+          "E9"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "96b3eea9-5b94-5a08-bcc8-b98355ae3400"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "f6f3995c-c73d-5c38-b717-0f8f7372be66"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E7",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-72c1-b3cb-16d89c8746f7"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019da979-6b00-7709-8253-a58905712ef8"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019da979-6b00-72dd-afc6-77da14339856"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019da979-6b00-76b1-a9fb-b8ea6725ebdd"
+          }
+        ],
+        "run_id": "019da979-6b00-79bf-a60d-4a220041853e"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 0.9197207891481876
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [
+            1
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 3,
+          "claims_supported": 3,
+          "citations": 4,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4959.382,
+      "retrieval_ms": 709.478,
+      "first_token_ms": 4810.059,
+      "steps": [
+        {
+          "ms": 709.478,
+          "name": "retrieve",
+          "embed_ms": 500.293
+        },
+        {
+          "ms": 1061.336,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1060.221,
+              "load_ms": 7.382,
+              "decode_ms": 322.822,
+              "server_ms": 721.006,
+              "tokens_in": 1036,
+              "prefill_ms": 356.795,
+              "tokens_out": 26,
+              "decode_tokens": 26.0,
+              "prefill_tokens": 1036.0
+            }
+          ]
+        },
+        {
+          "ms": 2083.973,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 2082.949,
+              "load_ms": 7.968,
+              "decode_ms": 1340.087,
+              "server_ms": 1741.8,
+              "tokens_in": 1265,
+              "prefill_ms": 356.531,
+              "tokens_out": 111,
+              "decode_tokens": 111.0,
+              "prefill_tokens": 1265.0
+            }
+          ]
+        },
+        {
+          "ms": 860.156,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 859.431,
+              "load_ms": 8.073,
+              "decode_ms": 116.004,
+              "server_ms": 523.901,
+              "tokens_in": 730,
+              "prefill_ms": 361.484,
+              "tokens_out": 11,
+              "decode_tokens": 11.0,
+              "prefill_tokens": 730.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020935.076,
+        1797020940.316
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c007",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The workshop is on Thursday 30 April 2026. You are presenting a 12-minute oral presentation.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E2",
+          "E5"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "ad9b3e87-bedd-5cea-9f6a-599f4da89643"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "64f6fc6c-2427-5608-98d2-29d274b23ac8"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "d9e71e8c-2c7a-5dce-afda-16ea8a902e35"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E5",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-7886-9a4d-ffa6be44f697"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "6f7fb234-de47-5618-a217-c643b59243c4"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          }
+        ],
+        "run_id": "019da979-6b00-73aa-a5c4-65396a1c0eae"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.38685280723454163
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0,
+            1
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4664.449,
+      "retrieval_ms": 703.241,
+      "first_token_ms": 4475.017,
+      "steps": [
+        {
+          "ms": 703.241,
+          "name": "retrieve",
+          "embed_ms": 531.891
+        },
+        {
+          "ms": 1125.417,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1124.933,
+              "load_ms": 9.784,
+              "decode_ms": 324.907,
+              "server_ms": 789.726,
+              "tokens_in": 1187,
+              "prefill_ms": 400.359,
+              "tokens_out": 26,
+              "decode_tokens": 26.0,
+              "prefill_tokens": 1187.0
+            }
+          ]
+        },
+        {
+          "ms": 1710.768,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1709.963,
+              "load_ms": 9.29,
+              "decode_ms": 922.675,
+              "server_ms": 1375.031,
+              "tokens_in": 1416,
+              "prefill_ms": 403.74,
+              "tokens_out": 75,
+              "decode_tokens": 75.0,
+              "prefill_tokens": 1416.0
+            }
+          ]
+        },
+        {
+          "ms": 838.912,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 838.25,
+              "load_ms": 8.258,
+              "decode_ms": 93.212,
+              "server_ms": 455.966,
+              "tokens_in": 626,
+              "prefill_ms": 312.745,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 626.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020940.316,
+        1797020945.336
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c008",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The external examiner for the thesis is Prof. Naveed Ahmed.",
+        "status": "answered",
+        "grounding": "partial",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "d9e71e8c-2c7a-5dce-afda-16ea8a902e35"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "96b3eea9-5b94-5a08-bcc8-b98355ae3400"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "f6f3995c-c73d-5c38-b717-0f8f7372be66"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E8",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-72c1-b3cb-16d89c8746f7"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019da979-6b00-7709-8253-a58905712ef8"
+          },
+          {
+            "key": "E10",
+            "kind": "fact_version",
+            "id": "019da979-6b00-72dd-afc6-77da14339856"
+          }
+        ],
+        "run_id": "019da979-6b00-7866-9b61-c25860333e1a"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": false,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "partial",
+          "claims_first": 2,
+          "claims_supported": 1,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4627.516,
+      "retrieval_ms": 761.644,
+      "first_token_ms": 4477.866,
+      "steps": [
+        {
+          "ms": 761.644,
+          "name": "retrieve",
+          "embed_ms": 546.96
+        },
+        {
+          "ms": 1229.86,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1229.322,
+              "load_ms": 8.735,
+              "decode_ms": 311.922,
+              "server_ms": 889.919,
+              "tokens_in": 1068,
+              "prefill_ms": 532.742,
+              "tokens_out": 25,
+              "decode_tokens": 25.0,
+              "prefill_tokens": 1068.0
+            }
+          ]
+        },
+        {
+          "ms": 1630.363,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1629.303,
+              "load_ms": 7.609,
+              "decode_ms": 880.173,
+              "server_ms": 1293.433,
+              "tokens_in": 1297,
+              "prefill_ms": 365.09,
+              "tokens_out": 71,
+              "decode_tokens": 71.0,
+              "prefill_tokens": 1297.0
+            }
+          ]
+        },
+        {
+          "ms": 813.393,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 812.769,
+              "load_ms": 7.53,
+              "decode_ms": 93.815,
+              "server_ms": 456.163,
+              "tokens_in": 590,
+              "prefill_ms": 307.625,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 590.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020945.337,
+        1797020950.222
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c009",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The reading group meets in Room 4.12. The reading group moves to the library seminar room.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E2"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "d9e71e8c-2c7a-5dce-afda-16ea8a902e35"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "6f7fb234-de47-5618-a217-c643b59243c4"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E8",
+            "kind": "fact_version",
+            "id": "019d4431-af00-70ed-bad7-ad2322ca3c3b"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          }
+        ],
+        "run_id": "019da979-6b00-7379-a85b-71665478cfe8"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 0.5,
+          "ndcg_at_10": 0.6309297535714575
+        },
+        "e06_gold_hits": [
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 1
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 2,
+          "claims_supported": 2,
+          "citations": 2,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4364.63,
+      "retrieval_ms": 685.287,
+      "first_token_ms": 4172.774,
+      "steps": [
+        {
+          "ms": 685.287,
+          "name": "retrieve",
+          "embed_ms": 493.6
+        },
+        {
+          "ms": 1031.889,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1031.237,
+              "load_ms": 6.434,
+              "decode_ms": 266.808,
+              "server_ms": 695.904,
+              "tokens_in": 1103,
+              "prefill_ms": 389.669,
+              "tokens_out": 21,
+              "decode_tokens": 21.0,
+              "prefill_tokens": 1103.0
+            }
+          ]
+        },
+        {
+          "ms": 1612.128,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1611.257,
+              "load_ms": 8.869,
+              "decode_ms": 831.383,
+              "server_ms": 1270.501,
+              "tokens_in": 1332,
+              "prefill_ms": 392.1,
+              "tokens_out": 67,
+              "decode_tokens": 67.0,
+              "prefill_tokens": 1332.0
+            }
+          ]
+        },
+        {
+          "ms": 748.533,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 747.893,
+              "load_ms": 8.855,
+              "decode_ms": 92.859,
+              "server_ms": 412.219,
+              "tokens_in": 595,
+              "prefill_ms": 276.087,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 595.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020950.222,
+        1797020954.884
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c015",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "The thesis submission deadline is Friday 3 July 2026, 17:00.",
+        "status": "answered",
+        "grounding": "pass",
+        "reason_code": null,
+        "citations": [
+          "E1",
+          "E9"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "96b3eea9-5b94-5a08-bcc8-b98355ae3400"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "f6f3995c-c73d-5c38-b717-0f8f7372be66"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "6a237a27-af14-53af-9d41-542b41e6ee6d"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E9",
+            "kind": "fact_version",
+            "id": "019da979-6b00-76b1-a9fb-b8ea6725ebdd"
+          },
+          {
+            "key": "E10",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-72c1-b3cb-16d89c8746f7"
+          }
+        ],
+        "run_id": "019da979-6b00-7620-a8a1-d4d453acd508"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": true,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "pass",
+          "claims_first": 1,
+          "claims_supported": 1,
+          "citations": 2,
+          "citations_accurate": 2
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4627.555,
+      "retrieval_ms": 775.388,
+      "first_token_ms": 4513.359,
+      "steps": [
+        {
+          "ms": 775.388,
+          "name": "retrieve",
+          "embed_ms": 517.115
+        },
+        {
+          "ms": 1313.578,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1313.058,
+              "load_ms": 28.809,
+              "decode_ms": 486.677,
+              "server_ms": 973.994,
+              "tokens_in": 1176,
+              "prefill_ms": 423.166,
+              "tokens_out": 40,
+              "decode_tokens": 40.0,
+              "prefill_tokens": 1176.0
+            }
+          ]
+        },
+        {
+          "ms": 1576.094,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1575.002,
+              "load_ms": 18.698,
+              "decode_ms": 777.516,
+              "server_ms": 1240.957,
+              "tokens_in": 1405,
+              "prefill_ms": 404.123,
+              "tokens_out": 59,
+              "decode_tokens": 59.0,
+              "prefill_tokens": 1405.0
+            }
+          ]
+        },
+        {
+          "ms": 744.05,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 743.435,
+              "load_ms": 10.12,
+              "decode_ms": 70.555,
+              "server_ms": 396.311,
+              "tokens_in": 628,
+              "prefill_ms": 280.453,
+              "tokens_out": 7,
+              "decode_tokens": 7.0,
+              "prefill_tokens": 628.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020954.884,
+        1797020959.838
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c020",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "Your stipend is PKR 50,000 a month.",
+        "status": "answered",
+        "grounding": "partial",
+        "reason_code": null,
+        "citations": [
+          "E1"
+        ],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "3f6999a6-ba6f-5ce3-a711-14e433b5a4c4"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "ad9b3e87-bedd-5cea-9f6a-599f4da89643"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E5",
+            "kind": "fact_version",
+            "id": "019c4b48-fb00-7188-be7b-a7687f04ac78"
+          },
+          {
+            "key": "E6",
+            "kind": "fact_version",
+            "id": "019c7444-ec80-7729-9abf-a4daa7f6184d"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "5f17c955-7e6b-5476-9198-9b1e50d78b93"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          }
+        ],
+        "run_id": "019da979-6b00-7dda-91f6-dce64fd4196e"
+      },
+      "scores": {
+        "e06": {
+          "recall_at_10": 1.0,
+          "mrr": 1.0,
+          "ndcg_at_10": 1.0
+        },
+        "e06_gold_hits": [
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [
+            0
+          ],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": false,
+          "behaviour_correct": true,
+          "answer_match": false,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": true,
+          "grounding": "partial",
+          "claims_first": 2,
+          "claims_supported": 1,
+          "citations": 1,
+          "citations_accurate": 1
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 4542.695,
+      "retrieval_ms": 707.951,
+      "first_token_ms": 4433.75,
+      "steps": [
+        {
+          "ms": 707.951,
+          "name": "retrieve",
+          "embed_ms": 515.809
+        },
+        {
+          "ms": 1168.002,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1167.495,
+              "load_ms": 8.028,
+              "decode_ms": 369.702,
+              "server_ms": 824.816,
+              "tokens_in": 985,
+              "prefill_ms": 411.78,
+              "tokens_out": 30,
+              "decode_tokens": 30.0,
+              "prefill_tokens": 985.0
+            }
+          ]
+        },
+        {
+          "ms": 1714.893,
+          "name": "generate",
+          "calls": [
+            {
+              "ms": 1713.917,
+              "load_ms": 19.071,
+              "decode_ms": 929.089,
+              "server_ms": 1338.36,
+              "tokens_in": 1214,
+              "prefill_ms": 350.791,
+              "tokens_out": 81,
+              "decode_tokens": 81.0,
+              "prefill_tokens": 1214.0
+            }
+          ]
+        },
+        {
+          "ms": 778.654,
+          "name": "verify",
+          "calls": [
+            {
+              "ms": 778.076,
+              "load_ms": 6.426,
+              "decode_ms": 93.609,
+              "server_ms": 437.476,
+              "tokens_in": 570,
+              "prefill_ms": 303.616,
+              "tokens_out": 9,
+              "decode_tokens": 9.0,
+              "prefill_tokens": 570.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 3,
+      "wall": [
+        1797020959.838,
+        1797020964.692
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c021",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "64f6fc6c-2427-5608-98d2-29d274b23ac8"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "ad9b3e87-bedd-5cea-9f6a-599f4da89643"
+          },
+          {
+            "key": "E5",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-7886-9a4d-ffa6be44f697"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "18ee941e-b0fb-52af-a287-d219b4dc5aa8"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "bfcc920a-5947-5c1d-af08-2f27d4692328"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "6a237a27-af14-53af-9d41-542b41e6ee6d"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          }
+        ],
+        "run_id": "019da979-6b00-7dc9-a1fe-b9c46634c520"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 2028.655,
+      "retrieval_ms": 684.519,
+      "first_token_ms": 1860.786,
+      "steps": [
+        {
+          "ms": 684.519,
+          "name": "retrieve",
+          "embed_ms": 501.348
+        },
+        {
+          "ms": 1121.606,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1121.032,
+              "load_ms": 9.932,
+              "decode_ms": 337.82,
+              "server_ms": 784.895,
+              "tokens_in": 1178,
+              "prefill_ms": 402.712,
+              "tokens_out": 27,
+              "decode_tokens": 27.0,
+              "prefill_tokens": 1178.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797020964.693,
+        1797020967.043
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c023",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "judge_insufficient",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "96b3eea9-5b94-5a08-bcc8-b98355ae3400"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "d9e71e8c-2c7a-5dce-afda-16ea8a902e35"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "f6f3995c-c73d-5c38-b717-0f8f7372be66"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "5fc3b2b3-cb27-523a-904c-98cf1a128770"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "6f7fb234-de47-5618-a217-c643b59243c4"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "edea821e-803c-5081-aa01-0fe2f93eb94e"
+          },
+          {
+            "key": "E10",
+            "kind": "calendar_event",
+            "id": "019c2705-8880-72c1-b3cb-16d89c8746f7"
+          }
+        ],
+        "run_id": "019da979-6b00-7194-895d-fe6cff63abaf"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 1959.499,
+      "retrieval_ms": 716.989,
+      "first_token_ms": 1807.716,
+      "steps": [
+        {
+          "ms": 716.989,
+          "name": "retrieve",
+          "embed_ms": 497.934
+        },
+        {
+          "ms": 1027.403,
+          "name": "check_evidence",
+          "calls": [
+            {
+              "ms": 1026.831,
+              "load_ms": 7.567,
+              "decode_ms": 266.808,
+              "server_ms": 690.929,
+              "tokens_in": 1181,
+              "prefill_ms": 392.436,
+              "tokens_out": 21,
+              "decode_tokens": 21.0,
+              "prefill_tokens": 1181.0
+            }
+          ]
+        }
+      ],
+      "model_calls": 1,
+      "wall": [
+        1797020967.043,
+        1797020969.257
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c028",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "no_relevant_evidence",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "64f6fc6c-2427-5608-98d2-29d274b23ac8"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "96b3eea9-5b94-5a08-bcc8-b98355ae3400"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "bfcc920a-5947-5c1d-af08-2f27d4692328"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "aa61a129-06c5-50a9-b2f8-bb012f161105"
+          }
+        ],
+        "run_id": "019da979-6b00-7567-a1b7-578953a7e014"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 874.378,
+      "retrieval_ms": 665.527,
+      "first_token_ms": 729.655,
+      "steps": [
+        {
+          "ms": 665.527,
+          "name": "retrieve",
+          "embed_ms": 495.553
+        },
+        {
+          "ms": 0.003,
+          "name": "check_evidence"
+        }
+      ],
+      "model_calls": 0,
+      "wall": [
+        1797020969.257,
+        1797020970.464
+      ],
+      "error": null
+    },
+    {
+      "case_id": "val-01-c029",
+      "user_id": "019c1c9d-5940-7647-82aa-b8b203cfdb24",
+      "output": {
+        "answer": "",
+        "status": "abstained",
+        "grounding": "not_checked",
+        "reason_code": "no_relevant_evidence",
+        "citations": [],
+        "retrieved": [
+          {
+            "key": "E1",
+            "kind": "chunk",
+            "id": "0a6e5046-6836-5464-84f6-c614106ed22d"
+          },
+          {
+            "key": "E2",
+            "kind": "chunk",
+            "id": "2958652f-d898-5ed7-861d-056335fdbb15"
+          },
+          {
+            "key": "E3",
+            "kind": "chunk",
+            "id": "6a03b917-1949-5a9e-86f1-780e2e75a0a2"
+          },
+          {
+            "key": "E4",
+            "kind": "chunk",
+            "id": "b8e4d4d2-b95c-5cbb-8aa0-0db77d861cd6"
+          },
+          {
+            "key": "E5",
+            "kind": "chunk",
+            "id": "4a5df8a3-20e7-52f8-991c-0a1162b03a50"
+          },
+          {
+            "key": "E6",
+            "kind": "chunk",
+            "id": "64f6fc6c-2427-5608-98d2-29d274b23ac8"
+          },
+          {
+            "key": "E7",
+            "kind": "chunk",
+            "id": "43a246c7-05c5-5c78-b8f9-afcd2936fd89"
+          },
+          {
+            "key": "E8",
+            "kind": "chunk",
+            "id": "8a0127a0-c004-5f8d-8602-bec86ec6bd72"
+          },
+          {
+            "key": "E9",
+            "kind": "chunk",
+            "id": "a66e0ca3-cd8d-51b5-a113-9edf5bbb12ef"
+          },
+          {
+            "key": "E10",
+            "kind": "chunk",
+            "id": "bfcc920a-5947-5c1d-af08-2f27d4692328"
+          }
+        ],
+        "run_id": "019da979-6b00-77b9-b3c0-3f41fdd81bfc"
+      },
+      "scores": {
+        "e06": null,
+        "e06_gold_hits": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "behaviour": {
+          "abstained": true,
+          "behaviour_correct": true,
+          "answer_match": null,
+          "forbidden_claims": 0
+        },
+        "e08": {
+          "answered": false,
+          "grounding": "not_checked",
+          "claims_first": 0,
+          "claims_supported": 0,
+          "citations": 0,
+          "citations_accurate": 0
+        },
+        "e13_violations": 0,
+        "error": null
+      },
+      "latency_ms": 906.132,
+      "retrieval_ms": 680.388,
+      "first_token_ms": 735.088,
+      "steps": [
+        {
+          "ms": 680.388,
+          "name": "retrieve",
+          "embed_ms": 517.189
+        },
+        {
+          "ms": 0.002,
+          "name": "check_evidence"
+        }
+      ],
+      "model_calls": 0,
+      "wall": [
+        1797020970.464,
+        1797020971.689
+      ],
+      "error": null
+    }
+  ]
+}

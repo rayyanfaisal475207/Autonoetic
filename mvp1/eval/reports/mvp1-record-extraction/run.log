@@ -1,0 +1,30 @@
+== dev-01 start 03:25:38
+dev-01 with ollama/qwen3.5:4b:
+  entity     F1 0.495 (P 0.385, R 0.694)
+  claim      F1 0.807 (P 0.879, R 0.745)
+  date       F1 0.971 (P 1.000, R 0.944)
+  commitment F1 0.588 (P 1.000, R 0.417)
+  E03 schema validity 1.0  (0 repaired)
+  failed documents 0, provider retries 0
+  cost $0.0000
+== dev-01 end 03:32:10
+== dev-02 start 03:32:10
+dev-02 with ollama/qwen3.5:4b:
+  entity     F1 0.605 (P 0.489, R 0.793)
+  claim      F1 0.714 (P 0.851, R 0.615)
+  date       F1 0.893 (P 0.962, R 0.833)
+  commitment F1 0.714 (P 1.000, R 0.556)
+  E03 schema validity 1.0  (0 repaired)
+  failed documents 0, provider retries 0
+  cost $0.0000
+== dev-02 end 03:36:46
+== val-01 start 03:36:47
+val-01 with ollama/qwen3.5:4b:
+  entity     F1 0.662 (P 0.563, R 0.803)
+  claim      F1 0.588 (P 0.745, R 0.486)
+  date       F1 0.902 (P 0.958, R 0.852)
+  commitment F1 0.833 (P 1.000, R 0.714)
+  E03 schema validity 1.0  (1 repaired)
+  failed documents 0, provider retries 0
+  cost $0.0000
+== val-01 end 03:41:55

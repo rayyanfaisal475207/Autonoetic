@@ -1,0 +1,8 @@
+﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
+harbor-sow@3,transcripts/harbor-sow/v3.txt,documents/harbor-sow/v3.pdf,10,,,,
+lumen-notes-2@1,transcripts/lumen-notes-2/v1.txt,documents/lumen-notes-2/v1.pdf,3,,,,
+planning-note@1,transcripts/planning-note/v1.txt,documents/planning-note/v1.txt,3,,,,
+status-report-2@1,transcripts/status-report-2/v1.txt,documents/status-report-2/v1.txt,4,,,,
+tax-note@1,transcripts/tax-note/v1.txt,documents/tax-note/v1.docx,1,,,,
+todo-list@1,transcripts/todo-list/v1.txt,documents/todo-list/v1.txt,5,,,,
+workshop-notes@1,transcripts/workshop-notes/v1.txt,documents/workshop-notes/v1.docx,4,,,,

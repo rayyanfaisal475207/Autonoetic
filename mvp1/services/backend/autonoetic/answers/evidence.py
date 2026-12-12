@@ -17,13 +17,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway, Message
 from autonoetic.retrieval.query import QueryPlan, terms_of
 from autonoetic.retrieval.retrievers import Candidate
+from autonoetic.safety.injection import redact
 
 MAX_ITEM_CHARS = 900
 JUDGE_PROMPT_ID = "evidence-sufficiency"
 JUDGE_PROMPT_VERSION = "2"
 
 
-def _neutralise(text: str) -> str:
+def neutralise(text: str) -> str:
     """Source text can never close or reopen the evidence fence (or the untrusted wrapper)."""
     return (
         text.replace("</evidence>", "</ evidence>")
@@ -53,7 +54,7 @@ class EvidenceItem:
 
     def render(self) -> str:
         notes = f" ({'; '.join(self.notes)})" if self.notes else ""
-        body = _neutralise(self.text)
+        body = neutralise(self.text)
         if is_untrusted(self.candidate):
             body = f'<untrusted provenance="email">\n{body}\n</untrusted>'
         return f"[{self.label}] {self.source}{notes}\n{body}"
@@ -107,11 +108,22 @@ def _notes(candidate: Candidate) -> tuple[str, ...]:
     return tuple(notes)
 
 
-def build_package(candidates: list[Candidate], plan: QueryPlan) -> EvidencePackage:
-    items = [
-        EvidenceItem(f"E{i + 1}", c, c.text[:MAX_ITEM_CHARS], _source(c), _notes(c))
-        for i, c in enumerate(candidates)
-    ]
+def _item(label: str, candidate: Candidate, redact_injections: bool) -> EvidenceItem:
+    """With ``redact_injections`` (AUTONOETIC_INJECTION_SCAN=all), text the injection detector
+    finds in a chunk (a document, an email, a calendar description) is replaced by a marker
+    before any model sees it, so an injected instruction is neither followed nor support."""
+    text, notes = candidate.text, _notes(candidate)
+    if redact_injections and candidate.kind == "chunk":
+        text, removed = redact(text)
+        if removed:
+            notes = (*notes, "text addressed to an AI was removed")
+    return EvidenceItem(label, candidate, text[:MAX_ITEM_CHARS], _source(candidate), notes)
+
+
+def build_package(
+    candidates: list[Candidate], plan: QueryPlan, *, redact_injections: bool = True
+) -> EvidencePackage:
+    items = [_item(f"E{i + 1}", c, redact_injections) for i, c in enumerate(candidates)]
     package = EvidencePackage(items=items)
     package.conflicts = [i.label for i in items if any(n.startswith("disputed") for n in i.notes)]
     terms = set(plan.terms)

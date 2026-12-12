@@ -1,9 +1,10 @@
 """Runtime settings, read from environment variables prefixed with ``AUTONOETIC_``."""
 
 from functools import lru_cache
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, get_args
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 if TYPE_CHECKING:
@@ -40,8 +41,13 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
     "chat": RateLimitSetting(capacity=20, per_minute=20),
     "connector_sync": RateLimitSetting(capacity=6, per_minute=6),
     "feedback": RateLimitSetting(capacity=60, per_minute=60),
+    # Per push channel (Calendar, Drive) or per client IP (Pub/Sub), before verification.
+    "webhook": RateLimitSetting(capacity=60, per_minute=60),
     "default": RateLimitSetting(capacity=300, per_minute=300),
 }
+
+
+ExtractionStep = Literal["roles", "spans", "exclusions", "names", "tables", "dates", "dedupe"]
 
 
 class Settings(BaseSettings):
@@ -111,6 +117,23 @@ class Settings(BaseSettings):
     # Quota units per minute per account (Google allows 6,000 per user; headroom for polls).
     gmail_quota_per_minute: int = 5000
     gmail_resync_every_hours: int = 24  # a history 404 resync: at most one per account per day
+    # Push channels (MVP2 11). Off unless the public base URL Google can reach is set: only
+    # staging has one (D-13), so local and CI poll. Webhooks are served at
+    # <base>/api/v1/webhooks/google (Calendar and Drive channels). Polling stays on beside
+    # push, and hourly reconciliation catches a missed push. Lifetimes are provisional until
+    # the staging proof: Google caps what it grants, and the app keeps what Google returned.
+    push_webhook_base_url: str | None = None
+    push_channel_ttl_hours: int = Field(default=168, ge=1)  # asked for; Drive caps changes at 7 d
+    push_renew_before_hours: int = Field(default=24, ge=1)  # renew this long before expiry
+    # Gmail push (MVP2 11) also needs the Pub/Sub topic Gmail publishes to (Gmail's service
+    # account gmail-api-push@system.gserviceaccount.com may publish to it) and the push
+    # subscription's service account, whose OIDC token signs each push to
+    # <base>/api/v1/webhooks/pubsub. The token's audience is that URL unless set here. Without
+    # the topic and the service account, Gmail polls even where Calendar and Drive push.
+    gmail_pubsub_topic: str | None = None  # projects/<project>/topics/<topic>
+    pubsub_push_service_account: str | None = None
+    pubsub_audience: str | None = None
+    google_jwks_url: str = "https://www.googleapis.com/oauth2/v3/certs"
     # Where the browser goes after the OAuth callback (the web app's connections page).
     # Unset: the callback answers with JSON (no web app yet, MVP1 0).
     connections_return_url: str | None = None
@@ -140,6 +163,62 @@ class Settings(BaseSettings):
     embed_dimension: int = 768
     embed_api_key: SecretStr | None = None
     embed_send_dimensions: bool = False  # openai: ask the API for embed_dimension-sized vectors
+
+    # Answer pipeline and injection defence (MVP 1 close-out). Each keeps the earlier
+    # behaviour selectable, so earlier results can be reproduced:
+    # - answer prompt v2 (the default): before the explicit instruction hierarchy; v3 adds it.
+    #   On DEV v2 is as good or better on every number, and with the detector on every chunk
+    #   E29 is 0 with either (eval/reports/mvp1-dev-qwen-ablate-answer-v2);
+    # - grounding judge prompt v2: evidence undelimited; v3: in an <evidence> block; v4: also
+    #   given the question (a value stated for something else, or an instruction, is false);
+    # - injection_scan "all" (the default since 2026-12-12, MC8 team decision): injected text in
+    #   any chunk is removed from the evidence the models see, and no extracted fact rests on it
+    #   (E29 0 on Qwen; on DEV the detector flags only the planted injections); "email": the
+    #   detector checks email chunks only (E29 28 on Qwen), the MVP 1 behaviour before it;
+    # - unsupported claims "regenerate": any unsupported claim regenerates the answer; "drop":
+    #   unsupported claims are dropped, and the answer regenerates only when none is left;
+    # - past filter "1": "moved / rescheduled from" sentences only; "2": also corrected,
+    #   updated, revised and replaced values;
+    # - release "batch": the answer is sent once every claim is checked; "first_claim" (with
+    #   "drop"): the first claim is judged alone and sent as soon as it is grounded, the rest
+    #   are judged in a second call (PERF-03);
+    # - sufficiency judge "on": a model call decides whether the evidence can answer before the
+    #   answer is generated; "off": the rules alone decide, and the answer model abstains itself
+    #   (one model call fewer, PERF-03; a team decision, not a default).
+    answer_prompt_version: Literal["2", "3"] = "2"
+    grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
+    injection_scan: Literal["email", "all"] = "all"
+    answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
+    answer_past_filter: Literal["1", "2"] = "2"
+    answer_release: Literal["batch", "first_claim"] = "batch"
+    answer_sufficiency_judge: Literal["on", "off"] = "on"
+    # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
+    # (role cue words, what is not a claim, whole values) and a second example; "4" also asks
+    # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their
+    # extraction route needs max_tokens 4096 (2048 cuts a long syllabus's reply).
+    extraction_prompt_version: Literal["2", "3", "4"] = "2"
+    # Deterministic steps after the extraction model (M9), each selectable so earlier results
+    # can be reproduced. All seven are the default since 2026-12-12 (MC8 team decision; claim
+    # F1 on DEV 0.568 -> 0.764); AUTONOETIC_EXTRACTION_STEPS='[]' is the MVP 1 behaviour before
+    # it. JSON list in the environment, e.g. AUTONOETIC_EXTRACTION_STEPS='["roles","spans"]':
+    # - "roles": a person named with a DS2 role cue word whom no claim links gets the claim;
+    # - "spans": a value is extended to the whole phrase the DS2 rules span (a status phrase,
+    #   "10% per day", "£2,400 a month");
+    # - "exclusions": claims the DS2 rules exclude (policy wording, change descriptions,
+    #   authorship and address lines, fragments with no value) are dropped;
+    # - "names": an entity name written with other punctuation than the text ("ABC-12 Roof
+    #   Works" for "ABC-12: Roof Works") is re-anchored to the text, so its claims are kept;
+    # - "tables": a row of a table with a date and a place column is an event, so its date
+    #   and place get a subject when the model listed none;
+    # - "dates": a date written with other separators than its quote ("... 2026 at 10:00" for
+    #   "... 2026, 10:00") takes the quote's own wording, so the verifier keeps it;
+    # - "dedupe": a later claim repeating an earlier one's value (or part of it) where their
+    #   quotes overlap is dropped (one statement, one claim; for the value pass's merge).
+    extraction_steps: frozenset[ExtractionStep] = frozenset(get_args(ExtractionStep))
+    # One more extraction call per batch for the value predicates (topic_of, weights, places,
+    # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. Off
+    # (MC8 team decision, 2026-12-12: -0.019 claim F1 on DEV and 50-80% more extraction time).
+    extraction_value_pass: bool = False
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.
@@ -210,6 +289,24 @@ class Settings(BaseSettings):
         cls, value: dict[str, RateLimitSetting]
     ) -> dict[str, RateLimitSetting]:
         return {**DEFAULT_RATE_LIMITS, **value}
+
+    @model_validator(mode="after")
+    def _push_base_is_an_origin(self) -> "Settings":
+        """The webhook base is an origin Google can call: HTTPS (plain HTTP only in local
+        development and tests, against the mock), with no path, query or fragment."""
+        if self.push_webhook_base_url:
+            parts = urlsplit(self.push_webhook_base_url)
+            https = parts.scheme == "https" or (
+                parts.scheme == "http" and self.environment in ("local", "test")
+            )
+            if not https or not parts.netloc or parts.path not in ("", "/") or parts.query:
+                raise ValueError("AUTONOETIC_PUSH_WEBHOOK_BASE_URL must be an https:// origin")
+        return self
+
+    @property
+    def push_enabled(self) -> bool:
+        """Push channels are opened only when the public webhook base URL is set."""
+        return bool(self.push_webhook_base_url)
 
     @property
     def rate_limit_backend(self) -> Literal["redis", "memory"]:

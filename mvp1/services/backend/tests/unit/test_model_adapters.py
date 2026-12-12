@@ -2,6 +2,7 @@
 embedders, against mocked HTTP (no model server is needed)."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -33,6 +34,7 @@ from autonoetic.projection.embeddings import (
     OpenAIEmbedder,
     embedder_from,
 )
+from autonoetic.runs.record import RunUsage, Steps
 
 NOW = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
 ASK = [Message("user", "When is the CS-401 midterm?")]
@@ -137,6 +139,38 @@ def test_ollama_is_local_so_real_data_may_use_it() -> None:
     )
     result = gateway.generate_structured(REAL, "answer", ASK, Answer)
     assert result.value.when == "Saturday" and result.provenance.params["think"] is False
+
+
+def test_ollama_reports_the_servers_own_time_per_call() -> None:
+    reply = {
+        "message": {"content": '{"when": "Saturday"}'},
+        "prompt_eval_count": 1200,
+        "eval_count": 40,
+        "load_duration": 5_000_000,
+        "prompt_eval_duration": 600_000_000,
+        "eval_duration": 430_000_000,
+        "total_duration": 1_050_000_000,
+    }
+    _, handler = recorder(reply)
+    usage = RunUsage()
+    gateway = LlmGateway(
+        adapters={"ollama": OllamaAdapter("http://x", transport=httpx.MockTransport(handler))},
+        routes={"answer": ModelRoute("ollama", "qwen3.5:4b", QWEN)},
+        clock=SimulatedClock(NOW),
+    )
+    steps = Steps()
+    with steps.step("generate", usage):
+        gateway.generate_structured(replace(REAL, usage=usage), "answer", ASK, Answer)
+    [call] = steps.items[0]["calls"]
+    assert call["load_ms"] == 5.0 and call["prefill_ms"] == 600.0 and call["decode_ms"] == 430.0
+    assert call["prefill_tokens"] == 1200 and call["decode_tokens"] == 40
+    assert call["server_ms"] == 1050.0 and call["tokens_in"] == 1200 and call["ms"] >= 0
+    with steps.step("no_calls", usage):
+        pass
+    assert "calls" not in steps.items[1]
+    _, bare = recorder({"message": {"content": "ok"}})
+    plain = OllamaAdapter("http://x", transport=httpx.MockTransport(bare))
+    assert plain.complete("m", ASK, GenerationParams()).timings is None
 
 
 # --- hosted OpenAI-compatible API -----------------------------------------------------------

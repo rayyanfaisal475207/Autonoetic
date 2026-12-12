@@ -46,6 +46,7 @@ from autonoetic_contracts.connectors import (
 from autonoetic_contracts.enums import SourceAuthority
 from pydantic import ValidationError
 
+from autonoetic.connectors.sdk.channels import opened_channel, stop_body, watch_body
 from autonoetic.connectors.sdk.errors import (
     CursorInvalidError,
     MalformedResponseError,
@@ -57,13 +58,14 @@ from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.retry import MAX_RETRY_AFTER_S
 from autonoetic.connectors.sdk.types import (
     Capability,
+    ChannelRequest,
     Cursor,
     DisconnectChoice,
+    OpenedChannel,
     SelectableSource,
     SourceRef,
     SyncBudget,
     SyncResult,
-    WebhookVerification,
 )
 
 # Non-sensitive, per-file access to the files the user picks (checklist, "Requested scopes").
@@ -294,14 +296,23 @@ class GoogleDriveConnector:
         except (ValidationError, ValueError) as exc:
             raise MalformedResponseError("invalid_file", str(exc)[:200]) from exc
 
-    def ensure_push_channel(self, source: SourceRef) -> None:
-        return None  # Drive polls in MVP2 4; changes.watch channels arrive with MVP2 11
+    def open_push_channel(self, source: SourceRef, request: ChannelRequest) -> OpenedChannel:
+        """``changes.watch`` from a fresh start token (MVP2 11). One channel covers the
+        account's change list, so every picked file of the account: under ``drive.file`` it
+        only ever lists files the app was given. ``source`` is any picked file of the
+        account; a notification only asks each picked file to poll its own change token."""
+        body = self._http.post_json(
+            self._url("changes", "watch"),
+            watch_body(request),
+            {"pageToken": self._start_page_token(), "spaces": "drive", "includeRemoved": True},
+        )
+        return opened_channel(body, request)
 
-    def verify_webhook(self, headers: Mapping[str, str], body: bytes) -> WebhookVerification:
-        return WebhookVerification(False, "Drive push notifications arrive with MVP2 11")
+    def stop_push_channel(self, channel_id: str, resource_id: str | None) -> None:
+        self._http.post_json(self._url("channels", "stop"), stop_body(channel_id, resource_id))
 
     def on_disconnect(self, source: SourceRef, choice: DisconnectChoice) -> None:
-        return None  # no channel to stop while polling; the grant is shared with Calendar
+        return None  # the account's channel is stopped by autonoetic.push when unwanted
 
 
 def _changes_of(body: Mapping[str, Any]) -> list[dict[str, Any]]:

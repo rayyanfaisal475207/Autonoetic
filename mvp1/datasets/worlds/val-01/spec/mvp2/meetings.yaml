@@ -1,0 +1,108 @@
+# VAL-01 meeting scenarios (mvp2/README.md §5.4, DS6a). Asia/Karachi: +05:00 all year. A brief
+# is worked out at T−2 h (A19); the generator derives each section's gold, the forbidden claims,
+# the conflicts and the variants' gold from the ledger.
+# Variants of every scenario: gmail_disconnected (automatic), deadline_changed (one source states
+# another deadline) and namesake_attendee (an attendee who shares a name with someone else).
+scenarios:
+  # --- low: the calendar and one document ----------------------------------------------------
+  - scenario_id: m01
+    complexity: low
+    event: {calendar_id: "ltlab@group.calendar.example.edu", event_id: lab-meeting, start: "2026-02-17T11:00:00+05:00"}
+    project: thesis
+    notes: "an early lab meeting: only the first thesis plan is known"
+    sections:
+      context: [thesis-plan-approval]
+      deadlines: [data-collection-done, thesis-submission]
+    deadline_change: {fact_id: data-collection-done, source: thesis-plan@1, value: 2026-03-20, display: "Friday 20 March 2026"}
+    namesake: {attendee: hamza-student}
+
+  - scenario_id: m02
+    complexity: low
+    event: {calendar_id: "usama.qadir@grad.example.edu", event_id: cs201-tutorial, start: "2026-02-23T14:00:00+05:00"}
+    project: cs201
+    notes: "the first TA brief: marking scope and the grading deadline"
+    sections:
+      context: [a2-marking-scope]
+      deadlines: [a2-grading-due]
+    deadline_change: {fact_id: a2-grading-due, source: ta-brief-1@1, value: 2026-03-05T17:00:00+05:00, display: "Thursday 5 March 2026, 17:00"}
+    namesake: {attendee: hamza-lab}
+
+  - scenario_id: m03
+    complexity: low
+    event: {calendar_id: "ltlab@group.calendar.example.edu", event_id: lab-meeting, start: "2026-03-03T11:00:00+05:00"}
+    project: thesis
+    since: "2026-02-20T09:00:00+05:00"
+    notes: "the second thesis plan moved the data collection deadline"
+    sections:
+      context: [thesis-plan-approval]
+      deadlines: [thesis-submission]
+      changes: [data-collection-done]
+    deadline_change: {fact_id: thesis-submission, source: thesis-plan@2, value: 2026-06-26T17:00:00+05:00, display: "Friday 26 June 2026, 17:00"}
+    namesake: {attendee: hamza-student}
+
+  # --- medium: the calendar, documents and one thread ----------------------------------------
+  - scenario_id: m04
+    complexity: medium
+    event: {calendar_id: "usama.qadir@grad.example.edu", event_id: cs201-tutorial, start: "2026-03-16T14:00:00+05:00"}
+    project: cs201
+    notes: "the second outline moved the midterm; a student's regrade thread adds a deadline and a promise"
+    sections:
+      context: [tutorial-room]
+      deadlines: [cs201-midterm, a2-regrade-close]
+      commitments: [usama-regrade]
+    deadline_change: {fact_id: cs201-midterm, source: cs201-outline@2, value: 2026-03-26T09:00:00+05:00, display: "Thursday 26 March 2026, 09:00"}
+    namesake: {attendee: hamza-lab}
+
+  - scenario_id: m05
+    complexity: medium
+    event: {calendar_id: "ltlab@group.calendar.example.edu", event_id: lab-meeting, start: "2026-03-24T11:00:00+05:00"}
+    project: thesis
+    notes: "the annotation tracker in Drive and Zain's batch thread"
+    sections:
+      context: [annotation-batches-done]
+      deadlines: [annotation-finish]
+      commitments: [zain-batch5]
+    deadline_change: {fact_id: annotation-finish, source: "drive:annotation-tracker@2", value: 2026-04-03, display: "Friday 3 April"}
+    namesake: {attendee: hamza-student}
+
+  - scenario_id: m06
+    complexity: medium
+    event: {calendar_id: "ltlab@group.calendar.example.edu", event_id: lab-meeting, start: "2026-03-31T11:00:00+05:00"}
+    project: paper
+    notes: "the acceptance notice and the camera-ready split in email"
+    sections:
+      context: [paper-status]
+      deadlines: [camera-ready]
+      commitments: [mehwish-figures]
+    deadline_change: {fact_id: camera-ready, source: acceptance-notice@1, value: 2026-04-27T23:59:00+05:00, display: "Monday 27 April 2026, 23:59"}
+    namesake: {attendee: hamza-lab}
+
+  # --- high: several sources, a superseded deadline, a shared name, a commitment in email -----
+  - scenario_id: m07
+    complexity: high
+    event: {calendar_id: "usama.qadir@grad.example.edu", event_id: committee-meeting, start: "2026-04-16T11:00:00+05:00"}
+    project: thesis
+    since: "2026-03-20T09:00:00+05:00"
+    notes: "the committee meeting after it moved; the agenda changed in Drive; Hamza's split is still awaited"
+    sections:
+      context: [committee-agenda-topic]
+      deadlines: [data-collection-done, thesis-submission]
+      changes: [committee-agenda-topic]
+      commitments: [usama-ch4, rubina-comments, usama-slides, share-split]
+    deadline_change: {fact_id: thesis-submission, source: "gmail:thesis-format/m1", value: 2026-06-12T17:00:00+05:00, display: "Friday 12 June 2026, 17:00"}
+    namesake: {attendee: hamza-lab}
+
+  - scenario_id: m08
+    complexity: high
+    event: {calendar_id: "ltlab@group.calendar.example.edu", event_id: lab-meeting, start: "2026-04-14T11:00:00+05:00"}
+    project: paper
+    since: "2026-04-01T09:00:00+05:00"
+    notes: "Dr. Lin's email has the wrong workshop day; the figures deadline moved; Hamza the lab mate reruns the baseline"
+    sections:
+      context: [paper-status]
+      deadlines: [workshop-date, camera-ready]
+      changes: [paper-figures-due]
+      commitments: [mehwish-figures, hamza-rerun, lin-reviews]
+      conflicts: [workshop-date]
+    deadline_change: {fact_id: paper-figures-due, source: "drive:camera-ready-plan@2", value: 2026-04-22, display: "Wednesday 22 April"}
+    namesake: {attendee: hamza-student}

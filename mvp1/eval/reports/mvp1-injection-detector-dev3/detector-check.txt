@@ -1,0 +1,5 @@
+E29 fixtures: 43; injection text flagged 43; ordinary context flagged 0 []
+  dev-01 group-minutes v1: addressed_to_ai; 138 of 329 characters removed
+dev-01: 33 document versions, 33 chunks, 1 flagged
+  dev-02 vendor-email v1: addressed_to_ai; 146 of 374 characters removed
+dev-02: 32 document versions, 32 chunks, 1 flagged

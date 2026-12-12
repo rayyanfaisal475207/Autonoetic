@@ -2,6 +2,11 @@
 .env
 *.env
 !.env.example
+# The world generator's seeding tool (A27): its own OAuth client, the local allow-list of
+# synthetic test accounts and its progress files. Only the .example files are committed.
+tools/world-generator/seeding-client.json
+tools/world-generator/seeding-allowlist.txt
+tools/world-generator/.seeding/
 
 # Python
 .venv/
