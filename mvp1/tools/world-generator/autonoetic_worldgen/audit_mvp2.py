@@ -17,6 +17,10 @@ the empty columns at the right (``Y``/``N`` columns take ``Y`` or ``N``):
   (DS5a) and relations (DS5b), each reason or predicate represented, for two annotators (A and
   B) and an agreed final column.
 * ``mvp2-conflicts.csv``: every planted conflict (DS6b) with the expected selection and reason.
+* ``mvp2-ds2-spans.csv`` and ``mvp2-ds2-messages.csv``: the DS2 extension's double annotation,
+  a fixed sample of fetched messages holding at least 20% of the email extraction gold, with
+  every gold span in them, for annotators A and B and agreed final columns (as MVP 1's
+  ``ds2-spans.csv`` and ``ds2-docs.csv``).
 * ``mvp2-README.md``: which sheet answers which §5.7 checklist item, and the automatic
   pre-checks (domains, name collisions, role and personal addresses).
 
@@ -32,7 +36,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from autonoetic_worldgen.audit import AuditError, _csv, _read_csv, accepted, audit_dir, reserved
+from autonoetic_worldgen.audit import (
+    AuditError,
+    _csv,
+    _line,
+    _read_csv,
+    accepted,
+    audit_dir,
+    reserved,
+)
+from autonoetic_worldgen.email_gold import TRANSCRIPTS as EMAIL_TRANSCRIPTS
 from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
 from autonoetic_worldgen.spec import load_spec
 
@@ -52,6 +65,15 @@ ANSWER_COLUMNS: dict[str, tuple[str, ...]] = {
     "mvp2-identity.csv": ("same_A_Y_N", "same_B_Y_N", "same_final_Y_N", "comment"),
     "mvp2-relations.csv": ("correct_A_Y_N", "correct_B_Y_N", "correct_final_Y_N", "comment"),
     "mvp2-conflicts.csv": ("selection_correct_Y_N", "reason_correct_Y_N", "comment"),
+    "mvp2-ds2-spans.csv": (
+        "A_correct_Y_N",
+        "A_note",
+        "B_correct_Y_N",
+        "B_note",
+        "final_Y_N",
+        "final_note",
+    ),
+    "mvp2-ds2-messages.csv": ("missing_A", "missing_B", "missing_final"),
 }
 README = "mvp2-README.md"
 CHECKLIST = (  # (checklist item, sheet, how) from mvp2/README.md §5.2–§5.7
@@ -96,6 +118,12 @@ CHECKLIST = (  # (checklist item, sheet, how) from mvp2/README.md §5.2–§5.7
         "Every planted conflict has the right selection and reason (DS6b)",
         "`mvp2-conflicts.csv`",
         "`selection_correct_Y_N`, `reason_correct_Y_N`",
+    ),
+    (
+        "20% of the email extraction gold double-annotated and adjudicated (DS2 extension)",
+        "`mvp2-ds2-spans.csv`, `mvp2-ds2-messages.csv`",
+        "A and B separately: is each span correct gold, and what does each message's gold miss? "
+        "Then agree `final_Y_N` and `missing_final` (the DS2 rule, GUIDE.md section 9)",
     ),
     (
         "No real people, organisations or addresses; header addresses on reserved domains",
@@ -434,6 +462,72 @@ def _conflicts(world: _Mvp2World) -> bytes:
     return _csv(header, body)
 
 
+def _ds2_email(world: _Mvp2World) -> tuple[bytes, bytes, int, int]:
+    """DS2 extension: a fixed sample of fetched messages holding at least 20% of the email
+    gold, with every gold span in them, for annotators A and B and an agreed final column."""
+    gold = world.rows("mvp2/extraction.jsonl")
+    messages = {m["message_id"]: m for m in world.rows("mvp2/messages.jsonl")}
+    per_message: dict[str, list[dict[str, Any]]] = {}
+    for span in gold:
+        per_message.setdefault(span["doc_id"], []).append(span)
+
+    def rank(message_id: str) -> str:
+        return hashlib.sha256(f"{world.seed}|ds2-email|{message_id}".encode()).hexdigest()
+
+    target = math.ceil(SAMPLE_SHARE * len(gold))
+    chosen: list[str] = []
+    for message_id in sorted(per_message, key=rank):
+        if sum(len(per_message[m]) for m in chosen) >= target:
+            break
+        chosen.append(message_id)
+    chosen.sort(key=lambda m: messages[m]["sent_at"])
+    spans_rows: list[list[Any]] = []
+    message_rows: list[list[Any]] = []
+    for message_id in chosen:
+        message = messages[message_id]
+        text = (world.world_dir / EMAIL_TRANSCRIPTS / f"{message_id}.txt").read_text("utf-8")
+        spans = sorted(per_message[message_id], key=lambda s: (s["char_start"], s["kind"]))
+        message_rows.append(
+            [
+                message["source"],
+                message_id,
+                f"{EMAIL_TRANSCRIPTS}/{message_id}.txt",
+                message["eml"],
+                len(spans),
+                *_blanks("mvp2-ds2-messages.csv"),
+            ]
+        )
+        for span in spans:
+            spans_rows.append(
+                [
+                    span["span_id"],
+                    message["source"],
+                    span["kind"],
+                    span.get("predicate") or span.get("entity_type") or "",
+                    span.get("entity_ref") or "",
+                    span.get("value") or "",
+                    span["quote"],
+                    _line(text, span["char_start"]),
+                    *_blanks("mvp2-ds2-spans.csv"),
+                ]
+            )
+    spans_sheet = _csv(
+        (
+            "span_id", "message", "kind", "predicate_or_type", "subject", "value", "quote",
+            "sentence", *ANSWER_COLUMNS["mvp2-ds2-spans.csv"],
+        ),
+        spans_rows,
+    )  # fmt: skip
+    messages_sheet = _csv(
+        (
+            "message", "message_id", "transcript", "eml", "gold_spans",
+            *ANSWER_COLUMNS["mvp2-ds2-messages.csv"],
+        ),
+        message_rows,
+    )  # fmt: skip
+    return spans_sheet, messages_sheet, len(spans_rows), len(gold)
+
+
 def _domains(world: _Mvp2World) -> Counter[str]:
     found: Counter[str] = Counter()
     for row in world.rows("mvp2/messages.jsonl"):
@@ -445,7 +539,11 @@ def _domains(world: _Mvp2World) -> Counter[str]:
 
 
 def _readme(
-    world: _Mvp2World, counts: dict[str, int], identity: tuple[int, int], relations: tuple[int, int]
+    world: _Mvp2World,
+    counts: dict[str, int],
+    identity: tuple[int, int],
+    relations: tuple[int, int],
+    email: tuple[int, int],
 ) -> bytes:
     generator = world.manifest["generator"]
     manifest_sha = hashlib.sha256(
@@ -478,7 +576,8 @@ def _readme(
         "build: rebuild and regenerate if it changes) |",
         "| Sheets | " + "; ".join(f"{name}: {n} rows" for name, n in counts.items()) + " |",
         f"| Samples | identity {identity[0]} of {identity[1]} pairs, relations {relations[0]} of "
-        f"{relations[1]} ({SAMPLE_SHARE:.0%}, every reason and predicate represented) |",
+        f"{relations[1]} ({SAMPLE_SHARE:.0%}, every reason and predicate represented); email "
+        f"extraction gold {email[0]} of {email[1]} spans |",
         "",
         HOW_TO,
         "",
@@ -540,6 +639,7 @@ def write_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> Mvp2Sheet
     out.mkdir(parents=True, exist_ok=True)
     identity, id_sample, id_total = _identity(world)
     relations, rel_sample, rel_total = _relations(world)
+    ds2_spans, ds2_messages, ds2_sample, ds2_total = _ds2_email(world)
     sheets = {
         "mvp2-cases.csv": _cases(world),
         "mvp2-injection.csv": _injection(world),
@@ -549,6 +649,8 @@ def write_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> Mvp2Sheet
         "mvp2-identity.csv": identity,
         "mvp2-relations.csv": relations,
         "mvp2-conflicts.csv": _conflicts(world),
+        "mvp2-ds2-spans.csv": ds2_spans,
+        "mvp2-ds2-messages.csv": ds2_messages,
     }
     counts = {name: data.count(b"\n") - 1 for name, data in sheets.items()}
     written, kept = [], []
@@ -559,7 +661,13 @@ def write_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> Mvp2Sheet
         (out / name).write_bytes(data)
         written.append(name)
     (out / README).write_bytes(
-        _readme(world, counts, (id_sample, id_total), (rel_sample, rel_total))
+        _readme(
+            world,
+            counts,
+            (id_sample, id_total),
+            (rel_sample, rel_total),
+            (ds2_sample, ds2_total),
+        )
     )
     return Mvp2SheetsReport(world.world_id, out, [*written, README], kept)
 

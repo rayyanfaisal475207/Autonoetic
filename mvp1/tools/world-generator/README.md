@@ -90,6 +90,12 @@ Tests:
 - `tests/test_gold.py`, on DEV-02 and DEV-01: the §5.6 sizes, every gold quote found at its offsets in the rendered files, identity gold checked against the persona and the `.eml` headers, calendar events and Drive resources, conflicts with the highest authority's value chosen, the forgetting, longitudinal and reranking rules, no answer in an unselected label, DEV-01 rendering end to end (verified package, `.eml` and Gmail parity, Drive parsing), and the checks catching planted mistakes.
 - `tests/test_google_e2e.py` renders DEV-02 and DEV-01 and runs the real Gmail and Drive connectors' sync over HTTP against the mock through each world's whole timeline; the expectations come from each world's own `spec/mvp2/` input.
 
+## DS2 extension: email extraction gold (DS5/DS6)
+
+`email_gold.py` gives every message the app can ever read (one that carries a selected label at some moment) the extraction gold of MVP 1's DS2 rule, through the same code as documents (`derive.transcript_gold`): entities, claims, dates (including a commitment's due date) and commitments. `build-google` writes it to `mvp2/extraction.jsonl` in the `ExtractionGoldSpan` format: `doc_id` is the Gmail message ID, `version` is 1, and `span_id` is `gmail:<thread>/<message>#<n>`. The offsets point into the message's new text (what `autonoetic.email` keeps after removing quotes and the signature), written to `mvp2/email_transcripts/<message id>.txt`. A forward's copied statements are gold in the forward too, with the original's ledger statement; its header block is not gold. Newsletters in an unselected label are never fetched, so they have no gold.
+
+Each world must reach §5.6's target in claim, commitment and date spans (entity spans are gold but not counted): 60 per world that had MVP 1 gold (DEV-01, DEV-02, VAL-01) and 130 per new world (DEV-03, VAL-02). The check runs in every `check-google` and `build-google`, with every quote at its offsets and unique span IDs. The audit sheets `mvp2-ds2-spans.csv` and `mvp2-ds2-messages.csv` sample fetched messages (a fixed order from the seed) until they hold at least 20% of the email gold, for annotators A and B. Tests: `tests/test_email_gold.py`.
+
 ## Gold-set sizes across the worlds (DS5/DS6)
 
 Each world's `build-google` checks its own share of the §5.6 gold sets. The §5.6 sizes are totals across the five DEV and VAL worlds, so `gold_report.py` reads the built worlds together and writes `datasets/audit/gold-sizes.md`, which git keeps:

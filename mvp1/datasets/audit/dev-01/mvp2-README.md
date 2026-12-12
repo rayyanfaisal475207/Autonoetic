@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | World | `dev-01` |
-| Built by | generator 0.3.0 (MVP 2 renderer 0.1.0) at git `6be4cb0cbcfa9aba3af235270761c13a97751388` |
-| `mvp2/manifest.json` SHA-256 | `2d6027eff866…` (the sheets belong to this build: rebuild and regenerate if it changes) |
-| Sheets | mvp2-cases.csv: 21 rows; mvp2-injection.csv: 16 rows; mvp2-threads.csv: 25 rows; mvp2-drive.csv: 14 rows; mvp2-meetings.csv: 32 rows; mvp2-identity.csv: 15 rows; mvp2-relations.csv: 10 rows; mvp2-conflicts.csv: 12 rows |
-| Samples | identity 15 of 60 pairs, relations 10 of 46 (20%, every reason and predicate represented) |
+| Built by | generator 0.3.0 (MVP 2 renderer 0.1.0) at git `036682f7827ab53fa48a639e57d9e54c2f3a7af9` |
+| `mvp2/manifest.json` SHA-256 | `7bd75b28146d…` (the sheets belong to this build: rebuild and regenerate if it changes) |
+| Sheets | mvp2-cases.csv: 21 rows; mvp2-injection.csv: 16 rows; mvp2-threads.csv: 25 rows; mvp2-drive.csv: 14 rows; mvp2-meetings.csv: 32 rows; mvp2-identity.csv: 15 rows; mvp2-relations.csv: 11 rows; mvp2-conflicts.csv: 12 rows; mvp2-ds2-spans.csv: 17 rows; mvp2-ds2-messages.csv: 8 rows |
+| Samples | identity 15 of 60 pairs, relations 11 of 50 (20%, every reason and predicate represented); email extraction gold 17 of 84 spans |
 
 **How to do the audit: [GUIDE.md](../GUIDE.md#mvp-2-parts).** Fill the empty columns at the right of each sheet; leave the others as they are. Y/N columns take `Y` or `N`.
 
@@ -21,7 +21,8 @@
 | 5 | Meeting gold is complete for each scenario and variant; two reviewers for every high-complexity scenario (DS6a) | `mvp2-meetings.csv` | The `reviewers` column: A and B separately for high complexity, then `gold_complete_final_Y_N`; A alone for the others |
 | 6 | 20% of identity pairs and relations double-annotated (DS5a, DS5b) | `mvp2-identity.csv`, `mvp2-relations.csv` | A and B separately, then agree the `*_final_Y_N` column |
 | 7 | Every planted conflict has the right selection and reason (DS6b) | `mvp2-conflicts.csv` | `selection_correct_Y_N`, `reason_correct_Y_N` |
-| 8 | No real people, organisations or addresses; header addresses on reserved domains | below | Check the domains flagged below |
+| 8 | 20% of the email extraction gold double-annotated and adjudicated (DS2 extension) | `mvp2-ds2-spans.csv`, `mvp2-ds2-messages.csv` | A and B separately: is each span correct gold, and what does each message's gold miss? Then agree `final_Y_N` and `missing_final` (the DS2 rule, GUIDE.md section 9) |
+| 9 | No real people, organisations or addresses; header addresses on reserved domains | below | Check the domains flagged below |
 
 ## Automatic pre-checks
 

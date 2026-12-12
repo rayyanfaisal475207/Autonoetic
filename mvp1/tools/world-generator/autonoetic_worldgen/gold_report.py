@@ -24,7 +24,13 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic_worldgen.audit import AuditError
-from autonoetic_worldgen.audit_mvp2 import SAMPLE_SHARE, _load, _Mvp2World, _sample
+from autonoetic_worldgen.audit_mvp2 import SAMPLE_SHARE, _ds2_email, _load, _Mvp2World, _sample
+from autonoetic_worldgen.email_gold import (
+    COUNTED_KINDS,
+    EMAIL_SPAN_TARGETS,
+    NEW_WORLDS,
+    email_target,
+)
 from autonoetic_worldgen.gold_sets import (
     CONFLICTS_MIN,
     FORGETTING,
@@ -244,6 +250,34 @@ def rerank(worlds: list[_Mvp2World]) -> tuple[SizeRow, None]:
     )
 
 
+COUNTED = {str(k) for k in COUNTED_KINDS}
+
+
+def email_spans(worlds: list[_Mvp2World]) -> tuple[SizeRow, SampleRow]:
+    rows = {w.world_id: w.rows("mvp2/extraction.jsonl") for w in worlds}
+    every = [r for found in rows.values() for r in found]
+    targets = {w.world_id: email_target(w.world_id) for w in worlds}
+    size = SizeRow(
+        "DS2 extension (email)",
+        "claim, commitment and date spans",
+        {k: sum(r["kind"] in COUNTED for r in v) for k, v in rows.items()},
+        sum(targets.values()),
+        targets,
+        f"kinds: {_counter(r['kind'] for r in every)} (entity spans are gold but not counted); "
+        f"{len({(r['world_id'], r['doc_id']) for r in every})} fetched messages; targets "
+        f"{EMAIL_SPAN_TARGETS['existing']} per existing world, {EMAIL_SPAN_TARGETS['new']} per "
+        f"new world ({', '.join(w.upper() for w in NEW_WORLDS)})",
+    )
+    sample = SampleRow(
+        "DS2 extension (email)",
+        {w.world_id: _ds2_email(w)[2] for w in worlds},
+        {k: len(v) for k, v in rows.items()},
+        "`mvp2-ds2-spans.csv` and `mvp2-ds2-messages.csv`: annotators A and B, then the agreed "
+        "final columns; Cohen's kappa",
+    )
+    return size, sample
+
+
 SECTIONS: tuple[Callable[[list[_Mvp2World]], tuple[SizeRow, SampleRow | None]], ...] = (
     identity,
     relations,
@@ -252,6 +286,7 @@ SECTIONS: tuple[Callable[[list[_Mvp2World]], tuple[SizeRow, SampleRow | None]], 
     forgetting,
     longitudinal,
     rerank,
+    email_spans,
 )
 
 

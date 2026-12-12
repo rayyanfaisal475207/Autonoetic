@@ -55,7 +55,7 @@ threads:
         sender: hira
         to: [dr-ayesha]
         body:
-          - "Thank you, Dr. Malik."
+          - "Thank you, Dr. Malik. {{commit:hira-lit-fixes}}"
           - "Hira"
 
   - thread_id: internship-docs
@@ -84,7 +84,7 @@ threads:
         sender: fatima
         to: [hira]
         body:
-          - "The contract is attached for your signature. The stipend is {{internship-stipend}}, paid at the end of each month."
+          - "The contract is attached for your signature. The stipend is {{internship-stipend}}, paid at the end of each month. {{commit:fatima-laptop}}"
           - "Fatima"
 
   - thread_id: code-sprint-prep
@@ -152,7 +152,7 @@ threads:
         sender: hira
         to: [zara, ali-groupmate]
         body:
-          - "Great, that covers everything. I'll put it all in our tracker."
+          - "Great, that covers everything. I'll put it all in our tracker. {{commit:hira-demo-slides}}"
           - "Hira"
       - key: m5
         at: "2026-03-17T11:20:00+05:00"
@@ -187,7 +187,7 @@ threads:
         sender: maryam
         to: [hira]
         body:
-          - "Great. {{commit:maryam-coverage}}"
+          - "Great. {{commit:maryam-coverage}} {{commit:maryam-merge}}"
           - "Maryam"
 
   - thread_id: cs405-lab

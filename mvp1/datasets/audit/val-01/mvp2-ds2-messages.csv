@@ -1,0 +1,12 @@
+﻿message,message_id,transcript,eml,gold_spans,missing_A,missing_B,missing_final
+gmail:thesis-format/m3,19cd20a0d0094d02,mvp2/email_transcripts/19cd20a0d0094d02.txt,gmail/eml/19cd20a0d0094d02.eml,2,,,
+gmail:annotation-batch/m2,19ce0bcde406198d,mvp2/email_transcripts/19ce0bcde406198d.txt,gmail/eml/19ce0bcde406198d.eml,2,,,
+gmail:reading-group-paper/m1,19cfa9821803f8fb,mvp2/email_transcripts/19cfa9821803f8fb.txt,gmail/eml/19cfa9821803f8fb.eml,1,,,
+gmail:camera-ready-prep/m1,19d3d53df00522c3,mvp2/email_transcripts/19d3d53df00522c3.txt,gmail/eml/19d3d53df00522c3.eml,1,,,
+gmail:workshop-day/m2,19d3f42418072848,mvp2/email_transcripts/19d3f42418072848.txt,gmail/eml/19d3f42418072848.eml,1,,,
+gmail:camera-ready-prep/m3,19d4227d540fb2a6,mvp2/email_transcripts/19d4227d540fb2a6.txt,gmail/eml/19d4227d540fb2a6.eml,2,,,
+gmail:camera-ready-prep/m4,19d42434c80123f8,mvp2/email_transcripts/19d42434c80123f8.txt,gmail/eml/19d42434c80123f8.eml,2,,,
+gmail:gpu-booking/m1,19d48ea2e00950d0,mvp2/email_transcripts/19d48ea2e00950d0.txt,gmail/eml/19d48ea2e00950d0.eml,1,,,
+gmail:lms-alerts/m3,19d4c2227807e843,mvp2/email_transcripts/19d4c2227807e843.txt,gmail/eml/19d4c2227807e843.eml,2,,,
+gmail:committee-slides/m3,19d6618e200180e9,mvp2/email_transcripts/19d6618e200180e9.txt,gmail/eml/19d6618e200180e9.eml,1,,,
+gmail:chapter4/m4,19d77311a80714a6,mvp2/email_transcripts/19d77311a80714a6.txt,gmail/eml/19d77311a80714a6.eml,2,,,

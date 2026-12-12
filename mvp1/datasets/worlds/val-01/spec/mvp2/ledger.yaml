@@ -106,6 +106,39 @@ facts:
     statements:
       - {value: 2026-05-08, display: "Friday 8 May 2026", stated_in: ["gmail:funding-weekly/m2"], authority: informal_third_party}
 
+  # --- DS2 extension (DS5/DS6): more email-only facts, so the email extraction gold reaches 60
+  # claim, commitment and date spans (mvp2/README.md §5.6); stated once and never changed.
+  - fact_id: ch4-length
+    subject: thesis
+    predicate: topic_of
+    qualifier: chapter 4 length
+    statements:
+      - {value: "9,000 words", display: "9,000 words", stated_in: ["gmail:chapter4/m5"], authority: direct_participant}
+  - fact_id: ch4-figures
+    subject: thesis
+    predicate: topic_of
+    qualifier: chapter 4 figures
+    statements:
+      - {value: "at most 6 figures", display: "at most 6 figures", stated_in: ["gmail:chapter4/m5"], authority: direct_participant}
+  - fact_id: camera-ready-pages
+    subject: paper
+    predicate: topic_of
+    qualifier: camera-ready page limit
+    statements:
+      - {value: "8 pages", display: "8 pages", stated_in: ["gmail:camera-ready-prep/m5"], authority: direct_participant}
+  - fact_id: paper-talk-length
+    subject: paper
+    predicate: topic_of
+    qualifier: workshop talk length
+    statements:
+      - {value: "15 minutes", display: "15 minutes", stated_in: ["gmail:camera-ready-prep/m5"], authority: direct_participant}
+  - fact_id: committee-length
+    subject: thesis
+    predicate: topic_of
+    qualifier: committee meeting length
+    statements:
+      - {value: "90 minutes", display: "90 minutes", stated_in: ["gmail:committee-slides/m3"], authority: direct_participant}
+
   # --- Facts introduced only through Drive ------------------------------------------------------
   - fact_id: annotation-batches-done
     subject: thesis
@@ -235,3 +268,10 @@ commitments:
   - {commitment_id: tariq-scheme, description: "Dr. Tariq will release the midterm marking scheme before the marking starts.", owner: dr-tariq, stated_in: ["gmail:marking-scheme/m1"]}
   - {commitment_id: usama-regrade, description: "I will recheck question 3 by Friday 20 March.", owner: usama, counterparty: hamza-student, due: "2026-03-20", stated_in: ["gmail:hamza-regrade/m2"]}
   - {commitment_id: hamza-rerun, description: "I will rerun the baseline by Friday 17 April.", owner: hamza-lab, counterparty: usama, due: "2026-04-17", stated_in: ["gmail:hamza-results/m3"]}
+  # DS2 extension (DS5/DS6): more email commitments, each with an owner and a due date.
+  - {commitment_id: usama-ch5-outline, description: "I will send the chapter 5 outline by Friday 24 April.", owner: usama, counterparty: dr-rubina, due: "2026-04-24", stated_in: ["gmail:chapter4/m4"]}
+  - {commitment_id: rubina-ref-letter, description: "I will send the reference letter for your scholarship by Thursday 30 April.", owner: dr-rubina, counterparty: usama, due: "2026-04-30", stated_in: ["gmail:chapter4/m5"]}
+  - {commitment_id: mehwish-copyright, description: "I will submit the copyright form by Monday 6 April.", owner: mehwish, counterparty: usama, due: "2026-04-06", stated_in: ["gmail:camera-ready-prep/m4"]}
+  - {commitment_id: lin-registration, description: "I will pay the registration fee by Friday 10 April.", owner: dr-lin, counterparty: usama, due: "2026-04-10", stated_in: ["gmail:camera-ready-prep/m5"]}
+  - {commitment_id: farah-moderation, description: "I will send the moderation sample by Wednesday 1 April.", owner: farah, counterparty: usama, due: "2026-04-01", stated_in: ["gmail:midterm-marking/m4"]}
+  - {commitment_id: usama-batch6, description: "I will prepare batch 6 by Monday 30 March.", owner: usama, counterparty: zain, due: "2026-03-30", stated_in: ["gmail:annotation-batch/m4"]}

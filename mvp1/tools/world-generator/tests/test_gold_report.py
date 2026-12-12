@@ -95,3 +95,11 @@ def test_the_report_sizes_the_ds6_sets(worlds: list[Path]) -> None:
     high = next(s for s in report.samples if s.gold_set.startswith("DS6a"))
     assert all(high.sampled[w] == 8 for w in high.sampled)  # 2 high scenarios x 4 rows
     assert report.problems == []
+
+
+def test_the_report_sizes_the_email_extraction_gold(worlds: list[Path]) -> None:
+    """DS2 extension: 60 claim, commitment and date spans per existing world, 130 per new one."""
+    row = next(r for r in gold_report(worlds).sizes if r.gold_set.startswith("DS2"))
+    assert row.per_world == {"dev-02": 60, "dev-03": 130} and row.target == 190
+    assert row.counts["dev-02"] >= 60 and row.counts["dev-03"] >= 130
+    assert not row.short()
