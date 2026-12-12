@@ -91,7 +91,7 @@ Recorded 2026-12-03 and 2026-12-04, decided by rayyanfaisal475207 (repository ow
 
 ## 3. Team lanes and ownership
 
-The main plan's workstreams are Data, Intelligence, Experience and Platform. For MVP 1 the team works in four lanes. Fill in the names.
+The main plan's workstreams are Data, Intelligence, Experience and Platform. For MVP 1 the work is split into four lanes. The team has two members, Zarsham Waleed and Muhammad Rayyan Faisal, so each person covers more than one lane. Fill in the owner of each lane.
 
 | Lane | Owner | Responsible for |
 |---|---|---|

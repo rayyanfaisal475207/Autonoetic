@@ -4,7 +4,7 @@
 |---|---|
 | Purpose | Authoritative implementation plan for architecture, data, models, MVP delivery, evaluation and operations |
 | Delivery model | Pre-MVP readiness followed by five outcome-based MVPs |
-| Team | Four-person FYP team; internal assignment and capacity management remain team responsibilities |
+| Team | Two-person FYP team (Zarsham Waleed and Muhammad Rayyan Faisal); internal assignment and capacity management remain team responsibilities |
 | Primary product claim | A persistent, evidence-backed Personal World Model improves contextual correctness and proactive usefulness over a stateless assistant and conventional RAG |
 | Numerical policy | Thresholds, weights, time windows, dataset counts within the specification's approved range and performance targets are provisional until validation; the selected configuration is frozen before held-out evaluation |
 
