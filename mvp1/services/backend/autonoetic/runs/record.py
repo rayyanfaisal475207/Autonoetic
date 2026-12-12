@@ -108,15 +108,21 @@ class RunSpec:
 
     run_id: UUID
     user_id: UUID
-    workflow: str  # cross_source_qa | memory_extraction | suggestion
+    workflow: str  # cross_source_qa | memory_extraction | suggestion | chat_turn | ...
     trigger: str  # user | regenerate | system | evaluation
     config_version: str
     config: dict[str, Any]
     limits: dict[str, Any]
     condition: str | None = None
+    # Agent runs only (migration 0034): fixed when the run starts, never changed after.
+    role: str | None = None
+    mode: str | None = None
+    run_context: dict[str, Any] | None = None
 
 
 def start_run(session: Session, spec: RunSpec, now: datetime) -> AgentRun:
+    if spec.run_context is not None:
+        check_trace(spec.run_context, "run_context")
     register(session, spec.config_version, spec.config, now)
     run = AgentRun(
         id=spec.run_id,
@@ -135,6 +141,10 @@ def start_run(session: Session, spec: RunSpec, now: datetime) -> AgentRun:
         latency_ms=None,
         started_at=now,
         finished_at=None,
+        role=spec.role,
+        mode=spec.mode,
+        run_context=spec.run_context,
+        limits_used={} if spec.role is not None else None,
     )
     session.add(run)
     session.flush()
