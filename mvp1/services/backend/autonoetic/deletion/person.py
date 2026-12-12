@@ -61,9 +61,9 @@ from autonoetic.db.models import (
 from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.identity.features import canonical_id, member_ids
 from autonoetic.memory.cleanup import remove_entity_identity
-from autonoetic.memory.world_state import recompute_after_removal
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.suggestions.service import withdraw
+from autonoetic.world_state import recompute_after_removal
 
 
 class PersonNotFoundError(Exception):

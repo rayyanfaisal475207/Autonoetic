@@ -25,7 +25,7 @@ from autonoetic.db.models import (
     FactVersion,
     SourceItem,
 )
-from autonoetic.memory.world_state import ClaimInput, apply_claim
+from autonoetic.world_state import ClaimInput, apply_claim
 
 
 class ProposalNotFoundError(Exception):

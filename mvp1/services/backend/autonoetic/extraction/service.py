@@ -66,15 +66,15 @@ from autonoetic.identity.resolver import resolve_mention
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
 from autonoetic.memory.entities import resolve_entity
-from autonoetic.memory.world_state import (
+from autonoetic.runs.config import config_version
+from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
+from autonoetic.safety.injection import injected_spans
+from autonoetic.world_state import (
     ClaimInput,
     ClaimSuppressedError,
     apply_claim,
     supersede_missing,
 )
-from autonoetic.runs.config import config_version
-from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
-from autonoetic.safety.injection import injected_spans
 
 RULES_VERSION = "mvp1-4.1"  # the extraction rules below; part of the configuration version
 CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user

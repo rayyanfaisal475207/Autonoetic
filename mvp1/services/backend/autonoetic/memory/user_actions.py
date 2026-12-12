@@ -33,14 +33,14 @@ from autonoetic.db.models import (
 )
 from autonoetic.extraction import dates
 from autonoetic.memory.entities import resolve_entity
-from autonoetic.memory.world_state import (
+from autonoetic.policy.audit import Actor, write_audit
+from autonoetic.world_state import (
     Applied,
     ClaimInput,
     apply_claim,
     apply_correction,
     delete_fact,
 )
-from autonoetic.policy.audit import Actor, write_audit
 
 ENTITY_TYPE_OF_OBJECT = {
     "supervised_by": "person",

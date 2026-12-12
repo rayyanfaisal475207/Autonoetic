@@ -37,7 +37,7 @@ from autonoetic.db.models import (
     Notification,
 )
 from autonoetic.db.outbox import add_event
-from autonoetic.memory.world_state import recompute_after_removal, support_count
+from autonoetic.world_state import recompute_after_removal, support_count
 
 
 def _rowcount(result: object) -> int:
