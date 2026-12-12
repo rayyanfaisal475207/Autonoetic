@@ -7,10 +7,12 @@ create B's rows, and a transaction with no tenant must see and write nothing.
 import hashlib
 import re
 from datetime import timedelta
-from uuid import uuid4
+from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.ids import uuid7
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
@@ -20,12 +22,17 @@ from autonoetic.auth.service import login
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
 from autonoetic.db.engine import anonymous_transaction, tenant_transaction
+from autonoetic.db.models import Entity
 from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.ingestion.service import upload_document
 from autonoetic.policy.context import AuthContext
+from autonoetic.projection.graph.model import NodeLabel, RelType
+from autonoetic.projection.graph.repository import GraphConflictError, GraphRepository
+from autonoetic.projection.graph.revalidate import revalidate_refs
 from tests.docs_fixtures import text_pdf
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
+from tests.integration.neo4j_helpers import Neo4jServer, connect
 
 pytestmark = pytest.mark.integration
 
@@ -694,3 +701,186 @@ def test_duplicates_and_batches_only_match_own_uploads(
     same, mine = response.json()["items"]
     assert same["status"] == "duplicate" and same["document"]["duplicate_of"] == str(a_same)
     assert mine["status"] == "created" and mine["document"]["item_id"] != str(b_item)
+
+
+# --- Neo4j (MVP2 3; mvp2/README.md A25) -------------------------------------------------------
+# Neo4j Community has no row-level security: isolation rests on GraphRepository's $user_id
+# scoping, the per-label canonical_id constraints and PostgreSQL revalidation of every ID.
+
+
+class _QuerySpy:
+    """Wraps the real driver and records every query and its parameters."""
+
+    def __init__(self, driver: Any) -> None:
+        self._driver = driver
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def execute_query(self, query: str, parameters: dict[str, Any], **kwargs: Any) -> Any:
+        self.calls.append((query, dict(parameters)))
+        return self._driver.execute_query(query, parameters, **kwargs)
+
+    def verify_connectivity(self) -> None:
+        self._driver.verify_connectivity()
+
+    def close(self) -> None:
+        self._driver.close()
+
+
+def _same_graph(graph: GraphRepository, user: UUID) -> dict[str, UUID]:
+    """The same shape for every tenant: Ali works on a project about a topic."""
+    ids = {
+        "ali": uuid4(),
+        "project": uuid4(),
+        "topic": uuid4(),
+        "works_on": uuid4(),
+        "about": uuid4(),
+    }
+    graph.upsert_node(
+        user, NodeLabel.PERSON, ids["ali"], row_version=1, properties={"name": "Ali Khan"}
+    )
+    graph.upsert_node(user, NodeLabel.PROJECT, ids["project"], row_version=1)
+    graph.upsert_node(user, NodeLabel.TOPIC, ids["topic"], row_version=1)
+    graph.upsert_edge(
+        user,
+        RelType.WORKS_ON,
+        ids["works_on"],
+        source=(NodeLabel.PERSON, ids["ali"]),
+        target=(NodeLabel.PROJECT, ids["project"]),
+        row_version=1,
+    )
+    graph.upsert_edge(
+        user,
+        RelType.ABOUT_TOPIC,
+        ids["about"],
+        source=(NodeLabel.PROJECT, ids["project"]),
+        target=(NodeLabel.TOPIC, ids["topic"]),
+        row_version=1,
+    )
+    return ids
+
+
+def _visible(graph: GraphRepository, user: UUID, start: UUID) -> set[UUID]:
+    found = {r.canonical_id for r in graph.neighbours(user, NodeLabel.PERSON, start, hops=2).items}
+    for label in NodeLabel:
+        found |= {v.canonical_id for v in graph.node_versions(user, label).items}
+    for rel in RelType:
+        found |= {v.canonical_id for v in graph.edge_versions(user, rel).items}
+    return found
+
+
+def test_graph_reads_never_cross_tenants(graph: GraphRepository) -> None:
+    a, b = uuid4(), uuid4()
+    graph_a, graph_b = _same_graph(graph, a), _same_graph(graph, b)
+    assert _visible(graph, a, graph_a["ali"]) == set(graph_a.values())
+    assert _visible(graph, b, graph_b["ali"]) == set(graph_b.values())
+    # A asking about B's node by its exact ID sees nothing.
+    assert graph.neighbours(a, NodeLabel.PERSON, graph_b["ali"], hops=2).items == ()
+    assert graph.residue(a, NodeLabel.PERSON, [graph_b["ali"]]).count == 0
+    assert graph.residue(b).count == 5
+
+
+def test_graph_writes_never_reach_another_tenant(graph: GraphRepository) -> None:
+    a, b = uuid4(), uuid4()
+    graph_b = _same_graph(graph, b)
+    # Overwrite B's node: refused by the canonical_id constraint, never merged.
+    with pytest.raises(GraphConflictError):
+        graph.upsert_node(a, NodeLabel.PERSON, graph_b["ali"], row_version=99)
+    # Link to B's nodes: they are not A's endpoints.
+    mine = uuid4()
+    graph.upsert_node(a, NodeLabel.PERSON, mine, row_version=1)
+    link = graph.upsert_edge(
+        a,
+        RelType.SUPERVISES,
+        uuid4(),
+        source=(NodeLabel.PERSON, mine),
+        target=(NodeLabel.PERSON, graph_b["ali"]),
+        row_version=1,
+    )
+    assert (link.applied, link.detail) == (False, "missing_endpoint")
+    # Delete B's nodes or edges by ID, or everything of A's: B is untouched.
+    assert graph.delete_nodes(a, NodeLabel.PERSON, [graph_b["ali"]]).count == 0
+    assert graph.delete_edges(a, RelType.WORKS_ON, [graph_b["works_on"]]).count == 0
+    assert graph.delete_user(a).count == 1
+    assert _visible(graph, b, graph_b["ali"]) == set(graph_b.values())
+    assert [v.row_version for v in graph.node_versions(b, NodeLabel.PERSON).items] == [1]
+
+
+def test_every_graph_query_is_scoped_to_the_callers_user_id(neo4j_server: Neo4jServer) -> None:
+    real = connect(neo4j_server)
+    spy = _QuerySpy(real._driver)  # wrap the real driver to record queries
+    graph = GraphRepository(spy)
+    try:
+        a = uuid4()
+        ids = _same_graph(graph, a)
+        _visible(graph, a, ids["ali"])
+        graph.residue(a)
+        graph.delete_edges(a, RelType.WORKS_ON, [ids["works_on"]])
+        graph.delete_nodes(a, NodeLabel.TOPIC, [ids["topic"]])
+        graph.delete_user(a)
+        assert len(spy.calls) > 40
+        for query, params in spy.calls:
+            assert "$user_id" in query, query
+            assert params["user_id"] == str(a), query
+    finally:
+        graph.close()
+
+
+def test_planted_cross_tenant_graph_data_is_never_returned(
+    database: Database, graph: GraphRepository, neo4j_server: Neo4jServer
+) -> None:
+    """Data the repository would never write (a corrupt projection, a bug, a manual edit):
+    an edge from A's node to B's node, and a node labelled as A's that carries the canonical
+    ID of B's PostgreSQL row. A's traversal stops at the tenant boundary, and revalidation in
+    PostgreSQL (RLS as A) drops B's ID."""
+    from neo4j import GraphDatabase
+
+    tenant_a = make_tenant(database.app, START, label="graph-iso-a")
+    tenant_b = make_tenant(database.app, START, label="graph-iso-b")
+    b_entity = uuid7(START)
+    with tenant_transaction(database.sync, tenant_b.user_id) as session:
+        session.add(
+            Entity(
+                id=b_entity,
+                user_id=tenant_b.user_id,
+                entity_type="person",
+                display_name="Ali Khan",
+                name_key="ali khan",
+                email_key=None,
+                is_self=False,
+                status="active",
+                created_at=START,
+                row_version=1,
+            )
+        )
+    graph_a, graph_b = _same_graph(graph, tenant_a.user_id), _same_graph(graph, tenant_b.user_id)
+    planted = uuid4()
+    with GraphDatabase.driver(
+        neo4j_server.url, auth=(neo4j_server.user, neo4j_server.password)
+    ) as raw:
+        raw.execute_query(
+            "MATCH (a:Person {canonical_id: $a}), (b:Person {canonical_id: $b}) "
+            "CREATE (a)-[:SUPERVISES {canonical_id: $edge, user_id: $user_a, row_version: 1, "
+            "claim_status: 'current'}]->(b) "
+            "CREATE (x:Person {canonical_id: $b_entity, user_id: $user_a, row_version: 1, "
+            "claim_status: 'current'}) "
+            "CREATE (a)-[:MEMBER_OF {canonical_id: $planted, user_id: $user_a, row_version: 1, "
+            "claim_status: 'current'}]->(x)",
+            {
+                "a": str(graph_a["ali"]),
+                "b": str(graph_b["ali"]),
+                "edge": str(uuid4()),
+                "user_a": str(tenant_a.user_id),
+                "b_entity": str(b_entity),
+                "planted": str(planted),
+            },
+        )
+    refs = graph.neighbours(tenant_a.user_id, NodeLabel.PERSON, graph_a["ali"], hops=2).items
+    returned = {r.canonical_id for r in refs}
+    assert not returned & set(graph_b.values())  # the edge into B's graph is not followed
+    assert b_entity in returned  # the graph alone cannot tell; PostgreSQL can
+    with tenant_transaction(database.sync, tenant_a.user_id) as session:
+        checked = revalidate_refs(session, refs)
+    assert b_entity not in {r.canonical_id for r in checked.refs}
+    with tenant_transaction(database.sync, tenant_b.user_id) as session:
+        # B's own view of the same ID confirms it: the drop above is RLS, not a missing row.
+        assert session.get(Entity, b_entity) is not None

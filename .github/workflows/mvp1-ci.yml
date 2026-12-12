@@ -53,6 +53,9 @@ jobs:
         run: |
           uv run ruff check services/backend packages/contracts-py tools/mock-providers tools/world-generator eval
           uv run ruff format --check services/backend packages/contracts-py tools/mock-providers tools/world-generator eval
+      # MVP2 3 (A25): no Cypher outside GraphRepository, every graph query scoped by $user_id.
+      - name: Cypher lint
+        run: uv run python -m autonoetic.projection.graph.cypher_lint
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)

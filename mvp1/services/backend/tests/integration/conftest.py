@@ -23,7 +23,14 @@ from autonoetic.db.roles import (
     SYNC_LOGIN,
     LoginRole,
 )
+from autonoetic.projection.graph.repository import GraphRepository
 from tests.integration.helpers import START, Database
+from tests.integration.neo4j_helpers import (
+    Neo4jServer,
+    configured_neo4j,
+    connect,
+    start_neo4j,
+)
 
 
 @pytest.fixture(scope="session")
@@ -127,3 +134,30 @@ def chroma_url() -> Iterator[str]:
         yield url
     finally:
         container.stop()
+
+
+@pytest.fixture(scope="session")
+def neo4j_server() -> Iterator[Neo4jServer]:
+    """A Neo4j server (MVP2 3): ``AUTONOETIC_TEST_NEO4J_URL`` or a throwaway container,
+    started only when a test asks for the graph."""
+    configured = configured_neo4j()
+    if configured is not None:
+        yield configured
+        return
+    container, server = start_neo4j()
+    try:
+        yield server
+    finally:
+        container.stop()
+
+
+@pytest.fixture
+def graph(neo4j_server: Neo4jServer) -> Iterator[GraphRepository]:
+    """A repository on the shared server with the schema in place. Tests use fresh user and
+    canonical IDs, so they never see each other's nodes."""
+    repository = connect(neo4j_server)
+    assert repository.ensure_schema() == "ok"
+    try:
+        yield repository
+    finally:
+        repository.close()

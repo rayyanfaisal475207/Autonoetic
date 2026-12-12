@@ -8,8 +8,9 @@
 
       python -m autonoetic.workers.runtime relay
 
-* Scheduler (claims due polls and reconciliations, A5, and, when push is on, push channels
-  due for renewal, MVP2 11)::
+* Scheduler (claims due polls and reconciliations, A5; when push is on, push channels due
+  for renewal, MVP2 11; and once a night, one derived-store reconciliation per user,
+  MVP2 3)::
 
       python -m autonoetic.workers.runtime scheduler
 
@@ -26,6 +27,7 @@ from functools import cache
 from pathlib import Path
 from types import FrameType
 from typing import Any
+from uuid import UUID
 
 from autonoetic_contracts.events import EventEnvelope
 from celery import Celery
@@ -58,6 +60,14 @@ from autonoetic.metrics import (
 )
 from autonoetic.observability import ContextFilter, JsonFormatter, configure_logging
 from autonoetic.projection.embeddings import Embedder, embedder_from
+from autonoetic.projection.graph.repository import graph_repository_from
+from autonoetic.projection.nightly import TASK as RECONCILE_TASK
+from autonoetic.projection.nightly import (
+    NightlySchedule,
+    SqlUserDirectory,
+    nightly_reconcilers,
+    reconcile_nightly,
+)
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
 from autonoetic.push.channels import PushConfig, claim_and_request_renewals
@@ -90,6 +100,7 @@ def worker_deps() -> WorkerDeps:
         extraction_prompt_version=settings.extraction_prompt_version,
         extraction_steps=frozenset(settings.extraction_steps),
         extraction_value_pass=settings.extraction_value_pass,
+        graph=graph_repository_from(settings),
     )
 
 
@@ -114,11 +125,24 @@ def _serve_worker_metrics(**_: Any) -> None:
     serve(get_settings().worker_metrics_port)
 
 
+@worker_init.connect  # type: ignore[untyped-decorator]
+def _ensure_graph_schema(**_: Any) -> None:
+    """Graph constraints and indexes (MVP2 3) before anything is projected. Off or with Neo4j
+    down this reports and returns: the worker starts either way."""
+    graph = graph_repository_from(get_settings())
+    try:
+        graph.ensure_schema()
+    finally:
+        graph.close()
+
+
 @task_failure.connect  # type: ignore[untyped-decorator]
 def _count_dead_letter(sender: Any = None, args: Any = None, **_: Any) -> None:
     """A task fails here only once its retries are spent: the event's work was not done."""
     event_type = "unknown"
-    if getattr(sender, "name", None) == TASK and args:
+    if getattr(sender, "name", None) == RECONCILE_TASK:
+        event_type = "reconcile_nightly"
+    elif getattr(sender, "name", None) == TASK and args:
         with contextlib.suppress(ValueError):
             event_type = EventEnvelope.model_validate_json(args[0]).event_type.value
     DEAD_LETTERS.labels(event_type).inc()
@@ -146,6 +170,47 @@ celery_app.conf.update(
 )
 def handle_event(self: Any, envelope_json: str) -> list[str]:
     return dispatch(worker_deps(), EventEnvelope.model_validate_json(envelope_json))
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name=RECONCILE_TASK,
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+)
+def reconcile_nightly_task(self: Any, user_id: str) -> dict[str, float | None]:
+    """One user's nightly reconciliation of every derived store; the drift per store, or
+    ``None`` where tonight's run was already done."""
+    deps = worker_deps()
+    results = reconcile_nightly(
+        deps.engine,
+        nightly_reconcilers(deps.engine, deps.vectors, deps.embedder, deps.graph),
+        user_id=UUID(user_id),
+        now=deps.clock.now(),
+    )
+    return {store: None if r is None else r.drift for store, r in results.items()}
+
+
+def request_reconciliation(user_id: UUID) -> None:
+    celery_app.send_task(RECONCILE_TASK, args=[str(user_id)])
+
+
+def nightly_schedule_from(settings: Settings) -> NightlySchedule | None:
+    """The scheduler's nightly reconciliation, or ``None`` (logged) without a directory
+    login to list users."""
+    if not settings.reconcile_directory_url:
+        logging.getLogger(__name__).warning(
+            "nightly reconciliation is off: AUTONOETIC_RECONCILE_DIRECTORY_URL is not set"
+        )
+        return None
+    return NightlySchedule(
+        SqlUserDirectory(make_engine(settings.reconcile_directory_url)),
+        request_reconciliation,
+        hour_utc=settings.reconcile_nightly_hour_utc,
+    )
 
 
 def publish(event: EventEnvelope) -> None:
@@ -194,6 +259,7 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     configure_logging()
     serve(settings.scheduler_metrics_port)
     engine = make_engine(settings.sync_database_url)
+    nightly = nightly_schedule_from(settings)
     stopping = False
 
     def stop(_signum: int, _frame: FrameType | None) -> None:
@@ -204,6 +270,13 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     signal.signal(signal.SIGINT, stop)
     while not stopping:
         claim_and_request(engine, now=system_clock.now())
+        if nightly is not None:
+            try:
+                nightly.tick(system_clock.now())
+            except Exception as exc:  # noqa: BLE001 - polling goes on; retried next round
+                logging.getLogger(__name__).warning(
+                    "nightly reconciliation request failed: %s", type(exc).__name__
+                )
         if settings.push_enabled:
             try:
                 claim_and_request_renewals(engine, now=system_clock.now())

@@ -75,10 +75,26 @@ docker compose --env-file .env -f infra/compose/compose.yaml --profile foundatio
 |---|---|
 | `foundation` | PostgreSQL, Redis, migrations, API (`:8000`), web app (`:3000`) |
 | `memory` | `foundation` + Chroma, Celery worker, outbox relay, calendar scheduler |
+| `world-model` | `memory` + Neo4j 5 Community (MVP2 3); the graph is used only with `AUTONOETIC_GRAPH_ENABLED=true` |
 
 Open <http://localhost:3000> and create a synthetic account. The browser only talks to `:3000`, which proxies `/api` to the API.
 
-Host ports (change them in `.env` if they clash): PostgreSQL `55432`, Redis `56379`, API `8000`, web `3000`, Chroma `58000`.
+Host ports (change them in `.env` if they clash): PostgreSQL `55432`, Redis `56379`, API `8000`, web `3000`, Chroma `58000`, Neo4j `57474` (browser) and `57687` (Bolt).
+
+### World-model profile (MVP 2)
+
+Neo4j is a derived store, rebuilt from PostgreSQL; nothing is lost if its volume is removed. It needs about 2 GB of memory, so developers who don't work on the graph keep using `memory`.
+
+1. Set `NEO4J_PASSWORD` in `.env` (8 characters or more). Neo4j keeps the password it first starts with; to change it later, remove the `neo4jdata` volume.
+2. Start the stack with the profile:
+
+```powershell
+docker compose --env-file .env -f infra/compose/compose.yaml --profile world-model up --build
+```
+
+3. Set `AUTONOETIC_GRAPH_ENABLED=true` in `.env` and restart the API and worker to use the graph. With it off, or with Neo4j stopped, uploads, syncs and answers keep working and the graph is reported as degraded.
+
+On Windows, check that `57474` and `57687` are outside the reserved ranges (`netsh interface ipv4 show excludedportrange protocol=tcp`); if not, set `NEO4J_HTTP_HOST_PORT` and `NEO4J_BOLT_HOST_PORT` in `.env`.
 
 ## 6. Run the checks
 

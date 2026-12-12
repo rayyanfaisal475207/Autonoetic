@@ -89,3 +89,50 @@ tests:
         exp_alerts:
           - exp_labels: { severity: ticket }
             exp_annotations: { summary: "Answer first-token p95 is above the provisional 3 s target (PERF-03)" }
+
+  - interval: 1m
+    input_series:
+      # Chroma: two nightly runs, the second above 0.5% drift. Neo4j: one run within 0.5%,
+      # then an orphan of deleted data.
+      - series: 'autonoetic_reconciliation_drift_ratio_count{store="chroma"}'
+        values: "0 1 1 2 2 2 2 2 2 2"
+      - series: 'autonoetic_reconciliation_drift_ratio_bucket{store="chroma",le="0.005"}'
+        values: "0 1 1 1 1 1 1 1 1 1"
+      - series: 'autonoetic_reconciliation_deleted_orphans_total{store="chroma"}'
+        values: "0x9"
+      - series: 'autonoetic_reconciliation_drift_ratio_count{store="neo4j"}'
+        values: "0 1 1 1 1 1 1 1 1 1"
+      - series: 'autonoetic_reconciliation_drift_ratio_bucket{store="neo4j",le="0.005"}'
+        values: "0 1 1 1 1 1 1 1 1 1"
+      - series: 'autonoetic_reconciliation_deleted_orphans_total{store="neo4j"}'
+        values: "0 0 0 0 0 0 3 3 3 3"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ReconciliationDrift
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ReconciliationDrift
+        exp_alerts:
+          - exp_labels: { severity: page, store: chroma }
+            exp_annotations: { summary: "Reconciliation found a derived store over 0.5% out of step, or residue of deleted data" }
+      - eval_time: 8m
+        alertname: ReconciliationDrift
+        exp_alerts:
+          - exp_labels: { severity: page, store: chroma }
+            exp_annotations: { summary: "Reconciliation found a derived store over 0.5% out of step, or residue of deleted data" }
+          - exp_labels: { severity: page, store: neo4j }
+            exp_annotations: { summary: "Reconciliation found a derived store over 0.5% out of step, or residue of deleted data" }
+
+  - interval: 1m
+    input_series:
+      # Healthy: nightly runs every one within 0.5%, no deleted-data orphans.
+      - series: 'autonoetic_reconciliation_drift_ratio_count{store="chroma"}'
+        values: "0+1x30"
+      - series: 'autonoetic_reconciliation_drift_ratio_bucket{store="chroma",le="0.005"}'
+        values: "0+1x30"
+      - series: 'autonoetic_reconciliation_deleted_orphans_total{store="chroma"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ReconciliationDrift
+        exp_alerts: []
