@@ -251,3 +251,8 @@ commitments:
   - {commitment_id: imran-sheets, description: "Dr. Imran will upload the practice sheets before the midterm.", owner: dr-imran, stated_in: ["gmail:revision-sheets/m1"]}
   - {commitment_id: ali-ta-marks, description: "I will post the quiz 2 marks by Monday 9 March.", owner: ali-ta, counterparty: hira, due: "2026-03-09", stated_in: ["gmail:ta-quiz-marks/m1"]}
   - {commitment_id: ali-staging, description: "I will deploy the API to the staging server by Sunday 22 March.", owner: ali-groupmate, counterparty: hira, due: "2026-03-22", stated_in: ["gmail:ali-api/m3"]}
+  # DS2 extension (DS5/DS6): more email commitments, each with an owner and a due date.
+  - {commitment_id: hira-lit-fixes, description: "I will send the revised chapter by Friday 27 March.", owner: hira, counterparty: dr-ayesha, due: "2026-03-27", stated_in: ["gmail:fyp-chapter/m4"]}
+  - {commitment_id: hira-demo-slides, description: "I will put together the demo slides by Saturday 4 April.", owner: hira, counterparty: zara, due: "2026-04-04", stated_in: ["gmail:demo-prep/m4"]}
+  - {commitment_id: maryam-merge, description: "I will merge both sections into one file by Wednesday 15 April.", owner: maryam, counterparty: hira, due: "2026-04-15", stated_in: ["gmail:cs403-project/m3"]}
+  - {commitment_id: fatima-laptop, description: "I will have your laptop ready by Friday 12 June.", owner: fatima, counterparty: hira, due: "2026-06-12", stated_in: ["gmail:internship-docs/m3"]}

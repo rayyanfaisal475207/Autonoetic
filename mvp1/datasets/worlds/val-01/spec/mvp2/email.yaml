@@ -52,8 +52,17 @@ threads:
         sender: usama
         to: [dr-rubina]
         body:
-          - "Thank you, Dr. Shah."
+          - "Thank you, Dr. Shah. {{commit:usama-ch5-outline}}"
           - "Usama"
+      - key: m5
+        at: "2026-04-20T10:00:00+05:00"
+        sender: dr-rubina
+        to: [usama]
+        body:
+          - "Dear Usama,"
+          - "My comments on chapter 4 are attached. Please keep it under {{ch4-length}}, with {{ch4-figures}}."
+          - "{{commit:rubina-ref-letter}}"
+          - "Best wishes"
 
   - thread_id: camera-ready-prep
     type: coordination
@@ -90,7 +99,14 @@ threads:
         sender: mehwish
         to: [usama]
         body:
-          - "Perfect, thanks!"
+          - "Perfect, thanks! {{commit:mehwish-copyright}}"
+      - key: m5
+        at: "2026-04-02T10:00:00+05:00"
+        sender: dr-lin
+        to: [usama, mehwish]
+        body:
+          - "Nice work, both of you. The camera-ready limit is {{camera-ready-pages}}, and each talk is {{paper-talk-length}}."
+          - "{{commit:lin-registration}}"
 
   - thread_id: midterm-marking
     type: coordination
@@ -124,7 +140,7 @@ threads:
         sender: farah
         to: [usama]
         body:
-          - "Sounds good."
+          - "Sounds good. {{commit:farah-moderation}}"
 
   - thread_id: ethics-amendment
     type: coordination
@@ -187,7 +203,7 @@ threads:
         sender: usama
         to: [zain]
         body:
-          - "Excellent work, thank you."
+          - "Excellent work, thank you. {{commit:usama-batch6}}"
 
   - thread_id: committee-slides
     type: coordination
@@ -215,7 +231,7 @@ threads:
         sender: prof-naveed
         to: [usama]
         body:
-          - "Thank you."
+          - "Thank you. The meeting will run for {{committee-length}}."
 
   # --- Schedule changes (3): contradict a document ----------------------------------------------
   - thread_id: workshop-day
@@ -232,7 +248,7 @@ threads:
         body:
           - "Dear Usama,"
           - "I am booking my travel for the workshop on {{workshop-date}}. Will you present in the morning session?"
-          - "Best,\nLin"
+          - "Best,\n{{@dr-lin:initials}}"
       - key: m2
         at: "2026-03-30T20:00:00+05:00"
         sender: usama
@@ -261,7 +277,7 @@ threads:
         sender: farah
         to: [usama]
         body:
-          - "Hi Usama,"
+          - "Hi {{@usama:nickname=Sami}},"
           - "For invigilation: the {{@cs201}} midterm is on {{cs201-midterm}}, right?"
           - "Farah"
       - key: m2
@@ -374,7 +390,7 @@ threads:
         body:
           - "Hi Usama,"
           - "Good news from the partner university: {{commit:lin-reviews}} Then we can plan the revisions."
-          - "Mehwish"
+          - "{{@mehwish:nickname=Mishi}}"
       - key: m2
         at: "2026-03-29T16:30:00+05:00"
         sender: usama
@@ -400,7 +416,7 @@ threads:
         body:
           - "Hi Usama,"
           - "From the TA meeting: {{commit:tariq-scheme}} So no marking until then."
-          - "Farah"
+          - "{{@farah:initials}}"
       - key: m2
         at: "2026-03-24T14:20:00+05:00"
         sender: usama

@@ -40,6 +40,9 @@ export type Insight = components["schemas"]["NotificationOut"];
 export type InsightFeed = components["schemas"]["FeedOut"];
 export type InsightSnooze = components["schemas"]["SnoozeOut"];
 export type SnoozeScope = components["schemas"]["SnoozeIn"]["scope"];
+export type Person = components["schemas"]["EntitySummaryOut"];
+export type PersonDetail = components["schemas"]["EntityDetailOut"];
+export type ReviewItem = components["schemas"]["ReviewItemOut"];
 export type EvalRun = components["schemas"]["RunOut"];
 export type EvalRunDetail = components["schemas"]["RunDetailOut"];
 export type EvalCheck = components["schemas"]["CheckOut"];
@@ -84,6 +87,9 @@ export const queryKeys = {
   notifications: ["notifications"] as const,
   unread: ["notifications-unread"] as const,
   snoozes: ["snoozes"] as const,
+  people: (q: string) => ["people", q] as const,
+  person: (id: string) => ["people", "one", id] as const,
+  identityReview: ["identity-review"] as const,
   evalRuns: ["eval-runs"] as const,
   evalRun: (id: string) => ["eval-runs", id] as const,
 };

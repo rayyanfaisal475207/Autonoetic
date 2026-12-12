@@ -107,6 +107,38 @@ describe("InsightsView", () => {
   });
 });
 
+describe("identity review items", () => {
+  it("shows a review item as an identity review, snoozable only on its own topic", async () => {
+    mockApi({
+      "GET /api/v1/notifications": {
+        status: 200,
+        body: {
+          items: [
+            insight({
+              kind: "identity_review",
+              suggestion_id: null,
+              need_type: "identity_review",
+              topic_key: "identity:c1",
+              title: "Are these the same person?",
+              body: "Two people in your sources may be the same person.",
+              items: [],
+            }),
+          ],
+          unread: 1,
+        },
+      },
+      "GET /api/v1/snoozes": { status: 200, body: [] },
+    });
+    renderWithQuery(<InsightsView />);
+    const article = await screen.findByRole("article", { name: "Are these the same person?" });
+    expect(within(article).getByText(/^Identity review ·/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(within(article).getByRole("button", { name: "Snooze…" }));
+    expect(within(article).getByRole("radio", { name: "Insights about this" })).toBeInTheDocument();
+    expect(within(article).queryByRole("radio", { name: /^All / })).toBeNull();
+  });
+});
+
 describe("notifications helpers", () => {
   it("reads badge events and names snoozes", () => {
     expect(parseBadge('{"event":"notifications.badge","unread":3}')).toBe(3);

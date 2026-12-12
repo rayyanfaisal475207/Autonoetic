@@ -3,6 +3,19 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## Unreleased: gold sets (DS5/DS6)
+
+Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0. MVP 1 output is unchanged: in `dvc.lock`, every MVP 1 and DS3 output keeps its hash except the world manifests, which differ only in the git commit they record.
+
+- **Gold-set sizes across the worlds:** `datasets/audit/gold-sizes.md`, written by `python -m autonoetic_worldgen.gold_report` (DVC stage `gold-sizes`), checks the §5.6 totals across the five DEV and VAL worlds and the double-annotation samples. Git keeps it.
+- **DS5a identity gold** now has initials ("Y. Darwish") and nickname ("Vik") pairs, as §5.6 lists: two people per world are named by initials and two by a nickname in selected-label mail (new MVP 2 placeholders `{{@person:initials}}` and `{{@person:nickname=…}}`). The quota per world is 4 initials and 4 nickname pairs (VAL-02 has 3 nickname pairs; the shortfall is filled from cross-source pairs, as before), and cross-source pairs go from 22 to 14. 300 pairs across the five worlds; the format is unchanged. A person has one nickname and no alias may be how someone else is named (checked).
+- **DS5b relation gold:** 215 relations (at least 40 per world; §5.6: 200); 275 with the DS2 extension's commitments below.
+- Audit: each world's `mvp2-identity.csv` and `mvp2-README.md` are regenerated (not filled yet).
+- **DS6 sizes** (unchanged data, now checked across the worlds): 40 meeting scenarios with 120 counterfactual variants (DS6a), 59 conflicts (DS6b; 40), 60 forgetting cases (DS6c), 60 longitudinal cases (DS6d), 50 reranking pairs (DS6e).
+- **DS2 extension (email extraction gold):** every fetched message now has extraction gold, in MVP 1's format, in `mvp2/extraction.jsonl`, with each message's new text in `mvp2/email_transcripts/`. Claim, commitment and date spans: DEV-01 64, DEV-02 61, VAL-01 63 (§5.6: +60 per existing world), DEV-03 133, VAL-02 134 (+130 per new world); 455 in all, plus 88 entity spans. DS4 already covered 61 in DEV-02 and 46–56 in the others; the specs add email-only facts and commitments, stated once in selected-label threads and never changed: DEV-01 4 commitments; VAL-01 5 facts, 6 commitments and 2 messages; DEV-03 38 facts, 22 commitments and 17 messages (72 → 89); VAL-02 31 facts, 25 commitments and 17 messages (72 → 89). Within §5.2's 70–90 messages. Checked against the previous specs: thread types, the §5.5 cases, identity pairs and conflicts are unchanged; relations grow with the new commitments and person-valued facts (215 → 275); longitudinal cases are re-sampled in VAL-01, DEV-03 and VAL-02 (3, 6 and 4 rows), because the new email-only facts join the seeded pool; in DEV-03 and VAL-02, 4 forgetting rows and 1–3 reranking pairs keep their facts and answers but are asked at a slightly different moment, because the new messages add timeline moments. Audit: `mvp2-ds2-spans.csv` and `mvp2-ds2-messages.csv` (112 of 543 spans, 21%) for annotators A and B.
+- **Audit score:** `audit-score-google` scores the filled MVP 2 sheets into `audit/<world>/mvp2-summary.md`: blank rows, A/B agreement and Cohen's kappa for identity, relations, the high-complexity meeting rows and the DS2 email spans, unresolved disagreements, rejected gold and the rows the single-reviewer sheets flag. No sheet is filled yet (annotation is human work).
+- **DS6a two reviewers:** `mvp2-meetings.csv` gets a `reviewers` column (`A and B` for every high-complexity row, `A` for the others) and an agreed `gold_complete_final_Y_N` column; regenerated in every world (not filled yet).
+
 ## Unreleased: the new worlds DEV-03 and VAL-02 (DS4 part 2)
 
 Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0, unchanged. The existing worlds' outputs are unchanged: in `dvc.lock`, every output hash of DEV-01, DEV-02, VAL-01 and DS3 is kept.

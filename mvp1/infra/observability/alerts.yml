@@ -39,3 +39,19 @@ groups:
         labels: { severity: ticket }
         annotations:
           summary: "Answer first-token p95 is above the provisional 3 s target (PERF-03)"
+
+      # REQ-4.8-10 (MVP2 3): a reconciliation run found a derived store (store label: chroma,
+      # neo4j) more than 0.5% out of step with PostgreSQL (provisional), or found a vector or
+      # node of deleted data, which deletion (E12) should already have removed. Reconciliation
+      # repairs both; the alert is for finding out why. Runs nightly per user, so a finding
+      # stays raised for a day.
+      - alert: ReconciliationDrift
+        expr: |
+          (
+            sum by (store) (increase(autonoetic_reconciliation_drift_ratio_count[1d]))
+              - sum by (store) (increase(autonoetic_reconciliation_drift_ratio_bucket{le="0.005"}[1d]))
+          ) > 0
+          or sum by (store) (increase(autonoetic_reconciliation_deleted_orphans_total[1d])) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "Reconciliation found a derived store over 0.5% out of step, or residue of deleted data"

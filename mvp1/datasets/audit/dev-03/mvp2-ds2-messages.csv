@@ -1,0 +1,11 @@
+﻿message,message_id,transcript,eml,gold_spans,missing_A,missing_B,missing_final
+gmail:exam-date/m1,19cd8b0ee80f73a4,mvp2/email_transcripts/19cd8b0ee80f73a4.txt,gmail/eml/19cd8b0ee80f73a4.eml,2,,,
+gmail:ds630-visual/m1,19d20930800249f8,mvp2/email_transcripts/19d20930800249f8.txt,gmail/eml/19d20930800249f8.eml,1,,,
+gmail:community-recap/m3,19d4cc6f300017f8,mvp2/email_transcripts/19d4cc6f300017f8.txt,gmail/eml/19d4cc6f300017f8.eml,1,,,
+gmail:feed-latency/m1,19d4e108a0046861,mvp2/email_transcripts/19d4e108a0046861.txt,gmail/eml/19d4e108a0046861.eml,1,,,
+gmail:cw1-marks/m4,19d4eb55580e9269,mvp2/email_transcripts/19d4eb55580e9269.txt,gmail/eml/19d4eb55580e9269.eml,4,,,
+gmail:sponsorship-renewal/m1,19d5c3a0700714e9,mvp2/email_transcripts/19d5c3a0700714e9.txt,gmail/eml/19d5c3a0700714e9.eml,3,,,
+gmail:interim-report/m3,19d67d0560083e99,mvp2/email_transcripts/19d67d0560083e99.txt,gmail/eml/19d67d0560083e99.eml,3,,,
+gmail:dashboard-kpis/m7,19d8fb99f0019386,mvp2/email_transcripts/19d8fb99f0019386.txt,gmail/eml/19d8fb99f0019386.eml,4,,,
+gmail:interim-report/m7,19d99cf688075de4,mvp2/email_transcripts/19d99cf688075de4.txt,gmail/eml/19d99cf688075de4.eml,5,,,
+gmail:submission-dates/m4,19da9796b0025765,mvp2/email_transcripts/19da9796b0025765.txt,gmail/eml/19da9796b0025765.eml,8,,,

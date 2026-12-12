@@ -144,3 +144,76 @@ def test_gold_spans_and_split_manifest() -> None:
     with pytest.raises(ValidationError, match="custodian_only"):
         SplitManifest.model_validate(bad)
     assert datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def test_mvp2_cases_hold_email_drive_and_header_evidence() -> None:
+    """MVP 2 case families (F13): email, Drive and header evidence, asked at a moment."""
+    from autonoetic_contracts.worlds import DriveEvidence, EmailEvidence, EmailHeaderEvidence
+
+    case = EvalCase.model_validate(
+        {
+            "case_id": "dev-01-c101",
+            "world_id": "dev-01",
+            "partition": "development",
+            "time_point": 40,
+            "asked_at": "2026-03-20T10:00:00+05:00",
+            "category": "cross_source_factual",
+            "difficulty": "medium",
+            "severity": "medium",
+            "question": "When is CS-401 assignment 2 due?",
+            "expected_behaviour": "answer",
+            "gold_answer": "Friday 27 March 2026, 23:59",
+            "metric": "E06",
+            "facts": ["cs401-a2-due"],
+            "source_kinds": ["drive", "email"],
+            "gold_evidence": [
+                {
+                    "kind": "drive",
+                    "file_id": "1FKf3zITI0DOjgR2Fgv-ouwXDTD7Ilchr",
+                    "version": 1,
+                    "char_start": 31,
+                    "char_end": 58,
+                    "quote": "Friday 27 March 2026, 23:59",
+                    "source": "drive:cs401-a2-brief@1",
+                },
+                {
+                    "kind": "email",
+                    "message_id": "19cf4960b80dda8a",
+                    "char_start": 40,
+                    "char_end": 67,
+                    "quote": "Friday 27 March 2026, 23:59",
+                },
+                {
+                    "kind": "email_header",
+                    "message_id": "19cf4960b80dda8a",
+                    "header": "From",
+                    "email": "lms@example.edu",
+                },
+            ],
+        }
+    )
+    kinds = [type(e) for e in case.gold_evidence]
+    assert kinds == [DriveEvidence, EmailEvidence, EmailHeaderEvidence]
+    with pytest.raises(ValidationError, match="quote length"):
+        EmailEvidence(message_id="abc", char_start=0, char_end=3, quote="four")
+    with pytest.raises(ValidationError):
+        EvalCase.model_validate({**case.model_dump(mode="json"), "withheld_by": ["guessed"]})
+
+
+def test_mvp1_cases_still_validate_without_mvp2_fields() -> None:
+    span = DocumentEvidence(doc_id="syllabus", version=2, char_start=10, char_end=15, quote="March")
+    case = EvalCase(
+        case_id="dev-01-c001",
+        world_id="dev-01",
+        partition="development",  # type: ignore[arg-type]
+        time_point=3,
+        category="single_document",  # type: ignore[arg-type]
+        difficulty="easy",
+        severity="low",
+        question="When?",
+        expected_behaviour="answer",
+        gold_answer="March",
+        gold_evidence=[span],
+    )
+    assert case.asked_at is None and case.facts == [] and case.injection is None
+    assert span.source is None

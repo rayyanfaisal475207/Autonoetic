@@ -9,8 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api, describeError, type Insight, type InsightFeed, queryKeys, type SnoozeScope, unwrap } from "@/lib/api";
 import { formatWhen } from "@/lib/memory";
-import { fetchFeed, insightStatus, SNOOZE_DURATIONS, snoozeText } from "@/lib/notifications";
-import { RULE_TEXT } from "@/lib/suggestions";
+import { fetchFeed, insightStatus, NEED_TEXT, SNOOZE_DURATIONS, snoozeText } from "@/lib/notifications";
 
 function useFeedUpdate() {
   const queryClient = useQueryClient();
@@ -36,12 +35,17 @@ function SnoozeMenu({ insight, onDone }: { insight: Insight; onDone: (text: stri
       label: `Only insights citing “${item.title}”`,
     })),
     { value: "topic", scope: "topic", target: insight.topic_key, label: "Insights about this" },
-    {
-      value: "need_type",
-      scope: "need_type",
-      target: insight.need_type,
-      label: `All ${RULE_TEXT[insight.need_type].toLowerCase()} insights`,
-    },
+    // Snoozing a kind applies to suggestion rules; identity review items are snoozed one by one.
+    ...(insight.kind === "suggestion"
+      ? [
+          {
+            value: "need_type",
+            scope: "need_type" as const,
+            target: insight.need_type,
+            label: `All ${NEED_TEXT[insight.need_type].toLowerCase()} insights`,
+          },
+        ]
+      : []),
   ];
   const [choice, setChoice] = useState(options.find((o) => o.scope === "topic")!.value);
   const [hours, setHours] = useState<number>(SNOOZE_DURATIONS[0].hours);
@@ -116,8 +120,13 @@ function InsightItem({ insight }: { insight: Insight }) {
           <Badge tone={status.tone}>{status.text}</Badge>
         </div>
         <p className="text-sm">{insight.body}</p>
+        {insight.kind === "identity_review" && insight.status !== "withdrawn" ? (
+          <Link href="/people/review" className="w-fit text-sm underline underline-offset-4">
+            Review possible duplicates
+          </Link>
+        ) : null}
         <p className="text-xs text-muted-foreground">
-          {RULE_TEXT[insight.need_type]} · {formatWhen(insight.created_at)}
+          {NEED_TEXT[insight.need_type]} · {formatWhen(insight.created_at)}
           {insight.read_at ? ` · read ${formatWhen(insight.read_at)}` : ""}
         </p>
         {insight.status !== "withdrawn" ? (

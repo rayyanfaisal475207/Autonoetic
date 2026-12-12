@@ -1,5 +1,8 @@
 """Ask a case's question through the chat API under a condition flag (A, B, B′, C).
 
+MVP 2's development ablations C−graph and C−temporal (A18) are run conditions: C with a
+part switched off (:class:`RunCondition`, :func:`flags_for`).
+
 The answer service (``autonoetic.answers``) does the retrieval, sufficiency, generation and
 grounding; the harness only asks, then reads back the stored answer: its status, grounding,
 citations and the trace of what was retrieved. Retrieved items are mapped to world references
@@ -26,6 +29,54 @@ class Condition(StrEnum):
     B = "B"
     B_PRIME = "B_prime"
     C = "C"
+
+
+class RunCondition(StrEnum):
+    """A condition as a run names it: MVP 1's four, and MVP 2's development ablations (A18).
+
+    The answer service knows A, B, B′ and C; C−graph and C−temporal are C with one part of the
+    world model switched off. ``eval_runs.condition`` only accepts the service's conditions
+    (no migration in F13), so an ablation is recorded as its base condition with the run
+    condition in the run's provenance (``metrics.provenance.run_condition``)."""
+
+    A = "A"
+    B = "B"
+    B_PRIME = "B_prime"
+    C = "C"
+    C_GRAPH = "C-graph"
+    C_TEMPORAL = "C-temporal"
+
+
+@dataclass(frozen=True)
+class ConditionFlags:
+    """What a run condition asks of the system. ``None``: the condition doesn't use that part."""
+
+    run_condition: RunCondition
+    base: Condition
+    graph: bool | None  # the graph retriever and graph paths (MVP2 3, MVP2 6)
+    temporal: bool | None  # validity intervals, supersession and history (MVP 1 C, E10)
+
+    @property
+    def ablation(self) -> str | None:
+        if self.run_condition in (RunCondition.C_GRAPH, RunCondition.C_TEMPORAL):
+            return self.run_condition.value
+        return None
+
+
+_FLAGS = {
+    RunCondition.A: ConditionFlags(RunCondition.A, Condition.A, None, None),
+    RunCondition.B: ConditionFlags(RunCondition.B, Condition.B, None, None),
+    RunCondition.B_PRIME: ConditionFlags(RunCondition.B_PRIME, Condition.B_PRIME, None, None),
+    RunCondition.C: ConditionFlags(RunCondition.C, Condition.C, True, True),
+    RunCondition.C_GRAPH: ConditionFlags(RunCondition.C_GRAPH, Condition.C, False, True),
+    RunCondition.C_TEMPORAL: ConditionFlags(RunCondition.C_TEMPORAL, Condition.C, True, False),
+}
+
+
+def flags_for(condition: "Condition | RunCondition | str") -> ConditionFlags:
+    return _FLAGS[
+        RunCondition(str(condition.value if isinstance(condition, StrEnum) else condition))
+    ]
 
 
 @dataclass(frozen=True)

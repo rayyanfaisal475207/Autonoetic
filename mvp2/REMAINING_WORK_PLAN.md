@@ -1,0 +1,406 @@
+# MVP 2 — Plan for the remaining work
+
+**Date:** 2026-12-12 · **Status:** draft, for both members to confirm · **Decision:** D-18 (below)
+
+This plan splits the MVP 2 work that is still open into modules and gives each one an owner.
+Scope, targets, tests and commit messages still come from the [MVP 2 plan](README.md) (§8 for each epic, §12 for the acceptance evidence, §13 for git rules). Only the owners and the order of work change here.
+
+---
+
+## 1. Where MVP 2 stands
+
+| Epic | State on `main` | What is still open |
+|---|---|---|
+| F11 Mock Gmail, Drive, Picker | Built | — |
+| F12 World generator: email, Drive, meetings | Built | Seeding tool not yet run against a real account (Z6) |
+| DS4 MVP 2 worlds | Generated for DEV-01, DEV-02, DEV-03, VAL-01, VAL-02 | Human audit, DVC push, tag, TEST parts for the supervisor (Z5) |
+| DS5 / DS6 Gold sets | Generated; every §5.6 size met | Double annotation and κ, DVC push, tag (Z5) |
+| F13 Evaluation harness | Built, model-free (replay, 9 scorers, E13 runner, C−graph and C−temporal flags, nightly and weekly CI) | Adapters for real outputs and an API-driven Gmail/Drive replay (R10); real-model runs (Z4) |
+| MVP2 1 Identity resolution | Built (migration `0029_identity`, review queue, people screens) | E04, Playwright tests, review of the overnight decisions (R3) |
+| MVP2 3 Neo4j | Infrastructure built (Compose profile, `GraphRepository`, Cypher lint, nightly Chroma reconciliation with drift alert) | Projector, graph reconciliation, fallback, deletion cascade (R5) |
+| MVP2 4 Drive | Backend and web built on the mocks; contract suite | Cloud console rows and the staging proof (Z6) |
+| MVP2 5 Gmail | Backend and web built on the mocks; contract suite | Cloud console rows and the staging proof with the 7-day expiry (Z6) |
+| MVP2 11 Staging and push | Built on the mocks (migration `0028_push_channels`) | Staging Compose/Caddy/SOPS and the live push proof, both waiting for D-13 (Z6) |
+| G1 Decisions and accounts | Partly done | Open decision rows; Google accounts and APIs (Z6) |
+| C1 MVP 1 model work carried into MVP 2 | Not started | Z1 |
+| MVP2 0 UX design | Draft Connections wireframe only | R2 |
+| AU1 Google Sign-In | Not started | R1 |
+| MVP2 2 Conflicts and relationships | Not started | R4 |
+| MVP2 6 Hybrid retrieval and explanations | Not started | R6 (code), Z4 (measured targets) |
+| MVP2 7 Commitments and contradiction review | Not started | R7 (code), Z2 (prompts), Z4 (measured targets) |
+| MVP2 8 Briefs and agent guardrails | Not started | R8 (code), Z3 (prompts and scorecard), Z4 (E21) |
+| MVP2 10 Feedback reranking and trust | Not started | R9 (code), Z4 (E15) |
+| M9–M14 Model work | Not started (MVP 1 left prompts v2–v4 and the deterministic steps) | Z1–Z4, Z7 |
+| MVP2 9 Primary Workflow Readiness | Not started | Z7, signed by both |
+
+---
+
+## 2. How the work is split (decision D-18)
+
+**Rule.** A module that depends on something MVP 1 has not finished or owns goes to **Zarsham Waleed**. A module that can be built and tested now, with the mock providers and the scripted models, goes to **Muhammad Rayyan Faisal**. Both members work in parallel.
+
+A module **depends on MVP 1** when it needs at least one of these:
+
+- **the real model:** the model host and the evaluation tunnel set up for MVP 1, and its run rules;
+- **the MVP 1 dataset release:** the first DVC push and `datasets-mvp1-v0.1.0`, which every MVP 2 dataset push and tag comes after;
+- **MVP 1's open accounts item:** the synthetic Google test accounts (MVP 1 §2.2), needed for every staging proof;
+- **MVP 1's deviations** (claim F1 on VAL-01, the forbidden claims, PERF-03), or the `mvp1` tag, which MVP2 9 needs.
+
+**What changes from the MVP 2 plan (§3, §9):**
+
+- The model work (lane M: M9–M14 and the real-model measurements) moves from Rayyan to Zarsham. Zarsham ran all of MVP 1's model work and has the model host.
+- The staging proofs stay with Zarsham, and the staging-only part of MVP2 11 joins them.
+- Rayyan takes every deterministic code module: AU1, MVP2 0, the rest of MVP2 1, MVP2 2, the projector part of MVP2 3, the code of MVP2 6, 7, 8 and 10, and the F13 adapters. That includes the Neo4j Compose and CI pieces left in MVP2 3.
+- Lanes B and E/I are unchanged.
+
+**Balance.** Rayyan's list has more code. Zarsham's modules wait on handoffs from it (§6), so they leave gaps. If Rayyan's modules slip by more than three working days, Zarsham takes **R10** (evaluation adapters) first, because it is closest to his evaluation work. If they slip further, the cut order in the MVP 2 plan (§15) applies.
+
+---
+
+## 3. Modules for Rayyan (no MVP 1 dependency)
+
+Everything here is built and tested with the mock providers and the scripted models, as MVP 1 was. Measured targets that need the real model are listed in Z4, not here.
+
+### R1 — AU1 Google Sign-In
+- **Build:** as in the MVP 2 plan, §8 AU1:
+  - the mock OIDC identity provider;
+  - the `google_identity` table;
+  - `POST /auth/google` with PKCE, validating the ID token for issuer, audience, expiry, nonce and `email_verified`;
+  - linking an existing account only after reauthentication;
+  - no connector scope granted by sign-in;
+  - "Continue with Google" and the linked-identity settings.
+- **Done when:**
+  - TC-4.1-07 passes against the mock identity provider;
+  - forged, expired and wrong-audience tokens are rejected;
+  - the isolation suite covers the new routes.
+
+  The staging proof with a synthetic Google account is Z6.
+- **Sensitive:** `auth/` and a migration. Zarsham reviews; the PR lists the risks checked.
+- **Commits:**
+  - `feat(mockprov): add mock OIDC identity provider`
+  - `feat(db): add linked Google identities`
+  - `feat(auth): add Google Sign-In separate from connector authorization`
+  - `feat(web): add Continue with Google and linked identity settings`
+
+### R2 — MVP2 0 UX design
+- **Build:** wireframes in `mvp1/docs/web/wireframes.md` for:
+  - People and Identity review, drawn as built in MVP2 1, so the review can change them;
+  - Conflicts, with the ConflictCard;
+  - Commitments;
+  - Brief;
+  - the Why/Why-not panel with graph paths.
+
+  Also review the draft Connections section (§10), which covers Drive and Gmail.
+- **Done when:** both members have reviewed them. Do this first: R6–R9 build screens from them.
+- **Commit:** `docs(web): add MVP 2 wireframes`
+
+### R3 — MVP2 1 identity: finish
+- **Build:**
+  - **E04** with F13's identity scorer, run on the identity tables after replaying the DEV worlds (model-free: connector headers plus scripted extraction);
+  - Playwright end-to-end and axe tests for the people pages and the review screen;
+  - per-user serialization of identity resolution, so two workers can't create the same new person twice;
+  - confirm or change the overnight decisions recorded in `mvp2/evidence/identity-progress.md`:
+    - an exact address from headers, invites or Drive owners counts as verified;
+    - people named in documents go through the identity rules instead of MVP 1's exact-name match;
+    - deleting a person blocks their email addresses from being learned again, not their name;
+    - the policy file is written as JSON-style YAML.
+- **Done when:** E04 is recorded against its target (MVP 2 plan §6 and §12), the e2e tests are green, and the decisions are confirmed in the progress file.
+- **Sensitive:** Zarsham reviews `0029_identity` and the merge/unmerge code. The supervisor looks at both before Gate 4 (OI-11).
+- **Commits:**
+  - `test(eval): add entity resolution evaluation E04`
+  - `test(web): add people and identity review end-to-end tests`
+  - `fix(identity): serialize identity resolution per user`
+
+### R4 — MVP2 2 conflicts and relationships
+- **Build:** all of MVP 2 plan §8 MVP2 2, in a new `world_state/` package, starting with a behaviour-preserving split of `memory/world_state.py`:
+  - the full authority order with selection reason codes;
+  - `config/authority/map-v1.yaml`;
+  - the authoritative tag on uploads. The Drive tag stored on `drive_files` by MVP2 4 starts counting here;
+  - origin independence through `origin_fingerprint`;
+  - `relationships` and `relationship_evidence` with ownership and current/former/possible status;
+  - conflict groups;
+  - re-evaluation of dependents;
+  - disputed stable claims;
+  - undo of a correction within 10 minutes.
+- **First:** define the relation-proposal schema in `packages/contracts-py`, so Z2's relation prompt has a target. Until Z2 delivers, relationships come from connectors and scripted models.
+- **Done when (model-free):**
+  - E11 on the DS6 conflict gold, with oracle extraction, meets recall ≥ 0.8 and correct current selection ≥ 0.9, and beats "newest wins";
+  - no silent overwrite;
+  - a user correction is never demoted;
+  - forwarded copies don't count as independent.
+
+  E11 with real extraction is Z4.
+- **Sensitive:** migrations. Zarsham reviews.
+- **Commits:** the six in MVP 2 plan §8 MVP2 2.
+
+### R5 — MVP2 3 Neo4j: projector and the rest
+- **Build:**
+  - the graph projector on its own Celery queue `graph`, with version checks against `projection_status`, and a `graph-worker` Compose service;
+  - the Neo4j reconciler in the hook left by the infrastructure commit;
+  - full rebuild and `autonoetic-admin backfill --store neo4j`, and `--store chroma --reembed` for an embedder change (Z1);
+  - the PostgreSQL fallback traversal;
+  - the deletion cascade and E12 extended to Neo4j, using the hook in `deletion/person.py`;
+  - a sync-role function that lists users, replacing the evaluation-login listing the nightly job uses today;
+  - Grafana panels for the graph and reconciliation;
+  - the Neo4j image digest and its CI image scan.
+- **Done when:** the MVP 2 plan's §8 MVP2 3 checks pass:
+  - ingestion works with Neo4j off;
+  - a rebuild equals the incremental graph;
+  - every returned ID is revalidated;
+  - E12 = 0 including Neo4j.
+- **Sensitive:** migrations and `deletion/`. Zarsham reviews.
+- **Commits:**
+  - `feat(projection): add Neo4j projector with version checks`
+  - `feat(projection): add graph reconciliation, rebuild and backfill`
+  - `feat(retrieval): add PostgreSQL graph fallback traversal`
+  - `feat(deletion): add Neo4j to deletion cascade and verification`
+  - `feat(db): add sync-role user listing for nightly reconciliation`
+  - `chore(infra): add graph worker and graph queue`
+
+### R6 — MVP2 6 hybrid retrieval and explanations: code
+- **Build:** everything in MVP 2 plan §8 MVP2 6:
+  - entity hints;
+  - the graph retriever with fallback;
+  - fusion (RRF, k = 60) with independence grouping;
+  - evidence package v2 with disclosures;
+  - Why, and bounded Why-not with zero model calls;
+  - injection-flagged evidence shown with a warning and never the sole support;
+  - `GET /why-not/{kind}/{id}`;
+  - the explanation panel.
+
+  Add a **request-level graph and temporal switch**, so F13's C−graph and C−temporal runs really differ from C. Today their records say `flags_honoured: false`.
+- **Done when (model-free):**
+  - E13 = 0 on every permission counterfactual through the API with the scripted model;
+  - every path and citation resolves and is eligible;
+  - the graph-down fallback works;
+  - Why-not makes zero model calls.
+
+  E06 and E08 with the real model are Z4.
+- **Commits:** the six in MVP 2 plan §8 MVP2 6.
+
+### R7 — MVP2 7 commitments and contradiction review: code
+- **Build:**
+  - migration `commitments_full`;
+  - commitment proposals with `owner_confidence`, where an uncertain owner is never assigned silently;
+  - owner and deadline confirmation, "Not mine" and "awaiting others";
+  - no reminders and no contact with third parties;
+  - ConflictCard from R4's conflict groups, where a choice becomes a user correction;
+  - the Commitments and Conflicts screens.
+- **First:** the commitment schema with `owner_confidence` in `packages/contracts-py`, for Z2's commitment prompt.
+- **Done when (model-free):**
+  - no reminder for an unconfirmed owner;
+  - a test asserts that no outbound call exists;
+  - planted-conflict recall ≥ 0.8 on DEV;
+  - resolving a card keeps history.
+
+  Commitment F1 with the real model is Z4.
+- **Sensitive:** a migration. Zarsham reviews.
+- **Commits:** the five in MVP 2 plan §8 MVP2 7.
+
+### R8 — MVP2 8 briefs and agent guardrails: code
+- **Build:**
+  - the typed brief pipeline (MVP 2 plan §8 MVP2 8, steps 1–12) with the scripted model;
+  - the template fallback and the schema validator;
+  - the background and change triggers, and the outdated status;
+  - delivery at T−2 h;
+  - `POST /briefs/{id}/feedback`;
+  - `agents/` (role registry, tool allow-lists, run limits, PostgreSQL checkpointer);
+  - the Brief screen and "Prepare me".
+- **First:** the `MeetingBrief v1` contract, for Z3's brief prompt.
+- **Done when (model-free):**
+  - every item has evidence (enforced by the schema);
+  - zero items come from a disallowed source;
+  - a complete brief works with Calendar and uploads only;
+  - no free-form person summary;
+  - the run-limit and allow-list tests pass (TC-4.22-04, TC-4.22-05).
+
+  E21 with the real model is Z4.
+- **Sensitive:** a migration. Zarsham reviews.
+- **Commits:** the nine in MVP 2 plan §8 MVP2 8.
+
+### R9 — MVP2 10 feedback reranking and trust: code
+- **Build:** query signatures, Beta-smoothed weights, one-hop generalization and trust aggregates (MVP 2 plan §8 MVP2 10). Feedback never affects eligibility.
+- **Done when (model-free):**
+  - duplicate feedback is idempotent;
+  - "not convincing" leaves the weights unchanged;
+  - the reranker adds ≤ 300 ms (PERF-11) with the stub embedder.
+
+  E15 on the real stack is Z4.
+- **Commits:** the three in MVP 2 plan §8 MVP2 10.
+
+### R10 — F13 adapters for real outputs
+- **Build:**
+  - scorer adapters for identity (from the identity tables), graph (Neo4j or fallback), briefs (`MeetingBrief v1`), Why-not (`GET /why-not`) and reranking;
+  - a harness replay that drives Gmail and Drive through the API (connect, select labels, pick files, Stop and Exclude), so E13 runs on the real stack;
+  - an integration test that asserts `metrics.provenance` in a recorded `eval_runs` row;
+  - email extraction gold (`mvp2/extraction.jsonl`) in the E02 scorer.
+
+  Built step by step as R3–R9 land.
+- **Done when:** every MVP 2 metric in MVP 2 plan §12 can be scored from a real run, with scripted models in CI.
+- **Commits:**
+  - `feat(eval): replay Gmail and Drive through the API`
+  - `feat(eval): add scorer adapters for MVP 2 outputs`
+
+---
+
+## 4. Modules for Zarsham (depend on MVP 1)
+
+Model runs follow MVP 1's rules:
+- synthetic data only;
+- the tunnel key never in git;
+- one model job at a time;
+- tune on DEV and run VAL once at the end;
+- never change a target, gold or a metric definition to pass;
+- a new report folder for every run.
+
+### Z1 — C1 MVP 1 model work carried into MVP 2
+- **Needs:** the model host and MVP 1's recorded deviations.
+- **Build:**
+  - **Claim F1 on VAL-01** (0.588): the Qwen3.5-9B comparison. Install `qwen3.5:9b` on the model host and record VRAM and swapping on the 8 GB GPU.
+  - **c022's failure class** (a value from a related but different context): a general fix tuned on DEV.
+  - **The embedder decision** (M10): record keeping `qwen3-embedding:0.6b` in the registry. If the team changes it, re-embed with R5's backfill.
+  - **The F8 hand-off:** the MVP 1 human items (double scoring and the licence review).
+- **Done when:** each MVP 1 deviation is closed with numbers or re-accepted in the MVP 2 readiness record. MVP2 9 can't be signed before that.
+- **Commits:**
+  - `docs(eval): compare Qwen3.5-9B for claim recall`
+  - `docs(eval): record embedder decision`
+  - `docs(eval): sign provisional model selection hand-off`
+
+### Z2 — M11 email-aware extraction
+- **Needs:** the model host; R4's relation schema and R7's commitment schema.
+- **Build:**
+  - an email section for the extraction prompt: aware of headers and quoted text, with forwarded copies not counted twice;
+  - `relations/v1` with ownership ("Ali's supervisor" versus "my supervisor");
+  - `commitments/v2` with `owner_confidence`.
+
+  Each prompt is behind its versioned setting, so the old behaviour can be reproduced. Measure on DEV against the email extraction gold (`mvp2/extraction.jsonl`, from DS5), then VAL once.
+- **Hands to:** R4 and R7, which switch from scripted models to these prompts.
+- **Commits:**
+  - `feat(extraction): add email-aware prompt section`
+  - `feat(extraction): add relation extraction prompt v1`
+  - `feat(commitments): add commitment extraction prompt v2`
+  - `docs(eval): record email extraction on DEV`
+
+### Z3 — M12 and M13 brief generation, judge and scorecard
+- **Needs:** the model host; R8's `MeetingBrief v1` contract.
+- **Build:**
+  - prompts `brief/v1` and `judge_brief/v1`;
+  - the scorecard on the DEV meeting gold: Qwen3.5-4B versus 9B, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry.
+- **Hands to:** R8 (the brief pipeline switches from the scripted model).
+- **Commits:**
+  - `feat(briefs): add brief and brief judge prompts`
+  - `docs(eval): add brief model scorecard`
+
+### Z4 — Real-model measurements of the MVP 2 targets
+- **Needs:** the model host; each code module from Rayyan as it lands; R10's adapters.
+- **Build:**
+  - real-model runs and reports for E06 and E08 on cross-source cases (MVP2 6);
+  - E11 with real extraction (MVP2 2);
+  - commitment F1 (MVP2 7);
+  - E21 (MVP2 8);
+  - E15 (MVP2 10);
+  - E04 including names extracted by the model (MVP2 1);
+  - the C−graph and C−temporal ablations;
+  - the weekly validation run (the nightly DEV regression in CI stays model-free).
+
+  A missed target goes back to the code module's owner with the evidence, before anyone treats it as a deviation.
+- **Commits:** `docs(eval): record <metric> on DEV`, one per metric.
+
+### Z5 — MVP 2 dataset release
+- **Needs:** MVP 1's first DVC push (Google Drive for Desktop set up) and the embedder decision (Z1).
+- **Build:**
+  - push the MVP 2 stages;
+  - the DS4 human audit and the DS5/DS6 double annotation **with Rayyan** (two annotators, scoring without seeing each other's scores), then `audit-score-google` and κ for each world;
+  - tag `datasets-mvp2-v0.1.0`;
+  - generate TEST-01..03's Gmail and Drive parts outside the repo and hand them to the supervisor with hashes. Never in git, never in plaintext in the repo.
+- **Commits:**
+  - `data(datasets): record the MVP 2 audit and agreement`
+  - `data(datasets): record dataset version datasets-mvp2-v0.1.0`
+
+### Z6 — Google accounts, staging and connector proofs
+- **Needs:** MVP 1's open accounts item (synthetic Google test accounts) and the team's Google Cloud project.
+- **Build:**
+  - **The G1 accounts** (MVP 2 plan §2.3):
+    - the Gmail, Drive and Picker APIs;
+    - the `drive.file` and `gmail.readonly` scopes on the consent screen;
+    - the referrer-restricted Picker key;
+    - at least two synthetic test accounts.
+  - **The seeding tool's (A27) own Desktop OAuth client and allow-list,** then seed DEV-01 and DEV-02 into those accounts.
+  - **Drive staging proof,** including the real Picker under the app's CSP.
+  - **Gmail staging proof,** including the 7-day Testing-mode expiry.
+  - **The Cloud console rows** in both checklists.
+  - **AU1's staging proof** once R1 is merged.
+  - **D-13:**
+    - if the staging VM is approved: the staging Compose project with Caddy and SOPS, the Pub/Sub topic and subscription, and the live push proof (an edit reaches the app through push, a forged webhook is rejected, a lost push is reconciled, a short-expiry channel is renewed);
+    - if not: push is recorded as not applicable, as the SRS allows.
+- **Commits:**
+  - `test(drive): record the staging proof`
+  - `test(gmail): record the staging proof`
+  - `test(auth): record the Google Sign-In staging proof`
+  - `chore(infra): add staging Compose project with Caddy and SOPS secrets`
+  - `docs(evidence): record the live push proof`
+
+### Z7 — MVP2 9 Primary Workflow Readiness (signed by both)
+- **Needs:** the `mvp1` tag, Z1 closed, every module above, audited gold.
+- **Build:**
+  - `eval/autonoetic_eval/demonstration_mvp2.py`, with scripted models and `--model gateway`, including Neo4j stopped mid-run and the Gmail Stop-and-Exclude step;
+  - the MVP 2 evaluation report: conditions A, B, B′, C, C−graph and C−temporal on DEV and VAL;
+  - M14, the re-check on VAL;
+  - VAL calibration of the identity bands and conflict parameters as `policy-v1.1`, which Rayyan confirms because it is his code;
+  - the screen recording;
+  - `mvp2/evidence/primary-workflow-readiness.md`.
+- **Commits and tags:**
+  - `test(eval): add MVP 2 demonstration scenario`
+  - `docs(eval): add MVP 2 evaluation report`
+  - tag `mvp2-rc1`, then the fixes, then `docs(mvp2): record Primary Workflow Readiness`
+  - tag `mvp2`
+
+The browser extension (lane X) stays with Zarsham, independent of MVP 2 and below every Z module.
+
+---
+
+## 5. Shared work
+
+| Work | Why both |
+|---|---|
+| DS4 audit and DS5/DS6 double annotation (Z5) | Agreement needs two annotators working blind |
+| Review of the other member's sensitive PRs: migrations, contracts, `auth/`, `policy/`, `deletion/`, identity merge/unmerge | MVP 2 plan §3 and OI-11 |
+| MVP2 9 sign-off (Z7) | Readiness is signed by both |
+| Open decision rows in MVP 2 plan §2.2 (G1) | Team decisions |
+
+---
+
+## 6. Handoffs and order of work
+
+| Handoff | From → to | What | Needed before |
+|---|---|---|---|
+| Relation proposal schema | R4 → Z2 | Contract in `packages/contracts-py` | `relations/v1` |
+| Commitment schema with `owner_confidence` | R7 → Z2 | Contract | `commitments/v2` |
+| `MeetingBrief v1` | R8 → Z3 | Contract | `brief/v1`, scorecard |
+| Email, relation and commitment prompts | Z2 → R4, R7 | Versioned prompts | R4 and R7 on the real model |
+| Brief prompts | Z3 → R8 | Versioned prompts | E21 |
+| Graph and temporal request switch | R6 → Z4 | Real C−graph and C−temporal | Ablation report |
+| Scorer adapters | R10 → Z4, Z7 | Real-output scoring | Every real-model report |
+| Mock-tested Google Sign-In | R1 → Z6 | Merged AU1 | AU1 staging proof |
+| Audited gold | Both → Z4, Z7 | Signed audit sheets | Reported metrics |
+
+**Order of work:**
+
+| Member | Order |
+|---|---|
+| Rayyan | R2 → R1 → R3 → R4 (schema first) → R5 → R6 → R10 (alongside) → R7 (schema first) → R8 (contract first) → R9 |
+| Zarsham | MVP 1 human items (DVC push, TEST handover, Calendar expiry check, sign-off, tag) → Z6 accounts → Z1 → Z5 → Z2 (when R4 and R7 schemas exist) → Z6 staging proofs → Z3 (when the R8 contract exists) → Z4 (as modules land) → Z7 |
+
+If a module slips by more than three working days, apply MVP 2 plan §15 (cut order) instead of compressing MVP2 9.
+
+---
+
+## 7. Working rules
+
+- **Branches:** `main` is protected (nine required checks). Each module is built on a short-lived branch `mvp2/<module>` and merged through a pull request with **Create a merge commit**, so each commit keeps its author.
+- **Commits:** Conventional Commits under the author's own GitHub username, ending with `Refs: <epic>`, with no AI attribution (MVP 2 plan §13). Each commit passes the MVP 1 suites; no recorded MVP 1 number changes.
+- **Migrations:** in this phase only Rayyan adds them (the next free number after `0029_identity`). If a Z module needs one, Zarsham asks first, so numbers never clash.
+- **Contracts:** whoever bumps `CONTRACTS_VERSION` regenerates the JSON schemas and the API client in the same PR. The other branch merges `main` before its own bump.
+- **Lockfiles:** if `uv.lock` changes, regenerate `requirements.txt` (CI's contract-drift check).
+- **Tracker:** the last PR of a module updates its row in MVP 2 plan §16.
+- **Model safety:** synthetic data only through the tunnel; the model host's address and key never go in git, reports or PRs.

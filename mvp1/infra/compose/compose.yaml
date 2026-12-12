@@ -3,9 +3,11 @@
 #   --profile foundation   PostgreSQL, Redis, migrations, API, web app (MVP1 0)
 #   --profile memory       foundation + Chroma, Celery worker, outbox relay (MVP1 3),
 #                          calendar sync scheduler (MVP1 7)
+#   --profile world-model  memory + Neo4j 5 Community (MVP2 3), the derived graph store; the
+#                          API and worker use it only when AUTONOETIC_GRAPH_ENABLED=true
 #   --profile observability Prometheus and Grafana (MC6); start it with "memory" so there is
 #                          something to scrape: --profile memory --profile observability
-# Later profiles (world-model, ...) add services here as their epics start.
+# Later profiles add services here as their epics start.
 # Host ports default to Autonoetic-specific values so other local projects on 5432/6379
 # keep working; change them in mvp1/.env if needed.
 
@@ -56,10 +58,20 @@ x-model-env: &model-env
   AUTONOETIC_EMBED_API_KEY: ${AUTONOETIC_EMBED_API_KEY:-}
   AUTONOETIC_EMBED_SEND_DIMENSIONS: ${AUTONOETIC_EMBED_SEND_DIMENSIONS:-false}
 
+# Derived graph store (MVP2 3, ADR 006). Off unless AUTONOETIC_GRAPH_ENABLED=true, which needs
+# the world-model profile's neo4j service. Neo4j Community has no roles: this one credential
+# is held only by the API and the workers, and tenant isolation rests on GraphRepository plus
+# PostgreSQL revalidation (mvp2/README.md A25).
+x-graph-env: &graph-env
+  AUTONOETIC_GRAPH_ENABLED: ${AUTONOETIC_GRAPH_ENABLED:-false}
+  AUTONOETIC_NEO4J_URL: bolt://neo4j:7687
+  AUTONOETIC_NEO4J_USER: neo4j
+  AUTONOETIC_NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+
 services:
   postgres:
     image: postgres:16-alpine
-    profiles: ["foundation", "memory"]
+    profiles: ["foundation", "memory", "world-model"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-autonoetic}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in mvp1/.env}
@@ -73,7 +85,7 @@ services:
 
   redis:
     image: redis:7
-    profiles: ["foundation", "memory"]
+    profiles: ["foundation", "memory", "world-model"]
     command: ["redis-server", "--appendonly", "no"]
     ports: ["127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"]
 
@@ -82,7 +94,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["foundation", "memory"]
+    profiles: ["foundation", "memory", "world-model"]
     command: ["/app/.venv/bin/python", "-m", "autonoetic.db.bootstrap"]
     environment:
       AUTONOETIC_OWNER_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autonoetic}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
@@ -99,7 +111,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["foundation", "memory"]
+    profiles: ["foundation", "memory", "world-model"]
     environment:
       AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
       AUTONOETIC_ALLOW_REAL_DATA: ${AUTONOETIC_ALLOW_REAL_DATA:-false}
@@ -107,7 +119,7 @@ services:
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
       AUTONOETIC_CHROMA_URL: http://chroma:8000  # answers' semantic retrieval (memory profile)
-      <<: [*google-env, *model-env]
+      <<: [*google-env, *model-env, *graph-env]
     extra_hosts: ["host.docker.internal:host-gateway"]  # reach a mock provider on the host
     volumes: ["objects:/data/objects"]  # uploaded documents (ADR 003: filesystem object store)
     ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
@@ -123,7 +135,7 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         AUTONOETIC_API_ORIGIN: http://api:8000
-    profiles: ["foundation", "memory"]
+    profiles: ["foundation", "memory", "world-model"]
     ports: ["127.0.0.1:${WEB_HOST_PORT:-3000}:3000"]
     environment:
       # Read at run time by src/proxy.ts: HSTS is sent outside local and test.
@@ -134,12 +146,45 @@ services:
   # Derived vector index (rebuildable from PostgreSQL). Telemetry off.
   chroma:
     image: chromadb/chroma:1.5.9
-    profiles: ["memory"]
+    profiles: ["memory", "world-model"]
     environment:
       ANONYMIZED_TELEMETRY: "FALSE"
       IS_PERSISTENT: "TRUE"
     volumes: ["chroma:/data"]
     ports: ["127.0.0.1:${CHROMA_HOST_PORT:-58000}:8000"]
+
+  # Derived graph store (MVP2 3, ADR 006): a rebuildable projection of PostgreSQL, used only
+  # when AUTONOETIC_GRAPH_ENABLED=true. Nothing depends on it, so ingestion and answers keep
+  # working when it is stopped. Pinned patch tag; the digest is recorded at mvp2-rc1.
+  # NEO4J_PASSWORD (8 characters or more) comes from mvp1/.env. It is not marked required
+  # (:?) because Compose checks that across every profile: an unset value stops only this
+  # service, with the message below.
+  neo4j:
+    image: neo4j:5.26.28-community
+    profiles: ["world-model"]
+    entrypoint:
+      - tini
+      - -g
+      - --
+      - sh
+      - -c
+      - '[ -n "$${NEO4J_AUTH#neo4j/}" ] || { echo "set NEO4J_PASSWORD in mvp1/.env" >&2; exit 1; }; exec /startup/docker-entrypoint.sh neo4j'
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-}
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1g
+      NEO4J_server_memory_pagecache_size: 512m
+      NEO4J_dbms_usage__report_enabled: "false"
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_HOST_PORT:-57474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_HOST_PORT:-57687}:7687"
+    volumes: ["neo4jdata:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
 
   # Celery worker: parses documents, projects chunks, deletes, and syncs Google Calendar
   # (consumers of outbox events).
@@ -148,7 +193,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["memory"]
+    profiles: ["memory", "world-model"]
     command: ["/app/.venv/bin/celery", "-A", "autonoetic.workers.runtime", "worker", "--loglevel=info", "--concurrency=2"]
     environment:
       AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
@@ -158,7 +203,7 @@ services:
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_CHROMA_URL: http://chroma:8000
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
-      <<: [*google-env, *model-env]
+      <<: [*google-env, *model-env, *graph-env]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
     tmpfs: ["/tmp/prometheus"]
@@ -172,7 +217,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["memory"]
+    profiles: ["memory", "world-model"]
     command: ["/app/.venv/bin/python", "-m", "autonoetic.workers.runtime", "relay"]
     environment:
       AUTONOETIC_RELAY_DATABASE_URL: postgresql+psycopg://autonoetic_relay:${AUTONOETIC_RELAY_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
@@ -182,16 +227,23 @@ services:
       redis: { condition: service_started }
 
   # Calendar sync scheduler (A5): every 30 s claims due 15-minute polls and hourly
-  # reconciliations (claim_due_syncs, sync role only) and requests them through the outbox.
+  # reconciliations (claim_due_syncs, sync role only) and requests them through the outbox;
+  # once a night it requests each user's derived-store reconciliation (MVP2 3).
   scheduler:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["memory"]
+    profiles: ["memory", "world-model"]
     command: ["/app/.venv/bin/python", "-m", "autonoetic.workers.runtime", "scheduler"]
     environment:
       AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
+      # Nightly reconciliation of the derived stores (MVP2 3, REQ-4.8-10): one request per
+      # user at this UTC hour. Users are listed through the read-only evaluation login, which
+      # sees synthetic users only (MVP 2 holds synthetic data only); a SECURITY DEFINER
+      # function for the sync role replaces it with the graph_projection migration.
+      AUTONOETIC_RECONCILE_DIRECTORY_URL: postgresql+psycopg://autonoetic_eval:${AUTONOETIC_EVAL_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_RECONCILE_NIGHTLY_HOUR_UTC: ${AUTONOETIC_RECONCILE_NIGHTLY_HOUR_UTC:-2}
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -234,4 +286,5 @@ volumes:
   pgdata:
   objects:
   chroma:
+  neo4jdata:
   prometheus:

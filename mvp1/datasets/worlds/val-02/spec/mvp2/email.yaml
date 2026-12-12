@@ -31,6 +31,7 @@ threads:
         body:
           - "Hi Daniel,"
           - "Could you send a short summary of the patient interviews for the {{@harborview:title}} before the board prep?"
+          - "The board prep is on {{board-prep}}."
           - "Megan"
       - key: m2
         at: "2026-03-20T11:00:00-04:00"
@@ -53,6 +54,40 @@ threads:
         to: [megan]
         body:
           - "Thanks, Megan."
+          - "Daniel"
+      - key: m5
+        at: "2026-04-07T15:00:00-04:00"
+        sender: megan
+        to: [daniel]
+        body:
+          - "Hi Daniel,"
+          - "My comments are attached. The pilot starts at {{pilot-clinic}} on {{pilot-start}}, with {{pilot-staff}} trained beforehand."
+          - "{{commit:megan-consent}}"
+          - "Megan"
+      - key: m6
+        at: "2026-04-07T17:00:00-04:00"
+        sender: daniel
+        to: [megan]
+        body:
+          - "Thanks Megan. {{commit:daniel-revised-summary}} {{commit:daniel-training-guide}}"
+          - "Can we go through the guide on {{guide-review}}?"
+          - "Daniel"
+      - key: m7
+        at: "2026-04-08T09:00:00-04:00"
+        sender: megan
+        to: [daniel]
+        body:
+          - "{{guide-review}} works for me. The pilot budget is {{pilot-budget}}."
+          - "{{commit:megan-room}}"
+          - "Megan"
+      - key: m8
+        at: "2026-05-15T10:00:00-04:00"
+        sender: daniel
+        to: [megan]
+        body:
+          - "Hi Megan,"
+          - "The first two weeks of the pilot are in: the average check-in time dropped to {{checkin-time}}, and {{form-completion}} of patients finished the form."
+          - "{{commit:daniel-pilot-report}}"
           - "Daniel"
 
   - thread_id: lumen-panel
@@ -80,13 +115,36 @@ threads:
         sender: daniel
         to: [sofia]
         body:
-          - "Perfect, thanks."
+          - "Perfect, thanks. {{commit:daniel-consent-form}}"
       - key: m4
         at: "2026-04-03T10:00:00-04:00"
         sender: sofia
         to: [daniel]
         body:
           - "The list is in your inbox. The panel has {{panel-size}}, and {{panel-coordinator}} coordinates it."
+          - "Sofia"
+      - key: m5
+        at: "2026-04-03T11:00:00-04:00"
+        sender: daniel
+        to: [sofia]
+        body:
+          - "Thanks Sofia. {{commit:daniel-invites}} {{commit:daniel-pretest}}"
+          - "Each pre-test session runs {{pretest-length}}."
+          - "Daniel"
+      - key: m6
+        at: "2026-04-09T09:30:00-04:00"
+        sender: sofia
+        to: [daniel]
+        body:
+          - "The pre-test went well. The survey stays open for {{survey-window}}."
+          - "{{commit:sofia-newsletter}} {{commit:amara-reminder}}"
+          - "Sofia"
+      - key: m7
+        at: "2026-04-15T16:00:00-04:00"
+        sender: sofia
+        to: [daniel]
+        body:
+          - "The survey closed with {{survey-responses}}. {{commit:sofia-approval}}"
           - "Sofia"
 
   - thread_id: pinecrest-pages
@@ -101,7 +159,7 @@ threads:
         cc: [rachel]
         body:
           - "Hi Kevin,"
-          - "For the {{@pinecrest:title}} I need the funding stages defined before the pages go to review."
+          - "For the {{@pinecrest:title}} I need the funding stages defined before the pages go to review on {{pages-review}}."
           - "Daniel"
       - key: m2
         at: "2026-04-01T10:30:00-04:00"
@@ -118,6 +176,31 @@ threads:
         cc: [rachel]
         body:
           - "Thanks. {{commit:daniel-pages}}"
+          - "Daniel"
+      - key: m4
+        at: "2026-04-09T15:00:00-04:00"
+        sender: kevin
+        to: [daniel]
+        cc: [rachel]
+        body:
+          - "The definitions are attached. The pipeline has {{pipeline-stages}}, and the dashboard should refresh {{refresh-schedule}}."
+          - "{{commit:kevin-sample}}"
+          - "Kevin"
+      - key: m5
+        at: "2026-04-09T16:00:00-04:00"
+        sender: rachel
+        to: [daniel, kevin]
+        body:
+          - "Thanks both. The pages go to the lending committee on {{committee-review}}, and {{dashboard-owner}} owns the dashboard after launch."
+          - "{{commit:rachel-access}}"
+          - "Rachel"
+      - key: m6
+        at: "2026-04-14T17:00:00-04:00"
+        sender: daniel
+        to: [kevin]
+        cc: [rachel]
+        body:
+          - "The first pages are shared. {{commit:daniel-filters}} {{commit:daniel-walkthrough}}"
           - "Daniel"
 
   - thread_id: pinecrest-po
@@ -146,7 +229,7 @@ threads:
         to: [daniel]
         body:
           - "Done: the purchase order number is {{pinecrest-po}}."
-          - "Patricia"
+          - "{{@patricia:nickname=Trish}}"
 
   - thread_id: luis-hosting
     type: coordination
@@ -159,14 +242,14 @@ threads:
         to: [luis]
         body:
           - "Hi Luis,"
-          - "Where should the new intake form run for the pilot?"
+          - "Where should the new intake form run for the pilot? It needs to handle {{form-volume}}."
           - "Daniel"
       - key: m2
         at: "2026-03-26T14:00:00-04:00"
         sender: luis
         to: [daniel]
         body:
-          - "Hi Daniel, {{commit:luis-server}} Security wants to see it first."
+          - "Hi Daniel, {{commit:luis-server}} Security wants to see it first. {{commit:luis-certificate}}"
           - "Luis"
       - key: m3
         at: "2026-04-06T15:00:00-04:00"
@@ -174,6 +257,21 @@ threads:
         to: [daniel]
         body:
           - "The test server is up. The intake form will run on {{form-platform}}."
+          - "Luis"
+      - key: m4
+        at: "2026-04-06T16:00:00-04:00"
+        sender: daniel
+        to: [luis]
+        body:
+          - "Thanks Luis. {{commit:daniel-load-test}}"
+          - "Daniel"
+      - key: m5
+        at: "2026-04-10T10:00:00-04:00"
+        sender: luis
+        to: [daniel]
+        body:
+          - "Security signed off. The form keeps submissions for {{retention-period}}, and the go-live window is {{go-live-window}}."
+          - "{{commit:luis-backup}}"
           - "Luis"
 
   - thread_id: tax-estimate
@@ -187,14 +285,14 @@ threads:
         to: [daniel]
         body:
           - "Hi Daniel,"
-          - "Time for the quarterly numbers. {{commit:nina-estimate}}"
+          - "Time for the quarterly numbers. {{commit:nina-estimate}} Your first quarter income so far is {{q1-income}}."
           - "Nina"
       - key: m2
         at: "2026-03-27T10:00:00-04:00"
         sender: daniel
         to: [nina]
         body:
-          - "Thanks Nina. {{commit:daniel-receipts}}"
+          - "Thanks Nina. {{commit:daniel-receipts}} {{commit:daniel-mileage}}"
           - "Daniel"
       - key: m3
         at: "2026-03-27T10:30:00-04:00"
@@ -202,6 +300,21 @@ threads:
         to: [daniel]
         body:
           - "Noted, thank you."
+      - key: m4
+        at: "2026-04-10T11:00:00-04:00"
+        sender: nina
+        to: [daniel]
+        body:
+          - "Hi Daniel,"
+          - "Your first quarter estimate is {{q1-estimate}}, due {{q1-due}}. {{commit:nina-voucher}}"
+          - "Nina"
+      - key: m5
+        at: "2026-04-10T12:00:00-04:00"
+        sender: daniel
+        to: [nina]
+        body:
+          - "Thanks Nina. {{commit:daniel-pay-q1}} Could we look at the second quarter on {{q2-review}}?"
+          - "Daniel"
 
   # --- Schedule changes (3): contradict a document ----------------------------------------------
   - thread_id: launch-check
@@ -276,7 +389,7 @@ threads:
         body:
           - "Hi Daniel,"
           - "From now on our survey meetings are in {{lumen-meeting-room}}; the loft is being repainted."
-          - "Sofia"
+          - "{{@sofia:initials}}"
       - key: m2
         at: "2026-03-30T09:30:00-04:00"
         sender: daniel
@@ -325,7 +438,7 @@ threads:
         to: [daniel, luis]
         body:
           - "The new check-in flow changes where patients wait. {{commit:we-signage}}"
-          - "Megan"
+          - "{{@megan:nickname=Meg}}"
       - key: m2
         at: "2026-04-03T13:30:00-04:00"
         sender: luis
@@ -359,13 +472,13 @@ threads:
         sender: daniel
         to: [luis]
         body:
-          - "Thanks, good to know."
+          - "Thanks, good to know. {{commit:daniel-board-slides}}"
       - key: m3
         at: "2026-04-07T12:00:00-04:00"
         sender: luis
         to: [daniel]
         body:
-          - "I'll tell you when it's out."
+          - "I'll tell you when it's out. {{commit:luis-demo-data}}"
           - "Luis"
 
   - thread_id: reader-quotes
@@ -386,7 +499,15 @@ threads:
         sender: daniel
         to: [amara]
         body:
-          - "Great, thanks Amara."
+          - "Great, thanks Amara. {{commit:daniel-methodology}}"
+      - key: m3
+        at: "2026-04-10T15:00:00-04:00"
+        sender: amara
+        to: [daniel]
+        body:
+          - "The quotes are picked. The printer needs the files by {{printer-deadline}}."
+          - "{{commit:amara-charts}}"
+          - "Amara"
 
   # --- Forwarded / quoted duplicates (2): one origin, not independent corroboration ----------
   - thread_id: fwd-interview-feedback
@@ -453,7 +574,15 @@ threads:
         sender: harbor-ap
         to: [daniel]
         body:
-          - "The remittance reference is {{remit-ref}}."
+          - "The remittance reference is {{remit-ref}}. Payments arrive within {{payment-days}}."
+          - "{{@harbor-ap}}"
+      - key: m4
+        at: "2026-04-20T10:00:00-04:00"
+        sender: harbor-ap
+        to: [daniel]
+        body:
+          - "Dear supplier,"
+          - "Your March invoice of {{march-invoice}} is scheduled for the payment run on {{march-payment-run}}."
           - "{{@harbor-ap}}"
 
   - thread_id: coworking-alerts
@@ -480,7 +609,15 @@ threads:
         sender: coworking-noreply
         to: [daniel]
         body:
-          - "Your conference room booking is confirmed for {{room-booking}}."
+          - "Your conference room booking is confirmed for {{room-booking}}. The room seats {{room-capacity}}."
+          - "This is an automated message. Do not reply."
+      - key: m4
+        at: "2026-04-20T08:00:00-04:00"
+        sender: coworking-noreply
+        to: [daniel]
+        body:
+          - "Your membership renews on {{membership-renewal}} at {{membership-rate}}."
+          - "The next community lunch is on {{community-lunch}}."
           - "This is an automated message. Do not reply."
 
   # --- Name collision (2): two people named Chris Taylor; must not merge -------------------------
@@ -707,7 +844,7 @@ threads:
         to: [daniel, kevin, chris-pinecrest]
         body:
           - "Quick note: no blockers this week, the dashboard work continues."
-          - "Rachel"
+          - "{{@rachel:initials}}"
       - key: m2
         at: "2026-03-27T16:30:00-04:00"
         sender: daniel

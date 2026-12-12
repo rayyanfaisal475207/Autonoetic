@@ -58,7 +58,7 @@ threads:
         to: [hannah]
         cc: [james-client]
         body:
-          - "Thanks Hannah, that looks complete."
+          - "Thanks {{@hannah:nickname=Han}}, that looks complete."
           - "{{commit:grace-uat-accounts}}"
           - "Grace"
       - key: m5
@@ -170,7 +170,7 @@ threads:
         body:
           - "Hi Hannah,"
           - "Ahead of the renewal: your current fee of {{cf-fee}} rises by {{cf-rise}} on renewal. {{commit:felix-quote}}"
-          - "Kind regards,\nFelix"
+          - "Kind regards,\n{{@felix:initials}}"
       - key: m2
         at: "2026-03-10T16:30:00+00:00"
         sender: hannah
@@ -461,7 +461,7 @@ threads:
         body:
           - "Dear Hannah,"
           - "{{commit:ben-vpn}}"
-          - "Best wishes,\nOliver"
+          - "Best wishes,\n{{@oliver:initials}}"
       - key: m2
         at: "2026-03-17T11:00:00+00:00"
         sender: hannah
@@ -814,7 +814,7 @@ threads:
         to: [hannah, marcus]
         body:
           - "Quiet week. Nothing new on Brightline or Northwind: all dates and owners are as before."
-          - "Elena"
+          - "{{@elena:nickname=Lena}}"
       - key: m2
         at: "2026-04-10T16:30:00+01:00"
         sender: marcus

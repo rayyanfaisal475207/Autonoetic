@@ -1,0 +1,9 @@
+﻿message,message_id,transcript,eml,gold_spans,missing_A,missing_B,missing_final
+gmail:sprint-review/m3,19c7569e4803f777,mvp2/email_transcripts/19c7569e4803f777.txt,gmail/eml/19c7569e4803f777.eml,2,,,
+gmail:steering-time/m2,19cadbd72c0a4ffc,mvp2/email_transcripts/19cadbd72c0a4ffc.txt,gmail/eml/19cadbd72c0a4ffc.eml,1,,,
+gmail:vendor-renewal/m2,19cd89577403ccf2,mvp2/email_transcripts/19cd89577403ccf2.txt,gmail/eml/19cd89577403ccf2.eml,1,,,
+gmail:james-client-it/m3,19ce146328058014,mvp2/email_transcripts/19ce146328058014.txt,gmail/eml/19ce146328058014.eml,3,,,
+gmail:uat-plan/m4,19cf5db0ea042cd2,mvp2/email_transcripts/19cf5db0ea042cd2.txt,gmail/eml/19cf5db0ea042cd2.eml,3,,,
+gmail:retro-actions/m1,19d0c6775009e55f,mvp2/email_transcripts/19d0c6775009e55f.txt,gmail/eml/19d0c6775009e55f.eml,1,,,
+gmail:office-desks/m1,19d42e81800e08ae,mvp2/email_transcripts/19d42e81800e08ae.txt,gmail/eml/19d42e81800e08ae.eml,1,,,
+gmail:release-prep/m2,19d6c768580d2493,mvp2/email_transcripts/19d6c768580d2493.txt,gmail/eml/19d6c768580d2493.eml,2,,,

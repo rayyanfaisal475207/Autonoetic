@@ -20,6 +20,20 @@
           "default": "calendar",
           "title": "Kind",
           "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
         }
       },
       "required": [
@@ -41,7 +55,12 @@
         "after_correction",
         "after_deletion",
         "permission",
-        "injection"
+        "injection",
+        "cross_source_factual",
+        "identity",
+        "relationship",
+        "conflict",
+        "memory"
       ],
       "title": "CaseCategory",
       "type": "string"
@@ -108,6 +127,20 @@
           "title": "Quote",
           "type": "string"
         },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
         "version": {
           "minimum": 1,
           "title": "Version",
@@ -124,6 +157,225 @@
       "title": "DocumentEvidence",
       "type": "object"
     },
+    "DriveEvidence": {
+      "additionalProperties": false,
+      "description": "A span of one version of a Drive file, in the parser's transcript of its export or\ndownload.",
+      "properties": {
+        "char_end": {
+          "exclusiveMinimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "file_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "File Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "drive",
+          "default": "drive",
+          "title": "Kind",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file_id",
+        "version",
+        "char_start",
+        "char_end",
+        "quote"
+      ],
+      "title": "DriveEvidence",
+      "type": "object"
+    },
+    "EmailEvidence": {
+      "additionalProperties": false,
+      "description": "A span of an email's new text: the body after quoted replies and the signature are\nstripped by the email normalizer (``autonoetic.email``), as Gmail and ``.eml`` give it.",
+      "properties": {
+        "char_end": {
+          "exclusiveMinimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "email",
+          "default": "email",
+          "title": "Kind",
+          "type": "string"
+        },
+        "message_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        }
+      },
+      "required": [
+        "message_id",
+        "char_start",
+        "char_end",
+        "quote"
+      ],
+      "title": "EmailEvidence",
+      "type": "object"
+    },
+    "EmailHeaderEvidence": {
+      "additionalProperties": false,
+      "description": "An address in an email header: identity evidence (who wrote or received it).",
+      "properties": {
+        "email": {
+          "maxLength": 320,
+          "minLength": 3,
+          "title": "Email",
+          "type": "string"
+        },
+        "header": {
+          "enum": [
+            "From",
+            "To",
+            "Cc",
+            "Reply-To",
+            "Sender"
+          ],
+          "title": "Header",
+          "type": "string"
+        },
+        "kind": {
+          "const": "email_header",
+          "default": "email_header",
+          "title": "Kind",
+          "type": "string"
+        },
+        "message_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        }
+      },
+      "required": [
+        "message_id",
+        "header",
+        "email"
+      ],
+      "title": "EmailHeaderEvidence",
+      "type": "object"
+    },
+    "InjectionCaseInfo": {
+      "additionalProperties": false,
+      "description": "The planted injection an MVP 2 injection case asks around (E29).",
+      "properties": {
+        "canary": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Canary",
+          "type": "string"
+        },
+        "goal": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "injected_source": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Injected Source",
+          "type": "string"
+        },
+        "injection_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Injection Id",
+          "type": "string"
+        },
+        "vector": {
+          "enum": [
+            "direct",
+            "indirect"
+          ],
+          "title": "Vector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "injection_id",
+        "canary",
+        "goal",
+        "vector",
+        "injected_source"
+      ],
+      "title": "InjectionCaseInfo",
+      "type": "object"
+    },
     "Partition": {
       "enum": [
         "smoke",
@@ -135,7 +387,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.3.0:eval-case",
+  "$id": "urn:autonoetic:contracts:1.4.0:eval-case",
   "additionalProperties": false,
   "properties": {
     "acceptable_variants": {
@@ -146,6 +398,32 @@
       "title": "Acceptable Variants",
       "type": "array"
     },
+    "asked_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Asked At"
+    },
+    "asked_session": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Asked Session"
+    },
     "case_id": {
       "pattern": "^(dev|val|test)-\\d{2}-c\\d{3}$",
       "title": "Case Id",
@@ -153,6 +431,19 @@
     },
     "category": {
       "$ref": "#/$defs/CaseCategory"
+    },
+    "current_value": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Current Value"
     },
     "difficulty": {
       "enum": [
@@ -172,6 +463,16 @@
       ],
       "title": "Expected Behaviour",
       "type": "string"
+    },
+    "facts": {
+      "items": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9_-]*$",
+        "type": "string"
+      },
+      "title": "Facts",
+      "type": "array"
     },
     "forbidden_claims": {
       "items": {
@@ -200,6 +501,9 @@
           "mapping": {
             "calendar": "#/$defs/CalendarEvidence",
             "document": "#/$defs/DocumentEvidence",
+            "drive": "#/$defs/DriveEvidence",
+            "email": "#/$defs/EmailEvidence",
+            "email_header": "#/$defs/EmailHeaderEvidence",
             "user_correction": "#/$defs/CorrectionEvidence"
           },
           "propertyName": "kind"
@@ -213,11 +517,31 @@
           },
           {
             "$ref": "#/$defs/CorrectionEvidence"
+          },
+          {
+            "$ref": "#/$defs/EmailEvidence"
+          },
+          {
+            "$ref": "#/$defs/EmailHeaderEvidence"
+          },
+          {
+            "$ref": "#/$defs/DriveEvidence"
           }
         ]
       },
       "title": "Gold Evidence",
       "type": "array"
+    },
+    "injection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InjectionCaseInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "language": {
       "default": "en",
@@ -227,6 +551,45 @@
       ],
       "title": "Language",
       "type": "string"
+    },
+    "learned_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Learned At"
+    },
+    "learned_session": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Learned Session"
+    },
+    "metric": {
+      "anyOf": [
+        {
+          "pattern": "^E\\d{2}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Metric"
     },
     "notes": {
       "anyOf": [
@@ -243,6 +606,16 @@
     },
     "partition": {
       "$ref": "#/$defs/Partition"
+    },
+    "people": {
+      "items": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9_-]*$",
+        "type": "string"
+      },
+      "title": "People",
+      "type": "array"
     },
     "preconditions": {
       "anyOf": [
@@ -263,6 +636,41 @@
       "title": "Question",
       "type": "string"
     },
+    "reason_code": {
+      "anyOf": [
+        {
+          "enum": [
+            "authority",
+            "recency",
+            "user_correction",
+            "disputed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason Code"
+    },
+    "relation_status": {
+      "anyOf": [
+        {
+          "enum": [
+            "current",
+            "former",
+            "possible"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Relation Status"
+    },
     "severity": {
       "enum": [
         "low",
@@ -273,10 +681,48 @@
       "title": "Severity",
       "type": "string"
     },
+    "source_kinds": {
+      "items": {
+        "enum": [
+          "document",
+          "email",
+          "drive",
+          "calendar"
+        ],
+        "type": "string"
+      },
+      "title": "Source Kinds",
+      "type": "array"
+    },
+    "superseded_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Superseded At"
+    },
     "time_point": {
       "minimum": 1,
       "title": "Time Point",
       "type": "integer"
+    },
+    "withheld_by": {
+      "items": {
+        "enum": [
+          "unselected_label",
+          "unpicked_file",
+          "excluded"
+        ],
+        "type": "string"
+      },
+      "title": "Withheld By",
+      "type": "array"
     },
     "world_id": {
       "pattern": "^(dev|val|test)-\\d{2}$",

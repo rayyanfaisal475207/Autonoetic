@@ -31,6 +31,7 @@ threads:
         body:
           - "Dear Rania,"
           - "Please send me the interim report of {{@dissertation:title}} a few days before it is due, so we can discuss it."
+          - "It should be about {{interim-length}}, with the survey results first."
           - "Best wishes"
       - key: m2
         at: "2026-03-23T19:00:00+04:00"
@@ -54,6 +55,41 @@ threads:
         body:
           - "Thank you, Dr. Darwish."
           - "Rania"
+      - key: m5
+        at: "2026-04-16T15:00:00+04:00"
+        sender: dr-yousef
+        to: [rania]
+        body:
+          - "Dear Rania,"
+          - "My comments on the interim report are attached. The literature review should cite {{lit-review-sources}}, and the results chapter should stay under {{results-length}}."
+          - "{{commit:yousef-ethics}}"
+          - "Best wishes"
+      - key: m6
+        at: "2026-04-16T19:30:00+04:00"
+        sender: rania
+        to: [dr-yousef]
+        body:
+          - "Dear Dr. Darwish,"
+          - "Thank you for the comments. {{commit:rania-litreview}} {{commit:rania-ch3}}"
+          - "{{commit:rania-ethics-form}} Could we meet on {{may-supervision}}?"
+          - "Regards,\nRania"
+      - key: m7
+        at: "2026-04-17T09:00:00+04:00"
+        sender: dr-yousef
+        to: [rania]
+        body:
+          - "{{may-supervision}} suits me. The viva will be chaired by {{viva-chair}}."
+          - "{{commit:yousef-review}}"
+          - "Best wishes"
+      - key: m8
+        at: "2026-04-26T20:00:00+04:00"
+        sender: rania
+        to: [dr-yousef]
+        body:
+          - "Dear Dr. Darwish,"
+          - "The revised literature review is attached. It now cites {{lit-review-sources}}, and the model reaches {{model-error}} on the hold-out month."
+          - "{{commit:rania-codebook}}"
+          - "Regards,\nRania"
 
   - thread_id: ds630-visual
     type: coordination
@@ -80,7 +116,7 @@ threads:
         sender: rania
         to: [lina]
         body:
-          - "{{commit:rania-methods}} I'll keep it short."
+          - "{{commit:rania-methods}} I'll keep it under {{methods-length}}."
           - "Rania"
       - key: m4
         at: "2026-03-25T09:00:00+04:00"
@@ -88,6 +124,23 @@ threads:
         to: [rania]
         body:
           - "Perfect, thanks!"
+      - key: m5
+        at: "2026-03-30T21:00:00+04:00"
+        sender: lina
+        to: [rania]
+        body:
+          - "Hi Rania,"
+          - "{{@prof-elias}} confirmed that each team presents for {{ds630-talk-length}} and then takes {{ds630-qa-length}} of questions."
+          - "{{commit:lina-slides}} {{commit:lina-speaker-notes}}"
+          - "Lina"
+      - key: m6
+        at: "2026-03-30T21:30:00+04:00"
+        sender: rania
+        to: [lina]
+        body:
+          - "Great. {{commit:rania-dataset-cut}} Our dashboard will have {{ds630-chart-count}}."
+          - "{{commit:rania-upload}}"
+          - "Rania"
 
   - thread_id: dashboard-kpis
     type: coordination
@@ -100,7 +153,7 @@ threads:
         to: [vikram]
         cc: [karim]
         body:
-          - "Hi Vikram,"
+          - "Hi {{@vikram:nickname=Vik}},"
           - "For the {{@dashboard:title}} we still need the map tiles and agreed KPI definitions. The final KPI list is approved by {{kpi-approver}}."
           - "Rania"
       - key: m2
@@ -109,7 +162,7 @@ threads:
         to: [rania]
         cc: [karim]
         body:
-          - "On it. {{commit:vikram-tiles}} The district boundaries are ready."
+          - "On it. {{commit:vikram-tiles}} The boundaries for all {{district-count}} are ready."
           - "Vikram"
       - key: m3
         at: "2026-04-01T11:00:00+04:00"
@@ -119,6 +172,42 @@ threads:
         body:
           - "Great. {{commit:rania-kpis}}"
           - "Rania"
+      - key: m4
+        at: "2026-04-08T09:30:00+04:00"
+        sender: vikram
+        to: [rania]
+        cc: [karim]
+        body:
+          - "Hi Rania,"
+          - "The staging build now refreshes every {{staging-refresh}} and holds {{staging-range}} of scans."
+          - "{{commit:vikram-uat}}"
+          - "Vikram"
+      - key: m5
+        at: "2026-04-08T11:00:00+04:00"
+        sender: karim
+        to: [rania, vikram]
+        body:
+          - "Thanks both. The user acceptance sign-off is with {{uat-signoff}}, and the steering review is on {{steering-review}}."
+          - "{{commit:karim-budget}} {{commit:karim-announce}}"
+          - "Karim"
+      - key: m6
+        at: "2026-04-08T12:00:00+04:00"
+        sender: rania
+        to: [karim]
+        cc: [vikram]
+        body:
+          - "Noted. {{commit:rania-training}} {{commit:rania-release-notes}}"
+          - "{{commit:rania-faq}}"
+          - "Rania"
+      - key: m7
+        at: "2026-04-15T10:00:00+04:00"
+        sender: vikram
+        to: [rania]
+        cc: [karim]
+        body:
+          - "The map tiles are published. The average query time is now {{query-time}}, and {{pilot-users}} logged in during the first week of testing."
+          - "{{commit:vikram-mobile}}"
+          - "Vikram"
 
   - thread_id: mapgrid-order
     type: coordination
@@ -175,6 +264,22 @@ threads:
         body:
           - "The marks are on the portal. The class average was {{cw1-average}}."
           - "Priya"
+      - key: m4
+        at: "2026-04-02T19:00:00+04:00"
+        sender: rania
+        to: [priya]
+        body:
+          - "Thanks Priya. I'd like question 3 looked at again. {{commit:rania-remark}}"
+          - "{{commit:rania-module-form}}"
+          - "Rania"
+      - key: m5
+        at: "2026-04-02T20:00:00+04:00"
+        sender: priya
+        to: [rania]
+        body:
+          - "Remark requests go through the portal and close on {{cw1-remark-deadline}}. Outcomes are posted by {{cw1-remark-outcome}}."
+          - "The feedback session is on {{cw1-feedback-session}} in {{cw1-feedback-room}}."
+          - "Priya"
 
   - thread_id: sponsorship-renewal
     type: coordination
@@ -188,13 +293,14 @@ threads:
         body:
           - "Dear Rania,"
           - "Your tuition sponsorship needs renewing for the next term. {{commit:fatma-form}}"
+          - "Please return it before {{sponsorship-deadline}}."
           - "Kind regards"
       - key: m2
         at: "2026-04-05T12:00:00+04:00"
         sender: rania
         to: [fatma]
         body:
-          - "Thank you. {{commit:rania-form}}"
+          - "Thank you. {{commit:rania-form}} {{commit:rania-transcript}}"
           - "Rania"
       - key: m3
         at: "2026-04-05T12:30:00+04:00"
@@ -202,6 +308,23 @@ threads:
         to: [rania]
         body:
           - "Noted, thank you."
+      - key: m4
+        at: "2026-04-12T09:00:00+04:00"
+        sender: fatma
+        to: [rania]
+        body:
+          - "Dear Rania,"
+          - "The form arrived, thank you. The sponsorship covers {{sponsorship-cover}} of the tuition next term, and the renewal panel meets on {{sponsorship-panel}}."
+          - "{{commit:fatma-letter}}"
+          - "Kind regards"
+      - key: m5
+        at: "2026-04-30T09:00:00+04:00"
+        sender: fatma
+        to: [rania]
+        body:
+          - "Dear Rania,"
+          - "The panel approved your renewal on {{sponsorship-panel}}. The confirmation letter is attached; your sponsorship reference is {{sponsorship-ref}}."
+          - "Kind regards"
 
   # --- Schedule changes (3): contradict a document ----------------------------------------------
   - thread_id: exam-date
@@ -247,7 +370,7 @@ threads:
         body:
           - "Hi Rania,"
           - "I've told the depot managers the dashboard goes live on {{dashboard-launch}}. Does that still work?"
-          - "Maya"
+          - "{{@maya:initials}}"
       - key: m2
         at: "2026-03-30T09:40:00+04:00"
         sender: rania
@@ -297,7 +420,7 @@ threads:
         sender: lina
         to: [rania]
         body:
-          - "Hi Rania,"
+          - "Hi {{@rania:nickname=Rani}},"
           - "{{commit:someone-room}} The library needs a day's notice."
           - "Lina"
       - key: m2
@@ -325,7 +448,7 @@ threads:
         to: [rania, karim]
         body:
           - "The late-delivery definition changed in the last pilot review. {{commit:we-dictionary}}"
-          - "Vikram"
+          - "{{@vikram:nickname=Vik}}"
       - key: m2
         at: "2026-04-03T11:30:00+04:00"
         sender: karim
@@ -367,6 +490,14 @@ threads:
         body:
           - "I'll post a reminder when it's up."
           - "Priya"
+      - key: m4
+        at: "2026-04-07T20:00:00+04:00"
+        sender: priya
+        to: [rania]
+        body:
+          - "Hi Rania,"
+          - "The review lecture is on {{ds610-review-lecture}} in {{ds610-review-room}}. {{commit:priya-solutions}}"
+          - "Priya"
 
   - thread_id: contract-revision
     type: third_party
@@ -380,7 +511,7 @@ threads:
         body:
           - "Hi Rania,"
           - "Good news from the vendor: {{commit:jonas-contract}} Then the order can go through."
-          - "Karim"
+          - "{{@karim:initials}}"
       - key: m2
         at: "2026-04-03T15:30:00+04:00"
         sender: rania
@@ -455,6 +586,15 @@ threads:
         body:
           - "The submission portal opens on {{portal-open}}."
           - "{{@programme-office}}"
+      - key: m4
+        at: "2026-04-20T10:00:00+04:00"
+        sender: programme-office
+        to: [rania]
+        body:
+          - "Dear student,"
+          - "Some dates for the dissertation. The ethics form is due {{ethics-form-deadline}}. The poster session is on {{poster-session}} in {{poster-venue}}; each poster should be {{poster-size}}. Bound copies go to {{binding-office}}."
+          - "Vivas take place in {{viva-week}}, and results are released on {{results-release}}."
+          - "{{@programme-office}}"
 
   - thread_id: portal-alerts
     type: role_mailbox
@@ -481,6 +621,14 @@ threads:
         to: [rania]
         body:
           - "Quiz 2 in {{@ds610}} opens {{ds610-quiz}}."
+          - "This is an automated message. Do not reply."
+      - key: m4
+        at: "2026-04-20T08:00:00+04:00"
+        sender: portal-noreply
+        to: [rania]
+        body:
+          - "Project presentations in {{@ds610}} are on {{ds610-presentations}}. Slides are due {{ds610-slides-due}}."
+          - "The course evaluation closes {{ds610-eval-close}}."
           - "This is an automated message. Do not reply."
 
   # --- Name collision (2): two people named Ahmed Khalil; must not merge -------------------------

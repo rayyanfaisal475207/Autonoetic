@@ -3,14 +3,20 @@
 Mirrors the backend's integration fixtures: a fresh database per session with every migration
 and the login roles, and a throwaway Chroma server. ``AUTONOETIC_TEST_OWNER_URL`` and
 ``AUTONOETIC_TEST_CHROMA_URL`` point at existing servers instead.
+
+``dev01`` is DEV-01 built with its MVP 2 parts, once per session (no Docker).
 """
 
 import os
+import shutil
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
 from autonoetic_eval.harness.database import Database, fresh_database, wait_for_chroma
+
+DATASETS = Path(__file__).resolve().parents[2] / "datasets"
 
 
 @pytest.fixture(scope="session")
@@ -57,3 +63,16 @@ def chroma_url() -> Iterator[str]:
         yield url
     finally:
         container.stop()
+
+
+@pytest.fixture(scope="session")
+def dev01(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """DEV-01 with its MVP 2 parts (Gmail, Drive, meetings, gold), built from its spec."""
+    from autonoetic_worldgen.build import build_world
+    from autonoetic_worldgen.google_build import build_google
+
+    path = tmp_path_factory.mktemp("mvp2") / "dev-01"
+    shutil.copytree(DATASETS / "worlds" / "dev-01" / "spec", path / "spec")
+    build_world(path)
+    build_google(path)
+    return path

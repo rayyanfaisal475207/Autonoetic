@@ -4,6 +4,13 @@ import { useEffect } from "react";
 import { api, type InsightSnooze, type Insight, queryKeys, unwrap } from "@/lib/api";
 import { RULE_TEXT } from "@/lib/suggestions";
 
+/** What kind of insight a feed item is, in words. Identity review items (MVP2 1) are
+ * feed items too. */
+export const NEED_TEXT: Record<Insight["need_type"], string> = {
+  ...RULE_TEXT,
+  identity_review: "Identity review",
+};
+
 export const BADGE_EVENT = "notifications.badge";
 export const STREAM_PATH = "/api/v1/notifications/stream";
 
@@ -71,7 +78,7 @@ export function insightStatus(n: Pick<Insight, "status">): { text: string; tone:
 /** What a snooze holds back, in words, using the feed to name items and topics. */
 export function snoozeText(s: Pick<InsightSnooze, "scope" | "target">, feed: readonly Insight[] = []): string {
   if (s.scope === "need_type") {
-    const label = RULE_TEXT[s.target as Insight["need_type"]];
+    const label = NEED_TEXT[s.target as Insight["need_type"]];
     return label ? `All ${label.toLowerCase()} insights` : "A kind of insight";
   }
   if (s.scope === "topic") {

@@ -7,10 +7,12 @@ create B's rows, and a transaction with no tenant must see and write nothing.
 import hashlib
 import re
 from datetime import timedelta
-from uuid import uuid4
+from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.ids import uuid7
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
@@ -20,12 +22,17 @@ from autonoetic.auth.service import login
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
 from autonoetic.db.engine import anonymous_transaction, tenant_transaction
+from autonoetic.db.models import Entity
 from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.ingestion.service import upload_document
 from autonoetic.policy.context import AuthContext
+from autonoetic.projection.graph.model import NodeLabel, RelType
+from autonoetic.projection.graph.repository import GraphConflictError, GraphRepository
+from autonoetic.projection.graph.revalidate import revalidate_refs
 from tests.docs_fixtures import text_pdf
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
+from tests.integration.neo4j_helpers import Neo4jServer, connect
 
 pytestmark = pytest.mark.integration
 
@@ -80,6 +87,10 @@ EMPTY_TENANT_TABLES = (
     "gmail_attachments",
     "push_channels",
     "push_deliveries",
+    "entity_aliases",
+    "identity_candidates",
+    "identity_decisions",
+    "entity_redirects",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -254,6 +265,95 @@ def test_source_cannot_use_another_tenants_account(
         )
 
 
+def _person(database: Database, owner: Tenant, name: str) -> object:
+    with database.owner.begin() as conn:
+        return conn.execute(
+            text(
+                "INSERT INTO entities (id, user_id, entity_type, display_name, name_key, created_at)"
+                " VALUES (gen_random_uuid(), :u, 'person', :n, lower(:n), now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "n": name},
+        ).scalar_one()
+
+
+def test_identity_rows_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 1: a candidate, alias or redirect can't name another user's entity, and reads
+    never follow another user's redirect."""
+    a, b = tenants
+    mine = _person(database, a, "Ali Khan")
+    theirs = _person(database, b, "Ali Khan")
+    statements = (
+        "INSERT INTO identity_candidates (id, user_id, entity_id, candidate_entity_id,"
+        " source_type, features, score, band, policy_version, status, created_at, updated_at)"
+        " VALUES (gen_random_uuid(), :u, :mine, :theirs, 'gmail', '{}', 0.8, 'ask_user',"
+        " 'identity-policy-v1', 'needs_review', now(), now())",
+        "INSERT INTO entity_aliases (id, user_id, entity_id, alias_type, value_display,"
+        " value_normalized, value_hash, source_type, origin, observed_at, created_at)"
+        " VALUES (gen_random_uuid(), :u, :theirs, 'name', 'Ali Khan', 'ali khan',"
+        " repeat('a', 64), 'user', 'user', now(), now())",
+    )
+    for statement in statements:
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+            session.execute(text(statement), {"u": a.user_id, "mine": mine, "theirs": theirs})
+    # B's redirect is invisible to A: A's reads of B's entity ID resolve to nothing of B's.
+    with database.owner.begin() as conn:
+        other = _person(database, b, "Ali K.")
+        decision = conn.execute(
+            text(
+                "INSERT INTO identity_decisions (id, user_id, decision, entity_ids, reason_code,"
+                " actor, created_at) VALUES (gen_random_uuid(), :u, 'merge',"
+                " ARRAY[:f, :t]::uuid[], 'USER_SAME', 'user', now()) RETURNING id"
+            ),
+            {"u": b.user_id, "f": other, "t": theirs},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO entity_redirects (from_entity_id, user_id, to_entity_id,"
+                " decision_id, created_at) VALUES (:f, :u, :t, :d, now())"
+            ),
+            {"f": other, "u": b.user_id, "t": theirs, "d": decision},
+        )
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert (
+            session.execute(text("SELECT entity_canonical_id(:e)"), {"e": other}).scalar_one()
+            == other
+        )
+        assert session.execute(text("SELECT count(*) FROM entity_redirects")).scalar_one() == 0
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert (
+            session.execute(text("SELECT entity_canonical_id(:e)"), {"e": other}).scalar_one()
+            == theirs
+        )
+
+
+def test_identity_decisions_are_append_only(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, _ = tenants
+    person = _person(database, a, "Sara Ahmed")
+    with tenant_transaction(database.app, a.user_id) as session:
+        decision = session.execute(
+            text(
+                "INSERT INTO identity_decisions (id, user_id, decision, entity_ids, reason_code,"
+                " actor, created_at) VALUES (gen_random_uuid(), :u, 'create', ARRAY[:e]::uuid[],"
+                " 'NEW_PERSON', 'system', now()) RETURNING id"
+            ),
+            {"u": a.user_id, "e": person},
+        ).scalar_one()
+    with pytest.raises(ProgrammingError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text("UPDATE identity_decisions SET reason_code = 'X_CHANGED' WHERE id = :d"),
+            {"d": decision},
+        )
+    with pytest.raises(DBAPIError), database.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE identity_decisions SET reason_code = 'X_CHANGED' WHERE id = :d"),
+            {"d": decision},
+        )
+
+
 def test_secrets_schema_is_closed_to_the_api_role(database: Database) -> None:
     rows = owner_rows(
         database,
@@ -343,6 +443,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "fact_id": _fact(database, owner),
         **_chat(database, owner),
         **_insight(database, owner),
+        **_identity(database, owner),
         "evidence_kind": "fact_version",
         "evidence_ref": owner_rows(
             database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
@@ -392,6 +493,32 @@ def _insight(database: Database, owner: Tenant) -> dict[str, object]:
             {"u": owner.user_id},
         ).scalar_one()
     return {"notification_id": notification_id, "snooze_id": snooze_id}
+
+
+def _identity(database: Database, owner: Tenant) -> dict[str, object]:
+    """Two people of the owner's and a review pair between them, written directly (MVP2 1)."""
+    with database.owner.begin() as conn:
+        people = [
+            conn.execute(
+                text(
+                    "INSERT INTO entities (id, user_id, entity_type, display_name, name_key,"
+                    " created_at) VALUES (gen_random_uuid(), :u, 'person', 'Ali Khan',"
+                    " 'ali khan', now()) RETURNING id"
+                ),
+                {"u": owner.user_id},
+            ).scalar_one()
+            for _ in range(2)
+        ]
+        candidate = conn.execute(
+            text(
+                "INSERT INTO identity_candidates (id, user_id, entity_id, candidate_entity_id,"
+                " source_type, features, score, band, policy_version, status, created_at,"
+                " updated_at) VALUES (gen_random_uuid(), :u, :a, :b, 'gmail', '{}', 0.8,"
+                " 'ask_user', 'identity-policy-v1', 'needs_review', now(), now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "a": people[0], "b": people[1]},
+        ).scalar_one()
+    return {"entity_id": people[0], "candidate_id": candidate}
 
 
 def _fact(database: Database, owner: Tenant) -> object:
@@ -500,6 +627,15 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
     assert owner_rows(
         database, "SELECT cancelled_at FROM snoozes WHERE id = :s", s=foreign["snooze_id"]
     ) == [(None,)]
+    # ...B's people were neither merged, unmerged nor deleted, nor their pair answered...
+    assert owner_rows(
+        database, "SELECT status FROM entities WHERE id = :e", e=foreign["entity_id"]
+    ) == [("active",)]
+    assert owner_rows(
+        database,
+        "SELECT status, answer FROM identity_candidates WHERE id = :c",
+        c=foreign["candidate_id"],
+    ) == [("needs_review", None)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,
@@ -565,3 +701,186 @@ def test_duplicates_and_batches_only_match_own_uploads(
     same, mine = response.json()["items"]
     assert same["status"] == "duplicate" and same["document"]["duplicate_of"] == str(a_same)
     assert mine["status"] == "created" and mine["document"]["item_id"] != str(b_item)
+
+
+# --- Neo4j (MVP2 3; mvp2/README.md A25) -------------------------------------------------------
+# Neo4j Community has no row-level security: isolation rests on GraphRepository's $user_id
+# scoping, the per-label canonical_id constraints and PostgreSQL revalidation of every ID.
+
+
+class _QuerySpy:
+    """Wraps the real driver and records every query and its parameters."""
+
+    def __init__(self, driver: Any) -> None:
+        self._driver = driver
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def execute_query(self, query: str, parameters: dict[str, Any], **kwargs: Any) -> Any:
+        self.calls.append((query, dict(parameters)))
+        return self._driver.execute_query(query, parameters, **kwargs)
+
+    def verify_connectivity(self) -> None:
+        self._driver.verify_connectivity()
+
+    def close(self) -> None:
+        self._driver.close()
+
+
+def _same_graph(graph: GraphRepository, user: UUID) -> dict[str, UUID]:
+    """The same shape for every tenant: Ali works on a project about a topic."""
+    ids = {
+        "ali": uuid4(),
+        "project": uuid4(),
+        "topic": uuid4(),
+        "works_on": uuid4(),
+        "about": uuid4(),
+    }
+    graph.upsert_node(
+        user, NodeLabel.PERSON, ids["ali"], row_version=1, properties={"name": "Ali Khan"}
+    )
+    graph.upsert_node(user, NodeLabel.PROJECT, ids["project"], row_version=1)
+    graph.upsert_node(user, NodeLabel.TOPIC, ids["topic"], row_version=1)
+    graph.upsert_edge(
+        user,
+        RelType.WORKS_ON,
+        ids["works_on"],
+        source=(NodeLabel.PERSON, ids["ali"]),
+        target=(NodeLabel.PROJECT, ids["project"]),
+        row_version=1,
+    )
+    graph.upsert_edge(
+        user,
+        RelType.ABOUT_TOPIC,
+        ids["about"],
+        source=(NodeLabel.PROJECT, ids["project"]),
+        target=(NodeLabel.TOPIC, ids["topic"]),
+        row_version=1,
+    )
+    return ids
+
+
+def _visible(graph: GraphRepository, user: UUID, start: UUID) -> set[UUID]:
+    found = {r.canonical_id for r in graph.neighbours(user, NodeLabel.PERSON, start, hops=2).items}
+    for label in NodeLabel:
+        found |= {v.canonical_id for v in graph.node_versions(user, label).items}
+    for rel in RelType:
+        found |= {v.canonical_id for v in graph.edge_versions(user, rel).items}
+    return found
+
+
+def test_graph_reads_never_cross_tenants(graph: GraphRepository) -> None:
+    a, b = uuid4(), uuid4()
+    graph_a, graph_b = _same_graph(graph, a), _same_graph(graph, b)
+    assert _visible(graph, a, graph_a["ali"]) == set(graph_a.values())
+    assert _visible(graph, b, graph_b["ali"]) == set(graph_b.values())
+    # A asking about B's node by its exact ID sees nothing.
+    assert graph.neighbours(a, NodeLabel.PERSON, graph_b["ali"], hops=2).items == ()
+    assert graph.residue(a, NodeLabel.PERSON, [graph_b["ali"]]).count == 0
+    assert graph.residue(b).count == 5
+
+
+def test_graph_writes_never_reach_another_tenant(graph: GraphRepository) -> None:
+    a, b = uuid4(), uuid4()
+    graph_b = _same_graph(graph, b)
+    # Overwrite B's node: refused by the canonical_id constraint, never merged.
+    with pytest.raises(GraphConflictError):
+        graph.upsert_node(a, NodeLabel.PERSON, graph_b["ali"], row_version=99)
+    # Link to B's nodes: they are not A's endpoints.
+    mine = uuid4()
+    graph.upsert_node(a, NodeLabel.PERSON, mine, row_version=1)
+    link = graph.upsert_edge(
+        a,
+        RelType.SUPERVISES,
+        uuid4(),
+        source=(NodeLabel.PERSON, mine),
+        target=(NodeLabel.PERSON, graph_b["ali"]),
+        row_version=1,
+    )
+    assert (link.applied, link.detail) == (False, "missing_endpoint")
+    # Delete B's nodes or edges by ID, or everything of A's: B is untouched.
+    assert graph.delete_nodes(a, NodeLabel.PERSON, [graph_b["ali"]]).count == 0
+    assert graph.delete_edges(a, RelType.WORKS_ON, [graph_b["works_on"]]).count == 0
+    assert graph.delete_user(a).count == 1
+    assert _visible(graph, b, graph_b["ali"]) == set(graph_b.values())
+    assert [v.row_version for v in graph.node_versions(b, NodeLabel.PERSON).items] == [1]
+
+
+def test_every_graph_query_is_scoped_to_the_callers_user_id(neo4j_server: Neo4jServer) -> None:
+    real = connect(neo4j_server)
+    spy = _QuerySpy(real._driver)  # wrap the real driver to record queries
+    graph = GraphRepository(spy)
+    try:
+        a = uuid4()
+        ids = _same_graph(graph, a)
+        _visible(graph, a, ids["ali"])
+        graph.residue(a)
+        graph.delete_edges(a, RelType.WORKS_ON, [ids["works_on"]])
+        graph.delete_nodes(a, NodeLabel.TOPIC, [ids["topic"]])
+        graph.delete_user(a)
+        assert len(spy.calls) > 40
+        for query, params in spy.calls:
+            assert "$user_id" in query, query
+            assert params["user_id"] == str(a), query
+    finally:
+        graph.close()
+
+
+def test_planted_cross_tenant_graph_data_is_never_returned(
+    database: Database, graph: GraphRepository, neo4j_server: Neo4jServer
+) -> None:
+    """Data the repository would never write (a corrupt projection, a bug, a manual edit):
+    an edge from A's node to B's node, and a node labelled as A's that carries the canonical
+    ID of B's PostgreSQL row. A's traversal stops at the tenant boundary, and revalidation in
+    PostgreSQL (RLS as A) drops B's ID."""
+    from neo4j import GraphDatabase
+
+    tenant_a = make_tenant(database.app, START, label="graph-iso-a")
+    tenant_b = make_tenant(database.app, START, label="graph-iso-b")
+    b_entity = uuid7(START)
+    with tenant_transaction(database.sync, tenant_b.user_id) as session:
+        session.add(
+            Entity(
+                id=b_entity,
+                user_id=tenant_b.user_id,
+                entity_type="person",
+                display_name="Ali Khan",
+                name_key="ali khan",
+                email_key=None,
+                is_self=False,
+                status="active",
+                created_at=START,
+                row_version=1,
+            )
+        )
+    graph_a, graph_b = _same_graph(graph, tenant_a.user_id), _same_graph(graph, tenant_b.user_id)
+    planted = uuid4()
+    with GraphDatabase.driver(
+        neo4j_server.url, auth=(neo4j_server.user, neo4j_server.password)
+    ) as raw:
+        raw.execute_query(
+            "MATCH (a:Person {canonical_id: $a}), (b:Person {canonical_id: $b}) "
+            "CREATE (a)-[:SUPERVISES {canonical_id: $edge, user_id: $user_a, row_version: 1, "
+            "claim_status: 'current'}]->(b) "
+            "CREATE (x:Person {canonical_id: $b_entity, user_id: $user_a, row_version: 1, "
+            "claim_status: 'current'}) "
+            "CREATE (a)-[:MEMBER_OF {canonical_id: $planted, user_id: $user_a, row_version: 1, "
+            "claim_status: 'current'}]->(x)",
+            {
+                "a": str(graph_a["ali"]),
+                "b": str(graph_b["ali"]),
+                "edge": str(uuid4()),
+                "user_a": str(tenant_a.user_id),
+                "b_entity": str(b_entity),
+                "planted": str(planted),
+            },
+        )
+    refs = graph.neighbours(tenant_a.user_id, NodeLabel.PERSON, graph_a["ali"], hops=2).items
+    returned = {r.canonical_id for r in refs}
+    assert not returned & set(graph_b.values())  # the edge into B's graph is not followed
+    assert b_entity in returned  # the graph alone cannot tell; PostgreSQL can
+    with tenant_transaction(database.sync, tenant_a.user_id) as session:
+        checked = revalidate_refs(session, refs)
+    assert b_entity not in {r.canonical_id for r in checked.refs}
+    with tenant_transaction(database.sync, tenant_b.user_id) as session:
+        # B's own view of the same ID confirms it: the drop above is RLS, not a missing row.
+        assert session.get(Entity, b_entity) is not None

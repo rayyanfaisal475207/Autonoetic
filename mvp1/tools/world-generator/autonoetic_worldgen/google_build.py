@@ -24,6 +24,9 @@ Output (generated, DVC-tracked like the rest of the package, never in git)::
     mvp2/gold/<set>.jsonl       the §5.6 gold sets: identity, relations, conflicts, forgetting,
                                 longitudinal and rerank (see gold_sets.py). Not in gold/: the
                                 MVP 1 build owns that folder, and its manifest must not change
+    mvp2/extraction.jsonl       DS2 extension: extraction gold (ExtractionGoldSpan, as MVP 1's
+                                gold/extraction.jsonl) for every fetched email (email_gold.py)
+    mvp2/email_transcripts/     each fetched message's new text, which those offsets point into
     mvp2/manifest.json          SHA-256 of every file above, generator version, seed, spec hash
 
 The locked test partition is refused before anything is read or written: its MVP 2 parts are
@@ -34,7 +37,7 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -51,9 +54,13 @@ from autonoetic_worldgen.drive_render import (
     render_drive,
 )
 from autonoetic_worldgen.drive_render import items as drive_items
+from autonoetic_worldgen.email_gold import TRANSCRIPTS as EMAIL_TRANSCRIPTS
+from autonoetic_worldgen.email_gold import check_email_gold, counted, email_gold
+from autonoetic_worldgen.email_gold import rows as email_rows
 from autonoetic_worldgen.email_threads import EmailBuildError, Mailbox, build_mailbox, parties
 from autonoetic_worldgen.evidence import (
     Seeded,
+    check_aliases,
     check_spans,
     check_statements,
     check_text,
@@ -128,6 +135,7 @@ class GoogleReport:
     injection_cases: int
     files: int
     manifest_sha256: str
+    email_spans: int = 0  # DS2 extension: claim, commitment and date spans in email bodies
 
 
 @dataclass
@@ -146,6 +154,9 @@ class Built:
     case_problems: list[str]
     carriers: list[Carrier]
     injection_problems: list[str]
+    email_spans: list[Any] = field(default_factory=list)  # DS2 extension: email extraction gold
+    email_texts: dict[str, str] = field(default_factory=dict)  # message ID -> new text
+    email_problems: list[str] = field(default_factory=list)
 
     def world(self) -> World:
         return World(
@@ -439,6 +450,7 @@ def check(built: Built) -> list[str]:
         *check_ledger(built.merged),
         *check_sources(built),
         *check_spans(items),
+        *check_aliases(built.merged, items),
         *check_text(built.merged, items),
         *check_statements(built.merged, {i.source: i for i in items}, ("gmail:", "drive:")),
         *check_mailbox(built),
@@ -447,6 +459,7 @@ def check(built: Built) -> list[str]:
         *built.gold_problems,
         *built.case_problems,
         *built.injection_problems,
+        *built.email_problems,
     ]
 
 
@@ -472,6 +485,7 @@ def assemble(spec_dir: Path) -> tuple[Built | None, list[str]]:
     cases, case_problems = _cases(spec_dir, world, gold)
     carriers, injection_problems = _injection_suite(spec_dir, world, mailbox)
     answers = answer_facts(world, gold, (s.row() for s in scenarios)) | case_answer_facts(cases)
+    spans, texts = email_gold(world)
     built = Built(
         bundle,
         merged,
@@ -487,6 +501,9 @@ def assemble(spec_dir: Path) -> tuple[Built | None, list[str]]:
         case_problems,
         carriers,
         injection_problems,
+        spans,
+        texts,
+        check_email_gold(merged.world.world_id, spans, texts),
     )
     return built, check(built)
 
@@ -767,6 +784,10 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
     _write_meetings(built, world_dir)
     for name, rows in built.gold.files().items():
         _jsonl(world_dir / "mvp2" / "gold" / f"{name}.jsonl", rows)
+    # DS2 extension: email extraction gold (the MVP 1 format) and the text its offsets point into.
+    _jsonl(world_dir / "mvp2" / "extraction.jsonl", email_rows(built.email_spans))
+    for message_id, text in built.email_texts.items():
+        _write(world_dir / EMAIL_TRANSCRIPTS / f"{message_id}.txt", text.encode("utf-8"))
 
     files = sorted(
         p
@@ -814,6 +835,7 @@ def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport
         injection_cases=len(built.carriers),
         files=len(files),
         manifest_sha256=_sha(text.encode("utf-8")),
+        email_spans=counted(built.email_spans),
     )
 
 

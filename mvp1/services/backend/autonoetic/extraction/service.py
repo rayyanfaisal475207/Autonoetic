@@ -60,6 +60,9 @@ from autonoetic.extraction.prompt import (
     VALUE_PROMPT_VERSION,
 )
 from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
+from autonoetic.identity.mentions import Origin, SourceType, make_mention
+from autonoetic.identity.normalize import name_block_key, normalize_email
+from autonoetic.identity.resolver import resolve_mention
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
 from autonoetic.memory.entities import resolve_entity
@@ -243,6 +246,14 @@ def _proposal(
     )
 
 
+def _identifiers(name: str, email: str | None) -> frozenset[str]:
+    found = {f"name:{key}"} if (key := name_block_key(name)) else set()
+    address = normalize_email(email)
+    if address:
+        found.add(f"email:{address}")
+    return frozenset(found)
+
+
 def _persist_batch(
     session: Session, ctx: _Context, run: ExtractionRun, batch: BatchVerification, now: datetime
 ) -> tuple[int, int, int]:
@@ -251,18 +262,63 @@ def _persist_batch(
         batch.document_kind, (ctx.default_authority, ctx.default_reliability)
     )
     entities: dict[str, UUID] = {}
+    people = {
+        m.ref: _identifiers(m.name, m.email)
+        for m in batch.entities
+        if m.entity_type.value == "person" and not m.is_self
+    }
     for mention in batch.entities:
         evidence_id = _evidence(session, ctx, mention.span, authority, reliability, now)
-        entity = resolve_entity(
-            session,
-            ctx.user_id,
-            name=mention.name,
-            entity_type=mention.entity_type.value,
-            email=mention.email,
-            is_self=mention.is_self,
-            now=now,
-        )
-        entities[mention.ref] = entity.id
+        if mention.entity_type.value == "person":
+            # People go through identity resolution (MVP2 1): an extracted name never merges
+            # with anyone on its own; the same name again in this item is the same mention.
+            resolution = resolve_mention(
+                session,
+                ctx.user_id,
+                make_mention(
+                    source_type=SourceType.EXTRACTION,
+                    origin=Origin.EXTRACTION,
+                    name=mention.name,
+                    email=mention.email,
+                    observed_at=ctx.anchor,
+                    source_item_id=ctx.item_id,
+                    evidence_id=evidence_id,
+                    role="mentioned",
+                    is_self=mention.is_self,
+                ),
+                now,
+                co_mentions=frozenset().union(
+                    *(ids for ref, ids in people.items() if ref != mention.ref)
+                ),
+            )
+            if resolution is None:  # a person the user deleted is not learned again
+                _proposal(
+                    session,
+                    ctx,
+                    run.id,
+                    "entity_mention",
+                    {"span": _span_json(mention.span)},
+                    now,
+                    status="rejected",
+                    evidence_id=evidence_id,
+                    confidence=mention.confidence,
+                    decided_by="rule",
+                    reject_reason="deleted_person",
+                )
+                rejected += 1
+                continue
+            entity_id = resolution.entity_id
+        else:
+            entity_id = resolve_entity(
+                session,
+                ctx.user_id,
+                name=mention.name,
+                entity_type=mention.entity_type.value,
+                email=mention.email,
+                is_self=mention.is_self,
+                now=now,
+            ).id
+        entities[mention.ref] = entity_id
         mention_contract = EntityMentionProposal(
             mention_ref=mention.ref,
             text=mention.name,
@@ -286,11 +342,27 @@ def _persist_batch(
             evidence_id=evidence_id,
             confidence=mention.confidence,
             decided_by="rule",
-            entity_id=entity.id,
+            entity_id=entity_id,
         )
         accepted += 1
 
     for claim in batch.claims:
+        refs = [claim.subject_ref] + ([claim.object_ref] if claim.object_ref else [])
+        if any(ref not in entities for ref in refs):
+            _proposal(
+                session,
+                ctx,
+                run.id,
+                "claim",
+                {"subject_ref": claim.subject_ref, "predicate": claim.predicate.value},
+                now,
+                status="rejected",
+                confidence=claim.confidence,
+                decided_by="rule",
+                reject_reason="deleted_person",
+            )
+            rejected += 1
+            continue
         claim_authority, claim_reliability = HEARSAY if claim.hearsay else (authority, reliability)
         evidence_id = _evidence(
             session, ctx, claim.evidence, claim_authority, claim_reliability, now

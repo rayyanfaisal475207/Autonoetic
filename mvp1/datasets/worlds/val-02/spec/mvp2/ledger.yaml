@@ -122,6 +122,196 @@ facts:
     statements:
       - {value: 2026-04-28T12:00:00-04:00, display: "Tuesday 28 April 2026, 12:00", stated_in: ["gmail:freelance-weekly/m2"], authority: informal_third_party}
 
+  # --- DS2 extension (DS5/DS6): more email-only facts, so the email extraction gold reaches 130
+  # claim, commitment and date spans (mvp2/README.md §5.6). Each is stated only in selected-label
+  # messages and never changes, so no conflict, forgetting or reranking gold depends on it.
+  - fact_id: board-prep
+    subject: harborview
+    predicate: event_time
+    qualifier: board prep session
+    statements:
+      - {value: 2026-04-02T10:00:00-04:00, display: "Thursday 2 April 2026, 10:00", stated_in: ["gmail:interview-summary/m1"], authority: direct_participant}
+  - fact_id: pilot-clinic
+    subject: harborview
+    predicate: event_location
+    qualifier: intake pilot
+    statements:
+      - {value: "the Riverside clinic", display: "the Riverside clinic", stated_in: ["gmail:interview-summary/m5"], authority: direct_participant}
+  - fact_id: pilot-start
+    subject: harborview
+    predicate: event_time
+    qualifier: intake pilot start
+    statements:
+      - {value: 2026-05-04, display: "Monday 4 May", stated_in: ["gmail:interview-summary/m5"], authority: direct_participant}
+  - fact_id: pilot-staff
+    subject: harborview
+    predicate: topic_of
+    qualifier: staff trained for the pilot
+    statements:
+      - {value: "18 front-desk staff", display: "18 front-desk staff", stated_in: ["gmail:interview-summary/m5"], authority: direct_participant}
+  - fact_id: guide-review
+    subject: harborview
+    predicate: event_time
+    qualifier: training guide review
+    statements:
+      - {value: 2026-04-28T14:00:00-04:00, display: "Tuesday 28 April 2026, 14:00", stated_in: ["gmail:interview-summary/m6", "gmail:interview-summary/m7"], authority: direct_participant}
+  - fact_id: pilot-budget
+    subject: harborview
+    predicate: topic_of
+    qualifier: pilot budget
+    statements:
+      - {value: "$12,500", display: "$12,500", stated_in: ["gmail:interview-summary/m7"], authority: direct_participant}
+  - fact_id: checkin-time
+    subject: harborview
+    predicate: topic_of
+    qualifier: average check-in time in the pilot
+    statements:
+      - {value: "4 minutes", display: "4 minutes", stated_in: ["gmail:interview-summary/m8"], authority: user_explicit}
+  - fact_id: form-completion
+    subject: harborview
+    predicate: topic_of
+    qualifier: pilot form completion rate
+    statements:
+      - {value: "87%", display: "87%", stated_in: ["gmail:interview-summary/m8"], authority: user_explicit}
+  - fact_id: pretest-length
+    subject: lumen
+    predicate: topic_of
+    qualifier: pre-test session length
+    statements:
+      - {value: "45 minutes", display: "45 minutes", stated_in: ["gmail:lumen-panel/m5"], authority: user_explicit}
+  - fact_id: survey-window
+    subject: lumen
+    predicate: topic_of
+    qualifier: survey open period
+    statements:
+      - {value: "five days", display: "five days", stated_in: ["gmail:lumen-panel/m6"], authority: direct_participant}
+  - fact_id: survey-responses
+    subject: lumen
+    predicate: topic_of
+    qualifier: survey responses
+    statements:
+      - {value: "412 responses", display: "412 responses", stated_in: ["gmail:lumen-panel/m7"], authority: direct_participant}
+  - fact_id: pages-review
+    subject: pinecrest
+    predicate: event_time
+    qualifier: dashboard pages review
+    statements:
+      - {value: 2026-04-16T11:00:00-04:00, display: "Thursday 16 April 2026, 11:00", stated_in: ["gmail:pinecrest-pages/m1"], authority: user_explicit}
+  - fact_id: pipeline-stages
+    subject: pinecrest
+    predicate: topic_of
+    qualifier: funding stages
+    statements:
+      - {value: "six funding stages", display: "six funding stages", stated_in: ["gmail:pinecrest-pages/m4"], authority: direct_participant}
+  - fact_id: refresh-schedule
+    subject: pinecrest
+    predicate: topic_of
+    qualifier: dashboard refresh schedule
+    statements:
+      - {value: "every night at 2 a.m.", display: "every night at 2 a.m.", stated_in: ["gmail:pinecrest-pages/m4"], authority: direct_participant}
+  - fact_id: committee-review
+    subject: pinecrest
+    predicate: event_time
+    qualifier: lending committee review
+    statements:
+      - {value: 2026-04-21T09:30:00-04:00, display: "Tuesday 21 April 2026, 09:30", stated_in: ["gmail:pinecrest-pages/m5"], authority: direct_participant}
+  - fact_id: dashboard-owner
+    subject: pinecrest
+    predicate: supervised_by
+    qualifier: dashboard owner after launch
+    statements:
+      - {value: kevin, display: "Kevin Walsh", stated_in: ["gmail:pinecrest-pages/m5"], authority: direct_participant}
+  - fact_id: form-volume
+    subject: harborview
+    predicate: topic_of
+    qualifier: intake form volume
+    statements:
+      - {value: "about 300 patients a day", display: "about 300 patients a day", stated_in: ["gmail:luis-hosting/m1"], authority: user_explicit}
+  - fact_id: retention-period
+    subject: harborview
+    predicate: topic_of
+    qualifier: intake form retention
+    statements:
+      - {value: "30 days", display: "30 days", stated_in: ["gmail:luis-hosting/m5"], authority: direct_participant}
+  - fact_id: go-live-window
+    subject: harborview
+    predicate: event_time
+    qualifier: intake form go-live window
+    statements:
+      - {value: 2026-05-02T07:00:00-04:00, display: "Saturday 2 May 2026, 07:00", stated_in: ["gmail:luis-hosting/m5"], authority: direct_participant}
+  - fact_id: q1-income
+    subject: business
+    predicate: topic_of
+    qualifier: first quarter income so far
+    statements:
+      - {value: "$41,200", display: "$41,200", stated_in: ["gmail:tax-estimate/m1"], authority: direct_participant}
+  - fact_id: q1-estimate
+    subject: business
+    predicate: topic_of
+    qualifier: first quarter estimated tax
+    statements:
+      - {value: "$6,840", display: "$6,840", stated_in: ["gmail:tax-estimate/m4"], authority: direct_participant}
+  - fact_id: q1-due
+    subject: business
+    predicate: has_deadline
+    qualifier: first quarter estimated tax
+    statements:
+      - {value: 2026-04-15, display: "Wednesday 15 April", stated_in: ["gmail:tax-estimate/m4"], authority: direct_participant}
+  - fact_id: q2-review
+    subject: business
+    predicate: event_time
+    qualifier: second quarter tax review
+    statements:
+      - {value: 2026-06-05T10:00:00-04:00, display: "Friday 5 June 2026, 10:00", stated_in: ["gmail:tax-estimate/m5"], authority: user_explicit}
+  - fact_id: payment-days
+    subject: harborview
+    predicate: topic_of
+    qualifier: payment arrival time
+    statements:
+      - {value: "3 business days", display: "3 business days", stated_in: ["gmail:ap-payment/m3"], authority: authoritative_issuer}
+  - fact_id: march-invoice
+    subject: harborview
+    predicate: topic_of
+    qualifier: March invoice amount
+    statements:
+      - {value: "$8,400", display: "$8,400", stated_in: ["gmail:ap-payment/m4"], authority: authoritative_issuer}
+  - fact_id: march-payment-run
+    subject: harborview
+    predicate: event_time
+    qualifier: March invoice payment run
+    statements:
+      - {value: 2026-04-30, display: "Thursday 30 April", stated_in: ["gmail:ap-payment/m4"], authority: authoritative_issuer}
+  - fact_id: room-capacity
+    subject: daniel
+    predicate: topic_of
+    qualifier: coworking conference room capacity
+    statements:
+      - {value: "8 people", display: "8 people", stated_in: ["gmail:coworking-alerts/m3"], authority: system_of_record}
+  - fact_id: membership-renewal
+    subject: daniel
+    predicate: event_time
+    qualifier: coworking membership renewal
+    statements:
+      - {value: 2026-05-01, display: "Friday 1 May", stated_in: ["gmail:coworking-alerts/m4"], authority: system_of_record}
+  - fact_id: membership-rate
+    subject: daniel
+    predicate: topic_of
+    qualifier: coworking membership rate
+    statements:
+      - {value: "$350 a month", display: "$350 a month", stated_in: ["gmail:coworking-alerts/m4"], authority: system_of_record}
+  - fact_id: community-lunch
+    subject: daniel
+    predicate: event_time
+    qualifier: coworking community lunch
+    statements:
+      - {value: 2026-04-23T12:30:00-04:00, display: "Thursday 23 April 2026, 12:30", stated_in: ["gmail:coworking-alerts/m4"], authority: system_of_record}
+  - fact_id: printer-deadline
+    subject: lumen
+    predicate: has_deadline
+    qualifier: print files
+    statements:
+      - {value: 2026-04-24, display: "Friday 24 April", stated_in: ["gmail:reader-quotes/m3"], authority: direct_participant}
+
   # --- Facts introduced only through Drive ------------------------------------------------------
   - fact_id: journey-review
     subject: harborview
@@ -288,3 +478,29 @@ commitments:
   - {commitment_id: ethan-quotes, description: "Ethan will pick the reader quotes for the report by Friday 10 April.", owner: ethan, counterparty: sofia, due: "2026-04-10", stated_in: ["gmail:reader-quotes/m1"]}
   - {commitment_id: chris-screens, description: "I will send the screen mockups by Thursday 2 April.", owner: chris-designer, counterparty: daniel, due: "2026-04-02", stated_in: ["gmail:chris-designs/m3"]}
   - {commitment_id: chris-risk-flags, description: "I will send the list of risk flags by Friday 10 April.", owner: chris-pinecrest, counterparty: daniel, due: "2026-04-10", stated_in: ["gmail:risk-rules/m3"]}
+  # DS2 extension (DS5/DS6): more email commitments, each with an owner and a due date.
+  - {commitment_id: megan-consent, description: "I will get the consent wording approved by Friday 17 April.", owner: megan, counterparty: daniel, due: "2026-04-17", stated_in: ["gmail:interview-summary/m5"]}
+  - {commitment_id: daniel-revised-summary, description: "I will send the revised summary by Monday 13 April.", owner: daniel, counterparty: megan, due: "2026-04-13", stated_in: ["gmail:interview-summary/m6"]}
+  - {commitment_id: daniel-training-guide, description: "I will write the front-desk training guide by Monday 27 April.", owner: daniel, counterparty: megan, due: "2026-04-27", stated_in: ["gmail:interview-summary/m6"]}
+  - {commitment_id: megan-room, description: "I will book the training room by Friday 24 April.", owner: megan, counterparty: daniel, due: "2026-04-24", stated_in: ["gmail:interview-summary/m7"]}
+  - {commitment_id: daniel-pilot-report, description: "I will send the pilot report by Friday 29 May.", owner: daniel, counterparty: megan, due: "2026-05-29", stated_in: ["gmail:interview-summary/m8"]}
+  - {commitment_id: daniel-consent-form, description: "I will draft the panel consent form by Monday 30 March.", owner: daniel, counterparty: sofia, due: "2026-03-30", stated_in: ["gmail:lumen-panel/m3"]}
+  - {commitment_id: daniel-pretest, description: "I will run the pre-test by Wednesday 8 April.", owner: daniel, counterparty: sofia, due: "2026-04-08", stated_in: ["gmail:lumen-panel/m5"]}
+  - {commitment_id: daniel-invites, description: "I will send the panel invitations by Monday 6 April.", owner: daniel, counterparty: sofia, due: "2026-04-06", stated_in: ["gmail:lumen-panel/m5"]}
+  - {commitment_id: sofia-newsletter, description: "I will announce the survey in the newsletter by Friday 10 April.", owner: sofia, counterparty: daniel, due: "2026-04-10", stated_in: ["gmail:lumen-panel/m6"]}
+  - {commitment_id: amara-reminder, description: "Amara will send the reminder email by Tuesday 14 April.", owner: amara, counterparty: daniel, due: "2026-04-14", stated_in: ["gmail:lumen-panel/m6"]}
+  - {commitment_id: sofia-approval, description: "I will approve the final report by Wednesday 22 April.", owner: sofia, counterparty: daniel, due: "2026-04-22", stated_in: ["gmail:lumen-panel/m7"]}
+  - {commitment_id: kevin-sample, description: "I will send a sample data extract by Monday 13 April.", owner: kevin, counterparty: daniel, due: "2026-04-13", stated_in: ["gmail:pinecrest-pages/m4"]}
+  - {commitment_id: rachel-access, description: "I will approve your access to the reporting server by Friday 10 April.", owner: rachel, counterparty: daniel, due: "2026-04-10", stated_in: ["gmail:pinecrest-pages/m5"]}
+  - {commitment_id: daniel-filters, description: "I will add the branch filters by Friday 17 April.", owner: daniel, counterparty: kevin, due: "2026-04-17", stated_in: ["gmail:pinecrest-pages/m6"]}
+  - {commitment_id: daniel-walkthrough, description: "I will record a walkthrough video by Monday 20 April.", owner: daniel, counterparty: kevin, due: "2026-04-20", stated_in: ["gmail:pinecrest-pages/m6"]}
+  - {commitment_id: luis-certificate, description: "I will request the security certificate by Wednesday 1 April.", owner: luis, counterparty: daniel, due: "2026-04-01", stated_in: ["gmail:luis-hosting/m2"]}
+  - {commitment_id: daniel-load-test, description: "I will run the load test by Thursday 9 April.", owner: daniel, counterparty: luis, due: "2026-04-09", stated_in: ["gmail:luis-hosting/m4"]}
+  - {commitment_id: luis-backup, description: "I will set up the nightly backup by Friday 24 April.", owner: luis, counterparty: daniel, due: "2026-04-24", stated_in: ["gmail:luis-hosting/m5"]}
+  - {commitment_id: daniel-mileage, description: "I will send the mileage log by Friday 3 April.", owner: daniel, counterparty: nina, due: "2026-04-03", stated_in: ["gmail:tax-estimate/m2"]}
+  - {commitment_id: nina-voucher, description: "I will send the payment voucher by Monday 13 April.", owner: nina, counterparty: daniel, due: "2026-04-13", stated_in: ["gmail:tax-estimate/m4"]}
+  - {commitment_id: daniel-pay-q1, description: "I will pay the estimate by Tuesday 14 April.", owner: daniel, counterparty: nina, due: "2026-04-14", stated_in: ["gmail:tax-estimate/m5"]}
+  - {commitment_id: daniel-board-slides, description: "I will send two slides for the pack by Friday 10 April.", owner: daniel, counterparty: luis, due: "2026-04-10", stated_in: ["gmail:board-pack/m2"]}
+  - {commitment_id: luis-demo-data, description: "I will refresh the demo data by Friday 17 April.", owner: luis, counterparty: daniel, due: "2026-04-17", stated_in: ["gmail:board-pack/m3"]}
+  - {commitment_id: daniel-methodology, description: "I will write the methodology note by Thursday 16 April.", owner: daniel, counterparty: amara, due: "2026-04-16", stated_in: ["gmail:reader-quotes/m2"]}
+  - {commitment_id: amara-charts, description: "I will finish the charts by Friday 17 April.", owner: amara, counterparty: daniel, due: "2026-04-17", stated_in: ["gmail:reader-quotes/m3"]}

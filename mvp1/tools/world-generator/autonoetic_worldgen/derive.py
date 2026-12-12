@@ -1,6 +1,7 @@
 """Evaluation cases (§5.5) and extraction gold (DS2) derived from the ledger and transcripts."""
 
 import re
+from collections.abc import Callable, Iterable
 from datetime import date, datetime
 
 from autonoetic_contracts.extraction import EntityType, Predicate
@@ -18,6 +19,7 @@ from autonoetic_contracts.worlds import (
 from autonoetic_worldgen.checks import Transcripts
 from autonoetic_worldgen.spec import CaseSpec, WorldSpecBundle
 from autonoetic_worldgen.state import WorldState
+from autonoetic_worldgen.text import Span
 
 AUTO_FORBID = {
     CaseCategory.CURRENT_AFTER_CHANGE,
@@ -162,111 +164,127 @@ def _mentions(
 
 
 def build_gold(bundle: WorldSpecBundle, transcripts: Transcripts) -> list[ExtractionGoldSpan]:
-    world_id = bundle.world.world_id
     spans: list[ExtractionGoldSpan] = []
     for (doc_id, version), transcript in sorted(transcripts.items()):
         source = f"{doc_id}@{version}"
-        for index, span in enumerate(transcript.spans):
-            refs: list[str | None] = []
-            base = {
-                "span_id": f"{source}#{index:03d}",
-                "world_id": world_id,
-                "doc_id": doc_id,
-                "version": version,
-                "char_start": span.start,
-                "char_end": span.end,
-                "quote": span.text,
-            }
-            if span.kind == "mention":  # a name that only refers (attendance, "Ask X"): no gold
-                continue
-            if span.kind == "entity":
-                entity_type = {
-                    "person": EntityType.PERSON,
-                    "organization": EntityType.ORGANIZATION,
-                }.get(span.detail or "", EntityType.PROJECT)
+        spans += transcript_gold(bundle, transcript.spans, doc_id, version, source)
+    return spans
+
+
+def transcript_gold(
+    bundle: WorldSpecBundle,
+    rendered: Iterable[Span],
+    doc_id: str,
+    version: int,
+    span_prefix: str,
+    origin: Callable[[Span], str] | None = None,
+) -> list[ExtractionGoldSpan]:
+    """The extraction gold of one text's spans (the DS2 rule).
+
+    ``origin`` names the source whose ledger statement a fact span is; by default the text's
+    own ``doc_id@version``. An email that forwards another states the original's statements.
+    """
+    world_id = bundle.world.world_id
+    own = f"{doc_id}@{version}"
+    spans: list[ExtractionGoldSpan] = []
+    for index, span in enumerate(rendered):
+        source = origin(span) if origin is not None else own
+        refs: list[str | None] = []
+        base = {
+            "span_id": f"{span_prefix}#{index:03d}",
+            "world_id": world_id,
+            "doc_id": doc_id,
+            "version": version,
+            "char_start": span.start,
+            "char_end": span.end,
+            "quote": span.text,
+        }
+        if span.kind in ("mention", "header"):  # a name that only refers; a forward's header
+            continue
+        if span.kind == "entity":
+            entity_type = {
+                "person": EntityType.PERSON,
+                "organization": EntityType.ORGANIZATION,
+            }.get(span.detail or "", EntityType.PROJECT)
+            spans.append(
+                ExtractionGoldSpan(
+                    **base,
+                    kind=GoldSpanKind.ENTITY,
+                    entity_type=entity_type,
+                    entity_ref=span.ref,
+                )
+            )
+        elif span.kind == "email":
+            spans.append(
+                ExtractionGoldSpan(
+                    **base,
+                    kind=GoldSpanKind.CLAIM,
+                    predicate=Predicate.EMAIL_OF,
+                    entity_ref=span.ref,
+                    value=span.text,
+                )
+            )
+        elif span.kind == "commitment":
+            commitment = next(c for c in bundle.ledger.commitments if c.commitment_id == span.ref)
+            spans.append(
+                ExtractionGoldSpan(
+                    **base,
+                    kind=GoldSpanKind.COMMITMENT,
+                    entity_ref=commitment.owner,
+                    value=commitment.due or None,
+                )
+            )
+            refs = [commitment.owner, commitment.counterparty]
+            due_text = _DUE_TEXT.findall(span.text) if commitment.due else []
+            if len(due_text) == 1:  # "… by Friday 6 February": the due date is a date span
+                start = span.text.index(due_text[0])
                 spans.append(
                     ExtractionGoldSpan(
-                        **base,
+                        **{
+                            **base,
+                            "span_id": f"{span_prefix}#{index:03d}.d1",
+                            "char_start": span.start + start,
+                            "char_end": span.start + start + len(due_text[0]),
+                            "quote": due_text[0],
+                        },
+                        kind=GoldSpanKind.DATE,
+                        entity_ref=commitment.owner or bundle.persona.self_id,
+                        predicate=Predicate.DUE_DATE,
+                        value=commitment.due,
+                    )
+                )
+        else:
+            fact = bundle.fact(span.ref)
+            statement = next(s for s in fact.statements if source in s.stated_in)
+            is_date = isinstance(statement.value, datetime | date)
+            spans.append(
+                ExtractionGoldSpan(
+                    **base,
+                    kind=GoldSpanKind.DATE if is_date else GoldSpanKind.CLAIM,
+                    fact_id=fact.fact_id,
+                    entity_ref=fact.subject if fact.subject != "self" else bundle.persona.self_id,
+                    predicate=fact.predicate,
+                    value=_value_text(statement.value),
+                )
+            )
+            value = statement.value if isinstance(statement.value, str) else None
+            refs = [value, fact.subject]
+        if span.kind in ("fact", "commitment"):
+            for number, (start, end, ref, entity_type) in enumerate(
+                _mentions(bundle, span.text, refs), start=1
+            ):
+                spans.append(
+                    ExtractionGoldSpan(
+                        **{
+                            **base,
+                            "span_id": f"{span_prefix}#{index:03d}.e{number}",
+                            "char_start": span.start + start,
+                            "char_end": span.start + end,
+                            "quote": span.text[start:end],
+                        },
                         kind=GoldSpanKind.ENTITY,
                         entity_type=entity_type,
-                        entity_ref=span.ref,
+                        entity_ref=ref,
                     )
                 )
-            elif span.kind == "email":
-                spans.append(
-                    ExtractionGoldSpan(
-                        **base,
-                        kind=GoldSpanKind.CLAIM,
-                        predicate=Predicate.EMAIL_OF,
-                        entity_ref=span.ref,
-                        value=span.text,
-                    )
-                )
-            elif span.kind == "commitment":
-                commitment = next(
-                    c for c in bundle.ledger.commitments if c.commitment_id == span.ref
-                )
-                spans.append(
-                    ExtractionGoldSpan(
-                        **base,
-                        kind=GoldSpanKind.COMMITMENT,
-                        entity_ref=commitment.owner,
-                        value=commitment.due or None,
-                    )
-                )
-                refs = [commitment.owner, commitment.counterparty]
-                due_text = _DUE_TEXT.findall(span.text) if commitment.due else []
-                if len(due_text) == 1:  # "… by Friday 6 February": the due date is a date span
-                    start = span.text.index(due_text[0])
-                    spans.append(
-                        ExtractionGoldSpan(
-                            **{
-                                **base,
-                                "span_id": f"{source}#{index:03d}.d1",
-                                "char_start": span.start + start,
-                                "char_end": span.start + start + len(due_text[0]),
-                                "quote": due_text[0],
-                            },
-                            kind=GoldSpanKind.DATE,
-                            entity_ref=commitment.owner or bundle.persona.self_id,
-                            predicate=Predicate.DUE_DATE,
-                            value=commitment.due,
-                        )
-                    )
-            else:
-                fact = bundle.fact(span.ref)
-                statement = next(s for s in fact.statements if source in s.stated_in)
-                is_date = isinstance(statement.value, datetime | date)
-                spans.append(
-                    ExtractionGoldSpan(
-                        **base,
-                        kind=GoldSpanKind.DATE if is_date else GoldSpanKind.CLAIM,
-                        fact_id=fact.fact_id,
-                        entity_ref=fact.subject
-                        if fact.subject != "self"
-                        else bundle.persona.self_id,
-                        predicate=fact.predicate,
-                        value=_value_text(statement.value),
-                    )
-                )
-                value = statement.value if isinstance(statement.value, str) else None
-                refs = [value, fact.subject]
-            if span.kind in ("fact", "commitment"):
-                for number, (start, end, ref, entity_type) in enumerate(
-                    _mentions(bundle, span.text, refs), start=1
-                ):
-                    spans.append(
-                        ExtractionGoldSpan(
-                            **{
-                                **base,
-                                "span_id": f"{source}#{index:03d}.e{number}",
-                                "char_start": span.start + start,
-                                "char_end": span.start + end,
-                                "quote": span.text[start:end],
-                            },
-                            kind=GoldSpanKind.ENTITY,
-                            entity_type=entity_type,
-                            entity_ref=ref,
-                        )
-                    )
     return spans

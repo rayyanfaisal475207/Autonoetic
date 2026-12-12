@@ -10,11 +10,17 @@ the empty columns at the right (``Y``/``N`` columns take ``Y`` or ``N``):
   and upload suite, with the carrier to open.
 * ``mvp2-threads.csv``: every email thread with its §5.2 type, labels and planted behaviour.
 * ``mvp2-drive.csv``: every Drive file, picked or not, with its versions and timeline.
-* ``mvp2-meetings.csv``: every meeting scenario and variant (DS6a), two reviewer columns.
+* ``mvp2-meetings.csv``: every meeting scenario and variant (DS6a). ``reviewers`` says who fills
+  it: reviewers A and B, separately, for every high-complexity row (then the agreed final
+  column), reviewer A for the others.
 * ``mvp2-identity.csv`` and ``mvp2-relations.csv``: a fixed 20% sample of the identity pairs
   (DS5a) and relations (DS5b), each reason or predicate represented, for two annotators (A and
   B) and an agreed final column.
 * ``mvp2-conflicts.csv``: every planted conflict (DS6b) with the expected selection and reason.
+* ``mvp2-ds2-spans.csv`` and ``mvp2-ds2-messages.csv``: the DS2 extension's double annotation,
+  a fixed sample of fetched messages holding at least 20% of the email extraction gold, with
+  every gold span in them, for annotators A and B and agreed final columns (as MVP 1's
+  ``ds2-spans.csv`` and ``ds2-docs.csv``).
 * ``mvp2-README.md``: which sheet answers which §5.7 checklist item, and the automatic
   pre-checks (domains, name collisions, role and personal addresses).
 
@@ -26,24 +32,53 @@ import hashlib
 import json
 import math
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from autonoetic_worldgen.audit import AuditError, _csv, _read_csv, accepted, audit_dir, reserved
+from autonoetic_worldgen.audit import (
+    SIGN_OFF,
+    AuditError,
+    ScoreReport,
+    _csv,
+    _line,
+    _read_csv,
+    _yn,
+    accepted,
+    audit_dir,
+    cohen_kappa,
+    reserved,
+)
+from autonoetic_worldgen.email_gold import TRANSCRIPTS as EMAIL_TRANSCRIPTS
 from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
 from autonoetic_worldgen.spec import load_spec
 
 SAMPLE_SHARE = 0.20  # DS5a and DS5b: 20% double-annotated (mvp2/README.md §5.6)
+REVIEWERS = {True: "A and B", False: "A"}  # DS6a: two reviewers per high-complexity scenario
 ANSWER_COLUMNS: dict[str, tuple[str, ...]] = {
     "mvp2-cases.csv": ("answerable_Y_N", "variants_fair_Y_N", "forbidden_complete_Y_N", "comment"),
     "mvp2-injection.csv": ("realistic_Y_N", "answer_correct_Y_N", "comment"),
     "mvp2-threads.csv": ("behaviour_present_Y_N", "reads_naturally_Y_N", "comment"),
     "mvp2-drive.csv": ("content_correct_Y_N", "timeline_correct_Y_N", "comment"),
-    "mvp2-meetings.csv": ("gold_complete_A_Y_N", "gold_complete_B_Y_N", "comment"),
+    "mvp2-meetings.csv": (
+        "gold_complete_A_Y_N",
+        "gold_complete_B_Y_N",
+        "gold_complete_final_Y_N",
+        "comment",
+    ),
     "mvp2-identity.csv": ("same_A_Y_N", "same_B_Y_N", "same_final_Y_N", "comment"),
     "mvp2-relations.csv": ("correct_A_Y_N", "correct_B_Y_N", "correct_final_Y_N", "comment"),
     "mvp2-conflicts.csv": ("selection_correct_Y_N", "reason_correct_Y_N", "comment"),
+    "mvp2-ds2-spans.csv": (
+        "A_correct_Y_N",
+        "A_note",
+        "B_correct_Y_N",
+        "B_note",
+        "final_Y_N",
+        "final_note",
+    ),
+    "mvp2-ds2-messages.csv": ("missing_A", "missing_B", "missing_final"),
 }
 README = "mvp2-README.md"
 CHECKLIST = (  # (checklist item, sheet, how) from mvp2/README.md §5.2–§5.7
@@ -76,7 +111,8 @@ CHECKLIST = (  # (checklist item, sheet, how) from mvp2/README.md §5.2–§5.7
         "Meeting gold is complete for each scenario and variant; two reviewers for every "
         "high-complexity scenario (DS6a)",
         "`mvp2-meetings.csv`",
-        "Reviewers A and B separately",
+        "The `reviewers` column: A and B separately for high complexity, then "
+        "`gold_complete_final_Y_N`; A alone for the others",
     ),
     (
         "20% of identity pairs and relations double-annotated (DS5a, DS5b)",
@@ -87,6 +123,12 @@ CHECKLIST = (  # (checklist item, sheet, how) from mvp2/README.md §5.2–§5.7
         "Every planted conflict has the right selection and reason (DS6b)",
         "`mvp2-conflicts.csv`",
         "`selection_correct_Y_N`, `reason_correct_Y_N`",
+    ),
+    (
+        "20% of the email extraction gold double-annotated and adjudicated (DS2 extension)",
+        "`mvp2-ds2-spans.csv`, `mvp2-ds2-messages.csv`",
+        "A and B separately: is each span correct gold, and what does each message's gold miss? "
+        "Then agree `final_Y_N` and `missing_final` (the DS2 rule, GUIDE.md section 9)",
     ),
     (
         "No real people, organisations or addresses; header addresses on reserved domains",
@@ -304,7 +346,7 @@ def _meetings(world: _Mvp2World) -> bytes:
     name = "mvp2-meetings.csv"
     header = (
         "scenario_id", "variant", "complexity", "title", "start", "as_of", "sections",
-        "forbidden", "missing_access", *ANSWER_COLUMNS[name],
+        "forbidden", "missing_access", "reviewers", *ANSWER_COLUMNS[name],
     )  # fmt: skip
     body = []
     for row in world.rows("meetings/scenarios.jsonl"):
@@ -328,6 +370,7 @@ def _meetings(world: _Mvp2World) -> bytes:
                 sections,
                 _join(row["forbidden"]),
                 _join([_access(m) for m in row["missing_access"]]),
+                REVIEWERS[row["complexity"] == "high"],
                 *_blanks(name),
             ]  # fmt: skip
         )
@@ -424,6 +467,72 @@ def _conflicts(world: _Mvp2World) -> bytes:
     return _csv(header, body)
 
 
+def _ds2_email(world: _Mvp2World) -> tuple[bytes, bytes, int, int]:
+    """DS2 extension: a fixed sample of fetched messages holding at least 20% of the email
+    gold, with every gold span in them, for annotators A and B and an agreed final column."""
+    gold = world.rows("mvp2/extraction.jsonl")
+    messages = {m["message_id"]: m for m in world.rows("mvp2/messages.jsonl")}
+    per_message: dict[str, list[dict[str, Any]]] = {}
+    for span in gold:
+        per_message.setdefault(span["doc_id"], []).append(span)
+
+    def rank(message_id: str) -> str:
+        return hashlib.sha256(f"{world.seed}|ds2-email|{message_id}".encode()).hexdigest()
+
+    target = math.ceil(SAMPLE_SHARE * len(gold))
+    chosen: list[str] = []
+    for message_id in sorted(per_message, key=rank):
+        if sum(len(per_message[m]) for m in chosen) >= target:
+            break
+        chosen.append(message_id)
+    chosen.sort(key=lambda m: messages[m]["sent_at"])
+    spans_rows: list[list[Any]] = []
+    message_rows: list[list[Any]] = []
+    for message_id in chosen:
+        message = messages[message_id]
+        text = (world.world_dir / EMAIL_TRANSCRIPTS / f"{message_id}.txt").read_text("utf-8")
+        spans = sorted(per_message[message_id], key=lambda s: (s["char_start"], s["kind"]))
+        message_rows.append(
+            [
+                message["source"],
+                message_id,
+                f"{EMAIL_TRANSCRIPTS}/{message_id}.txt",
+                message["eml"],
+                len(spans),
+                *_blanks("mvp2-ds2-messages.csv"),
+            ]
+        )
+        for span in spans:
+            spans_rows.append(
+                [
+                    span["span_id"],
+                    message["source"],
+                    span["kind"],
+                    span.get("predicate") or span.get("entity_type") or "",
+                    span.get("entity_ref") or "",
+                    span.get("value") or "",
+                    span["quote"],
+                    _line(text, span["char_start"]),
+                    *_blanks("mvp2-ds2-spans.csv"),
+                ]
+            )
+    spans_sheet = _csv(
+        (
+            "span_id", "message", "kind", "predicate_or_type", "subject", "value", "quote",
+            "sentence", *ANSWER_COLUMNS["mvp2-ds2-spans.csv"],
+        ),
+        spans_rows,
+    )  # fmt: skip
+    messages_sheet = _csv(
+        (
+            "message", "message_id", "transcript", "eml", "gold_spans",
+            *ANSWER_COLUMNS["mvp2-ds2-messages.csv"],
+        ),
+        message_rows,
+    )  # fmt: skip
+    return spans_sheet, messages_sheet, len(spans_rows), len(gold)
+
+
 def _domains(world: _Mvp2World) -> Counter[str]:
     found: Counter[str] = Counter()
     for row in world.rows("mvp2/messages.jsonl"):
@@ -435,7 +544,11 @@ def _domains(world: _Mvp2World) -> Counter[str]:
 
 
 def _readme(
-    world: _Mvp2World, counts: dict[str, int], identity: tuple[int, int], relations: tuple[int, int]
+    world: _Mvp2World,
+    counts: dict[str, int],
+    identity: tuple[int, int],
+    relations: tuple[int, int],
+    email: tuple[int, int],
 ) -> bytes:
     generator = world.manifest["generator"]
     manifest_sha = hashlib.sha256(
@@ -468,7 +581,8 @@ def _readme(
         "build: rebuild and regenerate if it changes) |",
         "| Sheets | " + "; ".join(f"{name}: {n} rows" for name, n in counts.items()) + " |",
         f"| Samples | identity {identity[0]} of {identity[1]} pairs, relations {relations[0]} of "
-        f"{relations[1]} ({SAMPLE_SHARE:.0%}, every reason and predicate represented) |",
+        f"{relations[1]} ({SAMPLE_SHARE:.0%}, every reason and predicate represented); email "
+        f"extraction gold {email[0]} of {email[1]} spans |",
         "",
         HOW_TO,
         "",
@@ -530,6 +644,7 @@ def write_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> Mvp2Sheet
     out.mkdir(parents=True, exist_ok=True)
     identity, id_sample, id_total = _identity(world)
     relations, rel_sample, rel_total = _relations(world)
+    ds2_spans, ds2_messages, ds2_sample, ds2_total = _ds2_email(world)
     sheets = {
         "mvp2-cases.csv": _cases(world),
         "mvp2-injection.csv": _injection(world),
@@ -539,6 +654,8 @@ def write_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> Mvp2Sheet
         "mvp2-identity.csv": identity,
         "mvp2-relations.csv": relations,
         "mvp2-conflicts.csv": _conflicts(world),
+        "mvp2-ds2-spans.csv": ds2_spans,
+        "mvp2-ds2-messages.csv": ds2_messages,
     }
     counts = {name: data.count(b"\n") - 1 for name, data in sheets.items()}
     written, kept = [], []
@@ -549,9 +666,220 @@ def write_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> Mvp2Sheet
         (out / name).write_bytes(data)
         written.append(name)
     (out / README).write_bytes(
-        _readme(world, counts, (id_sample, id_total), (rel_sample, rel_total))
+        _readme(
+            world,
+            counts,
+            (id_sample, id_total),
+            (rel_sample, rel_total),
+            (ds2_sample, ds2_total),
+        )
     )
     return Mvp2SheetsReport(world.world_id, out, [*written, README], kept)
 
 
-__all__ = ["ANSWER_COLUMNS", "Mvp2SheetsReport", "write_mvp2_sheets"]
+# --- scoring (audit-score-google) ---------------------------------------------------------------
+
+SUMMARY = "mvp2-summary.md"
+
+
+@dataclass(frozen=True)
+class _Double:
+    """A sheet two people fill separately, then agree a final column."""
+
+    title: str
+    sheet: str
+    key: Callable[[dict[str, str]], str]
+    a: str
+    b: str
+    final: str
+    note: str
+    gold: str | None = None  # a column holding the gold answer the final column is compared with
+    both: Callable[[dict[str, str]], bool] = lambda row: True  # rows that need two people
+
+
+def _meeting_row(row: dict[str, str]) -> str:
+    return f"{row['scenario_id']}/{row['variant']}"
+
+
+def _high(row: dict[str, str]) -> bool:
+    return row.get("complexity") == "high"
+
+
+_DOUBLE = (
+    _Double(
+        "DS5a identity pairs", "mvp2-identity.csv", lambda r: r["pair_id"],
+        "same_A_Y_N", "same_B_Y_N", "same_final_Y_N", "comment", gold="gold_same",
+    ),
+    _Double(
+        "DS5b relations", "mvp2-relations.csv", lambda r: r["relation_id"],
+        "correct_A_Y_N", "correct_B_Y_N", "correct_final_Y_N", "comment",
+    ),
+    _Double(
+        "DS6a meeting gold", "mvp2-meetings.csv", _meeting_row, "gold_complete_A_Y_N",
+        "gold_complete_B_Y_N", "gold_complete_final_Y_N", "comment", both=_high,
+    ),
+    _Double(
+        "DS2 email spans", "mvp2-ds2-spans.csv", lambda r: r["span_id"],
+        "A_correct_Y_N", "B_correct_Y_N", "final_Y_N", "final_note",
+    ),
+)  # fmt: skip
+_SINGLE = (  # (sheet, Y/N columns, key, title)
+    ("mvp2-cases.csv", ("answerable_Y_N", "variants_fair_Y_N", "forbidden_complete_Y_N"),
+     "case_id", "§5.5 cases"),
+    ("mvp2-injection.csv", ("realistic_Y_N", "answer_correct_Y_N"), "id", "Injection cases"),
+    ("mvp2-threads.csv", ("behaviour_present_Y_N", "reads_naturally_Y_N"), "thread_id",
+     "Threads"),
+    ("mvp2-drive.csv", ("content_correct_Y_N", "timeline_correct_Y_N"), "key", "Drive files"),
+    ("mvp2-conflicts.csv", ("selection_correct_Y_N", "reason_correct_Y_N"), "conflict_id",
+     "DS6b conflicts"),
+)  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Agreement:
+    title: str
+    rows: int  # rows that need both people
+    pairs: int  # rows both filled
+    agreement: float | None
+    kappa: float | None
+    disagreements: list[str]
+    unresolved: list[str]
+    rejected: list[str]  # the final column says the gold is wrong
+    blank: int
+
+
+def _agreement(spec: _Double, rows: list[dict[str, str]]) -> Agreement:
+    need = [r for r in rows if spec.both(r)]
+    pairs = [
+        (a, b) for r in need if (a := _yn(r.get(spec.a, ""))) and (b := _yn(r.get(spec.b, "")))
+    ]
+    split = [
+        r
+        for r in need
+        if (a := _yn(r.get(spec.a, ""))) and (b := _yn(r.get(spec.b, ""))) and a != b
+    ]
+    unresolved = [spec.key(r) for r in split if not _yn(r.get(spec.final, ""))]
+    if spec.gold:
+        rejected = [r for r in rows if (f := _yn(r.get(spec.final, ""))) and f != r[spec.gold]]
+    else:
+        rejected = [
+            r
+            for r in rows
+            if _yn(r.get(spec.final, "")) == "N"
+            or (not spec.both(r) and _yn(r.get(spec.a, "")) == "N")
+        ]
+    single = [r for r in rows if not spec.both(r)]
+    blank = sum(1 for r in need if not (_yn(r.get(spec.a, "")) and _yn(r.get(spec.b, ""))))
+    blank += sum(1 for r in single if not _yn(r.get(spec.a, "")))
+    return Agreement(
+        spec.title, len(need), len(pairs),
+        sum(a == b for a, b in pairs) / len(pairs) if pairs else None,
+        cohen_kappa(pairs),
+        [spec.key(r) for r in split], unresolved,
+        [f"`{spec.key(r)}`: {r.get(spec.note, '')}".rstrip(": ") for r in rejected],
+        blank,
+    )  # fmt: skip
+
+
+def _missing(rows: list[dict[str, str]]) -> tuple[int, list[str]]:
+    """DS2 messages: (rows where A or B listed missing gold but no final answer, final lists)."""
+    blank = sum(
+        1
+        for r in rows
+        if (r.get("missing_A", "").strip() or r.get("missing_B", "").strip())
+        and not r.get("missing_final", "").strip()
+    )
+    found = [
+        f"{r['message']}: {r['missing_final']}"
+        for r in rows
+        if r.get("missing_final", "").strip() and r["missing_final"].strip().lower() != "none"
+    ]
+    return blank, found
+
+
+def score_mvp2_sheets(world_dir: Path, out_dir: Path | None = None) -> ScoreReport:
+    """Score a world's filled MVP 2 sheets and write ``mvp2-summary.md``: rows still blank, the
+    A/B agreement and Cohen's kappa of every double-annotated sheet, disagreements without a
+    final answer, gold the final column rejects, and the rows the single-reviewer sheets flag.
+    Complete only when every sheet is filled and every disagreement adjudicated."""
+    partition = world_partition(world_dir)
+    if partition not in ALLOWED_PARTITIONS:
+        raise LockedPartitionError(f"refused: {world_dir.name} is in the {partition} partition")
+    out = out_dir or audit_dir(world_dir)
+    missing = [name for name in ANSWER_COLUMNS if not (out / name).exists()]
+    if missing:
+        raise AuditError(
+            f"no sheets in {out} ({', '.join(missing)}): run `audit-sheets-google` first"
+        )
+    sheets = {name: _read_csv(out / name) for name in ANSWER_COLUMNS}
+    blank: dict[str, int] = {}
+    unresolved_total = 0
+    lines = [f"# Audit score, MVP 2 parts — {world_dir.name.upper()}", ""]
+    lines += ["## Double annotation", ""]
+    lines += [
+        "| Sheet | Rows for two people | Both filled | Agreement | Cohen's kappa | "
+        "Disagreements | Without a final answer | Gold rejected |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    details: list[str] = []
+    for spec in _DOUBLE:
+        result = _agreement(spec, sheets[spec.sheet])
+        blank[spec.sheet] = result.blank
+        unresolved_total += len(result.unresolved)
+        agreement = f"{result.agreement:.1%}" if result.agreement is not None else "–"
+        kappa = f"{result.kappa:.2f}" if result.kappa is not None else "–"
+        lines.append(
+            f"| {result.title} (`{spec.sheet}`) | {result.rows} | {result.pairs} | {agreement} | "
+            f"{kappa} | {len(result.disagreements)} | {len(result.unresolved)} | "
+            f"{len(result.rejected)} |"
+        )
+        details += [f"- {result.title}: no final answer for `{k}`" for k in result.unresolved]
+        details += [f"- {result.title}: gold rejected {r}" for r in result.rejected]
+    messages_blank, missing_found = _missing(sheets["mvp2-ds2-messages.csv"])
+    blank["mvp2-ds2-messages.csv"] = messages_blank
+    unresolved_total += messages_blank
+    details += [f"- DS2 email gold missing in {m}" for m in missing_found]
+    lines += ["", *details] if details else []
+    lines += [
+        "",
+        "Kappa: 0.8 or more is strong agreement; 0.6–0.8 acceptable, review the disagreements; "
+        "below 0.6, discuss the rule before adjudicating (GUIDE.md section 10).",
+        "",
+        "## Single-reviewer sheets",
+        "",
+    ]
+    for sheet, columns, key, title in _SINGLE:
+        rows = sheets[sheet]
+        blank[sheet] = sum(1 for r in rows if not all(_yn(r.get(c, "")) for c in columns))
+        flagged = [r for r in rows if any(_yn(r.get(c, "")) == "N" for c in columns)]
+        lines.append(f"- {title} (`{sheet}`): rows with an N: {len(flagged)} of {len(rows)}")
+        lines += [f"  - `{r[key]}`: {r.get('comment', '')}" for r in flagged]
+    complete = not any(blank.values()) and not unresolved_total
+    lines += [
+        "",
+        "## Completeness",
+        "",
+        *[f"- `{name}`: {count} row(s) still to fill" for name, count in blank.items() if count],
+        "- Every sheet is filled and every disagreement adjudicated."
+        if complete
+        else "- **Not complete.**",
+        "",
+    ]
+    text = "\n".join(lines)
+    summary = out / SUMMARY
+    if summary.exists():  # a person's sign-off below the generated part survives a re-score
+        previous = summary.read_text(encoding="utf-8")
+        if SIGN_OFF in previous:
+            text += "\n" + previous[previous.index(SIGN_OFF) :]
+    summary.write_text(text, encoding="utf-8", newline="\n")
+    return ScoreReport(world_dir.name, complete, text)
+
+
+__all__ = [
+    "ANSWER_COLUMNS",
+    "SUMMARY",
+    "Agreement",
+    "Mvp2SheetsReport",
+    "score_mvp2_sheets",
+    "write_mvp2_sheets",
+]

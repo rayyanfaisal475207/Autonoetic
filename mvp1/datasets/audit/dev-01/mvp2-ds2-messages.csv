@@ -1,0 +1,9 @@
+﻿message,message_id,transcript,eml,gold_spans,missing_A,missing_B,missing_final
+gmail:exam-hall/m3,19cb28cd5206e6a4,mvp2/email_transcripts/19cb28cd5206e6a4.txt,gmail/eml/19cb28cd5206e6a4.eml,2,,,
+gmail:fyp-chapter/m2,19cb29a90c00cf0d,mvp2/email_transcripts/19cb29a90c00cf0d.txt,gmail/eml/19cb29a90c00cf0d.eml,2,,,
+gmail:code-sprint-prep/m2,19cb9a193a072817,mvp2/email_transcripts/19cb9a193a072817.txt,gmail/eml/19cb9a193a072817.eml,2,,,
+gmail:cs403-project/m3,19cbe8c6d40d548e,mvp2/email_transcripts/19cbe8c6d40d548e.txt,gmail/eml/19cbe8c6d40d548e.eml,4,,,
+gmail:demo-prep/m1,19cf72939802598a,mvp2/email_transcripts/19cf72939802598a.txt,gmail/eml/19cf72939802598a.eml,2,,,
+gmail:demo-prep/m4,19cfa61330042532,mvp2/email_transcripts/19cfa61330042532.txt,gmail/eml/19cfa61330042532.eml,2,,,
+gmail:ali-api/m3,19d06655f0043e5c,mvp2/email_transcripts/19d06655f0043e5c.txt,gmail/eml/19d06655f0043e5c.eml,2,,,
+gmail:eval-date/m1,19d30061c000b0c9,mvp2/email_transcripts/19d30061c000b0c9.txt,gmail/eml/19d30061c000b0c9.eml,1,,,

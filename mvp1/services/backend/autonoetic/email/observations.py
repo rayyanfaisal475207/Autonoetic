@@ -4,7 +4,8 @@ Written when the message is parsed, from the normalized email, so both inputs gi
 rows (A17). The exact header is kept (``header``) and ``role`` maps it onto the shared roles:
 From, Sender and Reply-To are ``sender``; To and Cc are ``recipient``. A shared or automated
 mailbox is marked ``role_account`` and never grounds an automatic merge (REQ-4.8-03).
-Identity resolution decides what an observation means; nothing is merged here.
+Identity resolution decides what an observation means: its mention intake runs right after
+the rows are written, in the same transaction (MVP2 1).
 """
 
 from datetime import datetime
@@ -65,4 +66,10 @@ def replace_observations(
                 role_account=observation.role_account,
             )
         )
+    session.flush()
+    # Identity resolution reads the observations just written (MVP2 1, REQ-4.8-01). Imported
+    # here: the identity package uses this package's role-mailbox rule.
+    from autonoetic.identity.resolver import intake_item
+
+    intake_item(session, user_id, item_id, now)
     return len(message.observations)

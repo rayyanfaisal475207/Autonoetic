@@ -4,8 +4,9 @@ world package (a span quoted at its offsets, an email header, a calendar attende
 
 * **identity** (DS5a, E04): mention pairs across email headers, calendar attendees, documents,
   email bodies, Drive owners and first names, with the gold cluster of each mention: the same
-  person across sources (merge), a personal address (ask the user), two people who share a name
-  and a role mailbox (never merge), and different people;
+  person across sources, by a first name, by initials ("Y. Darwish") or by a nickname ("Vik")
+  (merge), a personal address (ask the user), two people who share a name and a role mailbox
+  (never merge), and different people;
 * **relations** (DS5b, E05): (subject, predicate, object, owner, status, valid time) for every
   relation fact and commitment; status ``current``, ``former`` or ``possible`` (a dispute or an
   uncertain owner) at the end of the world;
@@ -31,7 +32,7 @@ from autonoetic_contracts.enums import SourceAuthority
 from autonoetic_contracts.extraction import Predicate
 
 from autonoetic_worldgen.email_threads import Party, parties
-from autonoetic_worldgen.evidence import Seeded
+from autonoetic_worldgen.evidence import Seeded, alias_form
 from autonoetic_worldgen.meetings import World
 from autonoetic_worldgen.mvp2_state import Mvp2State, Resolution, same_value
 from autonoetic_worldgen.state import AUTHORITY_RANK
@@ -42,7 +43,9 @@ IDENTITY_QUOTAS = {  # reason -> pairs wanted (shortfalls are filled from the la
     "role_mailbox": 6,
     "personal_address": 4,
     "first_name": 6,
-    "cross_source": 22,
+    "initials": 4,
+    "nickname": 4,
+    "cross_source": 14,
     "different_person": 12,
 }
 RELATIONS_MIN = 40  # §5.6: 40 relations per world
@@ -374,8 +377,18 @@ def _domain(mention: dict[str, Any]) -> str | None:
     return email.rsplit("@", 1)[1].lower() if email else None
 
 
+def _alias(mention: dict[str, Any], names: dict[str, str]) -> str | None:
+    """``initials`` or ``nickname`` when a mention names its person another way (DS5a)."""
+    name = names.get(mention["entity"])
+    if name is None or mention["kind"] in ("email_header", "calendar_attendee", "drive_owner"):
+        return None
+    if mention["kind"] == "first_name":
+        return None
+    return alias_form(name, mention["name"])
+
+
 def _pair_reason(
-    a: dict[str, Any], b: dict[str, Any], personal: set[str]
+    a: dict[str, Any], b: dict[str, Any], personal: set[str], names: dict[str, str] | None = None
 ) -> tuple[str, bool, str] | None:
     """(reason, same, band) for a candidate pair, or None when it tests nothing new."""
     same = a["entity"] == b["entity"]
@@ -384,6 +397,11 @@ def _pair_reason(
             return None
         if {a.get("email"), b.get("email")} & personal:
             return "personal_address", True, "ask_user"
+        aliases = [f for m in (a, b) if (f := _alias(m, names or {})) is not None]
+        if aliases:
+            if len(aliases) == 2 or "first_name" in (a["kind"], b["kind"]):
+                return None  # two aliases, or an alias and a first name: nothing a name settles
+            return aliases[0], True, "merge"
         if "first_name" in (a["kind"], b["kind"]):
             if a["kind"] == b["kind"]:
                 return None
@@ -408,11 +426,12 @@ def _pair_reason(
 def identity_pairs(world: World, state: Mvp2State) -> list[dict[str, Any]]:
     found = mentions(world, state)
     personal = {a.email for a in world.email.addresses if a.kind == "personal"}
+    names = {f"person:{p.person_id}": p.name for p in world.bundle.persona.people}
     groups: dict[str, list[tuple[dict[str, Any], dict[str, Any], bool, str]]] = {
         reason: [] for reason in IDENTITY_QUOTAS
     }
     for a, b in combinations(found, 2):
-        decided = _pair_reason(a, b, personal)
+        decided = _pair_reason(a, b, personal, names)
         if decided is not None:
             reason, same, band = decided
             groups[reason].append((a, b, same, band))
@@ -964,7 +983,14 @@ def check_gold(world: World, gold: GoldSets, answers: set[str]) -> list[str]:
     if len(gold.identity) < IDENTITY_PAIRS:
         problems.append(f"identity gold: {len(gold.identity)} pairs, expected {IDENTITY_PAIRS}")
     reasons = {r["reason"] for r in gold.identity}
-    for wanted in ("name_collision", "role_mailbox", "personal_address", "cross_source"):
+    for wanted in (
+        "name_collision",
+        "role_mailbox",
+        "personal_address",
+        "cross_source",
+        "initials",
+        "nickname",
+    ):
         if wanted not in reasons:
             problems.append(f"identity gold: no {wanted} pair")
     collision = {p.person_id: p.collision_group for p in world.bundle.persona.people}
