@@ -74,16 +74,19 @@ values, resolution order, broken maps refused, corroboration rule),
 Eval: `tests/test_mvp2_conflict_replay.py` (timeline; DEV-01 against the targets and the
 baseline with `-m integration`).
 
-Gate on the final tree (local, 2026-12-13): ruff check and ruff format --check clean on all
-five packages; mypy clean on all five; unit tests: backend 506 passed, contracts 102 passed,
-mock providers 62 passed; contract schema and OpenAPI drift checks clean; api-client
-`--check` and the web `tsc --noEmit` clean. With `-m integration`: `test_isolation`,
-`test_documents`, `test_conflicts`, `test_relationships` 134 passed (earlier tree; the
-conflicts and relationships files re-run green on the final tree), the memory, temporal,
-suggestions, deletion and identity suites 191 passed on an earlier tree (11 errors there were
-argon2 out-of-memory, re-run green), eval `test_mvp2_conflict_replay` 3 passed. **Not run on
-the final tree:** the full backend integration suite, the full eval suite and the world
-generator suite (stopped when the shared D: drive ran out of space).
+Gate on the final tree (`65a8abc`, local, 2026-12-13):
+
+- ruff check and ruff format --check clean on all five packages; mypy clean on all five.
+- Unit tests: backend 506 passed, contracts 102 passed, mock providers 62 passed.
+- Contract schema drift, OpenAPI drift, api-client `--check` and the web `tsc --noEmit` clean.
+- `-m integration`, the suites for this epic: `test_conflicts`, `test_relationships`,
+  `test_isolation` and `test_identity_migration` (migrates through `0030`) **111 passed**;
+  eval `test_mvp2_conflict_replay` (E11 on DEV-01) passed.
+- Earlier trees of this branch also passed the documents, memory, temporal, suggestions,
+  deletion and identity integration suites.
+- **Not run by R4:** the full backend integration suite, the full eval suite and the world
+  generator suite. The shared machine ran out of disk; the coordinator re-runs every full
+  suite once on the merged `mvp2/rayyan` tree.
 
 ## Metrics against targets
 
