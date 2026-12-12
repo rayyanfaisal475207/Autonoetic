@@ -435,9 +435,23 @@ If a module slips by more than three working days, apply MVP 2 plan §15 (cut or
   - `main` is protected (nine required checks).
   - Each member works on their own branch, `mvp2/<member>-<module>` or one long-lived `mvp2/<member>` branch, merging `main` into it regularly.
   - Work is built, tested and reviewed on that branch. Both members' work is merged to `main` together, when both have completed their modules, through a pull request with **Create a merge commit**, so each commit keeps its author.
-  - **Exception: handoff contracts.** R0 (and any later contract the other member's work depends on) is merged to `main` as soon as it is reviewed and green, so the other member can build on it.
+  - **Exception: handoffs.** These go to `main` as soon as they are reviewed and green, so the other member can build on them: R0 (contracts, and any later contract the other member's work depends on), R1 (merged AU1, for Z6's staging proof), R6's graph and temporal request switch (for Z4's ablations) and R10's scorer adapters (for Z4 and Z7) *(widened 2026-12-13)*.
+  - **Landing on `main` (so `commit-policy` passes).** Never use GitHub's merge button: it authors the merge commit with the GitHub profile name, which is not on `.github/commit-authors.txt` (merge commits `7a6f451` and `03d8485` failed this way). Instead:
+    1. merge `origin/main` into the branch locally (`git merge --no-ff origin/main`), so git authors the merge commit with the configured name;
+    2. run the CI checks locally (ruff, mypy, the five pytest suites, the contract and OpenAPI drift checks, the web lint, typecheck, tests and build), then push the branch and open the pull request;
+    3. when CI is green and the other member has reviewed it, fast-forward `main` to the exact commit CI tested: `git push origin <branch>:main`. If `main` moved meanwhile, repeat from step 1.
+  - **Module branches.** Rayyan's modules are built on `mvp2/rayyan-<module>` branches cut from `mvp2/rayyan` and merged back into it locally with `git merge --no-ff`.
 - **Commits:** Conventional Commits under the author's own GitHub username, ending with `Refs: <epic>`, with no AI attribution (MVP 2 plan §13). Each commit passes the MVP 1 suites; no recorded MVP 1 number changes.
-- **Migrations:** in this phase only Rayyan adds them (the next free number after `0029_identity`). If a Z module needs one, Zarsham asks first, so numbers never clash.
+- **Migrations:** in this phase only Rayyan adds them. If a Z module needs one, Zarsham asks first, so numbers never clash. Numbers reserved so parallel modules don't collide (each `down_revision` is the previous number; a module built before its predecessor is merged points at the latest merged revision and is re-pointed when it is merged into `mvp2/rayyan`):
+
+  | Number | Module | Contents |
+  |---|---|---|
+  | `0030_relationships_conflicts` | R4 | `relationships`, `relationship_evidence`, conflict groups, `origin_fingerprint` index |
+  | `0031_google_identity` | R1 | `google_identity` |
+  | `0032_projection_status` | R5 | `projection_status`, sync-role user listing function |
+  | `0033_commitments_full` | R7 | commitments with owners, precision, `uncertain` and evidence |
+  | `0034_meeting_briefs` | R8 | `meeting_briefs`, `brief_items`, `brief_item_evidence`, agent runs and checkpoints |
+  | `0035_feedback_rerank` | R9 | query signatures and reranking weights, if R9 needs tables |
 - **Contracts:** whoever bumps `CONTRACTS_VERSION` regenerates the JSON schemas and the API client in the same PR. The other branch merges `main` before its own bump. R0 takes 1.5.0.
 - **Lockfiles:** if `uv.lock` changes, regenerate `requirements.txt` (CI's contract-drift check).
 - **Tracker:** the last PR of a module updates its row in MVP 2 plan §16.
