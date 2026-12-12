@@ -14,7 +14,7 @@
 | API | `GET /metrics` on the API port (8000) | The default registry. Not under `/api`, so the web app's proxy never forwards it; not in the OpenAPI description. Off with `AUTONOETIC_METRICS_ENABLED=false`. |
 | Worker (Celery) | `:9101` | Prefork children write `PROMETHEUS_MULTIPROC_DIR` (a tmpfs); the parent serves the merged values. The directory's contents are removed when the worker starts (the directory itself is the mount point and stays). |
 | Relay | `:9102` | Its own registry. Reads the outbox and the Redis queue after every batch. |
-| Scheduler | `:9103` | Its own registry (process liveness for now). |
+| Scheduler | `:9103` | Its own registry (process liveness for now). Since MVP2 3 it also requests the nightly reconciliations; their results are counted by the worker. |
 
 **No label carries user data.** Routes are path templates (`/api/v1/documents/{item_id}`), never the requested path. Every other label is a code: method, status, stage, trigger, route of the model gateway, adapter, outcome, event type, consumer or world ID. The integration test `test_the_scrape_counts_requests_by_route_template_and_never_by_id` requests a document by a fresh UUID and checks the scrape contains neither that UUID nor the user's email.
 
@@ -41,6 +41,9 @@
 | `autonoetic_graph_degraded_total` | counter | operation, reason (`disabled`, `unavailable`) | Graph repository calls answered without Neo4j (MVP2 3): the capability flag is off, or Neo4j is down, slow or refused the login. After a failure the repository skips Neo4j for `AUTONOETIC_NEO4J_RETRY_AFTER_S`, and those calls count too | Dashboard (with the graph on) |
 | `autonoetic_graph_tenant_mismatches_total` | counter | – | Graph records dropped because they carried another user's ID. Stays 0 unless the graph is corrupt; any increase is a possible cross-user exposure (ADR 006) | Isolation review |
 | `autonoetic_graph_revalidation_drops_total` | counter | – | Graph IDs PostgreSQL did not confirm for the caller (stale projection, deleted, or not the caller's) | Dashboard (with the graph on) |
+| `autonoetic_reconciliation_runs_total` | counter | store (`chroma`, `neo4j`), outcome (`succeeded`, `skipped`, `failed`) | Reconciliation runs of a derived store for one user (worker; nightly since MVP2 3). `skipped` = already reconciled tonight (scheduler restart or redelivery) | Dashboard; runbook [reconciliation drift](../runbooks/reconciliation-drift.md) |
+| `autonoetic_reconciliation_drift_ratio` | histogram | store | Drift found by each run: `(missing + stale + orphaned) / (checked + orphaned)`, from the run's `reconciliation_runs` row (REQ-4.8-10). Buckets 0, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1 | ReconciliationDrift (runs above the 0.005 bucket) |
+| `autonoetic_reconciliation_deleted_orphans_total` | counter | store | Orphans whose source item was deleted (by the user or at the provider) or is gone: deletion residue that reconciliation removed | ReconciliationDrift |
 | `autonoetic_eval_regressions` | gauge | world | In the latest recorded evaluation run of each condition: tracked metrics that dropped against the run before, plus invariants (errors, E12, E13) that are not zero. Same metrics and tolerance as the nightly comparison | EvaluationRegression |
 
 The client library adds process metrics (`process_*`, `python_gc_*`) on the API, relay and scheduler.
@@ -58,6 +61,7 @@ Rules: `infra/observability/alerts.yml`. Tests: `infra/observability/alerts.test
 | DeadLetters | any new dead letter in 15 minutes | page |
 | EvaluationRegression | any regression in the latest recorded evaluation run | ticket |
 | FirstTokenSlow | first-token p95 above 3 s for 15 minutes (PERF-03) | ticket |
+| ReconciliationDrift | a reconciliation run in the last day found drift above 0.5% (provisional), or any orphan of deleted data, per store (MVP2 3, REQ-4.8-10); runbook [reconciliation drift](../runbooks/reconciliation-drift.md) | page |
 
 MVP 1 has no notification channel for alerts: they show on Prometheus's Alerts page (`http://127.0.0.1:19090/alerts`). The nightly evaluation workflow keeps its own failure as the CI alert (MC2).
 

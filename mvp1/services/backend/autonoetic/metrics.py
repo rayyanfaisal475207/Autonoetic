@@ -145,6 +145,29 @@ GRAPH_REVALIDATION_DROPS = Counter(
     "Graph IDs that PostgreSQL did not confirm for the caller (stale, deleted, or not the"
     " caller's).",
 )
+# Reconciliation of the derived stores (REQ-4.8-10): drift per run is
+# (missing + stale + orphaned) / (checked + orphaned); the alert reads the 0.005 bucket.
+RECONCILIATION_STORES = ("chroma", "neo4j")
+RECONCILIATION_RUNS = Counter(
+    "autonoetic_reconciliation_runs",
+    "Reconciliation runs per derived store and outcome (succeeded, skipped: already done"
+    " tonight, failed).",
+    ["store", "outcome"],
+)
+RECONCILIATION_DRIFT = Histogram(
+    "autonoetic_reconciliation_drift_ratio",
+    "Drift found by each reconciliation run, per derived store.",
+    ["store"],
+    buckets=(0.0, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0),
+)
+RECONCILIATION_DELETED_ORPHANS = Counter(
+    "autonoetic_reconciliation_deleted_orphans",
+    "Orphans of deleted data found (and removed) by reconciliation: deletion residue.",
+    ["store"],
+)
+for _store in RECONCILIATION_STORES:  # every series exists from the start, so increase() sees
+    RECONCILIATION_DRIFT.labels(_store)  # the first run
+    RECONCILIATION_DELETED_ORPHANS.labels(_store)
 EVAL_REGRESSIONS = Gauge(
     "autonoetic_eval_regressions",
     "Tracked metrics that dropped, or invariants not zero, in the latest recorded evaluation"
