@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 
+import { GoogleSignInButton, OrDivider } from "@/components/auth/google-sign-in-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -73,7 +74,9 @@ export function RegisterForm() {
         <CardTitle>Create your account</CardTitle>
         <CardDescription>A synthetic test account. Real personal data is blocked here.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
+        <GoogleSignInButton />
+        <OrDivider />
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {message ? (
             <Alert variant="destructive">
