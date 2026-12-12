@@ -4,7 +4,7 @@
 |---|---|
 | Epic | DS1 Produce MVP 1 worlds · DS2 / DS3 generated gold (partly) |
 | Lane | D — Dataset |
-| Status | **All three worlds generated, checked and human-audited** (2026-12-07); the audit's fixes are applied (generator 0.3.0). Waiting on: the first DVC push (the pipeline and the shared Drive remote are set up, 2026-12-07). DS3 is complete at 60 files: the layout-hard files and the 15 RPWC renders are built ([ds3.md](ds3.md)). Not tagged `datasets-mvp1-v0.1.0` yet. |
+| Status | **All three worlds generated, checked and human-audited** (2026-12-07); the audit's fixes are applied (generator 0.3.0). Pushed to the DVC team remote (2026-12-13). DS3 is complete at 60 files: the layout-hard files and the 15 RPWC renders are built ([ds3.md](ds3.md)). Tagged `datasets-mvp1-v0.1.0` (2026-12-13; [CHANGELOG](../../datasets/CHANGELOG.md)). |
 | Recorded | 2026-11-25 |
 | Final commit verified | `a09404b` |
 
@@ -93,4 +93,4 @@ Item 6 (no real data): the pre-check flags `example.edu`, `student.example.edu`,
 ## Still open
 
 - **DS3:** complete at 60 files. The 15 layout-hard files (real tables, two-column pages, running headers and footers) and the 15 RPWC renders (M2, 2026-12-03) are built and scored: E01 mean and min 1.0000 for both after the parser fixes of 2026-12-03 ([ds3.md](ds3.md)).
-- **DVC:** set up 2026-12-07: `dvc.yaml` rebuilds the three worlds and DS3, `dvc.lock` pins them, and the team remote is a shared Google Drive folder ([datasets/README.md](../../datasets/README.md#versioning-and-dvc)). Still to do: the first `dvc push`, then tag `datasets-mvp1-v0.1.0`.
+- **DVC:** set up 2026-12-07: `dvc.yaml` rebuilds the three worlds and DS3, `dvc.lock` pins them, and the team remote is a shared Google Drive folder ([datasets/README.md](../../datasets/README.md#versioning-and-dvc)). First `dvc push` 2026-12-13 (DS1 and DS3, 401 files), tagged `datasets-mvp1-v0.1.0`.
