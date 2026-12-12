@@ -1,16 +1,17 @@
 """Pool extraction reports: sum tp, fp and fn across worlds, then compute P, R and F1.
 
-    python eval/reports/mvp1-record-extraction/pool.py eval/reports/mvp1-record-extraction/extraction-dev-01.json eval/reports/mvp1-record-extraction/extraction-dev-02.json
+From this folder: python pool.py extraction-dev-01.json extraction-dev-02.json
 """
 
 import json
 import sys
+from pathlib import Path
 
 KINDS = ("claim", "date", "commitment", "entity")
 
 
 def pooled(paths: list[str]) -> dict[str, dict[str, float]]:
-    reports = [json.load(open(p, encoding="utf-8")) for p in paths]
+    reports = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
     out: dict[str, dict[str, float]] = {}
     for kind in KINDS:
         tp = sum(r["e02"][kind]["tp"] for r in reports)
