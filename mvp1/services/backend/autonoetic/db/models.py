@@ -1053,6 +1053,43 @@ class AgentRun(Base):
     # Answers only (migration 0024; PERF-02, PERF-03).
     retrieval_ms: Mapped[float | None] = mapped_column(Float, default=None)
     first_token_ms: Mapped[float | None] = mapped_column(Float, default=None)
+    # Agent runs only (migration 0034; REQ-4.22-08 to -12). NULL for pipeline runs.
+    role: Mapped[str | None] = mapped_column(Text, default=None)
+    mode: Mapped[str | None] = mapped_column(Text, default=None)
+    run_context: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    limits_used: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+
+
+class AgentCheckpoint(Base):
+    """One durable checkpoint per agent step (migration 0034; REQ-4.22-12). Append-only."""
+
+    __tablename__ = "agent_checkpoints"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    seq: Mapped[int] = mapped_column(Integer)
+    node: Mapped[str] = mapped_column(Text)
+    state: Mapped[dict[str, Any]]
+    counters: Mapped[dict[str, Any]]
+    interrupt: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class AgentToolCall(Base):
+    """A tool call or delegation by an agent, allowed or refused (migration 0034). Append-only."""
+
+    __tablename__ = "agent_tool_calls"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    step: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(Text)
+    tool: Mapped[str] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(Text)
+    reason_code: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
 
 
 class DecisionTrace(Base):
