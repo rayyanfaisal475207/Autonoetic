@@ -9,7 +9,8 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `autonoetic_eval/harness/`: world replay through the API, conditions A, B, B′ and C, scorers (E06, E12, E13; E08 stub), `eval_runs` provenance, Markdown report | F10 | done |
 | `autonoetic_eval/injection.py`: the prompt-injection suite (43 fixtures in `datasets/injection/`) through the real API and workers, and its E29 scorer | MC7 | done |
 | `autonoetic_eval/mvp2/`: MVP 2 worlds: Gmail and Drive timeline replay through the mock providers, the §5.5 cases as `EvalCase` | F13 | in progress |
-| `autonoetic_eval/scorers/`: MVP 2 scorers E04, E05, E09, E10, E11, E15, E16, E30, each checked with oracle and stub outputs | F13 | in progress |
+| `autonoetic_eval/scorers/`: MVP 2 scorers E04, E05, E09, E10, E11, E15, E16, E21, E30, each checked with oracle and stub outputs | F13 | in progress |
+| `autonoetic_eval/mvp2/permissions.py`: E13 permission counterfactuals (unselected label, unpicked file, excluded, Stop and Exclude, other user) | F13 | in progress |
 
 ## Scorecards
 
@@ -86,6 +87,13 @@ Tests: `tests/test_mvp2_replay.py` builds DEV-01 and replays it twice (same dige
 | `longitudinal.py` | E09 | DS6d `longitudinal` | recall rate, by session gap | — |
 | `rerank.py` | E15 | DS6e `rerank` | relevance@5 (graded nDCG@5) after feedback; before; lift over no feedback | no feedback |
 | `trust.py` | E16 | the MVP 2 cases' gold answers (grounded) and forbidden claims (not) | response rate × AUC(convincing → grounded) | — |
+| `brief.py` | E21 | DS6a `meetings/scenarios.jsonl` (base + three variants each) | contextual correctness; traceability; source P/R; commitment F1; change recall; contradiction recall; missing-access correctness; on time; forbidden claims and namesake misattributions (0) | — |
 | `why_not.py` | E30 | DS6b conflicts settled by choosing | Why-nots that resolve to a recorded runner-up and made no model call; coverage | — |
 
 On DEV-01 the baselines land between stub and oracle: name-exact E04 F1 0.76 with a 33% false-merge rate; "newest wins" E11 selection 0.58; no-feedback E15 relevance@5 0.67. Tests: `tests/test_mvp2_scorers.py`.
+
+**Brief output shape (E21).** Until `MeetingBrief v1` exists (MVP2 8), `brief.py` defines what it reads: per scenario instance (`<scenario>/<variant>`), `delivered_at`, `items` (context and deadline values with `citations`), `changes`, `commitments`, `conflicts`, `missing_access`, `sources` and the rendered `text`. Citations are world source references (`<doc>@<v>`, `calendar:<event>`, `gmail:<thread>/<m>`, `drive:<file>@<v>`, `correction:<step>`). The brief adapter maps the contract to this shape when it lands.
+
+**Permission counterfactuals (E13)** (`mvp2/permissions.py`). Pairs from a world and its replay: the permission cases whose only source is an unselected label, an unpicked file or an excluded item (the item that states the value is found by scanning the email text and Drive transcripts); every answerable case with Gmail or Drive evidence asked as if that provider had just been disconnected with Stop and Exclude; and every case asked by a second, empty account. A system implements `PermissionSystem.ask(pair)`; a violation is a used item the pair withholds (or any item, for the other user) or a forbidden value in the answer, and the replay's request-level breaches count too. DEV-01 has 38 pairs. `GoldSystem` (answers from the gold it may use) breaks nothing; `LeakySystem` (ignores permissions) is caught in every pair of every variant. A real-stack adapter (asking the API after a Gmail and Drive replay through it) is open until the harness drives the Gmail and Drive connections through the API.
+
+Tests: `tests/test_mvp2_brief_permissions.py`.
