@@ -442,9 +442,7 @@ def reselect_current(session: Session, fact: Fact, now: datetime, reason: str) -
     live = [v for v in remaining if _live(session, v)]
     fact.updated_at = now
     fact.row_version += 1
-    dropped = [
-        v for v in remaining if v not in live and v.claim_status in ("current", "disputed")
-    ]
+    dropped = [v for v in remaining if v not in live and v.claim_status in ("current", "disputed")]
     for version in dropped:
         version.claim_status = "superseded"
         version.selection_reason_code = reason
@@ -453,9 +451,7 @@ def reselect_current(session: Session, fact: Fact, now: datetime, reason: str) -
         # outbox key is (event type, fact, row version), so one event per version (or one at
         # the old row version, which the change before may have used) would repeat a key and
         # roll the whole extraction back.
-        add_event(
-            session, _event(EventType.FACT_SUPERSEDED, fact, dropped[0], now), created_at=now
-        )
+        add_event(session, _event(EventType.FACT_SUPERSEDED, fact, dropped[0], now), created_at=now)
     if not live:
         fact.current_version_id = None
         fact.group_status = "unresolved"
