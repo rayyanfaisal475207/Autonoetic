@@ -60,6 +60,7 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.identity.features import canonical_id, member_ids
+from autonoetic.identity.lock import lock_identity
 from autonoetic.memory.cleanup import remove_entity_identity
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.suggestions.service import withdraw
@@ -288,6 +289,7 @@ def delete_person(
 ) -> PersonDeletion:
     """Delete the person (and everyone merged into them) and verify zero residue."""
     graph = graph or NoGraph()
+    lock_identity(session, user_id)  # no resolution relearns the person mid-deletion
     target = session.get(Entity, canonical_id(session, entity_id), with_for_update=True)
     if target is None or target.status == "deleted":
         raise PersonNotFoundError(str(entity_id))

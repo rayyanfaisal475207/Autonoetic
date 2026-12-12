@@ -125,16 +125,129 @@ the isolation suite's route check).
 
 ## Open
 
-- **E04** (`test(eval): add entity resolution evaluation E04`) is skipped as instructed: the F13
-  session builds `eval/identity.py`; run E04 after the morning merge. The identity tables give
-  everything it needs (aliases per mention with provenance, decisions, redirects).
+- **E04**: recorded by R3 (see *R3* below). False merges are within the target on DEV-01..03; pairwise
+  F1 misses 0.85.
 - Neo4j: the graph hook in `deletion/person.py` and the `entity.merged/unmerged` events are the
   integration points for MVP2 3.
-- Concurrency: two workers resolving the same new person at once can create two entities; the
-  review queue will then propose them as a pair. A per-user advisory lock is a possible follow-up.
+- Concurrency: fixed by R3 (per-user advisory lock, see *R3* below).
 - Backfill on existing deployments: after `0029_identity`, run
   `python -m autonoetic.identity backfill <user_id> ...` once per user (idempotent) so calendar,
   email and Drive items stored before MVP2 1 are resolved; new items are resolved as they sync.
-- Playwright e2e and axe in the browser for the new screens are not added (component tests
-  with axe are); `npm run e2e` was not run overnight.
+- Playwright e2e and axe in the browser: added by R3 (`apps/web/e2e/people.spec.ts`).
 - Two-member review of the migration and the merge/unmerge code (OI-11).
+
+## R3 — finishing MVP2 1 (2026-12-13)
+
+Branch `claude/rayyan-r3-identity-abd794` (cut from `mvp2/rayyan` at `0cfc42f`). Written here
+instead of README §16 or REMAINING_WORK_PLAN.
+
+| Commit | Message | What it holds |
+|---|---|---|
+| `1c8e484` | fix(identity): serialize identity resolution per user | `identity/lock.py` (`pg_advisory_xact_lock(class, hashtext(user_id))`), taken first by `resolve_mention`, `intake_item`, `merge_entities`, `unmerge_entity`, review answers and `delete_person`; `tests/integration/test_identity_concurrency.py` |
+| `8327d3a` | fix(web): return focus to the button that opened a people dialog | Found by the e2e test: after Escape on the Unmerge or Delete dialog, focus was lost (the dialogs have no Radix trigger). Now it goes back to the button that opened them |
+| `6df4a02` | test(web): add people and identity review end-to-end tests | `apps/web/e2e/people.spec.ts` (Playwright with axe) |
+| `3d60c6e` | feat(eval): add identity scorer adapter for the identity tables | `eval/autonoetic_eval/adapters/identity.py`, the model-free identity replay `eval/autonoetic_eval/mvp2/identity_replay.py`, `tests/test_mvp2_identity_replay.py` |
+| `2ed6d3b` | test(eval): add entity resolution evaluation E04 | `python -m autonoetic_eval.mvp2.e04`, `tests/test_mvp2_identity.py` |
+| (docs) | docs(identity): record E04, the identity ADR and the unmerge runbook | `eval/reports/mvp2-e04-model-free/`, ADR 010, runbook, this section |
+
+No migration, no contract change, `CONTRACTS_VERSION` unchanged.
+
+### E04 (model-free)
+
+Run: `cd mvp1/eval && uv run python -m autonoetic_eval.mvp2.e04 <dev-01> <dev-02> <dev-03>
+--out-dir reports/mvp2-e04-model-free` on worlds built with `autonoetic-worldgen build` and
+`build-google`. Code `2ed6d3b`, dataset `datasets-mvp2-v0.1.0-dev.1`, policy `identity-policy-v1`.
+Each world is replayed through the API: uploads and the calendar as in the F13 replay, Gmail
+connected and synced from the mock's history, and Drive picked and polled. Connector headers come
+from the mock providers. Extraction is scripted from the world's person spans, so no model runs.
+The adapter then reads the identity tables (aliases, candidates, redirects through
+`entity_canonical_id()`) into the scorer's clusters and bands.
+
+| World | Pairwise P / R / F1 | B-cubed P / R / F1 | False merges | Band accuracy | Name-exact F1 (false merges) | Targets |
+|---|---|---|---|---|---|---|
+| DEV-01 | 1.000 / 0.242 / 0.390 | 1.000 / 0.474 / 0.643 | 0 (0.0%) | 58.3% | 0.600 (33.3%) | false merges met; F1 missed |
+| DEV-02 | 1.000 / 0.444 / 0.615 | 1.000 / 0.593 / 0.744 | 0 (0.0%) | 63.3% | 0.667 (25.0%) | false merges met; F1 missed |
+| DEV-03 | 1.000 / 0.421 / 0.593 | 1.000 / 0.533 / 0.696 | 0 (0.0%) | 63.3% | 0.708 (18.2%) | false merges met; F1 missed |
+
+All gold mentions were found in the identity tables (43, 45 and 42), and no replay step was
+rejected. The targets and the gold are unchanged.
+
+**Why F1 misses.** Every same-person pair whose two mentions carry the same exact address is
+merged (6/6, 12/12, 11/11). Most of the gold's same-person pairs (25 of 33, 22 of 36, 25 of 38)
+have one side that is a name in text: a document, an email body, a Drive file or a first name,
+with no address. REQ-4.8-03 forbids auto-merging an extracted name without an exact address.
+Only 2, 4 and 5 of those pairs merged, through an address in the evidence or the user's own
+entity. The other 2 per world are `personal_address` pairs (two addresses for one person; the
+gold expects *ask*). At precision 1, F1 ≥ 0.85 needs recall ≥ 0.74. That means auto-merging
+most text-only names, which the hard rule forbids. The scorer also counts an *asked* pair as not
+merged. Counting asked pairs as reached, the same-person reach is 30%, 50% and 61%. The target
+needs a decision (see Open), not tuning.
+
+**Hard rules on the gold.** No `name_collision`, `role_mailbox` or `different_person` pair was
+merged in any world. Two DEV-02 namesake pairs were *asked* about, which is safe.
+
+**Review load.** An extracted name links only by address, so one name in several documents
+becomes several entities. Each pair of them with context becomes a question: 381, 500 and 392
+open review questions at the end of each replay. The insight budget would hide most of them. A
+review per name cluster (ask once and apply the answer to the cluster) is the v2 follow-up.
+
+### Tests added by R3
+
+| Test | Command | Result |
+|---|---|---|
+| Per-user serialization (two concurrent resolutions held and racing, another user not blocked, re-entrant and released at commit) | `cd mvp1/services/backend && uv run pytest tests/integration/test_identity_concurrency.py -m integration` | 4 passed. With the lock disabled, the race creates the same person twice and a unique violation on `entities_self_idx` |
+| Identity adapter on the DEV-01 replay to a day after the Drive connection (connections, every stored mention found, hard rules, exact-address pairs, clusters follow merge and unmerge) | `cd mvp1/eval && uv run pytest tests/test_mvp2_identity_replay.py -m integration` | 5 passed (4 min 27 s) |
+| E04 helpers (spans, the scripted model, targets) | `cd mvp1/eval && uv run pytest tests/test_mvp2_identity.py` | 4 passed |
+| People and review e2e with axe (list, search, review with Same / Different / Not sure by keyboard, merged person page, unmerge with focus return, delete, 375 px) | `cd mvp1/apps/web && npx playwright test e2e/people.spec.ts` | 3 passed |
+
+The full gate results are in the R3 report to the coordinator.
+
+### Overnight decisions: proposed — Rayyan to confirm
+
+None of these is confirmed. Each is a recommendation with its evidence.
+
+1. **An exact address counts as verified** (it links by exact match; `verified` stays for
+   stronger proof and drives `conflicting_attribute`). *Recommendation: keep.* Evidence: the main
+   plan's Gmail/Calendar row auto-merges on "exact email (non-role)". In E04 every system merge
+   is an exact-address link, and none of them is false (0 false merges across the 180 gold pairs). If links required
+   `verified`, every one of those links (6, 12 and 11 gold pairs, and most of the 362-458
+   observed aliases) would become a review question on top of 381-500 open ones. *Status:
+   proposed — Rayyan to confirm.*
+2. **People named in documents go through the identity rules** (not MVP 1's exact-name match).
+   *Recommendation: keep.* REQ-4.8-03 requires it. Evidence: the name-exact baseline merges 33.3%,
+   25.0% and 18.2% of different-person pairs on DEV-01..03, against 0% here and a 2% target.
+   Every DEV world has two different people with one name (Ali Khan, James Carter, Ahmed
+   Khalil). Cost: the recall and review load above. *Status: proposed — Rayyan to confirm.*
+3. **Deleting a person blocks their addresses, not their name.** *Recommendation: keep.*
+   Evidence: namesakes are in every DEV world (9, 6 and 4 `name_collision` pairs), so blocking a
+   name would also block a different person with that name. An address identifies one person, so
+   blocking it stops a re-sync relearning the deleted person without hurting anyone else. *Status:
+   proposed — Rayyan to confirm.*
+4. **The policy file is JSON-style YAML** (flow style, full-line comments, read without a YAML
+   library). *Recommendation: keep.* Evidence: no new runtime dependency.
+   `test_identity_policy.py` checks that PyYAML reads the same values, so a future switch to a
+   YAML library is safe. E04 reads `policy_version` from the same file. *Status: proposed — Rayyan
+   to confirm.*
+
+### Also delivered
+
+- ADR `mvp1/docs/adr/010-identity-policy-v1.md` (D-16, status Proposed).
+- Runbook `mvp1/docs/runbooks/identity-unmerge-on-request.md` (merge versus link, self-service,
+  diagnosis queries, system unmerge, the shared-address case, verification, escalation).
+
+### R3 open items
+
+- **F1 ≥ 0.85 against REQ-4.8-03**: the target can't be met on this gold while extracted names
+  never auto-merge without an address and asked pairs count as not merged. A team decision is
+  needed (for example: score asked pairs as reached, set the F1 target on header mentions only, or
+  accept the recall). MVP2 9 calibrates on VAL. The target and gold were not changed here.
+- Review per name cluster (policy v2) to cut 381-500 open questions per world.
+- `personal_address` pairs (gold: ask) are not asked about without shared context (0 of 4 per
+  world).
+- One entity's aliases can't be split when two people share an exact address (runbook case C).
+- E04 is model-free. The same run with the extraction model (and its name variants) is for
+  MVP2 9.
+- The identity replay drives Gmail and Drive through the API. R6 can reuse it
+  (`IdentityReplay`, `GoogleStack`) for Stop and Exclude.
+- OI-11: two-member review of `0029_identity` and the merge/unmerge code. R3 touched merge,
+  unmerge, review and deletion only to take the lock first.

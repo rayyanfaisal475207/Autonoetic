@@ -1,0 +1,94 @@
+"""E04 on the identity tables (MVP2 1, R3; R10's identity adapter), without a database: the
+scripted extraction model and the E04 report's helpers. The replay itself runs in
+``test_mvp2_identity_replay.py`` (integration)."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from autonoetic.llm_gateway import Message
+
+from autonoetic_eval.mvp2.e04 import pair_outcomes, review_reach, targets_met
+from autonoetic_eval.mvp2.identity_replay import person_spans, scripted_people
+from autonoetic_eval.mvp2.world import Mvp2World
+from autonoetic_eval.scorers import identity
+
+
+@pytest.fixture(scope="module")
+def world(dev01: Path) -> Mvp2World:
+    return Mvp2World.load(dev01)
+
+
+def _prompt(*chunks: str) -> list[Message]:
+    body = "\n\n".join(f"[C{i}]\n{text}" for i, text in enumerate(chunks, start=1))
+    return [
+        Message("system", "You read one document for a personal memory assistant."),
+        Message("user", f'<document title="t">\n{body}\n</document>'),
+    ]
+
+
+def _entities(answer: str | None) -> list[dict[str, Any]]:
+    assert answer is not None
+    return list(json.loads(answer)["entities"])
+
+
+def test_every_identity_mention_in_text_is_a_scripted_span(world: Mvp2World) -> None:
+    spans = person_spans(world.path)
+    names = {s.name for s in spans}
+    for row in identity.gold(world):
+        for side in ("a", "b"):
+            mention = row[side]
+            if "char_start" in mention["evidence"]:
+                assert mention["evidence"]["quote"] in names, mention["mention_id"]
+    assert all(s.context and s.name in s.context for s in spans)
+
+
+def test_the_scripted_model_names_people_found_in_a_chunk(world: Mvp2World) -> None:
+    respond = scripted_people(world.path)
+    mention = next(
+        row[side]
+        for row in identity.gold(world)
+        for side in ("a", "b")
+        if row[side]["kind"] == "document"
+    )
+    text = (world.path / mention["evidence"]["text"]).read_text(encoding="utf-8")
+    found = _entities(respond("stub", _prompt("Nothing about anyone here.", text), None))
+    named = {e["name"]: e for e in found}
+    assert mention["name"] in named
+    entity = named[mention["name"]]
+    assert entity["type"] == "person" and entity["chunk"] == "C2"
+    assert entity["quote"] in text  # the verifier checks the quote against the chunk
+    assert len({e["ref"] for e in found}) == len(found)
+
+
+def test_the_scripted_model_names_nobody_in_unknown_text_and_ignores_other_prompts(
+    world: Mvp2World,
+) -> None:
+    respond = scripted_people(world.path)
+    assert _entities(respond("stub", _prompt("Ali Khan and Sara Ahmed met."), None)) == []
+    assert respond("stub", [Message("user", "You answer a user's question")], None) is None
+
+
+def test_targets_and_review_reach_follow_the_outputs(world: Mvp2World) -> None:
+    rows = identity.gold(world)
+    oracle = identity.oracle(rows)
+    assert targets_met(identity.score(rows, oracle)) == {
+        "false_merge_rate<=0.02": True,
+        "pairwise_f1>=0.85": True,
+    }
+    assert pair_outcomes(rows, oracle) == []
+    stub = identity.stub(rows)
+    met = targets_met(identity.score(rows, stub))
+    assert met == {"false_merge_rate<=0.02": True, "pairwise_f1>=0.85": False}
+    same = [r for r in rows if r["same"]]
+    assert len(pair_outcomes(rows, stub)) == len(same)
+    # Nothing merged, every same-person pair asked: all of them reached the user.
+    asked = {"clusters": {}, "bands": {r["pair_id"]: "ask_user" for r in same}}
+    reach = review_reach(rows, asked)
+    assert reach == {
+        "same_pairs": len(same),
+        "merged": 0,
+        "asked": len(same),
+        "merged_or_asked_rate": 1.0,
+    }
