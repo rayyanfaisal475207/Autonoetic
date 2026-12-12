@@ -18,6 +18,17 @@ Targets (provisional, mvp1/README.md MVP1 4): claim F1 ≥ 0.75, date F1 ≥ 0.9
     uv run --package autonoetic-eval python -m autonoetic_eval.extraction_eval \
         datasets/worlds/dev-01
 
+``--source email`` scores the email bodies of an MVP 2 world instead (the DS2 extension,
+``mvp2/extraction.jsonl``, mvp2/README.md §5.6): each fetched message's new text from
+``mvp2/email_transcripts/`` is extracted as the product extracts an email (``provenance``
+"email", chunks checked by the injection detector as ``parsing/service.py`` checks them, the
+subject as the title, the send time as the anchor) and matched against the email gold the same
+way. ``--source all`` scores documents and email bodies together. Build the world with
+``autonoetic-worldgen build-google`` first.
+
+    uv run --package autonoetic-eval python -m autonoetic_eval.extraction_eval \
+        datasets/worlds/dev-03 --source email
+
 The report keeps every prediction, so it can be re-scored against a corrected gold without
 calling a model again (``--rescore``):
 
@@ -59,7 +70,7 @@ from autonoetic.extraction.verify import ChunkText, locate
 from autonoetic.llm_gateway import CallContext, LlmGateway, build_gateway
 from autonoetic.parsing.chunker import chunk_document
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument
-from autonoetic.safety.injection import injected_spans
+from autonoetic.safety.injection import injected_spans, scan
 from autonoetic_contracts.extraction import EntityType
 from autonoetic_contracts.worlds import ExtractionGoldSpan
 
@@ -75,6 +86,10 @@ ROLE_PREDICATES = frozenset({"works_on", "member_of"})
 ROLE_SPAN = "person"
 IOU = 0.5
 NAMESPACE = uuid.UUID("5d1b7c3e-91a4-4c1e-9b0f-6a2e8f0c4d11")
+SOURCES = ("documents", "email", "all")
+EMAIL_GOLD = Path("mvp2") / "extraction.jsonl"
+EMAIL_TRANSCRIPTS = Path("mvp2") / "email_transcripts"
+NO_SUBJECT = "(no subject)"  # as autonoetic.gmail.sink titles a message without one
 
 
 @dataclass(frozen=True)
@@ -93,13 +108,56 @@ class DocumentVersion:
     title: str
     text: str
     anchor: datetime
+    provenance: str = "document"  # "email" for an email body (scored with --source email)
 
 
 def _jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-def world_documents(world: Path) -> list[DocumentVersion]:
+def world_documents(world: Path, source: str = "documents") -> list[DocumentVersion]:
+    """The texts E02 scores: uploaded document versions, the fetched email bodies of an MVP 2
+    world (``email``), or both (``all``), each in time order."""
+    if source not in SOURCES:
+        raise ValueError(f"source must be one of {SOURCES}, not {source!r}")
+    out: list[DocumentVersion] = []
+    if source in ("documents", "all"):
+        out += _uploaded_documents(world)
+    if source in ("email", "all"):
+        out += email_documents(world)
+    return out
+
+
+def email_documents(world: Path) -> list[DocumentVersion]:
+    """Every message that has email gold, with its new text (what ``autonoetic.email`` keeps),
+    its subject and its send time; ``doc_id`` is the Gmail message ID, ``version`` 1."""
+    transcripts = world / EMAIL_TRANSCRIPTS
+    if not transcripts.is_dir():
+        raise FileNotFoundError(
+            f"{transcripts} is missing: build the world's Gmail part with"
+            " `autonoetic-worldgen build-google` first"
+        )
+    out = []
+    for row in sorted(
+        _jsonl(world / "mvp2" / "messages.jsonl"), key=lambda r: (r["sent_at"], r["message_id"])
+    ):
+        path = transcripts / f"{row['message_id']}.txt"
+        if not path.is_file():
+            continue  # never fetched (no selected label), so it has no gold
+        out.append(
+            DocumentVersion(
+                row["message_id"],
+                1,
+                (row.get("subject") or "").strip() or NO_SUBJECT,
+                path.read_text(encoding="utf-8"),
+                datetime.fromisoformat(row["sent_at"]),
+                "email",
+            )
+        )
+    return out
+
+
+def _uploaded_documents(world: Path) -> list[DocumentVersion]:
     anchors = {
         (s["doc_id"], s["version"]): datetime.fromisoformat(s["at"])
         for s in _jsonl(world / "timeline" / "events.jsonl")
@@ -118,7 +176,8 @@ def chunks_for(
 ) -> list[ChunkText]:
     """``injection_scan`` as AUTONOETIC_INJECTION_SCAN: with ``all`` the detector marks
     injected text in each chunk, as the product does; ``email`` (documents unchecked) is how
-    claim F1 was measured before the setting existed."""
+    claim F1 was measured before the setting existed. An email body's chunks are also flagged
+    when the detector finds an injection in them, as ingestion flags email chunks."""
     blocks = tuple(Block(BlockKind.PARAGRAPH, part) for part in document.text.split("\n\n") if part)
     version_id = uuid.uuid5(NAMESPACE, f"{world_id}/{document.doc_id}/{document.version}")
     chunks = chunk_document(ParsedDocument(blocks), version_id)
@@ -129,6 +188,7 @@ def chunks_for(
             c.text,
             c.char_start,
             c.token_count,
+            flagged=document.provenance == "email" and scan(c.text) is not None,
             injected=tuple(injected_spans(c.text)) if injection_scan == "all" else (),
         )
         for c in chunks
@@ -187,11 +247,19 @@ def _f1(c: dict[str, int]) -> dict[str, float | int]:
     return {**c, "precision": round(precision, 4), "recall": round(recall, 4), "f1": round(f1, 4)}
 
 
-def _gold_by_version(world: Path) -> dict[tuple[str, int], list[ExtractionGoldSpan]]:
+def _gold_by_version(
+    world: Path, source: str = "documents"
+) -> dict[tuple[str, int], list[ExtractionGoldSpan]]:
+    files = {
+        "documents": [world / "gold" / "extraction.jsonl"],
+        "email": [world / EMAIL_GOLD],
+        "all": [world / "gold" / "extraction.jsonl", world / EMAIL_GOLD],
+    }[source]
     by_version: dict[tuple[str, int], list[ExtractionGoldSpan]] = defaultdict(list)
-    for row in _jsonl(world / "gold" / "extraction.jsonl"):
-        span = ExtractionGoldSpan.model_validate(row)
-        by_version[(span.doc_id, span.version)].append(span)
+    for path in files:
+        for row in _jsonl(path):
+            span = ExtractionGoldSpan.model_validate(row)
+            by_version[(span.doc_id, span.version)].append(span)
     return by_version
 
 
@@ -209,7 +277,7 @@ def rescore(report: dict[str, Any], world: Path) -> dict[str, Any]:
 
     E03 and usage stay as measured. A report saved before predictions were kept raises
     ``ValueError``."""
-    by_version = _gold_by_version(world)
+    by_version = _gold_by_version(world, report.get("source", "documents"))
     documents = []
     for document in report["documents"]:
         if "predictions" not in document:
@@ -241,6 +309,7 @@ def _request(world: Path, document: DocumentVersion, injection_scan: str) -> Ext
     return ExtractionInput(
         title=document.title,
         chunks=chunks_for(document, spec["world_id"], injection_scan),
+        provenance=document.provenance,
         anchor=document.anchor,
         timezone=spec["timezone"],
         user_name=me["name"],
@@ -268,8 +337,9 @@ def replay(
     """Run the deterministic steps again on a saved report's model drafts, with ``steps``,
     and score the result against the world's gold: no model call. E03 and usage stay as
     measured. A report saved before drafts were kept raises ``ValueError``."""
-    by_version = _gold_by_version(world)
-    versions = {(d.doc_id, d.version): d for d in world_documents(world)}
+    source = report.get("source", "documents")
+    by_version = _gold_by_version(world, source)
+    versions = {(d.doc_id, d.version): d for d in world_documents(world, source)}
     injection_scan = report.get("injection_scan", "email")
     documents = []
     for document in report["documents"]:
@@ -378,15 +448,16 @@ def evaluate(
     injection_scan: str = "email",
     steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
+    source: str = "documents",
 ) -> dict[str, Any]:
     spec = yaml.safe_load((world / "spec" / "world.yaml").read_text(encoding="utf-8"))
     persona = yaml.safe_load((world / "spec" / "persona.yaml").read_text(encoding="utf-8"))
     me = next(p for p in persona["people"] if p.get("is_self"))
     world_id, timezone = spec["world_id"], spec["timezone"]
-    by_version = _gold_by_version(world)
+    by_version = _gold_by_version(world, source)
     usage = []
     documents = []
-    for document in world_documents(world):
+    for document in world_documents(world, source):
         if only is not None and document.doc_id not in only:
             continue
         ctx = CallContext.synthetic(
@@ -395,6 +466,7 @@ def evaluate(
         request = ExtractionInput(
             title=document.title,
             chunks=chunks_for(document, world_id, injection_scan),
+            provenance=document.provenance,
             anchor=document.anchor,
             timezone=timezone,
             user_name=me["name"],
@@ -441,6 +513,7 @@ def evaluate(
             {
                 "doc_id": document.doc_id,
                 "version": document.version,
+                "provenance": document.provenance,
                 "status": outcome.status,
                 "error_code": outcome.error_code,
                 "provider_retries": retries,
@@ -457,6 +530,7 @@ def evaluate(
     return {
         "world_id": world_id,
         "prompt": {"id": PROMPT_ID, "version": prompt_version},
+        "source": source,
         "injection_scan": injection_scan,
         "steps": sorted(steps),
         "value_pass": value_pass,
@@ -490,6 +564,13 @@ def main(argv: list[str] | None = None) -> int:
         "world", type=Path, help="a built world folder, e.g. datasets/worlds/dev-01"
     )
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument(
+        "--source",
+        choices=SOURCES,
+        default="documents",
+        help="score uploaded documents (MVP 1's DS2), the email bodies of an MVP 2 world"
+        " (the DS2 extension), or both; --rescore and --replay use the report's own source",
+    )
     parser.add_argument(
         "--rescore",
         type=Path,
@@ -530,13 +611,17 @@ def main(argv: list[str] | None = None) -> int:
             injection_scan=settings.injection_scan,
             steps=frozenset(settings.extraction_steps),
             value_pass=settings.extraction_value_pass,
+            source=args.source,
         )
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")
     e02, e03 = report["e02"], report["e03"]
-    print(f"{report['world_id']} with {report['model']['adapter']}/{report['model']['model']}:")
+    print(
+        f"{report['world_id']} ({report.get('source', 'documents')}) with"
+        f" {report['model']['adapter']}/{report['model']['model']}:"
+    )
     for kind in KINDS:
         print(
             f"  {kind:<10} F1 {e02[kind]['f1']:.3f}"

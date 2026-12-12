@@ -6,6 +6,7 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 |---|---|---|
 | `autonoetic_eval/scorecards/`: run fixed synthetic suites through the model gateway and write repeatable reports | F5 | done |
 | `autonoetic_eval/extraction_eval.py`: E02 extraction and E03 schema validity on a world's DS2 gold | MVP1 4 | done |
+| `extraction_eval.py --source email` (or `all`): E02 on the email bodies of an MVP 2 world, against the DS2 extension (`mvp2/extraction.jsonl`), extracted as the product extracts an email | MVP2 5, R10 | done (oracle-checked; the real-model run is Z4) |
 | `autonoetic_eval/harness/`: world replay through the API, conditions A, B, B′ and C, scorers (E06, E12, E13; E08 stub), `eval_runs` provenance, Markdown report | F10 | done |
 | `autonoetic_eval/injection.py`: the prompt-injection suite (43 fixtures in `datasets/injection/`) through the real API and workers, and its E29 scorer | MC7 | done |
 | `autonoetic_eval/mvp2/`: MVP 2 worlds: Gmail and Drive timeline replay through the mock providers, the §5.5 cases as `EvalCase` | F13 | in progress |

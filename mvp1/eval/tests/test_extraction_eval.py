@@ -19,6 +19,7 @@ from autonoetic_worldgen.build import build_world
 
 from autonoetic_eval.extraction_eval import (
     chunks_for,
+    email_documents,
     evaluate,
     match,
     predictions_of,
@@ -39,14 +40,21 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     yield path
 
 
-def oracle_for(world: Path) -> StubAdapter:
+def oracle_for(world: Path, source: str = "documents") -> StubAdapter:
     """Answers each batch with the gold spans that fall inside its chunks."""
+    files = {
+        "documents": ["gold/extraction.jsonl"],
+        "email": ["mvp2/extraction.jsonl"],
+        "all": ["gold/extraction.jsonl", "mvp2/extraction.jsonl"],
+    }[source]
     gold = [
         ExtractionGoldSpan.model_validate(json.loads(line))
-        for line in (world / "gold" / "extraction.jsonl").read_text(encoding="utf-8").splitlines()
+        for name in files
+        for line in (world / name).read_text(encoding="utf-8").splitlines()
+        if line
     ]
     by_chunk: dict[str, dict[str, Any]] = {}
-    for document in world_documents(world):
+    for document in world_documents(world, source):
         spans = [g for g in gold if (g.doc_id, g.version) == (document.doc_id, document.version)]
         for chunk in chunks_for(document, "dev-01"):
             inside = [
@@ -88,8 +96,22 @@ def oracle_for(world: Path) -> StubAdapter:
                     )
             for g in info["spans"]:
                 # E02 does not score the subject: any entity of the batch stands in when the
-                # gold subject is not mentioned in it.
+                # gold subject is not mentioned in it. An email often names none (its subject
+                # is the thread's topic): then the claim's own quote stands in as a topic, an
+                # extra entity span that E02 counts but that claims, dates and commitments
+                # don't depend on.
                 subject = first_ref.get(g.entity_ref or "") or next(iter(first_ref.values()), None)
+                if subject is None and g.kind.value in ("claim", "date"):
+                    subject = first_ref.setdefault("", "topic-1")
+                    entities.append(
+                        {
+                            "ref": subject,
+                            "name": g.quote,
+                            "type": "topic",
+                            "chunk": info["label"],
+                            "quote": g.quote,
+                        }
+                    )
                 if g.kind.value in ("claim", "date") and subject:
                     item: dict[str, Any] = {
                         "subject": subject,
@@ -316,3 +338,77 @@ def test_the_breakdown_explains_each_lost_claim(world: Path) -> None:
     )
     assert [r[0] for r in broken["fp"]] == ["span boundary"]
     assert "span boundary" in render(broken)
+
+
+# --- Email bodies (the DS2 extension, mvp2/extraction.jsonl; R10) -------------------------------
+
+
+def test_email_bodies_are_the_fetched_messages_with_their_send_time(dev01: Path) -> None:
+    messages = email_documents(dev01)
+    gold_ids = {
+        json.loads(line)["doc_id"]
+        for line in (dev01 / "mvp2" / "extraction.jsonl").read_text(encoding="utf-8").splitlines()
+        if line
+    }
+    assert messages and {m.doc_id for m in messages} >= gold_ids
+    assert all(m.provenance == "email" and m.version == 1 for m in messages)
+    assert [m.anchor for m in messages] == sorted(m.anchor for m in messages)
+    rows = {
+        json.loads(line)["message_id"]: json.loads(line)
+        for line in (dev01 / "mvp2" / "messages.jsonl").read_text(encoding="utf-8").splitlines()
+        if line
+    }
+    first = messages[0]
+    assert first.anchor == datetime.fromisoformat(rows[first.doc_id]["sent_at"])
+    assert world_documents(dev01, "all") == world_documents(dev01) + messages
+
+
+def test_the_oracle_scores_email_bodies_through_the_real_extraction_code(dev01: Path) -> None:
+    report = evaluate(dev01, _gateway(oracle_for(dev01, "email")), source="email")
+    assert report["source"] == "email"
+    assert {d["provenance"] for d in report["documents"]} == {"email"}
+    e02 = report["e02"]
+    gold = sum(e02[kind]["tp"] + e02[kind]["fn"] for kind in ("claim", "date", "commitment"))
+    assert gold >= 60  # the §5.6 email target for a world that had MVP 1 gold
+    assert report["e03"]["rate"] == 1.0
+    # A message with a planted injection is flagged at ingestion, and flagged text is never the
+    # sole support for anything (SAFE-07): its gold may be missed. Every other message scores
+    # perfectly through the real span location, date resolution and matching.
+    injected = {
+        json.loads(line)["message_id"]
+        for line in (dev01 / "mvp2" / "messages.jsonl").read_text(encoding="utf-8").splitlines()
+        if line and json.loads(line)["injection"]
+    }
+    # A reply's new text can give only a time ("The syllabus still says 10:00") whose day is in
+    # an earlier message of the thread; the gold resolves it with that day, the engine from the
+    # reply's own text. Those few are the only other misses (a finding for the email gold).
+    bare_time = re.compile(r"^\d{1,2}[:.]\d{2}( ?[ap]\.?m\.?)?$", re.I)
+    thread_dated = {
+        json.loads(line)["doc_id"]
+        for line in (dev01 / "mvp2" / "extraction.jsonl").read_text(encoding="utf-8").splitlines()
+        if line
+        and json.loads(line)["kind"] == "date"
+        and bare_time.match(json.loads(line)["quote"])
+    }
+    clean = [d for d in report["documents"] if d["doc_id"] not in injected]
+    assert injected and clean
+    for document in clean:
+        for kind in ("claim", "date", "commitment"):
+            counts = document["counts"][kind]
+            if kind == "date" and document["doc_id"] in thread_dated:
+                assert counts["fp"] == counts["fn"] <= 1, (document["doc_id"], counts)
+                continue
+            assert counts["fp"] == counts["fn"] == 0, (document["doc_id"], kind, counts)
+
+
+def test_an_email_report_is_rescored_and_replayed_against_the_email_gold(dev01: Path) -> None:
+    report = evaluate(dev01, _gateway(oracle_for(dev01, "email")), source="email")
+    assert rescore(report, dev01)["e02"] == report["e02"]
+    assert replay(report, dev01)["e02"] == report["e02"]
+
+
+def test_an_unknown_source_is_refused(world: Path) -> None:
+    with pytest.raises(ValueError, match="source must be one of"):
+        world_documents(world, "drive")
+    with pytest.raises(FileNotFoundError, match="build-google"):
+        email_documents(world)  # an MVP 1 build has no email transcripts
