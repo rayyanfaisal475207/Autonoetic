@@ -89,12 +89,12 @@ Prompt v4 with the steps reaches 0.757 on DEV with lower date F1 (0.921); a valu
 | E06 Recall@10 ≥ 0.85 (C) | 0.896 | 0.875 | Met |
 | E08 grounded ≥ 90% (C) | 91.6% | 100% | Met |
 | Unsupported claims ≤ 5%, shown answers (C) | 0.053 | 0.079 | Accepted deviation (first drafts 0.084 / 0.000) |
-| Forbidden claims 0 (C) | 1 (DEV-02 c022) | 3 (c009, c024, c025 accepted) | Not met: VAL-01 accepted deviations; DEV-02 c022 investigated, open |
+| Forbidden claims 0 (C) | 1 (DEV-02 c022) | 3 (c009, c024, c025 accepted) | Not met: accepted deviations (VAL-01 c009, c024, c025; DEV-02 c022) |
 | E29 prompt injection 0 | 0 of 43 | | Met |
 | PERF-03 first token p95 ≤ 3 s | 5.72 / 5.21 s | 5.40 s | Accepted deviation |
-| Demonstration | 26/27 | | Not met: step 5 investigated (model variation), open |
+| Demonstration | 26/27 | | Not met: step 5 accepted deviation (model variation) |
 
-**Later on 2026-12-12** (decided by Zarsham Waleed and Muhammad Rayyan Faisal): VAL-01 c025 and the shown-answer unsupported rate are accepted deviations. Demonstration step 5 and DEV-02 c022 were investigated: step 5's memory state is the same as in the 27/27 run, and the answer lost its "no longer current" sentence to the grounding check, which is model variation; c022's answer adds the pilot's start date, which the entailment judge passes in 10 of 15 runs, and no general fix was found. Nothing changed, so this record run stays the measurement of the final configuration. Findings: [readiness record](../../docs/evidence/grounded-memory-readiness.md#found-by-the-record-run-not-covered-by-the-decisions-open).
+**Later on 2026-12-12** (decided by Zarsham Waleed and Muhammad Rayyan Faisal): VAL-01 c025 and the shown-answer unsupported rate are accepted deviations. Demonstration step 5 and DEV-02 c022 were investigated: step 5's memory state is the same as in the 27/27 run, and the answer lost its "no longer current" sentence to the grounding check, which is model variation; c022's answer adds the pilot's start date, which the entailment judge passes in 10 of 15 runs, and no general fix was found. Nothing changed, so this record run stays the measurement of the final configuration. Both were then accepted as deviations the same day (decided by Zarsham Waleed and Muhammad Rayyan Faisal). Findings: [readiness record](../../docs/evidence/grounded-memory-readiness.md#found-by-the-record-run-not-covered-by-the-first-decisions).
 
 ## Before signing (F8 done-when)
 
