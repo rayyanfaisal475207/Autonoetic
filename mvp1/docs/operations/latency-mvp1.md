@@ -136,6 +136,8 @@ First token p50: 4.66 / 4.69 / 4.58 s. Where it goes (p50, [split](../../eval/re
 
 **Decision (2026-12-12, decided by Zarsham Waleed and Muhammad Rayyan Faisal):** PERF-03 is recorded as an MVP 1 deviation ([readiness record](../evidence/grounded-memory-readiness.md#accepted-deviations-decided-2026-12-12)); the sufficiency judge stays on. The 3 s target and the definition of first token are unchanged; the SRS is not changed.
 
+**These are the final MVP 1 numbers.** The investigations later on 2026-12-12 (demonstration step 5, DEV-02 c022) changed no code, so the configuration was not run again.
+
 ## Open
 
 - **PERF-03** is an accepted MVP 1 deviation (2026-12-12; record run 5.21–5.72 s at p95). For MVP 2: models next to the backend (estimated 3.9–4.4 s in the record run), a faster GPU or model, a host that serves requests in parallel (which would also allow generating while the sufficiency judge runs), or streaming before verification (an SRS change, approved first).
