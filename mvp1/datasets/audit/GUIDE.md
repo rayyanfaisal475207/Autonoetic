@@ -277,4 +277,10 @@ Run the commands of section 3 and of this section for `dev-03` and `val-02`.
 | `mvp2-conflicts.csv` | Auditor | Is `expected_selection` the value the authority order picks, and is `reason_code` the reason (DS6b)? |
 | `mvp2-ds2-spans.csv`, `mvp2-ds2-messages.csv` | Annotators A and B, separately, then together | The DS2 extension: email extraction gold, judged exactly as `ds2-spans.csv` and `ds2-docs.csv` (section 9). Read the message's new text in `transcript` (what the quotes point into; quoted replies and the signature are not part of it), or open `eml`. Is each span correct gold? What does each message's gold miss? Then agree `final_Y_N` and `missing_final` (20% sample) |
 
-Scoring of the MVP 2 sheets comes with DS5/DS6 (the identity and relation agreement); until then, record the result by hand in the commit, as in section 11.
+When a world's MVP 2 sheets are filled (from `D:\Autonoetic\mvp1`):
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-score-google datasets/worlds/dev-01
+```
+
+It writes `datasets/audit/<world>/mvp2-summary.md` and exits 0 only when every sheet is filled and every disagreement is adjudicated. For each double-annotated sheet (identity, relations, the high-complexity meeting rows and the DS2 email spans) it gives the rows two people must fill, how many both filled, the A/B agreement and Cohen's kappa (read them as in section 10), the disagreements without a final answer, and the gold the final column rejects (for identity: a final answer that differs from `gold_same`). It also lists the missing email gold agreed in `mvp2-ds2-messages.csv`, every row with an N in the single-reviewer sheets (cases, injection, threads, Drive, conflicts) with its comment, and the rows still blank. Add the sign-off below the generated text, as in section 10; a re-score keeps it. Commit the filled sheets and `mvp2-summary.md` as in section 11.

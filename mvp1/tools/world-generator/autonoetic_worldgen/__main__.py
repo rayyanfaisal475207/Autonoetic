@@ -10,6 +10,7 @@ python -m autonoetic_worldgen check-google  datasets/worlds/dev-02  # MVP 2 inpu
 python -m autonoetic_worldgen build-google  datasets/worlds/dev-02  # write gmail/, drive/, mvp2/
 python -m autonoetic_worldgen verify-google datasets/worlds/dev-02  # files match mvp2/manifest.json
 python -m autonoetic_worldgen audit-sheets-google datasets/worlds/dev-02  # MVP 2 audit sheets
+python -m autonoetic_worldgen audit-score-google  datasets/worlds/dev-02  # score them (DS5/DS6)
 """
 
 import argparse
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 from autonoetic_worldgen.audit import AuditError, score_sheets, write_sheets
-from autonoetic_worldgen.audit_mvp2 import write_mvp2_sheets
+from autonoetic_worldgen.audit_mvp2 import score_mvp2_sheets, write_mvp2_sheets
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
 from autonoetic_worldgen.coverage import check_coverage
 from autonoetic_worldgen.google_build import build_google, check_google, verify_google
@@ -72,7 +73,11 @@ def _audit(command: str, world_dir: Path) -> int:
                 f"{sheets.sampled_spans} of {sheets.gold_spans} gold spans"
             )
             return 0
-        score = score_sheets(world_dir)
+        score = (
+            score_mvp2_sheets(world_dir)
+            if command == "audit-score-google"
+            else score_sheets(world_dir)
+        )
     except LockedPartitionError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -133,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
             "audit-sheets",
             "audit-score",
             "audit-sheets-google",
+            "audit-score-google",
             "check-google",
             "build-google",
             "verify-google",
