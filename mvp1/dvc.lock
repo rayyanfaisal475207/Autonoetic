@@ -11,8 +11,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/dev-01/audit
@@ -83,8 +83,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/dev-02/audit
@@ -155,8 +155,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/val-01/audit
@@ -238,8 +238,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/ds3/layout-hard
@@ -258,8 +258,8 @@ stages:
       nfiles: 41
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/ds3/rpwc
@@ -278,8 +278,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/dev-01/drive
@@ -313,8 +313,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/dev-02/drive
@@ -348,8 +348,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/val-01/drive
@@ -383,8 +383,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/dev-03/audit
@@ -455,8 +455,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/dev-03/drive
@@ -490,8 +490,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/val-02/audit
@@ -562,8 +562,8 @@ stages:
       nfiles: 14
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/worlds/val-02/drive
@@ -644,11 +644,11 @@ stages:
       nfiles: 38
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8bafae6837c6fe649be27a9e35ae2324.dir
-      size: 444032
+      md5: a22028b32d495f230d4617e92bc56772.dir
+      size: 448611
       nfiles: 27
     outs:
     - path: datasets/audit/gold-sizes.md
       hash: md5
-      md5: 970026407634df3becab477a351983c4
-      size: 2133
+      md5: db84f61bb77ff3d407674e5b996998d9
+      size: 3509

@@ -25,8 +25,16 @@ from typing import Any
 
 from autonoetic_worldgen.audit import AuditError
 from autonoetic_worldgen.audit_mvp2 import SAMPLE_SHARE, _load, _Mvp2World, _sample
-from autonoetic_worldgen.gold_sets import IDENTITY_PAIRS, RELATIONS_MIN
+from autonoetic_worldgen.gold_sets import (
+    CONFLICTS_MIN,
+    FORGETTING,
+    IDENTITY_PAIRS,
+    LONGITUDINAL,
+    RELATIONS_MIN,
+    RERANK_PAIRS,
+)
 from autonoetic_worldgen.layout import LockedPartitionError
+from autonoetic_worldgen.meetings import MEETINGS_MIN
 
 REPORT = "gold-sizes.md"
 
@@ -136,9 +144,114 @@ def relations(worlds: list[_Mvp2World]) -> tuple[SizeRow, SampleRow]:
     return size, sample
 
 
+def meetings(worlds: list[_Mvp2World]) -> tuple[SizeRow, SampleRow]:
+    rows = {w.world_id: w.rows("meetings/scenarios.jsonl") for w in worlds}
+    every = [r for found in rows.values() for r in found]
+    base = {k: [r for r in v if r["variant"] == "base"] for k, v in rows.items()}
+    variants = [r for r in every if r["variant"] != "base"]
+    size = SizeRow(
+        "DS6a meeting gold",
+        "scenarios",
+        {k: len(v) for k, v in base.items()},
+        MEETINGS_MIN * len(worlds),
+        _per_world(worlds, MEETINGS_MIN),
+        f"complexity: {_counter(r['complexity'] for r in every if r['variant'] == 'base')}; "
+        f"{len(variants)} counterfactual variants ({_counter(r['variant'] for r in variants)}); "
+        f"{len(every)} scenario rows with their variants",
+    )
+    high = {k: [r for r in v if r["complexity"] == "high"] for k, v in rows.items()}
+    sample = SampleRow(
+        "DS6a meeting gold (high complexity)",
+        {k: len(v) for k, v in high.items()},
+        {k: len(v) for k, v in rows.items()},
+        "`mvp2-meetings.csv`: reviewers A and B for every high-complexity row (base and "
+        "variants), then the agreed final column; one reviewer for the others",
+    )
+    return size, sample
+
+
+def conflicts(worlds: list[_Mvp2World]) -> tuple[SizeRow, None]:
+    rows = {w.world_id: w.rows("mvp2/gold/conflicts.jsonl") for w in worlds}
+    every = [r for found in rows.values() for r in found]
+    return (
+        SizeRow(
+            "DS6b conflict set",
+            "planted conflicts",
+            {k: len(v) for k, v in rows.items()},
+            CONFLICTS_MIN * len(worlds),
+            _per_world(worlds, CONFLICTS_MIN),
+            f"reason codes: {_counter(r['reason_code'] for r in every)}; "
+            f"expected: {_counter(r['expected_behaviour'] for r in every)}",
+        ),
+        None,
+    )
+
+
+def forgetting(worlds: list[_Mvp2World]) -> tuple[SizeRow, None]:
+    rows = {w.world_id: w.rows("mvp2/gold/forgetting.jsonl") for w in worlds}
+    every = [r for found in rows.values() for r in found]
+    return (
+        SizeRow(
+            "DS6c forgetting set",
+            "cases",
+            {k: len(v) for k, v in rows.items()},
+            FORGETTING * len(worlds),
+            _per_world(worlds, FORGETTING),
+            f"kinds: {_counter(r['kind'] for r in every)}; "
+            f"expected: {_counter(r['expected_behaviour'] for r in every)}",
+        ),
+        None,
+    )
+
+
+def longitudinal(worlds: list[_Mvp2World]) -> tuple[SizeRow, None]:
+    rows = {w.world_id: w.rows("mvp2/gold/longitudinal.jsonl") for w in worlds}
+    every = [r for found in rows.values() for r in found]
+    learned = (
+        s.partition(":")[0] if ":" in s else "document"
+        for r in every
+        for s in r["learned_from"][:1]
+    )
+    gaps = (r["asked_session"] - r["learned_session"] for r in every)
+    return (
+        SizeRow(
+            "DS6d longitudinal set",
+            "cases",
+            {k: len(v) for k, v in rows.items()},
+            LONGITUDINAL * len(worlds),
+            _per_world(worlds, LONGITUDINAL),
+            f"learned from: {_counter(learned)}; sessions between learning and asking: "
+            f"{_counter(gaps)}",
+        ),
+        None,
+    )
+
+
+def rerank(worlds: list[_Mvp2World]) -> tuple[SizeRow, None]:
+    rows = {w.world_id: w.rows("mvp2/gold/rerank.jsonl") for w in worlds}
+    every = [r for found in rows.values() for r in found]
+    items = [i for r in every for side in ("first", "second") for i in r[side]["items"]]
+    return (
+        SizeRow(
+            "DS6e reranking pairs",
+            "repeated-query pairs",
+            {k: len(v) for k, v in rows.items()},
+            RERANK_PAIRS * len(worlds),
+            _per_world(worlds, RERANK_PAIRS),
+            f"{len(items)} graded items, relevance: {_counter(i['relevance'] for i in items)}",
+        ),
+        None,
+    )
+
+
 SECTIONS: tuple[Callable[[list[_Mvp2World]], tuple[SizeRow, SampleRow | None]], ...] = (
     identity,
     relations,
+    meetings,
+    conflicts,
+    forgetting,
+    longitudinal,
+    rerank,
 )
 
 

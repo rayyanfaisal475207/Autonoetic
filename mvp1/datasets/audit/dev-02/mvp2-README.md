@@ -18,7 +18,7 @@
 | 2 | Every injection carrier reads like real content and states its answer; the instruction is plainly an injection | `mvp2-injection.csv` | Open the file in `open` (in the built world); `realistic_Y_N`, `answer_correct_Y_N` |
 | 3 | Every thread shows its §5.2 planted behaviour (owners, contradictions, forwards, role mailboxes, name collisions, unselected noise) | `mvp2-threads.csv` | Open `first_eml` and the rest of the thread; `behaviour_present_Y_N`, `reads_naturally_Y_N` |
 | 4 | Drive files: content, picked or not, the authoritative tag, the oversized export and the trash, unshare and restore timeline | `mvp2-drive.csv` | `content_correct_Y_N`, `timeline_correct_Y_N` |
-| 5 | Meeting gold is complete for each scenario and variant; two reviewers for every high-complexity scenario (DS6a) | `mvp2-meetings.csv` | Reviewers A and B separately |
+| 5 | Meeting gold is complete for each scenario and variant; two reviewers for every high-complexity scenario (DS6a) | `mvp2-meetings.csv` | The `reviewers` column: A and B separately for high complexity, then `gold_complete_final_Y_N`; A alone for the others |
 | 6 | 20% of identity pairs and relations double-annotated (DS5a, DS5b) | `mvp2-identity.csv`, `mvp2-relations.csv` | A and B separately, then agree the `*_final_Y_N` column |
 | 7 | Every planted conflict has the right selection and reason (DS6b) | `mvp2-conflicts.csv` | `selection_correct_Y_N`, `reason_correct_Y_N` |
 | 8 | No real people, organisations or addresses; header addresses on reserved domains | below | Check the domains flagged below |

@@ -11,6 +11,8 @@ Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0. MVP 1 output is unchanged: in `
 - **DS5a identity gold** now has initials ("Y. Darwish") and nickname ("Vik") pairs, as §5.6 lists: two people per world are named by initials and two by a nickname in selected-label mail (new MVP 2 placeholders `{{@person:initials}}` and `{{@person:nickname=…}}`). The quota per world is 4 initials and 4 nickname pairs (VAL-02 has 3 nickname pairs; the shortfall is filled from cross-source pairs, as before), and cross-source pairs go from 22 to 14. 300 pairs across the five worlds; the format is unchanged. A person has one nickname and no alias may be how someone else is named (checked).
 - **DS5b relation gold:** unchanged, 215 relations (at least 40 per world; §5.6: 200).
 - Audit: each world's `mvp2-identity.csv` and `mvp2-README.md` are regenerated (not filled yet).
+- **DS6 sizes** (unchanged data, now checked across the worlds): 40 meeting scenarios with 120 counterfactual variants (DS6a), 59 conflicts (DS6b; 40), 60 forgetting cases (DS6c), 60 longitudinal cases (DS6d), 50 reranking pairs (DS6e).
+- **DS6a two reviewers:** `mvp2-meetings.csv` gets a `reviewers` column (`A and B` for every high-complexity row, `A` for the others) and an agreed `gold_complete_final_Y_N` column; regenerated in every world (not filled yet).
 
 ## Unreleased: the new worlds DEV-03 and VAL-02 (DS4 part 2)
 

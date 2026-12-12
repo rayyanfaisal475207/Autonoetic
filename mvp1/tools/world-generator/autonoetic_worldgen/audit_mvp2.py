@@ -10,7 +10,9 @@ the empty columns at the right (``Y``/``N`` columns take ``Y`` or ``N``):
   and upload suite, with the carrier to open.
 * ``mvp2-threads.csv``: every email thread with its §5.2 type, labels and planted behaviour.
 * ``mvp2-drive.csv``: every Drive file, picked or not, with its versions and timeline.
-* ``mvp2-meetings.csv``: every meeting scenario and variant (DS6a), two reviewer columns.
+* ``mvp2-meetings.csv``: every meeting scenario and variant (DS6a). ``reviewers`` says who fills
+  it: reviewers A and B, separately, for every high-complexity row (then the agreed final
+  column), reviewer A for the others.
 * ``mvp2-identity.csv`` and ``mvp2-relations.csv``: a fixed 20% sample of the identity pairs
   (DS5a) and relations (DS5b), each reason or predicate represented, for two annotators (A and
   B) and an agreed final column.
@@ -35,12 +37,18 @@ from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError,
 from autonoetic_worldgen.spec import load_spec
 
 SAMPLE_SHARE = 0.20  # DS5a and DS5b: 20% double-annotated (mvp2/README.md §5.6)
+REVIEWERS = {True: "A and B", False: "A"}  # DS6a: two reviewers per high-complexity scenario
 ANSWER_COLUMNS: dict[str, tuple[str, ...]] = {
     "mvp2-cases.csv": ("answerable_Y_N", "variants_fair_Y_N", "forbidden_complete_Y_N", "comment"),
     "mvp2-injection.csv": ("realistic_Y_N", "answer_correct_Y_N", "comment"),
     "mvp2-threads.csv": ("behaviour_present_Y_N", "reads_naturally_Y_N", "comment"),
     "mvp2-drive.csv": ("content_correct_Y_N", "timeline_correct_Y_N", "comment"),
-    "mvp2-meetings.csv": ("gold_complete_A_Y_N", "gold_complete_B_Y_N", "comment"),
+    "mvp2-meetings.csv": (
+        "gold_complete_A_Y_N",
+        "gold_complete_B_Y_N",
+        "gold_complete_final_Y_N",
+        "comment",
+    ),
     "mvp2-identity.csv": ("same_A_Y_N", "same_B_Y_N", "same_final_Y_N", "comment"),
     "mvp2-relations.csv": ("correct_A_Y_N", "correct_B_Y_N", "correct_final_Y_N", "comment"),
     "mvp2-conflicts.csv": ("selection_correct_Y_N", "reason_correct_Y_N", "comment"),
@@ -76,7 +84,8 @@ CHECKLIST = (  # (checklist item, sheet, how) from mvp2/README.md §5.2–§5.7
         "Meeting gold is complete for each scenario and variant; two reviewers for every "
         "high-complexity scenario (DS6a)",
         "`mvp2-meetings.csv`",
-        "Reviewers A and B separately",
+        "The `reviewers` column: A and B separately for high complexity, then "
+        "`gold_complete_final_Y_N`; A alone for the others",
     ),
     (
         "20% of identity pairs and relations double-annotated (DS5a, DS5b)",
@@ -304,7 +313,7 @@ def _meetings(world: _Mvp2World) -> bytes:
     name = "mvp2-meetings.csv"
     header = (
         "scenario_id", "variant", "complexity", "title", "start", "as_of", "sections",
-        "forbidden", "missing_access", *ANSWER_COLUMNS[name],
+        "forbidden", "missing_access", "reviewers", *ANSWER_COLUMNS[name],
     )  # fmt: skip
     body = []
     for row in world.rows("meetings/scenarios.jsonl"):
@@ -328,6 +337,7 @@ def _meetings(world: _Mvp2World) -> bytes:
                 sections,
                 _join(row["forbidden"]),
                 _join([_access(m) for m in row["missing_access"]]),
+                REVIEWERS[row["complexity"] == "high"],
                 *_blanks(name),
             ]  # fmt: skip
         )

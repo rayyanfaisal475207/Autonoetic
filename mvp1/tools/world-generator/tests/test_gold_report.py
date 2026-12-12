@@ -76,3 +76,22 @@ def test_the_report_refuses_a_changed_or_locked_world(worlds: list[Path], tmp_pa
     with pytest.raises(LockedPartitionError):
         gold_report([world])
     assert main([str(world)]) == 2
+
+
+def test_the_report_sizes_the_ds6_sets(worlds: list[Path]) -> None:
+    """DS6a meetings (at least 8 per world, with their variants), DS6b conflicts (40 across five
+    worlds), DS6c forgetting and DS6d longitudinal (60), DS6e reranking (50)."""
+    report = gold_report(worlds)
+    rows = {row.gold_set: row for row in report.sizes}
+    n = len(worlds)
+    assert rows["DS6a meeting gold"].target == 8 * n
+    assert all(c >= 8 for c in rows["DS6a meeting gold"].counts.values())
+    assert "counterfactual variants" in rows["DS6a meeting gold"].breakdown
+    assert rows["DS6b conflict set"].target == 8 * n
+    assert rows["DS6c forgetting set"].target == 12 * n
+    assert "false_premise" in rows["DS6c forgetting set"].breakdown
+    assert rows["DS6d longitudinal set"].target == 12 * n
+    assert rows["DS6e reranking pairs"].target == 10 * n
+    high = next(s for s in report.samples if s.gold_set.startswith("DS6a"))
+    assert all(high.sampled[w] == 8 for w in high.sampled)  # 2 high scenarios x 4 rows
+    assert report.problems == []
