@@ -109,6 +109,232 @@ facts:
     statements:
       - {value: 2026-04-21T16:00:00+04:00, display: "Tuesday 21 April 2026, 16:00", stated_in: ["gmail:webinar-weekly/m2"], authority: informal_third_party}
 
+  # --- DS2 extension (DS5/DS6): more email-only facts, so the email extraction gold reaches 130
+  # claim, commitment and date spans (mvp2/README.md §5.6). Each is stated only in selected-label
+  # messages and never changes, so no conflict, forgetting or reranking gold depends on it.
+  - fact_id: interim-length
+    subject: dissertation
+    predicate: topic_of
+    qualifier: interim report length
+    statements:
+      - {value: "3,000 words", display: "3,000 words", stated_in: ["gmail:interim-report/m1"], authority: direct_participant}
+  - fact_id: lit-review-sources
+    subject: dissertation
+    predicate: topic_of
+    qualifier: literature review sources
+    statements:
+      - {value: "at least 12 recent sources", display: "at least 12 recent sources", stated_in: ["gmail:interim-report/m5", "gmail:interim-report/m8"], authority: direct_participant}
+  - fact_id: results-length
+    subject: dissertation
+    predicate: topic_of
+    qualifier: results chapter length
+    statements:
+      - {value: "4,000 words", display: "4,000 words", stated_in: ["gmail:interim-report/m5"], authority: direct_participant}
+  - fact_id: may-supervision
+    subject: dissertation
+    predicate: event_time
+    qualifier: May supervision meeting
+    statements:
+      - {value: 2026-05-05T10:00:00+04:00, display: "Tuesday 5 May 2026, 10:00", stated_in: ["gmail:interim-report/m6", "gmail:interim-report/m7"], authority: direct_participant}
+  - fact_id: viva-chair
+    subject: dissertation
+    predicate: supervised_by
+    qualifier: viva chair
+    statements:
+      - {value: prof-elias, display: "Prof. Elias Mourad", stated_in: ["gmail:interim-report/m7"], authority: direct_participant}
+  - fact_id: model-error
+    subject: dissertation
+    predicate: topic_of
+    qualifier: hold-out error
+    statements:
+      - {value: "a mean error of 11 minutes", display: "a mean error of 11 minutes", stated_in: ["gmail:interim-report/m8"], authority: user_explicit}
+  - fact_id: methods-length
+    subject: ds630
+    predicate: topic_of
+    qualifier: methods section length
+    statements:
+      - {value: "800 words", display: "800 words", stated_in: ["gmail:ds630-visual/m3"], authority: user_explicit}
+  - fact_id: ds630-talk-length
+    subject: ds630
+    predicate: topic_of
+    qualifier: presentation length
+    statements:
+      - {value: "12 minutes", display: "12 minutes", stated_in: ["gmail:ds630-visual/m5"], authority: direct_participant}
+  - fact_id: ds630-qa-length
+    subject: ds630
+    predicate: topic_of
+    qualifier: question time
+    statements:
+      - {value: "5 minutes", display: "5 minutes", stated_in: ["gmail:ds630-visual/m5"], authority: direct_participant}
+  - fact_id: ds630-chart-count
+    subject: ds630
+    predicate: topic_of
+    qualifier: dashboard chart count
+    statements:
+      - {value: "four charts", display: "four charts", stated_in: ["gmail:ds630-visual/m6"], authority: user_explicit}
+  - fact_id: district-count
+    subject: dashboard
+    predicate: topic_of
+    qualifier: district boundaries
+    statements:
+      - {value: "14 districts", display: "14 districts", stated_in: ["gmail:dashboard-kpis/m2"], authority: direct_participant}
+  - fact_id: staging-refresh
+    subject: dashboard
+    predicate: topic_of
+    qualifier: staging refresh interval
+    statements:
+      - {value: "15 minutes", display: "15 minutes", stated_in: ["gmail:dashboard-kpis/m4"], authority: direct_participant}
+  - fact_id: staging-range
+    subject: dashboard
+    predicate: topic_of
+    qualifier: staging data range
+    statements:
+      - {value: "the last 90 days", display: "the last 90 days", stated_in: ["gmail:dashboard-kpis/m4"], authority: direct_participant}
+  - fact_id: uat-signoff
+    subject: dashboard
+    predicate: supervised_by
+    qualifier: user acceptance sign-off
+    statements:
+      - {value: maya, display: "Maya Fernandes", stated_in: ["gmail:dashboard-kpis/m5"], authority: direct_participant}
+  - fact_id: steering-review
+    subject: dashboard
+    predicate: event_time
+    qualifier: steering review
+    statements:
+      - {value: 2026-04-22T11:00:00+04:00, display: "Wednesday 22 April 2026, 11:00", stated_in: ["gmail:dashboard-kpis/m5"], authority: direct_participant}
+  - fact_id: query-time
+    subject: dashboard
+    predicate: topic_of
+    qualifier: average query time
+    statements:
+      - {value: "1.8 seconds", display: "1.8 seconds", stated_in: ["gmail:dashboard-kpis/m7"], authority: direct_participant}
+  - fact_id: pilot-users
+    subject: dashboard
+    predicate: topic_of
+    qualifier: pilot users in the first week
+    statements:
+      - {value: "64 users", display: "64 users", stated_in: ["gmail:dashboard-kpis/m7"], authority: direct_participant}
+  - fact_id: cw1-remark-deadline
+    subject: ds610
+    predicate: has_deadline
+    qualifier: coursework 1 remark requests
+    statements:
+      - {value: 2026-04-09T23:59:00+04:00, display: "Thursday 9 April 2026, 23:59", stated_in: ["gmail:cw1-marks/m5"], authority: direct_participant}
+  - fact_id: cw1-feedback-session
+    subject: ds610
+    predicate: event_time
+    qualifier: coursework 1 feedback session
+    statements:
+      - {value: 2026-04-08T18:00:00+04:00, display: "Wednesday 8 April 2026, 18:00", stated_in: ["gmail:cw1-marks/m5"], authority: direct_participant}
+  - fact_id: cw1-feedback-room
+    subject: ds610
+    predicate: event_location
+    qualifier: coursework 1 feedback session
+    statements:
+      - {value: "Lab C-114", display: "Lab C-114", stated_in: ["gmail:cw1-marks/m5"], authority: direct_participant}
+  - fact_id: cw1-remark-outcome
+    subject: ds610
+    predicate: has_deadline
+    qualifier: coursework 1 remark outcome
+    statements:
+      - {value: 2026-04-16, display: "Thursday 16 April", stated_in: ["gmail:cw1-marks/m5"], authority: direct_participant}
+  - fact_id: sponsorship-deadline
+    subject: rania
+    predicate: has_deadline
+    qualifier: sponsorship renewal
+    statements:
+      - {value: 2026-04-19, display: "Sunday 19 April", stated_in: ["gmail:sponsorship-renewal/m1"], authority: direct_participant}
+  - fact_id: sponsorship-cover
+    subject: rania
+    predicate: topic_of
+    qualifier: tuition sponsorship cover
+    statements:
+      - {value: "75%", display: "75%", stated_in: ["gmail:sponsorship-renewal/m4"], authority: direct_participant}
+  - fact_id: sponsorship-panel
+    subject: rania
+    predicate: event_time
+    qualifier: sponsorship renewal panel
+    statements:
+      - {value: 2026-04-27, display: "Monday 27 April", stated_in: ["gmail:sponsorship-renewal/m4", "gmail:sponsorship-renewal/m5"], authority: direct_participant}
+  - fact_id: sponsorship-ref
+    subject: rania
+    predicate: topic_of
+    qualifier: sponsorship reference
+    statements:
+      - {value: "SP-7731", display: "SP-7731", stated_in: ["gmail:sponsorship-renewal/m5"], authority: direct_participant}
+  - fact_id: ethics-form-deadline
+    subject: dissertation
+    predicate: has_deadline
+    qualifier: ethics form
+    statements:
+      - {value: 2026-05-04T12:00:00+04:00, display: "Monday 4 May 2026, 12:00", stated_in: ["gmail:submission-dates/m4"], authority: authoritative_issuer}
+  - fact_id: poster-session
+    subject: dissertation
+    predicate: event_time
+    qualifier: poster session
+    statements:
+      - {value: 2026-06-24T16:00:00+04:00, display: "Wednesday 24 June 2026, 16:00", stated_in: ["gmail:submission-dates/m4"], authority: authoritative_issuer}
+  - fact_id: poster-venue
+    subject: dissertation
+    predicate: event_location
+    qualifier: poster session
+    statements:
+      - {value: "the Atrium in Building A", display: "the Atrium in Building A", stated_in: ["gmail:submission-dates/m4"], authority: authoritative_issuer}
+  - fact_id: poster-size
+    subject: dissertation
+    predicate: topic_of
+    qualifier: poster size
+    statements:
+      - {value: "A1 portrait", display: "A1 portrait", stated_in: ["gmail:submission-dates/m4"], authority: authoritative_issuer}
+  - fact_id: binding-office
+    subject: dissertation
+    predicate: topic_of
+    qualifier: bound copy drop-off
+    statements:
+      - {value: "the Student Services desk", display: "the Student Services desk", stated_in: ["gmail:submission-dates/m4"], authority: authoritative_issuer}
+  - fact_id: viva-week
+    subject: dissertation
+    predicate: event_time
+    qualifier: viva week
+    statements:
+      - {value: 2026-07-13, display: "the week of Monday 13 July", stated_in: ["gmail:submission-dates/m4"], authority: authoritative_issuer}
+  - fact_id: results-release
+    subject: dissertation
+    predicate: event_time
+    qualifier: results release
+    statements:
+      - {value: 2026-07-28, display: "Tuesday 28 July 2026", stated_in: ["gmail:submission-dates/m4"], authority: authoritative_issuer}
+  - fact_id: ds610-presentations
+    subject: ds610
+    predicate: event_time
+    qualifier: project presentations
+    statements:
+      - {value: 2026-05-04T18:30:00+04:00, display: "Monday 4 May 2026, 18:30", stated_in: ["gmail:portal-alerts/m4"], authority: system_of_record}
+  - fact_id: ds610-slides-due
+    subject: ds610
+    predicate: due_date
+    qualifier: project slides
+    statements:
+      - {value: 2026-05-03T23:59:00+04:00, display: "Sunday 3 May 2026, 23:59", stated_in: ["gmail:portal-alerts/m4"], authority: system_of_record}
+  - fact_id: ds610-eval-close
+    subject: ds610
+    predicate: has_deadline
+    qualifier: course evaluation
+    statements:
+      - {value: 2026-05-08T23:59:00+04:00, display: "Friday 8 May 2026, 23:59", stated_in: ["gmail:portal-alerts/m4"], authority: system_of_record}
+  - fact_id: ds610-review-lecture
+    subject: ds610
+    predicate: event_time
+    qualifier: exam review lecture
+    statements:
+      - {value: 2026-05-06T18:30:00+04:00, display: "Wednesday 6 May 2026, 18:30", stated_in: ["gmail:practice-set/m4"], authority: direct_participant}
+  - fact_id: ds610-review-room
+    subject: ds610
+    predicate: event_location
+    qualifier: exam review lecture
+    statements:
+      - {value: "Hall D-2", display: "Hall D-2", stated_in: ["gmail:practice-set/m4"], authority: direct_participant}
+
   # --- Facts introduced only through Drive ------------------------------------------------------
   - fact_id: pilot-feedback-due
     subject: dashboard
@@ -257,3 +483,26 @@ commitments:
   - {commitment_id: jonas-contract, description: "Jonas will send the revised contract by Thursday 9 April.", owner: jonas, counterparty: karim, due: "2026-04-09", stated_in: ["gmail:contract-revision/m1"]}
   - {commitment_id: rania-notes, description: "I will share my lecture notes by Monday 16 March.", owner: rania, counterparty: ahmed-classmate, due: "2026-03-16", stated_in: ["gmail:notes-share/m2"]}
   - {commitment_id: ahmed-night-scans, description: "I will add the night shift scans by Thursday 16 April.", owner: ahmed-work, counterparty: rania, due: "2026-04-16", stated_in: ["gmail:feed-latency/m3"]}
+  # DS2 extension (DS5/DS6): more email commitments, each with an owner and a due date.
+  - {commitment_id: yousef-ethics, description: "I will sign the ethics amendment by Monday 20 April.", owner: dr-yousef, counterparty: rania, due: "2026-04-20", stated_in: ["gmail:interim-report/m5"]}
+  - {commitment_id: rania-litreview, description: "I will send the revised literature review by Sunday 26 April.", owner: rania, counterparty: dr-yousef, due: "2026-04-26", stated_in: ["gmail:interim-report/m6"]}
+  - {commitment_id: rania-ch3, description: "I will share the draft of chapter 3 by Sunday 10 May.", owner: rania, counterparty: dr-yousef, due: "2026-05-10", stated_in: ["gmail:interim-report/m6"]}
+  - {commitment_id: rania-ethics-form, description: "I will submit the ethics amendment form by Friday 17 April.", owner: rania, counterparty: dr-yousef, due: "2026-04-17", stated_in: ["gmail:interim-report/m6"]}
+  - {commitment_id: yousef-review, description: "I will return the literature review with comments by Sunday 3 May.", owner: dr-yousef, counterparty: rania, due: "2026-05-03", stated_in: ["gmail:interim-report/m7"]}
+  - {commitment_id: rania-codebook, description: "I will send the survey codebook by Friday 1 May.", owner: rania, counterparty: dr-yousef, due: "2026-05-01", stated_in: ["gmail:interim-report/m8"]}
+  - {commitment_id: lina-slides, description: "I will send you the slide template by Wednesday 1 April.", owner: lina, counterparty: rania, due: "2026-04-01", stated_in: ["gmail:ds630-visual/m5"]}
+  - {commitment_id: lina-speaker-notes, description: "I will write the speaker notes by Tuesday 7 April.", owner: lina, counterparty: rania, due: "2026-04-07", stated_in: ["gmail:ds630-visual/m5"]}
+  - {commitment_id: rania-dataset-cut, description: "I will prepare the cleaned dataset extract by Thursday 2 April.", owner: rania, counterparty: lina, due: "2026-04-02", stated_in: ["gmail:ds630-visual/m6"]}
+  - {commitment_id: rania-upload, description: "I will upload the final slides to the portal by Wednesday 8 April.", owner: rania, counterparty: lina, due: "2026-04-08", stated_in: ["gmail:ds630-visual/m6"]}
+  - {commitment_id: vikram-uat, description: "I will open the test environment to the depot supervisors by Monday 13 April.", owner: vikram, counterparty: rania, due: "2026-04-13", stated_in: ["gmail:dashboard-kpis/m4"]}
+  - {commitment_id: karim-budget, description: "I will confirm the licence budget by Friday 17 April.", owner: karim, counterparty: rania, due: "2026-04-17", stated_in: ["gmail:dashboard-kpis/m5"]}
+  - {commitment_id: karim-announce, description: "I will announce the launch to the depot managers by Monday 27 April.", owner: karim, counterparty: rania, due: "2026-04-27", stated_in: ["gmail:dashboard-kpis/m5"]}
+  - {commitment_id: rania-training, description: "I will run the training session for the depot supervisors by Tuesday 21 April.", owner: rania, counterparty: karim, due: "2026-04-21", stated_in: ["gmail:dashboard-kpis/m6"]}
+  - {commitment_id: rania-release-notes, description: "I will write the release notes by Monday 20 April.", owner: rania, counterparty: karim, due: "2026-04-20", stated_in: ["gmail:dashboard-kpis/m6"]}
+  - {commitment_id: rania-faq, description: "I will draft the user FAQ by Friday 24 April.", owner: rania, counterparty: karim, due: "2026-04-24", stated_in: ["gmail:dashboard-kpis/m6"]}
+  - {commitment_id: vikram-mobile, description: "I will add the mobile layout by Thursday 30 April.", owner: vikram, counterparty: rania, due: "2026-04-30", stated_in: ["gmail:dashboard-kpis/m7"]}
+  - {commitment_id: rania-remark, description: "I will send my remark request by Monday 6 April.", owner: rania, counterparty: priya, due: "2026-04-06", stated_in: ["gmail:cw1-marks/m4"]}
+  - {commitment_id: rania-module-form, description: "I will fill in the module feedback form by Friday 10 April.", owner: rania, counterparty: priya, due: "2026-04-10", stated_in: ["gmail:cw1-marks/m4"]}
+  - {commitment_id: rania-transcript, description: "I will send my term 2 transcript by Friday 24 April.", owner: rania, counterparty: fatma, due: "2026-04-24", stated_in: ["gmail:sponsorship-renewal/m2"]}
+  - {commitment_id: fatma-letter, description: "I will email the confirmation letter by Thursday 30 April.", owner: fatma, counterparty: rania, due: "2026-04-30", stated_in: ["gmail:sponsorship-renewal/m4"]}
+  - {commitment_id: priya-solutions, description: "I will post the worked solutions by Friday 10 April.", owner: priya, counterparty: rania, due: "2026-04-10", stated_in: ["gmail:practice-set/m4"]}

@@ -279,6 +279,10 @@ def test_the_audit_sheets_list_everything_and_keep_answers(world: Path, tmp_path
     assert len(identity) >= 0.2 * total
     reasons = {r["reason"] for r in jsonl(world / "mvp2" / "gold" / "identity.jsonl")}
     assert {r["reason"] for r in identity} == reasons
+    meetings = _rows(out / "mvp2-meetings.csv")  # DS6a: two reviewers per high-complexity row
+    assert len(meetings) == len(jsonl(world / "meetings" / "scenarios.jsonl"))
+    assert {r["reviewers"] for r in meetings if r["complexity"] == "high"} == {"A and B"}
+    assert {r["reviewers"] for r in meetings if r["complexity"] != "high"} == {"A"}
     for name, columns in ANSWER_COLUMNS.items():
         assert all(not row[c] for row in _rows(out / name) for c in columns), name
     readme = (out / "mvp2-README.md").read_text(encoding="utf-8")

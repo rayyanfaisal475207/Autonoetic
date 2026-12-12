@@ -9,6 +9,7 @@ signature style of a message) comes from :class:`Seeded`: a SHA-256 of the world
 item's own key. Same seed, same bytes; and adding a message never changes another one's IDs.
 """
 
+import contextlib
 import hashlib
 import random
 import re
@@ -89,6 +90,13 @@ def resolve(
         person = next((p for p in bundle.persona.people if p.person_id == ref), None)
         if person is not None and part == "mention":
             return person.name, "mention", ref, None
+        if person is not None and part == "initials":  # "Y. Darwish" (DS5a identity gold)
+            return initials(person.name), "entity", ref, "person"
+        if person is not None and part.startswith("nickname="):  # "{{@vikram:nickname=Vik}}"
+            nickname = part.removeprefix("nickname=").strip()
+            if not nickname or nickname == person.name:
+                raise TemplateError(f"{source}: {{{{{key}}}}} needs a nickname")
+            return nickname, "entity", ref, "person"
         if person is not None:
             return person.name, "entity", ref, "organization" if person.role_mailbox else "person"
         project = next((p for p in bundle.persona.projects if p.project_id == ref), None)
@@ -105,6 +113,33 @@ def resolve(
     if statement is None:
         raise TemplateError(f"{source}: the ledger has no statement of {key!r} here")
     return statement.display, "fact", key, None
+
+
+TITLES = ("Dr. ", "Prof. ", "Mr. ", "Ms. ", "Mrs. ")
+
+
+def initials(name: str) -> str:
+    """A person's name as an initial and surname: "Dr. Yousef Darwish" -> "Y. Darwish"."""
+    bare = name
+    for title in TITLES:
+        bare = bare.removeprefix(title)
+    first, _, rest = bare.partition(" ")
+    if not rest:
+        raise TemplateError(f"{name!r} has no surname to write with an initial")
+    return f"{first[0]}. {rest}"
+
+
+def alias_form(name: str, written: str) -> str | None:
+    """How ``written`` names the person called ``name``: ``initials``, ``nickname`` or None
+    (the name itself). A nickname is any other form a template gives the person."""
+    if written == name:
+        return None
+    try:
+        if written == initials(name):
+            return "initials"
+    except TemplateError:
+        pass
+    return "nickname"
 
 
 def render_template(
@@ -200,6 +235,46 @@ def check_spans(items: Iterable[Item]) -> list[str]:
         for span in item.transcript.spans:
             if item.transcript.quote(span) != span.text:
                 problems.append(f"{item.source}: span drift {span}")
+    return problems
+
+
+def check_aliases(bundle: WorldSpecBundle, items: Iterable[Item]) -> list[str]:
+    """Initials and nicknames (DS5a): a person has one nickname, and no alias is another
+    person's name, first name, initials or nickname (or it would ground a wrong merge)."""
+    people = {p.person_id: p for p in bundle.persona.people}
+    nicknames: dict[str, set[str]] = {}
+    owners: dict[str, set[str]] = {}
+    for item in items:
+        for span in item.transcript.spans:
+            person = people.get(span.ref) if span.kind == "entity" else None
+            if person is None or person.role_mailbox:
+                continue
+            form = alias_form(person.name, span.text)
+            if form is None:
+                continue
+            owners.setdefault(span.text, set()).add(person.person_id)
+            if form == "nickname":
+                nicknames.setdefault(person.person_id, set()).add(span.text)
+    problems = [
+        f"{ref}: more than one nickname ({', '.join(sorted(names))})"
+        for ref, names in sorted(nicknames.items())
+        if len(names) > 1
+    ]
+    for alias, refs in sorted(owners.items()):
+        if len(refs) > 1:
+            problems.append(f"alias {alias!r} names {len(refs)} people: {', '.join(sorted(refs))}")
+            continue
+        (ref,) = refs
+        for other in people.values():
+            if other.person_id == ref:
+                continue
+            taken = {other.name, other.name.split()[0]}
+            for title in TITLES:
+                taken.add(other.name.removeprefix(title).split()[0])
+            with contextlib.suppress(TemplateError):
+                taken.add(initials(other.name))
+            if alias in taken:
+                problems.append(f"alias {alias!r} of {ref} is also how {other.person_id} is named")
     return problems
 
 
