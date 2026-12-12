@@ -11,12 +11,20 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.enums import DataClass, SourcePurpose
 from autonoetic_contracts.ids import uuid7
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 
+from autonoetic.agents import (
+    AgentRole,
+    PostgresAgentStore,
+    RunMode,
+    RunNotResumableError,
+    agent_config,
+    inject_context,
+)
 from autonoetic.api.app import create_app
 from autonoetic.auth.service import login
 from autonoetic.clock import SimulatedClock
@@ -27,9 +35,11 @@ from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.ingestion.service import upload_document
 from autonoetic.policy.context import AuthContext
+from autonoetic.policy.enforcer import PolicyEnforcer
 from autonoetic.projection.graph.model import NodeLabel, RelType
 from autonoetic.projection.graph.repository import GraphConflictError, GraphRepository
 from autonoetic.projection.graph.revalidate import revalidate_refs
+from tests.agent_helpers import Harness, Script, all_tools
 from tests.docs_fixtures import text_pdf
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
 from tests.integration.neo4j_helpers import Neo4jServer, connect
@@ -91,6 +101,8 @@ EMPTY_TENANT_TABLES = (
     "identity_candidates",
     "identity_decisions",
     "entity_redirects",
+    "agent_checkpoints",
+    "agent_tool_calls",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -352,6 +364,73 @@ def test_identity_decisions_are_append_only(
             text("UPDATE identity_decisions SET reason_code = 'X_CHANGED' WHERE id = :d"),
             {"d": decision},
         )
+
+
+def test_agent_runs_checkpoints_and_tool_calls_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 8 (0034): an agent run of A's, paused with checkpoints and tool calls, is invisible
+    to B; B can't attach a checkpoint or tool call to it, nor resume it."""
+    a, b = tenants
+    clock = SimulatedClock(START)
+
+    def decide(view: Any) -> dict[str, Any]:
+        if not any(o["kind"] == "tool" for o in view["observations"]):
+            return {"kind": "tool", "tool": "draft_plan"}
+        return {"kind": "confirm", "confirmation": "ADD_REMINDER"}
+
+    h = Harness(
+        store=PostgresAgentStore(database.app),
+        clock=clock,
+        script=Script(decide),
+        tools=all_tools(),
+        engine=database.app,
+    )
+    version, config = agent_config(AgentRole.PLANNING, RunMode.INTERACTIVE)
+    with tenant_transaction(database.app, a.user_id) as session:
+        enforcer = PolicyEnforcer(session, AuthContext(a.user_id, a.user_id, DataClass.SYNTHETIC))
+        ctx = inject_context(
+            enforcer,
+            run_id=uuid4(),
+            role=AgentRole.PLANNING,
+            mode=RunMode.INTERACTIVE,
+            purpose=SourcePurpose.CHAT,
+            config_version=version,
+        )
+    assert h.runner.start(ctx, {"goal": "g1"}, config=config).status == "paused"
+    run = ctx.run_id
+    with tenant_transaction(database.app, b.user_id) as session:
+        for table, column in (
+            ("agent_runs", "id"),
+            ("agent_checkpoints", "run_id"),
+            ("agent_tool_calls", "run_id"),
+            ("decision_traces", "run_id"),
+        ):
+            sql = f"SELECT count(*) FROM {table} WHERE {column} = :r"
+            assert session.execute(text(sql), {"r": run}).scalar_one() == 0, table
+    for owner in (a.user_id, b.user_id):  # B's own ID fails the key, A's fails RLS
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+            session.execute(
+                text(
+                    "INSERT INTO agent_checkpoints (id, user_id, run_id, seq, node, state,"
+                    " counters, created_at) VALUES (gen_random_uuid(), :u, :r, 99, 'decide',"
+                    " '{}', '{}', now())"
+                ),
+                {"u": owner, "r": run},
+            )
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+            session.execute(
+                text(
+                    "INSERT INTO agent_tool_calls (id, user_id, run_id, step, role, tool, outcome,"
+                    " created_at) VALUES (gen_random_uuid(), :u, :r, 1, 'planning', 'draft_plan',"
+                    " 'ok', now())"
+                ),
+                {"u": owner, "r": run},
+            )
+    with pytest.raises(RunNotResumableError):
+        h.runner.resume(b.user_id, run, confirmed=True)
+    assert PostgresAgentStore(database.app).history(b.user_id, run) == []
+    assert len(PostgresAgentStore(database.app).history(a.user_id, run)) == 5
 
 
 def test_secrets_schema_is_closed_to_the_api_role(database: Database) -> None:
