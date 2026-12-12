@@ -450,8 +450,9 @@ If a module slips by more than three working days, apply MVP 2 plan §15 (cut or
   | `0031_google_identity` | R1 | `google_identity` |
   | `0032_projection_status` | R5 | `projection_status`, sync-role user listing function |
   | `0033_commitments_full` | R7 | commitments with owners, precision, `uncertain` and evidence |
-  | `0034_meeting_briefs` | R8 | `meeting_briefs`, `brief_items`, `brief_item_evidence`, agent runs and checkpoints |
-  | `0035_feedback_rerank` | R9 | query signatures and reranking weights, if R9 needs tables |
+  | `0034_agent_runs` | R8 (guardrails part, built first) | agent runs, run limits record and checkpoints |
+  | `0035_meeting_briefs` | R8 (brief part) | `meeting_briefs`, `brief_items`, `brief_item_evidence` |
+  | `0036_feedback_rerank` | R9 | query signatures and reranking weights, if R9 needs tables |
 - **Contracts:** whoever bumps `CONTRACTS_VERSION` regenerates the JSON schemas and the API client in the same PR. The other branch merges `main` before its own bump. R0 takes 1.5.0.
 - **Lockfiles:** if `uv.lock` changes, regenerate `requirements.txt` (CI's contract-drift check).
 - **Tracker:** the last PR of a module updates its row in MVP 2 plan §16.
