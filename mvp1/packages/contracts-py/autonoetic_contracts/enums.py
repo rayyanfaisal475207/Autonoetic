@@ -82,6 +82,31 @@ class IdentityResolutionStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class RelationStatus(StrEnum):
+    """Status of one relationship version (REQ-4.8-07, ``relationships.rel_status``).
+
+    ``former`` keeps an ended relationship when a new one is established; ``possible`` is a
+    relationship the evidence suggests but does not establish (for example, disputed).
+    """
+
+    CURRENT = "current"
+    FORMER = "former"
+    POSSIBLE = "possible"
+
+
+class CommitmentStatus(StrEnum):
+    """Status of a commitment (``commitments.status``, REQ-4.12-08).
+
+    ``uncertain`` is set by the world-state service when the owner is not established; an
+    extraction proposal never claims it (it carries ``owner_confidence`` instead).
+    """
+
+    OPEN = "open"
+    DONE = "done"
+    CANCELLED = "cancelled"
+    UNCERTAIN = "uncertain"
+
+
 class Sensitivity(StrEnum):
     NORMAL = "normal"
     PERSONAL = "personal"

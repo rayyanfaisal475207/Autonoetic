@@ -102,6 +102,7 @@
     },
     "CommitmentProposal": {
       "additionalProperties": false,
+      "description": "Something a person said they will do (MVP 1; commitment fields v2 for MVP2 7).\n\n``owner_confidence`` is how sure the text makes the owner. A proposal with no\n``owner_ref``, or with an owner confidence below the policy threshold, is stored as\n``uncertain`` and is never assigned silently (REQ-4.12-08); the threshold is world-state\npolicy, not part of this contract. ``status`` is what the text says (a commitment reported\nas done or called off); ``uncertain`` is never proposed.",
       "properties": {
         "confidence": {
           "maximum": 1.0,
@@ -175,6 +176,10 @@
           ],
           "default": null,
           "title": "Owner Ref"
+        },
+        "status": {
+          "$ref": "#/$defs/CommitmentStatus",
+          "default": "open"
         }
       },
       "required": [
@@ -185,6 +190,17 @@
       ],
       "title": "CommitmentProposal",
       "type": "object"
+    },
+    "CommitmentStatus": {
+      "description": "Status of a commitment (``commitments.status``, REQ-4.12-08).\n\n``uncertain`` is set by the world-state service when the owner is not established; an\nextraction proposal never claims it (it carries ``owner_confidence`` instead).",
+      "enum": [
+        "open",
+        "done",
+        "cancelled",
+        "uncertain"
+      ],
+      "title": "CommitmentStatus",
+      "type": "string"
     },
     "EntityMentionProposal": {
       "additionalProperties": false,
@@ -312,7 +328,8 @@
         "claims",
         "commitments",
         "goals",
-        "preferences"
+        "preferences",
+        "relations"
       ],
       "title": "ExtractionTask",
       "type": "string"
@@ -416,6 +433,119 @@
       "title": "Predicate",
       "type": "string"
     },
+    "RelationProposal": {
+      "additionalProperties": false,
+      "description": "A relationship between two mentioned entities, with its owner (REQ-4.8-07).\n\n``owner_ref`` says whose relationship it is: in \"Ali's supervisor is Dr Noor\" the\nrelationship belongs to Ali, not to the user; in \"my supervisor\" it belongs to the user's\n``is_self`` mention. The owner is the subject or the object of the relationship.\n\n``status`` is what the text says: ``former`` for an ended relationship (\"used to work on\"),\n``possible`` for a hedged one (\"I think Ali is on the vendor team\"). The world-state\nservice decides the stored version and keeps former versions (MVP2 2).",
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "info_type": {
+          "$ref": "#/$defs/InfoType",
+          "default": "asserted_fact"
+        },
+        "kind": {
+          "const": "relation",
+          "default": "relation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "object_ref": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Object Ref",
+          "type": "string"
+        },
+        "owner_ref": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Owner Ref",
+          "type": "string"
+        },
+        "predicate": {
+          "$ref": "#/$defs/Predicate"
+        },
+        "qualifier": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qualifier"
+        },
+        "status": {
+          "$ref": "#/$defs/RelationStatus",
+          "default": "current"
+        },
+        "subject_ref": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Subject Ref",
+          "type": "string"
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemporalValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "valid_until": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemporalValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "confidence",
+        "evidence",
+        "subject_ref",
+        "predicate",
+        "object_ref",
+        "owner_ref"
+      ],
+      "title": "RelationProposal",
+      "type": "object"
+    },
+    "RelationStatus": {
+      "description": "Status of one relationship version (REQ-4.8-07, ``relationships.rel_status``).\n\n``former`` keeps an ended relationship when a new one is established; ``possible`` is a\nrelationship the evidence suggests but does not establish (for example, disputed).",
+      "enum": [
+        "current",
+        "former",
+        "possible"
+      ],
+      "title": "RelationStatus",
+      "type": "string"
+    },
     "TemporalPrecision": {
       "enum": [
         "date",
@@ -477,7 +607,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.4.0:extraction-result",
+  "$id": "urn:autonoetic:contracts:1.5.0:extraction-result",
   "additionalProperties": false,
   "description": "Model output for one extraction run over one document version.",
   "properties": {
@@ -493,7 +623,8 @@
             "claim": "#/$defs/ClaimProposal",
             "commitment": "#/$defs/CommitmentProposal",
             "entity_mention": "#/$defs/EntityMentionProposal",
-            "goal": "#/$defs/GoalProposal"
+            "goal": "#/$defs/GoalProposal",
+            "relation": "#/$defs/RelationProposal"
           },
           "propertyName": "kind"
         },
@@ -503,6 +634,9 @@
           },
           {
             "$ref": "#/$defs/ClaimProposal"
+          },
+          {
+            "$ref": "#/$defs/RelationProposal"
           },
           {
             "$ref": "#/$defs/CommitmentProposal"

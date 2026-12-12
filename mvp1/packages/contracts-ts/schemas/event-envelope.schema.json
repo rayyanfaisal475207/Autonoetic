@@ -37,7 +37,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.4.0:event-envelope",
+  "$id": "urn:autonoetic:contracts:1.5.0:event-envelope",
   "additionalProperties": false,
   "properties": {
     "aggregate_id": {
