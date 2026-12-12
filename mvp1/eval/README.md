@@ -1,6 +1,6 @@
 # eval
 
-Evaluation tools for MVP 1 (package `autonoetic-eval`).
+Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 
 | Part | Epic | Status |
 |---|---|---|
@@ -8,6 +8,7 @@ Evaluation tools for MVP 1 (package `autonoetic-eval`).
 | `autonoetic_eval/extraction_eval.py`: E02 extraction and E03 schema validity on a world's DS2 gold | MVP1 4 | done |
 | `autonoetic_eval/harness/`: world replay through the API, conditions A, B, B′ and C, scorers (E06, E12, E13; E08 stub), `eval_runs` provenance, Markdown report | F10 | done |
 | `autonoetic_eval/injection.py`: the prompt-injection suite (43 fixtures in `datasets/injection/`) through the real API and workers, and its E29 scorer | MC7 | done |
+| `autonoetic_eval/mvp2/`: MVP 2 worlds: Gmail and Drive timeline replay through the mock providers, the §5.5 cases as `EvalCase` | F13 | in progress |
 
 ## Scorecards
 
@@ -58,3 +59,17 @@ uv run --package autonoetic-eval python -m autonoetic_eval.injection --throwaway
 ```
 
 `tests/test_injection.py` runs it in CI. It also checks that a model which obeys injections (`gullible`) is caught. The nightly workflow runs the command above.
+
+## MVP 2 (F13)
+
+Build a world with its MVP 2 parts first (`build`, then `build-google`; see the [world generator README](../tools/world-generator/README.md#mvp-2-parts-gmail-and-drive-f12)). Nothing here calls a model.
+
+**World loader** (`mvp2/world.py`). `Mvp2World.load(path)` refuses the locked test partition and a world without `mvp2/manifest.json`. It reads the §5.5 cases (`mvp2/cases.jsonl`) as the shared `EvalCase` (contracts 1.4.0: email, email-header and Drive evidence, `asked_at`, and the family fields; `time_point` is the last MVP 1 step on or before `asked_at`), the §5.6 gold sets (`mvp2/gold/`), the meeting scenarios, and when the app could first read each source (`learned_at`, used by the "newest wins" baseline). Runs record the dataset as `datasets-mvp2-v0.1.0-dev.1` (untagged until DS4's audit); MVP 1 runs keep `datasets-mvp1-v0.1.0-dev.3`.
+
+**Timeline replay** (`mvp2/replay.py`). The mock Google provider is loaded with the world, and Gmail (selected labels only) and Drive (the Picker's files, `drive.file`) are connected at their `connect_at`. Each `gmail/history.jsonl` and `drive/changes.jsonl` row is applied in time order on one simulated clock, and the product's own Gmail and Drive connectors poll over HTTP after it (a refused history cursor means a full resync). A snapshot after every step records the messages held (active, excluded, deleted) and each picked file's live version. The same world gives the same snapshots and request log, so `ReplayResult.digest()` is stable. `ReplayResult.problems(world)` compares the end state with what the world's own files say, and lists any request that named an unselected label or touched an unpicked file (must be none).
+
+```powershell
+uv run --package autonoetic-eval python -c "from pathlib import Path; from autonoetic_eval.mvp2.replay import replay; print(replay(Path('datasets/worlds/dev-01')).digest())"
+```
+
+Tests: `tests/test_mvp2_replay.py` builds DEV-01 and replays it twice (same digest), checks the end state, that each MVP 2 case's email and Drive evidence is held when it is asked, and the refusals.
