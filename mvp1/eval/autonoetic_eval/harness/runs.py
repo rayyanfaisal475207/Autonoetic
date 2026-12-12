@@ -8,10 +8,15 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import yaml
 from sqlalchemy import Engine, text
+
+from autonoetic_eval.harness.conditions import ConditionFlags
 
 DATASET_VERSION = "datasets-mvp1-v0.1.0-dev.3"  # untagged until the DS1 audit (datasets/CHANGELOG)
 CONFIG_VERSION = "f10-skeleton-1"
+# The identity policy before MVP2 1 lands: MVP 1's exact-name match (resolve_entity).
+NO_IDENTITY_POLICY = "none:mvp1-exact-match"
 
 
 def git_sha(repo: Path) -> str:
@@ -28,6 +33,61 @@ def git_sha(repo: Path) -> str:
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
     return result.stdout.strip()
+
+
+def identity_policy_version(repo: Path) -> str:
+    """The identity policy a run used: ``config/identity/policy-v<N>.yaml`` (MVP2 1), its
+    ``policy_version`` (or ``version``) field, else the file's name; the newest file wins."""
+    folder = repo / "config" / "identity"
+    found = sorted(
+        folder.glob("policy-v*.yaml"),
+        key=lambda p: int("".join(ch for ch in p.stem.rsplit("-v", 1)[-1] if ch.isdigit()) or 0),
+    )
+    if not found:
+        return NO_IDENTITY_POLICY
+    data = yaml.safe_load(found[-1].read_text(encoding="utf-8")) or {}
+    version = data.get("policy_version") or data.get("version") if isinstance(data, dict) else None
+    return str(version or found[-1].stem)
+
+
+def provenance(
+    flags: ConditionFlags,
+    *,
+    dataset_version: str,
+    repo: Path,
+    graph_available: bool = False,
+    temporal_switch: bool = False,
+    reference: bool = False,
+) -> dict[str, Any]:
+    """What an ``eval_runs`` row records about its run besides the base condition, in
+    ``metrics.provenance`` (no migration in F13: ``eval_runs.condition`` accepts A to D only).
+
+    ``graph_enabled`` and ``temporal_enabled`` are what the system really did:
+    ``graph_available`` says whether the stack has a graph retriever at all (none before
+    MVP2 6), ``temporal_switch`` whether the answer service can switch temporal memory off
+    (none yet; C always uses it). A reference system (``reference=True``, the model-free run)
+    does exactly what the flags ask. ``flags_honoured`` is false when a requested ablation
+    could not be applied (C asks for the graph, C−temporal for temporal memory off)."""
+    if reference:
+        graph, temporal = flags.graph, flags.temporal
+    else:
+        graph = None if flags.graph is None else bool(flags.graph and graph_available)
+        temporal = None if flags.temporal is None else (flags.temporal if temporal_switch else True)
+    honoured = (flags.graph is None or graph == flags.graph) and (
+        flags.temporal is None or temporal == flags.temporal
+    )
+    return {
+        "run_condition": flags.run_condition.value,
+        "base_condition": flags.base.value,
+        "ablation": flags.ablation,
+        "dataset_version": dataset_version,
+        "graph_requested": flags.graph,
+        "graph_enabled": graph,
+        "temporal_requested": flags.temporal,
+        "temporal_enabled": temporal,
+        "flags_honoured": honoured,
+        "identity_policy_version": identity_policy_version(repo),
+    }
 
 
 def dataset_version(
