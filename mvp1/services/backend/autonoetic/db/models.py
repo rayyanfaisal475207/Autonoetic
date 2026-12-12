@@ -659,6 +659,85 @@ class Entity(Base):
     row_version: Mapped[int] = mapped_column(Integer)
 
 
+# --- Identity resolution (migration 0029, MVP2 1) ------------------------------------------------
+
+
+class EntityAlias(Base):
+    """One occurrence of a name or address an entity is known by, with its provenance."""
+
+    __tablename__ = "entity_aliases"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    entity_id: Mapped[UUID]
+    alias_type: Mapped[str] = mapped_column(Text)  # name | email | handle | github_login | ...
+    value_display: Mapped[str] = mapped_column(Text)
+    value_normalized: Mapped[str] = mapped_column(Text)
+    value_hash: Mapped[str] = mapped_column(Text)
+    tokens: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    source_type: Mapped[str] = mapped_column(Text)
+    origin: Mapped[str] = mapped_column(Text)  # observation | extraction | user | backfill
+    source_item_id: Mapped[UUID | None]
+    evidence_id: Mapped[UUID | None]
+    role: Mapped[str | None] = mapped_column(Text)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_role_account: Mapped[bool] = mapped_column(Boolean, default=False)
+    observed_at: Mapped[datetime]
+    created_at: Mapped[datetime]
+
+
+class IdentityCandidate(Base):
+    """A scored pair of entities: the review queue when ``status`` is ``needs_review``."""
+
+    __tablename__ = "identity_candidates"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    entity_id: Mapped[UUID]
+    candidate_entity_id: Mapped[UUID]
+    source_type: Mapped[str] = mapped_column(Text)
+    source_item_id: Mapped[UUID | None]
+    features: Mapped[dict[str, Any]]
+    score: Mapped[float] = mapped_column(Float)
+    band: Mapped[str] = mapped_column(Text)  # auto_merge | ask_user | keep_separate
+    policy_version: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str | None] = mapped_column(Text, default=None)  # same | different | not_sure
+    suppressed_until: Mapped[datetime | None] = mapped_column(default=None)
+    decided_at: Mapped[datetime | None] = mapped_column(default=None)
+    decided_by: Mapped[str | None] = mapped_column(Text, default=None)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class IdentityDecision(Base):
+    """Append-only (REQ-4.8-06)."""
+
+    __tablename__ = "identity_decisions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    decision: Mapped[str] = mapped_column(Text)
+    entity_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    candidate_id: Mapped[UUID | None]
+    reverses_decision_id: Mapped[UUID | None]
+    reason_code: Mapped[str] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(Text)
+    policy_version: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class EntityRedirect(Base):
+    __tablename__ = "entity_redirects"
+
+    from_entity_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    to_entity_id: Mapped[UUID]
+    decision_id: Mapped[UUID]
+    created_at: Mapped[datetime]
+
+
 class Evidence(Base):
     __tablename__ = "evidence"
 

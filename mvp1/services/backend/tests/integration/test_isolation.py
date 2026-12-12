@@ -80,6 +80,10 @@ EMPTY_TENANT_TABLES = (
     "gmail_attachments",
     "push_channels",
     "push_deliveries",
+    "entity_aliases",
+    "identity_candidates",
+    "identity_decisions",
+    "entity_redirects",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -254,6 +258,95 @@ def test_source_cannot_use_another_tenants_account(
         )
 
 
+def _person(database: Database, owner: Tenant, name: str) -> object:
+    with database.owner.begin() as conn:
+        return conn.execute(
+            text(
+                "INSERT INTO entities (id, user_id, entity_type, display_name, name_key, created_at)"
+                " VALUES (gen_random_uuid(), :u, 'person', :n, lower(:n), now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "n": name},
+        ).scalar_one()
+
+
+def test_identity_rows_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 1: a candidate, alias or redirect can't name another user's entity, and reads
+    never follow another user's redirect."""
+    a, b = tenants
+    mine = _person(database, a, "Ali Khan")
+    theirs = _person(database, b, "Ali Khan")
+    statements = (
+        "INSERT INTO identity_candidates (id, user_id, entity_id, candidate_entity_id,"
+        " source_type, features, score, band, policy_version, status, created_at, updated_at)"
+        " VALUES (gen_random_uuid(), :u, :mine, :theirs, 'gmail', '{}', 0.8, 'ask_user',"
+        " 'identity-policy-v1', 'needs_review', now(), now())",
+        "INSERT INTO entity_aliases (id, user_id, entity_id, alias_type, value_display,"
+        " value_normalized, value_hash, source_type, origin, observed_at, created_at)"
+        " VALUES (gen_random_uuid(), :u, :theirs, 'name', 'Ali Khan', 'ali khan',"
+        " repeat('a', 64), 'user', 'user', now(), now())",
+    )
+    for statement in statements:
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+            session.execute(text(statement), {"u": a.user_id, "mine": mine, "theirs": theirs})
+    # B's redirect is invisible to A: A's reads of B's entity ID resolve to nothing of B's.
+    with database.owner.begin() as conn:
+        other = _person(database, b, "Ali K.")
+        decision = conn.execute(
+            text(
+                "INSERT INTO identity_decisions (id, user_id, decision, entity_ids, reason_code,"
+                " actor, created_at) VALUES (gen_random_uuid(), :u, 'merge',"
+                " ARRAY[:f, :t]::uuid[], 'USER_SAME', 'user', now()) RETURNING id"
+            ),
+            {"u": b.user_id, "f": other, "t": theirs},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO entity_redirects (from_entity_id, user_id, to_entity_id,"
+                " decision_id, created_at) VALUES (:f, :u, :t, :d, now())"
+            ),
+            {"f": other, "u": b.user_id, "t": theirs, "d": decision},
+        )
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert (
+            session.execute(text("SELECT entity_canonical_id(:e)"), {"e": other}).scalar_one()
+            == other
+        )
+        assert session.execute(text("SELECT count(*) FROM entity_redirects")).scalar_one() == 0
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert (
+            session.execute(text("SELECT entity_canonical_id(:e)"), {"e": other}).scalar_one()
+            == theirs
+        )
+
+
+def test_identity_decisions_are_append_only(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, _ = tenants
+    person = _person(database, a, "Sara Ahmed")
+    with tenant_transaction(database.app, a.user_id) as session:
+        decision = session.execute(
+            text(
+                "INSERT INTO identity_decisions (id, user_id, decision, entity_ids, reason_code,"
+                " actor, created_at) VALUES (gen_random_uuid(), :u, 'create', ARRAY[:e]::uuid[],"
+                " 'NEW_PERSON', 'system', now()) RETURNING id"
+            ),
+            {"u": a.user_id, "e": person},
+        ).scalar_one()
+    with pytest.raises(ProgrammingError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text("UPDATE identity_decisions SET reason_code = 'X_CHANGED' WHERE id = :d"),
+            {"d": decision},
+        )
+    with pytest.raises(DBAPIError), database.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE identity_decisions SET reason_code = 'X_CHANGED' WHERE id = :d"),
+            {"d": decision},
+        )
+
+
 def test_secrets_schema_is_closed_to_the_api_role(database: Database) -> None:
     rows = owner_rows(
         database,
@@ -343,6 +436,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "fact_id": _fact(database, owner),
         **_chat(database, owner),
         **_insight(database, owner),
+        **_identity(database, owner),
         "evidence_kind": "fact_version",
         "evidence_ref": owner_rows(
             database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
@@ -392,6 +486,32 @@ def _insight(database: Database, owner: Tenant) -> dict[str, object]:
             {"u": owner.user_id},
         ).scalar_one()
     return {"notification_id": notification_id, "snooze_id": snooze_id}
+
+
+def _identity(database: Database, owner: Tenant) -> dict[str, object]:
+    """Two people of the owner's and a review pair between them, written directly (MVP2 1)."""
+    with database.owner.begin() as conn:
+        people = [
+            conn.execute(
+                text(
+                    "INSERT INTO entities (id, user_id, entity_type, display_name, name_key,"
+                    " created_at) VALUES (gen_random_uuid(), :u, 'person', 'Ali Khan',"
+                    " 'ali khan', now()) RETURNING id"
+                ),
+                {"u": owner.user_id},
+            ).scalar_one()
+            for _ in range(2)
+        ]
+        candidate = conn.execute(
+            text(
+                "INSERT INTO identity_candidates (id, user_id, entity_id, candidate_entity_id,"
+                " source_type, features, score, band, policy_version, status, created_at,"
+                " updated_at) VALUES (gen_random_uuid(), :u, :a, :b, 'gmail', '{}', 0.8,"
+                " 'ask_user', 'identity-policy-v1', 'needs_review', now(), now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "a": people[0], "b": people[1]},
+        ).scalar_one()
+    return {"entity_id": people[0], "candidate_id": candidate}
 
 
 def _fact(database: Database, owner: Tenant) -> object:
@@ -500,6 +620,15 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
     assert owner_rows(
         database, "SELECT cancelled_at FROM snoozes WHERE id = :s", s=foreign["snooze_id"]
     ) == [(None,)]
+    # ...B's people were neither merged, unmerged nor deleted, nor their pair answered...
+    assert owner_rows(
+        database, "SELECT status FROM entities WHERE id = :e", e=foreign["entity_id"]
+    ) == [("active",)]
+    assert owner_rows(
+        database,
+        "SELECT status, answer FROM identity_candidates WHERE id = :c",
+        c=foreign["candidate_id"],
+    ) == [("needs_review", None)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,

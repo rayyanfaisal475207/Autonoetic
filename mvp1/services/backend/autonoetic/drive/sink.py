@@ -40,6 +40,7 @@ from autonoetic.db.models import (
     SourceItem,
 )
 from autonoetic.db.outbox import add_event
+from autonoetic.identity.resolver import intake_item
 from autonoetic.ingestion.inspect import (
     CSV_MIME,
     FileKind,
@@ -211,6 +212,9 @@ class DriveSink:
                     observed_at=self.now,
                 )
             )
+        session.flush()
+        # Identity resolution reads the observations just written (MVP2 1, REQ-4.8-01).
+        intake_item(session, self.user_id, row.id, self.now)
 
     def _content(
         self,

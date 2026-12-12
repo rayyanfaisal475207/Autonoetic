@@ -40,15 +40,16 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 # Bump when DEFAULT_RATE_LIMITS changes, so evidence and dashboards can name the policy.
-RATE_LIMIT_POLICY_VERSION = "2026-12-09"
+RATE_LIMIT_POLICY_VERSION = "2026-12-12"
 
-AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, DEFAULT = (
+AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, IDENTITY, DEFAULT = (
     "auth",
     "upload",
     "chat",
     "connector_sync",
     "feedback",
     "webhook",
+    "identity",
     "default",
 )
 
@@ -64,6 +65,11 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/connections/drive/picker"): CONNECTOR_SYNC,  # picking starts syncs
     ("PUT", "/api/v1/connections/gmail/labels"): CONNECTOR_SYNC,  # selecting starts a sync
     ("POST", "/api/v1/feedback"): FEEDBACK,
+    # Identity review answers, merges, unmerges and person deletion (MVP2 1).
+    ("POST", "/api/v1/identity-review/{candidate_id}"): IDENTITY,
+    ("POST", "/api/v1/entities/{entity_id}/merge"): IDENTITY,
+    ("POST", "/api/v1/entities/{entity_id}/unmerge"): IDENTITY,
+    ("DELETE", "/api/v1/entities/{entity_id}"): IDENTITY,
     # Counted per channel (Calendar, Drive) or per client IP (Pub/Sub); never per user.
     ("POST", "/api/v1/webhooks/google"): WEBHOOK,
     ("POST", "/api/v1/webhooks/pubsub"): WEBHOOK,

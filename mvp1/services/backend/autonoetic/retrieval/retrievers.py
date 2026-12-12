@@ -147,7 +147,8 @@ def structured_facts(session: Session, plan: QueryPlan, k: int = 20) -> list[Can
             " v.value_display,"
             " v.claim_status, v.source_authority, v.verification, v.stale_after, v.created_by,"
             " f.group_status FROM fact_versions v JOIN facts f ON f.id = v.fact_id"
-            " JOIN entities e ON e.id = f.subject_entity_id WHERE v.claim_status = ANY(:s)"
+            " JOIN entities e ON e.id = entity_canonical_id(f.subject_entity_id)"
+            " WHERE v.claim_status = ANY(:s)"
         ),
         {"s": list(statuses)},
     ).all()

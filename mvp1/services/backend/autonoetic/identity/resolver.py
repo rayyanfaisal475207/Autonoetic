@@ -1,0 +1,489 @@
+"""Mention → entity (MVP2 1; REQ-4.8-01 to -05; main plan *Identity resolution* steps 1-6).
+
+``resolve_mention`` runs inside the caller's tenant transaction:
+
+1. **Same mention again** — an alias from the same item, origin and value already exists: the
+   mention resolves where it did before (idempotent re-sync and re-extraction; several batches
+   of one document naming "Ali Khan" are one mention).
+2. **The user** — "I"/"me" in the user's notes, the user's name as extraction found it, or one
+   of the user's addresses: the ``is_self`` entity (REQ-4.8-04).
+3. **The same address** — an exact address already known links to the entity that holds it
+   (``link``, ``EMAIL_EXACT``), when the source's policy row allows it; the same shared
+   mailbox address links to that mailbox (``ROLE_MAILBOX_SAME_ADDRESS``), never to a person.
+4. **Scored candidates** — blocked entities are scored (``features``, ``policy``). A rule that
+   allows an automatic merge (only browser and contact rows have one beyond the exact address)
+   links to the best of them; otherwise a new person is created and every pair in the review
+   band becomes a ``needs_review`` candidate with an insight-feed item; the rest are recorded
+   ``separate`` by the system. Every pair records ``policy_version``.
+
+A pair the user already answered is never asked again ("Different people"), or not before its
+suppression ends ("Not sure", 30 days). Aliases are never moved between entities: a merge is a
+redirect, so unmerge restores them exactly.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from uuid import UUID, uuid5
+
+from autonoetic_contracts.ids import uuid7
+from sqlalchemy import delete, func, select, tuple_
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from autonoetic.db.models import (
+    Entity,
+    EntityAlias,
+    IdentityCandidate,
+    IdentityDecision,
+    Notification,
+    Tombstone,
+)
+from autonoetic.identity.features import (
+    Context,
+    Profile,
+    block,
+    canonical_id,
+    context_of,
+    identifiers_of,
+    load_profile,
+    member_ids,
+    pair_features,
+    profile_identifiers,
+)
+from autonoetic.identity.mentions import Mention, Origin, observation_mentions
+from autonoetic.identity.normalize import alias_hash, is_role_account, name_tokens
+from autonoetic.identity.policy import Band, Policy, load_policy
+from autonoetic.memory.entities import self_entity
+
+FEED_NAMESPACE = UUID("3c0b6f4e-8d1a-4b52-9f0e-2a7d5c9e1b44")
+REVIEW_TITLE = "Are these the same person?"
+REVIEW_BODY = "Two people in your sources may be the same person. Decide in People → Review."
+OPEN = ("candidate", "needs_review")
+
+
+@dataclass
+class Resolution:
+    entity_id: UUID
+    reason: str
+    created: bool = False
+    review: list[UUID] = field(default_factory=list)  # candidates sent to review
+
+
+def _hashes(mention: Mention) -> list[tuple[str, str]]:
+    found = []
+    if mention.email:
+        found.append(("email", alias_hash("email", mention.email)))
+    if mention.name_key:
+        found.append(("name", alias_hash("name", mention.name_key)))
+    return found
+
+
+def tombstoned(session: Session, mention: Mention) -> bool:
+    """A deleted person's addresses and names are not learned again (REQ-4.8-12)."""
+    keys = [h for _, h in _hashes(mention)]
+    if not keys:
+        return False
+    return bool(
+        session.scalar(
+            select(func.count())
+            .select_from(Tombstone)
+            .where(Tombstone.kind == "entity_alias", Tombstone.key_hash.in_(keys))
+        )
+    )
+
+
+def add_aliases(
+    session: Session,
+    user_id: UUID,
+    entity_id: UUID,
+    mention: Mention,
+    now: datetime,
+    *,
+    verified_emails: frozenset[str] = frozenset(),
+) -> list[tuple[str, str]]:
+    """The mention's name and address as aliases of the entity; returns the (type, hash) pairs
+    the entity's cluster did not know before."""
+    cluster = member_ids(session, entity_id)
+    known = {
+        (alias_type, digest)
+        for alias_type, digest in session.execute(
+            select(EntityAlias.alias_type, EntityAlias.value_hash).where(
+                EntityAlias.entity_id.in_(cluster)
+            )
+        )
+    }
+    values = []
+    if mention.name and mention.name_key:
+        values.append(("name", mention.name, mention.name_key))
+    if mention.email:
+        values.append(("email", mention.email, mention.email))
+    new = []
+    for alias_type, display, normalized in values:
+        digest = alias_hash(alias_type, normalized)
+        if (alias_type, digest) not in known:
+            new.append((alias_type, digest))
+        session.execute(
+            insert(EntityAlias)
+            .values(
+                id=uuid7(now),
+                user_id=user_id,
+                entity_id=entity_id,
+                alias_type=alias_type,
+                value_display=display[:320],
+                value_normalized=normalized[:320],
+                value_hash=digest,
+                tokens=name_tokens(normalized) if alias_type == "name" else [],
+                source_type=mention.source_type.value,
+                origin=mention.origin.value,
+                source_item_id=mention.source_item_id,
+                evidence_id=mention.evidence_id,
+                role=mention.role,
+                verified=alias_type == "email" and normalized in verified_emails,
+                is_role_account=alias_type == "email" and is_role_account(normalized),
+                observed_at=mention.observed_at,
+                created_at=now,
+            )
+            .on_conflict_do_nothing()
+        )
+    return new
+
+
+def decide(
+    session: Session,
+    user_id: UUID,
+    kind: str,
+    entity_ids: list[UUID],
+    reason: str,
+    now: datetime,
+    *,
+    actor: str = "system",
+    policy_version: str | None = None,
+    candidate_id: UUID | None = None,
+    reverses: UUID | None = None,
+) -> IdentityDecision:
+    row = IdentityDecision(
+        id=uuid7(now),
+        user_id=user_id,
+        decision=kind,
+        entity_ids=entity_ids,
+        candidate_id=candidate_id,
+        reverses_decision_id=reverses,
+        reason_code=reason,
+        actor=actor,
+        policy_version=policy_version,
+        created_at=now,
+    )
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _same_mention(session: Session, mention: Mention) -> UUID | None:
+    if mention.source_item_id is None:
+        return None
+    primary = _hashes(mention)[:1]
+    if not primary:
+        return None
+    alias_type, digest = primary[0]
+    found = session.scalar(
+        select(EntityAlias.entity_id)
+        .where(
+            EntityAlias.source_item_id == mention.source_item_id,
+            EntityAlias.origin == mention.origin.value,
+            EntityAlias.alias_type == alias_type,
+            EntityAlias.value_hash == digest,
+        )
+        .order_by(EntityAlias.created_at)
+        .limit(1)
+    )
+    return found
+
+
+def _by_address(session: Session, mention: Mention) -> UUID | None:
+    """The entity (not following redirects) that holds the mention's exact address."""
+    if not mention.email:
+        return None
+    rows = session.execute(
+        select(EntityAlias.entity_id, Entity.status, Entity.entity_type)
+        .join(Entity, Entity.id == EntityAlias.entity_id)
+        .where(
+            EntityAlias.alias_type == "email",
+            EntityAlias.value_hash == alias_hash("email", mention.email),
+            Entity.status != "deleted",
+        )
+        .order_by(EntityAlias.created_at)
+    ).all()
+    for entity_id, _, entity_type in rows:
+        if entity_type == mention.entity_type:
+            return UUID(str(entity_id))
+    return None
+
+
+def _new_entity(session: Session, user_id: UUID, mention: Mention, now: datetime) -> Entity:
+    display = mention.name or mention.email or "Unknown person"
+    entity = Entity(
+        id=uuid7(now),
+        user_id=user_id,
+        entity_type=mention.entity_type,
+        display_name=display[:300],
+        name_key=mention.name_key or (mention.email or "unknown")[:300],
+        email_key=mention.email,
+        is_self=False,
+        status="active",
+        created_at=now,
+        row_version=1,
+    )
+    session.add(entity)
+    session.flush()
+    return entity
+
+
+def _self_identifiers(session: Session, user_id: UUID, now: datetime) -> set[str]:
+    me = self_entity(session, user_id, now)
+    profile = load_profile(session, me.id, now, timedelta(days=36500))
+    found = profile_identifiers(profile)
+    if me.email_key:
+        found.add(f"email:{me.email_key.lower()}")
+    return found
+
+
+def _pair(session: Session, a: UUID, b: UUID) -> IdentityCandidate | None:
+    low, high = sorted((a, b), key=str)
+    return session.scalar(
+        select(IdentityCandidate).where(
+            func.least(IdentityCandidate.entity_id, IdentityCandidate.candidate_entity_id) == low,
+            func.greatest(IdentityCandidate.entity_id, IdentityCandidate.candidate_entity_id)
+            == high,
+        )
+    )
+
+
+def feed_item(session: Session, candidate: IdentityCandidate, now: datetime) -> UUID:
+    """The review item in the insight feed (REQ-4.8-05): it counts toward the insight budget.
+    Its text names nobody, so nothing personal stays in the feed if a person is deleted."""
+    nid = uuid5(FEED_NAMESPACE, f"identity:{candidate.id}:{candidate.row_version}")
+    session.execute(
+        insert(Notification)
+        .values(
+            id=nid,
+            user_id=candidate.user_id,
+            kind="identity_review",
+            suggestion_id=None,
+            need_type="identity_review",
+            topic_key=f"identity:{candidate.id}",
+            title=REVIEW_TITLE,
+            body=REVIEW_BODY,
+            channel="in_app",
+            status="unread",
+            created_at=now,
+        )
+        .on_conflict_do_nothing(index_elements=["id"])
+    )
+    return nid
+
+
+def close_feed_items(
+    session: Session, candidate_id: UUID, now: datetime, *, withdraw: bool
+) -> None:
+    for n in session.scalars(
+        select(Notification).where(
+            Notification.kind == "identity_review",
+            Notification.topic_key == f"identity:{candidate_id}",
+            Notification.status == "unread",
+        )
+    ):
+        if withdraw:
+            n.status, n.withdrawn_at = "withdrawn", now
+        else:
+            n.status, n.read_at = "read", now
+
+
+def record_pair(
+    session: Session,
+    user_id: UUID,
+    entity_id: UUID,
+    profile: Profile,
+    mention: Mention,
+    features: dict[str, object],
+    score: float,
+    band: Band,
+    policy: Policy,
+    now: datetime,
+) -> IdentityCandidate | None:
+    """Upsert the pair's candidate row; returns it when it now waits for review."""
+    other = profile.entity_id
+    existing = _pair(session, entity_id, other)
+    asks = band is Band.ASK_USER
+    if existing is not None:
+        if existing.decided_by == "user":
+            suppressed = existing.answer == "not_sure" and (
+                existing.suppressed_until is None or existing.suppressed_until > now
+            )
+            if existing.answer != "not_sure" or suppressed or not asks:
+                return None  # the user's answer stands (and "Not sure" until it expires)
+            existing.answer, existing.suppressed_until = None, None
+        elif existing.status == "needs_review" or (existing.status == "separate" and not asks):
+            existing.features, existing.score = features, score
+            existing.policy_version, existing.updated_at = policy.version, now
+            return None
+        elif existing.status in ("merged", "rejected"):
+            return None
+        existing.features, existing.score, existing.band = features, score, band.value
+        existing.policy_version = policy.version
+        existing.status = "needs_review" if asks else "separate"
+        existing.decided_at = None if asks else now
+        existing.decided_by = None if asks else "system"
+        existing.source_type = mention.source_type.value
+        existing.source_item_id = mention.source_item_id
+        existing.updated_at = now
+        existing.row_version += 1
+        session.flush()
+        return existing if asks else None
+    row = IdentityCandidate(
+        id=uuid7(now),
+        user_id=user_id,
+        entity_id=entity_id,
+        candidate_entity_id=other,
+        source_type=mention.source_type.value,
+        source_item_id=mention.source_item_id,
+        features=features,
+        score=score,
+        band=band.value,
+        policy_version=policy.version,
+        status="needs_review" if asks else "separate",
+        decided_at=None if asks else now,
+        decided_by=None if asks else "system",
+        created_at=now,
+        updated_at=now,
+        row_version=1,
+    )
+    session.add(row)
+    session.flush()
+    return row if asks else None
+
+
+def resolve_mention(
+    session: Session,
+    user_id: UUID,
+    mention: Mention,
+    now: datetime,
+    *,
+    policy: Policy | None = None,
+    excluded: set[str] | None = None,
+    co_mentions: frozenset[str] = frozenset(),
+) -> Resolution | None:
+    """Resolve one mention to an entity (creating one when needed). None when the mention
+    names nobody or names a deleted person. ``co_mentions`` are the identifiers
+    (``name:<key>``, ``email:<address>``) of the other people the same document names."""
+    policy = policy or load_policy()
+    if not mention.has_identifier or tombstoned(session, mention):
+        return None
+    again = _same_mention(session, mention)
+    if again is not None:
+        add_aliases(session, user_id, again, mention, now)
+        return Resolution(again, "SAME_MENTION")
+
+    if mention.is_self:
+        me = self_entity(session, user_id, now)
+        mine = frozenset({mention.email}) if mention.email else frozenset()
+        add_aliases(session, user_id, me.id, mention, now, verified_emails=mine)
+        return Resolution(me.id, "IS_SELF")
+
+    _, rule = policy.rule_for(mention.source_type)
+    holder = _by_address(session, mention)
+    if holder is not None and (mention.is_role_account or "exact_email" in rule.auto_merge):
+        reason = "ROLE_MAILBOX_SAME_ADDRESS" if mention.is_role_account else "EMAIL_EXACT"
+        new = add_aliases(session, user_id, holder, mention, now)
+        if new:
+            decide(session, user_id, "link", [holder], reason, now, policy_version=policy.version)
+        return Resolution(holder, reason)
+
+    window = timedelta(days=policy.context_window_days)
+    if excluded is None:
+        excluded = _self_identifiers(session, user_id, now)
+    own = identifiers_of(mention)
+    found = context_of(
+        session,
+        [mention.source_item_id] if mention.source_item_id else [],
+        own=own,
+        excluded=excluded,
+    )
+    # People named beside this one in the same document but not resolved yet count too.
+    mine_ctx = Context(found.keys, found.others | (co_mentions - own - excluded))
+    scored = []
+    for candidate in block(session, mention):
+        profile = load_profile(session, candidate, mention.observed_at, window)
+        mailbox = mention.is_role_account or profile.is_role_mailbox
+        if mailbox and not (mention.email and mention.email in profile.emails):
+            continue  # a mailbox and a person (or two mailboxes) are never paired
+        theirs = context_of(
+            session, profile.item_ids, own=profile_identifiers(profile), excluded=excluded
+        )
+        features = pair_features(mention, mine_ctx, profile, theirs)
+        score = policy.score(features)
+        verified = bool(mention.email) and mention.email in profile.verified_emails
+        decision = policy.decide(features, score, verified_email=verified)
+        if (
+            decision.band is Band.ASK_USER
+            and mention.email
+            and mention.source_item_id in profile.item_ids
+            and profile.emails
+            and mention.email not in profile.emails
+        ):
+            # Two different addresses on one invite or message are two people.
+            decision = type(decision)(Band.KEEP_SEPARATE, "CO_OCCURRING_ADDRESSES")
+        scored.append((score, features, profile, decision))
+    scored.sort(key=lambda s: (-s[0], str(s[2].entity_id)))
+
+    automatic = [s for s in scored if s[3].band is Band.AUTO_MERGE]
+    if automatic:
+        _, _, profile, decision = automatic[0]
+        target = profile.entity_id
+        new = add_aliases(session, user_id, target, mention, now)
+        if new:
+            decide(session, user_id, "link", [target], decision.reason_code, now,
+                   policy_version=policy.version)  # fmt: skip
+        return Resolution(target, decision.reason_code)
+
+    entity = _new_entity(session, user_id, mention, now)
+    add_aliases(session, user_id, entity.id, mention, now)
+    reason = scored[0][3].reason_code if scored else "NO_CANDIDATE"
+    decide(session, user_id, "create", [entity.id], reason, now, policy_version=policy.version)
+    review = []
+    for score, features, profile, decision in scored:
+        row = record_pair(
+            session, user_id, entity.id, profile, mention, features.as_json(),
+            score, decision.band, policy, now,
+        )  # fmt: skip
+        if row is not None:
+            feed_item(session, row, now)
+            review.append(row.id)
+    return Resolution(entity.id, reason, created=True, review=review)
+
+
+def intake_item(session: Session, user_id: UUID, item_id: UUID, now: datetime) -> int:
+    """Resolve the item's connector observations; aliases the item no longer states go.
+    Returns how many mentions were resolved."""
+    mentions = observation_mentions(session, item_id)
+    keep = {pair for m in mentions for pair in _hashes(m)}
+    stale = select(EntityAlias.id).where(
+        EntityAlias.source_item_id == item_id,
+        EntityAlias.origin == Origin.OBSERVATION.value,
+    )
+    if keep:
+        stale = stale.where(tuple_(EntityAlias.alias_type, EntityAlias.value_hash).not_in(keep))
+    stale_ids = list(session.scalars(stale))
+    if stale_ids:
+        session.execute(delete(EntityAlias).where(EntityAlias.id.in_(stale_ids)))
+    policy = load_policy()
+    excluded = _self_identifiers(session, user_id, now) if mentions else set()
+    resolved = 0
+    for mention in mentions:
+        found = resolve_mention(session, user_id, mention, now, policy=policy, excluded=excluded)
+        if found is not None:
+            resolved += 1
+    return resolved
+
+
+def canonical(session: Session, entity_id: UUID) -> UUID:
+    return canonical_id(session, entity_id)
