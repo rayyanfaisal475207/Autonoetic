@@ -80,6 +80,10 @@ EMPTY_TENANT_TABLES = (
     "gmail_attachments",
     "push_channels",
     "push_deliveries",
+    "entity_aliases",
+    "identity_candidates",
+    "identity_decisions",
+    "entity_redirects",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -251,6 +255,95 @@ def test_source_cannot_use_another_tenants_account(
                 " VALUES (gen_random_uuid(), :uid, :acct, 'gcal_calendar', 'other', 'x', now())"
             ),
             {"uid": a.user_id, "acct": b.account_id},
+        )
+
+
+def _person(database: Database, owner: Tenant, name: str) -> object:
+    with database.owner.begin() as conn:
+        return conn.execute(
+            text(
+                "INSERT INTO entities (id, user_id, entity_type, display_name, name_key, created_at)"
+                " VALUES (gen_random_uuid(), :u, 'person', :n, lower(:n), now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "n": name},
+        ).scalar_one()
+
+
+def test_identity_rows_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 1: a candidate, alias or redirect can't name another user's entity, and reads
+    never follow another user's redirect."""
+    a, b = tenants
+    mine = _person(database, a, "Ali Khan")
+    theirs = _person(database, b, "Ali Khan")
+    statements = (
+        "INSERT INTO identity_candidates (id, user_id, entity_id, candidate_entity_id,"
+        " source_type, features, score, band, policy_version, status, created_at, updated_at)"
+        " VALUES (gen_random_uuid(), :u, :mine, :theirs, 'gmail', '{}', 0.8, 'ask_user',"
+        " 'identity-policy-v1', 'needs_review', now(), now())",
+        "INSERT INTO entity_aliases (id, user_id, entity_id, alias_type, value_display,"
+        " value_normalized, value_hash, source_type, origin, observed_at, created_at)"
+        " VALUES (gen_random_uuid(), :u, :theirs, 'name', 'Ali Khan', 'ali khan',"
+        " repeat('a', 64), 'user', 'user', now(), now())",
+    )
+    for statement in statements:
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+            session.execute(text(statement), {"u": a.user_id, "mine": mine, "theirs": theirs})
+    # B's redirect is invisible to A: A's reads of B's entity ID resolve to nothing of B's.
+    with database.owner.begin() as conn:
+        other = _person(database, b, "Ali K.")
+        decision = conn.execute(
+            text(
+                "INSERT INTO identity_decisions (id, user_id, decision, entity_ids, reason_code,"
+                " actor, created_at) VALUES (gen_random_uuid(), :u, 'merge',"
+                " ARRAY[:f, :t]::uuid[], 'USER_SAME', 'user', now()) RETURNING id"
+            ),
+            {"u": b.user_id, "f": other, "t": theirs},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO entity_redirects (from_entity_id, user_id, to_entity_id,"
+                " decision_id, created_at) VALUES (:f, :u, :t, :d, now())"
+            ),
+            {"f": other, "u": b.user_id, "t": theirs, "d": decision},
+        )
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert (
+            session.execute(text("SELECT entity_canonical_id(:e)"), {"e": other}).scalar_one()
+            == other
+        )
+        assert session.execute(text("SELECT count(*) FROM entity_redirects")).scalar_one() == 0
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert (
+            session.execute(text("SELECT entity_canonical_id(:e)"), {"e": other}).scalar_one()
+            == theirs
+        )
+
+
+def test_identity_decisions_are_append_only(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, _ = tenants
+    person = _person(database, a, "Sara Ahmed")
+    with tenant_transaction(database.app, a.user_id) as session:
+        decision = session.execute(
+            text(
+                "INSERT INTO identity_decisions (id, user_id, decision, entity_ids, reason_code,"
+                " actor, created_at) VALUES (gen_random_uuid(), :u, 'create', ARRAY[:e]::uuid[],"
+                " 'NEW_PERSON', 'system', now()) RETURNING id"
+            ),
+            {"u": a.user_id, "e": person},
+        ).scalar_one()
+    with pytest.raises(ProgrammingError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text("UPDATE identity_decisions SET reason_code = 'X_CHANGED' WHERE id = :d"),
+            {"d": decision},
+        )
+    with pytest.raises(DBAPIError), database.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE identity_decisions SET reason_code = 'X_CHANGED' WHERE id = :d"),
+            {"d": decision},
         )
 
 
