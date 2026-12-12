@@ -1,4 +1,5 @@
-"""MVP 2 scorers (F13; mvp2/README.md §8, metrics E04–E30).
+"""MVP 2 scorers (F13; mvp2/README.md §8, metrics E04–E21 and the
+REQ-4.10-05 Why-not check).
 
 Each scorer module has the same shape, so the model-free run (``autonoetic_eval.mvp2.run``)
 treats them alike:

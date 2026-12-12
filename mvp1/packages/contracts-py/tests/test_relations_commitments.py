@@ -108,7 +108,8 @@ def test_relation_predicates_are_the_entity_to_entity_ones() -> None:
     [
         ({"predicate": "has_deadline"}, "not a relation"),
         ({"object_ref": "m1"}, "two different entities"),
-        ({"owner_ref": "me"}, "subject or object"),
+        ({"owner_ref": "me"}, "relation's subject"),
+        ({"owner_ref": "m2"}, "relation's subject"),  # the supervisor never owns it
         ({"evidence": []}, "at least 1"),
         ({"status": "ended"}, "status"),
     ],

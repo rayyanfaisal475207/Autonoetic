@@ -435,7 +435,7 @@
     },
     "RelationProposal": {
       "additionalProperties": false,
-      "description": "A relationship between two mentioned entities, with its owner (REQ-4.8-07).\n\n``owner_ref`` says whose relationship it is: in \"Ali's supervisor is Dr Noor\" the\nrelationship belongs to Ali, not to the user; in \"my supervisor\" it belongs to the user's\n``is_self`` mention. The owner is the subject or the object of the relationship.\n\n``status`` is what the text says: ``former`` for an ended relationship (\"used to work on\"),\n``possible`` for a hedged one (\"I think Ali is on the vendor team\"). The world-state\nservice decides the stored version and keeps former versions (MVP2 2).",
+      "description": "A relationship between two mentioned entities, with its owner (REQ-4.8-07).\n\n``owner_ref`` says whose relationship it is. A relationship belongs to its subject, the one\nsupervised, the member or the one working on something: in \"Ali's supervisor is Dr Noor\"\n(Ali ``supervised_by`` Dr Noor) it belongs to Ali, not to the user or to Dr Noor; in \"my\nsupervisor\" it belongs to the user's ``is_self`` mention (REQ-4.8-07).\n\n``status`` is what the text says: ``former`` for an ended relationship (\"used to work on\"),\n``possible`` for a hedged one (\"I think Ali is on the vendor team\"). The world-state\nservice decides the stored version and keeps former versions (MVP2 2).",
       "properties": {
         "confidence": {
           "maximum": 1.0,

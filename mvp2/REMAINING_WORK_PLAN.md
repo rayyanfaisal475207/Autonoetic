@@ -66,7 +66,7 @@ Everything here is built and tested with the mock providers and the scripted mod
 ### R0 — Handoff contracts (first; merged to `main` early)
 - **Why first:** Z2's `relations/v1` and `commitments/v2` prompts and Z3's `brief/v1` prompt and scorecard need a schema to target, and every later model measurement (Z4, Z7) waits on them. They go to `main` before any other module, as the one exception to D-19 (§7).
 - **Build** (contracts 1.5.0, additive):
-  - `RelationProposal` (REQ-4.8-07): subject, relation predicate (`supervised_by`, `member_of`, `works_on`), object, **owner** ("Ali's supervisor" belongs to Ali), status current/former/possible, validity;
+  - `RelationProposal` (REQ-4.8-07): subject, relation predicate (`supervised_by`, `member_of`, `works_on`), object, **owner**, status current/former/possible, validity. A relationship belongs to its subject, the one supervised: "Ali supervised_by Dr Noor" belongs to Ali (decided 2026-12-13). The relation gold builder had the supervisor as owner and is corrected; regenerate the gold before the Z5 audit;
   - commitment fields v2 (REQ-4.12-08): `owner_confidence` (already in MVP 1) plus a stated `status`; `uncertain` is set by the world state, never proposed;
   - `MeetingBrief` v1 and `MeetingBriefDraft` (REQ-4.12-01 to -17), with the schema rules: every item cited except a `missing_evidence` question, an ownerless commitment marked uncertain, both versions cited for a change, no free-form person summary, `missing_access` with source, reason and effect.
 - **Done when:** the contract tests pass, the JSON schemas are regenerated (`contract-drift`), every MVP 1 suite is unchanged, and Zarsham has reviewed the contracts.

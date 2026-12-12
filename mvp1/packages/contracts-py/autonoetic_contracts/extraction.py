@@ -193,9 +193,10 @@ class ClaimProposal(_Proposal):
 class RelationProposal(_Proposal):
     """A relationship between two mentioned entities, with its owner (REQ-4.8-07).
 
-    ``owner_ref`` says whose relationship it is: in "Ali's supervisor is Dr Noor" the
-    relationship belongs to Ali, not to the user; in "my supervisor" it belongs to the user's
-    ``is_self`` mention. The owner is the subject or the object of the relationship.
+    ``owner_ref`` says whose relationship it is. A relationship belongs to its subject, the one
+    supervised, the member or the one working on something: in "Ali's supervisor is Dr Noor"
+    (Ali ``supervised_by`` Dr Noor) it belongs to Ali, not to the user or to Dr Noor; in "my
+    supervisor" it belongs to the user's ``is_self`` mention (REQ-4.8-07).
 
     ``status`` is what the text says: ``former`` for an ended relationship ("used to work on"),
     ``possible`` for a hedged one ("I think Ali is on the vendor team"). The world-state
@@ -220,8 +221,8 @@ class RelationProposal(_Proposal):
             raise ValueError(f"predicate {self.predicate.value!r} is not a relation ({allowed})")
         if self.subject_ref == self.object_ref:
             raise ValueError("a relation needs two different entities")
-        if self.owner_ref not in (self.subject_ref, self.object_ref):
-            raise ValueError("owner_ref must be the relation's subject or object")
+        if self.owner_ref != self.subject_ref:
+            raise ValueError("owner_ref must be the relation's subject (the one supervised)")
         return self
 
 
