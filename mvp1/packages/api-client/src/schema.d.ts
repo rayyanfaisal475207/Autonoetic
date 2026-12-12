@@ -632,6 +632,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entities */
+        get: operations["list_entities_api_v1_entities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entities/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Entity */
+        get: operations["get_entity_api_v1_entities__entity_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Entity
+         * @description Delete a person, everyone merged into them and everything they were cited for.
+         */
+        delete: operations["delete_entity_api_v1_entities__entity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entities/{entity_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Entity
+         * @description Merge ``merge_entity_id``'s person into this one (both followed through earlier
+         *     merges). The user's own entity is always the one kept.
+         */
+        post: operations["merge_entity_api_v1_entities__entity_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entities/{entity_id}/unmerge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unmerge
+         * @description Undo the merge that redirected this entity: it is a person of its own again, with
+         *     everything it had before the merge.
+         */
+        post: operations["unmerge_api_v1_entities__entity_id__unmerge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/eval/runs": {
         parameters: {
             query?: never;
@@ -717,6 +797,44 @@ export interface paths {
         get: operations["health_api_v1_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Queue */
+        get: operations["review_queue_api_v1_identity_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity-review/{candidate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Review
+         * @description Same person (merged), Different people (kept separate) or Not sure (kept separate,
+         *     not asked again for 30 days).
+         */
+        post: operations["answer_review_api_v1_identity_review__candidate_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1363,6 +1481,50 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
+        /** AliasOut */
+        AliasOut: {
+            /**
+             * Alias Type
+             * @enum {string}
+             */
+            alias_type: "name" | "email" | "handle" | "github_login" | "jira_account";
+            /** Is Role Account */
+            is_role_account: boolean;
+            /** Sources */
+            sources: components["schemas"]["AliasSourceOut"][];
+            /** Value */
+            value: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /** AliasSourceOut */
+        AliasSourceOut: {
+            /** Count */
+            count: number;
+            /** Source Type */
+            source_type: string;
+        };
+        /**
+         * AttributeOut
+         * @description A current fact about the person, with how many evidence spans support it.
+         */
+        AttributeOut: {
+            /** Claim Status */
+            claim_status: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Predicate */
+            predicate: string;
+            /** Qualifier */
+            qualifier: string | null;
+            /** Value */
+            value: string;
+        };
         /**
          * AuthorityTag
          * @description REQ-4.3-17: an authoritative document wins conflicts with a recorded reason (MVP2 2).
@@ -1703,22 +1865,6 @@ export interface components {
          * @enum {string}
          */
         DataClass: "synthetic" | "real";
-        /** DecisionOut */
-        DecisionOut: {
-            /** Commitment Id */
-            commitment_id: string | null;
-            /** Fact Version Id */
-            fact_version_id: string | null;
-            /**
-             * Proposal Id
-             * Format: uuid
-             */
-            proposal_id: string;
-            /** Reason */
-            reason: string | null;
-            /** Status */
-            status: string;
-        };
         /** DeletionAccepted */
         DeletionAccepted: {
             /**
@@ -1853,6 +1999,36 @@ export interface components {
             /** Account Id */
             account_id?: string | null;
         };
+        /** EntityDetailOut */
+        EntityDetailOut: {
+            /** Aliases */
+            aliases: components["schemas"]["AliasOut"][];
+            /** Attributes */
+            attributes: components["schemas"]["AttributeOut"][];
+            /** Display Name */
+            display_name: string;
+            /** Entity Type */
+            entity_type: string;
+            /** History */
+            history: components["schemas"]["autonoetic__api__routes_identity__DecisionOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Self */
+            is_self: boolean;
+            /** Merged Entities */
+            merged_entities: components["schemas"]["MergedEntityOut"][];
+            /** Redirected From */
+            redirected_from: string | null;
+            /** Relationships */
+            relationships: components["schemas"]["RelationshipOut"][];
+            /** Sources */
+            sources: components["schemas"]["EntitySourceOut"][];
+            /** Status */
+            status: string;
+        };
         /** EntityOut */
         EntityOut: {
             /** Entity Type */
@@ -1866,6 +2042,42 @@ export interface components {
             is_self: boolean;
             /** Name */
             name: string;
+        };
+        /** EntitySourceOut */
+        EntitySourceOut: {
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Item Kind */
+            item_kind: string;
+            /** Source Type */
+            source_type: string;
+            /** Title */
+            title: string;
+        };
+        /** EntitySummaryOut */
+        EntitySummaryOut: {
+            /** Alias Count */
+            alias_count: number;
+            /** Display Name */
+            display_name: string;
+            /** Emails */
+            emails: string[];
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Self */
+            is_self: boolean;
+            /** Merged Count */
+            merged_count: number;
+            /** Open Reviews */
+            open_reviews: number;
         };
         /** EventOut */
         EventOut: {
@@ -2278,6 +2490,31 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** MergeIn */
+        MergeIn: {
+            /** Merge Entity Id */
+            merge_entity_id?: string | null;
+        };
+        /** MergedEntityOut */
+        MergedEntityOut: {
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Merged At
+             * Format: date-time
+             */
+            merged_at: string;
+        };
         /** ModeOut */
         ModeOut: {
             /**
@@ -2325,6 +2562,20 @@ export interface components {
             title: string;
             /** Topic Key */
             topic_key: string;
+        };
+        /** PersonDeletionOut */
+        PersonDeletionOut: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Residue */
+            residue: {
+                [key: string]: number;
+            };
+            /** Status */
+            status: string;
         };
         /** PickFiles */
         PickFiles: {
@@ -2443,6 +2694,83 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** RelationshipOut */
+        RelationshipOut: {
+            /** Claim Status */
+            claim_status: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "outgoing" | "incoming";
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Other Entity Id */
+            other_entity_id: string | null;
+            /** Other Name */
+            other_name: string;
+            /** Predicate */
+            predicate: string;
+        };
+        /** ReviewAnswerIn */
+        ReviewAnswerIn: {
+            /** Decision */
+            decision?: ("same" | "different" | "not_sure") | null;
+        };
+        /** ReviewItemOut */
+        ReviewItemOut: {
+            /** Answer */
+            answer: ("same" | "different" | "not_sure") | null;
+            /** Band */
+            band: string;
+            /** Context Overlap */
+            context_overlap: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email Domain Match */
+            email_domain_match: boolean;
+            first: components["schemas"]["ReviewPersonOut"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Policy Version */
+            policy_version: string;
+            /** Score */
+            score: number;
+            second: components["schemas"]["ReviewPersonOut"] | null;
+            /** Source Type */
+            source_type: string;
+            /** Status */
+            status: string;
+            /** Suppressed Until */
+            suppressed_until: string | null;
+        };
+        /** ReviewPersonOut */
+        ReviewPersonOut: {
+            /** Display Name */
+            display_name: string;
+            /** Emails */
+            emails: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Names */
+            names: string[];
+            /** Source Types */
+            source_types: string[];
         };
         /** RunDetailOut */
         RunDetailOut: {
@@ -2815,6 +3143,49 @@ export interface components {
             size_bytes: number | null;
             /** Version No */
             version_no: number;
+        };
+        /** DecisionOut */
+        autonoetic__api__routes_identity__DecisionOut: {
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "system" | "user";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "merge" | "unmerge";
+            /** Entity Ids */
+            entity_ids: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason Code */
+            reason_code: string;
+        };
+        /** DecisionOut */
+        autonoetic__api__routes_memory__DecisionOut: {
+            /** Commitment Id */
+            commitment_id: string | null;
+            /** Fact Version Id */
+            fact_version_id: string | null;
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
+            /** Reason */
+            reason: string | null;
+            /** Status */
+            status: string;
         };
     };
     responses: never;
@@ -4078,6 +4449,166 @@ export interface operations {
             };
         };
     };
+    list_entities_api_v1_entities_get: {
+        parameters: {
+            query?: {
+                entity_type?: "person" | "organization";
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntitySummaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_entity_api_v1_entities__entity_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_entity_api_v1_entities__entity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDeletionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_entity_api_v1_entities__entity_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmerge_api_v1_entities__entity_id__unmerge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_runs_api_v1_eval_runs_get: {
         parameters: {
             query?: {
@@ -4227,6 +4758,61 @@ export interface operations {
             };
         };
     };
+    review_queue_api_v1_identity_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewItemOut"][];
+                };
+            };
+        };
+    };
+    answer_review_api_v1_identity_review__candidate_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_api_v1_me_get: {
         parameters: {
             query?: never;
@@ -4304,7 +4890,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DecisionOut"];
+                    "application/json": components["schemas"]["autonoetic__api__routes_memory__DecisionOut"];
                 };
             };
             /** @description Validation Error */
@@ -4335,7 +4921,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DecisionOut"];
+                    "application/json": components["schemas"]["autonoetic__api__routes_memory__DecisionOut"];
                 };
             };
             /** @description Validation Error */

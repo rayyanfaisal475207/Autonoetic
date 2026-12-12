@@ -43,6 +43,8 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
     "feedback": RateLimitSetting(capacity=60, per_minute=60),
     # Per push channel (Calendar, Drive) or per client IP (Pub/Sub), before verification.
     "webhook": RateLimitSetting(capacity=60, per_minute=60),
+    # Identity review answers, merge, unmerge and person deletion (MVP2 1).
+    "identity": RateLimitSetting(capacity=60, per_minute=60),
     "default": RateLimitSetting(capacity=300, per_minute=300),
 }
 

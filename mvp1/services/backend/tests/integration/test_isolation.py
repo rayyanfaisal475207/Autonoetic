@@ -436,6 +436,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "fact_id": _fact(database, owner),
         **_chat(database, owner),
         **_insight(database, owner),
+        **_identity(database, owner),
         "evidence_kind": "fact_version",
         "evidence_ref": owner_rows(
             database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
@@ -485,6 +486,32 @@ def _insight(database: Database, owner: Tenant) -> dict[str, object]:
             {"u": owner.user_id},
         ).scalar_one()
     return {"notification_id": notification_id, "snooze_id": snooze_id}
+
+
+def _identity(database: Database, owner: Tenant) -> dict[str, object]:
+    """Two people of the owner's and a review pair between them, written directly (MVP2 1)."""
+    with database.owner.begin() as conn:
+        people = [
+            conn.execute(
+                text(
+                    "INSERT INTO entities (id, user_id, entity_type, display_name, name_key,"
+                    " created_at) VALUES (gen_random_uuid(), :u, 'person', 'Ali Khan',"
+                    " 'ali khan', now()) RETURNING id"
+                ),
+                {"u": owner.user_id},
+            ).scalar_one()
+            for _ in range(2)
+        ]
+        candidate = conn.execute(
+            text(
+                "INSERT INTO identity_candidates (id, user_id, entity_id, candidate_entity_id,"
+                " source_type, features, score, band, policy_version, status, created_at,"
+                " updated_at) VALUES (gen_random_uuid(), :u, :a, :b, 'gmail', '{}', 0.8,"
+                " 'ask_user', 'identity-policy-v1', 'needs_review', now(), now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "a": people[0], "b": people[1]},
+        ).scalar_one()
+    return {"entity_id": people[0], "candidate_id": candidate}
 
 
 def _fact(database: Database, owner: Tenant) -> object:
@@ -593,6 +620,15 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
     assert owner_rows(
         database, "SELECT cancelled_at FROM snoozes WHERE id = :s", s=foreign["snooze_id"]
     ) == [(None,)]
+    # ...B's people were neither merged, unmerged nor deleted, nor their pair answered...
+    assert owner_rows(
+        database, "SELECT status FROM entities WHERE id = :e", e=foreign["entity_id"]
+    ) == [("active",)]
+    assert owner_rows(
+        database,
+        "SELECT status, answer FROM identity_candidates WHERE id = :c",
+        c=foreign["candidate_id"],
+    ) == [("needs_review", None)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,

@@ -114,6 +114,114 @@
         "title": "AgentRunOut",
         "type": "object"
       },
+      "AliasOut": {
+        "properties": {
+          "alias_type": {
+            "enum": [
+              "name",
+              "email",
+              "handle",
+              "github_login",
+              "jira_account"
+            ],
+            "title": "Alias Type",
+            "type": "string"
+          },
+          "is_role_account": {
+            "title": "Is Role Account",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AliasSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "alias_type",
+          "value",
+          "verified",
+          "is_role_account",
+          "sources"
+        ],
+        "title": "AliasOut",
+        "type": "object"
+      },
+      "AliasSourceOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "count"
+        ],
+        "title": "AliasSourceOut",
+        "type": "object"
+      },
+      "AttributeOut": {
+        "description": "A current fact about the person, with how many evidence spans support it.",
+        "properties": {
+          "claim_status": {
+            "title": "Claim Status",
+            "type": "string"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "predicate": {
+            "title": "Predicate",
+            "type": "string"
+          },
+          "qualifier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifier"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "predicate",
+          "qualifier",
+          "value",
+          "claim_status",
+          "evidence_count"
+        ],
+        "title": "AttributeOut",
+        "type": "object"
+      },
       "AuthorityTag": {
         "description": "REQ-4.3-17: an authoritative document wins conflicts with a recorded reason (MVP2 2).",
         "enum": [
@@ -1157,63 +1265,6 @@
         "title": "DataClass",
         "type": "string"
       },
-      "DecisionOut": {
-        "properties": {
-          "commitment_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Commitment Id"
-          },
-          "fact_version_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fact Version Id"
-          },
-          "proposal_id": {
-            "format": "uuid",
-            "title": "Proposal Id",
-            "type": "string"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "proposal_id",
-          "status",
-          "fact_version_id",
-          "commitment_id",
-          "reason"
-        ],
-        "title": "DecisionOut",
-        "type": "object"
-      },
       "DeletionAccepted": {
         "properties": {
           "deletion_request_id": {
@@ -1568,6 +1619,101 @@
         "title": "DriveStartIn",
         "type": "object"
       },
+      "EntityDetailOut": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "$ref": "#/components/schemas/AliasOut"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/AttributeOut"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/autonoetic__api__routes_identity__DecisionOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_self": {
+            "title": "Is Self",
+            "type": "boolean"
+          },
+          "merged_entities": {
+            "items": {
+              "$ref": "#/components/schemas/MergedEntityOut"
+            },
+            "title": "Merged Entities",
+            "type": "array"
+          },
+          "redirected_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirected From"
+          },
+          "relationships": {
+            "items": {
+              "$ref": "#/components/schemas/RelationshipOut"
+            },
+            "title": "Relationships",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/EntitySourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "entity_type",
+          "is_self",
+          "status",
+          "redirected_from",
+          "aliases",
+          "sources",
+          "attributes",
+          "relationships",
+          "merged_entities",
+          "history"
+        ],
+        "title": "EntityDetailOut",
+        "type": "object"
+      },
       "EntityOut": {
         "properties": {
           "entity_type": {
@@ -1595,6 +1741,87 @@
           "is_self"
         ],
         "title": "EntityOut",
+        "type": "object"
+      },
+      "EntitySourceOut": {
+        "properties": {
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "item_kind": {
+            "title": "Item Kind",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "title",
+          "item_kind",
+          "source_type"
+        ],
+        "title": "EntitySourceOut",
+        "type": "object"
+      },
+      "EntitySummaryOut": {
+        "properties": {
+          "alias_count": {
+            "title": "Alias Count",
+            "type": "integer"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Emails",
+            "type": "array"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_self": {
+            "title": "Is Self",
+            "type": "boolean"
+          },
+          "merged_count": {
+            "title": "Merged Count",
+            "type": "integer"
+          },
+          "open_reviews": {
+            "title": "Open Reviews",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "entity_type",
+          "is_self",
+          "emails",
+          "alias_count",
+          "merged_count",
+          "open_reviews"
+        ],
+        "title": "EntitySummaryOut",
         "type": "object"
       },
       "EventOut": {
@@ -2830,6 +3057,55 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "MergeIn": {
+        "properties": {
+          "merge_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merge Entity Id"
+          }
+        },
+        "title": "MergeIn",
+        "type": "object"
+      },
+      "MergedEntityOut": {
+        "properties": {
+          "decision_id": {
+            "format": "uuid",
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "merged_at": {
+            "format": "date-time",
+            "title": "Merged At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "merged_at",
+          "decision_id"
+        ],
+        "title": "MergedEntityOut",
+        "type": "object"
+      },
       "ModeOut": {
         "properties": {
           "notification_mode": {
@@ -2953,6 +3229,33 @@
           "read_at"
         ],
         "title": "NotificationOut",
+        "type": "object"
+      },
+      "PersonDeletionOut": {
+        "properties": {
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "residue": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Residue",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "residue"
+        ],
+        "title": "PersonDeletionOut",
         "type": "object"
       },
       "PickFiles": {
@@ -3366,6 +3669,234 @@
           "user_id"
         ],
         "title": "RegisterResponse",
+        "type": "object"
+      },
+      "RelationshipOut": {
+        "properties": {
+          "claim_status": {
+            "title": "Claim Status",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "outgoing",
+              "incoming"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "other_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Entity Id"
+          },
+          "other_name": {
+            "title": "Other Name",
+            "type": "string"
+          },
+          "predicate": {
+            "title": "Predicate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "predicate",
+          "direction",
+          "other_entity_id",
+          "other_name",
+          "claim_status",
+          "evidence_count"
+        ],
+        "title": "RelationshipOut",
+        "type": "object"
+      },
+      "ReviewAnswerIn": {
+        "properties": {
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "same",
+                  "different",
+                  "not_sure"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          }
+        },
+        "title": "ReviewAnswerIn",
+        "type": "object"
+      },
+      "ReviewItemOut": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "same",
+                  "different",
+                  "not_sure"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "band": {
+            "title": "Band",
+            "type": "string"
+          },
+          "context_overlap": {
+            "title": "Context Overlap",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email_domain_match": {
+            "title": "Email Domain Match",
+            "type": "boolean"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewPersonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "second": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewPersonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suppressed_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppressed Until"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "answer",
+          "score",
+          "band",
+          "policy_version",
+          "source_type",
+          "context_overlap",
+          "email_domain_match",
+          "suppressed_until",
+          "created_at",
+          "first",
+          "second"
+        ],
+        "title": "ReviewItemOut",
+        "type": "object"
+      },
+      "ReviewPersonOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Emails",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "source_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "names",
+          "emails",
+          "source_types"
+        ],
+        "title": "ReviewPersonOut",
         "type": "object"
       },
       "RunDetailOut": {
@@ -4303,6 +4834,115 @@
           "created_at"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "autonoetic__api__routes_identity__DecisionOut": {
+        "properties": {
+          "actor": {
+            "enum": [
+              "system",
+              "user"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "merge",
+              "unmerge"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "entity_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Entity Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "decision",
+          "actor",
+          "reason_code",
+          "entity_ids",
+          "created_at"
+        ],
+        "title": "DecisionOut",
+        "type": "object"
+      },
+      "autonoetic__api__routes_memory__DecisionOut": {
+        "properties": {
+          "commitment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commitment Id"
+          },
+          "fact_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact Version Id"
+          },
+          "proposal_id": {
+            "format": "uuid",
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "status",
+          "fact_version_id",
+          "commitment_id",
+          "reason"
+        ],
+        "title": "DecisionOut",
         "type": "object"
       }
     }
@@ -5943,6 +6583,242 @@
         "summary": "Replace"
       }
     },
+    "/api/v1/entities": {
+      "get": {
+        "operationId": "list_entities_api_v1_entities_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "default": "person",
+              "enum": [
+                "person",
+                "organization"
+              ],
+              "title": "Entity Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntitySummaryOut"
+                  },
+                  "title": "Response List Entities Api V1 Entities Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Entities"
+      }
+    },
+    "/api/v1/entities/{entity_id}": {
+      "delete": {
+        "description": "Delete a person, everyone merged into them and everything they were cited for.",
+        "operationId": "delete_entity_api_v1_entities__entity_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDeletionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Entity"
+      },
+      "get": {
+        "operationId": "get_entity_api_v1_entities__entity_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Entity"
+      }
+    },
+    "/api/v1/entities/{entity_id}/merge": {
+      "post": {
+        "description": "Merge ``merge_entity_id``'s person into this one (both followed through earlier\nmerges). The user's own entity is always the one kept.",
+        "operationId": "merge_entity_api_v1_entities__entity_id__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge Entity"
+      }
+    },
+    "/api/v1/entities/{entity_id}/unmerge": {
+      "post": {
+        "description": "Undo the merge that redirected this entity: it is a person of its own again, with\neverything it had before the merge.",
+        "operationId": "unmerge_api_v1_entities__entity_id__unmerge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unmerge"
+      }
+    },
     "/api/v1/eval/runs": {
       "get": {
         "description": "Recorded runs, newest first (at most 40), optionally for one world.",
@@ -6163,6 +7039,79 @@
         "summary": "Health"
       }
     },
+    "/api/v1/identity-review": {
+      "get": {
+        "operationId": "review_queue_api_v1_identity_review_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewItemOut"
+                  },
+                  "title": "Response Review Queue Api V1 Identity Review Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Review Queue"
+      }
+    },
+    "/api/v1/identity-review/{candidate_id}": {
+      "post": {
+        "description": "Same person (merged), Different people (kept separate) or Not sure (kept separate,\nnot asked again for 30 days).",
+        "operationId": "answer_review_api_v1_identity_review__candidate_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Review"
+      }
+    },
     "/api/v1/me": {
       "get": {
         "operationId": "me_api_v1_me_get",
@@ -6246,7 +7195,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DecisionOut"
+                  "$ref": "#/components/schemas/autonoetic__api__routes_memory__DecisionOut"
                 }
               }
             },
@@ -6286,7 +7235,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DecisionOut"
+                  "$ref": "#/components/schemas/autonoetic__api__routes_memory__DecisionOut"
                 }
               }
             },

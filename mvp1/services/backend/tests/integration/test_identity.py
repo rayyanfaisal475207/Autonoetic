@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import EntityRedirect, IdentityDecision
+from autonoetic.identity.backfill import backfill_user
 from autonoetic.identity.features import (
     block,
     context_of,
@@ -355,3 +356,24 @@ def _evidence(session: Session, tenant: Tenant, item_id: UUID) -> UUID:
             ).scalar_one()
         )
     )
+
+
+def test_backfill_runs_intake_over_existing_items_once(database: Database, tenant: Tenant) -> None:
+    """A20: observations stored before MVP2 1 are resolved by the backfill, idempotently."""
+    with tenant_transaction(database.app, tenant.user_id) as session:
+        event = item(session, tenant.user_id, tenant.source_id, START, "calendar_event")
+        observe(session, tenant.user_id, event, START, name="Omar Farooq", email="omar@example.edu")
+        observe(session, tenant.user_id, event, START, name="Dr. Zoë Khan", email=None)
+    first = backfill_user(database.app, tenant.user_id, START)
+    again = backfill_user(database.app, tenant.user_id, START)
+    assert first == {"renormalized": 0, "items": 1, "mentions": 2}
+    assert again == first
+    with tenant_transaction(database.app, tenant.user_id) as session:
+        rows = _rows(session, "SELECT value_normalized FROM entity_aliases ORDER BY 1")
+        assert [r[0] for r in rows] == ["farooq omar", "khan zoe", "omar@example.edu"]
+        assert (
+            _rows(session, "SELECT count(*) FROM identity_decisions WHERE decision = 'create'")[0][
+                0
+            ]
+            == 2
+        )

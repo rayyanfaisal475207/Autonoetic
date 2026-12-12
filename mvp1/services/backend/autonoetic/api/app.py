@@ -22,6 +22,7 @@ from autonoetic.api import (
     routes_evidence,
     routes_feedback,
     routes_gmail,
+    routes_identity,
     routes_memory,
     routes_notifications,
     routes_profile,
@@ -173,6 +174,7 @@ def create_app(
     application.include_router(routes_gmail.router)
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
+    application.include_router(routes_identity.router)  # people and review (MVP2 1)
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)
