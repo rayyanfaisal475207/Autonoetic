@@ -512,11 +512,9 @@ def relations(world: World, state: Mvp2State) -> list[dict[str, Any]]:
                 row["status"] = "former"
     for row in rows:
         if row.get("fact_id"):
-            row["owner"] = (
-                row["object"]
-                if row["predicate"] == Predicate.SUPERVISED_BY.value
-                else row["subject"]
-            )
+            # A relationship belongs to its subject (REQ-4.8-07): in "fyp supervised_by
+            # dr-ayesha" the supervision is the FYP's, not the supervisor's.
+            row["owner"] = row["subject"]
             row["evidence"] = state.evidence("fact", row["fact_id"], row.pop("sources"))
     for commitment in state.bundle.ledger.commitments:
         known = [

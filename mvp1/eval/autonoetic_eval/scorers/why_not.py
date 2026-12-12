@@ -1,6 +1,9 @@
-"""E30 Why-not explanations (mvp2/README.md §8 F13): every Why-not resolves to a recorded
-runner-up or version, and made no model call (SRS: Why-not text is never produced by free LLM
+"""Why-not explanations, SRS REQ-4.10-05 (mvp2/README.md §8 F13): every Why-not resolves to a
+recorded runner-up or version, and made no model call (Why-not text is never produced by free LLM
 reasoning). A development measurement in MVP 2.
+
+This is not E30: in SRS v1.4 (REQ-4.23-11) and Test Plan v1.1, E30 is the counterfactual
+evidence audit (necessity and spuriousness on 200 masked outputs), first required in MVP 5.
 
 Gold: every conflict the system must settle by choosing (DS6b ``choose_and_explain``) has a
 recorded selection and runner-ups: the other values, each with the sources that state it. The
@@ -22,7 +25,7 @@ from typing import Any
 from autonoetic_eval.mvp2.world import Mvp2World
 from autonoetic_eval.scorers import evidence_sources, norm, ratio
 
-METRIC = "E30"
+METRIC = "REQ-4.10-05"
 GOLD = "mvp2/gold/conflicts.jsonl (choose_and_explain rows)"
 
 

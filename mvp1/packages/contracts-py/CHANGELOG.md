@@ -2,6 +2,13 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.5.0 — 2026-12-13 (MVP2 2, MVP2 7, MVP2 8 handoff contracts) — minor, additive
+
+- `extraction.RelationProposal` (`kind = "relation"`, prompt `relations/v1`, REQ-4.8-07): subject, relation predicate, object and **owner** ("Ali's supervisor" belongs to Ali), `status` current/former/possible, optional `valid_from`/`valid_until`, qualifier and info type. The predicate must be in `RELATION_PREDICATES` (`supervised_by`, `member_of`, `works_on`); the owner is the subject ("Ali supervised_by Dr Noor" belongs to Ali, the one supervised). Added to the `ExtractionProposal` union; `ExtractionResult` checks its references. New `ExtractionTask.RELATIONS`.
+- `extraction.CommitmentProposal` fields v2 (prompt `commitments/v2`, REQ-4.12-08): optional `status` (open, done or cancelled; default open). `uncertain` is never proposed: the world-state service sets it when there is no owner or `owner_confidence` is below its policy threshold. Existing commitment proposals validate unchanged.
+- `enums.RelationStatus` (current, former, possible) and `enums.CommitmentStatus` (open, done, cancelled, uncertain).
+- `briefs` (new): `MeetingBrief` v1 (schema version 1.0, REQ-4.12-01 to -17) and `MeetingBriefDraft` (the generation step's output, prompt `brief/v1`). Every item cites at least one evidence ID except a `missing_evidence` question; an ownerless commitment must be `uncertain`; a fact change cites its before and after versions; participants carry only a short cited role context; a brief is for an event, a project or both; `missing_access` names the source, the reason and the effect. Exported as `meeting-brief` and `meeting-brief-draft`.
+
 ## 1.4.0 — 2026-12-10 (F13) — minor, additive
 
 - `worlds`: MVP 2 evaluation cases fit `EvalCase`. New gold evidence kinds `email` (a span of an email's new text), `email_header` (an address in a header) and `drive` (a span of a Drive version's transcript); `document` and `calendar` evidence take an optional `source` reference. New `CaseCategory` values for the §5.5 families (`cross_source_factual`, `identity`, `relationship`, `conflict`, `memory`). Optional `EvalCase` fields for those families: `asked_at`, `metric`, `facts`, `source_kinds`, `reason_code`, `relation_status`, `people`, `withheld_by`, `current_value`, `superseded_at`, `learned_at`, `learned_session`, `asked_session` and `injection` (`InjectionCaseInfo`). MVP 1 cases validate unchanged.

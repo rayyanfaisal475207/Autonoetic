@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import TypeAdapter
 
 from autonoetic_contracts import CONTRACTS_VERSION
+from autonoetic_contracts.briefs import MeetingBrief, MeetingBriefDraft
 from autonoetic_contracts.connectors import SourceItemEnvelope
 from autonoetic_contracts.errors import ProblemDetails
 from autonoetic_contracts.events import EventEnvelope
@@ -43,6 +44,8 @@ PUBLIC_CONTRACTS: dict[str, Any] = {
     "eval-case": EvalCase,
     "extraction-gold-span": ExtractionGoldSpan,
     "split-manifest": SplitManifest,
+    "meeting-brief": MeetingBrief,
+    "meeting-brief-draft": MeetingBriefDraft,
 }
 
 

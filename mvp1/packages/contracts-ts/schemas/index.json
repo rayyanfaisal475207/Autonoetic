@@ -1,5 +1,5 @@
 {
-  "contracts_version": "1.4.0",
+  "contracts_version": "1.5.0",
   "schemas": [
     "eval-case.schema.json",
     "event-envelope.schema.json",
@@ -7,6 +7,8 @@
     "extraction-result.schema.json",
     "fact-proposal.schema.json",
     "ledger-fact.schema.json",
+    "meeting-brief-draft.schema.json",
+    "meeting-brief.schema.json",
     "persona.schema.json",
     "problem-details.schema.json",
     "source-item-envelope.schema.json",

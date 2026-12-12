@@ -11,6 +11,8 @@ Shared Pydantic contracts for every Autonoetic service, tool and test (Foundatio
 | `connectors` | `SourceItemEnvelope` returned by every connector's `normalize()`, with participants as raw identity observations |
 | `ids` | UUIDv7 canonical IDs, UUIDv5 chunk IDs, `sha256:` content hashes |
 | `extraction` | `ExtractionResult` (structured model output), proposals for entity mentions, claims, commitments and goals, evidence spans, the controlled predicate vocabulary |
+| `extraction` (MVP 2) | `RelationProposal` with owner and status (`relations/v1`); commitment fields v2 with `status` (`commitments/v2`) |
+| `briefs` | `MeetingBrief` v1 and `MeetingBriefDraft` for the primary workflow (MVP2 8, prompt `brief/v1`) |
 | `facts` | `FactProposal` and the `claim_key` rule |
 | `compat` | `MAJOR.MINOR` schema versions and the N / N−1 rule |
 

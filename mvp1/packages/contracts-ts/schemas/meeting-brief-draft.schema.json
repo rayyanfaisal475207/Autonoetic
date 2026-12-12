@@ -1,0 +1,617 @@
+{
+  "$defs": {
+    "BriefChange": {
+      "additionalProperties": false,
+      "description": "A fact change (before → after, both cited) or a new document version.",
+      "properties": {
+        "after_version_id": {
+          "format": "uuid",
+          "title": "After Version Id",
+          "type": "string"
+        },
+        "before_version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Before Version Id"
+        },
+        "change_kind": {
+          "$ref": "#/$defs/ChangeKind"
+        },
+        "changed_at": {
+          "format": "date-time",
+          "title": "Changed At",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "change_kind",
+        "description",
+        "after_version_id",
+        "changed_at"
+      ],
+      "title": "BriefChange",
+      "type": "object"
+    },
+    "BriefCommitment": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "commitment_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Commitment Id"
+        },
+        "counterparty_entity_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Counterparty Entity Id"
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due"
+        },
+        "due_precision": {
+          "$ref": "#/$defs/TemporalPrecision",
+          "default": "none"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "owner_entity_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Entity Id"
+        },
+        "status": {
+          "$ref": "#/$defs/CommitmentStatus",
+          "default": "open"
+        },
+        "uncertain": {
+          "default": false,
+          "title": "Uncertain",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "action"
+      ],
+      "title": "BriefCommitment",
+      "type": "object"
+    },
+    "BriefDeadline": {
+      "additionalProperties": false,
+      "properties": {
+        "due": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            }
+          ],
+          "title": "Due"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "precision": {
+          "$ref": "#/$defs/TemporalPrecision"
+        },
+        "subject": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "subject",
+        "due",
+        "precision"
+      ],
+      "title": "BriefDeadline",
+      "type": "object"
+    },
+    "BriefParticipant": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "entity_id": {
+          "format": "uuid",
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "identity_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Identity Confidence",
+          "type": "number"
+        },
+        "last_interaction": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Interaction"
+        },
+        "role_context": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role Context"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "entity_id",
+        "display_name",
+        "identity_confidence"
+      ],
+      "title": "BriefParticipant",
+      "type": "object"
+    },
+    "BriefQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "reason": {
+          "$ref": "#/$defs/QuestionReason"
+        },
+        "text": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "reason"
+      ],
+      "title": "BriefQuestion",
+      "type": "object"
+    },
+    "ChangeKind": {
+      "enum": [
+        "fact_version",
+        "document_version"
+      ],
+      "title": "ChangeKind",
+      "type": "string"
+    },
+    "CitedText": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "text"
+      ],
+      "title": "CitedText",
+      "type": "object"
+    },
+    "CommitmentStatus": {
+      "description": "Status of a commitment (``commitments.status``, REQ-4.12-08).\n\n``uncertain`` is set by the world-state service when the owner is not established; an\nextraction proposal never claims it (it carries ``owner_confidence`` instead).",
+      "enum": [
+        "open",
+        "done",
+        "cancelled",
+        "uncertain"
+      ],
+      "title": "CommitmentStatus",
+      "type": "string"
+    },
+    "DocumentToReview": {
+      "additionalProperties": false,
+      "properties": {
+        "document_version_id": {
+          "format": "uuid",
+          "title": "Document Version Id",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "why": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "document_version_id",
+        "why"
+      ],
+      "title": "DocumentToReview",
+      "type": "object"
+    },
+    "Milestone": {
+      "additionalProperties": false,
+      "properties": {
+        "due": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "title"
+      ],
+      "title": "Milestone",
+      "type": "object"
+    },
+    "ProjectState": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "milestones": {
+          "items": {
+            "$ref": "#/$defs/Milestone"
+          },
+          "title": "Milestones",
+          "type": "array"
+        },
+        "project_entity_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Entity Id"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "summary": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_ids",
+        "summary"
+      ],
+      "title": "ProjectState",
+      "type": "object"
+    },
+    "QuestionReason": {
+      "enum": [
+        "conflict",
+        "missing_evidence",
+        "uncertain_owner"
+      ],
+      "title": "QuestionReason",
+      "type": "string"
+    },
+    "TemporalPrecision": {
+      "enum": [
+        "date",
+        "datetime",
+        "none"
+      ],
+      "title": "TemporalPrecision",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.5.0:meeting-brief-draft",
+  "additionalProperties": false,
+  "description": "The brief's sections, as the generation step returns them (prompt ``brief/v1``).",
+  "properties": {
+    "changes_since_last": {
+      "items": {
+        "$ref": "#/$defs/BriefChange"
+      },
+      "title": "Changes Since Last",
+      "type": "array"
+    },
+    "commitments": {
+      "items": {
+        "$ref": "#/$defs/BriefCommitment"
+      },
+      "title": "Commitments",
+      "type": "array"
+    },
+    "deadlines": {
+      "items": {
+        "$ref": "#/$defs/BriefDeadline"
+      },
+      "title": "Deadlines",
+      "type": "array"
+    },
+    "documents_to_review": {
+      "items": {
+        "$ref": "#/$defs/DocumentToReview"
+      },
+      "title": "Documents To Review",
+      "type": "array"
+    },
+    "meeting_purpose": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CitedText"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "narrative": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CitedText"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "participants": {
+      "items": {
+        "$ref": "#/$defs/BriefParticipant"
+      },
+      "title": "Participants",
+      "type": "array"
+    },
+    "project_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProjectState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "questions": {
+      "items": {
+        "$ref": "#/$defs/BriefQuestion"
+      },
+      "title": "Questions",
+      "type": "array"
+    },
+    "talking_points": {
+      "items": {
+        "$ref": "#/$defs/CitedText"
+      },
+      "title": "Talking Points",
+      "type": "array"
+    }
+  },
+  "title": "MeetingBriefDraft",
+  "type": "object"
+}
