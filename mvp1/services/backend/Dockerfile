@@ -20,6 +20,8 @@ RUN uv sync --frozen --no-dev --package autonoetic-backend --no-install-workspac
 
 COPY packages/contracts-py/autonoetic_contracts packages/contracts-py/autonoetic_contracts
 COPY services/backend/autonoetic services/backend/autonoetic
+# Versioned policy configuration read at runtime (identity policy v1, MVP2 1).
+COPY config/identity config/identity
 RUN uv sync --frozen --no-dev --package autonoetic-backend --no-editable
 
 FROM python:3.12-slim
@@ -30,6 +32,8 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 
 RUN useradd --create-home --uid 10001 app && mkdir -p /data/objects && chown app:app /data/objects
 COPY --from=build /app/.venv /app/.venv
+COPY --from=build /app/config /app/config
+ENV AUTONOETIC_IDENTITY_POLICY=/app/config/identity/policy-v1.yaml
 WORKDIR /app
 USER app
 

@@ -36,6 +36,10 @@ from autonoetic.suggestions.detector import RULES
 router = APIRouter(prefix="/api/v1")
 
 NeedType = Literal["meeting_prep_due", "deadline_at_risk", "commitment_due"]
+# Identity review items (MVP2 1, REQ-4.8-05) are feed items too, so they count toward
+# the insight budget; their text names nobody.
+FeedKind = Literal["suggestion", "identity_review"]
+FeedNeedType = NeedType | Literal["identity_review"]
 
 
 class CitedItemOut(BaseModel):
@@ -45,9 +49,9 @@ class CitedItemOut(BaseModel):
 
 class NotificationOut(BaseModel):
     id: UUID
-    kind: Literal["suggestion"]
+    kind: FeedKind
     suggestion_id: UUID | None
-    need_type: NeedType
+    need_type: FeedNeedType
     topic_key: str
     title: str
     body: str

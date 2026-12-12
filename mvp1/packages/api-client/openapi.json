@@ -2874,18 +2874,29 @@
             "type": "array"
           },
           "kind": {
-            "const": "suggestion",
+            "enum": [
+              "suggestion",
+              "identity_review"
+            ],
             "title": "Kind",
             "type": "string"
           },
           "need_type": {
-            "enum": [
-              "meeting_prep_due",
-              "deadline_at_risk",
-              "commitment_due"
+            "anyOf": [
+              {
+                "enum": [
+                  "meeting_prep_due",
+                  "deadline_at_risk",
+                  "commitment_due"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "identity_review",
+                "type": "string"
+              }
             ],
-            "title": "Need Type",
-            "type": "string"
+            "title": "Need Type"
           },
           "read_at": {
             "anyOf": [

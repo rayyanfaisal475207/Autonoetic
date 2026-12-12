@@ -4,7 +4,8 @@ Inside the run's tenant transaction, one item becomes:
 
 * a ``source_items`` row (kind ``calendar_event``), idempotent on provider item ID and etag;
 * a ``calendar_events`` row with the normalized times, status and recurrence;
-* ``identity_observations`` for the organizer and attendees, exactly as given (no merging);
+* ``identity_observations`` for the organizer and attendees, exactly as given, then identity
+  resolution's mention intake over them (MVP2 1);
 * when the description changed, a new ``document_versions`` row (no artifact) with its chunks,
   so descriptions are searchable evidence and the previous description stops being current;
 * ``source_item.changed`` / ``source_item.deleted`` and ``chunks.created`` outbox events.
@@ -29,6 +30,7 @@ from sqlalchemy.orm import Session
 from autonoetic.calendar.normalize import EventFields, EventFormatError, normalize_event
 from autonoetic.db.models import CalendarEvent, DocumentVersion, IdentityObservation, SourceItem
 from autonoetic.db.outbox import add_event
+from autonoetic.identity.resolver import intake_item
 from autonoetic.parsing.chunker import chunk_document
 from autonoetic.parsing.model import Block, BlockKind, ParsedDocument
 from autonoetic.parsing.service import record_parse_result
@@ -196,6 +198,9 @@ class CalendarSink:
                     observed_at=self.now,
                 )
             )
+        session.flush()
+        # Identity resolution reads the observations just written (MVP2 1, REQ-4.8-01).
+        intake_item(session, self.user_id, row.id, self.now)
 
     def _describe(
         self, session: Session, row: SourceItem, fields: EventFields, etag: str | None

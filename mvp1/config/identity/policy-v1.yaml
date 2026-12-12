@@ -1,0 +1,94 @@
+# Identity resolution policy v1 (MVP2 1, C14; decision D-16; main plan "Identity resolution").
+#
+# Provisional: calibrated on the VAL worlds' identity gold in MVP2 9 and frozen at MVP 5. Every
+# candidate pair records `policy_version`, so a later version can be compared with this one.
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/identity/policy.py strips the comment
+# lines and parses the rest as JSON; a unit test checks PyYAML reads the same values).
+#
+# score = sigmoid(sum(weight * feature) + bias), with name_jw counted as 1 when it is at least
+# name_jw_threshold, and the booleans as 0 or 1:
+#   score = sigmoid(3.0*email_exact + 1.5*[name_jw >= 0.92] + 1.0*context_overlap
+#                   + 0.5*domain_match - 2.5*conflicting_attribute - 3.0*role_account - 1.0)
+#
+# Hard rules enforced in code whatever the numbers say (REQ-4.8-03):
+#   * a shared or automated mailbox (info@, office@, noreply@ ...) never auto-merges with
+#     anything; the same mailbox address seen again is the same mailbox;
+#   * a display name alone never merges for Gmail, Calendar or Drive headers;
+#   * a name extracted by the model never auto-merges without an exact address;
+#   * candidates never cross users (row-level security) and never include the user's own
+#     entity, which is reached only through the user's addresses, "I"/"me" and their name.
+#
+# Per-source bands. "auto_merge" says what may link a mention to an existing person without
+# asking: "exact_email" (an exact, non-role address), "verified_email" (an exact, verified,
+# non-role address), "score_and_context" (score above auto_merge_min and context_overlap),
+# "authoritative" (a contact record links its aliases as the user's own statement) or "none".
+# "ask" is the review band [ask_min, ask_max]; "ask_requires_context" demands context_overlap
+# for a name-only pair; below ask_min (or outside the rules) the two are kept separate.
+{
+  "policy_version": "identity-policy-v1",
+  "weights": {
+    "email_exact": 3.0,
+    "name_jw_high": 1.5,
+    "context_overlap": 1.0,
+    "email_domain_match": 0.5,
+    "conflicting_attribute": -2.5,
+    "role_account": -3.0,
+    "bias": -1.0
+  },
+  "name_jw_threshold": 0.92,
+  "context_window_days": 60,
+  "not_sure_suppression_days": 30,
+  "sources": {
+    "browser": {
+      "auto_merge": ["verified_email", "score_and_context"],
+      "auto_merge_min": 0.90,
+      "ask_min": 0.50,
+      "ask_max": 0.90,
+      "ask_requires_context": false
+    },
+    "gmail_calendar": {
+      "auto_merge": ["exact_email"],
+      "auto_merge_min": null,
+      "ask_min": 0.60,
+      "ask_max": 0.90,
+      "ask_requires_context": true
+    },
+    "contacts": {
+      "auto_merge": ["authoritative"],
+      "auto_merge_min": null,
+      "ask_min": null,
+      "ask_max": null,
+      "ask_requires_context": false
+    },
+    "github_jira": {
+      "auto_merge": ["verified_email"],
+      "auto_merge_min": null,
+      "ask_min": 0.50,
+      "ask_max": 1.0,
+      "ask_requires_context": true
+    },
+    "llm_extraction": {
+      "auto_merge": ["exact_email"],
+      "auto_merge_min": null,
+      "ask_min": 0.70,
+      "ask_max": 1.0,
+      "ask_requires_context": true
+    }
+  },
+  # Where each mention source's row is. Drive owners and .eml headers are provider metadata
+  # like Gmail and Calendar headers; a person the user types in is their own statement.
+  "source_policy": {
+    "gmail": "gmail_calendar",
+    "eml": "gmail_calendar",
+    "calendar": "gmail_calendar",
+    "drive": "gmail_calendar",
+    "extraction": "llm_extraction",
+    "browser": "browser",
+    "contacts": "contacts",
+    "user": "contacts",
+    "github": "github_jira",
+    "jira": "github_jira"
+  }
+}

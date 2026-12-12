@@ -2307,14 +2307,11 @@ export interface components {
             items?: components["schemas"]["CitedItemOut"][];
             /**
              * Kind
-             * @constant
-             */
-            kind: "suggestion";
-            /**
-             * Need Type
              * @enum {string}
              */
-            need_type: "meeting_prep_due" | "deadline_at_risk" | "commitment_due";
+            kind: "suggestion" | "identity_review";
+            /** Need Type */
+            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due") | "identity_review";
             /** Read At */
             read_at: string | null;
             /**

@@ -6,7 +6,10 @@
   fact also stated elsewhere survives; a fact with nothing left is deleted.
 * A commitment left with no evidence is deleted.
 * Extraction runs and proposals for the item's versions are deleted.
-* Entities no longer referenced by anything are deleted (never the user's own entity).
+* The item's identity aliases go (people as the item named them, MVP2 1); review candidates
+  it raised keep their pair but lose the link to the item.
+* Entities no longer referenced by anything are deleted (never the user's own entity), with
+  their review candidates, redirects and identity decisions.
 """
 
 from datetime import datetime
@@ -21,12 +24,17 @@ from autonoetic.db.models import (
     Commitment,
     CommitmentEvidence,
     Entity,
+    EntityAlias,
+    EntityRedirect,
     Evidence,
     ExtractionProposalRow,
     ExtractionRun,
     Fact,
     FactVersion,
     FactVersionEvidence,
+    IdentityCandidate,
+    IdentityDecision,
+    Notification,
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.memory.world_state import recompute_after_removal, support_count
@@ -54,6 +62,7 @@ def remove_item_memory(
     )
     touched_versions: set[UUID] = set()
     touched_commitments: set[UUID] = set()
+    count += remove_item_identity(session, item_id=item_id, evidence_ids=evidence_ids)
     if evidence_ids:
         touched_versions = set(
             session.scalars(
@@ -165,11 +174,90 @@ def remove_item_memory(
             session.execute(delete(ExtractionRun).where(ExtractionRun.id.in_(run_ids)))
         )
     session.flush()
-    count += remove_orphan_entities(session, user_id)
+    count += remove_orphan_entities(session, user_id, now)
     return count
 
 
-def remove_orphan_entities(session: Session, user_id: UUID) -> int:
+def remove_item_identity(session: Session, *, item_id: UUID, evidence_ids: list[UUID]) -> int:
+    """The item's aliases (observed or extracted there); its candidates keep their pair."""
+    condition = EntityAlias.source_item_id == item_id
+    if evidence_ids:
+        condition = or_(condition, EntityAlias.evidence_id.in_(evidence_ids))
+    count = _rowcount(session.execute(delete(EntityAlias).where(condition)))
+    session.execute(
+        update(IdentityCandidate)
+        .where(IdentityCandidate.source_item_id == item_id)
+        .values(source_item_id=None)
+    )
+    return count
+
+
+def remove_entity_identity(session: Session, entity_ids: list[UUID], now: datetime) -> int:
+    """Everything identity resolution holds about these entities: their aliases, the pairs
+    they are in (and those pairs' feed items, withdrawn), redirects from or to them and the
+    decisions naming them. The entities themselves are left to the caller."""
+    if not entity_ids:
+        return 0
+    count = _rowcount(
+        session.execute(delete(EntityAlias).where(EntityAlias.entity_id.in_(entity_ids)))
+    )
+    pairs = or_(
+        IdentityCandidate.entity_id.in_(entity_ids),
+        IdentityCandidate.candidate_entity_id.in_(entity_ids),
+    )
+    candidate_ids = list(session.scalars(select(IdentityCandidate.id).where(pairs)))
+    if candidate_ids:
+        topics = [f"identity:{c}" for c in candidate_ids]
+        session.execute(
+            update(Notification)
+            .where(
+                Notification.kind == "identity_review",
+                Notification.topic_key.in_(topics),
+                Notification.status != "withdrawn",
+            )
+            .values(status="withdrawn", withdrawn_at=now)
+        )
+        count += _rowcount(
+            session.execute(
+                delete(IdentityCandidate).where(IdentityCandidate.id.in_(candidate_ids))
+            )
+        )
+    count += _rowcount(
+        session.execute(
+            delete(EntityRedirect).where(
+                or_(
+                    EntityRedirect.from_entity_id.in_(entity_ids),
+                    EntityRedirect.to_entity_id.in_(entity_ids),
+                )
+            )
+        )
+    )
+    decision_ids = list(
+        session.scalars(
+            select(IdentityDecision.id).where(IdentityDecision.entity_ids.overlap(entity_ids))
+        )
+    )
+    if decision_ids:
+        # A redirect between two surviving entities keeps its merge decision.
+        kept = set(
+            session.scalars(
+                select(EntityRedirect.decision_id).where(
+                    EntityRedirect.decision_id.in_(decision_ids)
+                )
+            )
+        )
+        doomed = [d for d in decision_ids if d not in kept]
+        if doomed:
+            count += _rowcount(
+                session.execute(delete(IdentityDecision).where(IdentityDecision.id.in_(doomed)))
+            )
+    return count
+
+
+def remove_orphan_entities(session: Session, user_id: UUID, now: datetime) -> int:
+    """Entities nothing refers to any more go (never the user's own). A merged-in entity
+    whose last reference went can leave the entity it redirected to orphaned too, so this
+    repeats until nothing changes."""
     referenced = or_(
         exists().where(Fact.subject_entity_id == Entity.id),
         exists().where(
@@ -180,11 +268,24 @@ def remove_orphan_entities(session: Session, user_id: UUID) -> int:
         ),
         exists().where(ExtractionProposalRow.entity_id == Entity.id),
         exists().where(FactVersion.value["entity_id"].astext == cast(Entity.id, Text)),
+        exists().where(EntityAlias.entity_id == Entity.id),
+        exists().where(EntityRedirect.to_entity_id == Entity.id),
     )
-    result = session.execute(
-        delete(Entity).where(Entity.user_id == user_id, Entity.is_self.is_(False), ~referenced)
-    )
-    return _rowcount(result)
+    removed = 0
+    for _ in range(8):
+        orphans = list(
+            session.scalars(
+                select(Entity.id).where(
+                    Entity.user_id == user_id, Entity.is_self.is_(False), ~referenced
+                )
+            )
+        )
+        if not orphans:
+            break
+        remove_entity_identity(session, orphans, now)
+        removed += _rowcount(session.execute(delete(Entity).where(Entity.id.in_(orphans))))
+        session.flush()
+    return removed
 
 
 def memory_residue(session: Session, item_id: UUID) -> int:
