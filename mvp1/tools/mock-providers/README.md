@@ -1,6 +1,6 @@
 # autonoetic-mock-providers
 
-Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1 and Drive v3 endpoints the connectors use, with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2). It drives:
+Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1 and Drive v3 endpoints the connectors use, and of the Google Sign-In OpenID Connect identity provider (AU1), with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2). It drives:
 
 - the connector SDK contract suite (`services/backend/tests/contract`);
 - connector development before real OAuth credentials exist;
@@ -77,6 +77,18 @@ For webhook tests (MVP2 11), the mock sends pushes the way Google does. `state.p
 - **Gmail (Pub/Sub):** `POST /_admin/push/gmail` with `{"url", "audience"}` sends the Pub/Sub envelope for the active watch (409 without one), with an RS256 OIDC token signed by the key published at `GET /oauth2/v3/certs`. Options: `forged` (signed by an unpublished key), `expired`, `wrong_audience`, `replay` (the same `messageId` twice).
 - **Drive and Calendar channels:** `POST /_admin/push/drive` or `POST /_admin/push/calendar` with `{"channel_id"}` sends the `X-Goog-Channel-*` / `X-Goog-Resource-*` notification to the channel's address. Options: `resource_state` (Drive `sync`, `change`, ...; Calendar `sync`, `exists`, `not_exists`), `wrong_token`, `replay`. A channel lives until the `expiration` its watch asked for (milliseconds since the epoch), at most 7 days on the mock's clock (`MockState.now`); after it the admin push answers 409 and nothing is sent, as Google goes quiet. `channels.stop` (`POST /calendar/v3/channels/stop`, `POST /drive/v3/channels/stop`) needs the channel's `id` and `resourceId`, and answers 404 for a channel it doesn't have.
 - **No delivery on its own.** The mock never pushes by itself after a change: a test decides which pushes arrive, so it can drop one and check that polling and reconciliation still catch the change.
+
+## Google Sign-In (OIDC identity provider)
+
+Google Sign-In (AU1, REQ-4.1-15, ADR 008) uses its **own OAuth client** (`mock-signin-client-id` / `mock-signin-client-secret`), never the connector client, and only the `openid email profile` scopes. Details in `autonoetic_mock_providers/oidc.py`.
+
+- `GET /.well-known/openid-configuration`: discovery. `issuer` and `authorization_endpoint` use the issuer the browser reaches (`--issuer`, default: the request's own address); `token_endpoint` and `jwks_uri` use the address the discovery request came in on, so a container can reach the mock by service name.
+- `GET /oidc/authorize`: auto-consent for the configured user, back to `redirect_uri` with `code` and `state`. Refused: another client, a `response_type` other than `code`, no PKCE S256, no `nonce`, a scope without `openid` or beyond `openid email profile` (a connector scope here is a bug).
+- `POST /oidc/token`: the code (single use; redirect URI and PKCE verifier checked) for an RS256 ID token signed by the key at `GET /oauth2/v3/certs`, and an access token that the mock's Calendar, Drive and Gmail refuse. No refresh token is issued.
+- **Bad tokens on request:** `POST /_admin/oidc/next-token` with `{"mode": ...}` makes the next ID token `forged` (unpublished key), `expired`, `wrong_audience`, `wrong_issuer`, `unverified_email`, `wrong_nonce`, `missing_nonce` or `alg_none`. `POST /_admin/oidc/deny-next` makes the next authorization answer `error=access_denied`.
+- `POST /_admin/oidc/user` sets who signs in (`sub`, `email`, `email_verified`, `name`); `GET /_admin/oidc/authorizations` lists every authorization request's parameters, so tests can assert the scopes asked for.
+
+ID tokens use the mock's clock (`POST /_admin/clock`), so set it near the backend's clock or every token looks expired.
 
 ## Fault injection
 

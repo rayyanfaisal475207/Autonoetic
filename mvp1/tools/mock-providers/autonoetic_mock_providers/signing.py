@@ -62,3 +62,11 @@ class Signer:
         key = self.forger if forged else self.key
         signature = key.sign(signing_input.encode("ascii"), padding.PKCS1v15(), hashes.SHA256())
         return f"{signing_input}.{b64url(signature)}"
+
+    def unsigned(self, claims: dict[str, Any]) -> str:
+        """An unsecured JWT (``alg: none``, empty signature): a verifier must refuse it."""
+        header = {"alg": "none", "typ": "JWT", "kid": _kid(self.key)}
+        return (
+            f"{b64url(json.dumps(header, separators=(',', ':')).encode())}."
+            f"{b64url(json.dumps(claims, separators=(',', ':')).encode())}."
+        )
