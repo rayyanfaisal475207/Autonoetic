@@ -4,11 +4,11 @@ Written by `python -m autonoetic_worldgen.gold_report` (DVC stage `gold-sizes`) 
 
 | World | `mvp2/manifest.json` SHA-256 | Generator |
 |---|---|---|
-| DEV-01 | `7bd75b28146d…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| DEV-02 | `4c07d8b8ab43…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| VAL-01 | `7932f1c0a2ad…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| DEV-03 | `1eca7e1b95a3…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| VAL-02 | `c9011850f853…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| DEV-01 | `2f03ea58dd00…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| DEV-02 | `cc214473cbc4…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| VAL-01 | `a0f7a9d413b1…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| DEV-03 | `36ca4be33ebc…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| VAL-02 | `305cc1cd1b39…` | 0.3.0 (MVP 2 renderer 0.1.0) |
 
 ## Sizes
 
