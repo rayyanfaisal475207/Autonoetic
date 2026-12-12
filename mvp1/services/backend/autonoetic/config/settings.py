@@ -36,6 +36,9 @@ class RateLimitSetting(BaseModel):
 # SRS SEC-08, provisional; RATE_LIMIT_POLICY_VERSION in autonoetic.api.rate_limits names them.
 DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
     "auth": RateLimitSetting(capacity=20, per_minute=20),  # per client IP
+    # Google Sign-In (AU1): a sign-in takes two or three requests (start, callback, then the
+    # terms or the password); per client IP before sign-in, per user after.
+    "auth_google": RateLimitSetting(capacity=20, per_minute=10),
     # Counted per file: a burst of 100 is one full batch (REQ-4.3-01, PERF-08).
     "upload": RateLimitSetting(capacity=100, per_minute=30),
     "chat": RateLimitSetting(capacity=20, per_minute=20),
@@ -139,6 +142,23 @@ class Settings(BaseSettings):
     # Where the browser goes after the OAuth callback (the web app's connections page).
     # Unset: the callback answers with JSON (no web app yet, MVP1 0).
     connections_return_url: str | None = None
+
+    # Google Sign-In (AU1, REQ-4.1-15, ADR 008): an OpenID Connect sign-in client that is
+    # separate from the connector client above and asks for "openid email profile" only, so
+    # signing in grants no Calendar, Drive or Gmail scope. Unset client ID: Google Sign-In is
+    # off (its routes answer 503). Tests point the issuer at the mock identity provider.
+    google_signin_client_id: str | None = None
+    google_signin_client_secret: SecretStr | None = None
+    google_signin_issuer: str = "https://accounts.google.com"
+    # Where the backend fetches the discovery document. Unset: <issuer>/.well-known/...
+    # (set it when the backend reaches the provider by another address, e.g. in Compose).
+    google_signin_discovery_url: str | None = None
+    # The web app's callback page, which posts the code to POST /api/v1/auth/google.
+    google_signin_redirect_uri: str = "http://localhost:3000/auth/google/callback"
+    # AES-256-GCM key (base64url, 32 bytes) sealing the short-lived sign-in cookies (state,
+    # nonce, PKCE verifier; the verified identity while sign-up or linking waits). Required
+    # outside local and test, where a random key per process is used when unset.
+    google_signin_flow_key: SecretStr | None = None
 
     # Login-role passwords, used only by ``python -m autonoetic.db.bootstrap``.
     api_db_password: SecretStr | None = None
@@ -320,6 +340,25 @@ class Settings(BaseSettings):
             if not https or not parts.netloc or parts.path not in ("", "/") or parts.query:
                 raise ValueError("AUTONOETIC_PUSH_WEBHOOK_BASE_URL must be an https:// origin")
         return self
+
+    @model_validator(mode="after")
+    def _google_signin_is_complete(self) -> "Settings":
+        """Outside local development and tests, Google Sign-In needs HTTPS endpoints and its
+        own cookie key (a per-process key would break sign-in across API processes)."""
+        if self.google_signin_client_id and self.environment not in ("local", "test"):
+            urls = [self.google_signin_issuer, self.google_signin_redirect_uri]
+            if self.google_signin_discovery_url:
+                urls.append(self.google_signin_discovery_url)
+            if any(urlsplit(url).scheme != "https" for url in urls):
+                raise ValueError("Google Sign-In URLs must be https:// outside local and test")
+            key = self.google_signin_flow_key
+            if key is None or not key.get_secret_value().strip():
+                raise ValueError("set AUTONOETIC_GOOGLE_SIGNIN_FLOW_KEY to enable Google Sign-In")
+        return self
+
+    @property
+    def google_signin_enabled(self) -> bool:
+        return bool(self.google_signin_client_id)
 
     @property
     def push_enabled(self) -> bool:

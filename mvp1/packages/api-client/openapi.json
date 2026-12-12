@@ -2699,6 +2699,264 @@
         "title": "GmailStartIn",
         "type": "object"
       },
+      "GoogleCallbackIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "state"
+        ],
+        "title": "GoogleCallbackIn",
+        "type": "object"
+      },
+      "GoogleIdentityOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In At"
+          },
+          "linked_at": {
+            "format": "date-time",
+            "title": "Linked At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "linked_at",
+          "last_sign_in_at"
+        ],
+        "title": "GoogleIdentityOut",
+        "type": "object"
+      },
+      "GoogleLinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "GoogleLinkIn",
+        "type": "object"
+      },
+      "GoogleLinkStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "GoogleLinkStartIn",
+        "type": "object"
+      },
+      "GoogleSignInOut": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          },
+          "outcome": {
+            "enum": [
+              "signed_in",
+              "linked",
+              "signup_required",
+              "link_required"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "GoogleSignInOut",
+        "type": "object"
+      },
+      "GoogleSignupIn": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_product_consent": {
+            "const": true,
+            "title": "Accept Product Consent",
+            "type": "boolean"
+          },
+          "data_class": {
+            "$ref": "#/components/schemas/DataClass",
+            "default": "synthetic"
+          },
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "product_consent_text": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Product Consent Text",
+            "type": "string"
+          },
+          "product_consent_version": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Product Consent Version",
+            "type": "string"
+          },
+          "timezone": {
+            "default": "UTC",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name",
+          "accept_product_consent",
+          "product_consent_version",
+          "product_consent_text"
+        ],
+        "title": "GoogleSignupIn",
+        "type": "object"
+      },
+      "GoogleSignupOut": {
+        "properties": {
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "GoogleSignupOut",
+        "type": "object"
+      },
+      "GoogleStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "title": "GoogleStartIn",
+        "type": "object"
+      },
+      "GoogleStartOut": {
+        "properties": {
+          "authorization_url": {
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "title": "GoogleStartOut",
+        "type": "object"
+      },
+      "GoogleUnlinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "title": "GoogleUnlinkIn",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4192,6 +4450,27 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SignInMethodsOut": {
+        "properties": {
+          "google": {
+            "items": {
+              "$ref": "#/components/schemas/GoogleIdentityOut"
+            },
+            "title": "Google",
+            "type": "array"
+          },
+          "password_set": {
+            "title": "Password Set",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "password_set",
+          "google"
+        ],
+        "title": "SignInMethodsOut",
+        "type": "object"
+      },
       "SnoozeIn": {
         "properties": {
           "hours": {
@@ -4953,6 +5232,296 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/google": {
+      "post": {
+        "description": "The OIDC code from the callback page → a session cookie, or the next step.\n\nRefused: a missing or expired flow cookie or a ``state`` that doesn't match it (400), and an\nID token that fails any check (forged, expired, wrong audience or issuer, wrong nonce,\nunverified email: 401, audited with the reason only). The flow cookie is single use.",
+        "operationId": "complete_google_sign_in_api_v1_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleCallbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSignInOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Complete Google Sign In",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/identities/{identity_id}/unlink": {
+      "post": {
+        "description": "Unlink Google, after the account's password. Only when the account has a password, so\nit can still sign in (409 otherwise).",
+        "operationId": "unlink_google_api_v1_auth_google_identities__identity_id__unlink_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Identity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleUnlinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Unlink Google",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/link": {
+      "post": {
+        "description": "The Google email already has an account: its password links Google to it and signs in.\nA wrong password counts towards the sign-in lockout and keeps the pending link, so the\nuser can try again within its fifteen minutes.",
+        "operationId": "google_link_existing_api_v1_auth_google_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Google Link Existing",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/link/start": {
+      "post": {
+        "description": "Link Google to the signed-in account. The account's password is asked for first; the\nlink must then complete within the flow's ten minutes, in this session.",
+        "operationId": "start_google_link_api_v1_auth_google_link_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLinkStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleStartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Google Link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/signup": {
+      "post": {
+        "description": "A new person signed in with Google accepts the product terms, shown in full as at email\nsign-up; the account is created (with no password) and signed in.",
+        "operationId": "google_sign_up_api_v1_auth_google_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSignupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Google Sign Up",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/start": {
+      "post": {
+        "description": "Sign in or sign up with Google: the browser goes to ``authorization_url``.",
+        "operationId": "start_google_sign_in_api_v1_auth_google_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleStartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Google Sign In",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_session_api_v1_auth_login_post",
@@ -5031,6 +5600,28 @@
           }
         },
         "summary": "Register Account"
+      }
+    },
+    "/api/v1/auth/sign-in-methods": {
+      "get": {
+        "description": "How this account can sign in: a password, and the linked Google account (if any).",
+        "operationId": "get_sign_in_methods_api_v1_auth_sign_in_methods_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethodsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Sign In Methods",
+        "tags": [
+          "auth"
+        ]
       }
     },
     "/api/v1/calendar/events": {

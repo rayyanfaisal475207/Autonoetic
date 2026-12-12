@@ -1,0 +1,23 @@
+# API changelog (`/api/v1`)
+
+Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
+
+## 2026-12-13 — AU1 Google Sign-In (REQ-4.1-15, ADR 008)
+
+Google Sign-In (OpenID Connect, authorization code with PKCE) as an identity separate from connector authorization. Sign-in asks for `openid email profile` only and grants no connector scope or token.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /auth/google/start` | `{next?}` → `{authorization_url}`; sets the short-lived `autonoetic_google_flow` cookie (HttpOnly, SameSite=Lax, path `/api/v1/auth/google`). |
+| `POST /auth/google` | `{code, state}` from the web app's callback page → `{outcome, email?, display_name?, next?}`. `signed_in` sets the session and CSRF cookies; `signup_required` and `link_required` set the `autonoetic_google_pending` cookie. 400 an expired attempt or a `state` that doesn't match; 401 an ID token that fails a check (issuer, audience, expiry, signature, nonce, `email_verified`); 409 the Google account is linked elsewhere; 503 Google unreachable or Sign-In not configured. |
+| `POST /auth/google/signup` | `{display_name, timezone, accept_product_consent: true, product_consent_version, product_consent_text, data_class?}` → 201 `{user_id}`: a new account for the pending Google identity, with the same product consent as email sign-up; signed in. 409 the email has an account; 422 a real-data account while the gate is closed. |
+| `POST /auth/google/link` | `{password}` → 204: links the pending Google identity to the existing account with that email, after its password, and signs in. 401 a wrong password (counts towards the sign-in lockout). |
+| `POST /auth/google/link/start` | Signed in. `{password}` → `{authorization_url}`: link Google from Settings after reauthentication. 401 wrong password; 409 already linked. |
+| `GET /auth/sign-in-methods` | Signed in. `{password_set, google: [{id, email, linked_at, last_sign_in_at}]}`. |
+| `POST /auth/google/identities/{identity_id}/unlink` | Signed in. `{password}` → 204. 404 not the caller's; 409 the account has no password; 401 wrong password. Accepts `Idempotency-Key`. |
+
+**Rate limits (SEC-08).** New route class `auth_google` (20 burst, 10 per minute): per client IP before sign-in, per user after. Policy version `2026-12-13`.
+
+**Unchanged.** Email and password sign-in, sessions, and the connector routes: Calendar, Drive and Gmail still start from `POST /connections/google/start` with their own OAuth client and consent.

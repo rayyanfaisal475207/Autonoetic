@@ -571,6 +571,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "evidence_ref": owner_rows(
             database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
         )[0][0],
+        "identity_id": _google_identity(database, owner),  # Google Sign-In (AU1)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
@@ -759,6 +760,10 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         "SELECT status, answer FROM identity_candidates WHERE id = :c",
         c=foreign["candidate_id"],
     ) == [("needs_review", None)]
+    # ...B's Google identity was not unlinked...
+    assert owner_rows(
+        database, "SELECT user_id FROM google_identity WHERE id = :i", i=foreign["identity_id"]
+    ) == [(b.user_id,)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,
