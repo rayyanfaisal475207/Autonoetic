@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Fact, FactCorrection, FactVersion
 from autonoetic.db.outbox import add_event
-from autonoetic.world_state import conflicts, dependents
+from autonoetic.world_state import conflicts, dependents, relationships
 from autonoetic.world_state.versions import fact_event
 
 UNDO_WINDOW = timedelta(minutes=10)
@@ -148,6 +148,7 @@ def undo_correction(
                 version_ids=list(rivals),
                 now=now,
             )
+    relationships.sync(session, fact, now)
     dependents.notify(
         session,
         dependents.FactChange(

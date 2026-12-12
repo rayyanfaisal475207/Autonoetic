@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Fact, FactVersion, Tombstone
 from autonoetic.db.outbox import add_event
-from autonoetic.world_state import conflicts, dependents
+from autonoetic.world_state import conflicts, dependents, relationships
 from autonoetic.world_state.hierarchy import (
     CORROBORATION_MIN,
     LOSES_DISPUTED,
@@ -215,6 +215,7 @@ def apply_claim(session: Session, claim: ClaimInput, now: datetime) -> Applied:
         incumbents,
         now=now,
     )
+    relationships.sync(session, fact, now)
     previous = current.id if current is not None else None
     if incumbents and fact.current_version_id != previous:
         dependents.notify(

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from autonoetic.db.models import Evidence, Fact, FactVersion, FactVersionEvidence, Tombstone
 from autonoetic.db.outbox import add_event
 from autonoetic.db.stored_responses import forget_stored_responses
-from autonoetic.world_state import conflicts, corrections, dependents
+from autonoetic.world_state import conflicts, corrections, dependents, relationships
 from autonoetic.world_state.claims import tombstone_hash
 from autonoetic.world_state.hierarchy import corroboration_leader, rank, tagged
 from autonoetic.world_state.versions import (
@@ -73,6 +73,7 @@ def reselect_current(session: Session, fact: Fact, now: datetime, reason: str) -
     conflicts.after_reselect(
         session, fact, result, live_ids, now, changed=fact.current_version_id != previous
     )
+    relationships.sync(session, fact, now)
     if fact.current_version_id != previous:
         dependents.notify(
             session,
@@ -283,6 +284,7 @@ def apply_correction(
         session, fact_event(EventType.FACT_VERSION_CREATED, fact, version, now), created_at=now
     )
     status_events(session, fact, changed, now)
+    relationships.sync(session, fact, now)
     corrections.record_correction(
         session,
         fact,
@@ -357,6 +359,7 @@ def delete_fact(session: Session, fact: Fact, now: datetime) -> int:
     conflicts.resolve_open(
         session, fact, resolution="evidence_changed", reason="FACT_DELETED", now=now
     )
+    relationships.delete_for_fact(session, fact.id)
     dependents.notify(
         session,
         dependents.FactChange(
