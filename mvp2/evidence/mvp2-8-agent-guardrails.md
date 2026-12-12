@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP2 8, agent guardrails part (mvp2/README.md §8; REMAINING_WORK_PLAN §3 R8) |
 | Status | Built and tested locally; the brief part of MVP2 8 is still to come |
-| Code | branch `claude/rayyan-r8a-guardrails-3e462b` (from `mvp2/rayyan`), commits listed in the final report; no CI run yet (not pushed) |
+| Code | branch `claude/rayyan-r8a-guardrails-3e462b` (from `mvp2/rayyan`): `5df4a2c` (db), `da4ece0` (agents); no CI run yet (not pushed) |
 | Data | none (scripted model, synthetic tenants made by the tests) |
 | Requirements | SRS REQ-4.22-08, -09, -10, -11 (partly, see Open items), -12; Test Plan TC-4.22-04, TC-4.22-05; ADR 005 |
 
@@ -73,9 +73,18 @@ model.
 | `tests/integration/test_isolation.py` | `agent_checkpoints` and `agent_tool_calls` fail closed with no tenant; `test_agent_runs_checkpoints_and_tool_calls_never_cross_users` (B sees nothing of A's run, can't attach a checkpoint or tool call to it, can't resume it) |
 | `tests/integration/test_agent_runs_migration.py` | 0034 on MVP 1-shaped runs: every value kept, the rows read as pipeline runs, a running extraction run still finishes, `paused` refused for a pipeline run |
 
-Gate results on this branch: see the final report (ruff, ruff format, cypher lint, mypy on all
-five packages, `pytest` in all five packages, `pytest -m integration` in `services/backend`,
-contract and OpenAPI drift checks). `requirements.txt` is unchanged (no dependency added).
+Gate results on this branch (local, 2026-12-13, before push; no CI run yet):
+
+| Check | Result |
+|---|---|
+| `ruff check`, `ruff format --check` (five packages), cypher lint | passed |
+| mypy: backend, contracts, mock providers, world generator, eval | no issues |
+| `pytest`: backend / contracts / mock providers / world generator / eval | 529 / 102 / 62 / 249 / 76 passed |
+| `pytest -m integration` in `services/backend` | 552 passed, 1 error: `test_drive.py::test_picked_files_are_fetched_exported_and_parsed_like_uploads` failed in its fixture with argon2 `Memory allocation error` while other suites shared the PC; `test_drive.py` re-run alone: 39 passed |
+| Contract schema `--check`, OpenAPI `--check` | up to date |
+| `pytest -m integration` in `eval` | **not completed**: cut off when the disk filled; re-run by the coordinator on the merged `mvp2/rayyan` branch |
+
+`requirements.txt` and `uv.lock` are unchanged (no dependency added).
 
 ## Metrics against targets
 
