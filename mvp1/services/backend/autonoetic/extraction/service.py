@@ -45,6 +45,7 @@ from autonoetic.db.models import (
     User,
 )
 from autonoetic.db.outbox import add_event
+from autonoetic.email.origin import OriginRange, canonical_from_chunks, origin_at, origin_ranges
 from autonoetic.extraction.draft import DocumentKind
 from autonoetic.extraction.engine import (
     BATCH_TOKENS,
@@ -158,6 +159,8 @@ class _Context:
     default_authority: str
     default_reliability: float
     authority_tag: str | None = None  # the user's tag on the upload or the Drive file
+    # Email: the origin of each part of the text (own text, forwarded blocks), MVP2 2.
+    origins: tuple[OriginRange, ...] = ()
 
 
 def _authority(
@@ -210,7 +213,7 @@ def _evidence(
         observed_at=now,
         source_authority=authority,
         source_reliability=reliability,
-        origin_fingerprint=ctx.origin_fingerprint,
+        origin_fingerprint=origin_at(ctx.origins, span.doc_start, ctx.origin_fingerprint),
         sensitivity=ctx.sensitivity,
         data_class=ctx.data_class,
     )
@@ -708,6 +711,9 @@ def extract_document_version(
             default_authority=source.default_authority,
             default_reliability=source.default_reliability,
             authority_tag=authority_tag_of(session, item),
+            origins=origin_ranges(canonical_from_chunks([(c.char_start, c.text) for c in chunks]))
+            if document.provenance == "email"
+            else (),
         )
         usage = RunUsage()
         call = CallContext(

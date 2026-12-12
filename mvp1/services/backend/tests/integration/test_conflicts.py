@@ -5,6 +5,7 @@ The model is the scripted stub of ``test_memory``: every test knows what each do
 """
 
 from datetime import timedelta
+from email.message import EmailMessage
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -352,3 +353,94 @@ def test_undo_a_correction_within_ten_minutes(
         assert audit[0][0] == 1
     finally:
         dependents.unregister("test-fake")
+
+
+def _eml(body: str, *, subject: str, sender: str, message_id: str) -> str:
+    message = EmailMessage()
+    message["From"] = sender
+    message["To"] = "Ayesha Siddiqui <student@example.edu>"
+    message["Subject"] = subject
+    message["Date"] = "Mon, 05 Jan 2026 11:40:00 +0500"
+    message["Message-ID"] = message_id
+    message.set_content(body)
+    return message.as_string()
+
+
+def test_a_forwarded_copy_is_not_independent_evidence(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """Forwarded duplicates don't raise ``independent_support_count``; an email that states the
+    same thing in its own words does."""
+    quote = "CS-401 project topic is Graph Learning"
+    script.on(
+        quote,
+        {
+            "document_kind": "participant",
+            "entities": [entity("e1", "CS-401", "project", quote)],
+            "claims": [claim("e1", "topic_of", quote, qualifier="project", value="Graph Learning")],
+        },
+    )
+    notice = f"Dear all, the {quote}.\n\nRegards"
+    upload(
+        pipe,
+        tenant,
+        _eml(
+            notice,
+            subject="Topic",
+            sender="Dr. Sana Javed <sana@example.edu>",
+            message_id="<o1@example.edu>",
+        ),
+        "notice.eml",
+    )
+    forward = (
+        "FYI, from Dr. Javed.\n\n---------- Forwarded message ---------\n"
+        "From: Dr. Sana Javed <sana@example.edu>\nDate: Mon, 5 Jan 2026 at 11:40\n"
+        "Subject: Topic\nTo: Ayesha Siddiqui <student@example.edu>\n\n" + notice
+    )
+    upload(
+        pipe,
+        tenant,
+        _eml(
+            forward,
+            subject="Fwd: Topic",
+            sender="Sara Iqbal <sara@example.edu>",
+            message_id="<f1@example.edu>",
+        ),
+        "forward.eml",
+    )
+
+    def support() -> list[tuple[Any, ...]]:
+        return [
+            tuple(r)
+            for r in owner_rows(
+                pipe.db,
+                "SELECT v.independent_support_count, count(DISTINCT e.id),"
+                " count(DISTINCT e.origin_fingerprint) FROM fact_versions v"
+                " JOIN facts f ON f.id = v.fact_id"
+                " JOIN fact_version_evidence fe ON fe.fact_version_id = v.id"
+                " JOIN evidence e ON e.id = fe.evidence_id"
+                " WHERE f.user_id = :u AND f.predicate = 'topic_of' GROUP BY v.id",
+                u=tenant.user_id,
+            )
+        ]
+
+    origins = owner_rows(
+        pipe.db,
+        "SELECT e.origin_fingerprint, e.doc_start, c.provenance FROM evidence e"
+        " JOIN chunks c ON c.id = e.chunk_id WHERE e.user_id = :u",
+        u=tenant.user_id,
+    )
+    assert support() == [(1, 2, 1)], origins  # two pieces of evidence, one origin
+    minutes = f"Minutes from the review: the {quote}, agreed by the panel."
+    upload(
+        pipe,
+        tenant,
+        _eml(
+            minutes,
+            subject="Minutes",
+            sender="Bilal <bilal@example.edu>",
+            message_id="<m1@example.edu>",
+        ),
+        "minutes.eml",
+    )
+    assert support() == [(2, 3, 2)]
