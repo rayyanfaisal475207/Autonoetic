@@ -287,6 +287,10 @@ class SourceItem(Base):
     origin_fingerprint: Mapped[str] = mapped_column(Text)
     data_class: Mapped[str] = mapped_column(Text)
     row_version: Mapped[int] = mapped_column(Integer)
+    # The user's authoritative tag on an upload (migration 0030; REQ-4.3-17).
+    authority_tag: Mapped[str | None] = mapped_column(Text, default=None)
+    authority_set_at: Mapped[datetime | None] = mapped_column(default=None)
+    authority_set_by: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class Artifact(Base):
@@ -870,6 +874,84 @@ class FactVersionEvidence(Base):
     evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID]
     role: Mapped[str] = mapped_column(Text)
+
+
+# --- Relationships, conflict groups and corrections (migration 0030, MVP2 2) ----------------------
+
+
+class Relationship(Base):
+    """One version of a relationship; it belongs to its subject (REQ-4.8-07)."""
+
+    __tablename__ = "relationships"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    relationship_key: Mapped[str] = mapped_column(Text)
+    owner_entity_id: Mapped[UUID]
+    subject_entity_id: Mapped[UUID]
+    predicate: Mapped[str] = mapped_column(Text)
+    qualifier_key: Mapped[str | None] = mapped_column(Text)
+    object_entity_id: Mapped[UUID]
+    rel_status: Mapped[str] = mapped_column(Text)  # current | former | possible
+    valid_from: Mapped[datetime | None]
+    valid_until: Mapped[datetime | None]
+    version_no: Mapped[int] = mapped_column(Integer)
+    supersedes_version_id: Mapped[UUID | None]
+    superseded_by_version_id: Mapped[UUID | None]
+    is_latest: Mapped[bool] = mapped_column(Boolean)
+    fact_id: Mapped[UUID]
+    fact_version_id: Mapped[UUID | None]
+    source_authority: Mapped[str] = mapped_column(Text)
+    selection_reason_code: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class RelationshipEvidence(Base):
+    __tablename__ = "relationship_evidence"
+
+    relationship_id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text)
+
+
+class ConflictGroup(Base):
+    """An episode in which a fact had competing values, and how it was decided."""
+
+    __tablename__ = "conflict_groups"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    fact_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)  # open | resolved
+    needs_review: Mapped[bool] = mapped_column(Boolean)
+    opened_reason: Mapped[str] = mapped_column(Text)
+    version_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    selected_version_id: Mapped[UUID | None]
+    resolution: Mapped[str | None] = mapped_column(Text)
+    resolved_reason: Mapped[str | None] = mapped_column(Text)
+    opened_at: Mapped[datetime]
+    resolved_at: Mapped[datetime | None]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class FactCorrection(Base):
+    """A user correction and the state it replaced, for undo within 10 minutes."""
+
+    __tablename__ = "fact_corrections"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    fact_id: Mapped[UUID]
+    correction_version_id: Mapped[UUID]
+    previous_current_version_id: Mapped[UUID | None]
+    previous_group_status: Mapped[str] = mapped_column(Text)
+    previous_states: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime]
+    undo_until: Mapped[datetime]
+    undone_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class Commitment(Base):
