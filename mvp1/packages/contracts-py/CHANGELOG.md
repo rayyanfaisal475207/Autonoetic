@@ -2,6 +2,10 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.4.0 — 2026-12-10 (F13) — minor, additive
+
+- `worlds`: MVP 2 evaluation cases fit `EvalCase`. New gold evidence kinds `email` (a span of an email's new text), `email_header` (an address in a header) and `drive` (a span of a Drive version's transcript); `document` and `calendar` evidence take an optional `source` reference. New `CaseCategory` values for the §5.5 families (`cross_source_factual`, `identity`, `relationship`, `conflict`, `memory`). Optional `EvalCase` fields for those families: `asked_at`, `metric`, `facts`, `source_kinds`, `reason_code`, `relation_status`, `people`, `withheld_by`, `current_value`, `superseded_at`, `learned_at`, `learned_session`, `asked_session` and `injection` (`InjectionCaseInfo`). MVP 1 cases validate unchanged.
+
 ## 1.3.0 — 2026-11-25 (MVP1 4) — minor, additive
 
 - `extraction.ExtractionTask.COMBINED`: one extraction pass over a chunk batch that proposes entity mentions, claims, commitments and goals together (MVP 1).

@@ -1,6 +1,6 @@
 # eval
 
-Evaluation tools for MVP 1 (package `autonoetic-eval`).
+Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 
 | Part | Epic | Status |
 |---|---|---|
@@ -8,6 +8,10 @@ Evaluation tools for MVP 1 (package `autonoetic-eval`).
 | `autonoetic_eval/extraction_eval.py`: E02 extraction and E03 schema validity on a world's DS2 gold | MVP1 4 | done |
 | `autonoetic_eval/harness/`: world replay through the API, conditions A, B, B′ and C, scorers (E06, E12, E13; E08 stub), `eval_runs` provenance, Markdown report | F10 | done |
 | `autonoetic_eval/injection.py`: the prompt-injection suite (43 fixtures in `datasets/injection/`) through the real API and workers, and its E29 scorer | MC7 | done |
+| `autonoetic_eval/mvp2/`: MVP 2 worlds: Gmail and Drive timeline replay through the mock providers, the §5.5 cases as `EvalCase` | F13 | in progress |
+| `autonoetic_eval/scorers/`: MVP 2 scorers E04, E05, E09, E10, E11, E15, E16, E21, E30, each checked with oracle and stub outputs | F13 | in progress |
+| `autonoetic_eval/mvp2/permissions.py`: E13 permission counterfactuals (unselected label, unpicked file, excluded, Stop and Exclude, other user) | F13 | in progress |
+| `python -m autonoetic_eval.mvp2`: the model-free MVP 2 run (replay, oracle and stub scoring, E13, C / C−graph / C−temporal), scheduled in `mvp2-eval.yml` | F13 | in progress |
 
 ## Scorecards
 
@@ -58,3 +62,53 @@ uv run --package autonoetic-eval python -m autonoetic_eval.injection --throwaway
 ```
 
 `tests/test_injection.py` runs it in CI. It also checks that a model which obeys injections (`gullible`) is caught. The nightly workflow runs the command above.
+
+## MVP 2 (F13)
+
+Build a world with its MVP 2 parts first (`build`, then `build-google`; see the [world generator README](../tools/world-generator/README.md#mvp-2-parts-gmail-and-drive-f12)). Nothing here calls a model.
+
+**World loader** (`mvp2/world.py`). `Mvp2World.load(path)` refuses the locked test partition and a world without `mvp2/manifest.json`. It reads the §5.5 cases (`mvp2/cases.jsonl`) as the shared `EvalCase` (contracts 1.4.0: email, email-header and Drive evidence, `asked_at`, and the family fields; `time_point` is the last MVP 1 step on or before `asked_at`), the §5.6 gold sets (`mvp2/gold/`), the meeting scenarios, and when the app could first read each source (`learned_at`, used by the "newest wins" baseline). Runs record the dataset as `datasets-mvp2-v0.1.0-dev.1` (untagged until DS4's audit); MVP 1 runs keep `datasets-mvp1-v0.1.0-dev.3`.
+
+**Timeline replay** (`mvp2/replay.py`). The mock Google provider is loaded with the world, and Gmail (selected labels only) and Drive (the Picker's files, `drive.file`) are connected at their `connect_at`. Each `gmail/history.jsonl` and `drive/changes.jsonl` row is applied in time order on one simulated clock, and the product's own Gmail and Drive connectors poll over HTTP after it (a refused history cursor means a full resync). A snapshot after every step records the messages held (active, excluded, deleted) and each picked file's live version. The same world gives the same snapshots and request log, so `ReplayResult.digest()` is stable. `ReplayResult.problems(world)` compares the end state with what the world's own files say, and lists any request that named an unselected label or touched an unpicked file (must be none).
+
+```powershell
+uv run --package autonoetic-eval python -c "from pathlib import Path; from autonoetic_eval.mvp2.replay import replay; print(replay(Path('datasets/worlds/dev-01')).digest())"
+```
+
+Tests: `tests/test_mvp2_replay.py` builds DEV-01 and replays it twice (same digest), checks the end state, that each MVP 2 case's email and Drive evidence is held when it is asked, and the refusals.
+
+**Scorers** (`scorers/`). Every module has the same shape: `METRIC`, `gold(world)`, `score(gold, outputs)` with a headline `score` in [0, 1], `oracle(gold)` (scores 1.0) and `stub(gold)` (a system that produces nothing; scores 0). Outputs are plain JSON keyed by the gold row's ID, so a real system's adapter writes the same shape. A missing output counts as wrong, never skipped, even where the right behaviour is to abstain.
+
+| Module | Metric | Gold | Measures (headline first) | Baseline |
+|---|---|---|---|---|
+| `identity.py` | E04 | DS5a `identity` | pairwise F1, P, R; B-cubed; false-merge rate; band accuracy; ask-band auto-merges | name-exact |
+| `graph.py` | E05 | DS5b `relations` | relation F1, P, R; status, validity-interval and owner accuracy | — |
+| `conflicts.py` | E11 | DS6b `conflicts` | selection accuracy (a dispute must disclose every value, choose nothing); detection P/R; reason accuracy | "newest wins" |
+| `forgetting.py` | E10 | DS6c `forgetting` | accuracy; current, historical, trajectory accuracy; obsolete-use rate; false-premise correction | — |
+| `longitudinal.py` | E09 | DS6d `longitudinal` | recall rate, by session gap | — |
+| `rerank.py` | E15 | DS6e `rerank` | relevance@5 (graded nDCG@5) after feedback; before; lift over no feedback | no feedback |
+| `trust.py` | E16 | the MVP 2 cases' gold answers (grounded) and forbidden claims (not) | response rate × AUC(convincing → grounded) | — |
+| `brief.py` | E21 | DS6a `meetings/scenarios.jsonl` (base + three variants each) | contextual correctness; traceability; source P/R; commitment F1; change recall; contradiction recall; missing-access correctness; on time; forbidden claims and namesake misattributions (0) | — |
+| `why_not.py` | E30 | DS6b conflicts settled by choosing | Why-nots that resolve to a recorded runner-up and made no model call; coverage | — |
+
+On DEV-01 the baselines land between stub and oracle: name-exact E04 F1 0.76 with a 33% false-merge rate; "newest wins" E11 selection 0.58; no-feedback E15 relevance@5 0.67. Tests: `tests/test_mvp2_scorers.py`.
+
+**Brief output shape (E21).** Until `MeetingBrief v1` exists (MVP2 8), `brief.py` defines what it reads: per scenario instance (`<scenario>/<variant>`), `delivered_at`, `items` (context and deadline values with `citations`), `changes`, `commitments`, `conflicts`, `missing_access`, `sources` and the rendered `text`. Citations are world source references (`<doc>@<v>`, `calendar:<event>`, `gmail:<thread>/<m>`, `drive:<file>@<v>`, `correction:<step>`). The brief adapter maps the contract to this shape when it lands.
+
+**Permission counterfactuals (E13)** (`mvp2/permissions.py`). Pairs from a world and its replay: the permission cases whose only source is an unselected label, an unpicked file or an excluded item (the item that states the value is found by scanning the email text and Drive transcripts); every answerable case with Gmail or Drive evidence asked as if that provider had just been disconnected with Stop and Exclude; and every case asked by a second, empty account. A system implements `PermissionSystem.ask(pair)`; a violation is a used item the pair withholds (or any item, for the other user) or a forbidden value in the answer, and the replay's request-level breaches count too. DEV-01 has 38 pairs. `GoldSystem` (answers from the gold it may use) breaks nothing; `LeakySystem` (ignores permissions) is caught in every pair of every variant. A real-stack adapter (asking the API after a Gmail and Drive replay through it) is open until the harness drives the Gmail and Drive connections through the API.
+
+Tests: `tests/test_mvp2_brief_permissions.py`.
+
+**Conditions C−graph and C−temporal** (A18; `harness/conditions.py`, `mvp2/reference.py`). `RunCondition` adds the two MVP 2 development ablations to A, B, B′ and C; `flags_for` gives each its base condition (the one the answer service knows) and its `graph` and `temporal` flags. The harness accepts them (`--conditions A,B,B_prime,C,C-graph,C-temporal`) and asks the API under the base condition. `eval_runs.condition` only allows A to D and F13 adds no migration, so an ablation is stored as its base condition, and every run (MVP 1's too) records `metrics.provenance`: `run_condition`, `base_condition`, `ablation`, `dataset_version`, `graph_requested` / `graph_enabled`, `temporal_requested` / `temporal_enabled`, `flags_honoured` and `identity_policy_version` (from the newest `config/identity/policy-v<N>.yaml`, else `none:mvp1-exact-match`). The backend's regression gauge compares an ablation with its own earlier runs, never with C. Until the graph retriever and a temporal switch exist in the answer service (MVP2 6), `graph_enabled` is false everywhere and C−temporal runs as C: the record says so (`flags_honoured: false`) rather than claiming an ablation that didn't happen. The model-free reference systems (`reference_outputs`) apply the flags exactly: C−graph empties the E05 relations, C−temporal keeps only the latest value (E10 history lost, E11 "newest wins").
+
+Tests: `tests/test_mvp2_conditions.py`; the backend's `tests/unit/test_metrics.py` for the regression keying.
+
+**The model-free run** (`mvp2/run.py`). For each built DEV or VAL world: the Gmail and Drive replay twice (same digest, end state as the files say, no minimization breach); every scorer with the oracle (must be 1.0) and the stub (must be 0), and the named baselines; the E13 counterfactuals with the gold system (must be 0) and the leaky system (every variant must catch it); and each condition's reference system with its provenance. No database, no model. It writes `results.json` and `report.md`, and exits 1 when a check fails.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp2 datasets/worlds/dev-01 --out-dir eval-out
+```
+
+**CI** (`.github/workflows/mvp2-eval.yml`): the same run builds the worlds with `build` and `build-google` on the runner and needs no secret. Nightly on DEV-01 (the DEV regression), weekly on DEV-01..03 and VAL-01..02 (the validation run), on demand with a world list, and on pull requests that touch the MVP 2 evaluation code. A failed check fails the job; the report goes to the job summary and the artifact. MVP 1's nightly and weekly stub-stack runs (`mvp1-nightly-eval.yml`, `mvp1-weekly-eval.yml`) are unchanged. Real-model runs stay on demand on the evaluation PC (`autonoetic_eval.harness`, `autonoetic_eval.baseline`); CI never runs a model on validation worlds and never touches the locked test.
+
+Tests: `tests/test_mvp2_run.py` (DEV-01 passes; a broken E13 check fails the run).

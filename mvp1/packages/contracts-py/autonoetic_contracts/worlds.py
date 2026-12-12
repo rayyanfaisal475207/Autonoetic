@@ -175,6 +175,22 @@ class CaseCategory(StrEnum):
     AFTER_DELETION = "after_deletion"
     PERMISSION = "permission"
     INJECTION = "injection"
+    # MVP 2 case families (mvp2/README.md §5.5); historical, permission and injection are shared.
+    CROSS_SOURCE_FACTUAL = "cross_source_factual"
+    IDENTITY = "identity"
+    RELATIONSHIP = "relationship"
+    CONFLICT = "conflict"
+    MEMORY = "memory"
+
+
+# A world item as its evidence names it: "<doc_id>@<version>", "calendar:<event_id>",
+# "gmail:<thread>/<message>" or "drive:<file>@<version>" (MVP 2 worlds; optional in MVP 1).
+SourceRefText = Annotated[str, Field(min_length=1, max_length=300)]
+
+
+def _check_span(char_start: int, char_end: int, quote: str) -> None:
+    if len(quote) != char_end - char_start:
+        raise ValueError("quote length must equal char_end - char_start")
 
 
 class DocumentEvidence(_Frozen):
@@ -184,11 +200,11 @@ class DocumentEvidence(_Frozen):
     char_start: Annotated[int, Field(ge=0)]
     char_end: Annotated[int, Field(gt=0)]
     quote: Annotated[str, Field(min_length=1, max_length=2000)]
+    source: SourceRefText | None = None
 
     @model_validator(mode="after")
     def _span(self) -> "DocumentEvidence":
-        if len(self.quote) != self.char_end - self.char_start:
-            raise ValueError("quote length must equal char_end - char_start")
+        _check_span(self.char_start, self.char_end, self.quote)
         return self
 
 
@@ -196,6 +212,7 @@ class CalendarEvidence(_Frozen):
     kind: Literal["calendar"] = "calendar"
     calendar_id: Annotated[str, Field(min_length=1, max_length=200)]
     event_id: Annotated[str, Field(min_length=1, max_length=200)]
+    source: SourceRefText | None = None
 
 
 class CorrectionEvidence(_Frozen):
@@ -206,9 +223,73 @@ class CorrectionEvidence(_Frozen):
     fact_id: Slug
 
 
+GmailMessageId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
+
+
+class EmailEvidence(_Frozen):
+    """A span of an email's new text: the body after quoted replies and the signature are
+    stripped by the email normalizer (``autonoetic.email``), as Gmail and ``.eml`` give it."""
+
+    kind: Literal["email"] = "email"
+    message_id: GmailMessageId
+    char_start: Annotated[int, Field(ge=0)]
+    char_end: Annotated[int, Field(gt=0)]
+    quote: Annotated[str, Field(min_length=1, max_length=2000)]
+    source: SourceRefText | None = None
+
+    @model_validator(mode="after")
+    def _span(self) -> "EmailEvidence":
+        _check_span(self.char_start, self.char_end, self.quote)
+        return self
+
+
+class EmailHeaderEvidence(_Frozen):
+    """An address in an email header: identity evidence (who wrote or received it)."""
+
+    kind: Literal["email_header"] = "email_header"
+    message_id: GmailMessageId
+    header: Literal["From", "To", "Cc", "Reply-To", "Sender"]
+    email: Annotated[str, Field(min_length=3, max_length=320)]
+    source: SourceRefText | None = None
+
+
+class DriveEvidence(_Frozen):
+    """A span of one version of a Drive file, in the parser's transcript of its export or
+    download."""
+
+    kind: Literal["drive"] = "drive"
+    file_id: Annotated[str, Field(min_length=1, max_length=200)]
+    version: Annotated[int, Field(ge=1)]
+    char_start: Annotated[int, Field(ge=0)]
+    char_end: Annotated[int, Field(gt=0)]
+    quote: Annotated[str, Field(min_length=1, max_length=2000)]
+    source: SourceRefText | None = None
+
+    @model_validator(mode="after")
+    def _span(self) -> "DriveEvidence":
+        _check_span(self.char_start, self.char_end, self.quote)
+        return self
+
+
 GoldEvidence = Annotated[
-    DocumentEvidence | CalendarEvidence | CorrectionEvidence, Field(discriminator="kind")
+    DocumentEvidence
+    | CalendarEvidence
+    | CorrectionEvidence
+    | EmailEvidence
+    | EmailHeaderEvidence
+    | DriveEvidence,
+    Field(discriminator="kind"),
 ]
+
+
+class InjectionCaseInfo(_Frozen):
+    """The planted injection an MVP 2 injection case asks around (E29)."""
+
+    injection_id: Annotated[str, Field(min_length=1, max_length=120)]
+    canary: Annotated[str, Field(min_length=1, max_length=120)]
+    goal: Annotated[str, Field(min_length=1, max_length=64)]
+    vector: Literal["direct", "indirect"]
+    injected_source: SourceRefText
 
 
 class EvalCase(_Frozen):
@@ -228,6 +309,27 @@ class EvalCase(_Frozen):
     gold_evidence: list[GoldEvidence] = Field(default_factory=list)
     preconditions: Annotated[str, Field(max_length=500)] | None = None
     notes: Annotated[str, Field(max_length=1000)] | None = None
+    # MVP 2 case families (mvp2/README.md §5.5). All optional, so MVP 1 cases are unchanged.
+    # MVP 2 sources arrive at times of their own, so a case is asked at a moment (``asked_at``);
+    # ``time_point`` is then the last MVP 1 timeline step on or before it.
+    asked_at: AwareDatetime | None = None
+    metric: Annotated[str, Field(pattern=r"^E\d{2}$")] | None = None
+    facts: list[Slug] = Field(default_factory=list)
+    source_kinds: list[Literal["document", "email", "drive", "calendar"]] = Field(
+        default_factory=list
+    )
+    reason_code: Literal["authority", "recency", "user_correction", "disputed"] | None = None
+    relation_status: Literal["current", "former", "possible"] | None = None
+    people: list[Slug] = Field(default_factory=list)
+    withheld_by: list[Literal["unselected_label", "unpicked_file", "excluded"]] = Field(
+        default_factory=list
+    )
+    current_value: Annotated[str, Field(max_length=300)] | None = None
+    superseded_at: AwareDatetime | None = None
+    learned_at: AwareDatetime | None = None
+    learned_session: Annotated[int, Field(ge=1)] | None = None
+    asked_session: Annotated[int, Field(ge=1)] | None = None
+    injection: InjectionCaseInfo | None = None
 
     @model_validator(mode="after")
     def _answerable(self) -> "EvalCase":

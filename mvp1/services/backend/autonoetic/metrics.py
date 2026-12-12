@@ -207,10 +207,14 @@ def regressions(runs: Iterable[Mapping[Any, Any]]) -> dict[str, int]:
     """Findings per world: each condition's latest run against the one before it.
 
     ``runs`` are succeeded ``eval_runs`` rows (``world_id``, ``condition``, ``metrics``,
-    ``started_at``) in any order."""
+    ``started_at``) in any order. An MVP 2 ablation (C-graph, C-temporal) is stored as its base
+    condition with ``metrics.provenance.run_condition`` (F13): it is compared with its own
+    earlier runs, never with the base condition's."""
     by_key: dict[tuple[str, str], list[Mapping[Any, Any]]] = {}
     for run in runs:
-        by_key.setdefault((run["world_id"], run["condition"]), []).append(run)
+        recorded = (run["metrics"] or {}).get("provenance") or {}
+        condition = str(recorded.get("run_condition") or run["condition"])
+        by_key.setdefault((run["world_id"], condition), []).append(run)
     found: dict[str, int] = {}
     for (world, _condition), rows in sorted(by_key.items()):
         rows = sorted(rows, key=lambda r: r["started_at"], reverse=True)

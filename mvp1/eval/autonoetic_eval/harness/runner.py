@@ -5,6 +5,7 @@ import json
 import math
 import time
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -16,9 +17,15 @@ from autonoetic.llm_gateway.sinks import UsageLog
 from autonoetic.llm_gateway.types import CallRecord
 
 from autonoetic_eval.harness.cases import load_cases, subset
-from autonoetic_eval.harness.conditions import Condition, answer
+from autonoetic_eval.harness.conditions import Condition, RunCondition, answer, flags_for
 from autonoetic_eval.harness.replay import WorldReplay
-from autonoetic_eval.harness.runs import dataset_version, git_sha, record_run
+from autonoetic_eval.harness.runs import (
+    DATASET_VERSION,
+    dataset_version,
+    git_sha,
+    provenance,
+    record_run,
+)
 from autonoetic_eval.harness.scoring import aggregate, score_case
 from autonoetic_eval.harness.stack import Stack
 
@@ -111,7 +118,7 @@ def evaluate_world(
     world: Path,
     stack: Stack,
     *,
-    conditions: list[Condition],
+    conditions: Sequence[Condition | RunCondition],
     limit: int | None = None,
     tag: str,
 ) -> dict[str, Any]:
@@ -125,7 +132,8 @@ def evaluate_world(
     user_id = replay.start()
     started = stack.clock.now()
     unselected = {calendar for calendar, chosen in replay.selection.items() if not chosen}
-    results: dict[Condition, list[dict[str, Any]]] = {c: [] for c in conditions}
+    flags = [flags_for(c) for c in conditions]
+    results: dict[str, list[dict[str, Any]]] = {f.run_condition.value: [] for f in flags}
 
     usage = _ByPhase()
     stack.gateway.add_usage_sink(usage)
@@ -135,13 +143,13 @@ def evaluate_world(
         usage.phase = "replay"
         replay.apply(step)
         for case in by_step.get(int(step["step"]), []):
-            for condition in conditions:
-                usage.phase = condition.value
+            for flag in flags:
+                usage.phase = flag.run_condition.value
                 wall_start = time.time()
-                out = answer(condition, stack, replay.client, chat_id, user_id, case.question)
+                out = answer(flag.base, stack, replay.client, chat_id, user_id, case.question)
                 wall_end = time.time()
                 scores = score_case(case, out, items=replay.items, unselected=unselected)
-                results[condition].append(
+                results[flag.run_condition.value].append(
                     {
                         "case_id": case.case_id,
                         "user_id": user_id,
@@ -184,6 +192,7 @@ def evaluate_world(
         "e12": e12,
         "steps": [(r.step, r.kind, r.outcome) for r in replay.results],
         "conditions": {},
+        "provenance": {},
         "run_ids": {},
         "replay_usage": usage.logs["replay"].summary(),
     }
@@ -197,28 +206,38 @@ def evaluate_world(
             content_hash=str(manifest["spec_sha256"]),
             now=finished,
         )
-    for condition in conditions:
-        metrics = aggregate([r["scores"] for r in results[condition]])
+    for flag in flags:
+        name = flag.run_condition.value
+        metrics = aggregate([r["scores"] for r in results[name]])
         metrics["e12_residue"] = e12["residue"]
-        metrics.update(cost_metrics(results[condition], usage.logs[condition.value], timer.values))
-        evaluation["conditions"][condition.value] = metrics
+        metrics.update(cost_metrics(results[name], usage.logs[name], timer.values))
+        evaluation["conditions"][name] = metrics
+        # The graph retriever and a temporal switch arrive with MVP2 6: until then an
+        # ablation is recorded as requested, with what the stack really did.
+        run_provenance = provenance(
+            flag,
+            dataset_version=DATASET_VERSION,
+            repo=REPO,
+            graph_available=bool(getattr(stack.settings, "graph_enabled", False)),
+        )
+        evaluation["provenance"][name] = run_provenance
         if stack.engines.eval is not None and dataset_id is not None:
-            evaluation["run_ids"][condition.value] = str(
+            evaluation["run_ids"][name] = str(
                 record_run(
                     stack.engines.eval,
                     dataset_version_id=dataset_id,
                     world_id=replay.world_id,
-                    condition=condition.value,
+                    condition=flag.base.value,
                     sha=sha,
                     model_keys=model_keys,
                     prompt_versions=prompt_versions,
-                    metrics={**metrics, "digest": digest},
-                    results=results[condition],
+                    metrics={**metrics, "digest": digest, "provenance": run_provenance},
+                    results=results[name],
                     started_at=started,
                     finished_at=finished,
                 )
             )
     # Per-case outputs and scores, for diagnostics (callers decide whether to write them).
-    evaluation["case_results"] = {c.value: results[c] for c in conditions}
+    evaluation["case_results"] = results
     replay.client.close()
     return evaluation

@@ -48,6 +48,20 @@ def test_a_drop_or_a_broken_invariant_in_the_latest_run_is_a_regression() -> Non
     assert regressions(list(reversed(rows))) == {"dev-01": 1, "dev-02": 3, "dev-03": 1}
 
 
+def test_an_ablation_is_compared_with_its_own_runs_not_its_base_condition() -> None:
+    """F13: C-graph and C-temporal rows are stored as condition C with their run condition in
+    metrics.provenance; a lower C-graph score is no regression of C."""
+    ablation = {"run_condition": "C-graph", "base_condition": "C"}
+    rows = [
+        run("dev-01", "C", 0, e06_mrr=0.60),
+        run("dev-01", "C", 10, provenance=ablation, e06_mrr=0.40),  # C-graph's first run
+        run("dev-01", "C", 20, e06_mrr=0.60),
+    ]
+    assert regressions(rows) == {"dev-01": 0}
+    rows.append(run("dev-01", "C", 30, provenance=ablation, e06_mrr=0.30))  # C-graph dropped
+    assert regressions(rows) == {"dev-01": 1}
+
+
 def sample(name: str, **labels: str) -> float:
     return REGISTRY.get_sample_value(name, labels) or 0.0
 

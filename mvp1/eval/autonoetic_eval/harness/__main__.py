@@ -25,7 +25,7 @@ from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic_mock_providers import MockServer, MockState
 
-from autonoetic_eval.harness.conditions import Condition
+from autonoetic_eval.harness.conditions import RunCondition
 from autonoetic_eval.harness.report import render
 from autonoetic_eval.harness.runner import evaluate_world
 from autonoetic_eval.harness.stack import Engines, Stack
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
             evaluation = evaluate_world(
                 args.world,
                 stack,
-                conditions=[Condition(c) for c in args.conditions.split(",")],
+                conditions=[RunCondition(c) for c in args.conditions.split(",")],
                 limit=args.limit,
                 tag=uuid.uuid4().hex[:8],
             )
