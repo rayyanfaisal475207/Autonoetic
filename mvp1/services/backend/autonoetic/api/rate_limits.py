@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 # Bump when DEFAULT_RATE_LIMITS changes, so evidence and dashboards can name the policy.
-RATE_LIMIT_POLICY_VERSION = "2026-12-12"
+RATE_LIMIT_POLICY_VERSION = "2026-12-13"
 
 AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, IDENTITY, DEFAULT = (
     "auth",
@@ -52,11 +52,19 @@ AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, IDENTITY, DEFAULT = (
     "identity",
     "default",
 )
+AUTH_GOOGLE = "auth_google"  # Google Sign-In (AU1)
 
 # (method, route path template) -> route class. Everything else is "default".
 ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/auth/login"): AUTH,
     ("POST", "/api/v1/auth/register"): AUTH,
+    # Google Sign-In (AU1): per client IP before sign-in, per user once signed in.
+    ("POST", "/api/v1/auth/google/start"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/signup"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/link"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/link/start"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/identities/{identity_id}/unlink"): AUTH_GOOGLE,
     ("POST", "/api/v1/documents"): UPLOAD,
     ("POST", "/api/v1/documents/batch"): UPLOAD,
     ("POST", "/api/v1/documents/{item_id}/versions"): UPLOAD,

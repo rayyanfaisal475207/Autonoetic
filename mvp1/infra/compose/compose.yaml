@@ -31,6 +31,14 @@ x-google-env: &google-env
   AUTONOETIC_CALENDAR_WINDOW_DAYS: ${AUTONOETIC_CALENDAR_WINDOW_DAYS:-90}
   # After the Google callback the browser returns to the web app's Calendar page.
   AUTONOETIC_CONNECTIONS_RETURN_URL: ${AUTONOETIC_CONNECTIONS_RETURN_URL:-http://localhost:3000/calendar}
+  # Google Sign-In (AU1, ADR 008): a separate OAuth client asking for openid email profile only.
+  # Unset client ID: Sign-In is off (its routes answer 503).
+  AUTONOETIC_GOOGLE_SIGNIN_CLIENT_ID: ${AUTONOETIC_GOOGLE_SIGNIN_CLIENT_ID:-}
+  AUTONOETIC_GOOGLE_SIGNIN_CLIENT_SECRET: ${AUTONOETIC_GOOGLE_SIGNIN_CLIENT_SECRET:-}
+  AUTONOETIC_GOOGLE_SIGNIN_ISSUER: ${AUTONOETIC_GOOGLE_SIGNIN_ISSUER:-https://accounts.google.com}
+  AUTONOETIC_GOOGLE_SIGNIN_DISCOVERY_URL: ${AUTONOETIC_GOOGLE_SIGNIN_DISCOVERY_URL:-}
+  AUTONOETIC_GOOGLE_SIGNIN_REDIRECT_URI: ${AUTONOETIC_GOOGLE_SIGNIN_REDIRECT_URI:-http://localhost:3000/auth/google/callback}
+  AUTONOETIC_GOOGLE_SIGNIN_FLOW_KEY: ${AUTONOETIC_GOOGLE_SIGNIN_FLOW_KEY:-}
   # Browser origins allowed to send changing requests with the session cookie (CSRF check).
   AUTONOETIC_WEB_ORIGINS: ${AUTONOETIC_WEB_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
 

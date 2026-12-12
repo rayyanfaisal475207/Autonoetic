@@ -14,7 +14,9 @@ Endpoints:
 * Gmail and Drive writes for the world generator's seeding tool: see
   :mod:`autonoetic_mock_providers.writes`.
 * ``GET  /picker``: the Picker stub, see :mod:`autonoetic_mock_providers.picker`.
-* ``GET  /oauth2/v3/certs``: the JWKS that verifies the mock's push tokens.
+* ``GET  /oauth2/v3/certs``: the JWKS that verifies the mock's push tokens and ID tokens.
+* ``/.well-known/openid-configuration``, ``/oidc/*``: the Google Sign-In identity provider,
+  see :mod:`autonoetic_mock_providers.oidc`.
 * ``/_admin/*``: reset, faults, timeline changes, clock, token expiry, request log (tests only).
 
 Errors use Google's JSON shape: ``{"error": {"code", "message", "errors": [{"reason"}]}}``.
@@ -33,6 +35,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 
 from autonoetic_mock_providers.drive import add_drive_routes
 from autonoetic_mock_providers.gmail import add_gmail_routes
+from autonoetic_mock_providers.oidc import add_oidc_routes
 from autonoetic_mock_providers.picker import add_picker_routes
 from autonoetic_mock_providers.push import (
     channel_delivery,
@@ -340,6 +343,8 @@ def create_app(state: MockState) -> FastAPI:
     @app.get("/oauth2/v3/certs")
     def certs() -> dict[str, Any]:
         return state.signer().jwks()
+
+    add_oidc_routes(app, state.oidc, state.signer, lambda: state.now)
 
     # --- admin (tests only) -----------------------------------------------------------------
 

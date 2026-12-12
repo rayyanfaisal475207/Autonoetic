@@ -77,6 +77,21 @@ class AppSession(Base):
     revoked_at: Mapped[datetime | None]
 
 
+class GoogleIdentity(Base):
+    """A Google account linked for sign-in (migration 0031, AU1). Never holds a token."""
+
+    __tablename__ = "google_identity"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    issuer: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str] = mapped_column(Text)
+    email: Mapped[str] = mapped_column(CITEXT)
+    email_verified: Mapped[bool] = mapped_column(Boolean)
+    linked_at: Mapped[datetime]
+    last_sign_in_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class Consent(Base):
     __tablename__ = "consents"
 

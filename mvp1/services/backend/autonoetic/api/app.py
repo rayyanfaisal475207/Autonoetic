@@ -22,6 +22,7 @@ from autonoetic.api import (
     routes_evidence,
     routes_feedback,
     routes_gmail,
+    routes_google_auth,
     routes_identity,
     routes_memory,
     routes_notifications,
@@ -46,6 +47,7 @@ from autonoetic.metrics import CONTENT_TYPE_LATEST, exposition, refresh_eval_reg
 from autonoetic.observability import configure_logging
 
 if TYPE_CHECKING:
+    from autonoetic.auth.google import GoogleSignIn
     from autonoetic.push.oidc import OidcVerifier
 
 
@@ -64,6 +66,7 @@ def create_app(
     answers: AnswerDeps | None = None,
     eval_engine: Engine | None = None,
     rate_limits: RateLimitStore | None = None,
+    google_signin: "GoogleSignIn | None" = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -146,6 +149,17 @@ def create_app(
 
     application.state.pubsub_verifier = lazy_pubsub_verifier
 
+    @cache
+    def lazy_google_signin() -> "GoogleSignIn | None":
+        """Google Sign-In (AU1), or None while it isn't configured (routes answer 503)."""
+        if google_signin is not None:
+            return google_signin
+        from autonoetic.auth.google import google_signin_from
+
+        return google_signin_from(resolved)
+
+    application.state.google_signin = lazy_google_signin
+
     health_router = APIRouter(prefix="/api/v1")
 
     @health_router.get("/health", response_model=HealthResponse)
@@ -164,6 +178,7 @@ def create_app(
         return Response(exposition(), media_type=CONTENT_TYPE_LATEST)
 
     application.include_router(routes_auth.router)
+    application.include_router(routes_google_auth.router)  # Google Sign-In (AU1)
     application.include_router(routes_consents.router)
     application.include_router(routes_profile.router)
     application.include_router(routes_sources.router)

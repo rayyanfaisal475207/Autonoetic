@@ -16,6 +16,8 @@ export type Profile = components["schemas"]["ProfileOut"];
 export type ProfileUpdate = components["schemas"]["ProfileUpdate"];
 export type UserSession = components["schemas"]["SessionOut"];
 export type Consent = components["schemas"]["ConsentOut"];
+export type SignInMethods = components["schemas"]["SignInMethodsOut"];
+export type GoogleSignInResult = components["schemas"]["GoogleSignInOut"];
 export type DocumentSummary = components["schemas"]["DocumentOut"];
 export type DocumentVersion = components["schemas"]["VersionOut"];
 export type Upload = components["schemas"]["UploadOut"];
@@ -70,6 +72,7 @@ export const queryKeys = {
   profile: ["profile"] as const,
   sessions: ["sessions"] as const,
   consents: ["consents"] as const,
+  signInMethods: ["sign-in-methods"] as const,
   documents: ["documents"] as const,
   document: (id: string) => ["documents", id] as const,
   deletions: ["deletions"] as const,

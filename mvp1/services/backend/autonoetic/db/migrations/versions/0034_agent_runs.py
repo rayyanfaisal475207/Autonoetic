@@ -1,7 +1,7 @@
 """Agent guardrails: agent runs, checkpoints and tool calls (MVP2 8, C19-C21 groundwork).
 
 Revision ID: 0034_agent_runs
-Revises: 0030_relationships_conflicts
+Revises: 0031_google_identity
 Create Date: 2026-12-13
 
 SRS REQ-4.22-08 to REQ-4.22-12; Test Plan TC-4.22-04, TC-4.22-05; ADR 005.
@@ -55,7 +55,7 @@ from alembic import op
 
 revision = "0034_agent_runs"
 # Re-pointed as 0030 to 0033 are merged into mvp2/rayyan (REMAINING_WORK_PLAN §7).
-down_revision = "0030_relationships_conflicts"
+down_revision = "0031_google_identity"
 branch_labels = None
 depends_on = None
 
