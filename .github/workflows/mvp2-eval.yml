@@ -1,0 +1,74 @@
+name: mvp2-eval
+
+# The model-free MVP 2 evaluation (F13; SRS REQ-4.23-06; mvp2/README.md §10.3): builds the
+# worlds with their Gmail and Drive parts, replays the Gmail and Drive timelines through the
+# mock providers twice (same digest, no request for an unselected label or an unpicked file),
+# scores every MVP 2 scorer with oracle (1.0) and stub (0) outputs and the named baselines,
+# runs the E13 permission counterfactuals, and scores the C, C-graph and C-temporal reference
+# systems. No model, no database, no real Google: nothing here needs a secret.
+#
+# Nightly: the DEV regression on DEV-01. Weekly: the validation run on every DEV and VAL world.
+# A failed check fails the job (the alert); results and the report are kept as an artifact.
+# Real-model runs stay on demand on the evaluation PC (eval/README.md). Locked-test worlds are
+# never used.
+on:
+  schedule:
+    - cron: "45 1 * * *"  # nightly, 06:45 in Pakistan (after mvp1-nightly-eval)
+    - cron: "30 2 * * 0"  # weekly, Sundays 07:30 in Pakistan
+  workflow_dispatch:
+    inputs:
+      worlds:
+        description: worlds under mvp1/datasets/worlds, space-separated (DEV and VAL only)
+        type: string
+        default: dev-01
+  pull_request:
+    paths:
+      - "mvp1/eval/autonoetic_eval/mvp2/**"
+      - "mvp1/eval/autonoetic_eval/scorers/**"
+      - ".github/workflows/mvp2-eval.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  model-free:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mvp1
+    env:
+      # The weekly schedule runs the validation suite; the nightly one and pull requests the
+      # DEV regression; a manual run takes its own list.
+      WORLDS: ${{ inputs.worlds || (github.event.schedule == '30 2 * * 0' && 'dev-01 dev-02 dev-03 val-01 val-02') || 'dev-01' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - run: uv sync --frozen --all-packages
+      - name: Build the worlds with their Gmail and Drive parts
+        run: |
+          for w in $WORLDS; do
+            case "$w" in dev-*|val-*) ;; *) echo "refused: $w (DEV and VAL only)"; exit 1;; esac
+            mkdir -p "$RUNNER_TEMP/worlds/$w"
+            cp -r "datasets/worlds/$w/spec" "$RUNNER_TEMP/worlds/$w/"
+            uv run autonoetic-worldgen build "$RUNNER_TEMP/worlds/$w"
+            uv run autonoetic-worldgen build-google "$RUNNER_TEMP/worlds/$w"
+          done
+      - name: Replay, score and check (no model)
+        working-directory: mvp1/eval
+        run: |
+          args=()
+          for w in $WORLDS; do args+=("$RUNNER_TEMP/worlds/$w"); done
+          uv run python -m autonoetic_eval.mvp2 "${args[@]}" --out-dir "$RUNNER_TEMP/mvp2-eval"
+      - name: Report in the job summary
+        if: always()
+        run: cat "$RUNNER_TEMP/mvp2-eval/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: mvp2-eval
+          path: ${{ runner.temp }}/mvp2-eval
+          if-no-files-found: ignore
+          retention-days: 90

@@ -11,6 +11,7 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `autonoetic_eval/mvp2/`: MVP 2 worlds: Gmail and Drive timeline replay through the mock providers, the §5.5 cases as `EvalCase` | F13 | in progress |
 | `autonoetic_eval/scorers/`: MVP 2 scorers E04, E05, E09, E10, E11, E15, E16, E21, E30, each checked with oracle and stub outputs | F13 | in progress |
 | `autonoetic_eval/mvp2/permissions.py`: E13 permission counterfactuals (unselected label, unpicked file, excluded, Stop and Exclude, other user) | F13 | in progress |
+| `python -m autonoetic_eval.mvp2`: the model-free MVP 2 run (replay, oracle and stub scoring, E13, C / C−graph / C−temporal), scheduled in `mvp2-eval.yml` | F13 | in progress |
 
 ## Scorecards
 
@@ -101,3 +102,13 @@ Tests: `tests/test_mvp2_brief_permissions.py`.
 **Conditions C−graph and C−temporal** (A18; `harness/conditions.py`, `mvp2/reference.py`). `RunCondition` adds the two MVP 2 development ablations to A, B, B′ and C; `flags_for` gives each its base condition (the one the answer service knows) and its `graph` and `temporal` flags. The harness accepts them (`--conditions A,B,B_prime,C,C-graph,C-temporal`) and asks the API under the base condition. `eval_runs.condition` only allows A to D and F13 adds no migration, so an ablation is stored as its base condition, and every run (MVP 1's too) records `metrics.provenance`: `run_condition`, `base_condition`, `ablation`, `dataset_version`, `graph_requested` / `graph_enabled`, `temporal_requested` / `temporal_enabled`, `flags_honoured` and `identity_policy_version` (from the newest `config/identity/policy-v<N>.yaml`, else `none:mvp1-exact-match`). The backend's regression gauge compares an ablation with its own earlier runs, never with C. Until the graph retriever and a temporal switch exist in the answer service (MVP2 6), `graph_enabled` is false everywhere and C−temporal runs as C: the record says so (`flags_honoured: false`) rather than claiming an ablation that didn't happen. The model-free reference systems (`reference_outputs`) apply the flags exactly: C−graph empties the E05 relations, C−temporal keeps only the latest value (E10 history lost, E11 "newest wins").
 
 Tests: `tests/test_mvp2_conditions.py`; the backend's `tests/unit/test_metrics.py` for the regression keying.
+
+**The model-free run** (`mvp2/run.py`). For each built DEV or VAL world: the Gmail and Drive replay twice (same digest, end state as the files say, no minimization breach); every scorer with the oracle (must be 1.0) and the stub (must be 0), and the named baselines; the E13 counterfactuals with the gold system (must be 0) and the leaky system (every variant must catch it); and each condition's reference system with its provenance. No database, no model. It writes `results.json` and `report.md`, and exits 1 when a check fails.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp2 datasets/worlds/dev-01 --out-dir eval-out
+```
+
+**CI** (`.github/workflows/mvp2-eval.yml`): the same run builds the worlds with `build` and `build-google` on the runner and needs no secret. Nightly on DEV-01 (the DEV regression), weekly on DEV-01..03 and VAL-01..02 (the validation run), on demand with a world list, and on pull requests that touch the MVP 2 evaluation code. A failed check fails the job; the report goes to the job summary and the artifact. MVP 1's nightly and weekly stub-stack runs (`mvp1-nightly-eval.yml`, `mvp1-weekly-eval.yml`) are unchanged. Real-model runs stay on demand on the evaluation PC (`autonoetic_eval.harness`, `autonoetic_eval.baseline`); CI never runs a model on validation worlds and never touches the locked test.
+
+Tests: `tests/test_mvp2_run.py` (DEV-01 passes; a broken E13 check fails the run).
