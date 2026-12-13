@@ -401,6 +401,22 @@ class ConsumerOffset(Base):
     processed_at: Mapped[datetime]
 
 
+class ProjectionStatus(Base):
+    """What the graph projector last wrote for one node or edge (migration 0032, MVP2 3)."""
+
+    __tablename__ = "projection_status"
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    store: Mapped[str] = mapped_column(Text, primary_key=True)
+    item_kind: Mapped[str] = mapped_column(Text, primary_key=True)  # node | edge
+    item_type: Mapped[str] = mapped_column(Text, primary_key=True)  # label or relationship type
+    canonical_id: Mapped[UUID] = mapped_column(primary_key=True)
+    row_version: Mapped[int] = mapped_column(Integer)
+    fingerprint: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text)  # projected | pending
+    updated_at: Mapped[datetime]
+
+
 class ReconciliationRun(Base):
     __tablename__ = "reconciliation_runs"
 

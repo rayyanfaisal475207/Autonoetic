@@ -20,9 +20,14 @@ Their addresses are tombstoned (``entity_alias``), so a re-sync of the email or 
 named them does not learn them again. A name alone is not tombstoned: a later document that
 names someone with the same name is new evidence about whoever that is.
 
-**Neo4j (MVP2 3):** ``GraphDeletion`` is the hook. Until the graph projection exists, the
-default removes nothing and reports zero residue, and the request records a ``neo4j`` task so
-the hook's result is visible; MVP2 3 passes its graph repository here.
+**Neo4j (MVP2 3):** the person's nodes (and every relationship on them) are removed from the
+graph through ``GraphDeletion`` (:class:`autonoetic.deletion.graph.GraphEntityDeletion`), and
+the graph residue is counted with PostgreSQL's (E12). With the capability off there is nothing
+to remove (``graph: not_deployed``). With Neo4j down the graph residue is unknown, which counts
+as residue: the ``neo4j`` task stays ``pending`` (``graph_unavailable``), the request is
+``partially_failed``, the nodes' projection rows are flagged for the drain, and
+:func:`autonoetic.deletion.graph.verify_graph_deletions` completes the request once the drain
+has removed them.
 """
 
 from collections.abc import Iterable
@@ -59,10 +64,12 @@ from autonoetic.db.models import (
     Tombstone,
 )
 from autonoetic.db.stored_responses import forget_stored_responses
+from autonoetic.deletion.graph import UNAVAILABLE, encode, flag_unverified
 from autonoetic.identity.features import canonical_id, member_ids
 from autonoetic.identity.lock import lock_identity
 from autonoetic.memory.cleanup import remove_entity_identity
 from autonoetic.policy.audit import Actor, write_audit
+from autonoetic.projection.graph.model import NodeLabel
 from autonoetic.suggestions.service import withdraw
 from autonoetic.world_state import recompute_after_removal
 
@@ -76,17 +83,18 @@ class PersonNotDeletableError(Exception):
 
 
 class GraphDeletion(Protocol):
-    """Removes the entities' nodes and edges from the graph store; returns (removed, residue)."""
+    """Removes the entities' nodes and edges from the graph store; returns (removed, residue),
+    residue ``None`` when the graph could not be asked (unknown, never zero)."""
 
-    def delete_entities(self, user_id: UUID, entity_ids: list[UUID]) -> tuple[int, int]: ...
+    def delete_entities(self, user_id: UUID, entity_ids: list[UUID]) -> tuple[int, int | None]: ...
 
 
 class NoGraph:
-    """The graph store is not deployed yet (MVP2 3): nothing to remove, nothing left."""
+    """The graph store is not deployed (capability off): nothing to remove, nothing left."""
 
     enabled = False
 
-    def delete_entities(self, user_id: UUID, entity_ids: list[UUID]) -> tuple[int, int]:
+    def delete_entities(self, user_id: UUID, entity_ids: list[UUID]) -> tuple[int, int | None]:
         return 0, 0
 
 
@@ -333,20 +341,26 @@ def delete_person(
     forget_stored_responses(session, user_id)
     session.flush()
     postgres_left = residue(session, ids)
+    targets = [(NodeLabel.PERSON, i) for i in ids]
     graph_removed, graph_left = graph.delete_entities(user_id, ids)
-    left = {"postgres": postgres_left, "neo4j": graph_left}
+    unknown = graph_left is None
+    if unknown:
+        flag_unverified(session, targets, now)  # the drain removes them when Neo4j is back
+    left = {"postgres": postgres_left, "neo4j": 1 if graph_left is None else graph_left}
     for store, store_removed in (("postgres", removed), ("neo4j", graph_removed)):
+        clean = left[store] == 0
+        waiting = store == "neo4j" and unknown
         session.add(
             DeletionTask(
                 id=uuid7(now),
                 user_id=user_id,
                 request_id=request.id,
                 store=store,
-                status="done" if left[store] == 0 else "failed",
+                status="done" if clean else ("pending" if waiting else "failed"),
                 removed=store_removed,
                 attempts=1,
-                verified=left[store] == 0,
-                last_error=None if left[store] == 0 else "residue",
+                verified=clean,
+                last_error=None if clean else (UNAVAILABLE if waiting else "residue"),
                 updated_at=now,
             )
         )
@@ -358,6 +372,8 @@ def delete_person(
         "removed": removed,
         "residue": left,
         "graph": "enabled" if getattr(graph, "enabled", True) else "not_deployed",
+        "graph_targets": encode(targets),
+        "unknown": ["neo4j"] if unknown else [],
     }
     write_audit(
         session,

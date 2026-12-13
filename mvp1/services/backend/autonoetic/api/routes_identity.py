@@ -28,7 +28,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
+from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep, GraphDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
@@ -43,6 +43,7 @@ from autonoetic.db.models import (
     Source,
     SourceItem,
 )
+from autonoetic.deletion.graph import GraphEntityDeletion
 from autonoetic.deletion.person import (
     PersonNotDeletableError,
     PersonNotFoundError,
@@ -487,14 +488,18 @@ def unmerge(
 
 @router.delete("/entities/{entity_id}")
 def delete_entity(
-    entity_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+    entity_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, graph: GraphDep
 ) -> PersonDeletionOut:
     """Delete a person, everyone merged into them and everything they were cited for."""
     with tenant_transaction(engine, ctx.user_id) as session:
         _visible(session, entity_id)
         try:
             result = delete_person(
-                session, user_id=ctx.user_id, entity_id=entity_id, now=clock.now()
+                session,
+                user_id=ctx.user_id,
+                entity_id=entity_id,
+                now=clock.now(),
+                graph=GraphEntityDeletion(graph) if graph.enabled else None,
             )
         except PersonNotFoundError as exc:
             raise ProblemError(404, ErrorCode.NOT_FOUND) from exc

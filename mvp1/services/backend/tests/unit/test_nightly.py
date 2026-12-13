@@ -6,9 +6,10 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import create_engine
 
 from autonoetic.config import Settings
-from autonoetic.projection.nightly import DRIFT_ALERT, NightlySchedule
+from autonoetic.projection.nightly import DRIFT_ALERT, NightlySchedule, SyncUserDirectory
 from autonoetic.projection.reconcile import ReconcileResult, drift_ratio
 from autonoetic.workers.runtime import nightly_schedule_from
 
@@ -73,12 +74,8 @@ def test_a_failed_listing_is_retried_on_the_next_round() -> None:
     assert schedule.due(now)  # not marked as done
 
 
-def test_without_a_directory_login_nightly_reconciliation_is_off() -> None:
-    assert nightly_schedule_from(Settings(reconcile_directory_url=None)) is None
-    schedule = nightly_schedule_from(
-        Settings(
-            reconcile_directory_url="postgresql+psycopg://u:p@localhost:1/x",
-            reconcile_nightly_hour_utc=4,
-        )
-    )
-    assert schedule is not None and schedule.hour_utc == 4
+def test_the_scheduler_lists_users_through_the_sync_function() -> None:
+    engine = create_engine("postgresql+psycopg://u:p@localhost:1/x")
+    schedule = nightly_schedule_from(Settings(reconcile_nightly_hour_utc=4), engine)
+    assert schedule.hour_utc == 4
+    assert schedule.directory == SyncUserDirectory(engine)

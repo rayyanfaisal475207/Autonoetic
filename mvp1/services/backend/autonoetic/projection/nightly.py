@@ -15,23 +15,23 @@ computed from the ``reconciliation_runs`` columns). The ``ReconciliationDrift`` 
 sixth MC6 rule, ``infra/observability/alerts.yml``) fires when a run's drift exceeds
 :data:`DRIFT_ALERT` (0.5%, provisional) or any orphan belonged to deleted data.
 
-**Neo4j.** The graph's reconciler arrives with the projector (MVP2 3, lane B). It implements
-:class:`StoreReconciler` with ``store = "neo4j"`` and is added in :func:`nightly_reconcilers`
-when the graph capability is on; recording, drift, metrics and the alert then apply unchanged.
+**Neo4j.** When the graph capability is on, :func:`nightly_reconcilers` adds the graph's
+reconciler (:class:`autonoetic.projection.graph.reconcile.GraphReconciler`, ``store =
+"neo4j"``): recording, drift, metrics and the alert apply to it unchanged. With Neo4j down
+its run fails and is retried; Chroma's run is not affected.
 
-**Listing users.** RLS hides other users from the sync role, by design. Until a SECURITY
-DEFINER function lists them for the sync role (the planned ``graph_projection`` migration,
-mvp2/README.md §7.2), the scheduler reads ``users.id`` through a separate read-only login,
-``AUTONOETIC_RECONCILE_DIRECTORY_URL``: the evaluation login in Compose, which sees synthetic
-users only (MVP 2 holds synthetic data only, §11). Unset, nightly reconciliation is off and
-the scheduler says so once.
+**Listing users.** RLS hides other users from the sync role, by design. The scheduler lists
+them with ``sync_user_ids()`` (migration 0032), a SECURITY DEFINER function that returns the
+active users' IDs and nothing else, executable by the sync worker login only
+(:class:`SyncUserDirectory`). It replaced a separate evaluation login that saw synthetic users
+only.
 """
 
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from sqlalchemy import Engine, exists, select, text
@@ -41,6 +41,7 @@ from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ReconciliationRun
 from autonoetic.metrics import RECONCILIATION_RUNS
 from autonoetic.projection.embeddings import Embedder
+from autonoetic.projection.graph.reconcile import GraphReconciler
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.projection.reconcile import ReconcileResult, reconcile_user
 from autonoetic.projection.vector_store import VectorStore
@@ -79,11 +80,10 @@ def nightly_reconcilers(
     embedder: Embedder,
     graph: GraphRepository | None = None,
 ) -> list[StoreReconciler]:
-    """The stores reconciled each night. ``graph`` is accepted now so the worker passes it
-    already; its reconciler is the projector's (see the module docstring)."""
+    """The stores reconciled each night: Chroma, and Neo4j when the graph capability is on."""
     reconcilers: list[StoreReconciler] = [ChromaReconciler(engine, vectors, embedder)]
-    # Hook for the Neo4j projector (MVP2 3): when ``graph`` is enabled, append its
-    # StoreReconciler (store "neo4j") here.
+    if graph is not None and graph.enabled:
+        reconcilers.append(GraphReconciler(engine, graph))
     return reconcilers
 
 
@@ -138,14 +138,21 @@ class UserDirectory(Protocol):
 
 
 @dataclass(frozen=True)
-class SqlUserDirectory:
-    """``users.id`` through a read-only login that may list users (see the module docstring)."""
+class SyncUserDirectory:
+    """Active users' IDs through ``sync_user_ids()`` on the sync worker's engine."""
 
     engine: Engine
 
     def user_ids(self) -> list[UUID]:
         with Session(self.engine) as session:
-            return list(session.scalars(text("SELECT id FROM users ORDER BY id")))
+            return [UUID(str(u)) for u in session.scalars(text("SELECT sync_user_ids()"))]
+
+
+def user_directory_from(settings: Any) -> UserDirectory:
+    """The directory the scheduler and ``autonoetic-admin`` list users with."""
+    from autonoetic.db.engine import make_engine
+
+    return SyncUserDirectory(make_engine(settings.sync_database_url))
 
 
 @dataclass

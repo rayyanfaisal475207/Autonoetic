@@ -37,6 +37,7 @@ from autonoetic.observability import trace_scope
 from autonoetic.parsing.service import parse_document_version
 from autonoetic.projection.chunks import project_version
 from autonoetic.projection.embeddings import Embedder
+from autonoetic.projection.graph.drain import drain_user
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.projection.vector_store import VectorStore
 from autonoetic.push.channels import (
@@ -127,6 +128,7 @@ def _delete(deps: WorkerDeps, event: EventEnvelope) -> None:
         request_id=event.aggregate_id,
         model_versions=[deps.embedder.model_version],
         now=deps.clock.now(),
+        graph=deps.graph,
     )
     if outcome.status not in ("completed", "missing"):
         # Not recorded as processed: the delivery is retried until verification passes.
@@ -250,12 +252,43 @@ def _push_upkeep(deps: WorkerDeps, user_id: UUID, source_id: UUID) -> None:
         log.warning("push channel upkeep failed after a sync: %s", type(exc).__name__)
 
 
+def _project_graph(deps: WorkerDeps, event: EventEnvelope) -> None:
+    """Bring the event's user's graph in line with PostgreSQL (MVP2 3). Neo4j off or down is
+    not a failure: the projector records the backlog as pending and the drain finishes it."""
+    if deps.graph is None or not deps.graph.enabled:
+        return
+    # Once the graph is in line, deletions Neo4j could not verify earlier are counted again.
+    drain_user(deps.engine, deps.graph, user_id=event.user_id, now=deps.clock.now())
+
+
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     EventType.SOURCE_ITEM_CHANGED: [("parser", _parse)],
     EventType.CHUNKS_CREATED: [("chroma_projector", _project)],
     EventType.DOCUMENT_VERSION_PARSED: [("extractor", _extract)],
     EventType.DELETION_REQUESTED: [("deletion_coordinator", _delete)],
     EventType.SOURCE_CONNECTION_CHANGED: [("calendar_connector", _calendar)],
+}
+
+# Events that change what the graph should hold (mvp2/README.md §7.4). They also go to the
+# Celery queue ``graph``, where the graph worker runs these consumers (``dispatch_graph``).
+GRAPH_EVENTS = frozenset(
+    {
+        EventType.SOURCE_ITEM_CHANGED,
+        EventType.SOURCE_ITEM_DELETED,
+        EventType.EXTRACTION_PROPOSED,
+        EventType.ENTITY_CREATED,
+        EventType.ENTITY_MERGED,
+        EventType.ENTITY_UNMERGED,
+        EventType.FACT_VERSION_CREATED,
+        EventType.FACT_SUPERSEDED,
+        EventType.FACT_DISPUTED,
+        EventType.FACT_DELETED,
+        EventType.RELATIONSHIP_VERSION_CREATED,
+        EventType.DELETION_COMPLETED,
+    }
+)
+GRAPH_CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
+    event_type: [("graph_projector", _project_graph)] for event_type in GRAPH_EVENTS
 }
 
 
@@ -278,11 +311,17 @@ def _mark(deps: WorkerDeps, consumer: str, event: EventEnvelope) -> None:
         )
 
 
-def dispatch(deps: WorkerDeps, event: EventEnvelope) -> list[str]:
+def dispatch(
+    deps: WorkerDeps,
+    event: EventEnvelope,
+    consumers: dict[EventType, list[tuple[str, Consumer]]] | None = None,
+) -> list[str]:
     """Run every consumer of ``event`` that hasn't processed it. Returns the consumers run."""
     ran = []
     with trace_scope(event.trace_id):
-        for name, consumer in CONSUMERS.get(event.event_type, []):
+        for name, consumer in (CONSUMERS if consumers is None else consumers).get(
+            event.event_type, []
+        ):
             if _processed(deps, name, event):
                 WORKER_EVENTS.labels(event.event_type.value, name, "skipped").inc()
                 continue
@@ -300,3 +339,8 @@ def dispatch(deps: WorkerDeps, event: EventEnvelope) -> list[str]:
             log.info("%s handled %s (lag %.0f ms)", name, event.event_type.value, lag * 1000)
             ran.append(name)
     return ran
+
+
+def dispatch_graph(deps: WorkerDeps, event: EventEnvelope) -> list[str]:
+    """The graph worker's consumers (queue ``graph``) for ``event``."""
+    return dispatch(deps, event, GRAPH_CONSUMERS)
