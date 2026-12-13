@@ -78,7 +78,9 @@ from autonoetic.config import get_settings
 from autonoetic.db.engine import make_engine, tenant_transaction
 from autonoetic.identity.merge import unmerge_entity
 
-engine = make_engine(get_settings().database_url)  # the API role: row-level security applies
+engine = make_engine(
+    get_settings().database_url
+)  # the API role: row-level security applies
 user, merged_away = UUID("..."), UUID("...")  # from the request and the redirect query
 with tenant_transaction(engine, user) as session:
     unmerge_entity(session, user, merged_away, datetime.now(UTC), actor="system")
