@@ -48,6 +48,7 @@ from autonoetic.observability import configure_logging
 
 if TYPE_CHECKING:
     from autonoetic.auth.google import GoogleSignIn
+    from autonoetic.projection.graph.repository import GraphRepository
     from autonoetic.push.oidc import OidcVerifier
 
 
@@ -67,6 +68,7 @@ def create_app(
     eval_engine: Engine | None = None,
     rate_limits: RateLimitStore | None = None,
     google_signin: "GoogleSignIn | None" = None,
+    graph: "GraphRepository | None" = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -124,6 +126,14 @@ def create_app(
         )
 
     application.state.answers = lazy_answers
+
+    @cache
+    def lazy_graph() -> "GraphRepository":
+        from autonoetic.projection.graph.repository import graph_repository_from
+
+        return graph or graph_repository_from(resolved)
+
+    application.state.graph = lazy_graph
 
     @cache
     def lazy_rate_limits() -> RateLimitStore:

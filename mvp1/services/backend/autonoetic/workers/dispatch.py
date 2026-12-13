@@ -22,6 +22,7 @@ from autonoetic.clock import Clock
 from autonoetic.connectors.sdk.runner import SyncOutcome
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConsumerOffset
+from autonoetic.deletion.graph import verify_graph_deletions
 from autonoetic.deletion.service import DeletionIncompleteError, run_deletion
 from autonoetic.drive.service import DriveRuntime, source_type
 from autonoetic.drive.service import sync_source as sync_drive_source
@@ -128,6 +129,7 @@ def _delete(deps: WorkerDeps, event: EventEnvelope) -> None:
         request_id=event.aggregate_id,
         model_versions=[deps.embedder.model_version],
         now=deps.clock.now(),
+        graph=deps.graph,
     )
     if outcome.status not in ("completed", "missing"):
         # Not recorded as processed: the delivery is retried until verification passes.
@@ -256,7 +258,9 @@ def _project_graph(deps: WorkerDeps, event: EventEnvelope) -> None:
     not a failure: the projector records the backlog as pending and the drain finishes it."""
     if deps.graph is None or not deps.graph.enabled:
         return
-    project_user(deps.engine, deps.graph, user_id=event.user_id, now=deps.clock.now())
+    result = project_user(deps.engine, deps.graph, user_id=event.user_id, now=deps.clock.now())
+    if result.complete:  # deletions Neo4j could not verify earlier are counted again
+        verify_graph_deletions(deps.engine, deps.graph, user_id=event.user_id, now=deps.clock.now())
 
 
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {

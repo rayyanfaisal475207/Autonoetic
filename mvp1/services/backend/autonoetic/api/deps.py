@@ -16,6 +16,7 @@ from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.policy.context import AuthContext
 from autonoetic.policy.enforcer import PolicyEnforcer
+from autonoetic.projection.graph.repository import GraphRepository
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -33,9 +34,17 @@ def get_engine(request: Request) -> Engine:
     return engine
 
 
+def get_graph(request: Request) -> GraphRepository:
+    """The graph repository (MVP2 3): disabled unless the capability is on; never connects
+    until used, so a stopped Neo4j cannot stop the API."""
+    graph: GraphRepository = request.app.state.graph()
+    return graph
+
+
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 EngineDep = Annotated[Engine, Depends(get_engine)]
+GraphDep = Annotated[GraphRepository, Depends(get_graph)]
 
 
 def set_session_cookie(response: Response, settings: Settings, token: str) -> None:

@@ -115,9 +115,10 @@ def test_delete_blocks_immediately_then_leaves_zero_residue(
     pipe.drain()  # the coordinator runs
     status = client.get(f"/api/v1/deletions/{request_id}").json()
     assert status["status"] == "completed" and status["verified_at"] is not None
-    assert status["residue"] == {"postgres": 0, "chroma": 0, "object": 0}
+    assert status["residue"] == {"postgres": 0, "chroma": 0, "neo4j": 0, "object": 0}
     assert {t["store"]: (t["status"], t["verified"]) for t in status["tasks"]} == {
         "chroma": ("done", True),
+        "neo4j": ("done", True),  # the graph capability is off: nothing to remove
         "object": ("done", True),
         "postgres": ("done", True),
     }
@@ -317,6 +318,7 @@ def test_a_failed_store_is_reported_and_retried(
     assert second.status == "completed" and second.residue == {
         "postgres": 0,
         "chroma": 0,
+        "neo4j": 0,
         "object": 0,
     }
     assert residue(
@@ -328,7 +330,7 @@ def test_a_failed_store_is_reported_and_retried(
         chunk_ids=chunks,
         object_keys=[],
         collections=[pipe.collection(tenant)],
-    ) == {"postgres": 0, "chroma": 0, "object": 0}
+    ) == {"postgres": 0, "chroma": 0, "neo4j": 0, "object": 0}
 
 
 def test_deletion_status_is_tenant_scoped(

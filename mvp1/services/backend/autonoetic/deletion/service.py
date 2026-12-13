@@ -7,7 +7,10 @@
      outbox event are added.
 2. **Coordinator** (worker, consumer of ``deletion.requested``): computes targets from
    PostgreSQL at run time, so chunks or vectors created by a parse or projection still in flight
-   are included. It removes vectors, then objects, then canonical rows, and verifies each store.
+   are included. It removes vectors, then the item's graph nodes (MVP2 3: its Document or
+   calendar Events, with their relationships), then objects, then canonical rows, and verifies
+   each store. With the graph capability off the graph has nothing to remove; with Neo4j down
+   its residue is unknown and counted as residue (``autonoetic.deletion.graph``).
 3. **Verification (E12)**: the request is ``completed`` only when every store reports zero
    residue. Otherwise it is ``partially_failed`` and the worker retries. Steps already done are
    skipped, and deleting something already gone is harmless.
@@ -46,14 +49,16 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.db.stored_responses import forget_stored_responses
+from autonoetic.deletion import graph as graph_store
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.memory.cleanup import memory_residue, remove_item_memory
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.context import AuthContext
+from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.projection.vector_store import VectorStore, chunk_collection
 from autonoetic.suggestions.service import suggestion_residue, withdraw_item
 
-STORES = ("chroma", "object", "postgres")
+STORES = ("chroma", "neo4j", "object", "postgres")
 
 
 class DeletionTargetNotFoundError(Exception):
@@ -216,8 +221,11 @@ def residue(
     chunk_ids: list[str],
     object_keys: list[str],
     collections: list[str],
-) -> dict[str, int]:
-    """E12: what is still retrievable anywhere for the deleted item. Must be all zero."""
+    graph: GraphRepository | None = None,
+    graph_targets: list[graph_store.Target] | None = None,
+) -> dict[str, int | None]:
+    """E12: what is still retrievable anywhere for the deleted item. Must be all zero.
+    ``neo4j`` is ``None`` when the graph could not be asked (unknown, never zero)."""
     with tenant_transaction(engine, user_id) as session:
         versions = list(
             session.scalars(
@@ -275,7 +283,8 @@ def residue(
         )
     chroma = sum(len(vectors.get(c, chunk_ids)) for c in collections) if chunk_ids else 0
     stored = sum(1 for key in object_keys if objects.exists(key))
-    return {"postgres": postgres, "chroma": chroma, "object": stored}
+    nodes = graph_store.residue(graph, user_id, graph_targets or [])
+    return {"postgres": postgres, "chroma": chroma, "neo4j": nodes, "object": stored}
 
 
 @dataclass(frozen=True)
@@ -293,6 +302,7 @@ def run_deletion(
     request_id: UUID,
     model_versions: list[str],
     now: datetime,
+    graph: GraphRepository | None = None,
 ) -> DeletionOutcome:
     with tenant_transaction(engine, user_id) as session:
         request = session.get(DeletionRequest, request_id, with_for_update=True)
@@ -306,12 +316,18 @@ def run_deletion(
         chunk_ids = sorted(set(targets.chunk_ids) | set(previous.get("chunk_ids", [])))
         object_keys = sorted(set(targets.object_keys) | set(previous.get("object_keys", [])))
         collections = sorted(set(targets.collections) | set(previous.get("collections", [])))
+        nodes = sorted(
+            set(graph_store.item_targets(session, item_id))
+            | set(graph_store.decode(previous.get("graph"))),
+            key=lambda t: (t[0].value, str(t[1])),
+        )
         request.report = {
             **request.report,
             "targets": {
                 "chunk_ids": chunk_ids,
                 "object_keys": object_keys,
                 "collections": collections,
+                "graph": graph_store.encode(nodes),
             },
         }
 
@@ -319,6 +335,7 @@ def run_deletion(
     removed: dict[str, int] = {}
     steps = {
         "chroma": lambda: _delete_vectors(vectors, collections, chunk_ids),
+        "neo4j": lambda: graph_store.remove(graph, user_id, nodes),
         "object": lambda: _delete_objects(objects, object_keys),
         "postgres": lambda: _delete_rows(engine, user_id, item_id, chunk_ids, now),
     }
@@ -328,7 +345,7 @@ def run_deletion(
         except Exception as exc:  # noqa: BLE001 - record it, verify, then let the worker retry
             errors[store] = f"{type(exc).__name__}: {exc}"[:200]
 
-    left = residue(
+    found = residue(
         engine,
         objects,
         vectors,
@@ -337,12 +354,20 @@ def run_deletion(
         chunk_ids=chunk_ids,
         object_keys=object_keys,
         collections=collections,
+        graph=graph,
+        graph_targets=nodes,
     )
+    unknown = [store for store, count in found.items() if count is None]
+    for store in unknown:
+        errors.setdefault(store, graph_store.UNAVAILABLE)
+    left = {store: 1 if count is None else count for store, count in found.items()}
     done = not errors and all(v == 0 for v in left.values())
     with tenant_transaction(engine, user_id) as session:
         request = session.get(DeletionRequest, request_id)
         if request is None:
             raise LookupError("deletion request disappeared")
+        if unknown:
+            graph_store.flag_unverified(session, nodes, now)
         for task in session.scalars(
             select(DeletionTask).where(DeletionTask.request_id == request_id)
         ):
@@ -354,7 +379,13 @@ def run_deletion(
             task.updated_at = now
         request.status = "completed" if done else "partially_failed"
         request.verified_at = now if done else None
-        request.report = {**request.report, "residue": left, "removed": removed, "errors": errors}
+        request.report = {
+            **request.report,
+            "residue": left,
+            "removed": removed,
+            "errors": errors,
+            "unknown": unknown,
+        }
         write_audit(
             session,
             at=now,
