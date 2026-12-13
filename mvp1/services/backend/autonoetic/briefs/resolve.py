@@ -1,0 +1,230 @@
+"""Step 2: resolve the meeting (REQ-4.12-04).
+
+* **Event**: the calendar event, usable for planning now (``calendar_event_eligible``) and from
+  an allowed source. A brief for a project alone has no event.
+* **Participants**: the organizer and attendees as identity resolution placed them (the
+  ``entity_aliases`` the event's item produced), redirected to their canonical person after a
+  merge, without the user. Each carries how sure the identity is: 0.95 when an address of
+  theirs was on the invitation, 0.75 for a name alone. Two attendees called Ali Khan stay two
+  people when their addresses differ.
+* **Project**, the first that applies, with its confidence:
+
+  1. an explicit link: "Prepare me" from a project page (1.0);
+  2. a current ``works_on`` relationship shared by at least two participants (0.85);
+  3. a keyword match: every distinctive word of the project's name is in the event title
+     (0.6).
+
+  No project: the brief is organised by participants and asks "Which project is this meeting
+  about?".
+"""
+
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from autonoetic.briefs.context import BriefContext
+from autonoetic.retrieval.query import terms_of
+from autonoetic.suggestions.detector import GENERIC
+
+ProjectMethod = Literal["explicit", "works_on", "keyword"]
+CONFIDENCE: dict[ProjectMethod, float] = {"explicit": 1.0, "works_on": 0.85, "keyword": 0.6}
+MIN_SHARED_WORKS_ON = 2
+EMAIL_IDENTITY = 0.95
+NAME_IDENTITY = 0.75
+_YEAR = re.compile(r"^(19|20)\d\d$")
+
+
+class EventNotFoundError(Exception):
+    """No such event for this user, or it may not be used for planning."""
+
+
+class ProjectNotFoundError(Exception):
+    """No such project for this user."""
+
+
+@dataclass(frozen=True)
+class Participant:
+    entity_id: UUID
+    display_name: str
+    identity_confidence: float
+
+
+@dataclass(frozen=True)
+class Event:
+    id: UUID
+    source_item_id: UUID
+    source_id: UUID
+    title: str
+    start_at: datetime | None
+    start_date: date | None
+    all_day: bool
+    recurring_event_id: str | None
+
+
+@dataclass(frozen=True)
+class Project:
+    entity_id: UUID
+    display_name: str
+    method: ProjectMethod
+    confidence: float
+
+
+@dataclass
+class Meeting:
+    event: Event | None
+    participants: list[Participant] = field(default_factory=list)
+    project: Project | None = None
+
+
+def distinctive_terms(value: str) -> set[str]:
+    """Words that say what something is about: no stop words, generic meeting words or years."""
+    return {t for t in terms_of(value) if t not in GENERIC and not _YEAR.match(t)}
+
+
+def choose_project(candidates: Iterable[Project]) -> Project | None:
+    """The most confident candidate; ties go to the name, then the ID (deterministic)."""
+    ranked = sorted(candidates, key=lambda p: (-p.confidence, p.display_name, str(p.entity_id)))
+    return ranked[0] if ranked else None
+
+
+def keyword_matches(title: str, projects: Sequence[tuple[UUID, str]]) -> list[Project]:
+    """Projects whose name's distinctive words are all in the title."""
+    words = distinctive_terms(title)
+    found = []
+    for entity_id, name in projects:
+        name_terms = distinctive_terms(name)
+        if name_terms and name_terms <= words:
+            found.append(Project(entity_id, name, "keyword", CONFIDENCE["keyword"]))
+    return found
+
+
+def works_on_matches(
+    pairs: Iterable[tuple[UUID, UUID, str]], participants: set[UUID]
+) -> list[Project]:
+    """Projects at least two participants currently work on; ``pairs`` are (person, project,
+    project name) from current ``works_on`` relationships."""
+    names: dict[UUID, str] = {}
+    people: dict[UUID, set[UUID]] = {}
+    for person, project, name in pairs:
+        if person in participants:
+            names[project] = name
+            people.setdefault(project, set()).add(person)
+    return [
+        Project(project, names[project], "works_on", CONFIDENCE["works_on"])
+        for project, who in people.items()
+        if len(who) >= MIN_SHARED_WORKS_ON
+    ]
+
+
+def load_event(session: Session, ctx: BriefContext, event_id: UUID) -> Event:
+    row = session.execute(
+        text(
+            "SELECT e.id, e.source_item_id, e.source_id, coalesce(e.title, ''), e.start_at,"
+            " e.start_date, e.all_day, e.recurring_event_id FROM calendar_events e"
+            " WHERE e.id = :e AND e.status <> 'cancelled'"
+            " AND calendar_event_eligible(e.id, :purpose)"
+        ),
+        {"e": event_id, "purpose": ctx.purpose.value},
+    ).first()
+    if row is None or row[2] not in ctx.allowed_source_ids:
+        raise EventNotFoundError("no such event")
+    return Event(*row)
+
+
+def participants_of(session: Session, ctx: BriefContext, event: Event) -> list[Participant]:
+    rows = session.execute(
+        text(
+            "SELECT en.id, en.display_name, bool_or(a.alias_type = 'email')"
+            " FROM entity_aliases a"
+            " JOIN entities en ON en.id = entity_canonical_id(a.entity_id)"
+            " WHERE a.source_item_id = :item AND a.role IN ('organizer', 'attendee')"
+            " AND NOT en.is_self AND en.status = 'active' AND en.entity_type = 'person'"
+            " GROUP BY en.id, en.display_name ORDER BY en.display_name, en.id"
+        ),
+        {"item": event.source_item_id},
+    ).all()
+    return [
+        Participant(entity_id, name, EMAIL_IDENTITY if by_email else NAME_IDENTITY)
+        for entity_id, name, by_email in rows
+    ]
+
+
+def _projects(session: Session) -> list[tuple[UUID, str]]:
+    rows = session.execute(
+        text(
+            "SELECT id, display_name FROM entities WHERE entity_type = 'project'"
+            " AND status = 'active' AND id = entity_canonical_id(id)"
+            " ORDER BY display_name, id"
+        )
+    ).all()
+    return [(r[0], r[1]) for r in rows]
+
+
+def _works_on(session: Session, ctx: BriefContext) -> list[tuple[UUID, UUID, str]]:
+    rows = session.execute(
+        text(
+            "SELECT entity_canonical_id(r.subject_entity_id), p.id, p.display_name"
+            " FROM relationships r"
+            " JOIN entities p ON p.id = entity_canonical_id(r.object_entity_id)"
+            " WHERE r.predicate = 'works_on' AND r.rel_status = 'current' AND r.is_latest"
+            " AND p.entity_type = 'project' AND p.status = 'active'"
+            " AND r.fact_version_id IS NOT NULL"
+            " AND retrieval_eligible('fact_version', r.fact_version_id, :purpose, false, :now)"
+        ),
+        {"purpose": ctx.purpose.value, "now": ctx.now},
+    ).all()
+    return [(r[0], r[1], r[2]) for r in rows]
+
+
+def load_project(session: Session, project_id: UUID) -> Project:
+    row = session.execute(
+        text(
+            "SELECT id, display_name FROM entities WHERE id = entity_canonical_id(:p)"
+            " AND entity_type = 'project' AND status = 'active'"
+        ),
+        {"p": project_id},
+    ).first()
+    if row is None:
+        raise ProjectNotFoundError("no such project")
+    return Project(row[0], row[1], "explicit", CONFIDENCE["explicit"])
+
+
+def project_for(
+    session: Session, ctx: BriefContext, title: str, participants: Sequence[Participant]
+) -> Project | None:
+    """The project a meeting is about, by shared ``works_on`` or keyword (step 2)."""
+    people = {p.entity_id for p in participants}
+    return choose_project(
+        works_on_matches(_works_on(session, ctx), people)
+        + keyword_matches(title, _projects(session))
+    )
+
+
+def resolve_meeting(
+    session: Session,
+    ctx: BriefContext,
+    *,
+    event_id: UUID | None,
+    project_id: UUID | None,
+) -> Meeting:
+    """Step 2. ``project_id`` is the explicit link and wins over any inferred project."""
+    event = load_event(session, ctx, event_id) if event_id is not None else None
+    participants = participants_of(session, ctx, event) if event is not None else []
+    if project_id is not None:
+        project: Project | None = load_project(session, project_id)
+    elif event is not None:
+        project = project_for(session, ctx, event.title, participants)
+    else:
+        project = None
+    return Meeting(event=event, participants=participants, project=project)
+
+
+def overlap(a: set[UUID], b: set[UUID]) -> float:
+    """Share of this meeting's participants (``a``) who were also at the other (``b``)."""
+    return len(a & b) / len(a) if a else 0.0
