@@ -3,10 +3,29 @@
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from autonoetic_contracts.briefs import MissingReason, MissingSource
+from autonoetic_contracts.briefs import (
+    BriefChange,
+    BriefCommitment,
+    BriefQuestion,
+    ChangeKind,
+    MissingReason,
+    MissingSource,
+    QuestionReason,
+)
+from autonoetic_contracts.enums import CommitmentStatus
+from autonoetic_contracts.extraction import TemporalPrecision
 
+from autonoetic.briefs.changes import (
+    MAX_TALKING_POINTS,
+    UNKNOWN_PROJECT,
+    owner_questions,
+    project_question,
+    talking_points,
+)
 from autonoetic.briefs.resolve import (
     CONFIDENCE,
+    Event,
+    Meeting,
     Project,
     choose_project,
     distinctive_terms,
@@ -181,3 +200,63 @@ def test_unselected_gmail_labels_are_named_when_gmail_is_in_use() -> None:
     assert [m.detail for m in selected][:5] == [f'Gmail label "Label {i}"' for i in range(5)]
     assert selected[-1].detail == "2 more Gmail labels"
     assert len(selected) == 6
+
+
+# --- steps 5–7: changes, commitments and questions -----------------------------------------------
+
+E1, E2, E3 = UUID(int=101), UUID(int=102), UUID(int=103)
+
+
+def test_uncertain_owners_become_questions_never_assignments() -> None:
+    owned = BriefCommitment(
+        commitment_id=UUID(int=201),
+        owner_entity_id=SARA,
+        action="Send the test report",
+        due_precision=TemporalPrecision.NONE,
+        status=CommitmentStatus.OPEN,
+        evidence_ids=[E1],
+    )
+    unowned = BriefCommitment(
+        commitment_id=UUID(int=202),
+        action="Book the lab",
+        due_precision=TemporalPrecision.NONE,
+        status=CommitmentStatus.OPEN,
+        uncertain=True,
+        evidence_ids=[E2],
+    )
+    questions = owner_questions([owned, unowned])
+    assert [(q.text, q.reason, q.evidence_ids) for q in questions] == [
+        ("Who owns “Book the lab”?", QuestionReason.UNCERTAIN_OWNER, [E2])
+    ]
+
+
+def test_no_project_is_the_one_question_that_cites_nothing() -> None:
+    event = Event(UUID(int=1), UUID(int=2), UUID(int=3), "Coffee", NOW, None, False, None)
+    found = project_question(Meeting(event, [], None))
+    assert [(q.text, q.evidence_ids) for q in found] == [(UNKNOWN_PROJECT, [])]
+    project = Project(STUDYSYNC, "StudySync", "keyword", 0.6)
+    assert project_question(Meeting(event, [], project)) == []
+
+
+def test_template_talking_points_come_from_cited_items() -> None:
+    change = BriefChange(
+        change_kind=ChangeKind.FACT_VERSION,
+        description="Go-live deadline changed: 9 Jan → 12 Jan",
+        before_version_id=E1,
+        after_version_id=E2,
+        changed_at=NOW,
+        evidence_ids=[E1, E2],
+    )
+    conflict = BriefQuestion(
+        text="Which room is current: “A” or “B”?", reason=QuestionReason.CONFLICT,
+        evidence_ids=[E3],
+    )  # fmt: skip
+    gap = BriefQuestion(text="Which project?", reason=QuestionReason.MISSING_EVIDENCE)
+    points = talking_points([change] * 10, [conflict, gap], [])
+    assert len(points) == MAX_TALKING_POINTS
+    assert all(p.evidence_ids for p in points)
+    first = talking_points([change], [conflict, gap], [])
+    assert [p.text for p in first] == [
+        "Go over the change: Go-live deadline changed: 9 Jan → 12 Jan",
+        "Settle: Which room is current: “A” or “B”?",
+    ]
