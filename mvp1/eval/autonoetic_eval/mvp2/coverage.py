@@ -8,8 +8,6 @@ product with scripted models, in CI) scores it, or why it can't yet. ``status``:
   PostgreSQL only, ``api`` also needs Chroma for the replay through the API);
 * ``product_test``: not a scorer metric; a backend or eval test asserts it on the real stack
   (named in ``by``), and the real run does not re-score it;
-* ``pending_r9``: feedback reranking and trust (MVP2 10) are built by R9, which adds their
-  adapter;
 * ``real_model``: needs the real model or a judge (Z4, Z1, Z3), not a scripted one: the
   adapter path exists, the measurement is theirs;
 * ``staging``: needs Google accounts or staging (Z6, Z7);
@@ -22,7 +20,7 @@ import sys
 from dataclasses import dataclass
 
 REAL_RUN = "real_run"
-STATUSES = (REAL_RUN, "product_test", "pending_r9", "real_model", "staging", "open")
+STATUSES = (REAL_RUN, "product_test", "real_model", "staging", "open")
 PARTS = ("world_model", "api")
 
 
@@ -175,14 +173,16 @@ TABLE: tuple[Row, ...] = (
     Row(
         "Feedback reranking (Should)",
         "E15 relevance@5, correctness unchanged",
-        "pending_r9",
-        "R9 adds the reranking adapter (scorers.rerank)",
+        "real_model",
+        "adapters.rerank (R9: read_rerank, score_rerank; model-free on the gold lists in the"
+        " eval unit tests); the run on the product's fused lists with the real embedder is Z4's",
     ),
     Row(
         "Feedback reranking (Should)",
         "E16 trust calibration (convincing ratings)",
-        "pending_r9",
-        "R9 (MVP2 10 feedback and trust); ratings come from users",
+        "real_model",
+        "trust aggregates in autonoetic.feedback (R9); calibration needs real convincing"
+        " ratings (Z4)",
     ),
     Row(
         "Neo4j downtime queues projections without blocking canonical ingestion",

@@ -77,8 +77,8 @@ These are the product's outputs with oracle extraction and scripted models, not 
 | Retrieval | E06 for C vs B, B′ and C−graph | open | not yet from an MVP 2 real run: the harness scores E06 through the chat API on MVP 1 worlds (documents, calendar), but harness.scoring.relevant has no email or Drive evidence and the API replay asks only the E13 pairs; the measured comparison is Z4's |
 | Grounding | E08 on cross-source cases | real model | judge-based (harness E08 is a stub without the judge model): Z4 |
 | Memory across sessions | E09 | real model | answer metric: the chat API with the real answer model (Z4) |
-| Feedback reranking (Should) | E15 relevance@5, correctness unchanged | pending r9 | R9 adds the reranking adapter (scorers.rerank) |
-| Feedback reranking (Should) | E16 trust calibration (convincing ratings) | pending r9 | R9 (MVP2 10 feedback and trust); ratings come from users |
+| Feedback reranking (Should) | E15 relevance@5, correctness unchanged | real model | adapters.rerank (R9: read_rerank, score_rerank; model-free on the gold lists in the eval unit tests); the run on the product's fused lists with the real embedder is Z4's |
+| Feedback reranking (Should) | E16 trust calibration (convincing ratings) | real model | trust aggregates in autonoetic.feedback (R9); calibration needs real convincing ratings (Z4) |
 | Neo4j downtime queues projections without blocking canonical ingestion | Neo4j-off test; reconciliation after restart | product test | backend test_graph_projection.py, test_graph_fallback.py (TC-4.8-04); the real run reads the graph through the fallback |
 | Graph is rebuildable | Full rebuild = incremental graph | product test | backend test_graph_reconciliation.py::test_a_rebuild_equals_the_incremental_graph |
 | Permission counterfactuals | E13 (unselected label, unpicked file, Stop and Exclude, other user) | yes (api) | api_replay.run_e13 (Gmail and Drive through the API, chat with the scripted model) → permissions.violations |
@@ -108,7 +108,7 @@ These are the product's outputs with oracle extraction and scripted models, not 
 
 ## Left
 
-- **Reranking (E15) and trust (E16)**: R9 adds the reranking adapter; the coverage table lists them as pending.
+- **Reranking (E15) and trust (E16)**: R9's adapter (`adapters/rerank.py`) and trust aggregates are merged; both are measured on the real stack by Z4.
 - **E06 on MVP 2 cases** (see decision 7) and the answer metrics E09, E10 with the real model (Z4).
 - **E21 variants** need a replay with connections (the API replay) and a brief step in it.
 - The product findings above (former relationship validity, commitment end time, settled conflicts in briefs) are for their epics' owners; nothing in the product was changed here.

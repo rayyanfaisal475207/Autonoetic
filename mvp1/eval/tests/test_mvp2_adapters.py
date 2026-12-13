@@ -115,9 +115,9 @@ def test_every_real_run_metric_has_a_part_and_an_output_the_run_produces() -> No
             assert row.part in coverage.PARTS and row.output, row
     assert coverage.real_run_outputs("world_model") == set(SCORERS)
     assert coverage.real_run_outputs("api") == {"identity", "e13"}
-    # The only open metrics are the ones the table gives a reason for; reranking waits on R9.
+    # Reranking has R9's adapter; its measurement on the real stack is Z4's.
     statuses = {row.metric: row.status for row in coverage.TABLE}
-    assert statuses["E15 relevance@5, correctness unchanged"] == "pending_r9"
+    assert statuses["E15 relevance@5, correctness unchanged"] == "real_model"
     assert set(real_run.headline({k: {"score": 0} for k in SCORERS})) == {
         "E05",
         "E11",
@@ -130,7 +130,7 @@ def test_the_runner_prints_the_coverage_table(capsys: pytest.CaptureFixture[str]
     assert run.main(["--coverage"]) == 0
     printed = capsys.readouterr().out
     assert printed.startswith("| §12 requirement |")
-    assert "yes (world_model)" in printed and "pending r9" in printed
+    assert "yes (world_model)" in printed and "real model" in printed
     with pytest.raises(SystemExit):
         run.main([])
 
