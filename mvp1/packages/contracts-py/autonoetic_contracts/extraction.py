@@ -6,6 +6,11 @@ are not canonical state; the world-state service validates them before writing a
 
 References between proposals use local ``mention_ref`` strings (for example ``"m1"``) that are
 unique within one result.
+
+MVP 2 adds relation proposals (REQ-4.8-07, for prompt ``relations/v1``) and the commitment
+fields prompt ``commitments/v2`` fills (REQ-4.12-08). Both stay proposals: the world-state
+service decides the relationship version, its status and whether a commitment owner is
+established (REQ-4.7-04).
 """
 
 from datetime import date, datetime
@@ -15,7 +20,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from autonoetic_contracts.enums import ClaimStability, InfoType
+from autonoetic_contracts.enums import ClaimStability, CommitmentStatus, InfoType, RelationStatus
 
 Confidence = Annotated[float, Field(ge=0.0, le=1.0)]
 Ref = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")]
@@ -30,6 +35,7 @@ class ExtractionTask(StrEnum):
     COMMITMENTS = "commitments"
     GOALS = "goals"
     PREFERENCES = "preferences"
+    RELATIONS = "relations"
 
 
 class EntityType(StrEnum):
@@ -90,6 +96,12 @@ PREDICATE_STABILITY: dict[Predicate, ClaimStability] = {
     Predicate.PROJECT_TITLE: ClaimStability.STABLE,
     Predicate.TOPIC_OF: ClaimStability.STABLE,
 }
+
+
+RELATION_PREDICATES: frozenset[Predicate] = frozenset(
+    {Predicate.SUPERVISED_BY, Predicate.MEMBER_OF, Predicate.WORKS_ON}
+)
+"""Predicates that hold between two entities and become ``relationships`` rows (MVP2 2)."""
 
 
 class TemporalPrecision(StrEnum):
@@ -178,13 +190,65 @@ class ClaimProposal(_Proposal):
         return self
 
 
+class RelationProposal(_Proposal):
+    """A relationship between two mentioned entities, with its owner (REQ-4.8-07).
+
+    ``owner_ref`` says whose relationship it is. A relationship belongs to its subject, the one
+    supervised, the member or the one working on something: in "Ali's supervisor is Dr Noor"
+    (Ali ``supervised_by`` Dr Noor) it belongs to Ali, not to the user or to Dr Noor; in "my
+    supervisor" it belongs to the user's ``is_self`` mention (REQ-4.8-07).
+
+    ``status`` is what the text says: ``former`` for an ended relationship ("used to work on"),
+    ``possible`` for a hedged one ("I think Ali is on the vendor team"). The world-state
+    service decides the stored version and keeps former versions (MVP2 2).
+    """
+
+    kind: Literal["relation"] = "relation"
+    subject_ref: Ref
+    predicate: Predicate
+    object_ref: Ref
+    owner_ref: Ref
+    status: RelationStatus = RelationStatus.CURRENT
+    valid_from: TemporalValue | None = None
+    valid_until: TemporalValue | None = None
+    qualifier: Annotated[str, Field(max_length=100)] | None = None
+    info_type: InfoType = InfoType.ASSERTED_FACT
+
+    @model_validator(mode="after")
+    def _relation_rules(self) -> "RelationProposal":
+        if self.predicate not in RELATION_PREDICATES:
+            allowed = ", ".join(sorted(p.value for p in RELATION_PREDICATES))
+            raise ValueError(f"predicate {self.predicate.value!r} is not a relation ({allowed})")
+        if self.subject_ref == self.object_ref:
+            raise ValueError("a relation needs two different entities")
+        if self.owner_ref != self.subject_ref:
+            raise ValueError("owner_ref must be the relation's subject (the one supervised)")
+        return self
+
+
 class CommitmentProposal(_Proposal):
+    """Something a person said they will do (MVP 1; commitment fields v2 for MVP2 7).
+
+    ``owner_confidence`` is how sure the text makes the owner. A proposal with no
+    ``owner_ref``, or with an owner confidence below the policy threshold, is stored as
+    ``uncertain`` and is never assigned silently (REQ-4.12-08); the threshold is world-state
+    policy, not part of this contract. ``status`` is what the text says (a commitment reported
+    as done or called off); ``uncertain`` is never proposed.
+    """
+
     kind: Literal["commitment"] = "commitment"
     description: Annotated[str, Field(min_length=1, max_length=500)]
     owner_ref: Ref | None = None
     counterparty_ref: Ref | None = None
     due: TemporalValue | None = None
     owner_confidence: Confidence
+    status: CommitmentStatus = CommitmentStatus.OPEN
+
+    @model_validator(mode="after")
+    def _status_is_stated(self) -> "CommitmentProposal":
+        if self.status is CommitmentStatus.UNCERTAIN:
+            raise ValueError("'uncertain' is set by the world-state service, not proposed")
+        return self
 
 
 class GoalProposal(_Proposal):
@@ -195,7 +259,7 @@ class GoalProposal(_Proposal):
 
 
 ExtractionProposal = Annotated[
-    EntityMentionProposal | ClaimProposal | CommitmentProposal | GoalProposal,
+    EntityMentionProposal | ClaimProposal | RelationProposal | CommitmentProposal | GoalProposal,
     Field(discriminator="kind"),
 ]
 
@@ -219,6 +283,8 @@ class ExtractionResult(BaseModel):
             refs: list[str | None] = []
             if isinstance(proposal, ClaimProposal):
                 refs = [proposal.subject_ref, proposal.object_ref]
+            elif isinstance(proposal, RelationProposal):
+                refs = [proposal.subject_ref, proposal.object_ref, proposal.owner_ref]
             elif isinstance(proposal, CommitmentProposal):
                 refs = [proposal.owner_ref, proposal.counterparty_ref]
             elif isinstance(proposal, GoalProposal):

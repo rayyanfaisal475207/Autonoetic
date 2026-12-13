@@ -1,9 +1,11 @@
 # MVP 2 — Plan for the remaining work
 
-**Date:** 2026-12-12 · **Status:** draft, for both members to confirm · **Decision:** D-18 (below)
+**Date:** 2026-12-12, revised 2026-12-13 · **Status:** confirmed by both members (2026-12-13) · **Decisions:** D-18, D-19 (below)
 
 This plan splits the MVP 2 work that is still open into modules and gives each one an owner.
-Scope, targets, tests and commit messages still come from the [MVP 2 plan](README.md) (§8 for each epic, §12 for the acceptance evidence, §13 for git rules). Only the owners and the order of work change here.
+Scope, targets, tests and commit messages still come from the [MVP 2 plan](README.md) (§8 for each epic, §12 for the acceptance evidence). The owners, the order of work and the branch and merge rules (§7, decision D-19) change here; README §13.2 points to §7.
+
+**Revision 2026-12-13.** After a review against SRS v1.4, SDS v1.1, Test Plan v1.1 and the MVP 1 readiness record: the three handoff contracts become module **R0** and go first (§3); requirements that no module owned are assigned (marked *added 2026-12-13*); Z1 lists every MVP 1 deviation; the MVP 1 sign-off waits for Z1's embedder decision and F8 hand-off, as the readiness record requires; the branch and merge rules are decided (D-19).
 
 ---
 
@@ -44,7 +46,7 @@ A module **depends on MVP 1** when it needs at least one of these:
 - **the real model:** the model host and the evaluation tunnel set up for MVP 1, and its run rules;
 - **the MVP 1 dataset release:** the first DVC push and `datasets-mvp1-v0.1.0`, which every MVP 2 dataset push and tag comes after;
 - **MVP 1's open accounts item:** the synthetic Google test accounts (MVP 1 §2.2), needed for every staging proof;
-- **MVP 1's deviations** (claim F1 on VAL-01, the forbidden claims, PERF-03), or the `mvp1` tag, which MVP2 9 needs.
+- **MVP 1's deviations** (claim F1 on VAL-01, PERF-03, the forbidden claims, the unsupported rate in shown answers, demonstration step 5), or the `mvp1` tag, which MVP2 9 needs.
 
 **What changes from the MVP 2 plan (§3, §9):**
 
@@ -60,6 +62,16 @@ A module **depends on MVP 1** when it needs at least one of these:
 ## 3. Modules for Rayyan (no MVP 1 dependency)
 
 Everything here is built and tested with the mock providers and the scripted models, as MVP 1 was. Measured targets that need the real model are listed in Z4, not here.
+
+### R0 — Handoff contracts (first; merged to `main` early)
+- **Why first:** Z2's `relations/v1` and `commitments/v2` prompts and Z3's `brief/v1` prompt and scorecard need a schema to target, and every later model measurement (Z4, Z7) waits on them. They go to `main` before any other module, as the one exception to D-19 (§7).
+- **Build** (contracts 1.5.0, additive):
+  - `RelationProposal` (REQ-4.8-07): subject, relation predicate (`supervised_by`, `member_of`, `works_on`), object, **owner**, status current/former/possible, validity. A relationship belongs to its subject, the one supervised: "Ali supervised_by Dr Noor" belongs to Ali (decided 2026-12-13). The relation gold builder had the supervisor as owner and is corrected; regenerate the gold before the Z5 audit;
+  - commitment fields v2 (REQ-4.12-08): `owner_confidence` (already in MVP 1) plus a stated `status`; `uncertain` is set by the world state, never proposed;
+  - `MeetingBrief` v1 and `MeetingBriefDraft` (REQ-4.12-01 to -17), with the schema rules: every item cited except a `missing_evidence` question, an ownerless commitment marked uncertain, both versions cited for a change, no free-form person summary, `missing_access` with source, reason and effect.
+- **Done when:** the contract tests pass, the JSON schemas are regenerated (`contract-drift`), every MVP 1 suite is unchanged, and Zarsham has reviewed the contracts.
+- **Sensitive:** `packages/contracts-*`. Zarsham reviews.
+- **Commit:** `feat(contracts): add relation, commitment v2 and MeetingBrief v1 contracts`
 
 ### R1 — AU1 Google Sign-In
 - **Build:** as in the MVP 2 plan, §8 AU1:
@@ -90,7 +102,7 @@ Everything here is built and tested with the mock providers and the scripted mod
   - Brief;
   - the Why/Why-not panel with graph paths.
 
-  Also review the draft Connections section (§10), which covers Drive and Gmail.
+  Also review the draft Connections section (§10 of `wireframes.md`), which covers Drive and Gmail.
 - **Done when:** both members have reviewed them. Do this first: R6–R9 build screens from them.
 - **Commit:** `docs(web): add MVP 2 wireframes`
 
@@ -104,7 +116,9 @@ Everything here is built and tested with the mock providers and the scripted mod
     - people named in documents go through the identity rules instead of MVP 1's exact-name match;
     - deleting a person blocks their email addresses from being learned again, not their name;
     - the policy file is written as JSON-style YAML.
-- **Done when:** E04 is recorded against its target (MVP 2 plan §6 and §12), the e2e tests are green, and the decisions are confirmed in the progress file.
+  - the identity part of R10 (the scorer adapter that reads the identity tables), built here because E04 needs it;
+  - the identity unmerge-on-request runbook and the ADR for identity policy v1 (D-16) *(added 2026-12-13)*.
+- **Done when:** E04 is recorded against its target (MVP 2 plan §8 MVP2 1 and §12), the e2e tests are green, and the decisions are confirmed in the progress file.
 - **Sensitive:** Zarsham reviews `0029_identity` and the merge/unmerge code. The supervisor looks at both before Gate 4 (OI-11).
 - **Commits:**
   - `test(eval): add entity resolution evaluation E04`
@@ -121,8 +135,9 @@ Everything here is built and tested with the mock providers and the scripted mod
   - conflict groups;
   - re-evaluation of dependents;
   - disputed stable claims;
-  - undo of a correction within 10 minutes.
-- **First:** define the relation-proposal schema in `packages/contracts-py`, so Z2's relation prompt has a target. Until Z2 delivers, relationships come from connectors and scripted models.
+  - undo of a correction within 10 minutes;
+  - the **dependents hook** (REQ-4.7-16): a correction, supersession, deletion or undo calls registered re-evaluators, which cancel pending notifications; R8 registers briefs on it, and TC-4.7-07 is closed there *(added 2026-12-13)*.
+- **Uses:** R0's `RelationProposal`. Until Z2 delivers, relationships come from connectors and scripted models.
 - **Done when (model-free):**
   - E11 on the DS6 conflict gold, with oracle extraction, meets recall ≥ 0.8 and correct current selection ≥ 0.9, and beats "newest wins";
   - no silent overwrite;
@@ -142,8 +157,9 @@ Everything here is built and tested with the mock providers and the scripted mod
   - the deletion cascade and E12 extended to Neo4j, using the hook in `deletion/person.py`;
   - a sync-role function that lists users, replacing the evaluation-login listing the nightly job uses today;
   - Grafana panels for the graph and reconciliation;
-  - the Neo4j image digest and its CI image scan.
-- **Done when:** the MVP 2 plan's §8 MVP2 3 checks pass:
+  - the Neo4j image digest and its CI image scan;
+  - the Neo4j rebuild and reconciliation runbook, and ADR 006 moved from Proposed to Accepted *(added 2026-12-13)*.
+- **Done when:** the MVP 2 plan's §8 MVP2 3 checks pass, including TC-4.3-06 (re-embed with `--reembed`, using Z1's embedder decision):
   - ingestion works with Neo4j off;
   - a rebuild equals the incremental graph;
   - every returned ID is revalidated;
@@ -169,6 +185,8 @@ Everything here is built and tested with the mock providers and the scripted mod
   - the explanation panel.
 
   Add a **request-level graph and temporal switch**, so F13's C−graph and C−temporal runs really differ from C. Today their records say `flags_honoured: false`.
+
+  Name the graph-down flag `graph_unavailable`, as SRS REQ-4.8-09, SDS §5.1.5 and TC-4.8-04 do (the MVP 2 plan said "degraded"). Build R10's API-driven Gmail/Drive replay here, because "E13 through the API" needs it *(added 2026-12-13)*.
 - **Done when (model-free):**
   - E13 = 0 on every permission counterfactual through the API with the scripted model;
   - every path and citation resolves and is eligible;
@@ -186,7 +204,7 @@ Everything here is built and tested with the mock providers and the scripted mod
   - no reminders and no contact with third parties;
   - ConflictCard from R4's conflict groups, where a choice becomes a user correction;
   - the Commitments and Conflicts screens.
-- **First:** the commitment schema with `owner_confidence` in `packages/contracts-py`, for Z2's commitment prompt.
+- **Uses:** R0's commitment fields v2, so Z2's `commitments/v2` prompt can start before R7.
 - **Done when (model-free):**
   - no reminder for an unconfirmed owner;
   - a test asserts that no outbound call exists;
@@ -205,14 +223,18 @@ Everything here is built and tested with the mock providers and the scripted mod
   - delivery at T−2 h;
   - `POST /briefs/{id}/feedback`;
   - `agents/` (role registry, tool allow-lists, run limits, PostgreSQL checkpointer);
-  - the Brief screen and "Prepare me".
-- **First:** the `MeetingBrief v1` contract, for Z3's brief prompt.
+  - the Brief screen and "Prepare me";
+  - the agent guardrails in full (REQ-4.22-09 to -11; TC-4.22-04, TC-4.22-05): immutable run context; delegation limits (3/4 memory delegations, 2 retrieval rounds, 2/3 planning delegations) with a disclosed partial answer; agents refused any canonical write *(added 2026-12-13)*;
+  - briefs registered on R4's dependents hook, so a correction or undo marks briefs outdated (REQ-4.7-16, TC-4.7-07) *(added 2026-12-13)*;
+  - SEC-08 rate-limit classes for the brief routes, with TC-SEC-03 and TC-SEC-05 re-run on the new routes *(added 2026-12-13)*.
+- **Uses:** R0's `MeetingBrief v1`, so Z3's `brief/v1` prompt can start before R8.
 - **Done when (model-free):**
   - every item has evidence (enforced by the schema);
   - zero items come from a disallowed source;
   - a complete brief works with Calendar and uploads only;
   - no free-form person summary;
-  - the run-limit and allow-list tests pass (TC-4.22-04, TC-4.22-05).
+  - the guardrail tests pass (TC-4.22-04, TC-4.22-05: allow-lists, run and delegation limits, immutable context, no canonical write);
+  - TC-4.7-07 passes.
 
   E21 with the real model is Z4.
 - **Sensitive:** a migration. Zarsham reviews.
@@ -223,7 +245,8 @@ Everything here is built and tested with the mock providers and the scripted mod
 - **Done when (model-free):**
   - duplicate feedback is idempotent;
   - "not convincing" leaves the weights unchanged;
-  - the reranker adds ≤ 300 ms (PERF-11) with the stub embedder.
+  - the reranker adds ≤ 300 ms (PERF-11) with the stub embedder;
+  - the nightly rebuild-and-compare test passes (TC-4.17-05) *(added 2026-12-13)*.
 
   E15 on the real stack is Z4.
 - **Commits:** the three in MVP 2 plan §8 MVP2 10.
@@ -235,7 +258,7 @@ Everything here is built and tested with the mock providers and the scripted mod
   - an integration test that asserts `metrics.provenance` in a recorded `eval_runs` row;
   - email extraction gold (`mvp2/extraction.jsonl`) in the E02 scorer.
 
-  Built step by step as R3–R9 land.
+  Built step by step as R3–R9 land: the identity adapter in R3 and the API replay in R6, because their checks need them.
 - **Done when:** every MVP 2 metric in MVP 2 plan §12 can be scored from a real run, with scripted models in CI.
 - **Commits:**
   - `feat(eval): replay Gmail and Drive through the API`
@@ -257,17 +280,19 @@ Model runs follow MVP 1's rules:
 - **Needs:** the model host and MVP 1's recorded deviations.
 - **Build:**
   - **Claim F1 on VAL-01** (0.588): stays an accepted deviation until Z7. The Qwen3.5-9B comparison moved to the end of MVP 2 (Z7), decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host.
-  - **c022's failure class** (a value from a related but different context): a general fix tuned on DEV.
-  - **The embedder decision** (M10): record keeping `qwen3-embedding:0.6b` in the registry. If the team changes it, re-embed with R5's backfill.
+  - **DEV-02 c022's failure class** (a value from a related but different context): a general fix tuned on DEV. DEV-01 c022 was closed on 2026-12-10.
+  - **The "earlier value about the present" failure class** (VAL-01 c009, c024 and c025, and demonstration step 5) and the **unsupported rate in shown answers** (0.053 DEV, 0.079 VAL-01, against 5%) *(added 2026-12-13)*.
+  - **The PERF-03 decision** (first token p95 5.2–5.7 s against 3 s), which the readiness record needs before the MVP 2 briefs *(added 2026-12-13)*.
+  - **The embedder decision** (M10): record keeping `qwen3-embedding:0.6b` in the registry, with ADR 007. If the team changes it, re-embed with R5's backfill.
   - **The F8 hand-off:** the MVP 1 human items (double scoring and the licence review).
-- **Done when:** each MVP 1 deviation is closed with numbers or re-accepted in the MVP 2 readiness record. MVP2 9 can't be signed before that.
+- **Done when:** each MVP 1 deviation is closed with numbers or re-accepted in the MVP 2 readiness record. MVP2 9 can't be signed before that. The embedder decision and the F8 hand-off also come before the MVP 1 sign-off and the `mvp1` tag, which the readiness record lists them as blocking.
 - **Commits:**
   - `fix(...)` for c022's failure class
   - `docs(eval): record embedder decision`
   - `docs(eval): sign provisional model selection hand-off`
 
 ### Z2 — M11 email-aware extraction
-- **Needs:** the model host; R4's relation schema and R7's commitment schema.
+- **Needs:** the model host; R0's relation and commitment contracts (on `main` first).
 - **Build:**
   - an email section for the extraction prompt: aware of headers and quoted text, with forwarded copies not counted twice;
   - `relations/v1` with ownership ("Ali's supervisor" versus "my supervisor");
@@ -282,7 +307,7 @@ Model runs follow MVP 1's rules:
   - `docs(eval): record email extraction on DEV`
 
 ### Z3 — M12 and M13 brief generation, judge and scorecard
-- **Needs:** the model host; R8's `MeetingBrief v1` contract.
+- **Needs:** the model host; R0's `MeetingBrief v1` contract (on `main` first).
 - **Build:**
   - prompts `brief/v1` and `judge_brief/v1`;
   - the scorecard on the DEV meeting gold: Qwen3.5-4B now, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry. Its Qwen3.5-9B column moves to Z7 (decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host).
@@ -301,6 +326,9 @@ Model runs follow MVP 1's rules:
   - E15 (MVP2 10);
   - E04 including names extracted by the model (MVP2 1);
   - the C−graph and C−temporal ablations;
+  - E05, E09 and E10 with the real model (graph quality, memory across sessions, obsolete use and false-premise correction; QUAL-05) *(added 2026-12-13)*;
+  - the real-model injection run with the email and Drive fixtures through answers and briefs (SAFE-07, TC-SAFE-01) *(added 2026-12-13)*;
+  - PERF-11 and brief p95 on the target hardware (TC-PERF-07, TC-4.12-07) *(added 2026-12-13)*;
   - the weekly validation run (the nightly DEV regression in CI stays model-free).
 
   A missed target goes back to the code module's owner with the evidence, before anyone treats it as a deviation.
@@ -330,6 +358,7 @@ Model runs follow MVP 1's rules:
   - **Gmail staging proof,** including the 7-day Testing-mode expiry.
   - **The Cloud console rows** in both checklists.
   - **AU1's staging proof** once R1 is merged.
+  - **ADRs 010 onward** for the Gmail scope and route (D-10), Drive Picker and `drive.file` (D-11) and the `.eml` fallback (A17), and the Gmail and Drive dead-letter triage runbook *(added 2026-12-13)*.
   - **D-13:**
     - if the staging VM is approved: the staging Compose project with Caddy and SOPS, the Pub/Sub topic and subscription, and the live push proof (an edit reaches the app through push, a forged webhook is rejected, a lost push is reconciled, a short-expiry channel is renewed);
     - if not: push is recorded as not applicable, as the SRS allows.
@@ -376,22 +405,27 @@ The browser extension (lane X) stays with Zarsham, independent of MVP 2 and belo
 
 | Handoff | From → to | What | Needed before |
 |---|---|---|---|
-| Relation proposal schema | R4 → Z2 | Contract in `packages/contracts-py` | `relations/v1` |
-| Commitment schema with `owner_confidence` | R7 → Z2 | Contract | `commitments/v2` |
-| `MeetingBrief v1` | R8 → Z3 | Contract | `brief/v1`, scorecard |
+| Relation proposal schema | R0 → Z2 | Contract in `packages/contracts-py`, on `main` | `relations/v1` |
+| Commitment schema with `owner_confidence` | R0 → Z2 | Contract, on `main` | `commitments/v2` |
+| `MeetingBrief v1` | R0 → Z3 | Contract, on `main` | `brief/v1`, scorecard |
 | Email, relation and commitment prompts | Z2 → R4, R7 | Versioned prompts | R4 and R7 on the real model |
 | Brief prompts | Z3 → R8 | Versioned prompts | E21 |
 | Graph and temporal request switch | R6 → Z4 | Real C−graph and C−temporal | Ablation report |
 | Scorer adapters | R10 → Z4, Z7 | Real-output scoring | Every real-model report |
 | Mock-tested Google Sign-In | R1 → Z6 | Merged AU1 | AU1 staging proof |
+| Dependents hook | R4 → R8 | Re-evaluators called on correction, supersession, deletion and undo | TC-4.7-07 |
+| Embedder decision | Z1 → R5 | Registry entry; re-embed only if it changes | TC-4.3-06 |
+| Identity adapter, API replay | R10 → R3, R6 | Built inside R3 and R6 | E04; E13 through the API |
 | Audited gold | Both → Z4, Z7 | Signed audit sheets | Reported metrics |
 
 **Order of work:**
 
 | Member | Order |
 |---|---|
-| Rayyan | R2 → R1 → R3 → R4 (schema first) → R5 → R6 → R10 (alongside) → R7 (schema first) → R8 (contract first) → R9 |
-| Zarsham | MVP 1 human items (DVC push, TEST handover, Calendar expiry check, sign-off, tag) → Z6 accounts → Z1 → Z5 → Z2 (when R4 and R7 schemas exist) → Z6 staging proofs → Z3 (when the R8 contract exists) → Z4 (as modules land) → Z7 |
+| Rayyan | **R0 (merged to `main` first)** → R2 → R1 → R3 (with R10's identity adapter) → R4 → R5 → R6 (with R10's API replay) → R10 (the rest) → R7 → R8 → R9 |
+| Zarsham | MVP 1 human items that need no model (DVC push, TEST handover, Calendar expiry check after 2026-12-14 17:24 PKT, screen recording) → Z6 accounts → Z1 → MVP 1 sign-off and `mvp1` tag (after Z1's embedder decision and F8) → Z5 → Z2 (once R0 is on `main`) → Z3 (once R0 is on `main`) → Z6 staging proofs → Z4 (as modules land) → Z7 |
+
+Target weeks follow the MVP 2 plan §9 (W8–W12, Gate 4 at mid-defense). A slip is measured against those weeks.
 
 If a module slips by more than three working days, apply MVP 2 plan §15 (cut order) instead of compressing MVP2 9.
 
@@ -399,10 +433,14 @@ If a module slips by more than three working days, apply MVP 2 plan §15 (cut or
 
 ## 7. Working rules
 
-- **Branches:** `main` is protected (nine required checks). Each module is built on a short-lived branch `mvp2/<module>` and merged through a pull request with **Create a merge commit**, so each commit keeps its author.
+- **Branches and merging (decision D-19, 2026-12-13):**
+  - `main` is protected (nine required checks).
+  - Each member works on their own branch, `mvp2/<member>-<module>` or one long-lived `mvp2/<member>` branch, merging `main` into it regularly.
+  - Work is built, tested and reviewed on that branch. Both members' work is merged to `main` together, when both have completed their modules, through a pull request with **Create a merge commit**, so each commit keeps its author.
+  - **Exception: handoff contracts.** R0 (and any later contract the other member's work depends on) is merged to `main` as soon as it is reviewed and green, so the other member can build on it.
 - **Commits:** Conventional Commits under the author's own GitHub username, ending with `Refs: <epic>`, with no AI attribution (MVP 2 plan §13). Each commit passes the MVP 1 suites; no recorded MVP 1 number changes.
 - **Migrations:** in this phase only Rayyan adds them (the next free number after `0029_identity`). If a Z module needs one, Zarsham asks first, so numbers never clash.
-- **Contracts:** whoever bumps `CONTRACTS_VERSION` regenerates the JSON schemas and the API client in the same PR. The other branch merges `main` before its own bump.
+- **Contracts:** whoever bumps `CONTRACTS_VERSION` regenerates the JSON schemas and the API client in the same PR. The other branch merges `main` before its own bump. R0 takes 1.5.0.
 - **Lockfiles:** if `uv.lock` changes, regenerate `requirements.txt` (CI's contract-drift check).
 - **Tracker:** the last PR of a module updates its row in MVP 2 plan §16.
 - **Model safety:** synthetic data only through the tunnel; the model host's address and key never go in git, reports or PRs.

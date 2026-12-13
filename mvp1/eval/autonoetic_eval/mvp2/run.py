@@ -8,7 +8,8 @@ For each built world (DEV and VAL only; locked test is refused):
 1. replays the Gmail and Drive timelines twice through the mock providers: the two digests
    must match and the end state must be what the world's files say, with no request for an
    unselected label or an unpicked file;
-2. scores every MVP 2 scorer (E04, E05, E09, E10, E11, E15, E16, E21, E30) with the oracle
+2. scores every MVP 2 scorer (E04, E05, E09, E10, E11, E15, E16, E21 and the
+   REQ-4.10-05 Why-not check) with the oracle
    (must be 1.0) and the stub (must be 0), and the baselines the main plan names
    (name-exact for E04, "newest wins" for E11, no feedback for E15);
 3. runs the E13 permission counterfactuals with the gold system (must be 0 violations) and the

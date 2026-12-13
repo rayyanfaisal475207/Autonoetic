@@ -51,7 +51,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.4.0:extraction-gold-span",
+  "$id": "urn:autonoetic:contracts:1.5.0:extraction-gold-span",
   "additionalProperties": false,
   "description": "One annotated span of the extraction gold set (DS2, scored by E02).",
   "properties": {

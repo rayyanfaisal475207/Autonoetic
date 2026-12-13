@@ -20,7 +20,13 @@ from autonoetic_contracts.worlds import (
 )
 from autonoetic_mock_providers import MockState
 
-from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
+from autonoetic_worldgen.build import (
+    MVP2_CASE_FIELDS,
+    BuildError,
+    build_world,
+    check_world,
+    verify_world,
+)
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 MVP1_WORLDS = ("dev-01", "dev-02", "val-01")
@@ -110,7 +116,11 @@ def test_world_meets_the_plan(world: Path) -> None:
     assert min(formats["txt"], formats["pdf"], formats["docx"]) >= 4
     urdu = world.name in MVP1_WORLDS  # §5.1: the MVP 2 worlds are English only
     assert sum(1 for m in metas if m["language"] == "ur-Latn") == (1 if urdu else 0)
-    cases = [EvalCase.model_validate(c) for c in _jsonl(world / "cases" / "cases.jsonl")]
+    rows = _jsonl(world / "cases" / "cases.jsonl")
+    # The released MVP 1 case files (datasets-mvp1-v0.1.0) have no MVP 2 keys.
+    assert not any(MVP2_CASE_FIELDS & row.keys() for row in rows)
+    assert not any("source" in e for row in rows for e in row["gold_evidence"])
+    cases = [EvalCase.model_validate(c) for c in rows]
     assert Counter(c.category.value for c in cases) == CASE_FAMILIES
     assert sum(1 for c in cases if c.language == "ur-Latn") == (3 if urdu else 0)
     gold = [
@@ -330,3 +340,22 @@ def test_a_world_with_problems_is_not_written(tmp_path: Path) -> None:
     with pytest.raises(BuildError):
         build_world(world)
     assert not (world / "manifest.json").exists()
+
+
+def test_mvp2_case_fields_are_the_section_5_5_extensions() -> None:
+    assert {
+        "asked_at",
+        "metric",
+        "facts",
+        "source_kinds",
+        "reason_code",
+        "relation_status",
+        "people",
+        "withheld_by",
+        "current_value",
+        "superseded_at",
+        "learned_at",
+        "learned_session",
+        "asked_session",
+        "injection",
+    } == MVP2_CASE_FIELDS

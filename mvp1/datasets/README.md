@@ -179,7 +179,8 @@ MVP 2 worlds plant injections in email too. A message's `injection` entry in `sp
 - **Dataset versions** use semantic tags: `datasets-mvp1-vMAJOR.MINOR.PATCH`. `v0.1.0` is tagged after DS1 (DEV-01, DEV-02, VAL-01) passes its human audit.
 - **Corrections:** every correction to a frozen world creates a new version and a [CHANGELOG](CHANGELOG.md) entry.
 - **DVC:** [`dvc.yaml`](../dvc.yaml) is the datasets pipeline. It has one stage per world (`world@dev-01` … `world@val-02`), one per world's MVP 2 parts (`world-google@dev-01` … `world-google@val-02`), one for the gold-set sizes across them (`gold-sizes`, whose report git keeps) and one per DS3 part (`ds3-layout-hard`, `ds3-rpwc`). Each stage names what it reads (the world's `spec/`, the generator, the RPWC sources) and what it writes. `dvc.lock`, which git keeps, records the hash of every input and output, so each commit pins the exact dataset files. The rendered outputs can also be rebuilt from git alone (generation is deterministic), so DVC is the shared, versioned copy, not the only one.
-- **Team remote `team-drive`:** a Google Drive folder, `Autonoetic-DVC`, shared by the two team members and synced by Google Drive for Desktop. DVC sees it as an ordinary folder, so there is no Google sign-in, key or token in DVC. The default path is `G:/My Drive/Autonoetic-DVC` (in [.dvc/config](../.dvc/config)).
+- **Team remote `team-drive`:** the folder `Autonoetic-DVC` in the My Drive of the team's synthetic Google test account (the account of §2.2; both members sign in to it), synced by Google Drive for Desktop. DVC sees it as an ordinary folder, so there is no Google sign-in, key or token in DVC or in git. The default path is `G:/My Drive/Autonoetic-DVC` (in [.dvc/config](../.dvc/config)). First push: 2026-12-13, DS1 and DS3 (`datasets-mvp1-v0.1.0`).
+- **What is pushed:** only DVC's content-addressed copies of the files under `datasets/worlds/<world>/` and `datasets/ds3/` that `dvc.lock` names. The MVP 2 stages (`world@dev-03`, `world@val-02`, `world-google@…`) are pushed with `datasets-mvp2-v0.1.0`, after their audit.
 - **The locked test is never in this pipeline or remote.** The supervisor, as custodian, keeps TEST-01 to TEST-03 in a separate encrypted remote and records their hashes.
 
 ### One-time set-up (each team member)
@@ -190,8 +191,15 @@ MVP 2 worlds plant injections in email too. A message's `injection` entry in `sp
    uv tool install dvc
    ```
 
-2. Install [Google Drive for Desktop](https://www.google.com/drive/download/) and sign in. One member creates the folder `Autonoetic-DVC` in My Drive and shares it with the other as **Editor**; the other adds a shortcut to it in their own My Drive. Each member right-clicks the folder in File Explorer and chooses **Offline access → Available offline**, so DVC reads real files rather than placeholders.
-3. If the folder is not at `G:/My Drive/Autonoetic-DVC` on your machine, point DVC at it. This writes `.dvc/config.local`, which git ignores:
+2. Install [Google Drive for Desktop](https://www.google.com/drive/download/). To keep its file cache off a full C: drive, set it before the first sign-in (from an administrator PowerShell; any folder works):
+
+   ```powershell
+   reg add HKLM\SOFTWARE\Google\DriveFS /v ContentCachePath /t REG_SZ /d D:\DevCache\DriveFS /f
+   ```
+
+3. Open **Google Drive** from the Start menu, choose **Sign in with browser** and sign in with the team's synthetic test account (the credentials are shared between the members, never in git). Skip the offer to back up computer folders. Keep the default **Stream files**: My Drive appears as `G:\My Drive`.
+4. Right-click `G:\My Drive\Autonoetic-DVC` in File Explorer and choose **Offline access → Available offline**, so DVC reads real files rather than placeholders. (The member who pushed first created the folder; `dvc push` creates it if it is missing.)
+5. If the folder is not at `G:/My Drive/Autonoetic-DVC` on your machine (another drive letter, or **Mirror files** to a folder), point DVC at it. This writes `.dvc/config.local`, which git ignores:
 
    ```powershell
    dvc remote modify --local team-drive url "<path to Autonoetic-DVC>"

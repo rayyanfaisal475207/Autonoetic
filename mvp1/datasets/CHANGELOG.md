@@ -3,6 +3,19 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## Unreleased: MVP 1 rebuilds match 0.1.0
+
+- **Generator:** MVP 1 cases are written without their empty MVP 2 fields (`asked_at` … `injection`, and `source` on each piece of evidence), as in `datasets-mvp1-v0.1.0`. `dvc repro` of DEV-01, DEV-02, VAL-01 and DS3 again gives the released files byte for byte; only each world's `manifest.json` differs, in the git commit it records. A test checks that no MVP 1 case row has an MVP 2 key.
+- **`dvc.lock` refreshed:** the three MVP 1 manifests (pushed to `team-drive`), and the MVP 2 parts of the five worlds and `gold-sizes`, which follow `c091055` (relations owned by their subject, REQ-4.8-07). The MVP 2 parts are not pushed yet.
+
+## 0.1.0 (2026-12-13): first release, `datasets-mvp1-v0.1.0`
+
+The audited `0.1.0-dev.3` files, unchanged: DS1 (DEV-01, DEV-02, VAL-01) and DS3 (layout-hard and RPWC renders). The tag marks the commit whose `dvc.lock` pins them.
+
+- First `dvc push` to the team remote `team-drive` (`Autonoetic-DVC` in the synthetic test account's My Drive): the stages `world@dev-01`, `world@dev-02`, `world@val-01`, `ds3-layout-hard` and `ds3-rpwc`, 401 files, about 3 MB; `dvc status -c` reports cache and remote in sync. The MVP 2 stages are not in this release.
+- Every pushed file has the hash `dvc.lock` records. The three world manifests are the audited ones as `dvc.lock` pins them, recording the commit `6be4cb0` (the manifest records the commit it was built at; nothing else in them differs).
+- **Known issue at release, fixed since (see "Unreleased: MVP 1 rebuilds match 0.1.0" above):** the generator as of 2026-12-12 wrote the empty MVP 2 case fields into each MVP 1 `cases/cases.jsonl`, so a rebuild differed from these files.
+
 ## Unreleased: gold sets (DS5/DS6)
 
 Towards `datasets-mvp2-v0.1.0`. Generator 0.3.0. MVP 1 output is unchanged: in `dvc.lock`, every MVP 1 and DS3 output keeps its hash except the world manifests, which differ only in the git commit they record.
