@@ -137,70 +137,123 @@ def recency_chunks(session: Session, k: int = 20) -> list[Candidate]:
     return [Candidate("chunk", r[0], "recency", i + 1) for i, r in enumerate(rows)]
 
 
-def structured_facts(session: Session, plan: QueryPlan, k: int = 20) -> list[Candidate]:
-    statuses = (
-        ("current", "superseded", "disputed") if plan.include_history else ("current", "disputed")
-    )
-    rows = session.execute(
-        text(
-            "SELECT v.id, f.predicate, coalesce(f.qualifier_key, ''), e.display_name,"
-            " v.value_display,"
-            " v.claim_status, v.source_authority, v.verification, v.stale_after, v.created_by,"
-            " f.group_status FROM fact_versions v JOIN facts f ON f.id = v.fact_id"
-            " JOIN entities e ON e.id = entity_canonical_id(f.subject_entity_id)"
-            " WHERE v.claim_status = ANY(:s)"
-        ),
-        {"s": list(statuses)},
-    ).all()
+_FACT_SELECT = (
+    "SELECT v.id, f.predicate, coalesce(f.qualifier_key, ''), e.display_name,"
+    " v.value_display,"
+    " v.claim_status, v.source_authority, v.verification, v.stale_after, v.created_by,"
+    " f.group_status, f.id, f.claim_key FROM fact_versions v JOIN facts f ON f.id = v.fact_id"
+    " JOIN entities e ON e.id = entity_canonical_id(f.subject_entity_id)"
+    " WHERE v.claim_status = ANY(:s)"
+)
+
+
+def _fact_statuses(plan: QueryPlan) -> tuple[str, ...]:
+    if plan.include_history:
+        return ("current", "superseded", "disputed")
+    return ("current", "disputed")
+
+
+def _fact_candidate(row: Any, plan: QueryPlan, retriever: str) -> tuple[int, Candidate]:
+    """A fact version row as a candidate, with its overlap score against the question."""
+    (
+        version_id,
+        predicate,
+        qualifier,
+        subject,
+        value,
+        status,
+        authority,
+        verification,
+        stale,
+        by,
+        group,
+        fact_id,
+        claim_key,
+    ) = row
     terms = set(plan.terms)
+    about = f"{subject} {qualifier} {predicate.replace('_', ' ')}"
+    score = _overlap(terms, about) * 2 + _overlap(terms, value or "")
+    if plan.include_history and status == "superseded":
+        score += 1  # a history question is about earlier values
+    stale_now = stale is not None and stale <= plan.time_point
+    meta = {
+        "subject": subject,
+        "predicate": predicate,
+        "qualifier": qualifier,
+        "value": value,
+        "claim_status": status,
+        "authority": authority,
+        "verification": verification,
+        "stale": stale_now,
+        "created_by": by,
+        "group_status": group,
+        "fact_id": str(fact_id),
+        "claim_key": claim_key,
+    }
+    about_text = f"{qualifier + ' ' if qualifier else ''}{predicate.replace('_', ' ')}"
+    label = f"{subject} — {about_text}: {value}"
+    return score, Candidate("fact_version", version_id, retriever, 0, text=label, meta=meta)
+
+
+def structured_facts(session: Session, plan: QueryPlan, k: int = 20) -> list[Candidate]:
+    rows = session.execute(text(_FACT_SELECT), {"s": list(_fact_statuses(plan))}).all()
     scored = []
     for row in rows:
-        (
-            version_id,
-            predicate,
-            qualifier,
-            subject,
-            value,
-            status,
-            authority,
-            verification,
-            stale,
-            by,
-            group,
-        ) = row
-        about = f"{subject} {qualifier} {predicate.replace('_', ' ')}"
-        score = _overlap(terms, about) * 2 + _overlap(terms, value or "")
-        if plan.include_history and status == "superseded":
-            score += 1  # a history question is about earlier values
-        if score <= 0:
-            continue
-        stale_now = stale is not None and stale <= plan.time_point
-        meta = {
-            "subject": subject,
-            "predicate": predicate,
-            "qualifier": qualifier,
-            "value": value,
-            "claim_status": status,
-            "authority": authority,
-            "verification": verification,
-            "stale": stale_now,
-            "created_by": by,
-            "group_status": group,
-        }
-        about_text = f"{qualifier + ' ' if qualifier else ''}{predicate.replace('_', ' ')}"
-        label = f"{subject} — {about_text}: {value}"
-        scored.append(
-            (
-                score,
-                str(version_id),
-                Candidate("fact_version", version_id, "structured", 0, text=label, meta=meta),
-            )
-        )
-    scored.sort(key=lambda s: (-s[0], s[2].text))  # ties by content, never by random IDs
+        score, candidate = _fact_candidate(row, plan, "structured")
+        if score > 0:
+            scored.append((score, candidate))
+    scored.sort(key=lambda s: (-s[0], s[1].text))  # ties by content, never by random IDs
     return [
         Candidate(c.kind, c.id, c.retriever, i + 1, text=c.text, meta=c.meta)
-        for i, (_, _, c) in enumerate(scored[:k])
+        for i, (_, c) in enumerate(scored[:k])
     ]
+
+
+def entity_facts(
+    session: Session, plan: QueryPlan, entity_ids: Sequence[UUID], retriever: str = "graph"
+) -> dict[UUID, list[tuple[int, Candidate]]]:
+    """The facts about each entity (by its canonical ID, merged entities included), with
+    their overlap scores: what the graph retriever offers for an entity it reached."""
+    if not entity_ids:
+        return {}
+    rows = session.execute(
+        text(
+            _FACT_SELECT.replace("SELECT v.id,", "SELECT e.id, v.id,", 1)
+            + " AND entity_canonical_id(f.subject_entity_id) = ANY(:ids)"
+        ),
+        {"s": list(_fact_statuses(plan)), "ids": list(entity_ids)},
+    ).all()
+    out: dict[UUID, list[tuple[int, Candidate]]] = {}
+    for row in rows:
+        out.setdefault(row[0], []).append(_fact_candidate(row[1:], plan, retriever))
+    for found in out.values():
+        found.sort(key=lambda s: (-s[0], s[1].text))
+    return out
+
+
+def document_chunks(
+    session: Session, plan: QueryPlan, item_ids: Sequence[UUID]
+) -> dict[UUID, tuple[int, UUID]]:
+    """For each document, the chunk of its current version that shares most terms with the
+    question (ties: the earliest), as (overlap, chunk ID): a document the graph reached."""
+    if not item_ids:
+        return {}
+    rows = session.execute(
+        text(
+            "SELECT v.source_item_id, c.id, c.text FROM chunks c"
+            " JOIN document_versions v ON v.id = c.document_version_id"
+            " WHERE v.source_item_id = ANY(:ids) AND document_version_is_current(v.id)"
+            " ORDER BY v.source_item_id, c.ordinal"
+        ),
+        {"ids": list(item_ids)},
+    ).all()
+    terms = set(plan.terms)
+    best: dict[UUID, tuple[int, UUID]] = {}
+    for item_id, chunk_id, body in rows:
+        score = _overlap(terms, body or "")
+        if item_id not in best or score > best[item_id][0]:
+            best[item_id] = (score, chunk_id)
+    return best
 
 
 _DAYS = {
@@ -279,15 +332,49 @@ def describe_recurrence(rules: Sequence[str]) -> str:
     return "; ".join(parts)
 
 
+_EVENT_SELECT = (
+    "SELECT e.id, e.provider_event_id, s.provider_container_id, s.display_name,"
+    " coalesce(e.title, ''), coalesce(e.location, ''), e.status, e.start_at, e.end_at,"
+    " e.start_date, e.all_day, e.recurrence, e.recurring_event_id, e.original_start_at,"
+    " e.source_item_id FROM calendar_events e JOIN sources s ON s.id = e.source_id"
+)
+
+
 def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Candidate]:
-    rows = session.execute(
-        text(
-            "SELECT e.id, e.provider_event_id, s.provider_container_id, s.display_name,"
-            " coalesce(e.title, ''), coalesce(e.location, ''), e.status, e.start_at, e.end_at,"
-            " e.start_date, e.all_day, e.recurrence, e.recurring_event_id, e.original_start_at,"
-            " e.source_item_id FROM calendar_events e JOIN sources s ON s.id = e.source_id"
+    rows = session.execute(text(_EVENT_SELECT)).all()
+    scored = _event_candidates(rows, plan, "structured", keep_unmatched=False)
+    return [
+        Candidate(
+            c.kind,
+            c.id,
+            c.retriever,
+            i + 1,
+            text=c.text,
+            source_item_id=c.source_item_id,
+            meta=c.meta,
         )
-    ).all()
+        for i, (_, c) in enumerate(scored[:k])
+    ]
+
+
+def events_by_id(
+    session: Session, plan: QueryPlan, event_ids: Sequence[UUID], retriever: str = "graph"
+) -> dict[UUID, tuple[int, Candidate]]:
+    """Calendar events by ID with their overlap scores: events the graph retriever reached."""
+    if not event_ids:
+        return {}
+    every = session.execute(text(_EVENT_SELECT)).all()  # series titles come from the others
+    wanted = set(event_ids)
+    return {
+        c.id: (score, c)
+        for score, c in _event_candidates(every, plan, retriever, keep_unmatched=True)
+        if c.id in wanted
+    }
+
+
+def _event_candidates(
+    rows: Sequence[Any], plan: QueryPlan, retriever: str, *, keep_unmatched: bool
+) -> list[tuple[int, Candidate]]:
     terms = set(plan.terms)
     zone = ZoneInfo(plan.timezone)
     # A cancelled or moved occurrence often carries no title of its own: it takes its series'.
@@ -317,7 +404,7 @@ def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Ca
         moment = start or original_start
         day = moment.astimezone(zone).date() if moment else start_date
         score = _overlap(terms, f"{title} {location}") * 2 + (3 if day and day in plan.dates else 0)
-        if score <= 0:
+        if score <= 0 and not keep_unmatched:
             continue
         when = describe_when(start or original_start, end, start_date, zone)
         if recurring_id and status == "cancelled":
@@ -342,11 +429,10 @@ def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Ca
         scored.append(
             (
                 score,
-                str(event_id),
                 Candidate(
                     "calendar_event",
                     event_id,
-                    "structured",
+                    retriever,
                     0,
                     text=label,
                     source_item_id=item_id,
@@ -354,19 +440,8 @@ def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Ca
                 ),
             )
         )
-    scored.sort(key=lambda s: (-s[0], s[2].text))  # ties by content, never by random IDs
-    return [
-        Candidate(
-            c.kind,
-            c.id,
-            c.retriever,
-            i + 1,
-            text=c.text,
-            source_item_id=c.source_item_id,
-            meta=c.meta,
-        )
-        for i, (_, _, c) in enumerate(scored[:k])
-    ]
+    scored.sort(key=lambda s: (-s[0], s[1].text))  # ties by content, never by random IDs
+    return scored
 
 
 def revalidate(
