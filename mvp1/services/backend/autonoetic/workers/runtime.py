@@ -33,7 +33,7 @@ from autonoetic_contracts.events import EventEnvelope
 from celery import Celery
 from celery.signals import after_setup_logger, task_failure, worker_init
 from redis import Redis
-from sqlalchemy import func, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from autonoetic.calendar.schedule import claim_and_request
@@ -64,9 +64,9 @@ from autonoetic.projection.graph.repository import graph_repository_from
 from autonoetic.projection.nightly import TASK as RECONCILE_TASK
 from autonoetic.projection.nightly import (
     NightlySchedule,
+    SyncUserDirectory,
     nightly_reconcilers,
     reconcile_nightly,
-    user_directory_from,
 )
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
@@ -198,17 +198,12 @@ def request_reconciliation(user_id: UUID) -> None:
     celery_app.send_task(RECONCILE_TASK, args=[str(user_id)])
 
 
-def nightly_schedule_from(settings: Settings) -> NightlySchedule | None:
-    """The scheduler's nightly reconciliation, or ``None`` (logged) without a directory
-    login to list users."""
-    directory = user_directory_from(settings)
-    if directory is None:
-        logging.getLogger(__name__).warning(
-            "nightly reconciliation is off: AUTONOETIC_RECONCILE_DIRECTORY_URL is not set"
-        )
-        return None
+def nightly_schedule_from(settings: Settings, engine: Engine) -> NightlySchedule:
+    """The scheduler's nightly reconciliation; users are listed with ``sync_user_ids()``."""
     return NightlySchedule(
-        directory, request_reconciliation, hour_utc=settings.reconcile_nightly_hour_utc
+        SyncUserDirectory(engine),
+        request_reconciliation,
+        hour_utc=settings.reconcile_nightly_hour_utc,
     )
 
 
@@ -258,7 +253,7 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     configure_logging()
     serve(settings.scheduler_metrics_port)
     engine = make_engine(settings.sync_database_url)
-    nightly = nightly_schedule_from(settings)
+    nightly = nightly_schedule_from(settings, engine)
     stopping = False
 
     def stop(_signum: int, _frame: FrameType | None) -> None:
@@ -269,13 +264,12 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     signal.signal(signal.SIGINT, stop)
     while not stopping:
         claim_and_request(engine, now=system_clock.now())
-        if nightly is not None:
-            try:
-                nightly.tick(system_clock.now())
-            except Exception as exc:  # noqa: BLE001 - polling goes on; retried next round
-                logging.getLogger(__name__).warning(
-                    "nightly reconciliation request failed: %s", type(exc).__name__
-                )
+        try:
+            nightly.tick(system_clock.now())
+        except Exception as exc:  # noqa: BLE001 - polling goes on; retried next round
+            logging.getLogger(__name__).warning(
+                "nightly reconciliation request failed: %s", type(exc).__name__
+            )
         if settings.push_enabled:
             try:
                 claim_and_request_renewals(engine, now=system_clock.now())

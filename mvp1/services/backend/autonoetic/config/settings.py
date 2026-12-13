@@ -188,9 +188,7 @@ class Settings(BaseSettings):
     neo4j_timeout_s: float = Field(default=5.0, gt=0)
     neo4j_retry_after_s: float = Field(default=15.0, ge=0)
     # Nightly reconciliation of the derived stores (REQ-4.8-10, MVP2 3): the scheduler
-    # requests one per user at this UTC hour. It lists users through this read-only login
-    # (the evaluation login in Compose; see autonoetic/projection/nightly.py). Unset: off.
-    reconcile_directory_url: str | None = None
+    # requests one per user at this UTC hour, listing them with sync_user_ids() (0032).
     reconcile_nightly_hour_utc: int = Field(default=2, ge=0, le=23)
     # "ollama" (POST /api/embed), "openai" (an OpenAI-compatible /embeddings, e.g. Gemini),
     # or "http" (Hugging Face text-embeddings-inference). "openai" sends text off the machine,

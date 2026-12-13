@@ -247,10 +247,7 @@ services:
       AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       # Nightly reconciliation of the derived stores (MVP2 3, REQ-4.8-10): one request per
-      # user at this UTC hour. Users are listed through the read-only evaluation login, which
-      # sees synthetic users only (MVP 2 holds synthetic data only); a SECURITY DEFINER
-      # function for the sync role replaces it with the graph_projection migration.
-      AUTONOETIC_RECONCILE_DIRECTORY_URL: postgresql+psycopg://autonoetic_eval:${AUTONOETIC_EVAL_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      # active user at this UTC hour, listed with sync_user_ids() (migration 0032).
       AUTONOETIC_RECONCILE_NIGHTLY_HOUR_UTC: ${AUTONOETIC_RECONCILE_NIGHTLY_HOUR_UTC:-2}
     depends_on:
       migrate: { condition: service_completed_successfully }

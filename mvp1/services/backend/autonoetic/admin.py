@@ -35,10 +35,7 @@ def _users(settings: Settings, explicit: Sequence[str]) -> list[UUID]:
         return [UUID(u) for u in explicit]
     from autonoetic.projection.nightly import user_directory_from
 
-    directory = user_directory_from(settings)
-    if directory is None:
-        raise SystemExit("no user directory configured: pass --user, or set it up (SETUP.md)")
-    return directory.user_ids()
+    return user_directory_from(settings).user_ids()
 
 
 def _backfill_neo4j(settings: Settings, users: list[UUID], echo: Callable[[str], None]) -> int:

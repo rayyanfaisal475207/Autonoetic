@@ -8,13 +8,14 @@ from uuid import UUID
 import pytest
 from prometheus_client import REGISTRY
 from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.service import upload_document
 from autonoetic.projection.nightly import (
     NightlySchedule,
-    SqlUserDirectory,
+    SyncUserDirectory,
     nightly_reconcilers,
     reconcile_nightly,
 )
@@ -145,15 +146,44 @@ def test_orphans_of_deleted_data_are_counted_and_excluded_items_are_not(pipe: Pi
     assert {m["source_item_id"] for _, m in remaining.values()} == {str(kept)}
 
 
-def test_the_directory_login_lists_users_and_the_sync_role_cannot(database: Database) -> None:
+def test_the_sync_role_lists_active_users_and_the_api_role_cannot(database: Database) -> None:
     a = make_tenant(database.app, START, label="dir-a")
     b = make_tenant(database.app, START, label="dir-b")
-    listed = SqlUserDirectory(database.eval).user_ids()
-    assert {a.user_id, b.user_id} <= set(listed)
-    assert SqlUserDirectory(database.sync).user_ids() == []  # RLS: no tenant, no users
+    gone = make_tenant(database.app, START, label="dir-gone")
+    with database.owner.begin() as conn:
+        conn.execute(text("UPDATE users SET status = 'deleted' WHERE id = :u"), {"u": gone.user_id})
+    listed = SyncUserDirectory(database.sync).user_ids()
+    assert {a.user_id, b.user_id} <= set(listed) and gone.user_id not in listed
+    assert listed == sorted(listed)
+    with database.sync.connect() as conn:  # RLS still hides the table itself
+        assert list(conn.execute(text("SELECT id FROM users"))) == []
+    for function in (
+        "sync_user_ids()",
+        "projection_pending_users('neo4j', 10)",
+        "projection_backlog('neo4j')",
+    ):
+        with database.app.connect() as conn, pytest.raises(ProgrammingError):
+            conn.execute(text(f"SELECT {function}"))  # API login: permission denied
+
+    with database.owner.begin() as conn:  # one pending graph row for a
+        conn.execute(
+            text(
+                "INSERT INTO projection_status (user_id, store, item_kind, item_type,"
+                " canonical_id, row_version, fingerprint, state, updated_at) VALUES (:u, 'neo4j',"
+                " 'node', 'Person', gen_random_uuid(), 1, repeat('0', 64), 'pending', now())"
+            ),
+            {"u": a.user_id},
+        )
+    with database.sync.connect() as conn:
+        pending = list(conn.scalars(text("SELECT projection_pending_users('neo4j', 1000)")))
+        backlog = conn.scalar(text("SELECT projection_backlog('neo4j')"))
+    assert a.user_id in pending and b.user_id not in pending
+    assert backlog is not None and backlog >= 1
+    with database.owner.begin() as conn:
+        conn.execute(text("DELETE FROM projection_status WHERE user_id = :u"), {"u": a.user_id})
 
     sent: list[UUID] = []
-    schedule = NightlySchedule(SqlUserDirectory(database.eval), sent.append, hour_utc=2)
+    schedule = NightlySchedule(SyncUserDirectory(database.sync), sent.append, hour_utc=2)
     night = START.replace(hour=1)
     assert schedule.tick(night) == 0  # before the hour
     assert schedule.tick(night + timedelta(hours=1)) == len(listed)

@@ -17,6 +17,17 @@ projector compares what PostgreSQL holds now with these rows and writes only wha
   (``Person`` ...) or relationship type (``WORKS_ON`` ...) from the closed graph vocabulary.
 * The table holds IDs, versions and hashes only, never content.
 
+**Cross-user listings for the sync worker.** RLS hides other users from the sync role, by
+design, so the jobs that run per user (nightly reconciliation, the graph drain, the backlog
+gauge) list users through SECURITY DEFINER functions that return IDs and counts only, like
+``claim_due_syncs`` (0008). They are executable by ``connector_rw`` alone, which only the sync
+worker login has: the API login cannot call them.
+
+* ``sync_user_ids()``: active users; replaces the evaluation-login listing the nightly
+  reconciliation used, which saw synthetic users only.
+* ``projection_pending_users(store, limit)``: users with pending projection rows.
+* ``projection_backlog(store)``: the number of pending rows (the Grafana backlog gauge).
+
 Row-level security like every tenant table (``app_rw`` sees and writes its own rows;
 ``eval_ro`` reads synthetic users only); it is in the isolation suite. ``store`` admits
 ``neo4j`` only: Chroma keeps its own record in ``embedding_refs`` (0006).
@@ -72,6 +83,33 @@ def upgrade() -> None:
           USING (EXISTS (SELECT 1 FROM users u WHERE u.id = projection_status.user_id
                          AND u.data_class = 'synthetic'));
         GRANT SELECT ON projection_status TO eval_ro;
+
+        CREATE FUNCTION sync_user_ids()
+        RETURNS SETOF uuid
+        LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+        AS $$ SELECT id FROM users WHERE status = 'active' ORDER BY id $$;
+        REVOKE ALL ON FUNCTION sync_user_ids() FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION sync_user_ids() TO connector_rw;
+
+        CREATE FUNCTION projection_pending_users(p_store text, p_limit integer)
+        RETURNS SETOF uuid
+        LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+        AS $$
+          SELECT DISTINCT user_id FROM projection_status
+          WHERE store = p_store AND state = 'pending'
+          ORDER BY user_id LIMIT greatest(p_limit, 0)
+        $$;
+        REVOKE ALL ON FUNCTION projection_pending_users(text, integer) FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION projection_pending_users(text, integer) TO connector_rw;
+
+        CREATE FUNCTION projection_backlog(p_store text)
+        RETURNS bigint
+        LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+        AS $$
+          SELECT count(*) FROM projection_status WHERE store = p_store AND state = 'pending'
+        $$;
+        REVOKE ALL ON FUNCTION projection_backlog(text) FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION projection_backlog(text) TO connector_rw;
         """
     )
 

@@ -46,10 +46,18 @@ def test_reembed_is_for_chroma_only(calls: list[tuple[str, Any]]) -> None:
     assert stopped.value.code == 2 and calls == []
 
 
-def test_every_user_needs_a_directory(
+def test_without_named_users_every_listed_user_is_backfilled(
     calls: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("autonoetic.projection.nightly.user_directory_from", lambda s: None)
-    with pytest.raises(SystemExit, match="no user directory"):
-        admin.run(["backfill", "--store", "neo4j"])
-    assert calls == []
+    a, b = uuid4(), uuid4()
+
+    class Directory:
+        def user_ids(self) -> list[Any]:
+            return [a, b]
+
+    def directory(settings: Settings) -> Directory:
+        return Directory()
+
+    monkeypatch.setattr("autonoetic.projection.nightly.user_directory_from", directory)
+    assert admin.run(["backfill", "--store", "neo4j"]) == 0
+    assert calls == [("neo4j", [a, b])]
