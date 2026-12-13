@@ -31,6 +31,9 @@ dependencies = [
     "neo4j==6.4.1",
 ]
 
+[project.scripts]
+autonoetic-admin = "autonoetic.admin:main"
+
 [tool.uv.sources]
 autonoetic-contracts = { workspace = true }
 autonoetic-mock-providers = { workspace = true }

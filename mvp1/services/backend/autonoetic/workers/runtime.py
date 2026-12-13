@@ -64,9 +64,9 @@ from autonoetic.projection.graph.repository import graph_repository_from
 from autonoetic.projection.nightly import TASK as RECONCILE_TASK
 from autonoetic.projection.nightly import (
     NightlySchedule,
-    SqlUserDirectory,
     nightly_reconcilers,
     reconcile_nightly,
+    user_directory_from,
 )
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
@@ -201,15 +201,14 @@ def request_reconciliation(user_id: UUID) -> None:
 def nightly_schedule_from(settings: Settings) -> NightlySchedule | None:
     """The scheduler's nightly reconciliation, or ``None`` (logged) without a directory
     login to list users."""
-    if not settings.reconcile_directory_url:
+    directory = user_directory_from(settings)
+    if directory is None:
         logging.getLogger(__name__).warning(
             "nightly reconciliation is off: AUTONOETIC_RECONCILE_DIRECTORY_URL is not set"
         )
         return None
     return NightlySchedule(
-        SqlUserDirectory(make_engine(settings.reconcile_directory_url)),
-        request_reconciliation,
-        hour_utc=settings.reconcile_nightly_hour_utc,
+        directory, request_reconciliation, hour_utc=settings.reconcile_nightly_hour_utc
     )
 
 
