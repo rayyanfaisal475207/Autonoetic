@@ -797,6 +797,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         )[0][0],
         "identity_id": _google_identity(database, owner),  # Google Sign-In (AU1)
         **_review(database, owner),  # commitments and conflict cards (MVP2 7)
+        "brief_id": _brief(database, owner),  # meeting briefs (MVP2 8)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
@@ -944,6 +945,29 @@ def _review(database: Database, owner: Tenant) -> dict[str, object]:
     return {"commitment_id": commitment, "conflict_id": conflict}
 
 
+def _brief(database: Database, owner: Tenant) -> object:
+    """A project brief of the owner's (MVP2 8), written directly."""
+    with database.owner.begin() as conn:
+        project = conn.execute(
+            text(
+                "INSERT INTO entities (id, user_id, entity_type, display_name, name_key,"
+                " created_at) VALUES (gen_random_uuid(), :u, 'project', 'StudySync',"
+                " 'studysync', now()) RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+        return conn.execute(
+            text(
+                "INSERT INTO meeting_briefs (id, user_id, project_entity_id, status,"
+                " generation_mode, trigger, window_start, generated_at, config_version,"
+                " confidence) VALUES (gen_random_uuid(), :u, :p, 'generated', 'template',"
+                " 'user', now() - interval '30 days', now(), 'test',"
+                ' \'{"evidence": 1, "entity": 1, "freshness": 1}\'::jsonb) RETURNING id'
+            ),
+            {"u": owner.user_id, "p": project},
+        ).scalar_one()
+
+
 def _pending_proposal(database: Database, owner: Tenant) -> object:
     """A pending confirmation of the owner's, written directly (no worker runs here)."""
     version_id = owner_rows(
@@ -1036,6 +1060,14 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
     assert owner_rows(
         database, "SELECT status FROM conflict_groups WHERE id = :g", g=foreign["conflict_id"]
     ) == [("open",)]
+    # ...B's brief was neither opened (viewed) nor given feedback (MVP2 8)...
+    assert owner_rows(
+        database,
+        "SELECT b.status, b.viewed_at, count(f.id) FROM meeting_briefs b"
+        " LEFT JOIN brief_feedback f ON f.brief_id = b.id WHERE b.id = :b"
+        " GROUP BY b.status, b.viewed_at",
+        b=foreign["brief_id"],
+    ) == [("generated", None, 0)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,

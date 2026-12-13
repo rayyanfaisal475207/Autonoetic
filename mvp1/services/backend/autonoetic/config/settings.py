@@ -48,6 +48,8 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
     "webhook": RateLimitSetting(capacity=60, per_minute=60),
     # Identity review answers, merge, unmerge and person deletion (MVP2 1).
     "identity": RateLimitSetting(capacity=60, per_minute=60),
+    # "Prepare me" (MVP2 8): each request runs the brief pipeline with up to two model calls.
+    "brief": RateLimitSetting(capacity=10, per_minute=6),
     "default": RateLimitSetting(capacity=300, per_minute=300),
 }
 

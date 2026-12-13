@@ -155,13 +155,27 @@ def participants_of(session: Session, ctx: BriefContext, event: Event) -> list[P
     ]
 
 
-def _projects(session: Session) -> list[tuple[UUID, str]]:
+def _projects(session: Session, ctx: BriefContext) -> list[tuple[UUID, str]]:
+    """Projects known from a source usable for planning: a fact about them that may be used,
+    or a mention in an item from an allowed source."""
     rows = session.execute(
         text(
-            "SELECT id, display_name FROM entities WHERE entity_type = 'project'"
-            " AND status = 'active' AND id = entity_canonical_id(id)"
-            " ORDER BY display_name, id"
-        )
+            "SELECT e.id, e.display_name FROM entities e WHERE e.entity_type = 'project'"
+            " AND e.status = 'active' AND e.id = entity_canonical_id(e.id)"
+            " AND (EXISTS (SELECT 1 FROM facts f JOIN fact_versions v ON v.fact_id = f.id"
+            "              WHERE entity_canonical_id(f.subject_entity_id) = e.id"
+            "              AND retrieval_eligible('fact_version', v.id, :purpose, true, :now))"
+            "      OR EXISTS (SELECT 1 FROM entity_aliases a"
+            "                 JOIN source_items i ON i.id = a.source_item_id"
+            "                 WHERE entity_canonical_id(a.entity_id) = e.id"
+            "                 AND i.status = 'active' AND i.source_id = ANY(:sources)))"
+            " ORDER BY e.display_name, e.id"
+        ),
+        {
+            "purpose": ctx.purpose.value,
+            "now": ctx.now,
+            "sources": sorted(ctx.allowed_source_ids),
+        },
     ).all()
     return [(r[0], r[1]) for r in rows]
 
@@ -202,7 +216,7 @@ def project_for(
     people = {p.entity_id for p in participants}
     return choose_project(
         works_on_matches(_works_on(session, ctx), people)
-        + keyword_matches(title, _projects(session))
+        + keyword_matches(title, _projects(session, ctx))
     )
 
 

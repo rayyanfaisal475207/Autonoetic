@@ -363,6 +363,697 @@
         "title": "BatchUploadOut",
         "type": "object"
       },
+      "BriefChange": {
+        "additionalProperties": false,
+        "description": "A fact change (before → after, both cited) or a new document version.",
+        "properties": {
+          "after_version_id": {
+            "format": "uuid",
+            "title": "After Version Id",
+            "type": "string"
+          },
+          "before_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Version Id"
+          },
+          "change_kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "change_kind",
+          "description",
+          "after_version_id",
+          "changed_at"
+        ],
+        "title": "BriefChange",
+        "type": "object"
+      },
+      "BriefCommitment": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Action",
+            "type": "string"
+          },
+          "commitment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commitment Id"
+          },
+          "counterparty_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty Entity Id"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "due_precision": {
+            "$ref": "#/components/schemas/TemporalPrecision",
+            "default": "none"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "owner_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Entity Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CommitmentStatus",
+            "default": "open"
+          },
+          "uncertain": {
+            "default": false,
+            "title": "Uncertain",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "action"
+        ],
+        "title": "BriefCommitment",
+        "type": "object"
+      },
+      "BriefConfidence": {
+        "additionalProperties": false,
+        "properties": {
+          "entity": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Entity",
+            "type": "number"
+          },
+          "evidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Evidence",
+            "type": "number"
+          },
+          "freshness": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Freshness",
+            "type": "number"
+          }
+        },
+        "required": [
+          "evidence",
+          "entity",
+          "freshness"
+        ],
+        "title": "BriefConfidence",
+        "type": "object"
+      },
+      "BriefCreateIn": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          }
+        },
+        "title": "BriefCreateIn",
+        "type": "object"
+      },
+      "BriefDeadline": {
+        "additionalProperties": false,
+        "properties": {
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              }
+            ],
+            "title": "Due"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/TemporalPrecision"
+          },
+          "subject": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "subject",
+          "due",
+          "precision"
+        ],
+        "title": "BriefDeadline",
+        "type": "object"
+      },
+      "BriefFeedbackIn": {
+        "properties": {
+          "convincing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convincing"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "section_usefulness",
+                  "citation_relevance",
+                  "convincing",
+                  "missing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "relevant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevant"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          }
+        },
+        "title": "BriefFeedbackIn",
+        "type": "object"
+      },
+      "BriefFeedbackOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "created_at"
+        ],
+        "title": "BriefFeedbackOut",
+        "type": "object"
+      },
+      "BriefOut": {
+        "properties": {
+          "brief": {
+            "$ref": "#/components/schemas/MeetingBrief"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "deliver_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliver At"
+          },
+          "event_start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Start At"
+          },
+          "feedback": {
+            "$ref": "#/components/schemas/FeedbackSummaryOut"
+          },
+          "outdated_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outdated Reason"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "brief",
+          "title",
+          "event_start_at",
+          "deliver_at",
+          "outdated_reason",
+          "replaced_by",
+          "window_start",
+          "citations",
+          "feedback"
+        ],
+        "title": "BriefOut",
+        "type": "object"
+      },
+      "BriefParticipant": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "entity_id": {
+            "format": "uuid",
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "identity_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Identity Confidence",
+            "type": "number"
+          },
+          "last_interaction": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Interaction"
+          },
+          "role_context": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Context"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "entity_id",
+          "display_name",
+          "identity_confidence"
+        ],
+        "title": "BriefParticipant",
+        "type": "object"
+      },
+      "BriefQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/QuestionReason"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "reason"
+        ],
+        "title": "BriefQuestion",
+        "type": "object"
+      },
+      "BriefSlot": {
+        "description": "The slots the pipeline retrieves (REQ-4.12-06).",
+        "enum": [
+          "meeting",
+          "participants",
+          "project_state",
+          "changes_since_last",
+          "commitments",
+          "deadlines",
+          "documents",
+          "open_questions"
+        ],
+        "title": "BriefSlot",
+        "type": "string"
+      },
+      "BriefStatus": {
+        "description": "REQ-4.12-17. ``outdated`` when a newer relevant version appears (REQ-4.12-02, -16).",
+        "enum": [
+          "generated",
+          "viewed",
+          "outdated"
+        ],
+        "title": "BriefStatus",
+        "type": "string"
+      },
+      "BriefSummary": {
+        "properties": {
+          "calendar_event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Event Id"
+          },
+          "deliver_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliver At"
+          },
+          "event_start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Start At"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation_mode": {
+            "title": "Generation Mode",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outdated_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outdated Reason"
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Entity Id"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "calendar_event_id",
+          "project_entity_id",
+          "event_start_at",
+          "status",
+          "generation_mode",
+          "trigger",
+          "generated_at",
+          "deliver_at",
+          "outdated_reason",
+          "replaced_by"
+        ],
+        "title": "BriefSummary",
+        "type": "object"
+      },
       "CalendarOut": {
         "properties": {
           "access_role": {
@@ -798,6 +1489,14 @@
         "title": "CaseResultOut",
         "type": "object"
       },
+      "ChangeKind": {
+        "enum": [
+          "fact_version",
+          "document_version"
+        ],
+        "title": "ChangeKind",
+        "type": "string"
+      },
       "ChatCitationOut": {
         "properties": {
           "claim_index": {
@@ -1142,6 +1841,40 @@
         "title": "CheckOut",
         "type": "object"
       },
+      "CitationOut": {
+        "properties": {
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "history": {
+            "title": "History",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "kind",
+          "label",
+          "history"
+        ],
+        "title": "CitationOut",
+        "type": "object"
+      },
       "CitedItemOut": {
         "properties": {
           "id": {
@@ -1159,6 +1892,46 @@
           "title"
         ],
         "title": "CitedItemOut",
+        "type": "object"
+      },
+      "CitedText": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "text"
+        ],
+        "title": "CitedText",
         "type": "object"
       },
       "CommitmentConfirmIn": {
@@ -1292,6 +2065,17 @@
         ],
         "title": "CommitmentOut",
         "type": "object"
+      },
+      "CommitmentStatus": {
+        "description": "Status of a commitment (``commitments.status``, REQ-4.12-08).\n\n``uncertain`` is set by the world-state service when the owner is not established; an\nextraction proposal never claims it (it carries ``owner_confidence`` instead).",
+        "enum": [
+          "open",
+          "done",
+          "cancelled",
+          "uncertain"
+        ],
+        "title": "CommitmentStatus",
+        "type": "string"
       },
       "CommitmentStatusIn": {
         "properties": {
@@ -2291,6 +3075,39 @@
           "current_version"
         ],
         "title": "DocumentOut",
+        "type": "object"
+      },
+      "DocumentToReview": {
+        "additionalProperties": false,
+        "properties": {
+          "document_version_id": {
+            "format": "uuid",
+            "title": "Document Version Id",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "why": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "document_version_id",
+          "why"
+        ],
+        "title": "DocumentToReview",
         "type": "object"
       },
       "DriveDisconnectIn": {
@@ -3319,6 +4136,61 @@
         "title": "FeedbackOut",
         "type": "object"
       },
+      "FeedbackSummaryOut": {
+        "properties": {
+          "citations": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Citations",
+            "type": "object"
+          },
+          "convincing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convincing"
+          },
+          "missing_reports": {
+            "title": "Missing Reports",
+            "type": "integer"
+          },
+          "section_ratings": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Section Ratings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "section_ratings",
+          "citations",
+          "convincing",
+          "missing_reports"
+        ],
+        "title": "FeedbackSummaryOut",
+        "type": "object"
+      },
+      "GenerationMode": {
+        "description": "How the brief's content was produced (REQ-4.12-10, REQ-4.12-12).",
+        "enum": [
+          "model",
+          "structured_only",
+          "template",
+          "minimal"
+        ],
+        "title": "GenerationMode",
+        "type": "string"
+      },
       "GmailAccountOut": {
         "properties": {
           "account_id": {
@@ -4189,6 +5061,197 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "MeetingBrief": {
+        "additionalProperties": false,
+        "description": "The stored and served brief: the sections plus the run record (REQ-4.12-17).",
+        "properties": {
+          "agent_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Run Id"
+          },
+          "brief_id": {
+            "format": "uuid",
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "calendar_event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Event Id"
+          },
+          "changes_since_last": {
+            "items": {
+              "$ref": "#/components/schemas/BriefChange"
+            },
+            "title": "Changes Since Last",
+            "type": "array"
+          },
+          "commitments": {
+            "items": {
+              "$ref": "#/components/schemas/BriefCommitment"
+            },
+            "title": "Commitments",
+            "type": "array"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/BriefConfidence"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "deadlines": {
+            "items": {
+              "$ref": "#/components/schemas/BriefDeadline"
+            },
+            "title": "Deadlines",
+            "type": "array"
+          },
+          "documents_to_review": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentToReview"
+            },
+            "title": "Documents To Review",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "generation_mode": {
+            "$ref": "#/components/schemas/GenerationMode"
+          },
+          "meeting_purpose": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CitedText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_access": {
+            "items": {
+              "$ref": "#/components/schemas/MissingAccess"
+            },
+            "title": "Missing Access",
+            "type": "array"
+          },
+          "narrative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CitedText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outdated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outdated At"
+          },
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/BriefParticipant"
+            },
+            "title": "Participants",
+            "type": "array"
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Entity Id"
+          },
+          "project_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/BriefQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "slot_status": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SlotStatus"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/BriefSlot"
+            },
+            "title": "Slot Status",
+            "type": "object"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BriefStatus",
+            "default": "generated"
+          },
+          "talking_points": {
+            "items": {
+              "$ref": "#/components/schemas/CitedText"
+            },
+            "title": "Talking Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "brief_id",
+          "generation_mode",
+          "generated_at",
+          "config_version",
+          "confidence"
+        ],
+        "title": "MeetingBrief",
+        "type": "object"
+      },
       "MergeIn": {
         "properties": {
           "merge_entity_id": {
@@ -4237,6 +5300,121 @@
         ],
         "title": "MergedEntityOut",
         "type": "object"
+      },
+      "Milestone": {
+        "additionalProperties": false,
+        "properties": {
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "title"
+        ],
+        "title": "Milestone",
+        "type": "object"
+      },
+      "MissingAccess": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "effect": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Effect",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/MissingReason"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/MissingSource"
+          }
+        },
+        "required": [
+          "source_type",
+          "reason",
+          "effect"
+        ],
+        "title": "MissingAccess",
+        "type": "object"
+      },
+      "MissingReason": {
+        "enum": [
+          "not_connected",
+          "disconnected",
+          "not_selected",
+          "excluded",
+          "not_allowed",
+          "unavailable"
+        ],
+        "title": "MissingReason",
+        "type": "string"
+      },
+      "MissingSource": {
+        "enum": [
+          "calendar",
+          "upload",
+          "google_drive",
+          "gmail"
+        ],
+        "title": "MissingSource",
+        "type": "string"
       },
       "ModeOut": {
         "properties": {
@@ -4707,6 +5885,74 @@
         },
         "title": "ProfileUpdate",
         "type": "object"
+      },
+      "ProjectState": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/Milestone"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Entity Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "summary": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_ids",
+          "summary"
+        ],
+        "title": "ProjectState",
+        "type": "object"
+      },
+      "QuestionReason": {
+        "enum": [
+          "conflict",
+          "missing_evidence",
+          "uncertain_owner"
+        ],
+        "title": "QuestionReason",
+        "type": "string"
       },
       "QuietHours": {
         "additionalProperties": false,
@@ -5345,6 +6591,15 @@
         "title": "SignInMethodsOut",
         "type": "object"
       },
+      "SlotStatus": {
+        "enum": [
+          "filled",
+          "empty",
+          "unavailable"
+        ],
+        "title": "SlotStatus",
+        "type": "string"
+      },
       "SnoozeIn": {
         "properties": {
           "hours": {
@@ -5766,6 +7021,15 @@
         ],
         "title": "SyncStatusOut",
         "type": "object"
+      },
+      "TemporalPrecision": {
+        "enum": [
+          "date",
+          "datetime",
+          "none"
+        ],
+        "title": "TemporalPrecision",
+        "type": "string"
       },
       "UnreadOut": {
         "properties": {
@@ -6496,6 +7760,163 @@
         "tags": [
           "auth"
         ]
+      }
+    },
+    "/api/v1/briefs": {
+      "get": {
+        "operationId": "list_briefs_api_v1_briefs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BriefSummary"
+                  },
+                  "title": "Response List Briefs Api V1 Briefs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Briefs"
+      },
+      "post": {
+        "description": "Prepare me: make a brief for a calendar event, a project or both, now.",
+        "operationId": "create_brief_api_v1_briefs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Brief"
+      }
+    },
+    "/api/v1/briefs/{brief_id}": {
+      "get": {
+        "operationId": "get_brief_api_v1_briefs__brief_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Brief"
+      }
+    },
+    "/api/v1/briefs/{brief_id}/feedback": {
+      "post": {
+        "description": "Step 12: feedback on a brief, a section or a citation.",
+        "operationId": "brief_feedback_api_v1_briefs__brief_id__feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BriefFeedbackIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefFeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Brief Feedback"
       }
     },
     "/api/v1/calendar/events": {

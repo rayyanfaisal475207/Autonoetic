@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 # Bump when DEFAULT_RATE_LIMITS changes, so evidence and dashboards can name the policy.
-RATE_LIMIT_POLICY_VERSION = "2026-12-13"
+RATE_LIMIT_POLICY_VERSION = "2026-12-13.2"
 
 AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, IDENTITY, DEFAULT = (
     "auth",
@@ -53,6 +53,7 @@ AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, IDENTITY, DEFAULT = (
     "default",
 )
 AUTH_GOOGLE = "auth_google"  # Google Sign-In (AU1)
+BRIEF = "brief"  # "Prepare me": one brief pipeline run, with model calls (MVP2 8)
 
 # (method, route path template) -> route class. Everything else is "default".
 ROUTE_CLASSES: dict[tuple[str, str], str] = {
@@ -83,6 +84,9 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/entities/{entity_id}/merge"): IDENTITY,
     ("POST", "/api/v1/entities/{entity_id}/unmerge"): IDENTITY,
     ("DELETE", "/api/v1/entities/{entity_id}"): IDENTITY,
+    # Meeting briefs (MVP2 8): generating runs the pipeline; feedback is the user's answer.
+    ("POST", "/api/v1/briefs"): BRIEF,
+    ("POST", "/api/v1/briefs/{brief_id}/feedback"): FEEDBACK,
     # Counted per channel (Calendar, Drive) or per client IP (Pub/Sub); never per user.
     ("POST", "/api/v1/webhooks/google"): WEBHOOK,
     ("POST", "/api/v1/webhooks/pubsub"): WEBHOOK,
