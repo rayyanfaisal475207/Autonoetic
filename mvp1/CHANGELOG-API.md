@@ -11,6 +11,7 @@ Condition C retrieves with the graph too: from the entities a question names, at
 | Route | Change |
 |---|---|
 | `POST /chat/sessions/{chat_session_id}/messages` | Two optional booleans, `graph` and `temporal`, for the evaluation's ablations (C−graph, C−temporal): `false` switches the graph retriever or temporal memory off for this question. Like `condition`, accepted only outside production environments (422 there); left out, both are on. The answer's `trace` records `switches`, the `retrievers` that ran, each retrieved item's `retrievers`, `ranks` and `independence_group`, and `graph` (`source`, `status`, `flags`) when the graph retriever ran. A regenerated answer keeps its question's switches. |
+| `GET /chat/messages/{message_id}`, `GET /chat/sessions/{chat_session_id}/messages` | Each message gains `disclosures` (`missing_access`: some of the user's sources are withheld from retrieval; `stale`, `conflicting`: about the evidence the answer cites) and `flags` (`graph_unavailable` when the graph retriever answered from PostgreSQL, REQ-4.8-09). The answer's `trace` gains `package`, the evidence package v2: items with source type, authority, reliability, evidence time, freshness, independence group, retrievers and ranks, reason codes and graph paths (IDs and codes only), `conflicts`, `sufficiency`, `blocked` (`{reason, unit, count}`, never IDs or content) and `flags`. |
 
 ## 2026-12-13 — MVP2 7 conflict cards (REQ-4.11-07, REQ-4.19-03)
 

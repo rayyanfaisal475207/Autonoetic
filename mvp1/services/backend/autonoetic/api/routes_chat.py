@@ -143,6 +143,11 @@ class ChatMessageOut(BaseModel):
     regenerated_from: UUID | None = None
     trace: dict[str, Any] | None = None
     run: AgentRunOut | None = None
+    # What the answer discloses (MVP2 6): ``missing_access`` (some of the user's sources could
+    # not be used), ``stale`` and ``conflicting`` (about the evidence it cites).
+    disclosures: list[str] = []
+    # ``graph_unavailable``: the graph retriever answered from PostgreSQL (REQ-4.8-09).
+    flags: list[str] = []
 
 
 def get_answers(request: Request) -> AnswerDeps:
@@ -170,8 +175,11 @@ def _out(
     trace: dict[str, Any] | None = None,
     run: AgentRun | None = None,
     found: dict[tuple[str, UUID], Label] | None = None,
+    recorded: dict[str, Any] | None = None,
 ) -> ChatMessageOut:
     found = found or {}
+    recorded = recorded if recorded is not None else (trace or {})
+    package = recorded.get("package") or {}
     return ChatMessageOut(
         id=message.id,
         role=message.role,
@@ -213,6 +221,8 @@ def _out(
         )
         if run is not None
         else None,
+        disclosures=list(recorded.get("disclosures") or []),
+        flags=list(package.get("flags") or []),
     )
 
 
@@ -298,7 +308,22 @@ def list_messages(
         for c in citations:
             by_message.setdefault(c.message_id, []).append(c)
         found = _labels(session, list(citations), clock.now())
-        return [_out(m, by_message.get(m.id, []), found=found) for m in messages]
+        runs = [m.run_id for m in messages if m.run_id is not None]
+        stored = (
+            session.scalars(select(DecisionTrace).where(DecisionTrace.run_id.in_(runs))).all()
+            if runs
+            else []
+        )
+        traces = {t.run_id: t.trace for t in stored}
+        return [
+            _out(
+                m,
+                by_message.get(m.id, []),
+                found=found,
+                recorded=traces.get(m.run_id) if m.run_id else None,
+            )
+            for m in messages
+        ]
 
 
 @router.get("/messages/{message_id}", response_model=ChatMessageOut)

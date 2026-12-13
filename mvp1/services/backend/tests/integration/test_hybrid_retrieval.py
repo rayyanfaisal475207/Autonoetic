@@ -292,3 +292,74 @@ def test_copies_of_one_origin_are_one_independence_group(
     assert len(groups) == len({c.source_item_id for c in chunks})  # one group per document
     for c in found:
         assert c.meta["source_type"] == "upload" and c.meta["evidence_time"]
+
+
+def test_the_package_v2_records_sources_groups_retrievers_and_the_graph_flag(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    built(pipe, tenant, script)
+    answers.on(
+        "Who supervises",
+        {"claims": [{"text": "Dr. Ayesha Malik supervises it.", "cite": "Dr. Ayesha Malik"}]},
+    )
+    answer = ask(chat, "Who supervises Bilal Ahmed's work?")
+    package = answer["trace"]["package"]
+    assert package["version"] == 2 and package["flags"] == ["graph_unavailable"]
+    assert answer["flags"] == ["graph_unavailable"]
+    assert package["retrievers"] == ["structured", "keyword", "semantic", "graph"]
+    assert package["sufficiency"]["method"] == "rules"
+    for item in package["items"]:
+        assert item["source_type"] == "upload" and item["independence_group"].startswith("og_")
+        assert item["retriever"] and item["reasons"][0].startswith("retrieved_by_")
+        assert "text" not in item  # IDs, codes and scores only
+    pathed = [i for i in package["items"] if i["graph_paths"]]
+    assert pathed and all("connected_by_graph_path" in i["reasons"] for i in pathed)
+    assert answer["disclosures"] == []
+
+
+def test_withheld_sources_are_disclosed_as_missing_access_without_their_content(
+    pipe: Pipeline, tenant: Tenant, script: Script, chat: TestClient
+) -> None:
+    built(pipe, tenant, script)
+    with pipe.db.owner.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE sources SET retained_data_policy = 'excluded',"
+                " retrieval_blocked_reason = 'excluded'"
+                " WHERE user_id = :u AND source_type = 'upload'"
+            ),
+            {"u": tenant.user_id},
+        )
+    answer = ask(chat, "When is the final year project due?")
+    assert answer["status"] == "abstained" and answer["disclosures"] == ["missing_access"]
+    package = answer["trace"]["package"]
+    assert package["items"] == [] and answer["trace"]["retrieved"] == []
+    # Counted, never named: one excluded source, and what the retrievers found in it.
+    item, source = package["blocked"]
+    assert source == {"reason": "excluded", "unit": "source", "count": 1}
+    assert item["reason"] == "excluded" and item["unit"] == "item" and item["count"] >= 2
+
+
+def test_stale_cited_evidence_is_disclosed(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    built(pipe, tenant, script)
+    with pipe.db.owner.begin() as conn:
+        conn.execute(
+            text("UPDATE fact_versions SET stale_after = :t WHERE user_id = :u"),
+            {"t": pipe.clock.now() - timedelta(days=1), "u": tenant.user_id},
+        )
+    answers.on(
+        "When is the final year project due",
+        # "has deadline" is in the fact's rendering only: the claim cites the stale fact.
+        {"claims": [{"text": "It is due on Saturday 12 December 2026.", "cite": "has deadline"}]},
+    )
+    answer = ask(chat, "When is the final year project due?")
+    assert answer["status"] == "answered", answer["reason_code"]
+    stale_items = [
+        i for i in answer["trace"]["package"]["items"] if i["freshness_state"] == "stale"
+    ]
+    assert stale_items and all("may_be_out_of_date" in i["reasons"] for i in stale_items)
+    cited = {c["evidence_ref"] for c in answer["citations"]}
+    assert cited & {i["canonical_id"] for i in stale_items}
+    assert answer["disclosures"] == ["stale"]

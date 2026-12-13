@@ -2110,6 +2110,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Disclosures
+             * @default []
+             */
+            disclosures?: string[];
+            /**
+             * Flags
+             * @default []
+             */
+            flags?: string[];
             /** Grounding */
             grounding: string | null;
             /**

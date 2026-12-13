@@ -941,6 +941,22 @@
             "title": "Created At",
             "type": "string"
           },
+          "disclosures": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Disclosures",
+            "type": "array"
+          },
+          "flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
           "grounding": {
             "anyOf": [
               {

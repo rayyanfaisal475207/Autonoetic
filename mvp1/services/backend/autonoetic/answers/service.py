@@ -33,6 +33,7 @@ from typing import Any
 from uuid import UUID
 
 from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.ids import uuid7
 from sqlalchemy import Engine
 
 from autonoetic.answers import evidence as sufficiency_judge
@@ -41,6 +42,7 @@ from autonoetic.answers.evidence import EvidencePackage, build_package, judge_su
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION, AnswerClaim, generate
 from autonoetic.answers.grounding import ClaimCheck, check_claim, check_claims, judge_claims
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.evidence.package import blocked_counts, disclosures, package_v2
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.graph.repository import GraphRepository
@@ -129,6 +131,8 @@ class AnswerResult:
     latency_ms: float = 0.0
     steps: Steps = field(default_factory=Steps)  # timed steps of the run
     usage: RunUsage = field(default_factory=RunUsage)  # the run's model calls
+    # What the answer must disclose (MVP2 6): missing_access, stale, conflicting.
+    disclosures: list[str] = field(default_factory=list)
 
     @property
     def retrieval_ms(self) -> float | None:
@@ -207,6 +211,11 @@ class Retrieval:
     candidates: list[Candidate]
     retrievers: list[str]  # the retrievers that ran, in fusion order
     graph: GraphRetrieval | None = None  # None: the graph retriever did not run
+    blocked: list[dict[str, Any]] = field(default_factory=list)  # refused, by access reason
+
+    @property
+    def flags(self) -> tuple[str, ...]:
+        return self.graph.flags if self.graph is not None else ()
 
 
 class TimedEmbedder:
@@ -294,13 +303,18 @@ def _retrieve(
                 if graph.ran:
                     names.append("graph")
                     lists.append(graph.candidates)
-        lists = [revalidate(session, ranked, plan, include_history=history) for ranked in lists]
+        dropped: set[tuple[str, UUID]] = set()
+        lists = [
+            revalidate(session, ranked, plan, include_history=history, dropped=dropped)
+            for ranked in lists
+        ]
+        blocked = blocked_counts(session, dropped, include_history=history, now=plan.time_point)
         fused = fuse(lists, limit=PACKAGE_LIMIT)
         fused = hydrate_chunks(session, fused)
         fused = annotate(session, fact_sources(session, fused))
         if not switches.temporal:
             fused = [replace(c, meta={**c.meta, "stale": False}) for c in fused]
-        return Retrieval(fused, list(dict.fromkeys(names)), graph)
+        return Retrieval(fused, list(dict.fromkeys(names)), graph, blocked)
 
 
 # A sentence about an earlier value. A question about the present does not ask for it, and a
@@ -480,6 +494,18 @@ def answer_run(
                 claims, include_history=plan.include_history, past_filter=past_filter
             )
         text = " ".join(c.text for c in claims)
+        cited = [label for c in claims for label in c.evidence]
+        disclosed = disclosures(package, cited, retrieval.blocked)
+        trace["disclosures"] = disclosed
+        trace["package"] = package_v2(
+            package,
+            package_id=uuid7(now),
+            time_point=plan.time_point,
+            retrievers=retrieval.retrievers,
+            blocked=retrieval.blocked,
+            flags=retrieval.flags,
+            graph=trace.get("graph"),
+        )
         return AnswerResult(
             status,
             text,
@@ -493,6 +519,7 @@ def answer_run(
             round((time.perf_counter() - started) * 1000, 3),
             steps,
             usage,
+            disclosed,
         )
 
     if condition is not Condition.A:
