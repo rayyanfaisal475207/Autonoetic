@@ -405,6 +405,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conflicts */
+        get: operations["list_conflicts_api_v1_conflicts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conflicts/{conflict_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conflict */
+        get: operations["get_conflict_api_v1_conflicts__conflict_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conflicts/{conflict_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Conflict
+         * @description Keep, choose other or mark both wrong: the choice becomes a user correction.
+         */
+        post: operations["resolve_conflict_api_v1_conflicts__conflict_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections": {
         parameters: {
             query?: never;
@@ -1859,6 +1913,140 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /** CardEpisode */
+        CardEpisode: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened Reason */
+            opened_reason: string;
+            /** Resolution */
+            resolution: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved Reason */
+            resolved_reason: string | null;
+            /** Status */
+            status: string;
+        };
+        /** CardEvidence */
+        CardEvidence: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Quote */
+            quote: string;
+            /** Role */
+            role: string;
+            /** Version No */
+            version_no: number;
+        };
+        /** CardResolution */
+        CardResolution: {
+            /** Choice */
+            choice: string;
+            /** Chosen Version Id */
+            chosen_version_id: string | null;
+            /**
+             * Correction Version Id
+             * Format: uuid
+             */
+            correction_version_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+        };
+        /** CardSource */
+        CardSource: {
+            /** Copies */
+            copies: number;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Evidence */
+            evidence: components["schemas"]["CardEvidence"][];
+        };
+        /** CardSubject */
+        CardSubject: {
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Self */
+            is_self: boolean;
+            /** Name */
+            name: string;
+        };
+        /** CardVersion */
+        CardVersion: {
+            /** Claim Status */
+            claim_status: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Evidence Time
+             * Format: date-time
+             */
+            evidence_time: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Current */
+            is_current: boolean;
+            /** Selection Reason Code */
+            selection_reason_code: string;
+            /** Selection Reason Detail */
+            selection_reason_detail: string | null;
+            /** Source Authority */
+            source_authority: string;
+            /** Sources */
+            sources: components["schemas"]["CardSource"][];
+            /** Value Display */
+            value_display: string;
+            /** Verification */
+            verification: string;
+        };
         /** CaseResultOut */
         CaseResultOut: {
             /** Case Id */
@@ -2116,6 +2304,88 @@ export interface components {
             proposal_id: string;
             /** Summary */
             summary: string;
+        };
+        /** ConflictCard */
+        ConflictCard: {
+            /** Can Keep */
+            can_keep: boolean;
+            /** Choosable Version Ids */
+            choosable_version_ids: string[];
+            /** Current Reason Code */
+            current_reason_code: string | null;
+            /** Current Version Id */
+            current_version_id: string | null;
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Group Status */
+            group_status: string;
+            /** History */
+            history: components["schemas"]["CardEpisode"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Needs Review */
+            needs_review: boolean;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened Reason */
+            opened_reason: string;
+            /** Predicate */
+            predicate: string;
+            /** Qualifier */
+            qualifier: string | null;
+            /** Resolution */
+            resolution: string | null;
+            /** Resolutions */
+            resolutions: components["schemas"]["CardResolution"][];
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved Reason */
+            resolved_reason: string | null;
+            /** Row Version */
+            row_version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved";
+            subject: components["schemas"]["CardSubject"] | null;
+            /** Undo Correction Id */
+            undo_correction_id: string | null;
+            /** Undo Until */
+            undo_until: string | null;
+            /** Versions */
+            versions: components["schemas"]["CardVersion"][];
+        };
+        /** ConflictListOut */
+        ConflictListOut: {
+            /** Cards */
+            cards: components["schemas"]["ConflictCard"][];
+            /** Open Count */
+            open_count: number;
+            /** Resolved Count */
+            resolved_count: number;
+        };
+        /** ConflictResolveIn */
+        ConflictResolveIn: {
+            /** Choice */
+            choice?: ("keep" | "choose" | "both_wrong") | null;
+            /** Note */
+            note?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Version Id */
+            version_id?: string | null;
         };
         /** ConnectionOut */
         ConnectionOut: {
@@ -4470,6 +4740,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommitmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conflicts_api_v1_conflicts_get: {
+        parameters: {
+            query?: {
+                status?: ("open" | "resolved") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_conflict_api_v1_conflicts__conflict_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictCard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_conflict_api_v1_conflicts__conflict_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConflictResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictCard"];
                 };
             };
             /** @description Validation Error */

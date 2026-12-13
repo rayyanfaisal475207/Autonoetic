@@ -1,7 +1,7 @@
-"""MVP2 7: commitments have no outbound call path (REQ-4.19-05, SAFE).
+"""MVP2 7: commitments and conflict review have no outbound call path (REQ-4.19-05, SAFE).
 
 Third parties are never contacted: "awaiting others" records the user's view only. This walks
-every module the commitment code imports, transitively within
+every module the commitment and conflict-review code imports, transitively within
 ``autonoetic``, and checks that none of them can reach the network or another person: no HTTP,
 socket or mail library, and none of the product's own modules that call out (connectors, the
 model gateway, push channels). The integration tests run the same flows with every socket,
@@ -20,6 +20,9 @@ ROOTS = (
     "autonoetic.commitments.owner",
     "autonoetic.commitments.views",
     "autonoetic.commitments.actions",
+    "autonoetic.conflicts",
+    "autonoetic.conflicts.cards",
+    "autonoetic.conflicts.resolve",
     "autonoetic.memory.commitments",
 )
 # Libraries that open connections or send mail.
@@ -109,7 +112,7 @@ def test_the_roots_exist() -> None:
 def test_no_network_or_mail_library_is_reachable() -> None:
     modules, external = closure()
     assert "autonoetic.commitments.actions" in modules  # the walk really ran
-    assert "autonoetic.memory.entities" in modules  # ...through to the memory it uses
+    assert "autonoetic.world_state.transitions" in modules  # ...through to the world state
     assert not external & NETWORK, sorted(external & NETWORK)
 
 
