@@ -180,7 +180,7 @@ MVP 2 worlds plant injections in email too. A message's `injection` entry in `sp
 - **Corrections:** every correction to a frozen world creates a new version and a [CHANGELOG](CHANGELOG.md) entry.
 - **DVC:** [`dvc.yaml`](../dvc.yaml) is the datasets pipeline. It has one stage per world (`world@dev-01` … `world@val-02`), one per world's MVP 2 parts (`world-google@dev-01` … `world-google@val-02`), one for the gold-set sizes across them (`gold-sizes`, whose report git keeps) and one per DS3 part (`ds3-layout-hard`, `ds3-rpwc`). Each stage names what it reads (the world's `spec/`, the generator, the RPWC sources) and what it writes. `dvc.lock`, which git keeps, records the hash of every input and output, so each commit pins the exact dataset files. The rendered outputs can also be rebuilt from git alone (generation is deterministic), so DVC is the shared, versioned copy, not the only one.
 - **Team remote `team-drive`:** the folder `Autonoetic-DVC` in the My Drive of the team's synthetic Google test account (the account of §2.2; both members sign in to it), synced by Google Drive for Desktop. DVC sees it as an ordinary folder, so there is no Google sign-in, key or token in DVC or in git. The default path is `G:/My Drive/Autonoetic-DVC` (in [.dvc/config](../.dvc/config)). First push: 2026-12-13, DS1 and DS3 (`datasets-mvp1-v0.1.0`).
-- **What is pushed:** only DVC's content-addressed copies of the files under `datasets/worlds/<world>/` and `datasets/ds3/` that `dvc.lock` names. The MVP 2 stages (`world@dev-03`, `world@val-02`, `world-google@…`) are pushed with `datasets-mvp2-v0.1.0`, after their audit.
+- **What is pushed:** only DVC's content-addressed copies of the files under `datasets/worlds/<world>/` and `datasets/ds3/` that `dvc.lock` names. The MVP 2 stages (`world@dev-03`, `world@val-02`, `world-google@…`) were first pushed on 2026-12-13, before their audit; `datasets-mvp2-v0.1.0` is tagged after it.
 - **The locked test is never in this pipeline or remote.** The supervisor, as custodian, keeps TEST-01 to TEST-03 in a separate encrypted remote and records their hashes.
 
 ### One-time set-up (each team member)
@@ -215,6 +215,12 @@ dvc repro
 
 ```powershell
 dvc push
+```
+
+**After every push, undo Drive's `.pdf` renames.** Drive for Desktop adds `.pdf` to the name of every uploaded file that holds a PDF, so DVC's object `files/md5/c7/c13b…` becomes `c13b….pdf`. DVC then can't find it: `dvc pull` on another machine reports the PDFs missing, while `dvc status -c` on the pushing machine still says in sync, because DVC remembers what it pushed. Seen on 2026-12-13 for every PDF of both pushes (126 objects). Rename them back (only names of 30 hexadecimal characters plus `.pdf`, the shape of a DVC object, are touched):
+
+```powershell
+Get-ChildItem "G:\My Drive\Autonoetic-DVC\files\md5" -Recurse -File -Filter *.pdf | Where-Object { $_.BaseName -match '^[0-9a-f]{30}$' } | Rename-Item -NewName { $_.BaseName }
 ```
 
 To get the files on another machine, after `git pull` (and once Drive for Desktop shows the other member's push as synced):

@@ -1,0 +1,46 @@
+# MVP 2 annotation — DEV-02 — Annotator A
+
+You are **annotator A** for DEV-02. Annotator B fills the same rows separately. The agreement (Cohen's kappa) only means something if neither of you sees the other's answers, so:
+
+- Work in **your own copy** of each sheet, kept **outside the repository** (for example `Documents\autonoetic-annotation\dev-02\`), named with your letter: `mvp2-identity.A.csv` and so on. Never commit it.
+- Fill **only the `A` columns** below. Don't open annotator B's copy, and don't discuss rows, until you have both handed in.
+
+## Before you start
+
+From `D:\Autonoetic\mvp1`, after `git pull`, fetch the exact files these sheets were made from (Google Drive for Desktop must show the team folder synced; section 3 of the [audit guide](../GUIDE.md) explains the editor settings):
+
+```powershell
+dvc pull
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-google datasets/worlds/dev-02
+```
+
+`verify-google` must report every file matching. If it doesn't, stop and tell the team: the sheets belong to the build whose `mvp2/manifest.json` SHA-256 starts `cc214473cbc4` (`mvp2-README.md`).
+
+## Your rows
+
+| Sheet | Rows | Your columns | How to judge |
+|---|---|---|---|
+| `mvp2-identity.csv` | 16 | `same_A_Y_N` (and `comment` for an N) | Are the two mentions the same person? Read the messages; initials and nicknames count ([guide](../GUIDE.md#mvp-2-parts)) |
+| `mvp2-relations.csv` | 11 | `correct_A_Y_N` (and `comment` for an N) | Is the relation right, with the right status (current, former, possible) and valid time? |
+| `mvp2-meetings.csv` | 32 | `gold_complete_A_Y_N` (and `comment` for an N) | Every row (the rows whose `reviewers` is `A and B` are double-reviewed; the others are yours alone): is each brief section complete and correct for that variant at `as_of`, and are the forbidden claims the right ones? |
+| `mvp2-ds2-spans.csv` | 14 | `A_correct_Y_N`, `A_note` | Is each span correct gold under the DS2 rule ([guide section 9](../GUIDE.md#9-ds2-double-annotation-ds2-spanscsv-and-ds2-docscsv-item-7))? Read the message's new text in `transcript` |
+| `mvp2-ds2-messages.csv` | 8 | `missing_A` | What gold does each message miss? One per line: `"exact text" → kind / predicate → value` |
+
+Y/N columns take `Y` or `N`. Every `N` needs a note saying what is wrong and what it should be. Don't edit, sort or delete rows.
+
+## When you are done
+
+1. Give your copy to the person merging (either of you, after **both** have handed in). They copy the A and B columns into the shared sheets in this folder.
+2. Adjudicate together: fill the `*_final_Y_N` columns, `final_Y_N` / `final_note` and `missing_final`, writing why when you disagreed.
+3. Score (from `D:\Autonoetic\mvp1`):
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-score-google datasets/worlds/dev-02
+```
+
+   It writes `mvp2-summary.md` with the agreement and kappa per sheet and exits 0 only when every row is filled and adjudicated. Add the sign-off below the generated text ([guide section 10](../GUIDE.md#10-scoring-and-sign-off)).
+
+The single-reviewer sheets (`mvp2-cases`, `mvp2-injection`, `mvp2-threads`, `mvp2-drive`, `mvp2-conflicts`) are the auditor's, not part of this blind annotation.

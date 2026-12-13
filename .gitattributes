@@ -9,3 +9,5 @@ model-eval/datasets/RPWC_v2/** text eol=lf
 # The mock Drive serves fixture content byte for byte and derives md5Checksum and size from it,
 # so the fixtures keep LF on every machine (same checksums on Windows and Linux CI).
 mvp1/tools/mock-providers/fixtures/** text eol=lf
+# The gold-sizes report is a DVC output that git keeps (cache: false), so DVC hashes it byte for byte too.
+mvp1/datasets/audit/gold-sizes.md text eol=lf
