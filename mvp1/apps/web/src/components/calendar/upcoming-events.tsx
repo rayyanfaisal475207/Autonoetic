@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { PrepareMe } from "@/components/briefs/prepare-me";
 import { PanelError, Pending } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { api, type CalendarEvent, queryKeys, unwrap } from "@/lib/api";
@@ -94,6 +95,9 @@ export function UpcomingEvents({ timeZone, syncedAt }: { timeZone: string; synce
                     {event.recurring_event_id && !cancelled ? <Badge>Moved occurrence</Badge> : null}
                     {event.location ? <span className="text-muted-foreground">· {event.location}</span> : null}
                     <span className="ml-auto text-xs text-muted-foreground">{event.calendar}</span>
+                    {cancelled ? null : (
+                      <PrepareMe eventId={event.id} label={`Prepare me for ${event.title ?? "this event"}`} />
+                    )}
                   </li>
                 );
               })}

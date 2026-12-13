@@ -5,6 +5,9 @@ intervention score. Whether to show it is decided later, by the gates (``gates.p
 
 * ``meeting_prep_due``: a timed Calendar event soon whose title links to documents (a shared
   distinctive term with a document title, or a named entity those documents state facts about).
+  When a brief was made ahead for the event (MVP2 8), the card is that brief, delivered at its
+  fixed lead time (T−2 h, A19) and opening it; before then the event gets no card, except when
+  the user asks ("Suggest now").
 * ``deadline_at_risk``: a current (or disputed) ``has_deadline`` / ``due_date`` fact due
   soon. v0's slack rule has no effort estimate: a deadline is at risk inside its lead window.
 * ``commitment_due``: a commitment the user confirmed, due soon: only the user's own, with an
@@ -176,7 +179,74 @@ def _best_chunk(session: Session, item_id: UUID, terms: set[str]) -> UUID | None
     return best[1] if best else None
 
 
+@dataclass(frozen=True)
+class ReadyBrief:
+    brief_id: UUID
+    deliver_at: datetime
+    evidence: list[EvidenceRef]
+
+
+def _ready_briefs(session: Session) -> dict[UUID, ReadyBrief]:
+    """Live briefs made ahead (background or change), by event, with up to two of the document
+    citations they rest on. ``deliver_at`` is the event's start minus the fixed lead time
+    (``briefs.pipeline.DELIVERY_LEAD``, T−2 h)."""
+    rows = session.execute(
+        text(
+            "SELECT b.id, b.calendar_event_id, b.deliver_at FROM meeting_briefs b"
+            " WHERE b.status <> 'outdated' AND b.deliver_at IS NOT NULL"
+            " AND b.calendar_event_id IS NOT NULL ORDER BY b.generated_at, b.id"
+        )
+    ).all()
+    out: dict[UUID, ReadyBrief] = {}
+    for brief_id, event_id, deliver_at in rows:
+        cited = session.execute(
+            text(
+                "SELECT DISTINCT e.evidence_kind, e.evidence_ref, e.source_item_id,"
+                " coalesce(i.title, 'Source') FROM brief_item_evidence e"
+                " JOIN source_items i ON i.id = e.source_item_id"
+                " WHERE e.brief_id = :b AND e.evidence_kind IN ('chunk', 'fact_version')"
+                " AND NOT e.history ORDER BY 4, 2 LIMIT 2"
+            ),
+            {"b": brief_id},
+        ).all()
+        evidence = [EvidenceRef(kind, ref, item, label) for kind, ref, item, label in cited]
+        if evidence:
+            out[event_id] = ReadyBrief(brief_id, deliver_at, evidence)
+    return out
+
+
+def _brief_need(event: tuple[Any, ...], brief: ReadyBrief, now: datetime, timezone: str) -> Need:
+    event_id, event_item, title, start_at, status, _version = event
+    when = when_text(start_at, now, timezone)
+    return Need(
+        rule="meeting_prep_due",
+        topic_key=f"meeting_prep_due:{event_id}",
+        state={"start": start_at.isoformat(), "status": status, "brief": str(brief.brief_id)},
+        title=f"Your brief for “{title}” is ready ({when})",
+        body="What changed, open commitments and questions to raise, each with its sources.",
+        why_now=f"Why now: it starts {until_text(start_at, now)}.",
+        due_at=start_at,
+        evidence=[
+            EvidenceRef("calendar_event", event_id, event_item, title or "Calendar event"),
+            *brief.evidence,
+        ],
+        components={
+            "evidence": 0.9,
+            "context": 0.9,
+            "relevance": 0.8,
+            "usefulness": 0.8,
+            "actionability": 0.9,
+            "impact": 0.6,
+        },
+        action_label="Open brief",
+        action_href=f"/briefs/{brief.brief_id}",
+        open=status != "cancelled",
+    )
+
+
 def meeting_prep_due(session: Session, now: datetime, until: datetime, timezone: str) -> list[Need]:
+    # Suggest now looks past the lead window: a brief made ahead is shown before its time then.
+    requested = until - now > LEAD["meeting_prep_due"]
     events = session.execute(
         text(
             "SELECT e.id, e.source_item_id, coalesce(e.title, ''), e.start_at, e.status,"
@@ -190,8 +260,15 @@ def meeting_prep_due(session: Session, now: datetime, until: datetime, timezone:
         return []
     documents = _documents(session)
     by_entity = _entity_documents(session)
+    briefs = _ready_briefs(session)
     needs = []
-    for event_id, event_item, title, start_at, status, _version in events:
+    for event in events:
+        event_id, event_item, title, start_at, status, _version = event
+        brief = briefs.get(event_id)
+        if brief is not None:
+            if requested or now >= brief.deliver_at:
+                needs.append(_brief_need(tuple(event), brief, now, timezone))
+            continue  # the brief is delivered at its lead time, not before
         terms = _distinctive(title)
         if not terms:
             continue

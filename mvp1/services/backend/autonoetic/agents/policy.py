@@ -120,9 +120,7 @@ class AgentPolicyEnforcer:
         if self._engine is None:
             yield None
             return
-        with Session(self._engine, expire_on_commit=False) as session, session.begin():
-            session.execute(text("SET TRANSACTION READ ONLY"))
-            set_tenant(session, ctx.user_id)
+        with read_only_session(self._engine, ctx.user_id) as session:
             # AuthContext.session_id carries the run ID: an agent has no sign-in session.
             enforcer = PolicyEnforcer(session, AuthContext(ctx.user_id, ctx.run_id, ctx.data_class))
             if not enforcer.product_consent_active():
@@ -130,15 +128,28 @@ class AgentPolicyEnforcer:
             for source in sorted(sources):
                 if not enforcer.source_eligible(source, ctx.purpose):
                     raise SourceNotAllowed("a source is no longer eligible for this purpose")
-            connection = session.connection()
-            event.listen(session, "before_flush", _refuse_flush)
-            event.listen(connection, "before_cursor_execute", _refuse_statement)
-            try:
-                yield session
-            except DBAPIError as error:
-                if getattr(error.orig, "sqlstate", None) == READ_ONLY_SQLSTATE:
-                    raise CanonicalWriteRefused("an agent tool tried to write") from error
-                raise
-            finally:
-                event.remove(connection, "before_cursor_execute", _refuse_statement)
-                event.remove(session, "before_flush", _refuse_flush)
+            yield session
+
+
+@contextmanager
+def read_only_session(engine: Engine, user_id: UUID) -> Iterator[Session]:
+    """A ``READ ONLY`` tenant transaction for ``user_id`` with the write guards installed: the
+    flush guard, the statement guard (plain reads only, no ``set_config``) and PostgreSQL's own
+    refusal (SQLSTATE 25006) all raise ``CanonicalWriteRefused``. Agent tools run in one; so
+    do the read steps of the brief pipeline (MVP2 8), which uses the agents' run record and
+    limits without an agent."""
+    with Session(engine, expire_on_commit=False) as session, session.begin():
+        session.execute(text("SET TRANSACTION READ ONLY"))
+        set_tenant(session, user_id)
+        connection = session.connection()
+        event.listen(session, "before_flush", _refuse_flush)
+        event.listen(connection, "before_cursor_execute", _refuse_statement)
+        try:
+            yield session
+        except DBAPIError as error:
+            if getattr(error.orig, "sqlstate", None) == READ_ONLY_SQLSTATE:
+                raise CanonicalWriteRefused("a read-only step tried to write") from error
+            raise
+        finally:
+            event.remove(connection, "before_cursor_execute", _refuse_statement)
+            event.remove(session, "before_flush", _refuse_flush)

@@ -2,6 +2,23 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-13 — MVP2 8 meeting briefs (REQ-4.12-01 to REQ-4.12-17)
+
+Meeting briefs: a brief for a calendar event, a project or both, built by the typed brief pipeline. Every item cites its evidence; nothing comes from a source not allowed for planning; participants are described only by cited relationships (no person summary).
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /briefs` | The user's briefs, newest first (up to 100): `id`, `title` (the event's or the project's), `calendar_event_id`, `project_entity_id`, `event_start_at`, `status` (`generated`, `viewed`, `outdated`), `generation_mode` (`model`, `structured_only`, `template`, `minimal`), `trigger` (`user`, `regenerate`, `background`, `change`), `generated_at`, `deliver_at` (T−2 h for briefs made ahead), `outdated_reason`, `replaced_by`. |
+| `POST /briefs` | "Prepare me": `{event_id?, project_id?}` (at least one) → 201 `BriefOut`. Runs the pipeline now under the interactive agent limits; a live brief for the same event becomes `outdated` (`regenerated`) and points at the new one. 404 an unknown, cancelled or unusable event or project; 409 `no_allowed_sources` when no source may be used for meeting preparation; 422 neither ID. Accepts `Idempotency-Key`; new `brief` rate-limit class (burst 10, 6 per minute). |
+| `GET /briefs/{brief_id}` | `BriefOut`: `brief` (the `MeetingBrief` v1 contract, contracts 1.5.0: purpose, participants, project state, changes since the last meeting, commitments, deadlines, documents to review, talking points, questions, narrative, `slot_status`, `missing_access`, `confidence`), `title`, `event_start_at`, `deliver_at`, `outdated_reason`, `replaced_by`, `window_start`, `citations` (`evidence_id`, `kind`, `label`, `history`; each opens with `GET /evidence/{kind}/{ref}`) and the `feedback` summary. Every evidence ID is checked again: items citing something no longer usable are not shown and the brief becomes `outdated` (`evidence_unavailable`). Opening marks the brief `viewed`. |
+| `POST /briefs/{brief_id}/feedback` | `{kind: section_usefulness \| citation_relevance \| convincing \| missing, section?, rating?, evidence_id?, relevant?, convincing?, note?}` → 201 `{id, kind, created_at}`. Section ratings are 1–5; `citation_relevance` must name one of the brief's citations; `missing` needs a `note` (up to 1000 characters). Append-only; the latest answer of each kind is shown. 422 a body that doesn't fit its kind. Accepts `Idempotency-Key`; `feedback` rate-limit class. |
+
+Unknown or another user's IDs are 404, before the body is checked. Rate-limit policy `2026-12-13.2` adds the `brief` class.
+
+**Changed behaviour.** A correction, an undo, a superseding value or a deletion of a fact a brief cites marks that brief `outdated` (TC-4.7-07), and so does a new version of a cited document or a new fact about the meeting's project within 72 hours of the meeting (it is then regenerated). Briefs made ahead (hourly, for meetings in the next 24 hours with another participant) are delivered at T−2 h through the `meeting_prep_due` suggestion: its title reads "Your brief for … is ready" and its action (`action_href` `/briefs/{id}`) opens the brief; before T−2 h such a meeting gets no card unless the user asks ("Suggest now"). Meetings without a brief keep the 24 h document card.
+
 ## 2026-12-13 — MVP2 6 hybrid retrieval and explanations (REQ-4.8-09, REQ-4.10-05 to -07)
 
 Condition C retrieves with the graph too: from the entities a question names, at most two hops through Neo4j or, when it is off or down, the PostgreSQL fallback (flagged `graph_unavailable`), fused with the other retrievers by RRF (k = 60) and grouped by origin.

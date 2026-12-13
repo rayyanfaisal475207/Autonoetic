@@ -221,6 +221,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/briefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Briefs */
+        get: operations["list_briefs_api_v1_briefs_get"];
+        put?: never;
+        /**
+         * Create Brief
+         * @description Prepare me: make a brief for a calendar event, a project or both, now.
+         */
+        post: operations["create_brief_api_v1_briefs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/briefs/{brief_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Brief */
+        get: operations["get_brief_api_v1_briefs__brief_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/briefs/{brief_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Brief Feedback
+         * @description Step 12: feedback on a brief, a section or a citation.
+         */
+        post: operations["brief_feedback_api_v1_briefs__brief_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/calendar/events": {
         parameters: {
             query?: never;
@@ -1941,6 +1999,204 @@ export interface components {
              */
             unit: "source" | "item";
         };
+        /**
+         * BriefChange
+         * @description A fact change (before → after, both cited) or a new document version.
+         */
+        BriefChange: {
+            /**
+             * After Version Id
+             * Format: uuid
+             */
+            after_version_id: string;
+            /** Before Version Id */
+            before_version_id?: string | null;
+            change_kind: components["schemas"]["ChangeKind"];
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Description */
+            description: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
+        /** BriefCommitment */
+        BriefCommitment: {
+            /** Action */
+            action: string;
+            /** Commitment Id */
+            commitment_id?: string | null;
+            /** Counterparty Entity Id */
+            counterparty_entity_id?: string | null;
+            /** Due */
+            due?: string | null;
+            /** @default none */
+            due_precision?: components["schemas"]["TemporalPrecision"];
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Owner Entity Id */
+            owner_entity_id?: string | null;
+            /** @default open */
+            status?: components["schemas"]["CommitmentStatus"];
+            /**
+             * Uncertain
+             * @default false
+             */
+            uncertain?: boolean;
+        };
+        /** BriefConfidence */
+        BriefConfidence: {
+            /** Entity */
+            entity: number;
+            /** Evidence */
+            evidence: number;
+            /** Freshness */
+            freshness: number;
+        };
+        /** BriefCreateIn */
+        BriefCreateIn: {
+            /** Event Id */
+            event_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+        };
+        /** BriefDeadline */
+        BriefDeadline: {
+            /** Due */
+            due: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            precision: components["schemas"]["TemporalPrecision"];
+            /** Subject */
+            subject: string;
+        };
+        /** BriefFeedbackIn */
+        BriefFeedbackIn: {
+            /** Convincing */
+            convincing?: boolean | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Kind */
+            kind?: ("section_usefulness" | "citation_relevance" | "convincing" | "missing") | null;
+            /** Note */
+            note?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Relevant */
+            relevant?: boolean | null;
+            /** Section */
+            section?: string | null;
+        };
+        /** BriefFeedbackOut */
+        BriefFeedbackOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** BriefOut */
+        BriefOut: {
+            brief: components["schemas"]["MeetingBrief"];
+            /** Citations */
+            citations: components["schemas"]["autonoetic__api__routes_briefs__CitationOut"][];
+            /** Deliver At */
+            deliver_at: string | null;
+            /** Event Start At */
+            event_start_at: string | null;
+            feedback: components["schemas"]["FeedbackSummaryOut"];
+            /** Outdated Reason */
+            outdated_reason: string | null;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
+        /** BriefParticipant */
+        BriefParticipant: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Identity Confidence */
+            identity_confidence: number;
+            /** Last Interaction */
+            last_interaction?: string | null;
+            /** Role Context */
+            role_context?: string | null;
+        };
+        /** BriefQuestion */
+        BriefQuestion: {
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            reason: components["schemas"]["QuestionReason"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * BriefSlot
+         * @description The slots the pipeline retrieves (REQ-4.12-06).
+         * @enum {string}
+         */
+        BriefSlot: "meeting" | "participants" | "project_state" | "changes_since_last" | "commitments" | "deadlines" | "documents" | "open_questions";
+        /**
+         * BriefStatus
+         * @description REQ-4.12-17. ``outdated`` when a newer relevant version appears (REQ-4.12-02, -16).
+         * @enum {string}
+         */
+        BriefStatus: "generated" | "viewed" | "outdated";
+        /** BriefSummary */
+        BriefSummary: {
+            /** Calendar Event Id */
+            calendar_event_id: string | null;
+            /** Deliver At */
+            deliver_at: string | null;
+            /** Event Start At */
+            event_start_at: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generation Mode */
+            generation_mode: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Outdated Reason */
+            outdated_reason: string | null;
+            /** Project Entity Id */
+            project_entity_id: string | null;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Trigger */
+            trigger: string;
+        };
         /** CalendarOut */
         CalendarOut: {
             /** Access Role */
@@ -2110,6 +2366,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * ChangeKind
+         * @enum {string}
+         */
+        ChangeKind: "fact_version" | "document_version";
         /** ChatCitationOut */
         ChatCitationOut: {
             /** Claim Index */
@@ -2237,21 +2498,6 @@ export interface components {
             /** Value */
             value: number | null;
         };
-        /** CitationOut */
-        CitationOut: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "chunk" | "fact_version" | "calendar_event";
-            /** Label */
-            label?: string | null;
-            /**
-             * Ref
-             * Format: uuid
-             */
-            ref: string;
-        };
         /** CitedItemOut */
         CitedItemOut: {
             /**
@@ -2261,6 +2507,15 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+        };
+        /** CitedText */
+        CitedText: {
+            /** Confidence */
+            confidence?: number | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Text */
+            text: string;
         };
         /** CommitmentConfirmIn */
         CommitmentConfirmIn: {
@@ -2302,6 +2557,15 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * CommitmentStatus
+         * @description Status of a commitment (``commitments.status``, REQ-4.12-08).
+         *
+         *     ``uncertain`` is set by the world-state service when the owner is not established; an
+         *     extraction proposal never claims it (it carries ``owner_confidence`` instead).
+         * @enum {string}
+         */
+        CommitmentStatus: "open" | "done" | "cancelled" | "uncertain";
         /** CommitmentStatusIn */
         CommitmentStatusIn: {
             /** Status */
@@ -2627,6 +2891,18 @@ export interface components {
             title: string;
             /** Versions */
             versions?: components["schemas"]["VersionOut"][] | null;
+        };
+        /** DocumentToReview */
+        DocumentToReview: {
+            /**
+             * Document Version Id
+             * Format: uuid
+             */
+            document_version_id: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Why */
+            why: string;
         };
         /** DriveDisconnectIn */
         DriveDisconnectIn: {
@@ -3069,6 +3345,27 @@ export interface components {
             /** Target Type */
             target_type: string;
         };
+        /** FeedbackSummaryOut */
+        FeedbackSummaryOut: {
+            /** Citations */
+            citations: {
+                [key: string]: boolean;
+            };
+            /** Convincing */
+            convincing: boolean | null;
+            /** Missing Reports */
+            missing_reports: number;
+            /** Section Ratings */
+            section_ratings: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * GenerationMode
+         * @description How the brief's content was produced (REQ-4.12-10, REQ-4.12-12).
+         * @enum {string}
+         */
+        GenerationMode: "model" | "structured_only" | "template" | "minimal";
         /** GmailAccountOut */
         GmailAccountOut: {
             /**
@@ -3382,6 +3679,65 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /**
+         * MeetingBrief
+         * @description The stored and served brief: the sections plus the run record (REQ-4.12-17).
+         */
+        MeetingBrief: {
+            /** Agent Run Id */
+            agent_run_id?: string | null;
+            /**
+             * Brief Id
+             * Format: uuid
+             */
+            brief_id: string;
+            /** Calendar Event Id */
+            calendar_event_id?: string | null;
+            /** Changes Since Last */
+            changes_since_last?: components["schemas"]["BriefChange"][];
+            /** Commitments */
+            commitments?: components["schemas"]["BriefCommitment"][];
+            confidence: components["schemas"]["BriefConfidence"];
+            /** Config Version */
+            config_version: string;
+            /** Deadlines */
+            deadlines?: components["schemas"]["BriefDeadline"][];
+            /** Documents To Review */
+            documents_to_review?: components["schemas"]["DocumentToReview"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            generation_mode: components["schemas"]["GenerationMode"];
+            meeting_purpose?: components["schemas"]["CitedText"] | null;
+            /** Missing Access */
+            missing_access?: components["schemas"]["MissingAccess"][];
+            narrative?: components["schemas"]["CitedText"] | null;
+            /** Outdated At */
+            outdated_at?: string | null;
+            /** Participants */
+            participants?: components["schemas"]["BriefParticipant"][];
+            /** Project Entity Id */
+            project_entity_id?: string | null;
+            project_state?: components["schemas"]["ProjectState"] | null;
+            /** Questions */
+            questions?: components["schemas"]["BriefQuestion"][];
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version?: "1.0";
+            /** Slot Status */
+            slot_status?: {
+                [key: string]: components["schemas"]["SlotStatus"];
+            };
+            /** @default generated */
+            status?: components["schemas"]["BriefStatus"];
+            /** Talking Points */
+            talking_points?: components["schemas"]["CitedText"][];
+        };
         /** MergeIn */
         MergeIn: {
             /** Merge Entity Id */
@@ -3407,6 +3763,36 @@ export interface components {
              */
             merged_at: string;
         };
+        /** Milestone */
+        Milestone: {
+            /** Due */
+            due?: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Status */
+            status?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** MissingAccess */
+        MissingAccess: {
+            /** Detail */
+            detail?: string | null;
+            /** Effect */
+            effect: string;
+            reason: components["schemas"]["MissingReason"];
+            source_type: components["schemas"]["MissingSource"];
+        };
+        /**
+         * MissingReason
+         * @enum {string}
+         */
+        MissingReason: "not_connected" | "disconnected" | "not_selected" | "excluded" | "not_allowed" | "unavailable";
+        /**
+         * MissingSource
+         * @enum {string}
+         */
+        MissingSource: "calendar" | "upload" | "google_drive" | "gmail";
         /** ModeOut */
         ModeOut: {
             /**
@@ -3470,7 +3856,7 @@ export interface components {
         /** PathStepOut */
         PathStepOut: {
             /** Citations */
-            citations: components["schemas"]["CitationOut"][];
+            citations: components["schemas"]["autonoetic__api__routes_explain__CitationOut"][];
             /** Claim Status */
             claim_status: string;
             /** Rel */
@@ -3570,6 +3956,24 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
         };
+        /** ProjectState */
+        ProjectState: {
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Milestones */
+            milestones?: components["schemas"]["Milestone"][];
+            /** Project Entity Id */
+            project_entity_id?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * QuestionReason
+         * @enum {string}
+         */
+        QuestionReason: "conflict" | "missing_evidence" | "uncertain_owner";
         /** QuietHours */
         QuietHours: {
             /** End */
@@ -3824,6 +4228,11 @@ export interface components {
             /** Password Set */
             password_set: boolean;
         };
+        /**
+         * SlotStatus
+         * @enum {string}
+         */
+        SlotStatus: "filled" | "empty" | "unavailable";
         /** SnoozeIn */
         SnoozeIn: {
             /**
@@ -3990,6 +4399,11 @@ export interface components {
             /** State */
             state: string;
         };
+        /**
+         * TemporalPrecision
+         * @enum {string}
+         */
+        TemporalPrecision: "date" | "datetime" | "none";
         /** UnreadOut */
         UnreadOut: {
             /** Unread */
@@ -4182,6 +4596,38 @@ export interface components {
             title: string;
             /** Version No */
             version_no: number;
+        };
+        /** CitationOut */
+        autonoetic__api__routes_briefs__CitationOut: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** History */
+            history: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label: string;
+        };
+        /** CitationOut */
+        autonoetic__api__routes_explain__CitationOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
         };
         /** DecisionOut */
         autonoetic__api__routes_identity__DecisionOut: {
@@ -4682,6 +5128,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignInMethodsOut"];
+                };
+            };
+        };
+    };
+    list_briefs_api_v1_briefs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefSummary"][];
+                };
+            };
+        };
+    };
+    create_brief_api_v1_briefs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brief_api_v1_briefs__brief_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brief_feedback_api_v1_briefs__brief_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BriefFeedbackIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefFeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

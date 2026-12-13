@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { PrepareMe } from "@/components/briefs/prepare-me";
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
 import { InfoTypeBadge } from "@/components/memory/info-type";
 import { PanelError, Pending } from "@/components/panel-state";
@@ -117,6 +118,11 @@ export function FactDetail({ factId }: { factId: string }) {
       <div className="flex flex-col gap-1">
         <Link href="/memory" className="w-fit text-sm underline underline-offset-4">Memory</Link>
         <h1 className="text-2xl font-semibold tracking-tight">{factTitle(data)}</h1>
+        {data.subject.entity_type === "project" ? (
+          <div>
+            <PrepareMe projectId={data.subject.id} label={`Prepare me for ${data.subject.name}`} />
+          </div>
+        ) : null}
         {data.group_status === "disputed" ? (
           <p className="text-sm text-warning">
             Your sources disagree about this. Confirm the value that is right, or correct it.

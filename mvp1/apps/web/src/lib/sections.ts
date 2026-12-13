@@ -66,6 +66,15 @@ export const SECTIONS: readonly Section[] = [
     built: true,
   },
   {
+    href: "/briefs",
+    label: "Briefs",
+    summary: "Meeting briefs from your calendar and documents: what changed, open commitments and questions, each with its sources.",
+    epic: "MVP2 8",
+    wireframe: "§14 Brief and \"Prepare me\"",
+    backend: "ready",
+    built: true,
+  },
+  {
     href: "/suggestions",
     label: "Suggestions",
     summary: "At most one grounded suggestion per session, with why now, its evidence and your controls.",

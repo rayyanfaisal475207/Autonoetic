@@ -1331,3 +1331,77 @@ class Snooze(Base):
     until: Mapped[datetime]
     created_at: Mapped[datetime]
     cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+# --- Meeting briefs (migration 0035, MVP2 8) -----------------------------------------------------
+
+
+class MeetingBriefRow(Base):
+    """A stored ``MeetingBrief`` v1: the run record; its sections are ``brief_items``."""
+
+    __tablename__ = "meeting_briefs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    calendar_event_id: Mapped[UUID | None]
+    project_entity_id: Mapped[UUID | None]
+    status: Mapped[str] = mapped_column(Text)  # generated | viewed | outdated
+    generation_mode: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(Text)  # user | background | change | regenerate
+    event_start_at: Mapped[datetime | None]
+    window_start: Mapped[datetime]
+    generated_at: Mapped[datetime]
+    viewed_at: Mapped[datetime | None] = mapped_column(default=None)
+    outdated_at: Mapped[datetime | None] = mapped_column(default=None)
+    outdated_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    replaced_by: Mapped[UUID | None] = mapped_column(default=None)
+    deliver_at: Mapped[datetime | None] = mapped_column(default=None)
+    agent_run_id: Mapped[UUID | None]
+    config_version: Mapped[str] = mapped_column(Text)
+    slot_status: Mapped[dict[str, Any]]
+    missing_access: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    confidence: Mapped[dict[str, Any]]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class BriefItem(Base):
+    __tablename__ = "brief_items"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    brief_id: Mapped[UUID]
+    section: Mapped[str] = mapped_column(Text)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict[str, Any]]
+    entity_id: Mapped[UUID | None] = mapped_column(default=None)
+    commitment_id: Mapped[UUID | None] = mapped_column(default=None)
+
+
+class BriefItemEvidence(Base):
+    __tablename__ = "brief_item_evidence"
+
+    brief_item_id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    evidence_ref: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    brief_id: Mapped[UUID]
+    source_item_id: Mapped[UUID | None]
+    history: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class BriefFeedback(Base):
+    """Section usefulness, citation relevance, convincing, something missing. Append-only."""
+
+    __tablename__ = "brief_feedback"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    brief_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    section: Mapped[str | None] = mapped_column(Text, default=None)
+    rating: Mapped[int | None] = mapped_column(Integer, default=None)
+    evidence_ref: Mapped[UUID | None] = mapped_column(default=None)
+    relevant: Mapped[bool | None] = mapped_column(Boolean, default=None)
+    convincing: Mapped[bool | None] = mapped_column(Boolean, default=None)
+    note: Mapped[str | None] = mapped_column(Text, default=None)
+    created_at: Mapped[datetime]
