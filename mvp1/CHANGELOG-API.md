@@ -2,6 +2,24 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-13 — MVP2 6 hybrid retrieval and explanations (REQ-4.8-09, REQ-4.10-05 to -07)
+
+Condition C retrieves with the graph too: from the entities a question names, at most two hops through Neo4j or, when it is off or down, the PostgreSQL fallback (flagged `graph_unavailable`), fused with the other retrievers by RRF (k = 60) and grouped by origin.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /answers/{message_id}/explanation` | Why this answer: `claims` (text, evidence labels, `flagged_only`, never true), `evidence` (each packaged item revalidated now: label, kind, ref, `cited`, title, version, source type, authority, freshness, retrievers, reason codes, `flagged`, `untrusted`, `warning: injection_flagged`), `withheld` (items no longer eligible, counted only), `paths` (graph paths with node names and a revalidated citation on every edge; `via` neo4j or postgres) and `paths_dropped`, `retrievers`, `flags` (`graph_unavailable`), `disclosures`, `blocked`, `why_not` links and `model_calls` (always 0). 404 for no such answer of the user's. |
+| `GET /why-not/{evidence_kind}/{evidence_ref}` | The recorded alternatives to one item: for a fact version, the fact's other versions (`relation` replaced, runner_up or current, the recorded `reason_code`, value, validity, `by_you`, and up to three eligible source chunks); for a chunk, the same passage in the document's other versions (`NEWER_DOCUMENT_VERSION`). `chosen` describes the item itself; `model_calls` is always 0. 404 when the item is not eligible or nothing was recorded (no Why-not link). |
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `POST /chat/sessions/{chat_session_id}/messages` | Two optional booleans, `graph` and `temporal`, for the evaluation's ablations (C−graph, C−temporal): `false` switches the graph retriever or temporal memory off for this question. Like `condition`, accepted only outside production environments (422 there); left out, both are on. The answer's `trace` records `switches`, the `retrievers` that ran, each retrieved item's `retrievers`, `ranks` and `independence_group`, and `graph` (`source`, `status`, `flags`) when the graph retriever ran. A regenerated answer keeps its question's switches. |
+| `GET /chat/messages/{message_id}`, `GET /chat/sessions/{chat_session_id}/messages` | Each message gains `disclosures` (`missing_access`: some of the user's sources are withheld from retrieval; `stale`, `conflicting`: about the evidence the answer cites) and `flags` (`graph_unavailable` when the graph retriever answered from PostgreSQL, REQ-4.8-09). The answer's `trace` gains `package`, the evidence package v2: items with source type, authority, reliability, evidence time, freshness, independence group, retrievers and ranks, reason codes and graph paths (IDs and codes only), `conflicts`, `sufficiency`, `blocked` (`{reason, unit, count}`, never IDs or content) and `flags`. |
+
 ## 2026-12-13 — MVP2 7 conflict cards (REQ-4.11-07, REQ-4.19-03)
 
 Contradiction review: one card per fact whose values disagreed, built from its latest conflict group (MVP2 2). An answer becomes a user correction and keeps the history.

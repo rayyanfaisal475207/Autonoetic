@@ -12,9 +12,14 @@ prompt and output schema, and every retrieved item is revalidated:
 | B, conventional RAG | semantic chunks only, every version (no time or currency filter) |
 | B′, recency | chunks of the most recently added documents |
 | C, Autonoetic reactive | keyword + semantic chunks, facts and calendar events, current (or as of
-  the past for history questions), fused, with sufficiency and grounding |
+  the past for history questions), and the graph retriever from the entities the question
+  names (MVP2 6), fused with RRF (k = 60) and grouped by origin, with sufficiency and grounding |
 
 Nothing is answered without evidence in B, B′ and C: an insufficient package abstains.
+
+Two parts of C can be switched off per request (:class:`Switches`, evaluation only): the graph
+retriever (F13's C−graph) and temporal memory (C−temporal: no earlier values for history
+questions and no staleness). Users always get both.
 """
 
 import re
@@ -28,6 +33,7 @@ from typing import Any
 from uuid import UUID
 
 from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.ids import uuid7
 from sqlalchemy import Engine
 
 from autonoetic.answers import evidence as sufficiency_judge
@@ -36,9 +42,14 @@ from autonoetic.answers.evidence import EvidencePackage, build_package, judge_su
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION, AnswerClaim, generate
 from autonoetic.answers.grounding import ClaimCheck, check_claim, check_claims, judge_claims
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.evidence.package import blocked_counts, disclosures, package_v2
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway
 from autonoetic.projection.embeddings import Embedder
+from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.projection.vector_store import VectorStore
+from autonoetic.retrieval.graph_retriever import GraphRetrieval, graph_retrieve
+from autonoetic.retrieval.hints import entity_hints
+from autonoetic.retrieval.independence import annotate
 from autonoetic.retrieval.query import QueryPlan, plan_query
 from autonoetic.retrieval.retrievers import (
     Candidate,
@@ -62,22 +73,25 @@ ROUTES = ("answer", "judge")
 
 
 def answer_config(
-    gateway: LlmGateway, options: "AnswerOptions | None" = None
+    gateway: LlmGateway,
+    options: "AnswerOptions | None" = None,
+    switches: "Switches | None" = None,
 ) -> tuple[str, dict[str, Any]]:
     """The configuration version of an answer run (QUAL-06): models and their settings,
-    prompts, limits and the pipeline options. The condition is recorded on the run itself."""
+    prompts, limits and the pipeline options. The condition is recorded on the run itself;
+    an ablation (a part of C switched off, MVP2 6) is part of the configuration."""
     options = options or AnswerOptions()
     routes = {name: gateway.routes[name] for name in ROUTES}
-    return config_version(
-        "cross_source_qa",
-        {
-            "prompts": prompt_versions(options),
-            "models": {name: f"{r.adapter}/{r.model}" for name, r in routes.items()},
-            "params": {name: r.params.as_dict() for name, r in routes.items()},
-            "limits": LIMITS,
-            "options": options.as_dict(),
-        },
-    )
+    config: dict[str, Any] = {
+        "prompts": prompt_versions(options),
+        "models": {name: f"{r.adapter}/{r.model}" for name, r in routes.items()},
+        "params": {name: r.params.as_dict() for name, r in routes.items()},
+        "limits": LIMITS,
+        "options": options.as_dict(),
+    }
+    if switches is not None and switches.ablation:
+        config["switches"] = switches.as_dict()
+    return config_version("cross_source_qa", config)
 
 
 def prompt_versions(options: "AnswerOptions") -> dict[str, str]:
@@ -117,6 +131,8 @@ class AnswerResult:
     latency_ms: float = 0.0
     steps: Steps = field(default_factory=Steps)  # timed steps of the run
     usage: RunUsage = field(default_factory=RunUsage)  # the run's model calls
+    # What the answer must disclose (MVP2 6): missing_access, stale, conflicting.
+    disclosures: list[str] = field(default_factory=list)
 
     @property
     def retrieval_ms(self) -> float | None:
@@ -169,6 +185,37 @@ class AnswerDeps:
     vectors: VectorStore
     embedder: Embedder
     options: AnswerOptions = field(default_factory=AnswerOptions)
+    graph: GraphRepository | None = None  # None or disabled: the PostgreSQL fallback walks
+
+
+@dataclass(frozen=True)
+class Switches:
+    """Request-level parts of condition C (MVP2 6). Users always get both; the evaluation
+    switches one off to run F13's ablations: C−graph (no graph retriever) and C−temporal
+    (temporal memory off: a history question gets current values only, nothing is marked
+    stale). Recorded in the trace, and in the run's configuration when one is off."""
+
+    graph: bool = True
+    temporal: bool = True
+
+    @property
+    def ablation(self) -> bool:
+        return not (self.graph and self.temporal)
+
+    def as_dict(self) -> dict[str, bool]:
+        return {"graph": self.graph, "temporal": self.temporal}
+
+
+@dataclass
+class Retrieval:
+    candidates: list[Candidate]
+    retrievers: list[str]  # the retrievers that ran, in fusion order
+    graph: GraphRetrieval | None = None  # None: the graph retriever did not run
+    blocked: list[dict[str, Any]] = field(default_factory=list)  # refused, by access reason
+
+    @property
+    def flags(self) -> tuple[str, ...]:
+        return self.graph.flags if self.graph is not None else ()
 
 
 class TimedEmbedder:
@@ -206,39 +253,68 @@ class _EarlyEmbedding:
 
 
 def retrieve(
-    deps: AnswerDeps, user_id: UUID, plan: QueryPlan, condition: Condition
-) -> list[Candidate]:
+    deps: AnswerDeps,
+    user_id: UUID,
+    plan: QueryPlan,
+    condition: Condition,
+    switches: Switches | None = None,
+) -> Retrieval:
+    switches = switches or Switches()
     if condition in (Condition.B, Condition.C):
         with ThreadPoolExecutor(max_workers=1) as pool:
             early = _EarlyEmbedding(deps.embedder, plan.question, pool)
-            return _retrieve(replace(deps, embedder=early), user_id, plan, condition)
-    return _retrieve(deps, user_id, plan, condition)
+            return _retrieve(replace(deps, embedder=early), user_id, plan, condition, switches)
+    return _retrieve(deps, user_id, plan, condition, switches)
 
 
 def _retrieve(
-    deps: AnswerDeps, user_id: UUID, plan: QueryPlan, condition: Condition
-) -> list[Candidate]:
+    deps: AnswerDeps, user_id: UUID, plan: QueryPlan, condition: Condition, switches: Switches
+) -> Retrieval:
     if condition is Condition.A:
-        return []
+        return Retrieval([], [])
+    graph: GraphRetrieval | None = None
     with tenant_transaction(deps.engine, user_id) as session:
         if condition is Condition.B:
+            names = ["semantic"]
             lists = [semantic_chunks(deps.vectors, deps.embedder, user_id, plan, session=session)]
             history = True  # conventional RAG has no currency filter (permissions still apply)
         elif condition is Condition.B_PRIME:
+            names = ["recency"]
             lists = [recency_chunks(session)]
             history = True
         else:
+            history = plan.include_history
+            names = ["structured", "structured", "keyword", "semantic"]
             lists = [
                 structured_facts(session, plan),
                 structured_events(session, plan),
                 keyword_chunks(session, plan),
                 semantic_chunks(deps.vectors, deps.embedder, user_id, plan, session=session),
             ]
-            history = plan.include_history
-        lists = [revalidate(session, ranked, plan, include_history=history) for ranked in lists]
+            if switches.graph:
+                graph = graph_retrieve(
+                    session,
+                    deps.graph,
+                    user_id,
+                    plan,
+                    entity_hints(session, plan),
+                    include_history=history,
+                )
+                if graph.ran:
+                    names.append("graph")
+                    lists.append(graph.candidates)
+        dropped: set[tuple[str, UUID]] = set()
+        lists = [
+            revalidate(session, ranked, plan, include_history=history, dropped=dropped)
+            for ranked in lists
+        ]
+        blocked = blocked_counts(session, dropped, include_history=history, now=plan.time_point)
         fused = fuse(lists, limit=PACKAGE_LIMIT)
         fused = hydrate_chunks(session, fused)
-        return fact_sources(session, fused)
+        fused = annotate(session, fact_sources(session, fused))
+        if not switches.temporal:
+            fused = [replace(c, meta={**c.meta, "stale": False}) for c in fused]
+        return Retrieval(fused, list(dict.fromkeys(names)), graph, blocked)
 
 
 # A sentence about an earlier value. A question about the present does not ask for it, and a
@@ -317,6 +393,7 @@ def answer_question(
     question: str,
     condition: Condition,
     now: datetime,
+    switches: Switches | None = None,
 ) -> AnswerResult:
     run = answer_run(
         deps,
@@ -326,6 +403,7 @@ def answer_question(
         question=question,
         condition=condition,
         now=now,
+        switches=switches,
     )
     while True:
         try:
@@ -344,18 +422,23 @@ def answer_run(
     question: str,
     condition: Condition,
     now: datetime,
+    switches: Switches | None = None,
 ) -> Generator[Released, None, AnswerResult]:
     """The answer pipeline. It yields each claim it can send early (``release``
     "first_claim") and returns the result."""
     started = time.perf_counter()
     options = deps.options
+    switches = switches or Switches()
     past_filter = options.past_filter
     stages = ["retrieving"]
     steps, usage = Steps(), RunUsage()
     embedder = TimedEmbedder(deps.embedder)
     with steps.step("retrieve"):
         plan = plan_query(question, now=now, timezone=timezone)
-        candidates = retrieve(replace(deps, embedder=embedder), user_id, plan, condition)
+        if not switches.temporal:
+            plan = replace(plan, include_history=False)  # C−temporal: current values only
+        retrieval = retrieve(replace(deps, embedder=embedder), user_id, plan, condition, switches)
+        candidates = retrieval.candidates
         package = build_package(candidates, plan, redact_injections=options.injection_scan == "all")
     if embedder.ms:
         steps.items[-1]["embed_ms"] = round(embedder.ms, 3)
@@ -382,12 +465,25 @@ def answer_run(
                 "kind": c.kind,
                 "id": str(c.id),
                 "retriever": c.retriever,
+                "retrievers": list(c.meta.get("retrievers", [c.retriever])),
+                "ranks": dict(c.meta.get("ranks", {})),
                 "score": c.score,
+                "independence_group": c.meta.get("independence_group"),
             }
             for i, c in enumerate(candidates)
         ],
+        "retrievers": retrieval.retrievers,
+        "switches": switches.as_dict(),
         "prompt": {"id": PROMPT_ID, "version": options.prompt_version},
     }
+    if retrieval.graph is not None and retrieval.graph.ran:
+        trace["graph"] = {
+            "source": retrieval.graph.source,
+            "status": retrieval.graph.graph_status,
+            "flags": list(retrieval.graph.flags),
+            "hints": len(retrieval.graph.hints),
+            "dropped": retrieval.graph.dropped,
+        }
 
     def done(
         status: str, claims: list[AnswerClaim], grounding: str, reason: str | None
@@ -398,6 +494,18 @@ def answer_run(
                 claims, include_history=plan.include_history, past_filter=past_filter
             )
         text = " ".join(c.text for c in claims)
+        cited = [label for c in claims for label in c.evidence]
+        disclosed = disclosures(package, cited, retrieval.blocked)
+        trace["disclosures"] = disclosed
+        trace["package"] = package_v2(
+            package,
+            package_id=uuid7(now),
+            time_point=plan.time_point,
+            retrievers=retrieval.retrievers,
+            blocked=retrieval.blocked,
+            flags=retrieval.flags,
+            graph=trace.get("graph"),
+        )
         return AnswerResult(
             status,
             text,
@@ -411,6 +519,7 @@ def answer_run(
             round((time.perf_counter() - started) * 1000, 3),
             steps,
             usage,
+            disclosed,
         )
 
     if condition is not Condition.A:

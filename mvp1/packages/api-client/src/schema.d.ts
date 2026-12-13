@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/answers/{message_id}/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Explanation */
+        get: operations["get_explanation_api_v1_answers__message_id__explanation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google": {
         parameters: {
             query?: never;
@@ -1764,6 +1781,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/why-not/{evidence_kind}/{evidence_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Why Not */
+        get: operations["get_why_not_api_v1_why_not__evidence_kind___evidence_ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1894,6 +1928,18 @@ export interface components {
             items: components["schemas"]["BatchItemOut"][];
             /** Rejected */
             rejected: number;
+        };
+        /** BlockedOut */
+        BlockedOut: {
+            /** Count */
+            count: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "source" | "item";
         };
         /** CalendarOut */
         CalendarOut: {
@@ -2090,6 +2136,10 @@ export interface components {
             condition?: components["schemas"]["Condition"] | null;
             /** Content */
             content?: string | null;
+            /** Graph */
+            graph?: boolean | null;
+            /** Temporal */
+            temporal?: boolean | null;
         };
         /** ChatMessageOut */
         ChatMessageOut: {
@@ -2106,6 +2156,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Disclosures
+             * @default []
+             */
+            disclosures?: string[];
+            /**
+             * Flags
+             * @default []
+             */
+            flags?: string[];
             /** Grounding */
             grounding: string | null;
             /**
@@ -2176,6 +2236,21 @@ export interface components {
             target: number;
             /** Value */
             value: number | null;
+        };
+        /** CitationOut */
+        CitationOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
         };
         /** CitedItemOut */
         CitedItemOut: {
@@ -2754,6 +2829,104 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /** ExplainedClaimOut */
+        ExplainedClaimOut: {
+            /** Flagged Only */
+            flagged_only: boolean;
+            /** Index */
+            index: number;
+            /** Labels */
+            labels: string[];
+            /** Text */
+            text: string;
+        };
+        /** ExplainedEvidenceOut */
+        ExplainedEvidenceOut: {
+            /** Authority */
+            authority?: string | null;
+            /** Cited */
+            cited: boolean;
+            /**
+             * Flagged
+             * @default false
+             */
+            flagged?: boolean;
+            /** Freshness State */
+            freshness_state?: string | null;
+            /** Info Type */
+            info_type?: string | null;
+            /** Is Current Version */
+            is_current_version?: boolean | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label: string;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons?: string[];
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /**
+             * Retrievers
+             * @default []
+             */
+            retrievers?: string[];
+            /** Source Type */
+            source_type?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Untrusted
+             * @default false
+             */
+            untrusted?: boolean;
+            /** Value */
+            value?: string | null;
+            /** Version No */
+            version_no?: number | null;
+            /** Warning */
+            warning?: "injection_flagged" | null;
+        };
+        /** ExplanationOut */
+        ExplanationOut: {
+            /** Blocked */
+            blocked: components["schemas"]["BlockedOut"][];
+            /** Claims */
+            claims: components["schemas"]["ExplainedClaimOut"][];
+            /** Disclosures */
+            disclosures: string[];
+            /** Evidence */
+            evidence: components["schemas"]["ExplainedEvidenceOut"][];
+            /** Flags */
+            flags: string[];
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Model Calls */
+            model_calls: number;
+            /** Paths */
+            paths: components["schemas"]["GraphPathOut"][];
+            /** Paths Dropped */
+            paths_dropped: number;
+            /** Retrievers */
+            retrievers: string[];
+            /** Status */
+            status: string | null;
+            /** Why Not */
+            why_not: components["schemas"]["WhyNotLinkOut"][];
+            /** Withheld */
+            withheld: number;
+        };
         /** FactOut */
         FactOut: {
             /** Group Status */
@@ -3068,6 +3241,16 @@ export interface components {
             /** Password */
             password?: string | null;
         };
+        /** GraphPathOut */
+        GraphPathOut: {
+            /** Steps */
+            steps: components["schemas"]["PathStepOut"][];
+            /**
+             * Via
+             * @enum {string}
+             */
+            via: "neo4j" | "postgres";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3271,6 +3454,29 @@ export interface components {
             title: string;
             /** Topic Key */
             topic_key: string;
+        };
+        /** PathNodeOut */
+        PathNodeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+        };
+        /** PathStepOut */
+        PathStepOut: {
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            /** Claim Status */
+            claim_status: string;
+            /** Rel */
+            rel: string;
+            source: components["schemas"]["PathNodeOut"];
+            target: components["schemas"]["PathNodeOut"];
         };
         /** PersonDeletionOut */
         PersonDeletionOut: {
@@ -3860,6 +4066,123 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /** WhyNotAlternativeOut */
+        WhyNotAlternativeOut: {
+            /** Added At */
+            added_at?: string | null;
+            /**
+             * By You
+             * @default false
+             */
+            by_you?: boolean;
+            /** Claim Status */
+            claim_status?: string | null;
+            /** Evidence Time */
+            evidence_time?: string | null;
+            /** Is Current Version */
+            is_current_version?: boolean | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version";
+            /** Reason Code */
+            reason_code?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "replaced" | "runner_up" | "current";
+            /**
+             * Sources
+             * @default []
+             */
+            sources?: components["schemas"]["WhyNotSourceOut"][];
+            /** Title */
+            title?: string | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Version No */
+            version_no?: number | null;
+        };
+        /** WhyNotChosenOut */
+        WhyNotChosenOut: {
+            /** Added At */
+            added_at?: string | null;
+            /** Claim Status */
+            claim_status?: string | null;
+            /** Is Current Version */
+            is_current_version?: boolean | null;
+            /** Reason Code */
+            reason_code?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Version No */
+            version_no?: number | null;
+        };
+        /** WhyNotLinkOut */
+        WhyNotLinkOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label: string;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+        };
+        /** WhyNotOut */
+        WhyNotOut: {
+            /** Alternatives */
+            alternatives: components["schemas"]["WhyNotAlternativeOut"][];
+            chosen: components["schemas"]["WhyNotChosenOut"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version";
+            /** Model Calls */
+            model_calls: number;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+        };
+        /** WhyNotSourceOut */
+        WhyNotSourceOut: {
+            /** Is Current Version */
+            is_current_version: boolean;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "chunk";
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Version No */
+            version_no: number;
+        };
         /** DecisionOut */
         autonoetic__api__routes_identity__DecisionOut: {
             /**
@@ -3912,6 +4235,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_explanation_api_v1_answers__message_id__explanation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     complete_google_sign_in_api_v1_auth_google_post: {
         parameters: {
             query?: never;
@@ -7150,6 +7504,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_why_not_api_v1_why_not__evidence_kind___evidence_ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_kind: "chunk" | "fact_version" | "calendar_event";
+                evidence_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyNotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

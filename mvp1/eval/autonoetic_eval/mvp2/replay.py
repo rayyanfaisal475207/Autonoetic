@@ -262,6 +262,22 @@ class _Gmail:
         self.cursor = result.next_cursor or self.cursor
 
 
+Event = tuple[datetime, int, str, dict[str, Any]]
+
+
+def timeline_events(world: Mvp2World) -> list[Event]:
+    """The Gmail and Drive timelines as one ordered list: (moment, order, provider, row)."""
+    events: list[Event] = [
+        (world.gmail_connect_at, 0, "gmail", {"op": "connect"}),
+        (world.drive_connect_at, 0, "drive", {"op": "connect"}),
+    ]
+    events += [(at(r["at"]), 1, "gmail", r) for r in world.gmail_history]
+    events += [(at(r["at"]), 2, "drive", r) for r in world.drive_changes]
+    # Stable: same moment → connection first, then Gmail, then Drive, in file order.
+    indexed = sorted(enumerate(events), key=lambda pair: (pair[1][0], pair[1][1], pair[0]))
+    return [event for _, event in indexed]
+
+
 class GoogleReplay:
     """One replay of a world's Gmail and Drive timelines (see the module docstring)."""
 
@@ -270,15 +286,7 @@ class GoogleReplay:
         self.budget = budget or SyncBudget()
 
     def _events(self) -> list[tuple[datetime, int, str, dict[str, Any]]]:
-        events: list[tuple[datetime, int, str, dict[str, Any]]] = [
-            (self.world.gmail_connect_at, 0, "gmail", {"op": "connect"}),
-            (self.world.drive_connect_at, 0, "drive", {"op": "connect"}),
-        ]
-        events += [(at(r["at"]), 1, "gmail", r) for r in self.world.gmail_history]
-        events += [(at(r["at"]), 2, "drive", r) for r in self.world.drive_changes]
-        # Stable: same moment → connection first, then Gmail, then Drive, in file order.
-        indexed = sorted(enumerate(events), key=lambda pair: (pair[1][0], pair[1][1], pair[0]))
-        return [event for _, event in indexed]
+        return timeline_events(self.world)
 
     def run(self) -> ReplayResult:
         world = self.world

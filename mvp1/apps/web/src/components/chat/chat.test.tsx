@@ -212,4 +212,32 @@ describe("ChatView", () => {
     expect(screen.getAllByText("When is the midterm?", { selector: "p" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Regenerate" })).toHaveLength(1);
   });
+
+  it("shows disclosures under the answer and opens Why this answer", async () => {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    mockApi({
+      "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
+      "GET /api/v1/chat/sessions/s1/messages": {
+        status: 200,
+        body: [question, answer({ disclosures: ["missing_access", "stale"], flags: ["graph_unavailable"] })],
+      },
+      "GET /api/v1/answers/m2/explanation": {
+        status: 200,
+        body: {
+          message_id: "m2", status: "answered", claims: [], evidence: [], withheld: 0, paths: [], paths_dropped: 0,
+          retrievers: ["structured", "graph"], flags: ["graph_unavailable"], disclosures: [], blocked: [], why_not: [], model_calls: 0,
+        },
+      },
+    });
+    renderWithQuery(<ChatView />);
+    const about = await screen.findByRole("list", { name: "About this answer" });
+    expect(within(about).getByText(/Some of your sources could not be used/)).toBeInTheDocument();
+    expect(within(about).getByText(/may be out of date/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Why this answer?" }));
+    expect(await screen.findByRole("heading", { name: "Why this answer" })).toBeInTheDocument();
+    expect(await screen.findByText("Retrievers: structured · graph")).toBeInTheDocument();
+    expect(screen.getByText("(graph unavailable: answered from PostgreSQL paths)")).toBeInTheDocument();
+  });
 });

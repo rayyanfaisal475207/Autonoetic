@@ -22,6 +22,7 @@ from autonoetic.api import (
     routes_drive,
     routes_eval,
     routes_evidence,
+    routes_explain,
     routes_feedback,
     routes_gmail,
     routes_google_auth,
@@ -125,6 +126,7 @@ def create_app(
             vectors=ChromaVectorStore(resolved.chroma_url),
             embedder=embedder_from(resolved),
             options=AnswerOptions.from_settings(resolved),
+            graph=lazy_graph(),  # off or down: the graph retriever walks PostgreSQL (MVP2 6)
         )
 
     application.state.answers = lazy_answers
@@ -207,6 +209,7 @@ def create_app(
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)
+    application.include_router(routes_explain.router)  # Why and Why-not (MVP2 6)
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     application.include_router(routes_notifications.router)
