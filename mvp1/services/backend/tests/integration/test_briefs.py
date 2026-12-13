@@ -41,6 +41,7 @@ from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.service import add_version
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
+from autonoetic.suggestions.detector import detect
 from tests.integration.helpers import PASSWORD, Tenant, owner_rows
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
     Script,
@@ -834,3 +835,48 @@ def test_deleting_a_cited_document_redacts_its_brief_items(
     assert "on track" not in str(shown) and "test report" not in str(shown)
     # What cited only the calendar stays: Bilal's invitation (Sara's role came from the plan).
     assert [p["display_name"] for p in shown["brief"]["participants"]] == ["Bilal Raza"]
+
+
+# --- delivery at T−2 h ---------------------------------------------------------------------------
+
+
+def test_a_brief_made_ahead_is_delivered_at_two_hours_before_the_meeting(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient, model: Model
+) -> None:
+    """A19: the meeting card is the brief, shown from T−2 h (not 24 h ahead as without one);
+    "Suggest now" may show it earlier. Its action opens the brief."""
+    with_plan(pipe, tenant, script, revised=False)
+    # No deadline card competing for the slot.
+    assert client.delete(f"/api/v1/memory/facts/{deadline_fact(client)}").status_code == 204
+    event_id = add_meeting(pipe, tenant, start="2026-01-06T08:00:00Z", end="2026-01-06T09:00:00Z")
+    [brief_id] = pregenerate_due(
+        pipe.db.app, gateway_for(pipe, model), pipe.clock, user_id=tenant.user_id
+    )
+
+    def needs(requested: bool) -> list[Any]:
+        with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+            return [
+                n
+                for n in detect(session, pipe.clock.now(), "Asia/Karachi", requested=requested)
+                if n.rule == "meeting_prep_due"
+            ]
+
+    assert needs(requested=False) == []  # 23 h ahead: inside the old 24 h lead, but not yet
+    [early] = needs(requested=True)
+    assert early.action_href == f"/briefs/{brief_id}" and early.action_label == "Open brief"
+    assert [e.kind for e in early.evidence][0] == "calendar_event" and len(early.evidence) >= 2
+
+    deliver_at = owner_rows(
+        pipe.db, "SELECT deliver_at FROM meeting_briefs WHERE id = :b", b=brief_id
+    )[0][0]
+    pipe.clock.advance(deliver_at - pipe.clock.now() - timedelta(minutes=1))
+    assert needs(requested=False) == []  # a minute before T−2 h: still nothing
+    pipe.clock.advance(timedelta(minutes=1))  # 06:00 UTC, T−2 h
+    with sign_in(pipe, tenant, model) as later:
+        got = later.get("/api/v1/suggestions/current").json()
+    card = got["suggestion"]
+    assert got["reason"] == "shown" and card["rule"] == "meeting_prep_due"
+    assert card["title"].startswith("Your brief for “StudySync review” is ready")
+    assert card["action_href"] == f"/briefs/{brief_id}"
+    assert {c["evidence_kind"] for c in card["citations"]} >= {"calendar_event"}
+    assert str(event_id) in {c["evidence_ref"] for c in card["citations"]}

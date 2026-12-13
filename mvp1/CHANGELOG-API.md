@@ -17,6 +17,8 @@ Meeting briefs: a brief for a calendar event, a project or both, built by the ty
 
 Unknown or another user's IDs are 404, before the body is checked. Rate-limit policy `2026-12-13.2` adds the `brief` class.
 
+**Changed behaviour.** A correction, an undo, a superseding value or a deletion of a fact a brief cites marks that brief `outdated` (TC-4.7-07), and so does a new version of a cited document or a new fact about the meeting's project within 72 hours of the meeting (it is then regenerated). Briefs made ahead (hourly, for meetings in the next 24 hours with another participant) are delivered at T−2 h through the `meeting_prep_due` suggestion: its title reads "Your brief for … is ready" and its action (`action_href` `/briefs/{id}`) opens the brief; before T−2 h such a meeting gets no card unless the user asks ("Suggest now"). Meetings without a brief keep the 24 h document card.
+
 ## 2026-12-13 — MVP2 7 conflict cards (REQ-4.11-07, REQ-4.19-03)
 
 Contradiction review: one card per fact whose values disagreed, built from its latest conflict group (MVP2 2). An answer becomes a user correction and keeps the history.
