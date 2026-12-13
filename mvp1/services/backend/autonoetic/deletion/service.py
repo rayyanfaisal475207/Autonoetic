@@ -52,6 +52,7 @@ from autonoetic.db.models import (
 from autonoetic.db.outbox import add_event
 from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.deletion import graph as graph_store
+from autonoetic.feedback.store import remove_item_weights, weight_residue
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.memory.cleanup import memory_residue, remove_item_memory
 from autonoetic.policy.audit import Actor, write_audit
@@ -239,6 +240,7 @@ def residue(
             + citation_residue(session, item_id)
             + suggestion_residue(session, item_id)
             + brief_residue(session, item_id)
+            + weight_residue(session, item_id, [UUID(c) for c in chunk_ids])
             + int(
                 session.scalar(
                     select(func.count()).select_from(SourceItem).where(SourceItem.id == item_id)
@@ -443,6 +445,7 @@ def _delete_rows(
         count = redact_item_answers(session, item_id=item_id)
         count += withdraw_item(session, item_id=item_id, now=now)
         count += redact_item_briefs(session, item_id, now)
+        count += remove_item_weights(session, item_id, ids)
         count += remove_item_memory(
             session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
         )

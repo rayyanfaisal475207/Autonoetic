@@ -238,8 +238,11 @@ def test_feedback_never_makes_an_ineligible_item_eligible(
 
     _, later = ask(chat, QUESTION)
     assert all(item_of(pipe, r["kind"], r["id"]) != strong for r in later["trace"]["retrieved"])
-    # The weight is still there (until the nightly rebuild): it just never re-admits the item.
-    assert any(r[2] == f"item:{strong}" and r[3] > 0 for r in weights(pipe, tenant))
+    # Deleting the document also drops the weights keyed by it (E12: no residue), and the
+    # other document's weights stay.
+    assert not any(r[2] == f"item:{strong}" for r in weights(pipe, tenant))
+    for other in cited_items - {strong}:
+        assert any(r[2] == f"item:{other}" for r in weights(pipe, tenant))
     assert later["trace"]["retrieved"]  # the other document still answers
     assert {outline, notice} >= cited_items
 

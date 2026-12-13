@@ -501,6 +501,30 @@ def forget_answers(
     save(session, user_id, live, replay(session, user_id, from_stored), now)
 
 
+def _item_keys(item_id: UUID, chunk_ids: Sequence[UUID]) -> list[str]:
+    """Every key ``item_key`` can give the item: the source item, or a chunk recorded alone."""
+    return [f"item:{item_id}", *(f"chunk:{c}" for c in chunk_ids)]
+
+
+def remove_item_weights(session: Session, item_id: UUID, chunk_ids: Sequence[UUID]) -> int:
+    """Document deletion: drop the weight rows keyed by the deleted item (or its chunks) now,
+    instead of leaving their keys until the nightly rebuild (E12 counts them as residue)."""
+    result = session.execute(
+        text("DELETE FROM retrieval_feedback_weights WHERE item_key = ANY(:keys)"),
+        {"keys": _item_keys(item_id, chunk_ids)},
+    )
+    return int(result.rowcount)  # type: ignore[attr-defined]
+
+
+def weight_residue(session: Session, item_id: UUID, chunk_ids: Sequence[UUID]) -> int:
+    """E12: weight rows still keyed by the deleted item. Must be zero."""
+    found = session.scalar(
+        text("SELECT count(*) FROM retrieval_feedback_weights WHERE item_key = ANY(:keys)"),
+        {"keys": _item_keys(item_id, chunk_ids)},
+    )
+    return int(found or 0)
+
+
 @dataclass(frozen=True)
 class FeedbackReconciler:
     """The nightly rebuild-and-compare (``StoreReconciler`` with ``store = "feedback"``):
