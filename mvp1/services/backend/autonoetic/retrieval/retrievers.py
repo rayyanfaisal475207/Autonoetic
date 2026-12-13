@@ -451,8 +451,10 @@ def revalidate(
     *,
     include_history: bool,
     purpose: str = "chat",
+    dropped: set[tuple[str, UUID]] | None = None,
 ) -> list[Candidate]:
-    """Keep only what ``retrieval_eligible`` allows now (mandatory for every candidate)."""
+    """Keep only what ``retrieval_eligible`` allows now (mandatory for every candidate).
+    ``dropped`` collects what was refused, for the evidence package's blocked counts."""
     kept = []
     for candidate in candidates:
         allowed = session.execute(
@@ -467,6 +469,8 @@ def revalidate(
         ).scalar_one()
         if allowed:
             kept.append(candidate)
+        elif dropped is not None:
+            dropped.add((candidate.kind, candidate.id))
     return kept
 
 
@@ -506,7 +510,8 @@ def hydrate_chunks(session: Session, candidates: Sequence[Candidate]) -> list[Ca
             "provenance": row[8],  # document | email (email is untrusted input, SAFE-07)
             "injection": row[9],  # the detector's rule when it flagged the chunk, else None
         }
-        out.append(Candidate(c.kind, c.id, c.retriever, c.rank, c.score, row[1], row[2], meta))
+        merged = {**c.meta, **meta}  # fusion's retrievers and graph paths stay
+        out.append(Candidate(c.kind, c.id, c.retriever, c.rank, c.score, row[1], row[2], merged))
     return out
 
 
@@ -546,13 +551,23 @@ def fact_sources(session: Session, candidates: Sequence[Candidate]) -> list[Cand
 
 
 def fuse(ranked_lists: Sequence[Sequence[Candidate]], limit: int = 12) -> list[Candidate]:
-    """Reciprocal rank fusion (k = 60): an item found by several retrievers rises."""
+    """Reciprocal rank fusion (k = 60): an item found by several retrievers rises.
+
+    Each fused candidate records every retriever that found it (``meta["retrievers"]``, in
+    list order) and its rank in each (``meta["ranks"]``): the recorded scores the Why and the
+    bounded Why-not are rendered from. Graph paths found for an item are kept with it."""
     scores: dict[tuple[str, UUID], float] = {}
     first: dict[tuple[str, UUID], Candidate] = {}
+    found_by: dict[tuple[str, UUID], dict[str, int]] = {}
+    paths: dict[tuple[str, UUID], list[Any]] = {}
     for ranked in ranked_lists:
         for candidate in ranked:
             key: tuple[str, UUID] = (candidate.kind, candidate.id)
             scores[key] = scores.get(key, 0.0) + 1.0 / (RRF_K + candidate.rank)
+            found_by.setdefault(key, {}).setdefault(candidate.retriever, candidate.rank)
+            for path in candidate.meta.get("graph_paths", ()):
+                if path not in paths.setdefault(key, []):
+                    paths[key].append(path)
             if key not in first or (not first[key].text and candidate.text):
                 first[key] = candidate
     # Ties keep first-seen order (retriever priority, then each list's own order): runs over
@@ -561,6 +576,9 @@ def fuse(ranked_lists: Sequence[Sequence[Candidate]], limit: int = 12) -> list[C
     fused = []
     for position, key in enumerate(order[:limit], start=1):
         c = first[key]
+        meta = {**c.meta, "retrievers": list(found_by[key]), "ranks": dict(found_by[key])}
+        if paths.get(key):
+            meta["graph_paths"] = paths[key]
         fused.append(
             Candidate(
                 c.kind,
@@ -570,7 +588,7 @@ def fuse(ranked_lists: Sequence[Sequence[Candidate]], limit: int = 12) -> list[C
                 round(scores[key], 6),
                 c.text,
                 c.source_item_id,
-                c.meta,
+                meta,
             )
         )
     return fused

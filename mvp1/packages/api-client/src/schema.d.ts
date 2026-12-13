@@ -2090,6 +2090,10 @@ export interface components {
             condition?: components["schemas"]["Condition"] | null;
             /** Content */
             content?: string | null;
+            /** Graph */
+            graph?: boolean | null;
+            /** Temporal */
+            temporal?: boolean | null;
         };
         /** ChatMessageOut */
         ChatMessageOut: {

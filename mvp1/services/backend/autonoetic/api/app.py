@@ -125,6 +125,7 @@ def create_app(
             vectors=ChromaVectorStore(resolved.chroma_url),
             embedder=embedder_from(resolved),
             options=AnswerOptions.from_settings(resolved),
+            graph=lazy_graph(),  # off or down: the graph retriever walks PostgreSQL (MVP2 6)
         )
 
     application.state.answers = lazy_answers

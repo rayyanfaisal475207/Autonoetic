@@ -878,6 +878,28 @@
               }
             ],
             "title": "Content"
+          },
+          "graph": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph"
+          },
+          "temporal": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporal"
           }
         },
         "title": "ChatMessageIn",

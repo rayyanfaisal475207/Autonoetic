@@ -12,10 +12,14 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from autonoetic.answers.service import AnswerDeps, Condition, Switches
+from autonoetic.answers.service import retrieve as retrieve_all
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
+from autonoetic.ingestion.service import add_version
 from autonoetic.projection.graph.model import NodeLabel
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.retrieval.graph import GRAPH_UNAVAILABLE
@@ -24,6 +28,7 @@ from autonoetic.retrieval.hints import entity_hints
 from autonoetic.retrieval.query import plan_query
 from tests.integration.graph_helpers import unreachable_graph
 from tests.integration.helpers import START, Database, Tenant, make_tenant, owner_rows
+from tests.integration.test_answers import Answers, answers, chat  # noqa: F401 - fixtures
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
     Script,
     claim,
@@ -171,3 +176,119 @@ def test_nothing_is_reached_through_deleted_evidence_or_by_another_user(
     found = retrieve(pipe, tenant, question, None)
     assert all(c.meta.get("predicate") != "supervised_by" for c in found.candidates)
     assert all(not c.meta.get("graph_paths") for c in found.candidates)
+
+
+REMINDER = "Reminder from the lab: the final year project is due on Saturday 12 December 2026."
+SCHEDULE_V2 = SCHEDULE.replace("Saturday 12 December 2026", "Monday 14 December 2026")
+
+
+def deadline(script: Script, marker: str, quote: str, when: str, iso: str) -> None:
+    script.on(
+        marker,
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "Final year project", "project", quote)],
+            "claims": [claim("e1", "has_deadline", quote, date_text=when, date_iso=iso)],
+        },
+    )
+
+
+def ask(client: TestClient, question: str, **switches: bool) -> dict[str, Any]:
+    session = client.post("/api/v1/chat/sessions", json={}).json()["id"]
+    body: dict[str, Any] = {"content": question, **switches}
+    response = client.post(f"/api/v1/chat/sessions/{session}/messages", json=body)
+    assert response.status_code == 200, response.text
+    messages = client.get(f"/api/v1/chat/sessions/{session}/messages").json()
+    answer: dict[str, Any] = client.get(f"/api/v1/chat/messages/{messages[-1]['id']}").json()
+    return answer
+
+
+def retrieved_facts(pipe: Pipeline, answer: dict[str, Any]) -> dict[str, str]:
+    """Fact version ID → predicate and status, for the facts the answer's run retrieved."""
+    ids = [r["id"] for r in answer["trace"]["retrieved"] if r["kind"] == "fact_version"]
+    if not ids:
+        return {}
+    rows = owner_rows(
+        pipe.db,
+        "SELECT v.id::text, f.predicate || ':' || v.claim_status FROM fact_versions v"
+        " JOIN facts f ON f.id = v.fact_id WHERE v.id::text = ANY(:ids)",
+        ids=ids,
+    )
+    return {r[0]: r[1] for r in rows}
+
+
+def test_fusion_adds_the_graph_and_c_minus_graph_really_drops_it(
+    pipe: Pipeline, tenant: Tenant, script: Script, chat: TestClient
+) -> None:
+    built(pipe, tenant, script)
+    question = "Who supervises Bilal Ahmed's work?"
+    full = ask(chat, question)
+    trace = full["trace"]
+    assert trace["retrievers"] == ["structured", "keyword", "semantic", "graph"]
+    assert trace["switches"] == {"graph": True, "temporal": True}
+    assert trace["graph"]["source"] == "postgres" and trace["graph"]["flags"] == [
+        "graph_unavailable"
+    ]
+    by_graph = [r for r in trace["retrieved"] if "graph" in r["retrievers"]]
+    assert by_graph and all(r["ranks"]["graph"] >= 1 for r in by_graph)
+    assert "supervised_by:current" in retrieved_facts(pipe, full).values()
+    # RRF (k = 60): every fused score is the sum of 1 / (60 + rank) over its retrievers.
+    for row in trace["retrieved"]:
+        assert row["score"] == round(sum(1 / (60 + r) for r in row["ranks"].values()), 6)
+
+    ablated = ask(chat, question, graph=False)
+    assert ablated["trace"]["retrievers"] == ["structured", "keyword", "semantic"]
+    assert ablated["trace"]["switches"] == {"graph": False, "temporal": True}
+    assert "graph" not in ablated["trace"]
+    assert "supervised_by:current" not in retrieved_facts(pipe, ablated).values()
+    assert ablated["run"]["config_version"] != full["run"]["config_version"]
+
+
+def test_c_minus_temporal_answers_history_questions_with_current_values_only(
+    pipe: Pipeline, tenant: Tenant, script: Script, chat: TestClient
+) -> None:
+    world(script)
+    item = upload(pipe, tenant, SCHEDULE, "schedule.txt")
+    deadline(script, "Monday 14 December", SCHEDULE_V2, "Monday 14 December 2026", "2026-12-14")
+    pipe.clock.advance(timedelta(days=1))
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item,
+        SCHEDULE_V2.encode(),
+        "schedule.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    question = "What was the final year project deadline originally?"
+    full = retrieved_facts(pipe, ask(chat, question))
+    ablated = retrieved_facts(pipe, ask(chat, question, temporal=False))
+    assert "has_deadline:superseded" in full.values()
+    assert "has_deadline:superseded" not in ablated.values()
+    assert "has_deadline:current" in ablated.values()
+
+
+def test_copies_of_one_origin_are_one_independence_group(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    world(script)
+    deadline(script, "Reminder from the lab", REMINDER, "Saturday 12 December 2026", "2026-12-12")
+    upload(pipe, tenant, SCHEDULE, "schedule.txt")
+    upload(pipe, tenant, REMINDER, "reminder.txt")
+    plan = plan_query("When is the final year project due?", now=pipe.clock.now(), timezone="UTC")
+    deps = AnswerDeps(
+        engine=pipe.db.app,
+        gateway=pipe.deps.gateway,
+        vectors=pipe.vectors,
+        embedder=pipe.embedder,  # type: ignore[arg-type]
+    )
+    found = retrieve_all(deps, tenant.user_id, plan, Condition.C, Switches()).candidates
+    fact = next(c for c in found if c.meta.get("predicate") == "has_deadline")
+    assert fact.meta["origins"] == 2  # two documents, two origins: corroboration
+    chunks = [c for c in found if c.kind == "chunk"]
+    groups = {c.meta["independence_group"] for c in chunks}
+    assert fact.meta["independence_group"] in groups
+    assert len(groups) == len({c.source_item_id for c in chunks})  # one group per document
+    for c in found:
+        assert c.meta["source_type"] == "upload" and c.meta["evidence_time"]

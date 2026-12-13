@@ -2,6 +2,16 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-13 — MVP2 6 hybrid retrieval and explanations (REQ-4.8-09, REQ-4.10-05 to -07)
+
+Condition C retrieves with the graph too: from the entities a question names, at most two hops through Neo4j or, when it is off or down, the PostgreSQL fallback (flagged `graph_unavailable`), fused with the other retrievers by RRF (k = 60) and grouped by origin.
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `POST /chat/sessions/{chat_session_id}/messages` | Two optional booleans, `graph` and `temporal`, for the evaluation's ablations (C−graph, C−temporal): `false` switches the graph retriever or temporal memory off for this question. Like `condition`, accepted only outside production environments (422 there); left out, both are on. The answer's `trace` records `switches`, the `retrievers` that ran, each retrieved item's `retrievers`, `ranks` and `independence_group`, and `graph` (`source`, `status`, `flags`) when the graph retriever ran. A regenerated answer keeps its question's switches. |
+
 ## 2026-12-13 — MVP2 7 conflict cards (REQ-4.11-07, REQ-4.19-03)
 
 Contradiction review: one card per fact whose values disagreed, built from its latest conflict group (MVP2 2). An answer becomes a user correction and keeps the history.

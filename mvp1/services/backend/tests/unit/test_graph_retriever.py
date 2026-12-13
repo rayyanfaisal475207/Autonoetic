@@ -169,3 +169,27 @@ def test_the_fallback_flag_is_carried(
     result = graph_retrieve(None, None, USER, plan("Bilal?"), [HINT], include_history=False)  # type: ignore[arg-type]
     assert (result.source, result.graph_status) == ("postgres", "unavailable")
     assert result.flags == (GRAPH_UNAVAILABLE,)
+
+
+def test_fusion_records_every_retriever_its_ranks_and_graph_paths() -> None:
+    from autonoetic.retrieval.retrievers import Candidate, fuse
+
+    path = {"start": {"label": "Person", "id": "b"}, "steps": [], "end": {}, "via": "postgres"}
+    keyword = [Candidate("chunk", CHUNK, "keyword", 2, text="x")]
+    graph = [
+        Candidate("chunk", CHUNK, "graph", 1, meta={"graph_paths": [path]}),
+        Candidate("chunk", UUID(int=31), "graph", 2, meta={"graph_paths": [path]}),
+    ]
+    first, second = fuse([keyword, graph], limit=5)
+    assert first.id == CHUNK and first.meta["retrievers"] == ["keyword", "graph"]
+    assert first.meta["ranks"] == {"keyword": 2, "graph": 1}
+    assert first.score == round(1 / 62 + 1 / 61, 6) and first.text == "x"
+    assert first.meta["graph_paths"] == [path]
+    assert second.meta["retrievers"] == ["graph"] and second.score == round(1 / 62, 6)
+
+
+def test_switches_name_the_ablation() -> None:
+    from autonoetic.answers.service import Switches
+
+    assert not Switches().ablation and Switches().as_dict() == {"graph": True, "temporal": True}
+    assert Switches(graph=False).ablation and Switches(temporal=False).ablation
