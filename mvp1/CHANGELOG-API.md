@@ -2,6 +2,37 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-13 — MVP2 7 conflict cards (REQ-4.11-07, REQ-4.19-03)
+
+Contradiction review: one card per fact whose values disagreed, built from its latest conflict group (MVP2 2). An answer becomes a user correction and keeps the history.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /conflicts?status=` | `{cards, open_count, resolved_count}`; `status`: `open`, `resolved` or omitted for both (open first). A card has the subject, predicate and qualifier; `status`, `kind`, `needs_review`, the opening and resolution reason codes; every version with its value, sources (copies of one origin counted together), authority, evidence time and evidence text; `current_version_id` and `current_reason_code` (none while disputed); `can_keep` and `choosable_version_ids`; the fact's earlier episodes (`history`) and the user's answers (`resolutions`); `undo_correction_id` and `undo_until`; `row_version`. |
+| `GET /conflicts/{conflict_id}` | One card (the ID is the conflict group's), with an `ETag`. |
+| `POST /conflicts/{conflict_id}/resolve` | `{choice: keep \| choose \| both_wrong, version_id?, value?, note?}` → the fact's card as it is now. The answer becomes a `user_correction` (a user-confirmed version; every other version kept as superseded) and can be undone for ten minutes with `POST /memory/corrections/{id}/undo`. 409 when a newer episode replaced the card, there is no current value to keep, or the version isn't on the card; 422 a missing `choice`, `version_id` (choose) or `value` (both wrong); 412 an `If-Match` that isn't the card's `row_version`. Accepts `Idempotency-Key`; `feedback` rate-limit class. |
+
+Unknown or another user's IDs are 404.
+
+## 2026-12-13 — MVP2 7 commitments (REQ-4.12-08, REQ-4.19-04, REQ-4.19-05)
+
+Commitments with owners, due dates and the user's confirmation point. An uncertain owner is never assigned silently, and nobody but the user is ever contacted.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /commitments?view=&status=` | Commitments with `state` (`owner_unclear`, `mine`, `awaiting_others`, `not_mine`), owner and `owner_confidence`, `owner_confirmed`, `uncertain`, counterparty, due date with `due_precision` and `due_confirmed`, `status`, `confirmation`, `reminders` (whether a reminder may ever be made for it), `owner_choices` (the user first) and the evidence text. `view`: `all` (default) or a state; `status`: `open` (default), `done`, `cancelled`, `all`. Rejected commitments and those with no usable evidence are not listed. |
+| `POST /commitments/{commitment_id}/confirm` | `{owner_entity_id?, owner_is_me?, due?}` → the commitment: confirmed owner (`mine` or `awaiting_others`) and, with `due`, a confirmed due date. 409 `owner_required` when the owner is uncertain and none is named; 422 someone who isn't one of the user's people, or a due date that can't be read. |
+| `POST /commitments/{commitment_id}/not-mine` | `{owner_entity_id?}` → the commitment: `not_mine`, or with an owner (never the user) `awaiting_others`. Records the user's view only; nobody is contacted. |
+| `PATCH /commitments/{commitment_id}` | `{status: open \| done \| cancelled}` → the commitment. A status the user sets is never changed back by later evidence. 422 without `status`. |
+
+All writes accept `Idempotency-Key` and `If-Match` (the commitment's `row_version`, 412 on a mismatch) and return an `ETag`; unknown or another user's IDs are 404. The three writes are in the `feedback` rate-limit class (policy unchanged).
+
+**Changed behaviour.** The `commitment_due` suggestion is made only for the user's own confirmed commitment whose owner is not uncertain: none for an unconfirmed owner, and none for a commitment someone else owes (MVP 1 reminded about any confirmed commitment). `GET /memory/commitments` is unchanged.
+
 ## 2026-12-13 — AU1 Google Sign-In (REQ-4.1-15, ADR 008)
 
 Google Sign-In (OpenID Connect, authorization code with PKCE) as an identity separate from connector authorization. Sign-in asks for `openid email profile` only and grants no connector scope or token.

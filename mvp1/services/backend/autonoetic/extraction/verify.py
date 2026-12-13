@@ -99,6 +99,7 @@ class VerifiedCommitment:
     confidence: float
     owner_confidence: float
     components: dict[str, float]
+    status: str = "open"  # open, done or cancelled, as the text states it
 
 
 @dataclass(frozen=True)
@@ -493,6 +494,7 @@ def verify_batch(
                 round(confidence, 4),
                 owner_confidence,
                 components,
+                commitment.status,
             )
         )
 
