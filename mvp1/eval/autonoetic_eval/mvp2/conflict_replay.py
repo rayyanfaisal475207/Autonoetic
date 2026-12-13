@@ -254,6 +254,7 @@ class Replay:
         self.entities: dict[tuple[str, str], UUID] = {}
         self.user_id: UUID | None = None
         self.source_id: UUID | None = None
+        self.email = f"e11-{secrets.token_hex(4)}@example.edu"  # signs in through the API (R10)
 
     # --- setup ------------------------------------------------------------------------------
 
@@ -261,7 +262,7 @@ class Replay:
         self.user_id = register(
             self.engine,
             Registration(
-                email=f"e11-{secrets.token_hex(4)}@example.edu",
+                email=self.email,
                 password=PASSWORD,
                 display_name="Conflict replay",
                 timezone=TIMEZONE,
@@ -313,6 +314,11 @@ class Replay:
             session.flush()
             self.entities[key] = entity_id
         return self.entities[key]
+
+    def _value_entity(self, session: Session, statement: Statement, now: datetime) -> UUID:
+        """The entity a relation statement names: a person by the words that state it (E11
+        compares values, not names). The world-model replay names it by its world ID."""
+        return self._entity(session, "person", statement.display, now)
 
     # --- steps ------------------------------------------------------------------------------
 
@@ -469,7 +475,7 @@ class Replay:
         session.flush()
         subject = self._entity(session, "project", statement.subject, now)
         if statement.predicate in ENTITY_PREDICATES:
-            person = self._entity(session, "person", statement.display, now)
+            person = self._value_entity(session, statement, now)
             value: dict[str, Any] = {"type": "entity", "entity_id": str(person)}
         else:
             value = _value(statement)

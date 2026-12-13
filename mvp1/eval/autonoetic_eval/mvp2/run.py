@@ -20,6 +20,14 @@ For each built world (DEV and VAL only; locked test is refused):
 No database, no model, no network beyond the in-process mock. Writes ``results.json`` and
 ``report.md``; exit status 1 when any check fails (the alert). Real-model runs stay on demand
 (``autonoetic_eval.harness`` on the evaluation PC).
+
+**Real outputs (R10).** With ``--server`` (a PostgreSQL owner URL) each world is also scored from
+a real run: the product with scripted models, its outputs read through the scorer adapters
+(:mod:`autonoetic_eval.mvp2.real_run`: E05, E11, E21, the Why-not check; with ``--chroma-url``
+also E04 and E13 through the API), in a fresh database, with the run recorded in its
+``eval_runs`` and ``metrics.provenance``. The real run's invariant and plumbing checks join the
+world's checks. ``--coverage`` prints which adapter scores each §12 metric
+(:mod:`autonoetic_eval.mvp2.coverage`).
 """
 
 import argparse
@@ -29,8 +37,9 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic_eval.harness.conditions import RunCondition, flags_for
+from autonoetic_eval.harness.database import fresh_database
 from autonoetic_eval.harness.runs import git_sha, provenance
-from autonoetic_eval.mvp2 import permissions
+from autonoetic_eval.mvp2 import coverage, permissions, real_run
 from autonoetic_eval.mvp2.reference import SCORERS, reference_outputs
 from autonoetic_eval.mvp2.replay import GoogleReplay
 from autonoetic_eval.mvp2.world import MVP2_DATASET_VERSION, Mvp2World
@@ -52,7 +61,13 @@ def baselines(world: Mvp2World, gold: dict[str, list[dict[str, Any]]]) -> dict[s
     }
 
 
-def evaluate(world_dir: Path, conditions: list[RunCondition]) -> dict[str, Any]:
+def evaluate(
+    world_dir: Path,
+    conditions: list[RunCondition],
+    *,
+    server: str | None = None,
+    chroma_url: str | None = None,
+) -> dict[str, Any]:
     world = Mvp2World.load(world_dir)
     checks: list[str] = []
     first, second = GoogleReplay(world).run(), GoogleReplay(world).run()
@@ -97,6 +112,12 @@ def evaluate(world_dir: Path, conditions: list[RunCondition]) -> dict[str, Any]:
             },
         }
 
+    real: dict[str, Any] | None = None
+    if server is not None:
+        with fresh_database(server, prefix="autonoetic_r10") as database:
+            real = real_run.evaluate_real(world_dir, database, chroma_url=chroma_url)
+        checks += [f"real run: {f}" for f in real["checks_failed"]]
+
     return {
         "world_id": world.world_id,
         "partition": world.partition,
@@ -115,6 +136,7 @@ def evaluate(world_dir: Path, conditions: list[RunCondition]) -> dict[str, Any]:
             "leaky_system": {k: v for k, v in leaky.items() if k != "details"},
         },
         "conditions": by_condition,
+        "real_run": real,
         "checks_failed": checks,
     }
 
@@ -165,6 +187,9 @@ def render(document: dict[str, Any]) -> str:
                 f"| {name} | {p['graph_requested']} | {p['temporal_requested']} | {scores} |"
             )
         lines.append("")
+        real = entry.get("real_run")
+        if real is not None:
+            lines += _render_real(real)
         failed = entry["checks_failed"]
         lines.append("Checks: " + ("all passed." if not failed else f"**{len(failed)} failed**"))
         lines += [f"- {f}" for f in failed]
@@ -172,16 +197,42 @@ def render(document: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _render_real(real: dict[str, Any]) -> list[str]:
+    p = real["provenance"]
+    lines = [
+        f"Real run (product outputs, scripted models; parts {', '.join(p['parts'])}; graph via"
+        f" {', '.join(p['graph_via']) or 'none'}; `eval_runs` {real['eval_run_id']}):",
+        "",
+        "| Metric | Score |",
+        "|---|---|",
+    ]
+    lines += [f"| {k} | {v} |" for k, v in real_run.headline(real["scores"]).items()]
+    lines.append("")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="autonoetic-mvp2-eval")
-    parser.add_argument("worlds", type=Path, nargs="+", help="built worlds with MVP 2 parts")
-    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("worlds", type=Path, nargs="*", help="built worlds with MVP 2 parts")
+    parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--conditions", default=",".join(c.value for c in DEFAULT_CONDITIONS))
+    parser.add_argument(
+        "--server", default=None, help="PostgreSQL owner URL: also score a real run (R10)"
+    )
+    parser.add_argument(
+        "--chroma-url", default=None, help="with --server: add E04 and E13 through the API"
+    )
+    parser.add_argument("--coverage", action="store_true", help="print the §12 coverage table")
     args = parser.parse_args(argv)
+    if args.coverage:
+        sys.stdout.buffer.write((coverage.render() + "\n").encode("utf-8"))
+        return 0
+    if not args.worlds or args.out_dir is None:
+        parser.error("worlds and --out-dir are required (unless --coverage)")
     conditions = [RunCondition(c) for c in args.conditions.split(",") if c]
     document: dict[str, Any] = {"schema": 1, "git_sha": git_sha(REPO), "worlds": {}}
     for world_dir in args.worlds:
-        entry = evaluate(world_dir, conditions)
+        entry = evaluate(world_dir, conditions, server=args.server, chroma_url=args.chroma_url)
         document["worlds"][entry["world_id"]] = entry
     report = render(document)
     args.out_dir.mkdir(parents=True, exist_ok=True)

@@ -104,8 +104,16 @@ def provenance(
 
 
 def dataset_version(
-    engine: Engine, *, world_id: str, partition: str, content_hash: str, now: datetime
+    engine: Engine,
+    *,
+    world_id: str,
+    partition: str,
+    content_hash: str,
+    now: datetime,
+    version: str = DATASET_VERSION,
 ) -> uuid.UUID:
+    """The ``dataset_versions`` row of a world (made once); ``version`` is the dataset
+    release the run reads (MVP 2 runs pass ``MVP2_DATASET_VERSION``)."""
     dataset = "worlds_val" if partition == "validation" else "worlds_dev"
     with engine.begin() as conn:
         found = conn.execute(
@@ -113,7 +121,7 @@ def dataset_version(
                 "SELECT id FROM dataset_versions"
                 " WHERE dataset = :d AND version = :v AND content_hash = :h"
             ),
-            {"d": dataset, "v": DATASET_VERSION, "h": content_hash},
+            {"d": dataset, "v": version, "h": content_hash},
         ).scalar()
         if found is not None:
             return uuid.UUID(str(found))
@@ -126,7 +134,7 @@ def dataset_version(
             {
                 "i": new_id,
                 "d": dataset,
-                "v": DATASET_VERSION,
+                "v": version,
                 "p": partition,
                 "w": [world_id],
                 "h": content_hash,
