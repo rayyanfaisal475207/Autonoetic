@@ -104,8 +104,8 @@ def test_existing_commitments_survive_and_ownerless_ones_become_uncertain(
 
         with engine.connect() as conn:
             after = conn.execute(text(f"SELECT {COLUMNS} FROM commitments ORDER BY id")).all()
-            state = dict(
-                conn.execute(  # type: ignore[arg-type]
+            state: dict[object, str] = dict(
+                conn.execute(
                     text(
                         "SELECT id, (status, uncertain, responsibility, owner_confirmed_at,"
                         " status_set_by)::text FROM commitments"

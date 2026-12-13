@@ -2,6 +2,23 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-13 — MVP2 7 commitments (REQ-4.12-08, REQ-4.19-04, REQ-4.19-05)
+
+Commitments with owners, due dates and the user's confirmation point. An uncertain owner is never assigned silently, and nobody but the user is ever contacted.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /commitments?view=&status=` | Commitments with `state` (`owner_unclear`, `mine`, `awaiting_others`, `not_mine`), owner and `owner_confidence`, `owner_confirmed`, `uncertain`, counterparty, due date with `due_precision` and `due_confirmed`, `status`, `confirmation`, `reminders` (whether a reminder may ever be made for it), `owner_choices` (the user first) and the evidence text. `view`: `all` (default) or a state; `status`: `open` (default), `done`, `cancelled`, `all`. Rejected commitments and those with no usable evidence are not listed. |
+| `POST /commitments/{commitment_id}/confirm` | `{owner_entity_id?, owner_is_me?, due?}` → the commitment: confirmed owner (`mine` or `awaiting_others`) and, with `due`, a confirmed due date. 409 `owner_required` when the owner is uncertain and none is named; 422 someone who isn't one of the user's people, or a due date that can't be read. |
+| `POST /commitments/{commitment_id}/not-mine` | `{owner_entity_id?}` → the commitment: `not_mine`, or with an owner (never the user) `awaiting_others`. Records the user's view only; nobody is contacted. |
+| `PATCH /commitments/{commitment_id}` | `{status: open \| done \| cancelled}` → the commitment. A status the user sets is never changed back by later evidence. 422 without `status`. |
+
+All writes accept `Idempotency-Key` and `If-Match` (the commitment's `row_version`, 412 on a mismatch) and return an `ETag`; unknown or another user's IDs are 404. The three writes are in the `feedback` rate-limit class (policy unchanged).
+
+**Changed behaviour.** The `commitment_due` suggestion is made only for the user's own confirmed commitment whose owner is not uncertain: none for an unconfirmed owner, and none for a commitment someone else owes (MVP 1 reminded about any confirmed commitment). `GET /memory/commitments` is unchanged.
+
 ## 2026-12-13 — AU1 Google Sign-In (REQ-4.1-15, ADR 008)
 
 Google Sign-In (OpenID Connect, authorization code with PKCE) as an identity separate from connector authorization. Sign-in asks for `openid email profile` only and grants no connector scope or token.

@@ -17,7 +17,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.enums import CommitmentStatus, DataClass
 from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.extraction import (
     ClaimProposal,
@@ -522,6 +522,7 @@ def _persist_batch(
             evidence_id=evidence_id,
             extraction_run_id=run.id,
             now=now,
+            status=commitment.status,
         )
         contract_c = CommitmentProposal(
             description=commitment.description,
@@ -531,6 +532,7 @@ def _persist_batch(
             owner_confidence=commitment.owner_confidence,
             confidence=commitment.confidence,
             evidence=[_contract_span(commitment.evidence)],
+            status=CommitmentStatus(commitment.status),
         )
         confirmed = row.confirmation != "proposed"
         _proposal(

@@ -13,6 +13,7 @@ from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api import (
     routes_auth,
     routes_chat,
+    routes_commitments,
     routes_connections,
     routes_consents,
     routes_deletions,
@@ -190,6 +191,7 @@ def create_app(
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
     application.include_router(routes_identity.router)  # people and review (MVP2 1)
+    application.include_router(routes_commitments.router)  # commitments (MVP2 7)
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)

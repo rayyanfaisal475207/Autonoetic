@@ -326,6 +326,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Commitments */
+        get: operations["list_commitments_api_v1_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commitments/{commitment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Status
+         * @description Mark done, cancelled or open again; later evidence never changes it back.
+         */
+        patch: operations["set_status_api_v1_commitments__commitment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/commitments/{commitment_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Commitment
+         * @description Confirm the owner (and the due date). 409 when the owner is uncertain and none is named;
+         *     422 for someone who isn't one of the user's people or a due date that can't be read.
+         */
+        post: operations["confirm_commitment_api_v1_commitments__commitment_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commitments/{commitment_id}/not-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not Mine
+         * @description Not the user's commitment. With ``owner_entity_id`` that person owns it ("awaiting
+         *     others"); nobody is contacted.
+         */
+        post: operations["not_mine_api_v1_commitments__commitment_id__not_mine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections": {
         parameters: {
             query?: never;
@@ -1920,6 +1999,23 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CommitmentConfirmIn */
+        CommitmentConfirmIn: {
+            /** Due */
+            due?: string | null;
+            /** Owner Entity Id */
+            owner_entity_id?: string | null;
+            /**
+             * Owner Is Me
+             * @default false
+             */
+            owner_is_me?: boolean;
+        };
+        /** CommitmentNotMineIn */
+        CommitmentNotMineIn: {
+            /** Owner Entity Id */
+            owner_entity_id?: string | null;
+        };
         /** CommitmentOut */
         CommitmentOut: {
             /** Confidence */
@@ -1942,6 +2038,54 @@ export interface components {
             owner: components["schemas"]["EntityOut"] | null;
             /** Status */
             status: string;
+        };
+        /** CommitmentStatusIn */
+        CommitmentStatusIn: {
+            /** Status */
+            status?: ("open" | "done" | "cancelled") | null;
+        };
+        /** CommitmentView */
+        CommitmentView: {
+            /** Confirmation */
+            confirmation: string;
+            counterparty: components["schemas"]["EntityOut"] | null;
+            /** Description */
+            description: string;
+            /** Due At */
+            due_at: string | null;
+            /** Due Confirmed */
+            due_confirmed: boolean;
+            /** Due Date */
+            due_date: string | null;
+            /** Due Precision */
+            due_precision: string;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            owner: components["schemas"]["EntityOut"] | null;
+            /** Owner Choices */
+            owner_choices: components["schemas"]["EntityOut"][];
+            /** Owner Confidence */
+            owner_confidence: number;
+            /** Owner Confirmed */
+            owner_confirmed: boolean;
+            /** Reminders */
+            reminders: boolean;
+            /** Row Version */
+            row_version: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_mine" | "owner_unclear" | "mine" | "awaiting_others";
+            /** Status */
+            status: string;
+            /** Uncertain */
+            uncertain: boolean;
         };
         /**
          * Condition
@@ -4183,6 +4327,149 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_commitments_api_v1_commitments_get: {
+        parameters: {
+            query?: {
+                view?: "all" | "mine" | "awaiting_others" | "owner_unclear" | "not_mine";
+                status?: "open" | "done" | "cancelled" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_commitments__commitment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitmentStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_commitment_api_v1_commitments__commitment_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CommitmentConfirmIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    not_mine_api_v1_commitments__commitment_id__not_mine_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CommitmentNotMineIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"];
                 };
             };
             /** @description Validation Error */

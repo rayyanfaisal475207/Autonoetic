@@ -7,7 +7,8 @@ intervention score. Whether to show it is decided later, by the gates (``gates.p
   distinctive term with a document title, or a named entity those documents state facts about).
 * ``deadline_at_risk``: a current (or disputed) ``has_deadline`` / ``due_date`` fact due
   soon. v0's slack rule has no effort estimate: a deadline is at risk inside its lead window.
-* ``commitment_due``: a commitment the user confirmed, due soon.
+* ``commitment_due``: a commitment the user confirmed, due soon: only the user's own, with an
+  owner that is not uncertain (MVP2 7, REQ-4.19-05; ``commitments/views.py``).
 
 Rules never read a model and never write; the caller's tenant transaction scopes every query.
 """
@@ -23,6 +24,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from autonoetic.commitments.views import REMINDER_SQL
 from autonoetic.retrieval.query import terms_of
 
 Rule = Literal["meeting_prep_due", "deadline_at_risk", "commitment_due"]
@@ -324,11 +326,11 @@ def deadline_at_risk(session: Session, now: datetime, until: datetime, timezone:
 def commitment_due(session: Session, now: datetime, until: datetime, timezone: str) -> list[Need]:
     rows = session.execute(
         text(
-            "SELECT c.id, c.description, c.due_at, c.due_date, c.status, c.owner_confidence,"
+            "SELECT c.id, c.description, c.due_at, c.due_date, c.status, c.owner_confidence,"  # noqa: S608 - a constant fragment
             " c.confidence, c.row_version, o.display_name, coalesce(o.is_self, false)"
             " FROM commitments c"
             " LEFT JOIN entities o ON o.id = entity_canonical_id(c.owner_entity_id)"
-            " WHERE c.confirmation = 'confirmed' AND c.due_precision <> 'none'"
+            f" WHERE {REMINDER_SQL} AND c.due_precision <> 'none'"
             " ORDER BY c.description_key, c.id"
         )
     ).all()
@@ -372,7 +374,7 @@ def commitment_due(session: Session, now: datetime, until: datetime, timezone: s
                 },
                 action_label="See commitments",
                 action_href="/memory#commitments",
-                entity_resolved=status != "uncertain" and owner is not None,
+                entity_resolved=owner is not None,
                 open=status in ("open", "uncertain"),
             )
         )
