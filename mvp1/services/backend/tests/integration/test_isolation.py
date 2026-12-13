@@ -110,6 +110,10 @@ EMPTY_TENANT_TABLES = (
     "google_identity",
     "projection_status",
     "conflict_resolutions",
+    "meeting_briefs",
+    "brief_items",
+    "brief_item_evidence",
+    "brief_feedback",
 )
 DOCUMENT_TABLES = (
     "source_items",
