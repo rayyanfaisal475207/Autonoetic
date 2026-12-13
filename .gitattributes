@@ -9,3 +9,5 @@ model-eval/datasets/RPWC_v2/** text eol=lf
 # The mock Drive serves fixture content byte for byte and derives md5Checksum and size from it,
 # so the fixtures keep LF on every machine (same checksums on Windows and Linux CI).
 mvp1/tools/mock-providers/fixtures/** text eol=lf
+# openapi-typescript --check compares the generated client byte for byte, so it keeps LF everywhere.
+mvp1/packages/api-client/src/schema.d.ts text eol=lf
