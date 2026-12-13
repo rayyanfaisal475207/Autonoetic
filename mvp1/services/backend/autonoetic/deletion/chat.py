@@ -4,7 +4,7 @@ A conversation lives only in PostgreSQL, so it is deleted in one transaction, th
 deletion process: a ``deletion_requests`` row (scope ``chat_session``) with one ``postgres``
 task, then the conversation's messages, citations, answer runs, decision traces and the
 feedback on its messages are removed, the feedback-derived rows are rebuilt without that
-feedback (query signatures and relevance weights, MVP2 10: no example question of the
+feedback (query signatures, relevance weights and trust, MVP2 10: no example question of the
 conversation is left), residue is counted, and the request is ``completed`` only when nothing
 is left. Stored replies (``Idempotency-Key``) go too, since they can quote
 an answer. No tombstone is needed: no evidence is deleted, only what was said about it.
@@ -128,7 +128,8 @@ def delete_chat_session(
         feedback = session.execute(delete(FeedbackEvent).where(_feedback_on(message_ids))).rowcount  # type: ignore[attr-defined]
         session.execute(delete(MessageCitation).where(MessageCitation.message_id.in_(message_ids)))
         session.execute(delete(ChatMessage).where(ChatMessage.session_id == chat_session_id))
-        forget_answers(session, user_id, message_ids, now)
+        if feedback:  # the feedback-derived rows are rebuilt without it (MVP2 10)
+            forget_answers(session, user_id, message_ids, now)
     if run_ids:
         session.execute(delete(DecisionTrace).where(DecisionTrace.run_id.in_(run_ids)))
         session.execute(delete(AgentRun).where(AgentRun.id.in_(run_ids)))

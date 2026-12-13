@@ -17,13 +17,15 @@ events, so :func:`forget_answers` rebuilds the rest at once from the stored ques
 nothing derived from the deleted questions is left.
 
 Only citation ratings move weights: ``relevant``/``not_relevant`` on a cited item (the main plan's
-"retrieved evidence item within an answer"). A rating of a whole answer is stored only.
+"retrieved evidence item within an answer"); a relevance rating of a whole answer is stored only.
+Convincing ratings of an answer or a suggestion count in ``explanation_trust`` only
+(:func:`record_trust`), never in a weight; they are rebuilt and compared with the rest.
 """
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -32,19 +34,25 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.feedback.model import (
+    EXPLANATION_TYPES,
     RELEVANCE,
+    TRUST,
     CitedItem,
     Diff,
     Example,
     FeedbackState,
     Signature,
     apply_relevance,
+    apply_trust,
     assign_signature,
     beta,
     compare,
     item_key,
     same_row,
     source_key,
+    trust_score,
+    trust_scores,
+    week_of,
 )
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.reconcile import ReconcileResult, record_run
@@ -89,37 +97,58 @@ def embedder_questions(embedder: Embedder) -> EmbedQuestions:
 # --- reading and writing the derived rows -------------------------------------------------------
 
 
+RELEVANCE_PARTS = ("signatures", "examples", "weights")
+TRUST_PARTS = ("trust",)
+
+
 def load_state(
-    session: Session, user_id: UUID, *, examples_for: Sequence[UUID] | None = None
+    session: Session,
+    user_id: UUID,
+    *,
+    examples_for: Sequence[UUID] | None = None,
+    parts: Sequence[str] = RELEVANCE_PARTS + TRUST_PARTS,
 ) -> FeedbackState:
-    """The stored rows; examples only for ``examples_for`` when given (all otherwise)."""
+    """The stored rows of ``parts``; examples only for ``examples_for`` when given (all
+    otherwise). A part not read stays empty, so :func:`save` leaves its table alone."""
     state = FeedbackState()
-    for sid, model_version, centroid, count in session.execute(
-        text(
-            "SELECT id, model_version, centroid, example_count FROM query_signatures"
+    if "signatures" in parts:
+        for sid, model_version, centroid, count in session.execute(
+            text(
+                "SELECT id, model_version, centroid, example_count FROM query_signatures"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.signatures[sid] = Signature(model_version, [float(v) for v in centroid], count)
+    if "examples" in parts:
+        query = (
+            "SELECT message_id, signature_id, embedding FROM query_signature_examples"
             " WHERE user_id = :u"
-        ),
-        {"u": user_id},
-    ):
-        state.signatures[sid] = Signature(model_version, [float(v) for v in centroid], count)
-    query = (
-        "SELECT message_id, signature_id, embedding FROM query_signature_examples"
-        " WHERE user_id = :u"
-    )
-    params: dict[str, Any] = {"u": user_id}
-    if examples_for is not None:
-        query += " AND message_id = ANY(:ids)"
-        params["ids"] = list(examples_for)
-    for message_id, sid, embedding in session.execute(text(query), params):
-        state.examples[message_id] = Example(sid, tuple(float(v) for v in embedding))
-    for sid, scope, key, pos, neg in session.execute(
-        text(
-            "SELECT signature_id, scope, item_key, pos, neg FROM retrieval_feedback_weights"
-            " WHERE user_id = :u"
-        ),
-        {"u": user_id},
-    ):
-        state.weights[(sid, scope, key)] = (pos, neg)
+        )
+        params: dict[str, Any] = {"u": user_id}
+        if examples_for is not None:
+            query += " AND message_id = ANY(:ids)"
+            params["ids"] = list(examples_for)
+        for message_id, sid, embedding in session.execute(text(query), params):
+            state.examples[message_id] = Example(sid, tuple(float(v) for v in embedding))
+    if "weights" in parts:
+        for sid, scope, key, pos, neg in session.execute(
+            text(
+                "SELECT signature_id, scope, item_key, pos, neg FROM retrieval_feedback_weights"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.weights[(sid, scope, key)] = (pos, neg)
+    if "trust" in parts:
+        for kind, week, yes, partial, no in session.execute(
+            text(
+                "SELECT explanation_type, week, yes, partial, no FROM explanation_trust"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.trust[(kind, week)] = (yes, partial, no)
     return state
 
 
@@ -137,6 +166,26 @@ def save(
     sig_up, sig_del = _changed(before.signatures, after.signatures)
     ex_up, ex_del = _changed(before.examples, after.examples)
     w_up, w_del = _changed(before.weights, after.weights)
+    t_up, t_del = _changed(before.trust, after.trust)
+    for kind, week in t_del:
+        session.execute(
+            text(
+                "DELETE FROM explanation_trust WHERE user_id = :u AND explanation_type = :k"
+                " AND week = :w"
+            ),
+            {"u": user_id, "k": kind, "w": week},
+        )
+    for kind, week in t_up:
+        yes, partial, no = after.trust[(kind, week)]
+        session.execute(
+            text(
+                "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial,"
+                " no, updated_at) VALUES (:u, :k, :w, :y, :p, :n, :t)"
+                " ON CONFLICT (user_id, explanation_type, week) DO UPDATE SET yes = EXCLUDED.yes,"
+                " partial = EXCLUDED.partial, no = EXCLUDED.no, updated_at = EXCLUDED.updated_at"
+            ),
+            {"u": user_id, "k": kind, "w": week, "y": yes, "p": partial, "n": no, "t": now},
+        )
     for sid, scope, key in w_del:
         session.execute(
             text(
@@ -204,7 +253,7 @@ def save(
             ),
             {"u": user_id, "s": sid, "c": scope, "k": key, "p": pos, "n": neg, "t": now},
         )
-    return len(sig_up) + len(sig_del) + len(ex_up) + len(ex_del) + len(w_up) + len(w_del)
+    return sum(map(len, (sig_up, sig_del, ex_up, ex_del, w_up, w_del, t_up, t_del)))
 
 
 # --- what an event is about ---------------------------------------------------------------------
@@ -285,7 +334,7 @@ def record_relevance(
     question = questions_of(session, [answer_id]).get(answer_id)
     if item is None or question is None:
         return {"query_signature_id": None, "weights_changed": False}
-    before = load_state(session, user_id, examples_for=[answer_id])
+    before = load_state(session, user_id, examples_for=[answer_id], parts=RELEVANCE_PARTS)
     previous = _latest_relevance(session, answer_id, ref)
     if previous is not None:
         before.relevance[(answer_id, ref)] = previous
@@ -305,18 +354,76 @@ def record_relevance(
     }
 
 
+def _latest_rating(session: Session, target_type: str, target_id: UUID) -> tuple[str, date] | None:
+    row = session.execute(
+        text(
+            "SELECT feedback_type, created_at FROM feedback_events WHERE target_type = :k"
+            " AND target_id = :i AND feedback_type = ANY(:types) ORDER BY seq DESC LIMIT 1"
+        ),
+        {"k": target_type, "i": target_id, "types": list(TRUST)},
+    ).first()
+    return (row[0], week_of(row[1])) if row is not None else None
+
+
+def record_trust(
+    session: Session,
+    user_id: UUID,
+    *,
+    target_type: str,
+    target_id: UUID,
+    label: str,
+    now: datetime,
+) -> dict[str, Any]:
+    """Apply one convincing rating of an explanation (before the event is stored, in the same
+    transaction). Only ``explanation_trust`` changes: never a signature or a weight."""
+    lock_feedback(session, user_id)
+    before = load_state(session, user_id, parts=TRUST_PARTS)
+    previous = _latest_rating(session, target_type, target_id)
+    if previous is not None:
+        before.ratings[(target_type, target_id)] = previous
+    after = before.copy()
+    changed = apply_trust(after, target_type, target_id, label, week_of(now))
+    save(session, user_id, before, after, now)
+    kind = EXPLANATION_TYPES[target_type]
+    return {
+        "explanation_type": kind,
+        "trust_changed": changed,
+        "trust": trust_scores(after.trust).get(kind, 0.5),
+    }
+
+
+def trust_summary(session: Session, user_id: UUID) -> dict[str, dict[str, Any]]:
+    """Trust per explanation type, with its weekly trend (oldest week first)."""
+    state = load_state(session, user_id, parts=TRUST_PARTS)
+    out: dict[str, dict[str, Any]] = {}
+    for kind, score in trust_scores(state.trust).items():
+        weeks = sorted((w, c) for (k, w), c in state.trust.items() if k == kind)
+        out[kind] = {
+            "trust": score,
+            "ratings": sum(sum(c) for _, c in weeks),
+            "weeks": [
+                {"week": w.isoformat(), "trust": round(trust_score(*c), 6), "ratings": sum(c)}
+                for w, c in weeks
+            ],
+        }
+    return out
+
+
 # --- from the log -------------------------------------------------------------------------------
 
 
-def _relevance_events(session: Session) -> list[tuple[UUID, UUID, str]]:
+def _events(session: Session) -> list[tuple[str, UUID, UUID | None, str, datetime]]:
+    """Relevance ratings of cited items and convincing ratings of explanations, in the order
+    they were applied."""
     rows = session.execute(
         text(
-            "SELECT target_id, citation_ref, feedback_type FROM feedback_events"
-            " WHERE target_type = 'citation' AND feedback_type = ANY(:types) ORDER BY seq"
+            "SELECT target_type, target_id, citation_ref, feedback_type, created_at"
+            " FROM feedback_events WHERE (target_type = 'citation' AND feedback_type = ANY(:r))"
+            " OR (target_type = ANY(:e) AND feedback_type = ANY(:t)) ORDER BY seq"
         ),
-        {"types": list(RELEVANCE)},
+        {"r": list(RELEVANCE), "e": list(EXPLANATION_TYPES), "t": list(TRUST)},
     ).all()
-    return [(answer, ref, label) for answer, ref, label in rows]
+    return [(kind, target, ref, label, at) for kind, target, ref, label, at in rows]
 
 
 def _given(
@@ -327,18 +434,22 @@ def _given(
 
 def replay(session: Session, user_id: UUID, embed_questions: EmbedQuestions) -> FeedbackState:
     """The derived state rebuilt from the feedback log (call in the user's tenant transaction)."""
-    events = _relevance_events(session)
-    citations = cited_items(session, [(a, r) for a, r, _ in events])
-    questions = questions_of(session, list(dict.fromkeys(a for a, _, _ in events)))
+    events = _events(session)
+    rated = [(target, ref) for kind, target, ref, _, _ in events if kind == "citation" and ref]
+    citations = cited_items(session, rated)
+    questions = questions_of(session, list(dict.fromkeys(a for a, _ in rated)))
     embeddings = embed_questions(questions) if questions else {}
     state = FeedbackState()
-    for answer, ref, label in events:
-        item = citations.get((answer, ref))
-        if item is None or answer not in questions or answer not in embeddings:
+    for kind, target, ref, label, at in events:
+        if kind != "citation":
+            apply_trust(state, kind, target, label, week_of(at))
+            continue
+        item = citations.get((target, ref)) if ref else None
+        if ref is None or item is None or target not in embeddings:
             continue  # what can't be signed now is skipped, as it was when it was given
-        vector, model_version = embeddings[answer]
-        sid = assign_signature(state, user_id, answer, _given(vector, model_version))
-        apply_relevance(state, sid, answer, ref, label, item)
+        vector, model_version = embeddings[target]
+        sid = assign_signature(state, user_id, target, _given(vector, model_version))
+        apply_relevance(state, sid, target, ref, label, item)
     return state
 
 
@@ -374,12 +485,10 @@ def forget_answers(
 ) -> None:
     """After a conversation's feedback events are deleted: rebuild the rest from the log with
     the stored question embeddings (no embedding server needed), so nothing derived from the
-    deleted questions is left."""
+    deleted questions or ratings is left (weights and trust alike)."""
     lock_feedback(session, user_id)
     live = load_state(session, user_id)
     gone = set(answer_ids)
-    if not gone & set(live.examples):
-        return
     stored = {
         answer: (example.embedding, live.signatures[example.signature_id].model_version)
         for answer, example in live.examples.items()

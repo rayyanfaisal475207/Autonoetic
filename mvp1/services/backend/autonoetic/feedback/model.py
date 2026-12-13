@@ -26,13 +26,19 @@ has a weight for it decides, scaled by that similarity: the item's own weight, o
 feedback never adds, removes or re-admits an item, so it never affects eligibility and never
 removes the only support for a required slot.
 
-Convincing ratings never reach this module's weights (trust is measured separately).
+**Trust (measurement only).** A convincing rating (``convincing``, ``partial``,
+``not_convincing``) of an explanation counts in ``trust[(explanation_type, week)]``, the latest
+rating per explanation winning (in the week it was given), and
+``trust = (yes + 0.5 * partial + 1) / (n + 2)`` per user and explanation type
+(:func:`trust_score`). It never touches a signature or a weight: "not convincing" leaves
+retrieval exactly as it was (main plan QA case 3).
 """
 
 import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid5
 
@@ -43,10 +49,13 @@ MATCH_COSINE = 0.85  # provisional: a question joins a signature at this similar
 HOP_COSINE = 0.70  # provisional: a signature this similar to the question lends its weights
 SOURCE_SHARE = 0.5  # an item without its own weight takes half its source's
 RELEVANCE = {"relevant": 0, "not_relevant": 1}  # label -> index in (pos, neg)
+TRUST = {"convincing": 0, "partial": 1, "not_convincing": 2}  # label -> index in (yes, partial, no)
+EXPLANATION_TYPES = {"message": "answer", "suggestion": "suggestion"}  # target type -> type
 SIGNATURE_NAMESPACE = uuid5(AUTONOETIC_NAMESPACE, "query_signature")
 TOLERANCE = 1e-9  # vectors that differ less than this are the same in a rebuild comparison
 
 WeightKey = tuple[UUID, str, str]  # (signature, scope "item" | "source", key)
+TrustKey = tuple[str, date]  # (explanation type, ISO week's Monday)
 Embed = Callable[[], tuple[Sequence[float], str]]  # the question's embedding and model version
 
 
@@ -90,13 +99,16 @@ def source_key(source_id: UUID | None, source_type: str | None = None) -> str | 
 
 @dataclass
 class FeedbackState:
-    """One user's derived feedback state. ``relevance`` (the latest rating per cited item) is
-    read from the feedback log, never stored: only the other maps are compared and saved."""
+    """One user's derived feedback state. ``relevance`` (the latest rating per cited item) and
+    ``ratings`` (the latest convincing rating per explanation, with its week) are read from the
+    feedback log, never stored: only the other maps are compared and saved."""
 
     signatures: dict[UUID, Signature] = field(default_factory=dict)
     examples: dict[UUID, Example] = field(default_factory=dict)
     weights: dict[WeightKey, tuple[int, int]] = field(default_factory=dict)
+    trust: dict[TrustKey, tuple[int, int, int]] = field(default_factory=dict)
     relevance: dict[tuple[UUID, UUID], str] = field(default_factory=dict)
+    ratings: dict[tuple[str, UUID], tuple[str, date]] = field(default_factory=dict)
 
     def copy(self) -> "FeedbackState":
         return deepcopy(self)
@@ -236,6 +248,57 @@ def effective(
     return out
 
 
+# --- explanation trust --------------------------------------------------------------------------
+
+
+def week_of(moment: datetime) -> date:
+    """The Monday of the ISO week a rating was given in (UTC)."""
+    day = moment.astimezone(UTC).date() if moment.tzinfo else moment.date()
+    return day - timedelta(days=day.weekday())
+
+
+def _tally(state: FeedbackState, key: TrustKey, label: str, delta: int) -> None:
+    counts = list(state.trust.get(key, (0, 0, 0)))
+    counts[TRUST[label]] = max(0, counts[TRUST[label]] + delta)
+    if counts == [0, 0, 0]:
+        state.trust.pop(key, None)
+    else:
+        state.trust[key] = (counts[0], counts[1], counts[2])
+
+
+def apply_trust(
+    state: FeedbackState, target_type: str, target_id: UUID, label: str, week: date
+) -> bool:
+    """Count a convincing rating of an explanation (an answer or a suggestion); the latest
+    rating per explanation wins. False when it changes nothing (the same rating again)."""
+    if label not in TRUST:
+        raise ValueError(f"not a convincing rating: {label}")
+    kind = EXPLANATION_TYPES[target_type]
+    previous = state.ratings.get((target_type, target_id))
+    if previous is not None and previous[0] == label:
+        return False
+    if previous is not None:
+        _tally(state, (kind, previous[1]), previous[0], -1)
+    _tally(state, (kind, week), label, +1)
+    state.ratings[(target_type, target_id)] = (label, week)
+    return True
+
+
+def trust_score(yes: int, partial: int, no: int) -> float:
+    """``(yes + 0.5 * partial + 1) / (n + 2)``: 0.5 with no ratings."""
+    return (yes + 0.5 * partial + 1) / (yes + partial + no + 2)
+
+
+def trust_scores(trust: Mapping[TrustKey, tuple[int, int, int]]) -> dict[str, float]:
+    """Trust per explanation type over every week."""
+    totals: dict[str, list[int]] = {}
+    for (kind, _), counts in trust.items():
+        total = totals.setdefault(kind, [0, 0, 0])
+        for i, n in enumerate(counts):
+            total[i] += n
+    return {kind: round(trust_score(*t), 6) for kind, t in sorted(totals.items())}
+
+
 # --- rebuild comparison -------------------------------------------------------------------------
 
 
@@ -272,11 +335,12 @@ class Diff:
 
 
 def compared_maps(state: FeedbackState) -> dict[str, Mapping[Any, Any]]:
-    """The stored maps, by table (``relevance`` is the log's, not stored)."""
+    """The stored maps, by table (``relevance`` and ``ratings`` are the log's, not stored)."""
     return {
         "query_signatures": state.signatures,
         "query_signature_examples": state.examples,
         "retrieval_feedback_weights": state.weights,
+        "explanation_trust": state.trust,
     }
 
 

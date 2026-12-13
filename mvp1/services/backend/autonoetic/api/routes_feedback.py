@@ -4,14 +4,16 @@
 |---|---|---|
 | fact | ``correct`` (with ``value``), ``confirm``, ``delete`` | applied at once (the memory |
 |   |   | service) |
-| message (an answer) | relevance and trust: ``relevant``, ``not_relevant``, |
-|   | ``convincing``, ``partial``, ``not_convincing`` | stored; MVP 3 handlers |
+| message (an answer) | relevance: ``relevant``, ``not_relevant`` | stored only |
+|   | trust: ``convincing``, ``partial``, ``not_convincing`` | applied at once: the |
+|   |   | answer explanations' trust aggregate (MVP2 10); never a retrieval weight |
 | citation (``target_id`` = answer, ``citation_ref`` = item) | ``relevant``, |
 |   | ``not_relevant`` | applied at once: the item's relevance weight for the |
 |   |   | question's signature (MVP2 10, ``autonoetic.feedback``) |
 | suggestion | ``accept``, ``snooze`` (``snooze_hours``, default 24), ``dismiss`` |
 |   | (``reason``; the topic is blocked) | applied at once (MVP1 10) |
-|   | trust: ``convincing``, ``partial``, ``not_convincing`` | stored; MVP 3 handlers |
+|   | trust: ``convincing``, ``partial``, ``not_convincing`` | applied at once: the |
+|   |   | suggestions' trust aggregate (MVP2 10) |
 
 **Idempotent:** a request with an ``Idempotency-Key`` is replayed by the shared idempotency
 layer (``autonoetic.api.idempotency``, MC1): the same request returns the stored response with
@@ -37,7 +39,8 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation, Suggestion
-from autonoetic.feedback.store import record_relevance
+from autonoetic.feedback.model import TRUST
+from autonoetic.feedback.store import record_relevance, record_trust
 from autonoetic.memory.user_actions import (
     FactDeletedError,
     NothingToConfirmError,
@@ -146,6 +149,17 @@ def _apply(
             now=now,
         )
         return "applied", result
+    if body.feedback_type in TRUST:
+        # A convincing rating is a trust measurement only (MVP2 10): never weights or truth.
+        result = record_trust(
+            session,
+            user_id,
+            target_type=body.target_type,
+            target_id=body.target_id,
+            label=body.feedback_type,
+            now=now,
+        )
+        return "applied", result
     if isinstance(target, Suggestion) and body.feedback_type in OUTCOMES:
         try:
             result = record_outcome(
@@ -162,7 +176,7 @@ def _apply(
             ) from exc
         return "applied", result
     if not isinstance(target, Fact):
-        return "pending", {}  # stored for the MVP 3 handlers (relevance, trust)
+        return "pending", {}  # a whole answer's relevance: stored only
     fact = target
     if body.feedback_type == "delete":
         return "applied", {"versions_deleted": forget(session, user_id=user_id, fact=fact, now=now)}

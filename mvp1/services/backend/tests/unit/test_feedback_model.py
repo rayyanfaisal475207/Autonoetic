@@ -1,8 +1,10 @@
 """MVP2 10 feedback rules without a database: Beta-smoothed weights, idempotent ratings, query
-signatures, one-hop generalization, the reranker's reorder and the rebuild comparison."""
+signatures, one-hop generalization, the reranker's reorder, the rebuild comparison and the
+explanation trust aggregates."""
 
 import random
 import time
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 import pytest
@@ -17,6 +19,7 @@ from autonoetic.feedback.model import (
     FeedbackState,
     Signature,
     apply_relevance,
+    apply_trust,
     assign_signature,
     beta,
     compare,
@@ -26,7 +29,10 @@ from autonoetic.feedback.model import (
     multiplier,
     nearest,
     signature_id,
+    trust_score,
+    trust_scores,
     unit,
+    week_of,
 )
 from autonoetic.feedback.rerank import EligibilityChangedError, reorder
 from autonoetic.projection.embeddings import HashingEmbedder
@@ -238,3 +244,42 @@ def test_effective_weights_for_a_package_are_fast() -> None:
     out = reorder(candidates, items, effective(near, weights, items))
     elapsed_ms = (time.perf_counter() - started) * 1000
     assert len(out) == 10 and elapsed_ms < 300
+
+
+# --- explanation trust (MVP2 10, REQ-4.17-09) ----------------------------------------------------
+
+
+def test_trust_is_smoothed_per_explanation_type_and_the_latest_rating_wins() -> None:
+    state = FeedbackState()
+    monday = week_of(datetime(2026, 12, 9, 15, tzinfo=UTC))  # a Wednesday
+    assert monday == date(2026, 12, 7)
+    answer, card = UUID(int=1), UUID(int=2)
+    assert apply_trust(state, "message", answer, "convincing", monday)
+    assert not apply_trust(state, "message", answer, "convincing", monday + timedelta(days=7))
+    assert apply_trust(state, "message", UUID(int=3), "partial", monday)
+    assert apply_trust(state, "suggestion", card, "not_convincing", monday)
+    assert state.trust == {("answer", monday): (1, 1, 0), ("suggestion", monday): (0, 0, 1)}
+    assert trust_scores(state.trust) == {
+        "answer": pytest.approx((1 + 0.5 + 1) / (2 + 2)),
+        "suggestion": pytest.approx(1 / 3),
+    }
+    assert trust_score(0, 0, 0) == 0.5
+    # Changing a rating a week later moves its count to that week.
+    later = monday + timedelta(days=7)
+    assert apply_trust(state, "message", answer, "not_convincing", later)
+    assert state.trust[("answer", monday)] == (0, 1, 0)
+    assert state.trust[("answer", later)] == (0, 0, 1)
+    with pytest.raises(ValueError, match="convincing"):
+        apply_trust(state, "message", answer, "relevant", later)
+
+
+def test_a_convincing_rating_never_touches_signatures_or_weights() -> None:
+    state = FeedbackState()
+    sid = assign_signature(state, USER, UUID(int=10), fixed([1.0, 0.0]))
+    apply_relevance(state, sid, UUID(int=10), UUID(int=20), "relevant", DOC)
+    before = state.copy()
+    for label in ("not_convincing", "partial", "convincing", "not_convincing"):
+        apply_trust(state, "message", UUID(int=10), label, date(2026, 12, 7))
+    assert state.signatures == before.signatures and state.weights == before.weights
+    assert state.examples == before.examples
+    assert compare(before, state).tables == {"explanation_trust": 1}

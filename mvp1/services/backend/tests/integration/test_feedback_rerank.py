@@ -11,7 +11,9 @@ PERF-11; TC-4.17-04, TC-4.17-05).
   out of the package, and the reranker only ever reorders what it is given.
 * The nightly rebuild-and-compare finds the stored rows equal to a replay of the feedback log,
   and finds and repairs a tampered row (TC-4.17-05).
-* Deleting the conversation rebuilds the rest: no example question of it is left.
+* "Not convincing" leaves signatures and weights exactly as they were and counts in the trust
+  aggregate per explanation type (QA case 3; REQ-4.17-09).
+* Deleting the conversation rebuilds the rest: no example question or rating of it is left.
 * The reranker adds well under 300 ms with the stub embedder and a large feedback history.
 """
 
@@ -41,6 +43,7 @@ from autonoetic.feedback.store import (
     load_state,
     rebuild_and_compare,
     save,
+    trust_summary,
 )
 from autonoetic.retrieval.retrievers import Candidate
 from tests.integration.helpers import Tenant, owner_rows
@@ -287,6 +290,9 @@ def test_nightly_rebuild_equals_the_stored_weights_and_repairs_drift(
                 citation["evidence_ref"],
                 label,
             )
+    # Trust ratings are rebuilt and compared too (a change of mind included).
+    for key, label in (("c-1", "convincing"), ("c-2", "partial")):
+        feedback(chat, key, target_type="message", target_id=two["id"], feedback_type=label)
     # A toggle, a toggle back and a duplicate under another key.
     ref = one["citations"][0]["evidence_ref"]
     rate(chat, "t-1", one, ref, "relevant")
@@ -304,7 +310,9 @@ def test_nightly_rebuild_equals_the_stored_weights_and_repairs_drift(
         live = load_state(session, tenant.user_id)
         diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
     assert diff.mismatches == 0
-    assert diff.checked == len(live.signatures) + len(live.examples) + len(live.weights) > 0
+    assert live.trust and diff.checked == (
+        len(live.signatures) + len(live.examples) + len(live.weights) + len(live.trust)
+    )
 
     # The nightly job: clean, then a tampered weight is found, logged as drift and repaired.
     reconciler = FeedbackReconciler(pipe.db.sync, pipe.embedder)
@@ -338,6 +346,10 @@ def test_deleting_the_conversation_leaves_no_example_of_its_question(
     kept, gone = ask(chat, QUESTION)[1], ask(chat, QUESTION)[1]
     for key, answer in (("kept", kept), ("gone", gone)):
         rate(chat, key, answer, answer["citations"][0]["evidence_ref"], "not_relevant")
+    trusted = feedback(
+        chat, "trust-gone", target_type="message", target_id=gone["id"], feedback_type="convincing"
+    )
+    assert trusted.json()["result"]["trust_changed"] is True
     assert [r[3:] for r in weights(pipe, tenant)] == [(0, 2)]
     session_id = owner_rows(
         pipe.db, "SELECT session_id FROM chat_messages WHERE id = :m", m=gone["id"]
@@ -352,6 +364,9 @@ def test_deleting_the_conversation_leaves_no_example_of_its_question(
     )
     assert [r[0] for r in examples] == [UUID(kept["id"])]
     assert [r[3:] for r in weights(pipe, tenant)] == [(0, 1)]  # as if it was never rated
+    assert owner_rows(
+        pipe.db, "SELECT count(*) FROM explanation_trust WHERE user_id = :u", u=tenant.user_id
+    ) == [(0,)]
     report = owner_rows(
         pipe.db,
         "SELECT status, report FROM deletion_requests WHERE target = :t",
@@ -362,6 +377,52 @@ def test_deleting_the_conversation_leaves_no_example_of_its_question(
     with tenant_transaction(pipe.db.sync, tenant.user_id) as session:
         diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
     assert diff.mismatches == 0
+
+
+def test_not_convincing_leaves_weights_unchanged_and_counts_in_trust(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """Main plan QA case 3 / TC-4.17-02 for trust: a convincing rating changes only the trust
+    aggregate (REQ-4.17-09), never a signature or a weight; a repeat changes nothing."""
+    setup(pipe, tenant, script, answers)
+    _, answer = ask(chat, QUESTION)
+    rate(chat, "rel", answer, answer["citations"][0]["evidence_ref"], "not_relevant")
+    snapshot = (
+        "SELECT id, model_version, centroid, example_count FROM query_signatures WHERE user_id = :u"
+    )
+    signatures, stored = owner_rows(pipe.db, snapshot, u=tenant.user_id), weights(pipe, tenant)
+
+    def trust(key: str, label: str) -> dict[str, Any]:
+        response = feedback(
+            chat, key, target_type="message", target_id=answer["id"], feedback_type=label
+        )
+        assert response.status_code == 200 and response.json()["handler_status"] == "applied"
+        result: dict[str, Any] = response.json()["result"]
+        return result
+
+    first = trust("t-1", "not_convincing")
+    assert first == {
+        "explanation_type": "answer",
+        "trust_changed": True,
+        "trust": pytest.approx(1 / 3, abs=1e-6),
+    }
+    assert trust("t-2", "not_convincing")["trust_changed"] is False  # duplicate: idempotent
+    assert trust("t-3", "partial")["trust"] == pytest.approx(0.5)
+    assert owner_rows(pipe.db, snapshot, u=tenant.user_id) == signatures
+    assert weights(pipe, tenant) == stored  # retrieval weights unchanged
+    rows = owner_rows(
+        pipe.db,
+        "SELECT explanation_type, yes, partial, no FROM explanation_trust WHERE user_id = :u",
+        u=tenant.user_id,
+    )
+    assert [tuple(r) for r in rows] == [("answer", 0, 1, 0)]
+    with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+        summary = trust_summary(session, tenant.user_id)
+    assert summary["answer"]["trust"] == pytest.approx(0.5) and summary["answer"]["ratings"] == 1
+    assert [w["ratings"] for w in summary["answer"]["weeks"]] == [1]
+    # The answer's ranking for the same question is what the relevance rating alone made it.
+    _, again = ask(chat, QUESTION)
+    assert again["trace"]["rerank"]["adjusted"] >= 1
 
 
 def test_the_reranker_adds_well_under_300_ms(pipe: Pipeline, tenant: Tenant) -> None:
