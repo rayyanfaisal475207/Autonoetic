@@ -147,7 +147,7 @@ def test_a_trace_id_follows_an_upload_through_the_outbox_to_the_worker(
     lag = sample("autonoetic_projection_lag_seconds_count", consumer="parser")
     with json_lines("autonoetic.workers.dispatch") as worker:
         pipe.drain()
-    assert sorted(pipe.ran) == ["chroma_projector", "extractor", "parser"]
+    assert sorted(pipe.ran) == ["brief_refresher", "chroma_projector", "extractor", "parser"]
     # The worker logs each event it handled under the request's trace.
     assert {line["trace_id"] for line in worker} == {sent}
     assert sorted(str(line["message"]).split()[0] for line in worker) == sorted(pipe.ran)

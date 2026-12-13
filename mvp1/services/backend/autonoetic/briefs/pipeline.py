@@ -482,4 +482,3 @@ def live_brief_id(session: Session, event_id: UUID) -> UUID | None:
         {"e": event_id},
     ).scalar()
     return found if isinstance(found, UUID) else None
-

@@ -25,7 +25,6 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from autonoetic.briefs.context import PURPOSE, EvidenceIndex, EvidenceRef
-from autonoetic.briefs.generate import MODEL_SECTIONS
 
 LIST_SECTIONS = (
     "participants",
@@ -37,6 +36,8 @@ LIST_SECTIONS = (
     "questions",
 )
 SINGLE_SECTIONS = ("meeting_purpose", "project_state", "narrative")
+# What the model writes; every other section is the slots' own (generate.py).
+MODEL_SECTIONS = ("meeting_purpose", "talking_points", "narrative")
 
 
 @dataclass(frozen=True)

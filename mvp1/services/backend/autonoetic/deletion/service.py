@@ -32,6 +32,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from autonoetic.answers.cleanup import citation_residue, redact_item_answers
+from autonoetic.briefs.store import brief_residue
+from autonoetic.briefs.store import redact_item as redact_item_briefs
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
     Artifact,
@@ -236,6 +238,7 @@ def residue(
             memory_residue(session, item_id)
             + citation_residue(session, item_id)
             + suggestion_residue(session, item_id)
+            + brief_residue(session, item_id)
             + int(
                 session.scalar(
                     select(func.count()).select_from(SourceItem).where(SourceItem.id == item_id)
@@ -434,11 +437,12 @@ def _delete_rows(
                 select(DocumentVersion.id).where(DocumentVersion.source_item_id == item_id)
             )
         )
-        # Answers and suggestions that cited the item are redacted; then memory: evidence
-        # points at chunks,
-        # and facts may survive from other evidence.
+        # Answers, suggestions and brief items that cited the item are redacted (a brief that
+        # lost an item is outdated); then memory: evidence points at chunks, and facts may
+        # survive from other evidence.
         count = redact_item_answers(session, item_id=item_id)
         count += withdraw_item(session, item_id=item_id, now=now)
+        count += redact_item_briefs(session, item_id, now)
         count += remove_item_memory(
             session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
         )

@@ -41,6 +41,7 @@ from redis import Redis
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from autonoetic.briefs.triggers import BriefSchedule, pregenerate_due
 from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.clock import system_clock
 from autonoetic.config import Settings, get_settings
@@ -86,6 +87,7 @@ QUEUE = "celery"  # Celery's default queue: a Redis list
 GRAPH_TASK = "autonoetic.handle_graph_event"
 GRAPH_DRAIN_TASK = "autonoetic.drain_graph"
 GRAPH_QUEUE = "graph"
+BRIEF_TASK = "autonoetic.pregenerate_briefs"  # background meeting briefs (MVP2 8)
 
 
 def make_embedder(settings: Settings) -> Embedder:
@@ -155,6 +157,8 @@ def _count_dead_letter(sender: Any = None, args: Any = None, **_: Any) -> None:
         event_type = "reconcile_nightly"
     elif getattr(sender, "name", None) == GRAPH_DRAIN_TASK:
         event_type = "drain_graph"
+    elif getattr(sender, "name", None) == BRIEF_TASK:
+        event_type = "pregenerate_briefs"
     elif getattr(sender, "name", None) in (TASK, GRAPH_TASK) and args:
         with contextlib.suppress(ValueError):
             event_type = EventEnvelope.model_validate_json(args[0]).event_type.value
@@ -250,6 +254,27 @@ def drain_graph_task(self: Any, user_id: str) -> dict[str, Any]:
     }
 
 
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name=BRIEF_TASK,
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=3,
+)
+def pregenerate_briefs_task(self: Any, user_id: str) -> list[str]:
+    """One user's background briefs for meetings in the next 24 hours (MVP2 8)."""
+    deps = worker_deps()
+    gateway = deps.gateway or build_gateway(get_settings(), clock=deps.clock)
+    made = pregenerate_due(deps.engine, gateway, deps.clock, user_id=UUID(user_id))
+    return [str(b) for b in made]
+
+
+def request_briefs(user_id: UUID) -> None:
+    celery_app.send_task(BRIEF_TASK, args=[str(user_id)])
+
+
 def request_graph_drain(user_id: UUID) -> None:
     celery_app.send_task(GRAPH_DRAIN_TASK, args=[str(user_id)], queue=GRAPH_QUEUE)
 
@@ -327,6 +352,7 @@ def run_scheduler(poll_s: float = 30.0) -> None:
         if settings.graph_enabled
         else None
     )
+    briefs = BriefSchedule(SyncUserDirectory(engine).user_ids, request_briefs)
     stopping = False
 
     def stop(_signum: int, _frame: FrameType | None) -> None:
@@ -337,6 +363,10 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     signal.signal(signal.SIGINT, stop)
     while not stopping:
         claim_and_request(engine, now=system_clock.now())
+        try:
+            briefs.tick(system_clock.now())  # background briefs, hourly (MVP2 8)
+        except Exception as exc:  # noqa: BLE001 - polling goes on; retried next hour
+            logging.getLogger(__name__).warning("brief scheduling failed: %s", type(exc).__name__)
         try:
             nightly.tick(system_clock.now())
         except Exception as exc:  # noqa: BLE001 - polling goes on; retried next round

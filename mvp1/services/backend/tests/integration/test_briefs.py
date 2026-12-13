@@ -10,6 +10,7 @@ Times: the tenant is in Asia/Karachi (UTC+5); the clock starts on Monday 5 Janua
 UTC. The meeting is on Tuesday 6 January at 09:00 UTC.
 """
 
+import dataclasses
 from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
@@ -31,10 +32,12 @@ from autonoetic.agents.limits import RunMode
 from autonoetic.api.app import create_app
 from autonoetic.briefs.pipeline import prepare_brief
 from autonoetic.briefs.scripted import INVENTED, ScriptedBriefModel
+from autonoetic.briefs.triggers import BriefSchedule, pregenerate_due
 from autonoetic.calendar.sink import CalendarSink
 from autonoetic.config import Settings
 from autonoetic.config.settings import RateLimitSetting
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.service import add_version
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
@@ -647,3 +650,187 @@ def test_the_pipeline_runs_under_the_agents_limits(
     ]
     assert run[3] == "background"
     assert run[4] == run[5] - timedelta(hours=2)  # delivered at T−2 h
+
+
+# --- outdated briefs and the change trigger ------------------------------------------------------
+
+
+def brief_row(pipe: Pipeline, brief_id: str) -> tuple[Any, ...]:
+    return tuple(
+        owner_rows(
+            pipe.db,
+            "SELECT status, outdated_reason, replaced_by, trigger FROM meeting_briefs"
+            " WHERE id = :b",
+            b=brief_id,
+        )[0]
+    )
+
+
+def deadline_fact(client: TestClient) -> str:
+    facts = client.get("/api/v1/memory/facts").json()
+    return str(next(f["id"] for f in facts if f["predicate"] == "has_deadline"))
+
+
+def test_a_correction_its_undo_and_a_deletion_mark_the_brief_outdated(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """TC-4.7-07: the dependents hook marks every live brief citing the fact outdated, in the
+    same transaction as the change."""
+    with_plan(pipe, tenant, script, revised=False)
+    event_id = add_meeting(pipe, tenant)
+    first = prepare(client, event_id=event_id).json()["brief"]
+    fact_id = deadline_fact(client)
+
+    corrected = client.post(
+        f"/api/v1/memory/facts/{fact_id}/corrections", json={"value": "Saturday 10 January 2026"}
+    )
+    assert corrected.status_code == 200, corrected.text
+    assert brief_row(pipe, first["brief_id"])[:2] == ("outdated", "corrected")
+    shown = client.get(f"/api/v1/briefs/{first['brief_id']}").json()
+    assert shown["brief"]["status"] == "outdated" and shown["outdated_reason"] == "corrected"
+
+    second = prepare(client, event_id=event_id).json()["brief"]
+    assert second["status"] == "generated"
+    cited_first = {e for d in first["deadlines"] for e in d["evidence_ids"]}
+    assert second["deadlines"] and not cited_first & {
+        e for d in second["deadlines"] for e in d["evidence_ids"]
+    }
+    pipe.clock.advance(timedelta(minutes=1))
+    undo = client.post(f"/api/v1/memory/corrections/{corrected.json()['undo_correction_id']}/undo")
+    assert undo.status_code == 200, undo.text
+    assert brief_row(pipe, second["brief_id"])[:2] == ("outdated", "undone")
+
+    third = prepare(client, event_id=event_id).json()["brief"]
+    assert client.delete(f"/api/v1/memory/facts/{fact_id}").status_code == 204
+    assert brief_row(pipe, third["brief_id"])[:2] == ("outdated", "deleted")
+    # A brief that does not cite the fact is untouched.
+    other = prepare(client, event_id=add_meeting(pipe, tenant, title="Coffee chat")).json()
+    status_fact = next(
+        f["id"] for f in client.get("/api/v1/memory/facts").json()
+        if f["predicate"] == "project_status"
+    )  # fmt: skip
+    pipe.clock.advance(timedelta(minutes=1))
+    changed = client.post(
+        f"/api/v1/memory/facts/{status_fact}/corrections", json={"value": "at risk"}
+    )
+    assert changed.status_code == 200, changed.text
+    assert brief_row(pipe, other["brief"]["brief_id"])[0] == "generated"
+
+
+def test_a_new_version_remakes_briefs_for_meetings_within_72_hours(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """TC-4.12-06: the change trigger. The meeting tomorrow gets a new brief (trigger
+    ``change``, delivered at T−2 h); the one in five days stays outdated until it is due."""
+    item_id = with_plan(pipe, tenant, script, revised=False)
+    near = add_meeting(pipe, tenant)
+    far = add_meeting(pipe, tenant, start="2026-01-10T09:00:00Z", end="2026-01-10T10:00:00Z")
+    # The worker's gateway answers brief prompts with the scripted model, the rest with the
+    # extraction script.
+    pipe.deps = dataclasses.replace(
+        pipe.deps,
+        gateway=LlmGateway(
+            adapters={
+                "stub": StubAdapter(
+                    responder=lambda m, msgs, schema: (
+                        ScriptedBriefModel()(m, msgs, schema) or script(m, msgs, schema)
+                    )
+                )
+            },
+            routes=DEFAULT_ROUTES,
+            clock=pipe.clock,
+        ),
+    )
+    near_brief = prepare(client, event_id=near).json()["brief"]
+    far_brief = prepare(client, event_id=far).json()["brief"]
+
+    pipe.clock.advance(timedelta(hours=1))
+    script.on(
+        "Monday 12 January",
+        plan_draft(DEADLINE_LINE.replace("Friday 9", "Monday 12"), "Monday 12 January 2026"),
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item_id,
+        PLAN_V2.encode(),
+        "StudySync plan.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    assert "brief_refresher" in pipe.ran
+
+    status, reason, replaced_by, _trigger = brief_row(pipe, near_brief["brief_id"])
+    assert (status, reason) == ("outdated", "superseded") and replaced_by is not None
+    remade = client.get(f"/api/v1/briefs/{replaced_by}").json()
+    assert remade["brief"]["generation_mode"] == "model"
+    assert [d["due"] for d in remade["brief"]["deadlines"]] == ["2026-01-12"]
+    assert brief_row(pipe, str(replaced_by))[3] == "change"
+    assert remade["deliver_at"] == "2026-01-06T07:00:00Z"
+    assert brief_row(pipe, far_brief["brief_id"])[:3] == ("outdated", "superseded", None)
+
+
+def test_background_briefs_for_meetings_in_the_next_24_hours(
+    pipe: Pipeline, tenant: Tenant, script: Script, model: Model
+) -> None:
+    with_plan(pipe, tenant, script, revised=False)
+    due = add_meeting(pipe, tenant, start="2026-01-06T08:00:00Z", end="2026-01-06T09:00:00Z")
+    add_meeting(pipe, tenant, title="Focus time", attendees=())  # nobody else: no brief
+    add_meeting(pipe, tenant, start="2026-01-07T09:00:00Z", end="2026-01-07T10:00:00Z")
+    gateway = gateway_for(pipe, model)
+    made = pregenerate_due(pipe.db.app, gateway, pipe.clock, user_id=tenant.user_id)
+    assert len(made) == 1
+    row = owner_rows(
+        pipe.db,
+        "SELECT calendar_event_id, trigger, deliver_at, event_start_at FROM meeting_briefs"
+        " WHERE id = :b",
+        b=made[0],
+    )[0]
+    assert row[0] == due and row[1] == "background" and row[2] == row[3] - timedelta(hours=2)
+    # A live brief is not made again.
+    assert pregenerate_due(pipe.db.app, gateway, pipe.clock, user_id=tenant.user_id) == []
+
+    sent: list[UUID] = []
+    schedule = BriefSchedule(lambda: [tenant.user_id], sent.append)
+    assert schedule.tick(pipe.clock.now()) == 1
+    assert schedule.tick(pipe.clock.now() + timedelta(minutes=30)) == 0
+    assert schedule.tick(pipe.clock.now() + timedelta(hours=1)) == 1
+    assert sent == [tenant.user_id, tenant.user_id]
+
+
+NOTES = "StudySync notes\n\nStudySync meets on Tuesdays."
+
+
+def test_deleting_a_cited_document_redacts_its_brief_items(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """Deletion (E12): every brief item citing the deleted document goes and the brief is
+    outdated; nothing from the document can be read through the brief."""
+    item_id = with_plan(pipe, tenant, script, revised=False)
+    script.on(
+        "StudySync notes",
+        {
+            "document_kind": "personal",
+            "entities": [entity("e1", "StudySync", "project", "StudySync meets on Tuesdays.")],
+            "claims": [],
+        },
+    )
+    upload(pipe, tenant, NOTES, "StudySync notes.txt")  # the project is named here too
+    brief = prepare(client, event_id=add_meeting(pipe, tenant)).json()["brief"]
+    assert "upload" in cited_sources(pipe, brief["brief_id"])
+
+    request_document_deletion(pipe.db.app, pipe.ctx(tenant), item_id, now=pipe.clock.now())
+    pipe.drain()
+    report = owner_rows(
+        pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(item_id)
+    )[0]
+    assert report[0] == "completed" and report[1]["residue"]["postgres"] == 0
+    assert owner_rows(
+        pipe.db, "SELECT count(*) FROM brief_item_evidence WHERE source_item_id = :i", i=item_id
+    ) == [(0,)]
+    assert brief_row(pipe, brief["brief_id"])[:2] == ("outdated", "evidence_deleted")
+    shown = client.get(f"/api/v1/briefs/{brief['brief_id']}").json()
+    assert "on track" not in str(shown) and "test report" not in str(shown)
+    # What cited only the calendar stays: Bilal's invitation (Sara's role came from the plan).
+    assert [p["display_name"] for p in shown["brief"]["participants"]] == ["Bilal Raza"]

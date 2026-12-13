@@ -209,7 +209,7 @@ def test_extraction_keeps_only_claims_supported_by_their_evidence(
 ) -> None:
     script.on("CS-401 Machine Learning", outline_draft())
     item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
-    assert sorted(pipe.ran) == ["chroma_projector", "extractor", "parser"]
+    assert sorted(pipe.ran) == ["brief_refresher", "chroma_projector", "extractor", "parser"]
 
     found = facts(pipe, tenant)
     assert found[("event_time", "midterm")] == [

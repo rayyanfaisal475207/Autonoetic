@@ -119,6 +119,23 @@ def _extract(deps: WorkerDeps, event: EventEnvelope) -> None:
     )
 
 
+def _refresh_briefs(deps: WorkerDeps, event: EventEnvelope) -> None:
+    """The brief change trigger (MVP2 8): after extraction, briefs for meetings in the next
+    72 hours that the new version changes are remade."""
+    from autonoetic.briefs.triggers import refresh_after_version
+
+    gateway = deps.gateway or LlmGateway(
+        adapters={"stub": StubAdapter()}, routes=DEFAULT_ROUTES, clock=deps.clock
+    )
+    refresh_after_version(
+        deps.engine,
+        gateway,
+        deps.clock,
+        user_id=event.user_id,
+        document_version_id=event.aggregate_id,
+    )
+
+
 def _delete(deps: WorkerDeps, event: EventEnvelope) -> None:
     outcome = run_deletion(
         deps.engine,
@@ -264,7 +281,11 @@ def _project_graph(deps: WorkerDeps, event: EventEnvelope) -> None:
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     EventType.SOURCE_ITEM_CHANGED: [("parser", _parse)],
     EventType.CHUNKS_CREATED: [("chroma_projector", _project)],
-    EventType.DOCUMENT_VERSION_PARSED: [("extractor", _extract)],
+    # Briefs after extraction: the facts the new version states are in place by then.
+    EventType.DOCUMENT_VERSION_PARSED: [
+        ("extractor", _extract),
+        ("brief_refresher", _refresh_briefs),
+    ],
     EventType.DELETION_REQUESTED: [("deletion_coordinator", _delete)],
     EventType.SOURCE_CONNECTION_CHANGED: [("calendar_connector", _calendar)],
 }

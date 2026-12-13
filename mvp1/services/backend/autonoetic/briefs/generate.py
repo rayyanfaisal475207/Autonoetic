@@ -28,7 +28,6 @@ from autonoetic.llm_gateway import CallContext, LlmGateway, Message
 PROMPT_ID = "meeting-brief"
 PROMPT_VERSION = "1"
 ROUTE = "brief"
-MODEL_SECTIONS = ("meeting_purpose", "talking_points", "narrative")
 
 SYSTEM = """You prepare the user for a meeting from their own records.
 

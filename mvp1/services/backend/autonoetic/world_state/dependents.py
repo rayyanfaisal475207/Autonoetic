@@ -7,7 +7,8 @@ transaction, so a dependent never outlives the value it was built on:
 * ``suggestions`` (built in): every suggestion still pending (shown or snoozed) that cites a
   version of the fact is withdrawn, which also withdraws its insight-feed item, so the pending
   notification is cancelled;
-* briefs (MVP2 8, R8) register here to mark a brief that used the fact ``outdated``.
+* ``briefs`` (built in, MVP2 8): every live brief that cites a version of the fact is marked
+  ``outdated`` with the change's kind as the reason (``briefs/outdated.py``).
 
 A re-evaluator returns how many dependents it changed. Registration is per process and by name
 (registering a name again replaces it), so a module registers once at import. Re-evaluators run
@@ -97,3 +98,14 @@ def withdraw_suggestions(session: Session, change: FactChange) -> int:
 
 
 register("suggestions", withdraw_suggestions)
+
+
+def outdate_briefs(session: Session, change: FactChange) -> int:
+    """Mark live briefs that cite any version of the changed fact outdated."""
+    # Imported here: briefs read the world state, so a module-level import would be circular.
+    from autonoetic.briefs.outdated import outdate_for_fact_change
+
+    return outdate_for_fact_change(session, change)
+
+
+register("briefs", outdate_briefs)
