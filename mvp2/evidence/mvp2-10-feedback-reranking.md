@@ -179,6 +179,7 @@ All local, 2026-12-13, one heavy command at a time.
   - acceptance statistics in the nightly rebuild (TC-4.17-05 names them; there is no
     aggregate table for them yet);
   - a trust read endpoint and web view.
-- **Document deletion** removes the cited item's citations. Its weight rows (keys, no
-  content) stay until the nightly rebuild drops them. They never re-admit the item.
+- **Document deletion** removes the cited item's citations and, since `65624b5`, its weight
+  rows too (keys `item:<id>` / `chunk:<id>`); the E12 residue check counts any left. They never
+  re-admitted the item even before.
 - **A whole answer's relevance rating** is stored only. Weights come from cited-item ratings.
