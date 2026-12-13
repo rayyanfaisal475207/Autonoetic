@@ -37,6 +37,11 @@ const AUTHORITY: Record<string, string> = {
   unknown: "a document",
 };
 
+/** "an official document": a source authority in words. */
+export function authorityText(authority: string): string {
+  return AUTHORITY[authority] ?? "a document";
+}
+
 /** How we know: always in words, never only a colour (wireframe §6). */
 export function basis(version: Pick<FactVersion, "created_by" | "verification" | "source_authority">): string {
   if (version.created_by === "user") return "Your correction";
@@ -87,6 +92,11 @@ const REASON: Record<string, string> = {
   MISSING_FROM_NEW_VERSION: "no longer in the document",
   NO_CURRENT_EVIDENCE: "its source was removed",
   RESELECTED: "chosen again after a change",
+  AUTHORITATIVE_TAG: "you marked its document authoritative",
+  BELOW_AUTHORITATIVE_TAG: "below a document you marked authoritative",
+  INDEPENDENT_CORROBORATION: "confirmed by independent sources",
+  LESS_CORROBORATED: "fewer independent sources",
+  CORRECTION_UNDONE: "your correction was undone",
 };
 
 export function reasonText(code: string): string {

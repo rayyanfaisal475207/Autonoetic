@@ -35,6 +35,11 @@ export type FactEvidence = components["schemas"]["EvidenceOut"];
 export type InspectedEvidence = components["schemas"]["InspectedEvidenceOut"];
 export type Confirmation = components["schemas"]["ConfirmationOut"];
 export type Commitment = components["schemas"]["CommitmentOut"];
+export type CommitmentView = components["schemas"]["CommitmentView"];
+export type CommitmentState = CommitmentView["state"];
+export type ConflictCard = components["schemas"]["ConflictCard"];
+export type ConflictVersion = components["schemas"]["CardVersion"];
+export type ConflictList = components["schemas"]["ConflictListOut"];
 export type FeedbackIn = components["schemas"]["FeedbackIn"];
 export type Suggestion = components["schemas"]["SuggestionOut"];
 export type CurrentSuggestion = components["schemas"]["CurrentSuggestionOut"];
@@ -85,6 +90,8 @@ export const queryKeys = {
   fact: (id: string) => ["facts", id] as const,
   confirmations: ["confirmations"] as const,
   commitments: ["commitments"] as const,
+  commitmentList: (view: string, status: string) => ["commitments", "list", view, status] as const,
+  conflicts: ["conflicts"] as const,
   suggestion: ["suggestion", "current"] as const,
   suggestions: ["suggestions"] as const,
   notifications: ["notifications"] as const,
