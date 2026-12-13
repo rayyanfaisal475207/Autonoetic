@@ -108,6 +108,7 @@ EMPTY_TENANT_TABLES = (
     "conflict_groups",
     "fact_corrections",
     "google_identity",
+    "conflict_resolutions",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -790,6 +791,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
             database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
         )[0][0],
         "identity_id": _google_identity(database, owner),  # Google Sign-In (AU1)
+        **_review(database, owner),  # commitments and conflict cards (MVP2 7)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
@@ -910,6 +912,33 @@ def _fact(database: Database, owner: Tenant) -> object:
     return fact
 
 
+def _review(database: Database, owner: Tenant) -> dict[str, object]:
+    """A commitment with no owner and a conflict card on the owner's fact (MVP2 7), written
+    directly; ``_fact`` has run first."""
+    with database.owner.begin() as conn:
+        commitment = conn.execute(
+            text(
+                "INSERT INTO commitments (id, user_id, description, description_key,"
+                " due_precision, status, confirmation, confidence, owner_confidence, uncertain,"
+                " created_at, updated_at) VALUES (gen_random_uuid(), :u, 'Send the quote',"
+                " 'send the quote', 'none', 'open', 'proposed', 0.8, 0, true, now(), now())"
+                " RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+        conflict = conn.execute(
+            text(
+                "INSERT INTO conflict_groups (id, user_id, fact_id, kind, status, needs_review,"
+                " opened_reason, version_ids, opened_at) SELECT gen_random_uuid(), f.user_id,"
+                " f.id, 'value_conflict', 'open', true, 'UNRESOLVED_CONFLICT',"
+                " ARRAY[f.current_version_id], now() FROM facts f WHERE f.user_id = :u"
+                " AND f.current_version_id IS NOT NULL LIMIT 1 RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+    return {"commitment_id": commitment, "conflict_id": conflict}
+
+
 def _pending_proposal(database: Database, owner: Tenant) -> object:
     """A pending confirmation of the owner's, written directly (no worker runs here)."""
     version_id = owner_rows(
@@ -992,6 +1021,16 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
     assert owner_rows(
         database, "SELECT user_id FROM google_identity WHERE id = :i", i=foreign["identity_id"]
     ) == [(b.user_id,)]
+    # ...B's commitment was neither confirmed, marked not mine nor finished, and B's conflict
+    # card was not answered (MVP2 7)...
+    assert owner_rows(
+        database,
+        "SELECT confirmation, status, responsibility, uncertain FROM commitments WHERE id = :c",
+        c=foreign["commitment_id"],
+    ) == [("proposed", "open", None, True)]
+    assert owner_rows(
+        database, "SELECT status FROM conflict_groups WHERE id = :g", g=foreign["conflict_id"]
+    ) == [("open",)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,

@@ -969,6 +969,23 @@ class FactCorrection(Base):
     undone_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
+class ConflictResolution(Base):
+    """The user's answer on a conflict card and the correction it became (migration 0033)."""
+
+    __tablename__ = "conflict_resolutions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    group_id: Mapped[UUID]
+    fact_id: Mapped[UUID]
+    choice: Mapped[str] = mapped_column(Text)  # keep | choose | both_wrong
+    chosen_version_id: Mapped[UUID | None]
+    correction_version_id: Mapped[UUID]
+    correction_id: Mapped[UUID]
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
 class Commitment(Base):
     __tablename__ = "commitments"
 
@@ -989,6 +1006,13 @@ class Commitment(Base):
     created_at: Mapped[datetime]
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer, default=1)
+    # MVP2 7 (migration 0033): the owner is never assigned silently (REQ-4.12-08).
+    uncertain: Mapped[bool] = mapped_column(Boolean, default=False)
+    responsibility: Mapped[str | None] = mapped_column(Text, default=None)
+    owner_confirmed_at: Mapped[datetime | None] = mapped_column(default=None)
+    due_confirmed_at: Mapped[datetime | None] = mapped_column(default=None)
+    status_set_by: Mapped[str] = mapped_column(Text, default="extraction")
+    status_changed_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class CommitmentEvidence(Base):
@@ -997,6 +1021,7 @@ class CommitmentEvidence(Base):
     commitment_id: Mapped[UUID] = mapped_column(primary_key=True)
     evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text, default="supports")  # supports | status_update
 
 
 # --- Grounded chat (migration 0012, MVP1 6) ------------------------------------------------------
