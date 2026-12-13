@@ -1,0 +1,531 @@
+"""The feedback rules on PostgreSQL (MVP2 10; REQ-4.17-06, REQ-4.17-08; TC-4.17-05).
+
+Two paths share :mod:`autonoetic.feedback.model`, so they agree by construction:
+
+* **As it is given** (:func:`record_relevance`, from ``POST /feedback``): in the request's tenant
+  transaction, under a per-user lock, the user's derived state is read, the one event is applied,
+  and the rows that changed are written, all before the event itself is stored.
+* **From the log** (:func:`replay`): every relevance rating in ``feedback_events``, in
+  insertion order (``seq``, migration 0036: the order they were applied under the lock), applied
+  to an empty state, with each answer's question taken from the conversation (the user message
+  before the answer) and embedded again.
+
+:func:`rebuild_and_compare` replays, compares with the stored rows (``model.compare``), logs any
+mismatch and writes the rebuilt rows; :class:`FeedbackReconciler` runs it nightly per user as
+the ``feedback`` store of ``reconciliation_runs``. Deleting a conversation removes its feedback
+events, so :func:`forget_answers` rebuilds the rest at once from the stored question embeddings:
+nothing derived from the deleted questions is left.
+
+Only citation ratings move weights: ``relevant``/``not_relevant`` on a cited item (the main plan's
+"retrieved evidence item within an answer"); a relevance rating of a whole answer is stored only.
+Convincing ratings of an answer or a suggestion count in ``explanation_trust`` only
+(:func:`record_trust`), never in a weight; they are rebuilt and compared with the rest.
+"""
+
+import logging
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
+
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.feedback.model import (
+    EXPLANATION_TYPES,
+    RELEVANCE,
+    TRUST,
+    CitedItem,
+    Diff,
+    Example,
+    FeedbackState,
+    Signature,
+    apply_relevance,
+    apply_trust,
+    assign_signature,
+    beta,
+    compare,
+    item_key,
+    same_row,
+    source_key,
+    trust_score,
+    trust_scores,
+    week_of,
+)
+from autonoetic.projection.embeddings import Embedder
+from autonoetic.projection.reconcile import ReconcileResult, record_run
+
+log = logging.getLogger(__name__)
+
+STORE = "feedback"
+# The question's embedding and model version, per answer (None: the answer can't be signed).
+EmbedQuestions = Callable[[Mapping[UUID, str]], Mapping[UUID, tuple[Sequence[float], str]]]
+
+
+def normalize_question(question: str) -> str:
+    """The question as it is embedded for its signature: whitespace collapsed."""
+    return " ".join(question.split())
+
+
+def lock_feedback(session: Session, user_id: UUID) -> None:
+    """Serialize one user's feedback state (events as they are given, rebuilds)."""
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"feedback:{user_id}"},
+    )
+
+
+def embedder_questions(embedder: Embedder) -> EmbedQuestions:
+    """Embed questions again with ``embedder`` (the nightly rebuild)."""
+
+    def embed(questions: Mapping[UUID, str]) -> dict[UUID, tuple[Sequence[float], str]]:
+        ids = list(questions)
+        out: dict[UUID, tuple[Sequence[float], str]] = {}
+        for start in range(0, len(ids), 64):
+            batch = ids[start : start + 64]
+            vectors = embedder.embed([normalize_question(questions[a]) for a in batch])
+            out.update(
+                {a: (v, embedder.model_version) for a, v in zip(batch, vectors, strict=True)}
+            )
+        return out
+
+    return embed
+
+
+# --- reading and writing the derived rows -------------------------------------------------------
+
+
+RELEVANCE_PARTS = ("signatures", "examples", "weights")
+TRUST_PARTS = ("trust",)
+
+
+def load_state(
+    session: Session,
+    user_id: UUID,
+    *,
+    examples_for: Sequence[UUID] | None = None,
+    parts: Sequence[str] = RELEVANCE_PARTS + TRUST_PARTS,
+) -> FeedbackState:
+    """The stored rows of ``parts``; examples only for ``examples_for`` when given (all
+    otherwise). A part not read stays empty, so :func:`save` leaves its table alone."""
+    state = FeedbackState()
+    if "signatures" in parts:
+        for sid, model_version, centroid, count in session.execute(
+            text(
+                "SELECT id, model_version, centroid, example_count FROM query_signatures"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.signatures[sid] = Signature(model_version, [float(v) for v in centroid], count)
+    if "examples" in parts:
+        query = (
+            "SELECT message_id, signature_id, embedding FROM query_signature_examples"
+            " WHERE user_id = :u"
+        )
+        params: dict[str, Any] = {"u": user_id}
+        if examples_for is not None:
+            query += " AND message_id = ANY(:ids)"
+            params["ids"] = list(examples_for)
+        for message_id, sid, embedding in session.execute(text(query), params):
+            state.examples[message_id] = Example(sid, tuple(float(v) for v in embedding))
+    if "weights" in parts:
+        for sid, scope, key, pos, neg in session.execute(
+            text(
+                "SELECT signature_id, scope, item_key, pos, neg FROM retrieval_feedback_weights"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.weights[(sid, scope, key)] = (pos, neg)
+    if "trust" in parts:
+        for kind, week, yes, partial, no in session.execute(
+            text(
+                "SELECT explanation_type, week, yes, partial, no FROM explanation_trust"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.trust[(kind, week)] = (yes, partial, no)
+    return state
+
+
+def _changed(before: Mapping[Any, Any], after: Mapping[Any, Any]) -> tuple[list[Any], list[Any]]:
+    upserts = [k for k, v in after.items() if k not in before or not same_row(before[k], v)]
+    deletes = [k for k in before if k not in after]
+    return upserts, deletes
+
+
+def save(
+    session: Session, user_id: UUID, before: FeedbackState, after: FeedbackState, now: datetime
+) -> int:
+    """Write the rows that differ between ``before`` (what is stored) and ``after``; the number
+    of rows written or deleted."""
+    sig_up, sig_del = _changed(before.signatures, after.signatures)
+    ex_up, ex_del = _changed(before.examples, after.examples)
+    w_up, w_del = _changed(before.weights, after.weights)
+    t_up, t_del = _changed(before.trust, after.trust)
+    for kind, week in t_del:
+        session.execute(
+            text(
+                "DELETE FROM explanation_trust WHERE user_id = :u AND explanation_type = :k"
+                " AND week = :w"
+            ),
+            {"u": user_id, "k": kind, "w": week},
+        )
+    for kind, week in t_up:
+        yes, partial, no = after.trust[(kind, week)]
+        session.execute(
+            text(
+                "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial,"
+                " no, updated_at) VALUES (:u, :k, :w, :y, :p, :n, :t)"
+                " ON CONFLICT (user_id, explanation_type, week) DO UPDATE SET yes = EXCLUDED.yes,"
+                " partial = EXCLUDED.partial, no = EXCLUDED.no, updated_at = EXCLUDED.updated_at"
+            ),
+            {"u": user_id, "k": kind, "w": week, "y": yes, "p": partial, "n": no, "t": now},
+        )
+    for sid, scope, key in w_del:
+        session.execute(
+            text(
+                "DELETE FROM retrieval_feedback_weights WHERE user_id = :u AND signature_id = :s"
+                " AND scope = :c AND item_key = :k"
+            ),
+            {"u": user_id, "s": sid, "c": scope, "k": key},
+        )
+    if ex_del:
+        session.execute(
+            text(
+                "DELETE FROM query_signature_examples WHERE user_id = :u AND message_id = ANY(:ids)"
+            ),
+            {"u": user_id, "ids": ex_del},
+        )
+    if sig_del:
+        session.execute(
+            text("DELETE FROM query_signatures WHERE user_id = :u AND id = ANY(:ids)"),
+            {"u": user_id, "ids": sig_del},
+        )
+    for sid in sig_up:
+        sig = after.signatures[sid]
+        session.execute(
+            text(
+                "INSERT INTO query_signatures (id, user_id, model_version, centroid,"
+                " example_count, created_at, updated_at) VALUES (:id, :u, :m,"
+                " CAST(:c AS double precision[]), :n, :t, :t) ON CONFLICT (id) DO UPDATE SET"
+                " model_version = EXCLUDED.model_version, centroid = EXCLUDED.centroid,"
+                " example_count = EXCLUDED.example_count, updated_at = EXCLUDED.updated_at"
+            ),
+            {
+                "id": sid,
+                "u": user_id,
+                "m": sig.model_version,
+                "c": sig.centroid,
+                "n": sig.examples,
+                "t": now,
+            },
+        )
+    for message_id in ex_up:
+        example = after.examples[message_id]
+        session.execute(
+            text(
+                "INSERT INTO query_signature_examples (user_id, message_id, signature_id,"
+                " embedding, created_at) VALUES (:u, :m, :s, CAST(:e AS double precision[]), :t)"
+                " ON CONFLICT (user_id, message_id) DO UPDATE SET"
+                " signature_id = EXCLUDED.signature_id, embedding = EXCLUDED.embedding"
+            ),
+            {
+                "u": user_id,
+                "m": message_id,
+                "s": example.signature_id,
+                "e": list(example.embedding),
+                "t": now,
+            },
+        )
+    for sid, scope, key in w_up:
+        pos, neg = after.weights[(sid, scope, key)]
+        session.execute(
+            text(
+                "INSERT INTO retrieval_feedback_weights (user_id, signature_id, scope, item_key,"
+                " pos, neg, updated_at) VALUES (:u, :s, :c, :k, :p, :n, :t)"
+                " ON CONFLICT (user_id, signature_id, scope, item_key) DO UPDATE SET"
+                " pos = EXCLUDED.pos, neg = EXCLUDED.neg, updated_at = EXCLUDED.updated_at"
+            ),
+            {"u": user_id, "s": sid, "c": scope, "k": key, "p": pos, "n": neg, "t": now},
+        )
+    return sum(map(len, (sig_up, sig_del, ex_up, ex_del, w_up, w_del, t_up, t_del)))
+
+
+# --- what an event is about ---------------------------------------------------------------------
+
+
+def cited_items(
+    session: Session, citations: Sequence[tuple[UUID, UUID]]
+) -> dict[tuple[UUID, UUID], CitedItem]:
+    """The canonical item and source of each (answer, cited ref) that is still recorded."""
+    if not citations:
+        return {}
+    answers = list({a for a, _ in citations})
+    rows = session.execute(
+        text(
+            "SELECT DISTINCT ON (c.message_id, c.evidence_ref) c.message_id, c.evidence_ref,"
+            " c.evidence_kind, c.source_item_id, i.source_id, s.source_type"
+            " FROM message_citations c LEFT JOIN source_items i ON i.id = c.source_item_id"
+            " LEFT JOIN sources s ON s.id = i.source_id"
+            " WHERE c.message_id = ANY(:a)"
+            " ORDER BY c.message_id, c.evidence_ref, c.claim_index, c.evidence_kind"
+        ),
+        {"a": answers},
+    ).all()
+    wanted = set(citations)
+    return {
+        (answer, ref): CitedItem(item_key(kind, ref, item), source_key(source, source_type))
+        for answer, ref, kind, item, source, source_type in rows
+        if (answer, ref) in wanted
+    }
+
+
+def questions_of(session: Session, answer_ids: Sequence[UUID]) -> dict[UUID, str]:
+    """Each answer's question: the user message just before it in its conversation."""
+    if not answer_ids:
+        return {}
+    rows = session.execute(
+        text(
+            "SELECT a.id, q.content FROM chat_messages a CROSS JOIN LATERAL ("
+            " SELECT content FROM chat_messages m WHERE m.session_id = a.session_id"
+            " AND m.role = 'user' AND m.seq < a.seq ORDER BY m.seq DESC LIMIT 1) q"
+            " WHERE a.id = ANY(:ids) AND a.role = 'assistant'"
+        ),
+        {"ids": list(answer_ids)},
+    ).all()
+    return {answer: content for answer, content in rows if content and content.strip()}
+
+
+def _latest_relevance(session: Session, answer_id: UUID, ref: UUID) -> str | None:
+    label: str | None = session.scalar(
+        text(
+            "SELECT feedback_type FROM feedback_events WHERE target_type = 'citation'"
+            " AND target_id = :a AND citation_ref = :r AND feedback_type = ANY(:types)"
+            " ORDER BY seq DESC LIMIT 1"
+        ),
+        {"a": answer_id, "r": ref, "types": list(RELEVANCE)},
+    )
+    return label
+
+
+# --- as it is given -----------------------------------------------------------------------------
+
+
+def record_relevance(
+    session: Session,
+    user_id: UUID,
+    embedder: Embedder,
+    *,
+    answer_id: UUID,
+    ref: UUID,
+    label: str,
+    now: datetime,
+) -> dict[str, Any]:
+    """Apply one relevance rating of a cited item (call before the event is stored, in the
+    same transaction). The result says which signature it counted for and the item's weight
+    there now; ``weights_changed`` is false for a repeat of the latest rating."""
+    lock_feedback(session, user_id)
+    item = cited_items(session, [(answer_id, ref)]).get((answer_id, ref))
+    question = questions_of(session, [answer_id]).get(answer_id)
+    if item is None or question is None:
+        return {"query_signature_id": None, "weights_changed": False}
+    before = load_state(session, user_id, examples_for=[answer_id], parts=RELEVANCE_PARTS)
+    previous = _latest_relevance(session, answer_id, ref)
+    if previous is not None:
+        before.relevance[(answer_id, ref)] = previous
+    after = before.copy()
+
+    def embed() -> tuple[Sequence[float], str]:
+        return embedder.embed([normalize_question(question)])[0], embedder.model_version
+
+    sid = assign_signature(after, user_id, answer_id, embed)
+    changed = apply_relevance(after, sid, answer_id, ref, label, item)
+    save(session, user_id, before, after, now)
+    pos, neg = after.weights.get((sid, "item", item.item_key), (0, 0))
+    return {
+        "query_signature_id": str(sid),
+        "weights_changed": changed,
+        "item_weight": round(beta(pos, neg), 6),
+    }
+
+
+def _latest_rating(session: Session, target_type: str, target_id: UUID) -> tuple[str, date] | None:
+    row = session.execute(
+        text(
+            "SELECT feedback_type, created_at FROM feedback_events WHERE target_type = :k"
+            " AND target_id = :i AND feedback_type = ANY(:types) ORDER BY seq DESC LIMIT 1"
+        ),
+        {"k": target_type, "i": target_id, "types": list(TRUST)},
+    ).first()
+    return (row[0], week_of(row[1])) if row is not None else None
+
+
+def record_trust(
+    session: Session,
+    user_id: UUID,
+    *,
+    target_type: str,
+    target_id: UUID,
+    label: str,
+    now: datetime,
+) -> dict[str, Any]:
+    """Apply one convincing rating of an explanation (before the event is stored, in the same
+    transaction). Only ``explanation_trust`` changes: never a signature or a weight."""
+    lock_feedback(session, user_id)
+    before = load_state(session, user_id, parts=TRUST_PARTS)
+    previous = _latest_rating(session, target_type, target_id)
+    if previous is not None:
+        before.ratings[(target_type, target_id)] = previous
+    after = before.copy()
+    changed = apply_trust(after, target_type, target_id, label, week_of(now))
+    save(session, user_id, before, after, now)
+    kind = EXPLANATION_TYPES[target_type]
+    return {
+        "explanation_type": kind,
+        "trust_changed": changed,
+        "trust": trust_scores(after.trust).get(kind, 0.5),
+    }
+
+
+def trust_summary(session: Session, user_id: UUID) -> dict[str, dict[str, Any]]:
+    """Trust per explanation type, with its weekly trend (oldest week first)."""
+    state = load_state(session, user_id, parts=TRUST_PARTS)
+    out: dict[str, dict[str, Any]] = {}
+    for kind, score in trust_scores(state.trust).items():
+        weeks = sorted((w, c) for (k, w), c in state.trust.items() if k == kind)
+        out[kind] = {
+            "trust": score,
+            "ratings": sum(sum(c) for _, c in weeks),
+            "weeks": [
+                {"week": w.isoformat(), "trust": round(trust_score(*c), 6), "ratings": sum(c)}
+                for w, c in weeks
+            ],
+        }
+    return out
+
+
+# --- from the log -------------------------------------------------------------------------------
+
+
+def _events(session: Session) -> list[tuple[str, UUID, UUID | None, str, datetime]]:
+    """Relevance ratings of cited items and convincing ratings of explanations, in the order
+    they were applied."""
+    rows = session.execute(
+        text(
+            "SELECT target_type, target_id, citation_ref, feedback_type, created_at"
+            " FROM feedback_events WHERE (target_type = 'citation' AND feedback_type = ANY(:r))"
+            " OR (target_type = ANY(:e) AND feedback_type = ANY(:t)) ORDER BY seq"
+        ),
+        {"r": list(RELEVANCE), "e": list(EXPLANATION_TYPES), "t": list(TRUST)},
+    ).all()
+    return [(kind, target, ref, label, at) for kind, target, ref, label, at in rows]
+
+
+def _given(
+    vector: Sequence[float], model_version: str
+) -> Callable[[], tuple[Sequence[float], str]]:
+    return lambda: (vector, model_version)
+
+
+def replay(session: Session, user_id: UUID, embed_questions: EmbedQuestions) -> FeedbackState:
+    """The derived state rebuilt from the feedback log (call in the user's tenant transaction)."""
+    events = _events(session)
+    rated = [(target, ref) for kind, target, ref, _, _ in events if kind == "citation" and ref]
+    citations = cited_items(session, rated)
+    questions = questions_of(session, list(dict.fromkeys(a for a, _ in rated)))
+    embeddings = embed_questions(questions) if questions else {}
+    state = FeedbackState()
+    for kind, target, ref, label, at in events:
+        if kind != "citation":
+            apply_trust(state, kind, target, label, week_of(at))
+            continue
+        item = citations.get((target, ref)) if ref else None
+        if ref is None or item is None or target not in embeddings:
+            continue  # what can't be signed now is skipped, as it was when it was given
+        vector, model_version = embeddings[target]
+        sid = assign_signature(state, user_id, target, _given(vector, model_version))
+        apply_relevance(state, sid, target, ref, label, item)
+    return state
+
+
+def rebuild_and_compare(
+    session: Session,
+    user_id: UUID,
+    embed_questions: EmbedQuestions,
+    now: datetime,
+    *,
+    repair: bool = True,
+) -> Diff:
+    """Rebuild from the log, compare with the stored rows, log mismatches (codes and counts
+    only) and, with ``repair``, write the rebuilt rows."""
+    lock_feedback(session, user_id)
+    live = load_state(session, user_id)
+    rebuilt = replay(session, user_id, embed_questions)
+    diff = compare(live, rebuilt)
+    if diff.mismatches:
+        log.warning(
+            "feedback rebuild differs from the stored rows: missing=%d stale=%d orphaned=%d %s",
+            diff.missing,
+            diff.stale,
+            diff.orphaned,
+            ",".join(f"{t}={n}" for t, n in sorted(diff.tables.items())),
+        )
+        if repair:
+            save(session, user_id, live, rebuilt, now)
+    return diff
+
+
+def forget_answers(
+    session: Session, user_id: UUID, answer_ids: Sequence[UUID], now: datetime
+) -> None:
+    """After a conversation's feedback events are deleted: rebuild the rest from the log with
+    the stored question embeddings (no embedding server needed), so nothing derived from the
+    deleted questions or ratings is left (weights and trust alike)."""
+    lock_feedback(session, user_id)
+    live = load_state(session, user_id)
+    gone = set(answer_ids)
+    stored = {
+        answer: (example.embedding, live.signatures[example.signature_id].model_version)
+        for answer, example in live.examples.items()
+        if answer not in gone and example.signature_id in live.signatures
+    }
+
+    def from_stored(questions: Mapping[UUID, str]) -> dict[UUID, tuple[Sequence[float], str]]:
+        return {a: stored[a] for a in questions if a in stored}
+
+    save(session, user_id, live, replay(session, user_id, from_stored), now)
+
+
+@dataclass(frozen=True)
+class FeedbackReconciler:
+    """The nightly rebuild-and-compare (``StoreReconciler`` with ``store = "feedback"``):
+    ``checked`` counts the rebuilt rows, the rest the mismatches, all repaired."""
+
+    engine: Engine
+    embedder: Embedder
+    store: str = STORE
+
+    def reconcile(self, user_id: UUID, now: datetime) -> ReconcileResult:
+        with tenant_transaction(self.engine, user_id) as session:
+            diff = rebuild_and_compare(session, user_id, embedder_questions(self.embedder), now)
+        result = ReconcileResult(
+            checked=diff.checked,
+            missing=diff.missing,
+            stale=diff.stale,
+            orphaned=diff.orphaned,
+            repaired=diff.mismatches,
+        )
+        record_run(
+            self.engine,
+            user_id=user_id,
+            store=STORE,
+            result=result,
+            started_at=now,
+            finished_at=now,
+        )
+        return result

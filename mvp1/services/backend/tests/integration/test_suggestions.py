@@ -421,7 +421,12 @@ def test_dont_suggest_this_blocks_the_topic_and_too_many_means_minimal(
     card = current(client)["suggestion"]
     assert card is not None
     convincing = feedback(client, card["id"], "convincing")
-    assert convincing.json()["handler_status"] == "pending"
+    assert convincing.json()["handler_status"] == "applied"  # trust only (MVP2 10)
+    assert convincing.json()["result"] == {
+        "explanation_type": "suggestion",
+        "trust_changed": True,
+        "trust": pytest.approx(2 / 3, abs=1e-6),  # (1 + 1) / (1 + 2)
+    }
     dismissed = feedback(client, card["id"], "dismiss", reason="too_many")
     assert dismissed.status_code == 200
     assert dismissed.json()["result"] == {"notification_mode": "minimal", "status": "dismissed"}

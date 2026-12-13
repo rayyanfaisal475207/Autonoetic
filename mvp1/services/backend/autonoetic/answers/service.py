@@ -13,7 +13,8 @@ prompt and output schema, and every retrieved item is revalidated:
 | B′, recency | chunks of the most recently added documents |
 | C, Autonoetic reactive | keyword + semantic chunks, facts and calendar events, current (or as of
   the past for history questions), and the graph retriever from the entities the question
-  names (MVP2 6), fused with RRF (k = 60) and grouped by origin, with sufficiency and grounding |
+  names (MVP2 6), fused with RRF (k = 60), reordered by the user's relevance feedback for
+  similar questions (MVP2 10) and grouped by origin, with sufficiency and grounding |
 
 Nothing is answered without evidence in B, B′ and C: an insufficient package abstains.
 
@@ -43,6 +44,8 @@ from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION, AnswerClaim, 
 from autonoetic.answers.grounding import ClaimCheck, check_claim, check_claims, judge_claims
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.evidence.package import blocked_counts, disclosures, package_v2
+from autonoetic.feedback.rerank import RerankInfo, rerank
+from autonoetic.feedback.store import normalize_question
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.graph.repository import GraphRepository
@@ -212,6 +215,7 @@ class Retrieval:
     retrievers: list[str]  # the retrievers that ran, in fusion order
     graph: GraphRetrieval | None = None  # None: the graph retriever did not run
     blocked: list[dict[str, Any]] = field(default_factory=list)  # refused, by access reason
+    rerank: RerankInfo | None = None  # None: no feedback reranking (conditions A, B, B′)
 
     @property
     def flags(self) -> tuple[str, ...]:
@@ -310,11 +314,19 @@ def _retrieve(
         ]
         blocked = blocked_counts(session, dropped, include_history=history, now=plan.time_point)
         fused = fuse(lists, limit=PACKAGE_LIMIT)
-        fused = hydrate_chunks(session, fused)
-        fused = annotate(session, fact_sources(session, fused))
+        fused = fact_sources(session, hydrate_chunks(session, fused))
+        reranked: RerankInfo | None = None
+        if condition is Condition.C:
+            # Feedback reorders the revalidated package, never changes what is in it (MVP2 10).
+            # The question's embedding is the one semantic retrieval made (no second call).
+            embedding = deps.embedder.embed([normalize_question(plan.question)])[0]
+            fused, reranked = rerank(
+                session, user_id, fused, embedding, deps.embedder.model_version
+            )
+        fused = annotate(session, fused)
         if not switches.temporal:
             fused = [replace(c, meta={**c.meta, "stale": False}) for c in fused]
-        return Retrieval(fused, list(dict.fromkeys(names)), graph, blocked)
+        return Retrieval(fused, list(dict.fromkeys(names)), graph, blocked, reranked)
 
 
 # A sentence about an earlier value. A question about the present does not ask for it, and a
@@ -442,6 +454,8 @@ def answer_run(
         package = build_package(candidates, plan, redact_injections=options.injection_scan == "all")
     if embedder.ms:
         steps.items[-1]["embed_ms"] = round(embedder.ms, 3)
+    if retrieval.rerank is not None:
+        steps.items[-1]["rerank_ms"] = retrieval.rerank.ms  # PERF-11: added by the reranker
     ctx = CallContext(
         data_class=data_class,
         purpose=f"answer:{condition.value}",
@@ -476,6 +490,8 @@ def answer_run(
         "switches": switches.as_dict(),
         "prompt": {"id": PROMPT_ID, "version": options.prompt_version},
     }
+    if retrieval.rerank is not None and retrieval.rerank.adjusted:
+        trace["rerank"] = retrieval.rerank.trace()
     if retrieval.graph is not None and retrieval.graph.ran:
         trace["graph"] = {
             "source": retrieval.graph.source,
