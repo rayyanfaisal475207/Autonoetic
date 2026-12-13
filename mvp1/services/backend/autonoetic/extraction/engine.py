@@ -15,6 +15,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from autonoetic.extraction.commitment_dates import add_commitment_dates
 from autonoetic.extraction.draft import DraftEntity, DraftExtraction
 from autonoetic.extraction.emails import add_stated_emails
 from autonoetic.extraction.exclusions import drop_excluded
@@ -227,13 +228,17 @@ def finish_batch(
     document: ExtractionInput,
     *,
     steps: frozenset[str] = frozenset(),
+    email_section: str = "off",
 ) -> BatchVerification:
     """Everything after the model: the deterministic complements, then verification against
-    the chunk text. Pure, so a saved draft gives the same result again."""
+    the chunk text. Pure, so a saved draft gives the same result again. With the email
+    section on, an email's commitment due dates are also due_date claims (M11)."""
     if "names" in steps:
         draft = reanchor_names(draft, batch)
     if "dates" in steps:
         draft = reanchor_dates(draft)
+    if email_section == "1" and document.provenance == "email":
+        draft = add_commitment_dates(draft)
     draft = add_stated_emails(draft, batch)
     if "tables" in steps:
         draft = add_row_events(draft, batch)
@@ -267,9 +272,11 @@ def extract(
     prompt_version: str = PROMPT_VERSION,
     steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
+    email_section: str = "off",
     on_draft: Callable[[list[str], DraftExtraction], None] | None = None,
 ) -> ExtractionOutcome:
     """``steps``: the deterministic post-extraction steps to apply (``finish_batch``).
+    ``email_section`` "1": an email's prompt gets the email section (M11).
     ``on_draft`` sees each batch's model draft (after gleaning, before any deterministic
     step), so an evaluation can keep it and replay the later steps without a model."""
     outcome = ExtractionOutcome()
@@ -287,6 +294,7 @@ def extract(
                 user_email=document.user_email,
                 provenance=document.provenance,
                 version=prompt_version,
+                email_section=email_section,
             )
             try:
                 result = gateway.generate_structured(ctx, route, messages, DraftExtraction)
@@ -322,7 +330,9 @@ def extract(
                 draft = _value_pass(gateway, ctx, route, document, batch, draft)
             if on_draft is not None:
                 on_draft(labels, draft)
-            verification = finish_batch(draft, batch, document, steps=steps)
+            verification = finish_batch(
+                draft, batch, document, steps=steps, email_section=email_section
+            )
             outcome.batches.append(BatchResult(labels, verification, None))
     finally:
         gateway.remove_usage_sink(log)

@@ -54,6 +54,7 @@ from autonoetic.extraction.engine import (
     extract,
 )
 from autonoetic.extraction.prompt import (
+    EMAIL_SECTION_ID,
     PROMPT_ID,
     PROMPT_VERSION,
     VALUE_PROMPT_ID,
@@ -94,10 +95,11 @@ def extraction_config(
     prompt_version: str = PROMPT_VERSION,
     steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
+    email_section: str = "off",
 ) -> tuple[str, dict[str, Any]]:
     """The configuration version of an extraction run (QUAL-06). The deterministic steps
     (AUTONOETIC_EXTRACTION_STEPS) are recorded when any is on; with none the version is the
-    one MVP 1 recorded."""
+    one MVP 1 recorded. The email section is recorded only when an email's run used it."""
     config: dict[str, Any] = {
         "rules_version": RULES_VERSION,
         "prompts": {PROMPT_ID: prompt_version},
@@ -113,6 +115,8 @@ def extraction_config(
         config["steps"] = sorted(steps)
     if value_pass:
         config["prompts"][VALUE_PROMPT_ID] = VALUE_PROMPT_VERSION
+    if email_section != "off":
+        config["prompts"][EMAIL_SECTION_ID] = email_section
     return config_version("memory_extraction", config)
 
 
@@ -609,9 +613,11 @@ def extract_document_version(
     prompt_version: str = PROMPT_VERSION,
     extraction_steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
+    email_section: str = "off",
 ) -> ExtractOutcome:
     """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
-    chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN)."""
+    chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN). ``email_section``:
+    AUTONOETIC_EXTRACTION_EMAIL_SECTION, used for an email only."""
     model_key = _model_key(gateway)
     route = gateway.routes[ROUTE]
     with tenant_transaction(engine, user_id) as session:
@@ -688,8 +694,9 @@ def extract_document_version(
             usage=usage,
         )
         run_id = uuid7(now)
+        used_section = email_section if document.provenance == "email" else "off"
         version_id, config = extraction_config(
-            model_key, prompt_version, extraction_steps, value_pass
+            model_key, prompt_version, extraction_steps, value_pass, used_section
         )
         start_run(
             session,
@@ -731,6 +738,7 @@ def extract_document_version(
             prompt_version=prompt_version,
             steps=extraction_steps,
             value_pass=value_pass,
+            email_section=used_section,
         )
 
     with tenant_transaction(engine, user_id) as session:

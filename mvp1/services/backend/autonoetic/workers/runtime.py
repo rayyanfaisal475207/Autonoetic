@@ -100,6 +100,7 @@ def worker_deps() -> WorkerDeps:
         extraction_prompt_version=settings.extraction_prompt_version,
         extraction_steps=frozenset(settings.extraction_steps),
         extraction_value_pass=settings.extraction_value_pass,
+        extraction_email_section=settings.extraction_email_section,
         graph=graph_repository_from(settings),
     )
 

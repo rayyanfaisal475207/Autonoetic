@@ -68,6 +68,7 @@ class WorkerDeps:
     extraction_prompt_version: str = EXTRACTION_PROMPT_VERSION
     extraction_steps: frozenset[str] = frozenset()  # AUTONOETIC_EXTRACTION_STEPS
     extraction_value_pass: bool = False  # AUTONOETIC_EXTRACTION_VALUE_PASS
+    extraction_email_section: str = "off"  # AUTONOETIC_EXTRACTION_EMAIL_SECTION
 
     def push_runtimes(self) -> PushRuntimes:
         return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive, gmail=self.gmail)
@@ -115,6 +116,7 @@ def _extract(deps: WorkerDeps, event: EventEnvelope) -> None:
         prompt_version=deps.extraction_prompt_version,
         extraction_steps=deps.extraction_steps,
         value_pass=deps.extraction_value_pass,
+        email_section=deps.extraction_email_section,
     )
 
 

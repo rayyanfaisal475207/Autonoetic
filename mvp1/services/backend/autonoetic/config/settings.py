@@ -242,6 +242,12 @@ class Settings(BaseSettings):
     # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. Off
     # (MC8 team decision, 2026-12-12: -0.019 claim F1 on DEV and 50-80% more extraction time).
     extraction_value_pass: bool = False
+    # Email-aware extraction (M11), each selectable so earlier results can be reproduced:
+    # - email section "off": the MVP 1 prompt for every document; "1": an email's prompt also
+    #   says who "I" is (the From line), that the subject, header lines, greeting and sign-off
+    #   are not facts, that a forwarded copy is read once as stated (its own From and Date),
+    #   and that quoted lines are not extracted (prompt memory-extraction-email v1).
+    extraction_email_section: Literal["off", "1"] = "off"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.
