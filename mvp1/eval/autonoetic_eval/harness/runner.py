@@ -146,7 +146,7 @@ def evaluate_world(
             for flag in flags:
                 usage.phase = flag.run_condition.value
                 wall_start = time.time()
-                out = answer(flag.base, stack, replay.client, chat_id, user_id, case.question)
+                out = answer(flag.base, stack, replay.client, chat_id, user_id, case.question, flag)
                 wall_end = time.time()
                 scores = score_case(case, out, items=replay.items, unselected=unselected)
                 results[flag.run_condition.value].append(
@@ -212,13 +212,15 @@ def evaluate_world(
         metrics["e12_residue"] = e12["residue"]
         metrics.update(cost_metrics(results[name], usage.logs[name], timer.values))
         evaluation["conditions"][name] = metrics
-        # The graph retriever and a temporal switch arrive with MVP2 6: until then an
-        # ablation is recorded as requested, with what the stack really did.
+        # What the answers really did: each run records its graph and temporal switches
+        # (MVP2 6), so an ablation is honoured only when every answer ran with it.
         run_provenance = provenance(
             flag,
             dataset_version=DATASET_VERSION,
             repo=REPO,
-            graph_available=bool(getattr(stack.settings, "graph_enabled", False)),
+            graph_available=True,  # the graph retriever: Neo4j, or its PostgreSQL fallback
+            temporal_switch=True,
+            recorded=[r["output"].get("switches") for r in results[name]],
         )
         evaluation["provenance"][name] = run_provenance
         if stack.engines.eval is not None and dataset_id is not None:

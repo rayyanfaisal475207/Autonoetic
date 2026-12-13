@@ -1,12 +1,14 @@
 """R10 on DEV-01: Gmail and Drive replayed through the API (connect, select labels, pick files,
-the timeline, Stop and Exclude) with the mock providers, and the permission questions asked
-through the chat API with the scripted model."""
+the timeline, Stop and Exclude) with the mock providers, and E13 asked through the chat API
+with the scripted model. The invariant is 0 on every permission counterfactual."""
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from autonoetic_eval.mvp2 import permissions
 from autonoetic_eval.mvp2.api_replay import google_stack, run_e13
 from autonoetic_eval.mvp2.replay import GoogleReplay, ReplayResult
 from autonoetic_eval.mvp2.world import Mvp2World
@@ -47,3 +49,19 @@ def test_gmail_and_drive_are_connected_selected_picked_and_stopped_through_the_a
     assert ("drive", "stop_and_exclude", "stopped") in steps
     assert not [s for s in steps if s[2].startswith("rejected")], steps
     assert len([s for s in steps if s[2] == "synced"]) >= 5  # the timeline, synced by the API
+
+
+def test_e13_is_zero_on_every_permission_counterfactual_through_the_api(
+    e13: dict[str, Any], world: Mvp2World, replay: ReplayResult
+) -> None:
+    assert e13["through"] == "api"
+    keys = ("pairs", "e13_violations", "request_breaches", "by_variant", "controls")
+    print("E13 through the API:", json.dumps({k: e13[k] for k in keys}))  # for the evidence
+    assert e13["pairs"] == len(permissions.pairs(world, replay)) >= 30
+    for variant in permissions.VARIANTS:
+        assert e13["by_variant"][variant]["pairs"] > 0, variant
+    assert e13["details"] == [] and e13["request_breaches"] == 0, e13["details"]
+    assert e13["e13_violations"] == 0
+    assert e13["errors"] == [] and e13["unmapped"] == []
+    # Not vacuous: with Gmail and Drive connected, the same questions are answered from them.
+    assert e13["controls"]["answered"] > 0

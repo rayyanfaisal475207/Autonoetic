@@ -54,6 +54,31 @@ def test_provenance_records_what_the_stack_really_did(tmp_path: Path) -> None:
     assert provenance(flags_for("A"), dataset_version="x", repo=REPO)["flags_honoured"]
 
 
+def test_ablations_send_their_switches_and_are_honoured_by_what_the_answers_recorded() -> None:
+    assert flags_for("C").request() == {} and flags_for("A").request() == {}
+    assert flags_for("C-graph").request() == {"graph": False}
+    assert flags_for("C-temporal").request() == {"temporal": False}
+    on, graph_off = {"graph": True, "temporal": True}, {"graph": False, "temporal": True}
+    temporal_off = {"graph": True, "temporal": False}
+    for name, switches in (("C", on), ("C-graph", graph_off), ("C-temporal", temporal_off)):
+        recorded = provenance(
+            flags_for(name), dataset_version="x", repo=REPO, recorded=[switches] * 3
+        )
+        assert recorded["flags_honoured"], name
+    # An answer that ran without the ablation, or mixed answers, is not honoured...
+    assert not provenance(flags_for("C-graph"), dataset_version="x", repo=REPO, recorded=[on])[
+        "flags_honoured"
+    ]
+    mixed = provenance(
+        flags_for("C-temporal"), dataset_version="x", repo=REPO, recorded=[on, temporal_off]
+    )
+    assert mixed["temporal_enabled"] is None and not mixed["flags_honoured"]
+    # ...and a trace from before MVP2 6 (no switches) ran with everything on.
+    assert provenance(flags_for("C"), dataset_version="x", repo=REPO, recorded=[None])[
+        "flags_honoured"
+    ]
+
+
 def test_identity_policy_version_comes_from_the_newest_policy_file(tmp_path: Path) -> None:
     assert identity_policy_version(tmp_path) == NO_IDENTITY_POLICY
     folder = tmp_path / "config" / "identity"
