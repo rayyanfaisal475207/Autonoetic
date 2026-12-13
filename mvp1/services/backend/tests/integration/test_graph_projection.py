@@ -11,8 +11,10 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 from sqlalchemy import text
 
+from autonoetic.projection.graph.drain import GraphDrainSchedule, drain_user, pending_listing
 from autonoetic.projection.graph.model import NodeLabel, RelType
 from autonoetic.projection.graph.projector import project_user
 from autonoetic.projection.graph.repository import GraphRepository
@@ -177,10 +179,20 @@ def test_ingestion_works_with_neo4j_down_and_the_backlog_drains(
     assert pending(pipe, tenant) > 0  # the backlog, in PostgreSQL
     assert graph_snapshot(graph, tenant.user_id) == (frozenset(), frozenset())
 
+    # The scheduler finds the backlog through the sync role's functions (migration 0032).
+    asked: list[UUID] = []
+    schedule = GraphDrainSchedule(pending_listing(pipe.db.sync), asked.append, limit=10_000)
+    assert schedule.tick(pipe.clock.now()) >= 1 and tenant.user_id in asked
+    assert (REGISTRY.get_sample_value("autonoetic_graph_projection_backlog") or 0) >= pending(
+        pipe, tenant
+    )
+
     # Neo4j is back: the drain projects the backlog.
-    result = project_user(pipe.db.sync, graph, user_id=tenant.user_id, now=pipe.clock.now())
-    assert result.complete and result.written > 0
+    result, residue = drain_user(pipe.db.sync, graph, user_id=tenant.user_id, now=pipe.clock.now())
+    assert result.complete and result.written > 0 and residue == 0
     assert pending(pipe, tenant) == 0
+    users, _ = pending_listing(pipe.db.sync)(10_000)
+    assert tenant.user_id not in users
     assert graph_snapshot(graph, tenant.user_id) == canonical_snapshot(pipe.db, tenant.user_id)
 
 

@@ -159,7 +159,7 @@ jobs:
           path: mvp1/apps/web/playwright-report
           retention-days: 7
 
-  # Builds both images, then scans them (SRS SEC-14): HIGH or CRITICAL findings with a fixed
+  # Builds both images, then scans them and the pinned Neo4j image (SRS SEC-14): HIGH or CRITICAL findings with a fixed
   # version fail, unless waived with an expiry in mvp1/security/trivyignore.
   # MC6: the Prometheus configuration loads, every alert rule fires on its synthetic failure
   # and stays quiet on healthy series (promtool), and the dashboard is valid JSON.
@@ -202,6 +202,18 @@ jobs:
           version: v0.77.0
           skip-setup-trivy: true
           image-ref: autonoetic-web:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: mvp1/security/trivyignore
+      # The world-model profile's Neo4j (MVP2 3), by the digest Compose pins.
+      - name: Scan the Neo4j image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          skip-setup-trivy: true
+          image-ref: neo4j:5.26.28-community@sha256:ff32db30b2baff97971e441b46bfd9c832c1b62c970398ef579244c06b21d357
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
