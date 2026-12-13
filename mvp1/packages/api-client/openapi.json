@@ -363,6 +363,33 @@
         "title": "BatchUploadOut",
         "type": "object"
       },
+      "BlockedOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "source",
+              "item"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "unit",
+          "count"
+        ],
+        "title": "BlockedOut",
+        "type": "object"
+      },
       "CalendarOut": {
         "properties": {
           "access_role": {
@@ -1178,6 +1205,41 @@
           "passed"
         ],
         "title": "CheckOut",
+        "type": "object"
+      },
+      "CitationOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "CitationOut",
         "type": "object"
       },
       "CitedItemOut": {
@@ -2921,6 +2983,296 @@
         "title": "EvidenceOut",
         "type": "object"
       },
+      "ExplainedClaimOut": {
+        "properties": {
+          "flagged_only": {
+            "title": "Flagged Only",
+            "type": "boolean"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "text",
+          "labels",
+          "flagged_only"
+        ],
+        "title": "ExplainedClaimOut",
+        "type": "object"
+      },
+      "ExplainedEvidenceOut": {
+        "properties": {
+          "authority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authority"
+          },
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "flagged": {
+            "default": false,
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "freshness_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness State"
+          },
+          "info_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Info Type"
+          },
+          "is_current_version": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Current Version"
+          },
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reasons": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "retrievers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Retrievers",
+            "type": "array"
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Type"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "untrusted": {
+            "default": false,
+            "title": "Untrusted",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "version_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version No"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "const": "injection_flagged",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "required": [
+          "label",
+          "kind",
+          "ref",
+          "cited",
+          "title"
+        ],
+        "title": "ExplainedEvidenceOut",
+        "type": "object"
+      },
+      "ExplanationOut": {
+        "properties": {
+          "blocked": {
+            "items": {
+              "$ref": "#/components/schemas/BlockedOut"
+            },
+            "title": "Blocked",
+            "type": "array"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainedClaimOut"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "disclosures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disclosures",
+            "type": "array"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/ExplainedEvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "message_id": {
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/GraphPathOut"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "paths_dropped": {
+            "title": "Paths Dropped",
+            "type": "integer"
+          },
+          "retrievers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Retrievers",
+            "type": "array"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "why_not": {
+            "items": {
+              "$ref": "#/components/schemas/WhyNotLinkOut"
+            },
+            "title": "Why Not",
+            "type": "array"
+          },
+          "withheld": {
+            "title": "Withheld",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "message_id",
+          "status",
+          "claims",
+          "evidence",
+          "withheld",
+          "paths",
+          "paths_dropped",
+          "retrievers",
+          "flags",
+          "disclosures",
+          "blocked",
+          "why_not",
+          "model_calls"
+        ],
+        "title": "ExplanationOut",
+        "type": "object"
+      },
       "FactOut": {
         "properties": {
           "group_status": {
@@ -3869,6 +4221,31 @@
         "title": "GoogleUnlinkIn",
         "type": "object"
       },
+      "GraphPathOut": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PathStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "via": {
+            "enum": [
+              "neo4j",
+              "postgres"
+            ],
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "steps",
+          "via"
+        ],
+        "title": "GraphPathOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4399,6 +4776,64 @@
           "read_at"
         ],
         "title": "NotificationOut",
+        "type": "object"
+      },
+      "PathNodeOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "id",
+          "name"
+        ],
+        "title": "PathNodeOut",
+        "type": "object"
+      },
+      "PathStepOut": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "claim_status": {
+            "title": "Claim Status",
+            "type": "string"
+          },
+          "rel": {
+            "title": "Rel",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/PathNodeOut"
+          },
+          "target": {
+            "$ref": "#/components/schemas/PathNodeOut"
+          }
+        },
+        "required": [
+          "rel",
+          "source",
+          "target",
+          "claim_status",
+          "citations"
+        ],
+        "title": "PathStepOut",
         "type": "object"
       },
       "PersonDeletionOut": {
@@ -6027,6 +6462,349 @@
         "title": "VersionOut",
         "type": "object"
       },
+      "WhyNotAlternativeOut": {
+        "properties": {
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added At"
+          },
+          "by_you": {
+            "default": false,
+            "title": "By You",
+            "type": "boolean"
+          },
+          "claim_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Status"
+          },
+          "evidence_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Time"
+          },
+          "is_current_version": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Current Version"
+          },
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "replaced",
+              "runner_up",
+              "current"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WhyNotSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "version_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version No"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "relation"
+        ],
+        "title": "WhyNotAlternativeOut",
+        "type": "object"
+      },
+      "WhyNotChosenOut": {
+        "properties": {
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added At"
+          },
+          "claim_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Status"
+          },
+          "is_current_version": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Current Version"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "version_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version No"
+          }
+        },
+        "title": "WhyNotChosenOut",
+        "type": "object"
+      },
+      "WhyNotLinkOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "kind",
+          "ref"
+        ],
+        "title": "WhyNotLinkOut",
+        "type": "object"
+      },
+      "WhyNotOut": {
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/WhyNotAlternativeOut"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "chosen": {
+            "$ref": "#/components/schemas/WhyNotChosenOut"
+          },
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "chosen",
+          "alternatives",
+          "model_calls"
+        ],
+        "title": "WhyNotOut",
+        "type": "object"
+      },
+      "WhyNotSourceOut": {
+        "properties": {
+          "is_current_version": {
+            "title": "Is Current Version",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "chunk",
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_no": {
+            "title": "Version No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "title",
+          "version_no",
+          "is_current_version"
+        ],
+        "title": "WhyNotSourceOut",
+        "type": "object"
+      },
       "autonoetic__api__routes_identity__DecisionOut": {
         "properties": {
           "actor": {
@@ -6144,6 +6922,46 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/answers/{message_id}/explanation": {
+      "get": {
+        "operationId": "get_explanation_api_v1_answers__message_id__explanation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplanationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Explanation"
+      }
+    },
     "/api/v1/auth/google": {
       "post": {
         "description": "The OIDC code from the callback page → a session cookie, or the next step.\n\nRefused: a missing or expired flow cookie or a ``state`` that doesn't match it (400), and an\nID token that fails any check (forged, expired, wrong audience or issuer, wrong nonce,\nunverified email: 401, audited with the reason only). The flow cookie is single use.",
@@ -10405,6 +11223,60 @@
         "tags": [
           "webhooks"
         ]
+      }
+    },
+    "/api/v1/why-not/{evidence_kind}/{evidence_ref}": {
+      "get": {
+        "operationId": "get_why_not_api_v1_why_not__evidence_kind___evidence_ref__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "chunk",
+                "fact_version",
+                "calendar_event"
+              ],
+              "title": "Evidence Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evidence_ref",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Evidence Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhyNotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Why Not"
       }
     }
   }

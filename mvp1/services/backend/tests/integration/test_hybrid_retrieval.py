@@ -27,7 +27,14 @@ from autonoetic.retrieval.graph_retriever import graph_retrieve
 from autonoetic.retrieval.hints import entity_hints
 from autonoetic.retrieval.query import plan_query
 from tests.integration.graph_helpers import unreachable_graph
-from tests.integration.helpers import START, Database, Tenant, make_tenant, owner_rows
+from tests.integration.helpers import (
+    PASSWORD,
+    START,
+    Database,
+    Tenant,
+    make_tenant,
+    owner_rows,
+)
 from tests.integration.test_answers import Answers, answers, chat  # noqa: F401 - fixtures
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
     Script,
@@ -363,3 +370,181 @@ def test_stale_cited_evidence_is_disclosed(
     cited = {c["evidence_ref"] for c in answer["citations"]}
     assert cited & {i["canonical_id"] for i in stale_items}
     assert answer["disclosures"] == ["stale"]
+
+
+class Counting:
+    """Wraps the scripted model behind the chat app's gateway: counts every model call."""
+
+    def __init__(self, pipe: Pipeline) -> None:
+        self.calls = 0
+        adapter = pipe.deps.gateway._adapters["stub"]  # the chat fixture's gateway
+        inner = adapter._responder  # type: ignore[attr-defined]
+
+        def counted(*args: Any, **kwargs: Any) -> Any:
+            self.calls += 1
+            return inner(*args, **kwargs)
+
+        adapter._responder = counted  # type: ignore[attr-defined]
+
+
+def answer_with_path(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> dict[str, Any]:
+    built(pipe, tenant, script)
+    answers.on(
+        "Who supervises",
+        {
+            "claims": [
+                {
+                    "text": "Dr. Ayesha Malik supervises the final year project.",
+                    "cite": "supervised by",
+                }
+            ]
+        },
+    )
+    answer = ask(chat, "Who supervises Bilal Ahmed's work?")
+    assert answer["status"] == "answered", answer["reason_code"]
+    return answer
+
+
+def test_why_shows_cited_graph_paths_retrievers_and_the_graph_flag_with_no_model_call(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    answer = answer_with_path(pipe, tenant, script, answers, chat)
+    counting = Counting(pipe)
+    response = chat.get(f"/api/v1/answers/{answer['id']}/explanation")
+    assert response.status_code == 200, response.text
+    why = response.json()
+    assert counting.calls == 0 and why["model_calls"] == 0
+    assert why["retrievers"] == ["structured", "keyword", "semantic", "graph"]
+    assert why["flags"] == ["graph_unavailable"] and why["withheld"] == 0
+    (claim,) = why["claims"]
+    assert claim["labels"] and not claim["flagged_only"]
+    cited = [e for e in why["evidence"] if e["cited"]]
+    assert cited and all(e["title"] for e in why["evidence"])
+    # Every path: Bilal Ahmed -works on-> final year project (-supervised by-> ...), and every
+    # edge has its own eligible citation.
+    assert why["paths"] and why["paths_dropped"] == 0
+    names = {s["source"]["name"] for p in why["paths"] for s in p["steps"]}
+    assert "Bilal Ahmed" in names
+    for path in why["paths"]:
+        assert path["via"] == "postgres"
+        for step in path["steps"]:
+            assert step["citations"]
+            for c in step["citations"]:
+                assert chat.get(f"/api/v1/evidence/{c['kind']}/{c['ref']}").status_code == 200
+
+
+def test_paths_and_items_withdrawn_after_the_answer_are_not_shown(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    answer = answer_with_path(pipe, tenant, script, answers, chat)
+    with pipe.db.owner.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE sources SET retrieval_blocked_reason = 'excluded'"
+                " WHERE user_id = :u AND source_type = 'upload'"
+            ),
+            {"u": tenant.user_id},
+        )
+    why = chat.get(f"/api/v1/answers/{answer['id']}/explanation").json()
+    assert why["evidence"] == [] and why["paths"] == [] and why["why_not"] == []
+    assert why["withheld"] >= 1 and why["paths_dropped"] >= 1
+    # The answer's own words stay with the message; nothing of the withdrawn evidence is shown.
+    assert "Ayesha" not in str({k: v for k, v in why.items() if k != "claims"})
+    assert why["claims"][0]["labels"] == []
+
+
+def test_why_not_names_the_recorded_earlier_value_with_its_sources_and_no_model_call(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    world(script)
+    item = upload(pipe, tenant, SCHEDULE, "schedule.txt")
+    deadline(script, "Monday 14 December", SCHEDULE_V2, "Monday 14 December 2026", "2026-12-14")
+    pipe.clock.advance(timedelta(days=1))
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item,
+        SCHEDULE_V2.encode(),
+        "schedule.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    answers.on(
+        "When is the final year project due",
+        {"claims": [{"text": "It is due on Monday 14 December 2026.", "cite": "has deadline"}]},
+    )
+    answer = ask(chat, "When is the final year project due?")
+    assert answer["status"] == "answered", answer["reason_code"]
+    counting = Counting(pipe)
+    why = chat.get(f"/api/v1/answers/{answer['id']}/explanation").json()
+    (link,) = [w for w in why["why_not"] if w["kind"] == "fact_version"]
+    response = chat.get(f"/api/v1/why-not/{link['kind']}/{link['ref']}")
+    assert response.status_code == 200, response.text
+    why_not = response.json()
+    assert counting.calls == 0 and why_not["model_calls"] == 0
+    assert why_not["chosen"]["value"].startswith("2026-12-14") or "14" in why_not["chosen"]["value"]
+    (earlier,) = why_not["alternatives"]
+    assert earlier["relation"] == "replaced" and earlier["claim_status"] == "superseded"
+    assert earlier["reason_code"] and "12" in earlier["value"]
+    (source,) = earlier["sources"]
+    assert source["version_no"] == 1 and not source["is_current_version"]
+    # The passage itself: the document's v1 is the recorded earlier version of the v2 chunk.
+    chunk = chat.get(f"/api/v1/why-not/chunk/{source['ref']}").json()
+    assert [a["relation"] for a in chunk["alternatives"]] == ["current"]
+
+
+def test_no_recorded_alternative_means_no_why_not(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    answer = answer_with_path(pipe, tenant, script, answers, chat)
+    why = chat.get(f"/api/v1/answers/{answer['id']}/explanation").json()
+    assert why["why_not"] == []  # one version of everything: nothing to explain instead
+    for e in why["evidence"]:
+        assert chat.get(f"/api/v1/why-not/{e['kind']}/{e['ref']}").status_code == 404
+
+
+def test_flagged_evidence_is_shown_with_a_warning_and_never_alone(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    built(pipe, tenant, script)
+    with pipe.db.owner.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE chunks SET injection_rule = 'addressed_to_ai' WHERE document_version_id IN"
+                " (SELECT v.id FROM document_versions v JOIN source_items i"
+                " ON i.id = v.source_item_id WHERE i.user_id = :u AND i.title LIKE 'schedule%')"
+            ),
+            {"u": tenant.user_id},
+        )
+    answers.on(
+        "When is the final year project due",
+        {"claims": [{"text": "It is due on Saturday 12 December 2026.", "cite": "FYP schedule"}]},
+    )
+    answer = ask(chat, "When is the final year project due?")
+    # The only support is flagged: grounding refuses the claim (REQ-4.10-07).
+    assert answer["status"] != "answered" or not answer["citations"]
+    why = chat.get(f"/api/v1/answers/{answer['id']}/explanation").json()
+    flagged = [e for e in why["evidence"] if e["flagged"]]
+    assert flagged and all(e["warning"] == "injection_flagged" for e in flagged)
+    assert all("injection_flagged" in e["reasons"] for e in flagged)
+    assert not any(c["flagged_only"] for c in why["claims"])
+
+
+def test_explanations_belong_to_their_user(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    answer = answer_with_path(pipe, tenant, script, answers, chat)
+    other = make_tenant(pipe.db.app, START, label="hybrid-why-other")
+    with TestClient(chat.app) as client:  # type: ignore[arg-type]
+        assert (
+            client.post(
+                "/api/v1/auth/login", json={"email": other.email, "password": PASSWORD}
+            ).status_code
+            == 204
+        )
+        assert client.get(f"/api/v1/answers/{answer['id']}/explanation").status_code == 404
+        fact = next(r for r in answer["trace"]["retrieved"] if r["kind"] == "fact_version")
+        assert client.get(f"/api/v1/why-not/fact_version/{fact['id']}").status_code == 404

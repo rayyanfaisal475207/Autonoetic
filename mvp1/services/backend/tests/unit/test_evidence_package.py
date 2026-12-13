@@ -36,7 +36,12 @@ def fact(n: int, status: str = "current", **meta: object) -> Candidate:
 
 
 def flagged_chunk(n: int) -> Candidate:
-    meta = {"title": "Email", "version_no": 1, "provenance": "email", "injection": "addresses_ai"}
+    meta = {
+        "title": "Email",
+        "version_no": 1,
+        "provenance": "email",
+        "injection": "addressed_to_ai",
+    }
     return Candidate("chunk", UUID(int=n), "keyword", 2, text="FYP deadline 12 Dec", meta=meta)
 
 
@@ -96,3 +101,23 @@ def test_the_v2_document_holds_ids_codes_and_scores_only() -> None:
     assert second["flagged"] and second["untrusted"]
     assert "12 Dec" not in str(document)  # no evidence text
     assert document["sufficiency"] == {"status": "sufficient", "method": "rules", "reason": None}
+
+
+def test_why_and_why_not_cannot_call_a_model() -> None:
+    """REQ-4.10-05: the explanation code has no gateway to call."""
+    import ast
+    import inspect
+
+    from autonoetic.api import routes_explain
+    from autonoetic.evidence import explain
+
+    for module in (explain, routes_explain):
+        tree = ast.parse(inspect.getsource(module))
+        imported = [
+            node.module if isinstance(node, ast.ImportFrom) else alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.Import, ast.ImportFrom))
+            for alias in node.names
+        ]
+        assert not [m for m in imported if m and ("llm_gateway" in m or "answers" in m)]
+    assert explain.MODEL_CALLS == 0

@@ -22,6 +22,7 @@ from autonoetic.api import (
     routes_drive,
     routes_eval,
     routes_evidence,
+    routes_explain,
     routes_feedback,
     routes_gmail,
     routes_google_auth,
@@ -208,6 +209,7 @@ def create_app(
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)
+    application.include_router(routes_explain.router)  # Why and Why-not (MVP2 6)
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     application.include_router(routes_notifications.router)

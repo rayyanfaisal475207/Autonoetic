@@ -6,6 +6,13 @@ Additive changes are minor and are listed here (implementation plan, *Versioning
 
 Condition C retrieves with the graph too: from the entities a question names, at most two hops through Neo4j or, when it is off or down, the PostgreSQL fallback (flagged `graph_unavailable`), fused with the other retrievers by RRF (k = 60) and grouped by origin.
 
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /answers/{message_id}/explanation` | Why this answer: `claims` (text, evidence labels, `flagged_only`, never true), `evidence` (each packaged item revalidated now: label, kind, ref, `cited`, title, version, source type, authority, freshness, retrievers, reason codes, `flagged`, `untrusted`, `warning: injection_flagged`), `withheld` (items no longer eligible, counted only), `paths` (graph paths with node names and a revalidated citation on every edge; `via` neo4j or postgres) and `paths_dropped`, `retrievers`, `flags` (`graph_unavailable`), `disclosures`, `blocked`, `why_not` links and `model_calls` (always 0). 404 for no such answer of the user's. |
+| `GET /why-not/{evidence_kind}/{evidence_ref}` | The recorded alternatives to one item: for a fact version, the fact's other versions (`relation` replaced, runner_up or current, the recorded `reason_code`, value, validity, `by_you`, and up to three eligible source chunks); for a chunk, the same passage in the document's other versions (`NEWER_DOCUMENT_VERSION`). `chosen` describes the item itself; `model_calls` is always 0. 404 when the item is not eligible or nothing was recorded (no Why-not link). |
+
 **Changed**
 
 | Route | Change |
