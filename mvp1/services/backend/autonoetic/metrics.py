@@ -153,6 +153,14 @@ GRAPH_PROJECTION_ITEMS = Counter(
 )
 for _outcome in ("written", "removed", "pending"):
     GRAPH_PROJECTION_ITEMS.labels(_outcome)
+GRAPH_FALLBACKS = Counter(
+    "autonoetic_graph_fallback_traversals",
+    "Graph traversals answered by the PostgreSQL fallback, by reason (disabled: the capability"
+    " is off; unavailable: Neo4j is down).",
+    ["reason"],
+)
+for _reason in ("disabled", "unavailable"):
+    GRAPH_FALLBACKS.labels(_reason)
 # Reconciliation of the derived stores (REQ-4.8-10): drift per run is
 # (missing + stale + orphaned) / (checked + orphaned); the alert reads the 0.005 bucket.
 RECONCILIATION_STORES = ("chroma", "neo4j")
