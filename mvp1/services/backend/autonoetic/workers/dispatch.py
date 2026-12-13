@@ -69,6 +69,7 @@ class WorkerDeps:
     extraction_steps: frozenset[str] = frozenset()  # AUTONOETIC_EXTRACTION_STEPS
     extraction_value_pass: bool = False  # AUTONOETIC_EXTRACTION_VALUE_PASS
     extraction_email_section: str = "off"  # AUTONOETIC_EXTRACTION_EMAIL_SECTION
+    extraction_relations: str = "off"  # AUTONOETIC_EXTRACTION_RELATIONS
 
     def push_runtimes(self) -> PushRuntimes:
         return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive, gmail=self.gmail)
@@ -117,6 +118,7 @@ def _extract(deps: WorkerDeps, event: EventEnvelope) -> None:
         extraction_steps=deps.extraction_steps,
         value_pass=deps.extraction_value_pass,
         email_section=deps.extraction_email_section,
+        relations=deps.extraction_relations,
     )
 
 

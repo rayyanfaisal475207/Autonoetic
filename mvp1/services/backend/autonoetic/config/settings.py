@@ -248,6 +248,12 @@ class Settings(BaseSettings):
     #   are not facts, that a forwarded copy is read once as stated (its own From and Date),
     #   and that quoted lines are not extracted (prompt memory-extraction-email v1).
     extraction_email_section: Literal["off", "1"] = "off"
+    # - relations "off": relationships are only the main answer's supervised_by, member_of and
+    #   works_on claims (MVP 1); "1": one more call per batch lists the relationships between
+    #   the entities with their owner (the subject) and status (prompt memory-relations v1).
+    #   Returned to the caller and recorded in the run's trace; stored once MVP2 2 (R4) adds
+    #   the relationship tables.
+    extraction_relations: Literal["off", "1"] = "off"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

@@ -44,6 +44,7 @@ from autonoetic.extraction.engine import (
     schema_validity,
 )
 from autonoetic.extraction.prompt import EMAIL_SECTION_ID, PROMPT_ID
+from autonoetic.extraction.relations import RELATIONS_PROMPT_ID, DraftRelations
 from autonoetic.extraction.verify import ChunkText
 from autonoetic.llm_gateway import CallContext, LlmGateway, build_gateway
 from autonoetic.parsing.chunker import chunk_document
@@ -178,6 +179,7 @@ class Options:
     value_pass: bool
     injection_scan: str
     email_section: str
+    relations: str = "off"
 
     @classmethod
     def from_settings(cls) -> "Options":
@@ -188,6 +190,7 @@ class Options:
             s.extraction_value_pass,
             s.injection_scan,
             s.extraction_email_section,
+            s.extraction_relations,
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -206,12 +209,17 @@ def run_source(
     prompt_version = options.prompt_version
     ctx = CallContext.synthetic(purpose="eval", prompt_id=PROMPT_ID, prompt_version=prompt_version)
     drafts: list[dict[str, Any]] = []
+    relation_drafts: list[dict[str, Any]] = []
 
     def keep(labels: list[str], draft: DraftExtraction) -> None:
         drafts.append({"labels": labels, "draft": draft.model_dump(mode="json")})
 
+    def keep_relations(labels: list[str], answer: DraftRelations) -> None:
+        relation_drafts.append({"labels": labels, "draft": answer.model_dump(mode="json")})
+
     def once() -> Any:
         drafts.clear()
+        relation_drafts.clear()
         return extract(
             gateway,
             ctx,
@@ -220,7 +228,9 @@ def run_source(
             steps=options.steps,
             value_pass=options.value_pass,
             email_section=options.email_section,
+            relations=options.relations,
             on_draft=keep,
+            on_relations=keep_relations,
         )
 
     started = time.perf_counter()
@@ -248,6 +258,10 @@ def run_source(
         "counts": match(predictions, gold),
         "predictions": [asdict(p) for p in predictions],
         "drafts": drafts,
+        "relation_drafts": relation_drafts,
+        "relations": sum(
+            len(b.verification.relations) for b in outcome.batches if b.verification is not None
+        ),
     }
     return result, list(outcome.usage)
 
@@ -303,6 +317,7 @@ def report(
         "world_id": world_id,
         "prompt": {"id": PROMPT_ID, "version": options.prompt_version},
         "email_section": {"id": EMAIL_SECTION_ID, "version": options.email_section},
+        "relations": {"id": RELATIONS_PROMPT_ID, "version": options.relations},
         "options": options.as_dict(),
         "model": {"adapter": route.adapter, "model": route.model},
         "e02_email": scores(by_kind["email"]),

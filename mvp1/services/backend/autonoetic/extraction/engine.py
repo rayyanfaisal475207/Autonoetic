@@ -12,7 +12,7 @@ off the answer path, so the extra call costs ingestion time only.
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from autonoetic.extraction.commitment_dates import add_commitment_dates
@@ -27,6 +27,12 @@ from autonoetic.extraction.prompt import (
     PromptChunk,
     build_messages,
     build_value_messages,
+)
+from autonoetic.extraction.relations import (
+    RELATIONS_PROMPT_ID,
+    DraftRelations,
+    build_relation_messages,
+    verify_relations,
 )
 from autonoetic.extraction.roles import add_role_claims
 from autonoetic.extraction.spans import drop_repeated_values, extend_values
@@ -222,6 +228,29 @@ def _value_pass(
     )
 
 
+def _relation_pass(
+    gateway: LlmGateway,
+    ctx: CallContext,
+    route: str,
+    document: ExtractionInput,
+    batch: Sequence[ChunkText],
+    draft: DraftExtraction,
+) -> DraftRelations | None:
+    """The relation call (relations/v1, M11) over one batch, shown the main answer's
+    entities. A failed call gives no relations and leaves the main answer as it is."""
+    messages = build_relation_messages(
+        title=document.title,
+        chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
+        entities=[(e.ref, e.type.value, e.name) for e in draft.entities],
+        provenance=document.provenance,
+    )
+    call = replace(ctx, prompt_id=RELATIONS_PROMPT_ID, prompt_version="1")
+    try:
+        return gateway.generate_structured(call, route, messages, DraftRelations).value
+    except GatewayError:
+        return None
+
+
 def finish_batch(
     draft: DraftExtraction,
     batch: Sequence[ChunkText],
@@ -273,10 +302,14 @@ def extract(
     steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
     email_section: str = "off",
+    relations: str = "off",
     on_draft: Callable[[list[str], DraftExtraction], None] | None = None,
+    on_relations: Callable[[list[str], DraftRelations], None] | None = None,
 ) -> ExtractionOutcome:
     """``steps``: the deterministic post-extraction steps to apply (``finish_batch``).
     ``email_section`` "1": an email's prompt gets the email section (M11).
+    ``relations`` "1": one more call per batch lists the relationships between the entities
+    (relations/v1, M11); ``on_relations`` sees its answer, as ``on_draft`` sees the draft.
     ``on_draft`` sees each batch's model draft (after gleaning, before any deterministic
     step), so an evaluation can keep it and replay the later steps without a model."""
     outcome = ExtractionOutcome()
@@ -330,9 +363,25 @@ def extract(
                 draft = _value_pass(gateway, ctx, route, document, batch, draft)
             if on_draft is not None:
                 on_draft(labels, draft)
+            answer = None
+            if relations == "1" and draft.entities:
+                answer = _relation_pass(gateway, ctx, route, document, batch, draft)
+                if answer is not None and on_relations is not None:
+                    on_relations(labels, answer)
             verification = finish_batch(
                 draft, batch, document, steps=steps, email_section=email_section
             )
+            if answer is not None:
+                found = verify_relations(
+                    answer,
+                    verification.entities,
+                    batch,
+                    anchor=document.anchor,
+                    timezone=document.timezone,
+                )
+                verification.relations = found.relations
+                verification.relation_entities = found.entities
+                verification.rejections += found.rejections
             outcome.batches.append(BatchResult(labels, verification, None))
     finally:
         gateway.remove_usage_sink(log)

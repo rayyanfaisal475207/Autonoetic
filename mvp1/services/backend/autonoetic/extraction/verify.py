@@ -22,6 +22,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
+from autonoetic_contracts.enums import RelationStatus
 from autonoetic_contracts.extraction import (
     EntityType,
     Predicate,
@@ -111,8 +112,27 @@ class VerifiedGoal:
 
 
 @dataclass(frozen=True)
+class VerifiedRelation:
+    """A relationship the relation call (``extraction.relations``, M11) proposed and the text
+    supports. It belongs to its subject (REQ-4.8-07)."""
+
+    subject_ref: str
+    predicate: Predicate
+    object_ref: str
+    status: RelationStatus
+    qualifier: str | None
+    evidence: Span  # the quote
+    name_span: Span  # the person's name inside the quote (the supervisor, member or worker)
+    confidence: float
+
+    @property
+    def owner_ref(self) -> str:
+        return self.subject_ref
+
+
+@dataclass(frozen=True)
 class Rejection:
-    kind: str  # entity_mention | claim | commitment | goal
+    kind: str  # entity_mention | claim | commitment | goal | relation
     reason: str
     payload: dict[str, Any]
 
@@ -125,6 +145,10 @@ class BatchVerification:
     commitments: list[VerifiedCommitment] = field(default_factory=list)
     goals: list[VerifiedGoal] = field(default_factory=list)
     rejections: list[Rejection] = field(default_factory=list)
+    # relations/v1 (M11, AUTONOETIC_EXTRACTION_RELATIONS): the relation call's relations and
+    # the entities only it added (the main answer's entities are above).
+    relations: list[VerifiedRelation] = field(default_factory=list)
+    relation_entities: list[VerifiedEntity] = field(default_factory=list)
 
 
 # --- text matching --------------------------------------------------------------------------------

@@ -60,6 +60,7 @@ from autonoetic.extraction.prompt import (
     VALUE_PROMPT_ID,
     VALUE_PROMPT_VERSION,
 )
+from autonoetic.extraction.relations import RELATIONS_PROMPT_ID
 from autonoetic.extraction.verify import BatchVerification, ChunkText, Span
 from autonoetic.identity.mentions import Origin, SourceType, make_mention
 from autonoetic.identity.normalize import name_block_key, normalize_email
@@ -96,10 +97,12 @@ def extraction_config(
     steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
     email_section: str = "off",
+    relations: str = "off",
 ) -> tuple[str, dict[str, Any]]:
     """The configuration version of an extraction run (QUAL-06). The deterministic steps
     (AUTONOETIC_EXTRACTION_STEPS) are recorded when any is on; with none the version is the
-    one MVP 1 recorded. The email section is recorded only when an email's run used it."""
+    one MVP 1 recorded. The email section is recorded only when an email's run used it, and
+    the relation prompt only when it is on."""
     config: dict[str, Any] = {
         "rules_version": RULES_VERSION,
         "prompts": {PROMPT_ID: prompt_version},
@@ -117,6 +120,8 @@ def extraction_config(
         config["prompts"][VALUE_PROMPT_ID] = VALUE_PROMPT_VERSION
     if email_section != "off":
         config["prompts"][EMAIL_SECTION_ID] = email_section
+    if relations != "off":
+        config["prompts"][RELATIONS_PROMPT_ID] = relations
     return config_version("memory_extraction", config)
 
 
@@ -614,10 +619,13 @@ def extract_document_version(
     extraction_steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
     email_section: str = "off",
+    relations: str = "off",
 ) -> ExtractOutcome:
     """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
     chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN). ``email_section``:
-    AUTONOETIC_EXTRACTION_EMAIL_SECTION, used for an email only."""
+    AUTONOETIC_EXTRACTION_EMAIL_SECTION, used for an email only. ``relations``:
+    AUTONOETIC_EXTRACTION_RELATIONS; the relations are counted in the run's trace, not stored
+    (MVP2 2 adds their tables)."""
     model_key = _model_key(gateway)
     route = gateway.routes[ROUTE]
     with tenant_transaction(engine, user_id) as session:
@@ -696,7 +704,7 @@ def extract_document_version(
         run_id = uuid7(now)
         used_section = email_section if document.provenance == "email" else "off"
         version_id, config = extraction_config(
-            model_key, prompt_version, extraction_steps, value_pass, used_section
+            model_key, prompt_version, extraction_steps, value_pass, used_section, relations
         )
         start_run(
             session,
@@ -739,6 +747,7 @@ def extract_document_version(
             steps=extraction_steps,
             value_pass=value_pass,
             email_section=used_section,
+            relations=relations,
         )
 
     with tenant_transaction(engine, user_id) as session:
@@ -765,6 +774,11 @@ def extract_document_version(
                     "batches": len(outcome.batches),
                     "batches_failed": outcome.failed,
                     "proposals": proposals,
+                    "relations": sum(
+                        len(b.verification.relations)
+                        for b in outcome.batches
+                        if b.verification is not None
+                    ),
                     "error_code": error_code,
                 },
                 now=now,
