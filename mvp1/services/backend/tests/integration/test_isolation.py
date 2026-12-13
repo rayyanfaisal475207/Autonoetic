@@ -108,6 +108,7 @@ EMPTY_TENANT_TABLES = (
     "conflict_groups",
     "fact_corrections",
     "google_identity",
+    "projection_status",
 )
 DOCUMENT_TABLES = (
     "source_items",

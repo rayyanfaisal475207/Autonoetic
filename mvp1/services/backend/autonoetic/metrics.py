@@ -145,6 +145,14 @@ GRAPH_REVALIDATION_DROPS = Counter(
     "Graph IDs that PostgreSQL did not confirm for the caller (stale, deleted, or not the"
     " caller's).",
 )
+GRAPH_PROJECTION_ITEMS = Counter(
+    "autonoetic_graph_projection_items",
+    "Graph nodes and edges handled by the projector, by outcome (written, removed, pending:"
+    " left for the drain because Neo4j was off or down).",
+    ["outcome"],
+)
+for _outcome in ("written", "removed", "pending"):
+    GRAPH_PROJECTION_ITEMS.labels(_outcome)
 # Reconciliation of the derived stores (REQ-4.8-10): drift per run is
 # (missing + stale + orphaned) / (checked + orphaned); the alert reads the 0.005 bucket.
 RECONCILIATION_STORES = ("chroma", "neo4j")
