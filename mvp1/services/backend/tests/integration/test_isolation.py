@@ -110,6 +110,10 @@ EMPTY_TENANT_TABLES = (
     "google_identity",
     "projection_status",
     "conflict_resolutions",
+    "query_signatures",
+    "query_signature_examples",
+    "retrieval_feedback_weights",
+    "explanation_trust",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -513,6 +517,47 @@ def test_relationship_and_conflict_rows_never_cross_users(
         session.execute(text(_RELATIONSHIP), {"u": a.user_id, "s": ali, "o": sara, "f": my_fact})
     with tenant_transaction(database.app, b.user_id) as session:
         assert session.execute(text("SELECT count(*) FROM relationships")).scalar_one() == 0
+
+
+def test_feedback_rerank_rows_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 10: a signature, example, weight or trust row is its user's only; a weight can't
+    hang on another user's signature."""
+    a, b = tenants
+    sig = uuid4()
+    signature = (
+        "INSERT INTO query_signatures (id, user_id, model_version, centroid, example_count,"
+        " created_at, updated_at) VALUES (:s, :u, 'hash-v1-256', ARRAY[1.0, 0.0], 1, now(), now())"
+    )
+    weight = (
+        "INSERT INTO retrieval_feedback_weights (user_id, signature_id, scope, item_key, pos, neg,"
+        " updated_at) VALUES (:u, :s, 'item', 'item:x', 0, 1, now())"
+    )
+    trust = (
+        "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial, no,"
+        " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 1, 0, 0, now())"
+    )
+    with tenant_transaction(database.app, a.user_id) as session:
+        for statement in (signature, weight, trust):
+            session.execute(text(statement), {"u": a.user_id, "s": sig})
+    for statement, params in (
+        (weight, {"u": b.user_id, "s": sig}),  # B's weight on A's signature
+        (signature, {"u": a.user_id, "s": uuid4()}),  # B writing as A
+        (trust, {"u": a.user_id, "s": None}),
+    ):
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+            session.execute(text(statement), params)
+    with tenant_transaction(database.app, b.user_id) as session:
+        for table in ("query_signatures", "retrieval_feedback_weights", "explanation_trust"):
+            assert session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text("DELETE FROM query_signatures WHERE id = :s"), {"s": sig})
+        session.execute(text("DELETE FROM explanation_trust"))
+        assert (
+            session.execute(text("SELECT count(*) FROM retrieval_feedback_weights")).scalar_one()
+            == 0
+        )  # cascaded from the signature
 
 
 def test_relationship_versions_and_corrections_are_append_only(

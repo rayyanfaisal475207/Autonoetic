@@ -1,0 +1,296 @@
+"""The feedback rules, pure and deterministic (MVP2 10; main plan "Feedback-driven retrieval
+reranking"; SDS C27).
+
+**Query signatures.** A question is embedded and joins the nearest of the user's signature
+centroids at cosine >= :data:`MATCH_COSINE` (0.85, provisional), under the same embedding model;
+otherwise it founds a new signature. A centroid is the running mean of its questions' unit
+embeddings. A signature's ID is derived from the user and its founding answer, so replaying the
+feedback log gives the same IDs (:func:`signature_id`).
+
+**Relevance weights.** For a signature and a canonical item, ``pos``/``neg`` count the cited items
+whose latest rating is relevant/not relevant, and the weight is the Beta-smoothed
+``s = (pos - neg) / (pos + neg + 2)`` in (-1, 1) (:func:`beta`). The same counts are kept for the
+item's connected source (scope ``source``). The latest rating of a cited item wins: rating it
+again the same way changes nothing (duplicate feedback is idempotent), changing the rating moves
+its count.
+
+**One-hop generalization.** A question uses the weights of every signature whose centroid is at
+cosine >= :data:`HOP_COSINE` (0.70, provisional) to the question itself, never of signatures that
+are only similar to those (one hop, no chains). For each item the most similar such signature that
+has a weight for it decides, scaled by that similarity: the item's own weight, or else
+:data:`SOURCE_SHARE` of its source's (the one hop from an item to its source)
+(:func:`effective`).
+
+**Application.** ``score' = score_rrf * (1 + ALPHA * s)`` with ``ALPHA = 0.3`` (provisional)
+(:func:`multiplier`). The reranker only reorders what retrieval already found and revalidated:
+feedback never adds, removes or re-admits an item, so it never affects eligibility and never
+removes the only support for a required slot.
+
+Convincing ratings never reach this module's weights (trust is measured separately).
+"""
+
+import math
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from copy import deepcopy
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID, uuid5
+
+from autonoetic_contracts.ids import AUTONOETIC_NAMESPACE
+
+ALPHA = 0.3  # provisional
+MATCH_COSINE = 0.85  # provisional: a question joins a signature at this similarity
+HOP_COSINE = 0.70  # provisional: a signature this similar to the question lends its weights
+SOURCE_SHARE = 0.5  # an item without its own weight takes half its source's
+RELEVANCE = {"relevant": 0, "not_relevant": 1}  # label -> index in (pos, neg)
+SIGNATURE_NAMESPACE = uuid5(AUTONOETIC_NAMESPACE, "query_signature")
+TOLERANCE = 1e-9  # vectors that differ less than this are the same in a rebuild comparison
+
+WeightKey = tuple[UUID, str, str]  # (signature, scope "item" | "source", key)
+Embed = Callable[[], tuple[Sequence[float], str]]  # the question's embedding and model version
+
+
+@dataclass
+class Signature:
+    model_version: str
+    centroid: list[float]
+    examples: int
+
+
+@dataclass(frozen=True)
+class Example:
+    """An answer whose question was assigned to a signature, with that question's embedding."""
+
+    signature_id: UUID
+    embedding: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class CitedItem:
+    """What feedback on one cited item counts for: its canonical item and its source."""
+
+    item_key: str
+    source_key: str | None = None
+
+
+def item_key(kind: str, ref: UUID, source_item_id: UUID | None) -> str:
+    """The canonical item: the source item (every chunk and version of a document, an email, an
+    event, and facts read from it), or the evidence itself when it has no source item."""
+    return f"item:{source_item_id}" if source_item_id else f"{kind}:{ref}"
+
+
+def source_key(source_id: UUID | None, source_type: str | None = None) -> str | None:
+    """The connected source an item came from (a calendar, a Gmail label, a picked Drive file).
+    Uploads have none: the upload source holds every file the user added, so one file's
+    feedback must not move all the others."""
+    if not source_id or source_type == "upload":
+        return None
+    return f"source:{source_id}"
+
+
+@dataclass
+class FeedbackState:
+    """One user's derived feedback state. ``relevance`` (the latest rating per cited item) is
+    read from the feedback log, never stored: only the other maps are compared and saved."""
+
+    signatures: dict[UUID, Signature] = field(default_factory=dict)
+    examples: dict[UUID, Example] = field(default_factory=dict)
+    weights: dict[WeightKey, tuple[int, int]] = field(default_factory=dict)
+    relevance: dict[tuple[UUID, UUID], str] = field(default_factory=dict)
+
+    def copy(self) -> "FeedbackState":
+        return deepcopy(self)
+
+
+def unit(vector: Sequence[float]) -> list[float]:
+    norm = math.sqrt(math.fsum(v * v for v in vector))
+    return [float(v) / norm for v in vector] if norm else [0.0 for _ in vector]
+
+
+def cosine(a: Sequence[float], b: Sequence[float]) -> float:
+    if len(a) != len(b):
+        return 0.0
+    na = math.sqrt(math.fsum(v * v for v in a))
+    nb = math.sqrt(math.fsum(v * v for v in b))
+    if not na or not nb:
+        return 0.0
+    return math.fsum(x * y for x, y in zip(a, b, strict=True)) / (na * nb)
+
+
+def beta(pos: int, neg: int) -> float:
+    """The Beta-smoothed weight ``(pos - neg) / (pos + neg + 2)``, in (-1, 1)."""
+    return (pos - neg) / (pos + neg + 2)
+
+
+def multiplier(s: float) -> float:
+    return 1.0 + ALPHA * s
+
+
+def signature_id(user_id: UUID, answer_id: UUID, model_version: str) -> UUID:
+    return uuid5(SIGNATURE_NAMESPACE, f"{user_id}:{answer_id}:{model_version}")
+
+
+def nearest(
+    signatures: Mapping[UUID, Signature], embedding: Sequence[float], model_version: str
+) -> list[tuple[float, UUID]]:
+    """Signatures of the same model by similarity to the embedding, most similar first (ties
+    by ID, so the order never depends on how the rows were read)."""
+    scored = [
+        (cosine(embedding, s.centroid), sid)
+        for sid, s in signatures.items()
+        if s.model_version == model_version
+    ]
+    scored.sort(key=lambda pair: (-pair[0], str(pair[1])))
+    return scored
+
+
+def assign_signature(state: FeedbackState, user_id: UUID, answer_id: UUID, embed: Embed) -> UUID:
+    """The answer's signature: the one it was assigned before, else the nearest at
+    :data:`MATCH_COSINE` (its centroid moves to include the question), else a new one."""
+    known = state.examples.get(answer_id)
+    if known is not None:
+        return known.signature_id
+    raw, model_version = embed()
+    vector = unit(raw)
+    ranked = nearest(state.signatures, vector, model_version)
+    if ranked and ranked[0][0] >= MATCH_COSINE:
+        sid = ranked[0][1]
+        sig = state.signatures[sid]
+        n = sig.examples
+        sig.centroid = [(c * n + v) / (n + 1) for c, v in zip(sig.centroid, vector, strict=True)]
+        sig.examples = n + 1
+    else:
+        sid = signature_id(user_id, answer_id, model_version)
+        state.signatures[sid] = Signature(model_version, list(vector), 1)
+    state.examples[answer_id] = Example(sid, tuple(vector))
+    return sid
+
+
+def _count(state: FeedbackState, sid: UUID, item: CitedItem, label: str, delta: int) -> None:
+    index = RELEVANCE[label]
+    scopes = [("item", item.item_key)]
+    if item.source_key:
+        scopes.append(("source", item.source_key))
+    for scope, key in scopes:
+        counts = list(state.weights.get((sid, scope, key), (0, 0)))
+        counts[index] = max(0, counts[index] + delta)
+        if counts == [0, 0]:
+            state.weights.pop((sid, scope, key), None)
+        else:
+            state.weights[(sid, scope, key)] = (counts[0], counts[1])
+
+
+def apply_relevance(
+    state: FeedbackState, sid: UUID, answer_id: UUID, ref: UUID, label: str, item: CitedItem
+) -> bool:
+    """Count a relevance rating of one cited item; the latest rating per cited item wins.
+    False when it changes nothing (the same rating again)."""
+    if label not in RELEVANCE:
+        raise ValueError(f"not a relevance rating: {label}")
+    previous = state.relevance.get((answer_id, ref))
+    if previous == label:
+        return False
+    if previous is not None:
+        _count(state, sid, item, previous, -1)
+    _count(state, sid, item, label, +1)
+    state.relevance[(answer_id, ref)] = label
+    return True
+
+
+@dataclass(frozen=True)
+class Weight:
+    """The weight one item gets for a question, and where it came from."""
+
+    s: float  # in (-1, 1): similarity x the Beta-smoothed weight (x SOURCE_SHARE for a source)
+    signature_id: UUID
+    similarity: float
+    scope: str  # item | source
+
+
+def hops(ranked: Iterable[tuple[float, UUID]]) -> list[tuple[float, UUID]]:
+    """The signatures one hop from a question: similar to it at :data:`HOP_COSINE` or more."""
+    return [(sim, sid) for sim, sid in ranked if sim >= HOP_COSINE]
+
+
+def effective(
+    near: Sequence[tuple[float, UUID]],
+    weights: Mapping[WeightKey, tuple[int, int]],
+    items: Iterable[CitedItem],
+) -> dict[str, Weight]:
+    """Each item's weight from the most similar signature in ``near`` (see :func:`hops`) that
+    has one for it, by its item key; items no signature has a weight for are left out."""
+    out: dict[str, Weight] = {}
+    for item in items:
+        if item.item_key in out:
+            continue
+        for sim, sid in near:
+            own = weights.get((sid, "item", item.item_key))
+            if own is not None:
+                out[item.item_key] = Weight(sim * beta(*own), sid, sim, "item")
+                break
+            shared = weights.get((sid, "source", item.source_key)) if item.source_key else None
+            if shared is not None:
+                s = sim * SOURCE_SHARE * beta(*shared)
+                out[item.item_key] = Weight(s, sid, sim, "source")
+                break
+    return out
+
+
+# --- rebuild comparison -------------------------------------------------------------------------
+
+
+def _close(a: Sequence[float], b: Sequence[float]) -> bool:
+    return len(a) == len(b) and all(abs(x - y) <= TOLERANCE for x, y in zip(a, b, strict=True))
+
+
+def same_row(a: object, b: object) -> bool:
+    if isinstance(a, Signature) and isinstance(b, Signature):
+        return (
+            a.model_version == b.model_version
+            and a.examples == b.examples
+            and _close(a.centroid, b.centroid)
+        )
+    if isinstance(a, Example) and isinstance(b, Example):
+        return a.signature_id == b.signature_id and _close(a.embedding, b.embedding)
+    return a == b
+
+
+@dataclass(frozen=True)
+class Diff:
+    """Live rows against rebuilt ones, per table: missing (rebuilt only), stale (different),
+    orphaned (live only), and ``checked`` = the rebuilt rows."""
+
+    checked: int = 0
+    missing: int = 0
+    stale: int = 0
+    orphaned: int = 0
+    tables: dict[str, int] = field(default_factory=dict)  # table -> mismatching rows
+
+    @property
+    def mismatches(self) -> int:
+        return self.missing + self.stale + self.orphaned
+
+
+def compared_maps(state: FeedbackState) -> dict[str, Mapping[Any, Any]]:
+    """The stored maps, by table (``relevance`` is the log's, not stored)."""
+    return {
+        "query_signatures": state.signatures,
+        "query_signature_examples": state.examples,
+        "retrieval_feedback_weights": state.weights,
+    }
+
+
+def compare(live: FeedbackState, rebuilt: FeedbackState) -> Diff:
+    checked = missing = stale = orphaned = 0
+    tables: dict[str, int] = {}
+    old_maps = compared_maps(live)
+    for table, new in compared_maps(rebuilt).items():
+        old = old_maps[table]
+        m = sum(1 for k in new if k not in old)
+        s = sum(1 for k in new if k in old and not same_row(old[k], new[k]))
+        o = sum(1 for k in old if k not in new)
+        checked += len(new)
+        missing, stale, orphaned = missing + m, stale + s, orphaned + o
+        if m + s + o:
+            tables[table] = m + s + o
+    return Diff(checked, missing, stale, orphaned, tables)

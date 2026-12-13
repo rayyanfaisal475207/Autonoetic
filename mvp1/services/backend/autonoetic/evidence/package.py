@@ -184,6 +184,11 @@ def item_reasons(candidate: Candidate) -> list[str]:
         reasons.append("authoritative_source")
     if int(meta.get("origins") or 0) > 1:
         reasons.append("independently_corroborated")
+    weight = (meta.get("feedback") or {}).get("weight", 0)
+    if weight > 0:
+        reasons.append("promoted_by_your_feedback")  # MVP2 10: relevance feedback reranking
+    elif weight < 0:
+        reasons.append("demoted_by_your_feedback")
     if meta.get("stale"):
         reasons.append("may_be_out_of_date")
     if is_flagged(candidate):

@@ -51,6 +51,7 @@ from autonoetic.connectors.config import (
 )
 from autonoetic.db.engine import make_engine
 from autonoetic.db.models import OutboxEvent
+from autonoetic.feedback.store import FeedbackReconciler
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.llm_gateway import build_gateway
 from autonoetic.logging_policy import quiet_http_client_logs
@@ -199,9 +200,13 @@ def reconcile_nightly_task(self: Any, user_id: str) -> dict[str, float | None]:
     """One user's nightly reconciliation of every derived store; the drift per store, or
     ``None`` where tonight's run was already done."""
     deps = worker_deps()
+    reconcilers = [
+        *nightly_reconcilers(deps.engine, deps.vectors, deps.embedder, deps.graph),
+        FeedbackReconciler(deps.engine, deps.embedder),  # MVP2 10 rebuild-and-compare
+    ]
     results = reconcile_nightly(
         deps.engine,
-        nightly_reconcilers(deps.engine, deps.vectors, deps.embedder, deps.graph),
+        reconcilers,
         user_id=UUID(user_id),
         now=deps.clock.now(),
     )

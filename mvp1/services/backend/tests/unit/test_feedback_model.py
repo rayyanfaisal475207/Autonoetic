@@ -1,0 +1,240 @@
+"""MVP2 10 feedback rules without a database: Beta-smoothed weights, idempotent ratings, query
+signatures, one-hop generalization, the reranker's reorder and the rebuild comparison."""
+
+import random
+import time
+from uuid import UUID
+
+import pytest
+
+from autonoetic.feedback.model import (
+    ALPHA,
+    HOP_COSINE,
+    MATCH_COSINE,
+    SOURCE_SHARE,
+    CitedItem,
+    Embed,
+    FeedbackState,
+    Signature,
+    apply_relevance,
+    assign_signature,
+    beta,
+    compare,
+    effective,
+    hops,
+    item_key,
+    multiplier,
+    nearest,
+    signature_id,
+    unit,
+)
+from autonoetic.feedback.rerank import EligibilityChangedError, reorder
+from autonoetic.projection.embeddings import HashingEmbedder
+from autonoetic.retrieval.retrievers import Candidate
+
+USER = UUID(int=1)
+DOC = CitedItem("item:00000000-0000-0000-0000-00000000000d", "source:upload")
+
+
+def fixed(vector: list[float], model: str = "m") -> Embed:
+    return lambda: (vector, model)
+
+
+def test_weights_are_beta_smoothed_and_bounded() -> None:
+    assert beta(0, 0) == 0.0
+    assert beta(0, 3) == pytest.approx(-0.6) and beta(3, 0) == pytest.approx(0.6)
+    assert beta(2, 2) == 0.0
+    assert -1 < beta(0, 10_000) < 0 and 0 < beta(10_000, 0) < 1
+    assert multiplier(beta(0, 3)) == pytest.approx(1 - ALPHA * 0.6)
+
+
+def test_a_repeated_rating_is_idempotent_and_the_latest_rating_wins() -> None:
+    state = FeedbackState()
+    sid = assign_signature(state, USER, UUID(int=10), fixed([1.0, 0.0]))
+    ref = UUID(int=20)
+    assert apply_relevance(state, sid, UUID(int=10), ref, "not_relevant", DOC)
+    once = state.copy()
+    assert not apply_relevance(state, sid, UUID(int=10), ref, "not_relevant", DOC)
+    assert compare(once, state).mismatches == 0 and state.weights == once.weights
+    assert state.weights[(sid, "item", DOC.item_key)] == (0, 1)
+    assert state.weights[(sid, "source", "source:upload")] == (0, 1)
+    # Changing the rating moves its count; changing it back restores the first state.
+    assert apply_relevance(state, sid, UUID(int=10), ref, "relevant", DOC)
+    assert state.weights[(sid, "item", DOC.item_key)] == (1, 0)
+    assert apply_relevance(state, sid, UUID(int=10), ref, "not_relevant", DOC)
+    assert state.weights == once.weights
+    with pytest.raises(ValueError, match="relevance"):
+        apply_relevance(state, sid, UUID(int=10), ref, "not_convincing", DOC)
+
+
+def test_similar_questions_share_a_signature_and_others_found_one() -> None:
+    embedder = HashingEmbedder()
+    state = FeedbackState()
+
+    def embed(question: str) -> Embed:
+        return lambda: (embedder.embed([question])[0], embedder.model_version)
+
+    first = assign_signature(state, USER, UUID(int=1), embed("When is the CS-401 midterm exam?"))
+    again = assign_signature(state, USER, UUID(int=2), embed("When is the CS-401 midterm exam"))
+    other = assign_signature(state, USER, UUID(int=3), embed("Who supervises the FYP project?"))
+    assert first == again == signature_id(USER, UUID(int=1), embedder.model_version)
+    assert other != first and state.signatures[first].examples == 2
+    # An answer keeps its signature: it is never embedded again.
+    assert assign_signature(state, USER, UUID(int=3), lambda: pytest.fail("embedded")) == other
+    # Another model's signatures never match.
+    moved = assign_signature(state, USER, UUID(int=4), embed("When is the CS-401 midterm exam?"))
+    assert moved == first
+    elsewhere = assign_signature(
+        state,
+        USER,
+        UUID(int=5),
+        fixed(embedder.embed(["When is the CS-401 midterm exam?"])[0], "x"),
+    )
+    assert elsewhere not in (first, other)
+
+
+def test_the_centroid_is_the_mean_of_its_questions() -> None:
+    state = FeedbackState()
+    a, b = unit([1.0, 0.1]), unit([1.0, -0.1])
+    sid = assign_signature(state, USER, UUID(int=1), fixed(a))
+    assert assign_signature(state, USER, UUID(int=2), fixed(b)) == sid
+    assert state.signatures[sid].centroid == pytest.approx(
+        [(x + y) / 2 for x, y in zip(a, b, strict=True)]
+    )
+
+
+def test_generalization_is_one_hop_and_scaled_by_similarity() -> None:
+    """Q is 0.8 from A, A is 0.8 from B, Q is below the hop threshold from B: only A lends."""
+    q = [1.0, 0.0, 0.0]
+    a = unit([0.8, 0.6, 0.0])  # cos(q, a) = 0.8
+    b = unit([0.28, 0.96, 0.0])  # cos(a, b) = 0.8, cos(q, b) = 0.28
+    sigs = {UUID(int=1): Signature("m", a, 1), UUID(int=2): Signature("m", b, 1)}
+    near = hops(nearest(sigs, q, "m"))
+    assert [sid for _, sid in near] == [UUID(int=1)] and HOP_COSINE <= near[0][0] < MATCH_COSINE
+    other = CitedItem("item:b-only", None)
+    weights = {
+        (UUID(int=1), "item", DOC.item_key): (0, 3),
+        (UUID(int=2), "item", other.item_key): (5, 0),
+    }
+    found = effective(near, weights, [DOC, other])
+    assert set(found) == {DOC.item_key}  # B's weight never reaches Q (no second hop)
+    assert found[DOC.item_key].s == pytest.approx(0.8 * beta(0, 3))
+    assert hops(nearest(sigs, q, "another-model")) == []
+
+
+def test_an_item_without_its_own_weight_takes_part_of_its_sources() -> None:
+    sid = UUID(int=1)
+    sibling = CitedItem("item:sibling", DOC.source_key)
+    weights = {(sid, "item", DOC.item_key): (0, 2), (sid, "source", "source:upload"): (0, 2)}
+    found = effective([(1.0, sid)], weights, [DOC, sibling])
+    assert found[DOC.item_key].scope == "item" and found[DOC.item_key].s == beta(0, 2)
+    assert found[sibling.item_key].scope == "source"
+    assert found[sibling.item_key].s == pytest.approx(SOURCE_SHARE * beta(0, 2))
+    assert effective([(1.0, sid)], weights, [CitedItem("item:x", "source:other")]) == {}
+
+
+def _candidates(n: int) -> list[Candidate]:
+    return [
+        Candidate("chunk", UUID(int=100 + i), "keyword", i + 1, round(1 / (60 + i + 1), 6))
+        for i in range(n)
+    ]
+
+
+def test_reorder_demotes_and_promotes_but_keeps_the_same_items() -> None:
+    candidates = _candidates(6)
+    items = [CitedItem(item_key(c.kind, c.id, None)) for c in candidates]
+    sid = UUID(int=1)
+    near = [(1.0, sid)]
+    weights = {
+        (sid, "item", items[0].item_key): (0, 3),  # the top item: marked not relevant 3 times
+        (sid, "item", items[5].item_key): (3, 0),  # the last: relevant 3 times
+    }
+    out = reorder(candidates, items, effective(near, weights, items))
+    assert {c.id for c in out} == {c.id for c in candidates}
+    assert [c.rank for c in out] == list(range(1, 7))
+    ids = [c.id for c in out]
+    assert ids.index(candidates[0].id) >= 5  # QA case 2: below the top 5
+    assert ids.index(candidates[5].id) < 5
+    demoted = next(c for c in out if c.id == candidates[0].id)
+    assert demoted.meta["feedback"]["weight"] == pytest.approx(-0.6)
+    assert demoted.meta["feedback"]["fused_score"] == candidates[0].score
+    # Without weights the order, ranks and scores are untouched.
+    assert reorder(candidates, items, {}) == candidates
+
+
+def test_reorder_refuses_to_change_the_set() -> None:
+    candidates = _candidates(2)
+    items = [CitedItem("item:same"), CitedItem("item:same")]
+    with pytest.raises(ValueError, match="zip"):
+        reorder(candidates, items[:1], {})
+    duplicated = [candidates[0], candidates[0]]
+    out = reorder(duplicated, items, {})
+    assert len(out) == 2
+    assert issubclass(EligibilityChangedError, RuntimeError)
+
+
+def test_the_rebuild_from_the_log_equals_the_state_built_event_by_event() -> None:
+    """TC-4.17-05 at the rule level: random ratings (repeats and toggles included), applied one
+    at a time with copies as the API does, equal a replay of the same log."""
+    rng = random.Random(7)  # noqa: S311 - a fixed test sequence
+    embedder = HashingEmbedder()
+    questions = [
+        "When is the CS-401 midterm exam?",
+        "When is the midterm exam for CS-401?",
+        "Who is the FYP supervisor?",
+        "Where is the CS-401 midterm?",
+    ]
+    answers = {UUID(int=500 + i): questions[i % len(questions)] for i in range(8)}
+    items = [CitedItem(f"item:{i}", f"source:{i % 2}") for i in range(5)]
+    log = [
+        (
+            rng.choice(list(answers)),
+            UUID(int=900 + rng.randrange(5)),
+            rng.choice(["relevant", "not_relevant"]),
+        )
+        for _ in range(60)
+    ]
+
+    def embed(answer: UUID) -> Embed:
+        return lambda: (embedder.embed([answers[answer]])[0], embedder.model_version)
+
+    live = FeedbackState()
+    for answer, ref, label in log:
+        before = live.copy()
+        sid = assign_signature(before, USER, answer, embed(answer))
+        apply_relevance(before, sid, answer, ref, label, items[ref.int - 900])
+        live = before
+    rebuilt = FeedbackState()
+    for answer, ref, label in log:
+        sid = assign_signature(rebuilt, USER, answer, embed(answer))
+        apply_relevance(rebuilt, sid, answer, ref, label, items[ref.int - 900])
+    diff = compare(live, rebuilt)
+    assert diff.mismatches == 0 and diff.checked == (
+        len(rebuilt.signatures) + len(rebuilt.examples) + len(rebuilt.weights)
+    )
+    tampered = live.copy()
+    key = next(iter(tampered.weights))
+    tampered.weights[key] = (99, 0)
+    tampered.weights[(key[0], "item", "item:orphan")] = (1, 0)
+    del tampered.weights[next(k for k in tampered.weights if k != key and k[2] != "item:orphan")]
+    diff = compare(tampered, rebuilt)
+    assert (diff.missing, diff.stale, diff.orphaned) == (1, 1, 1)
+    assert diff.tables == {"retrieval_feedback_weights": 3}
+
+
+def test_effective_weights_for_a_package_are_fast() -> None:
+    """The rule part of PERF-11: 500 signatures of 256 dimensions and a 10-item package."""
+    rng = random.Random(3)  # noqa: S311 - a fixed test sequence
+    sigs = {
+        UUID(int=i): Signature("m", unit([rng.gauss(0, 1) for _ in range(256)]), 1)
+        for i in range(500)
+    }
+    q = list(next(iter(sigs.values())).centroid)
+    candidates = _candidates(10)
+    items = [CitedItem(item_key(c.kind, c.id, None), "source:s") for c in candidates]
+    weights = {(sid, "item", i.item_key): (1, 2) for sid in sigs for i in items}
+    started = time.perf_counter()
+    near = hops(nearest(sigs, q, "m"))
+    out = reorder(candidates, items, effective(near, weights, items))
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    assert len(out) == 10 and elapsed_ms < 300

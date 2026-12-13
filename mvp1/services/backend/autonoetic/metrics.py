@@ -169,7 +169,7 @@ GRAPH_PROJECTION_BACKLOG = Gauge(
 )
 # Reconciliation of the derived stores (REQ-4.8-10): drift per run is
 # (missing + stale + orphaned) / (checked + orphaned); the alert reads the 0.005 bucket.
-RECONCILIATION_STORES = ("chroma", "neo4j")
+RECONCILIATION_STORES = ("chroma", "neo4j", "feedback")
 RECONCILIATION_RUNS = Counter(
     "autonoetic_reconciliation_runs",
     "Reconciliation runs per derived store and outcome (succeeded, skipped: already done"
