@@ -110,6 +110,20 @@ still allowed to use, with no violation.
 Provenance now reports `flags_honoured: true` for C, C−graph and C−temporal, read from the
 switches each answer recorded.
 
+**Nightly regression on the DEV-01 subset (reviewed 2026-12-15).** PR #41's `dev-subset`
+run (30 cases, stub stack) flagged condition C's E06 against `main`: MRR 0.4833 → 0.4625,
+nDCG@10 0.5259 → 0.5105 (Recall@10 unchanged, 0.6667). Reproduced locally; with the graph
+retriever off (C−graph) the numbers equal `main`'s. One case moves, `dev-01-c006` ("FYP group
+ki agli meeting kab hai?", asked on Friday 6 March): the graph retriever reaches the "FYP
+group stand-up" series from the entity the question names, the structured retriever finds it
+too, and its RRF score (2/61) ties with the gold group-chat chunk's (keyword 1 + semantic 1);
+ties keep retriever order, so the event ranks first and the chunk second. The answer is still
+correct and cites the chunk. This is the specified fusion (RRF over structured, keyword,
+semantic and graph); changing the tie rule or discounting the graph for one case would be
+tuning to the gate, so the change is accepted as intended and the nightly run is rebaselined
+on `main` (`mvp1-nightly-eval`, `rebaseline: true`). The real-model comparison of C and
+C−graph stays Z4's.
+
 ## Tests and runs
 
 All local, 2026-12-13, one heavy command at a time.
