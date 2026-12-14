@@ -13,7 +13,12 @@ PERF-11; TC-4.17-04, TC-4.17-05).
   and finds and repairs a tampered row (TC-4.17-05).
 * "Not convincing" leaves signatures and weights exactly as they were and counts in the trust
   aggregate per explanation type (QA case 3; REQ-4.17-09).
+* Suggestion outcomes count in the acceptance statistics per rule, which the nightly rebuild
+  recomputes and compares like the weights and trust, and repairs (TC-4.17-05).
 * Deleting the conversation rebuilds the rest: no example question or rating of it is left.
+* A relevance or convincing rating can be undone within ten minutes: the superseded rating (or
+  none) counts again, the weights or trust move back, a repeat is idempotent, and the rebuild
+  from the log agrees; later, or for a rating already replaced, undo is refused.
 * The reranker adds well under 300 ms with the stub embedder and a large feedback history.
 """
 
@@ -21,10 +26,11 @@ import statistics
 import time
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
@@ -39,6 +45,7 @@ from autonoetic.feedback.model import (
 from autonoetic.feedback.rerank import rerank
 from autonoetic.feedback.store import (
     FeedbackReconciler,
+    acceptance_summary,
     embedder_questions,
     load_state,
     rebuild_and_compare,
@@ -46,7 +53,7 @@ from autonoetic.feedback.store import (
     trust_summary,
 )
 from autonoetic.retrieval.retrievers import Candidate
-from tests.integration.helpers import Tenant, owner_rows
+from tests.integration.helpers import PASSWORD, Tenant, owner_rows
 from tests.integration.test_answers import (  # noqa: F401 - fixtures
     Answers,
     answers,
@@ -314,7 +321,11 @@ def test_nightly_rebuild_equals_the_stored_weights_and_repairs_drift(
         diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
     assert diff.mismatches == 0
     assert live.trust and diff.checked == (
-        len(live.signatures) + len(live.examples) + len(live.weights) + len(live.trust)
+        len(live.signatures)
+        + len(live.examples)
+        + len(live.weights)
+        + len(live.trust)
+        + len(live.acceptance)
     )
 
     # The nightly job: clean, then a tampered weight is found, logged as drift and repaired.
@@ -459,3 +470,305 @@ def test_the_reranker_adds_well_under_300_ms(pipe: Pipeline, tenant: Tenant) -> 
     p95 = statistics.quantiles(timings, n=20)[-1]
     print(f"PERF-11 reranker: p95 {p95:.1f} ms, median {statistics.median(timings):.1f} ms")
     assert p95 <= 300
+
+
+# --- undo within ten minutes (MVP2 10 build list) -----------------------------------------------
+
+
+def undo(client: TestClient, event_id: str, key: str | None = None) -> Any:
+    headers = {"Idempotency-Key": key} if key else {}
+    return client.post(f"/api/v1/feedback/{event_id}/undo", headers=headers)
+
+
+def rebuilt_clean(pipe: Pipeline, tenant: Tenant) -> None:
+    """The stored rows equal a replay of the feedback log (TC-4.17-05)."""
+    embed = embedder_questions(pipe.embedder)
+    with tenant_transaction(pipe.db.sync, tenant.user_id) as session:
+        diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
+    assert diff.mismatches == 0, diff
+
+
+def test_undo_restores_the_superseded_rating_and_its_weights(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    setup(pipe, tenant, script, answers)
+    _, answer = ask(chat, QUESTION)
+    ref = answer["citations"][0]["evidence_ref"]
+    first = rate(chat, "u-1", answer, ref, "not_relevant")
+    assert first["undo_until"] is not None
+    stored = weights(pipe, tenant)
+    flipped = rate(chat, "u-2", answer, ref, "relevant")
+    assert [(r[3], r[4]) for r in weights(pipe, tenant)] == [(1, 0)]
+
+    undone = undo(chat, flipped["id"], "undo-1")
+    assert undone.status_code == 200, undone.text
+    body = undone.json()
+    assert body["feedback_type"] == "undo" and body["handler_status"] == "applied"
+    assert body["target_id"] == answer["id"] and body["undo_until"] is None
+    result = body["result"]
+    assert result["undone_id"] == flipped["id"] and result["restored"] == "not_relevant"
+    assert result["weights_changed"] is True and result["item_weight"] == pytest.approx(-1 / 3)
+    assert weights(pipe, tenant) == stored  # the weights recomputed from the restored rating
+    rebuilt_clean(pipe, tenant)
+
+    # Idempotent: the same request is replayed; another key gets the first undo back.
+    replayed = undo(chat, flipped["id"], "undo-1")
+    assert replayed.headers["idempotent-replayed"] == "true" and replayed.json() == body
+    again = undo(chat, flipped["id"], "undo-2")
+    assert again.status_code == 200 and again.json() == {**body, "replayed": True}
+    assert weights(pipe, tenant) == stored
+
+    # The superseded rating is current again, so it can be undone too: no rating is left.
+    second = undo(chat, first["id"], "undo-3").json()
+    assert second["result"]["restored"] is None and second["result"]["item_weight"] == 0
+    assert weights(pipe, tenant) == []
+    rebuilt_clean(pipe, tenant)
+    # A new rating counts as usual afterwards.
+    rate(chat, "u-3", answer, ref, "not_relevant")
+    assert [(r[3], r[4]) for r in weights(pipe, tenant)] == [(0, 1)]
+    rebuilt_clean(pipe, tenant)
+    # The undone ratings are kept unchanged (events are immutable); each undo is an event.
+    rows = owner_rows(
+        pipe.db,
+        "SELECT feedback_type, count(*) FROM feedback_events WHERE user_id = :u"
+        " GROUP BY feedback_type ORDER BY feedback_type",
+        u=tenant.user_id,
+    )
+    assert [tuple(r) for r in rows] == [("not_relevant", 2), ("relevant", 1), ("undo", 2)]
+
+
+def test_undo_is_refused_after_ten_minutes_and_for_a_replaced_rating(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    setup(pipe, tenant, script, answers)
+    _, answer = ask(chat, QUESTION)
+    ref = answer["citations"][0]["evidence_ref"]
+    replaced = rate(chat, "r-1", answer, ref, "not_relevant")
+    current = rate(chat, "r-2", answer, ref, "relevant")
+
+    superseded = undo(chat, replaced["id"])
+    assert superseded.status_code == 409 and superseded.json()["code"] == "conflict"
+    assert "later rating" in superseded.json()["detail"]
+
+    pipe.clock.advance(timedelta(minutes=10))
+    within = rate(chat, "r-3", answer, ref, "not_relevant")
+    pipe.clock.advance(timedelta(minutes=10))
+    assert undo(chat, within["id"]).status_code == 200  # exactly ten minutes: still allowed
+    late = undo(chat, current["id"])  # given twenty minutes ago
+    assert late.status_code == 409 and late.json()["code"] == "conflict"
+    assert "no longer be undone" in late.json()["detail"]
+    assert [(r[3], r[4]) for r in weights(pipe, tenant)] == [(1, 0)]
+    rebuilt_clean(pipe, tenant)
+
+    # Only relevance and convincing ratings: not an undo itself, nor an unknown ID.
+    whole = feedback(
+        chat, "w-1", target_type="message", target_id=answer["id"], feedback_type="relevant"
+    ).json()
+    undone = undo(chat, whole["id"]).json()
+    assert undone["result"] == {"undone_id": whole["id"], "restored": None}  # stored only
+    refused = undo(chat, undone["id"])
+    assert refused.status_code == 422 and refused.json()["code"] == "validation_failed"
+    assert undo(chat, str(uuid4())).status_code == 404
+
+
+def test_undo_of_a_convincing_rating_restores_trust_and_the_rebuild_agrees(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    setup(pipe, tenant, script, answers)
+    _, answer = ask(chat, QUESTION)
+
+    def trust(key: str, label: str) -> dict[str, Any]:
+        response = feedback(
+            chat, key, target_type="message", target_id=answer["id"], feedback_type=label
+        )
+        assert response.status_code == 200, response.text
+        out: dict[str, Any] = response.json()
+        return out
+
+    def rows() -> list[tuple[Any, ...]]:
+        return [
+            tuple(r)
+            for r in owner_rows(
+                pipe.db,
+                "SELECT week, yes, partial, no FROM explanation_trust WHERE user_id = :u"
+                " ORDER BY week",
+                u=tenant.user_id,
+            )
+        ]
+
+    first = trust("t-1", "convincing")
+    second = trust("t-2", "not_convincing")
+    week = rows()[0][0]
+    assert rows() == [(week, 0, 0, 1)]
+    restored = undo(chat, second["id"]).json()["result"]
+    assert restored["restored"] == "convincing" and restored["trust_changed"] is True
+    assert restored["trust"] == pytest.approx(2 / 3)
+    assert rows() == [(week, 1, 0, 0)]
+    rebuilt_clean(pipe, tenant)
+    cleared = undo(chat, first["id"]).json()["result"]
+    assert cleared["restored"] is None and cleared["trust"] == pytest.approx(0.5)
+    assert rows() == []
+    rebuilt_clean(pipe, tenant)
+
+    # A repeat in a later week leaves the count where it was, so a change of mind after it
+    # moves the count from the first week: the live rows equal the rebuild.
+    def next_week() -> None:
+        pipe.clock.advance(timedelta(days=7))
+        login = chat.post("/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD})
+        assert login.status_code == 204
+
+    trust("t-3", "convincing")
+    next_week()
+    assert trust("t-4", "convincing")["result"]["trust_changed"] is False
+    next_week()
+    trust("t-5", "not_convincing")
+    assert [r[1:] for r in rows()] == [(0, 0, 1)] and rows()[0][0] > week
+    rebuilt_clean(pipe, tenant)
+
+
+# --- acceptance statistics (TC-4.17-05) ---------------------------------------------------------
+
+
+def card(pipe: Pipeline, tenant: Tenant, rule: str) -> str:
+    """A shown suggestion of the tenant's, written directly."""
+    with pipe.db.owner.begin() as conn:
+        suggestion = conn.execute(
+            text(
+                "INSERT INTO suggestions (id, user_id, auth_session_id, rule, topic_key,"
+                " state_hash, title, body, why_now, score, components, status, due_at,"
+                " delivered_at, updated_at) VALUES (gen_random_uuid(), :u, gen_random_uuid(),"
+                " :r, gen_random_uuid()::text, 'sha256:x', 'A card', 'A card', 'Why now: soon.',"
+                " 0.7, '{}'::jsonb, 'shown', :n, :n, :n) RETURNING id"
+            ),
+            {"u": tenant.user_id, "r": rule, "n": pipe.clock.now()},
+        ).scalar_one()
+    return str(suggestion)
+
+
+def acceptance(pipe: Pipeline, tenant: Tenant) -> list[tuple[Any, ...]]:
+    return [
+        tuple(r)
+        for r in owner_rows(
+            pipe.db,
+            "SELECT rule, accepted, snoozed, dismissed FROM suggestion_acceptance"
+            " WHERE user_id = :u ORDER BY rule, week",
+            u=tenant.user_id,
+        )
+    ]
+
+
+def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """REQ-4.17-06 / TC-4.17-05: acceptance statistics are rebuilt from the feedback events
+    nightly and compared with the live rows, like the weights and trust; drift is repaired.
+    Outcomes never move a weight or trust (REQ-4.17-03)."""
+    prep = [card(pipe, tenant, "meeting_prep_due") for _ in range(3)]
+    due = card(pipe, tenant, "deadline_at_risk")
+
+    def outcome(key: str, suggestion: str, kind: str, **extra: Any) -> None:
+        response = feedback(
+            chat, key, target_type="suggestion", target_id=suggestion, feedback_type=kind, **extra
+        )
+        assert response.status_code == 200, response.text
+
+    outcome("o-1", prep[0], "accept")
+    outcome("o-2", prep[1], "snooze")
+    outcome("o-3", prep[1], "accept")  # a change of mind: the latest outcome counts
+    outcome("o-4", prep[2], "dismiss", reason="not_relevant")
+    outcome("o-5", due, "snooze")
+    outcome("o-6", due, "snooze")  # a repeat changes nothing
+    assert acceptance(pipe, tenant) == [
+        ("deadline_at_risk", 0, 1, 0),
+        ("meeting_prep_due", 2, 0, 1),
+    ]
+    with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+        summary = acceptance_summary(session, tenant.user_id)
+    assert summary["meeting_prep_due"]["rate"] == pytest.approx((2 + 1) / (3 + 2))
+    assert summary["deadline_at_risk"]["rate"] == pytest.approx(1 / 3)
+    assert weights(pipe, tenant) == []
+    assert owner_rows(
+        pipe.db, "SELECT count(*) FROM explanation_trust WHERE user_id = :u", u=tenant.user_id
+    ) == [(0,)]
+
+    embed = embedder_questions(pipe.embedder)
+    with tenant_transaction(pipe.db.sync, tenant.user_id) as session:
+        diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
+    assert diff.mismatches == 0 and diff.checked == 2
+
+    reconciler = FeedbackReconciler(pipe.db.sync, pipe.embedder)
+    clean = reconciler.reconcile(tenant.user_id, pipe.clock.now())
+    assert clean.drift == 0.0 and clean.checked == 2
+    with pipe.db.owner.begin() as conn:
+        conn.exec_driver_sql(
+            "UPDATE suggestion_acceptance SET accepted = accepted + 3 WHERE user_id = %(u)s"
+            " AND rule = 'meeting_prep_due'",
+            {"u": tenant.user_id},
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed,"
+            " dismissed, updated_at) VALUES (%(u)s, 'commitment_due', DATE '2026-11-30', 1, 0,"
+            " 0, now())",
+            {"u": tenant.user_id},
+        )
+    found = reconciler.reconcile(tenant.user_id, pipe.clock.now() + timedelta(days=1))
+    assert (found.stale, found.missing, found.orphaned, found.repaired) == (1, 0, 1, 2)
+    assert found.drift > 0
+    assert acceptance(pipe, tenant) == [
+        ("deadline_at_risk", 0, 1, 0),
+        ("meeting_prep_due", 2, 0, 1),
+    ]
+
+
+def test_the_trust_endpoint_reads_the_users_own_aggregates_in_words_and_numbers(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """REQ-4.17-09: GET /feedback/trust gives the trust per explanation type with its counts
+    and weekly trend, read-only (reading changes nothing)."""
+    setup(pipe, tenant, script, answers)
+    empty = chat.get("/api/v1/feedback/trust")
+    assert empty.status_code == 200, empty.text
+    assert [
+        (t["explanation_type"], t["trust"], t["ratings"], t["weeks"])
+        for t in empty.json()["explanation_types"]
+    ] == [("answer", 0.5, 0, []), ("suggestion", 0.5, 0, [])]
+
+    asked = [ask(chat, QUESTION)[1] for _ in range(3)]
+    for i, (answer, label) in enumerate(
+        zip(asked, ("convincing", "partial", "not_convincing"), strict=True)
+    ):
+        feedback(chat, f"t-{i}", target_type="message", target_id=answer["id"], feedback_type=label)
+    prep = card(pipe, tenant, "meeting_prep_due")
+    feedback(chat, "t-s", target_type="suggestion", target_id=prep, feedback_type="convincing")
+    stored = owner_rows(
+        pipe.db,
+        "SELECT * FROM explanation_trust WHERE user_id = :u ORDER BY explanation_type",
+        u=tenant.user_id,
+    )
+
+    body = chat.get("/api/v1/feedback/trust").json()
+    answer, suggestion = body["explanation_types"]
+    assert answer["explanation_type"] == "answer"
+    assert answer["trust"] == pytest.approx((1 + 0.5 + 1) / (3 + 2))
+    assert (
+        answer["ratings"],
+        answer["convincing"],
+        answer["partial"],
+        answer["not_convincing"],
+    ) == (
+        3,
+        1,
+        1,
+        1,
+    )
+    [week] = answer["weeks"]
+    assert week["ratings"] == 3 and week["trust"] == answer["trust"]
+    assert suggestion["trust"] == pytest.approx(2 / 3) and suggestion["ratings"] == 1
+    assert (
+        owner_rows(
+            pipe.db,
+            "SELECT * FROM explanation_trust WHERE user_id = :u ORDER BY explanation_type",
+            u=tenant.user_id,
+        )
+        == stored
+    )

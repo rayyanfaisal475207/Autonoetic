@@ -70,7 +70,7 @@ describe("SuggestionCard", () => {
     renderWithQuery(<SuggestionCard />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Yes" }));
-    expect(await screen.findByText("Thanks, noted.")).toBeInTheDocument();
+    expect(await screen.findByText("Thanks, noted: convincing.")).toBeInTheDocument();
 
     const dismiss = screen.getByRole("button", { name: "Don't suggest this" });
     expect(dismiss).toHaveAttribute("aria-expanded", "false");
@@ -83,6 +83,73 @@ describe("SuggestionCard", () => {
       { target_type: "suggestion", target_id: ID, feedback_type: "convincing" },
       { target_type: "suggestion", target_id: ID, feedback_type: "dismiss", reason: "too_many" },
     ]);
+  });
+
+  it("undoes a convincing rating within ten minutes and says what is left", async () => {
+    const calls = mockApi({
+      "GET /api/v1/suggestions/current": { status: 200, body: { suggestion: suggestion(), reason: "shown" } },
+      "POST /api/v1/feedback": {
+        status: 200,
+        body: { ...applied("not_convincing").body, id: "fb-1", undo_until: "2999-01-01T00:00:00Z" },
+      },
+      "POST /api/v1/feedback/fb-1/undo": {
+        status: 200,
+        body: {
+          id: "u-1", target_type: "suggestion", target_id: ID, feedback_type: "undo", handler_status: "applied",
+          result: { undone_id: "fb-1", restored: null, explanation_type: "suggestion", trust_changed: true, trust: 0.5 },
+          replayed: false,
+        },
+      },
+    });
+    renderWithQuery(<SuggestionCard />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "No" }));
+    expect(await screen.findByText("Thanks, noted: not convincing.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo your rating of this suggestion" }));
+    expect(await screen.findByText("Undone. You haven't rated this suggestion.")).toHaveAttribute("role", "status");
+    expect(screen.getByRole("button", { name: "No" })).toBeInTheDocument();
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toContain("POST /api/v1/feedback/fb-1/undo");
+  });
+
+  it("offers no undo after ten minutes and shows the API's refusal", async () => {
+    mockApi({
+      "GET /api/v1/suggestions/current": { status: 200, body: { suggestion: suggestion(), reason: "shown" } },
+      "POST /api/v1/feedback": (call) => ({
+        status: 200,
+        body: {
+          ...applied("convincing").body,
+          id: (call.body as { feedback_type: string }).feedback_type === "convincing" ? "late" : "fb",
+          undo_until: (call.body as { feedback_type: string }).feedback_type === "convincing" ? "2000-01-01T00:00:00Z" : null,
+        },
+      }),
+    });
+    renderWithQuery(<SuggestionCard />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Yes" }));
+    expect(await screen.findByText("Thanks, noted: convincing.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Undo/ })).not.toBeInTheDocument();
+  });
+
+  it("says why an undo was refused", async () => {
+    mockApi({
+      "GET /api/v1/suggestions/current": { status: 200, body: { suggestion: suggestion(), reason: "shown" } },
+      "POST /api/v1/feedback": {
+        status: 200,
+        body: { ...applied("convincing").body, id: "fb-2", undo_until: "2999-01-01T00:00:00Z" },
+      },
+      "POST /api/v1/feedback/fb-2/undo": {
+        status: 409,
+        body: {
+          type: "urn:autonoetic:problem:conflict", title: "Conflict", status: 409, code: "conflict", retryable: false,
+          detail: "this rating can no longer be undone: undo is available for 10 minutes",
+        },
+      },
+    });
+    renderWithQuery(<SuggestionCard />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Yes" }));
+    await user.click(await screen.findByRole("button", { name: "Undo your rating of this suggestion" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("this rating can no longer be undone");
+    expect(screen.getByText("Thanks, noted: convincing.")).toBeInTheDocument();
   });
 
   it("is silent on Home when there is no card, and says why on the Suggestions page", async () => {

@@ -453,6 +453,7 @@ If a module slips by more than three working days, apply MVP 2 plan §15 (cut or
   | `0034_agent_runs` | R8 (guardrails part, built first) | agent runs, run limits record and checkpoints |
   | `0035_meeting_briefs` | R8 (brief part) | `meeting_briefs`, `brief_items`, `brief_item_evidence` |
   | `0036_feedback_rerank` | R9 | query signatures and reranking weights, if R9 needs tables |
+| `0037_feedback_undo_stats` | R9 (open items, 2026-12-15) | `feedback_events.undoes` (undo of a rating) and `suggestion_acceptance` (acceptance statistics) |
 - **Contracts:** whoever bumps `CONTRACTS_VERSION` regenerates the JSON schemas and the API client in the same PR. The other branch merges `main` before its own bump. R0 takes 1.5.0.
 - **Lockfiles:** if `uv.lock` changes, regenerate `requirements.txt` (CI's contract-drift check).
 - **Tracker:** the last PR of a module updates its row in MVP 2 plan §16.

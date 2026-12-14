@@ -208,7 +208,7 @@ test("chat and the evidence inspector work with the keyboard alone", async ({ pa
   }
   await tabTo(page, drawer.getByRole("button", { name: "Yes" }));
   await page.keyboard.press("Space");
-  await expect(drawer.getByText("Thanks, noted.")).toBeVisible();
+  await expect(drawer.getByText("Thanks, noted: relevant.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   // focus returns to the chip that opened it

@@ -4,11 +4,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { UndoRating } from "@/components/feedback/undo-rating";
 import { InfoTypeBadge, Markers } from "@/components/memory/info-type";
 import { Pending } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { api, ApiError, describeError, type InspectedEvidence, sendFeedback, unwrap } from "@/lib/api";
+import { api, ApiError, describeError, type FeedbackOut, type InspectedEvidence, sendFeedback, unwrap } from "@/lib/api";
+import { RATING_TEXT, undoneText } from "@/lib/feedback";
 import { formatWhen } from "@/lib/memory";
 
 export interface EvidenceTarget {
@@ -73,7 +75,8 @@ function keepFocusInside(event: React.KeyboardEvent, node: HTMLElement | null) {
  */
 export function EvidenceDrawer({ target, onClose }: { target: EvidenceTarget | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [answered, setAnswered] = useState<string | null>(null);
+  const [answered, setAnswered] = useState<FeedbackOut | null>(null);
+  const [undone, setUndone] = useState<string | null>(null);
   const evidence = useQuery({
     queryKey: ["evidence", target?.kind, target?.ref],
     queryFn: () =>
@@ -95,7 +98,10 @@ export function EvidenceDrawer({ target, onClose }: { target: EvidenceTarget | n
         citation_ref: target!.ref,
         feedback_type: feedback,
       }),
-    onSuccess: (_, feedback) => setAnswered(feedback),
+    onSuccess: (out) => {
+      setAnswered(out);
+      setUndone(null);
+    },
   });
 
   useEffect(() => {
@@ -103,6 +109,7 @@ export function EvidenceDrawer({ target, onClose }: { target: EvidenceTarget | n
     if (!node) return;
     if (target && !node.open) {
       setAnswered(null);
+      setUndone(null);
       node.showModal?.();
     }
     if (!target && node.open) node.close();
@@ -176,9 +183,20 @@ export function EvidenceDrawer({ target, onClose }: { target: EvidenceTarget | n
           {target.messageId && evidence.isSuccess ? (
             <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-4 text-sm">
               {answered ? (
-                <p role="status">Thanks, noted.</p>
+                <>
+                  <p role="status">Thanks, noted: {RATING_TEXT[answered.feedback_type] ?? answered.feedback_type}.</p>
+                  <UndoRating
+                    rating={answered}
+                    what="this citation"
+                    onUndone={(restored) => {
+                      setAnswered(null);
+                      setUndone(undoneText(restored, "this citation"));
+                    }}
+                  />
+                </>
               ) : (
                 <>
+                  {undone ? <p role="status">{undone}</p> : null}
                   <span id="relevant-q">Is this citation relevant?</span>
                   <Button size="sm" variant="outline" aria-describedby="relevant-q" disabled={relevant.isPending}
                     onClick={() => relevant.mutate("relevant")}>

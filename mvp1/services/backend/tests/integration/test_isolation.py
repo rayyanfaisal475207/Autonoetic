@@ -118,6 +118,7 @@ EMPTY_TENANT_TABLES = (
     "query_signature_examples",
     "retrieval_feedback_weights",
     "explanation_trust",
+    "suggestion_acceptance",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -526,8 +527,8 @@ def test_relationship_and_conflict_rows_never_cross_users(
 def test_feedback_rerank_rows_never_cross_users(
     database: Database, tenants: tuple[Tenant, Tenant]
 ) -> None:
-    """MVP2 10: a signature, example, weight or trust row is its user's only; a weight can't
-    hang on another user's signature."""
+    """MVP2 10: a signature, example, weight, trust or acceptance row is its user's only; a
+    weight can't hang on another user's signature."""
     a, b = tenants
     sig = uuid4()
     signature = (
@@ -542,26 +543,83 @@ def test_feedback_rerank_rows_never_cross_users(
         "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial, no,"
         " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 1, 0, 0, now())"
     )
+    accepted = (
+        "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed, dismissed,"
+        " updated_at) VALUES (:u, 'meeting_prep_due', DATE '2026-12-07', 1, 0, 0, now())"
+    )
     with tenant_transaction(database.app, a.user_id) as session:
-        for statement in (signature, weight, trust):
+        for statement in (signature, weight, trust, accepted):
             session.execute(text(statement), {"u": a.user_id, "s": sig})
     for statement, params in (
         (weight, {"u": b.user_id, "s": sig}),  # B's weight on A's signature
         (signature, {"u": a.user_id, "s": uuid4()}),  # B writing as A
         (trust, {"u": a.user_id, "s": None}),
+        (accepted, {"u": a.user_id, "s": None}),
     ):
         with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
             session.execute(text(statement), params)
     with tenant_transaction(database.app, b.user_id) as session:
-        for table in ("query_signatures", "retrieval_feedback_weights", "explanation_trust"):
+        for table in (
+            "query_signatures",
+            "retrieval_feedback_weights",
+            "explanation_trust",
+            "suggestion_acceptance",
+        ):
             assert session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+        # ...and can't change or remove A's rows either.
+        changed = session.execute(text("UPDATE suggestion_acceptance SET accepted = 9")).rowcount  # type: ignore[attr-defined]
+        assert changed == 0
     with tenant_transaction(database.app, a.user_id) as session:
         session.execute(text("DELETE FROM query_signatures WHERE id = :s"), {"s": sig})
         session.execute(text("DELETE FROM explanation_trust"))
+        assert session.execute(text("SELECT accepted FROM suggestion_acceptance")).scalar_one() == 1
+        session.execute(text("DELETE FROM suggestion_acceptance"))
         assert (
             session.execute(text("SELECT count(*) FROM retrieval_feedback_weights")).scalar_one()
             == 0
         )  # cascaded from the signature
+
+
+def test_an_undo_names_only_its_own_users_rating(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 10: an undo event's key carries ``user_id``, so even a direct insert can't undo
+    another user's rating; a user's own undo is fine and cascades with the rating."""
+    a, b = tenants
+    rating = (
+        "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+        " feedback_type, handler_status, response, created_at) VALUES (:id, :u, :k, 'message',"
+        " :t, 'relevant', 'pending', '{}'::jsonb, now())"
+    )
+    undo = (
+        "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+        " feedback_type, handler_status, response, created_at, undoes) VALUES (gen_random_uuid(),"
+        " :u, :k, 'message', :t, 'undo', 'applied', '{}'::jsonb, now(), :r)"
+    )
+    mine, target = uuid4(), uuid4()
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(rating), {"id": mine, "u": a.user_id, "k": f"r-{mine}", "t": target})
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+        session.execute(text(undo), {"u": b.user_id, "k": f"undo:{mine}", "t": target, "r": mine})
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert (
+            session.execute(
+                text("SELECT count(*) FROM feedback_events WHERE id = :r"), {"r": mine}
+            ).scalar_one()
+            == 0
+        )
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(undo), {"u": a.user_id, "k": f"undo:{mine}", "t": target, "r": mine})
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(undo), {"u": a.user_id, "k": "again", "t": target, "r": mine})
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text("DELETE FROM feedback_events WHERE id = :r"), {"r": mine})
+        assert (
+            session.execute(
+                text("SELECT count(*) FROM feedback_events WHERE undoes = :r"), {"r": mine}
+            ).scalar_one()
+            == 0
+        )  # cascaded from the rating
 
 
 def test_relationship_versions_and_corrections_are_append_only(
@@ -849,7 +907,8 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
 
 
 def _chat(database: Database, owner: Tenant) -> dict[str, object]:
-    """A conversation of the owner's with one answer, written directly."""
+    """A conversation of the owner's with one answer and a rating of it given just now (still
+    undoable, MVP2 10), written directly."""
     with database.owner.begin() as conn:
         chat_id = conn.execute(
             text(
@@ -865,7 +924,16 @@ def _chat(database: Database, owner: Tenant) -> dict[str, object]:
             ),
             {"u": owner.user_id, "s": chat_id},
         ).scalar_one()
-    return {"chat_session_id": chat_id, "message_id": message_id}
+        feedback_id = conn.execute(
+            text(
+                "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+                " feedback_type, handler_status, response, created_at) VALUES (gen_random_uuid(),"
+                " :u, 'private-rating', 'message', :m, 'relevant', 'pending', '{}'::jsonb, now())"
+                " RETURNING id"
+            ),
+            {"u": owner.user_id, "m": message_id},
+        ).scalar_one()
+    return {"chat_session_id": chat_id, "message_id": message_id, "feedback_id": feedback_id}
 
 
 def _insight(database: Database, owner: Tenant) -> dict[str, object]:
@@ -1075,6 +1143,12 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " JOIN chat_messages m ON m.session_id = s.id WHERE s.id = :s GROUP BY s.title",
         s=foreign["chat_session_id"],
     ) == [("Private", 1)]
+    # ...B's rating was not undone (MVP2 10)...
+    assert owner_rows(
+        database,
+        "SELECT count(*) FROM feedback_events WHERE undoes = :f",
+        f=foreign["feedback_id"],
+    ) == [(0,)]
     # ...B's feed item is still unread and B's snooze still in effect...
     assert owner_rows(
         database, "SELECT status FROM notifications WHERE id = :n", n=foreign["notification_id"]
@@ -1133,6 +1207,24 @@ def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, T
         for r in owner_rows(database, "SELECT id FROM consents WHERE user_id = :u", u=b.user_id)
     }
     assert consents and not ({c["id"] for c in consents} & b_consents)
+    # Explanation trust (MVP2 10): only A's own ratings count, never B's.
+    with database.owner.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial, no,"
+                " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 5, 0, 0, now())"
+            ),
+            {"u": b.user_id},
+        )
+    try:
+        trust = client.get("/api/v1/feedback/trust").json()["explanation_types"]
+        assert [(t["explanation_type"], t["ratings"]) for t in trust] == [
+            ("answer", 0),
+            ("suggestion", 0),
+        ]
+    finally:
+        with database.owner.begin() as conn:
+            conn.execute(text("DELETE FROM explanation_trust WHERE user_id = :u"), {"u": b.user_id})
     assert client.get("/api/v1/me").json()["id"] == str(a.user_id)
 
 

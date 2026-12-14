@@ -74,6 +74,7 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/connections/drive/picker"): CONNECTOR_SYNC,  # picking starts syncs
     ("PUT", "/api/v1/connections/gmail/labels"): CONNECTOR_SYNC,  # selecting starts a sync
     ("POST", "/api/v1/feedback"): FEEDBACK,
+    ("POST", "/api/v1/feedback/{feedback_id}/undo"): FEEDBACK,  # undo a rating (MVP2 10)
     # The user's answers on commitments and conflict cards (MVP2 7).
     ("POST", "/api/v1/commitments/{commitment_id}/confirm"): FEEDBACK,
     ("POST", "/api/v1/commitments/{commitment_id}/not-mine"): FEEDBACK,

@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
+import { UndoRating } from "@/components/feedback/undo-rating";
 import { PanelError, Pending } from "@/components/panel-state";
 import { Button } from "@/components/ui/button";
-import { api, describeError, queryKeys, sendFeedback, type Suggestion, unwrap } from "@/lib/api";
+import { api, describeError, type FeedbackOut, queryKeys, sendFeedback, type Suggestion, unwrap } from "@/lib/api";
+import { RATING_TEXT, undoneText } from "@/lib/feedback";
 import { DISMISS_REASONS, type DismissReason, noCardText, RULE_TEXT } from "@/lib/suggestions";
 
 type Outcome = { feedback: "accept" } | { feedback: "snooze" } | { feedback: "dismiss"; reason: DismissReason };
@@ -25,7 +27,8 @@ export function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
   const [target, setTarget] = useState<EvidenceTarget | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const [trusted, setTrusted] = useState(false);
+  const [trusted, setTrusted] = useState<FeedbackOut | null>(null);
+  const [undone, setUndone] = useState<string | null>(null);
 
   const outcome = useMutation({
     mutationFn: (o: Outcome) =>
@@ -47,7 +50,10 @@ export function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
   const trust = useMutation({
     mutationFn: (feedback: "convincing" | "not_convincing") =>
       sendFeedback({ target_type: "suggestion", target_id: suggestion.id, feedback_type: feedback }),
-    onSuccess: () => setTrusted(true),
+    onSuccess: (out) => {
+      setTrusted(out);
+      setUndone(null);
+    },
   });
 
   return (
@@ -122,9 +128,20 @@ export function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
 
       <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
         {trusted ? (
-          <p role="status">Thanks, noted.</p>
+          <>
+            <p role="status">Thanks, noted: {RATING_TEXT[trusted.feedback_type] ?? trusted.feedback_type}.</p>
+            <UndoRating
+              rating={trusted}
+              what="this suggestion"
+              onUndone={(restored) => {
+                setTrusted(null);
+                setUndone(undoneText(restored, "this suggestion"));
+              }}
+            />
+          </>
         ) : (
           <>
+            {undone ? <p role="status">{undone}</p> : null}
             <span id={`convincing-${suggestion.id}`}>Was this convincing?</span>
             <Button size="sm" variant="ghost" aria-describedby={`convincing-${suggestion.id}`} disabled={trust.isPending}
               onClick={() => trust.mutate("convincing")}>

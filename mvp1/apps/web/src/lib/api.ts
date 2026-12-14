@@ -41,6 +41,8 @@ export type ConflictCard = components["schemas"]["ConflictCard"];
 export type ConflictVersion = components["schemas"]["CardVersion"];
 export type ConflictList = components["schemas"]["ConflictListOut"];
 export type FeedbackIn = components["schemas"]["FeedbackIn"];
+export type FeedbackOut = components["schemas"]["FeedbackOut"];
+export type Trust = components["schemas"]["TrustOut"];
 export type Suggestion = components["schemas"]["SuggestionOut"];
 export type CurrentSuggestion = components["schemas"]["CurrentSuggestionOut"];
 export type Insight = components["schemas"]["NotificationOut"];
@@ -78,6 +80,7 @@ export const queryKeys = {
   sessions: ["sessions"] as const,
   consents: ["consents"] as const,
   signInMethods: ["sign-in-methods"] as const,
+  trust: ["feedback-trust"] as const,
   documents: ["documents"] as const,
   document: (id: string) => ["documents", id] as const,
   deletions: ["deletions"] as const,
@@ -151,4 +154,16 @@ export { ApiError, NetworkError, csrfHeaders, toApiError, unwrap };
 /** Typed feedback (`POST /feedback`); the client adds the Idempotency-Key. */
 export async function sendFeedback(body: FeedbackIn) {
   return unwrap(api().POST("/api/v1/feedback", { body }));
+}
+
+/** Undo a relevance or convincing rating within ten minutes of giving it (MVP2 10). */
+export async function undoFeedback(feedbackId: string) {
+  return unwrap(
+    api().POST("/api/v1/feedback/{feedback_id}/undo", { params: { path: { feedback_id: feedbackId } } }),
+  );
+}
+
+/** A rating can be undone until its `undo_until` (ten minutes after it was given). */
+export function canUndoRating(rating: FeedbackOut | null | undefined, now: Date = new Date()): boolean {
+  return Boolean(rating?.undo_until && new Date(rating.undo_until) > now);
 }

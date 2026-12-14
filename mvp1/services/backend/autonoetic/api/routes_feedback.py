@@ -11,7 +11,8 @@
 |   | ``not_relevant`` | applied at once: the item's relevance weight for the |
 |   |   | question's signature (MVP2 10, ``autonoetic.feedback``) |
 | suggestion | ``accept``, ``snooze`` (``snooze_hours``, default 24), ``dismiss`` |
-|   | (``reason``; the topic is blocked) | applied at once (MVP1 10) |
+|   | (``reason``; the topic is blocked) | applied at once (MVP1 10); counted in the |
+|   |   | acceptance statistics per rule (MVP2 10) |
 |   | trust: ``convincing``, ``partial``, ``not_convincing`` | applied at once: the |
 |   |   | suggestions' trust aggregate (MVP2 10) |
 
@@ -21,9 +22,23 @@ layer (``autonoetic.api.idempotency``, MC1): the same request returns the stored
 unique per ``client_event_id`` (the key when the body gives none): a repeat of a body-keyed
 event returns the first response with ``replayed: true`` and changes nothing.
 **Ownership:** a target that isn't the caller's (or doesn't exist) is a 404, never a 403.
+
+**Undo** (MVP2 10): ``POST /feedback/{feedback_id}/undo`` undoes a relevance or convincing
+rating within ten minutes of giving it (``undo_until`` in its response). The undo is a feedback
+event of its own (``feedback_type = "undo"``, REQ-4.17-05: events are never changed): the
+target's rating is what it was before (the rating it superseded, or none, ``result.restored``)
+and the weights or trust are recomputed from it. Idempotent: undoing an undone rating again
+returns the first undo's response with ``replayed: true``. 409 ``conflict`` when the ten
+minutes have passed or a later rating of the same target replaced it; 422 for anything that
+is not a relevance or convincing rating; 404 for another user's rating.
+
+**Trust** (MVP2 10, REQ-4.17-09): ``GET /feedback/trust`` reads the signed-in user's explanation
+trust aggregates: per explanation type (``answer``, ``suggestion``) the trust
+``(convincing + 0.5 * partial + 1) / (n + 2)`` with its counts and weekly trend. Read-only;
+a measurement that never changes retrieval or suggestions.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -39,8 +54,17 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation, Suggestion
-from autonoetic.feedback.model import TRUST
-from autonoetic.feedback.store import record_relevance, record_trust
+from autonoetic.feedback.model import TRUST, UNDO_WINDOW
+from autonoetic.feedback.store import (
+    UNDOABLE,
+    RatingSupersededError,
+    lock_feedback,
+    record_acceptance,
+    record_relevance,
+    record_trust,
+    trust_summary,
+    undo_rating,
+)
 from autonoetic.memory.user_actions import (
     FactDeletedError,
     NothingToConfirmError,
@@ -98,6 +122,8 @@ class FeedbackOut(BaseModel):
     handler_status: Literal["applied", "pending"]
     result: dict[str, Any]
     replayed: bool = False
+    # A relevance or convincing rating can be undone until then (MVP2 10).
+    undo_until: datetime | None = None
 
 
 def _owned(session: Session, body: FeedbackIn) -> Fact | Suggestion | None:
@@ -174,6 +200,15 @@ def _apply(
             raise ProblemError(
                 409, ErrorCode.CONFLICT, "this suggestion is no longer available"
             ) from exc
+        # The acceptance statistics (MVP2 10, REQ-4.17-06): measurement only.
+        record_acceptance(
+            session,
+            user_id,
+            suggestion_id=target.id,
+            rule=target.rule,
+            outcome=body.feedback_type,
+            now=now,
+        )
         return "applied", result
     if not isinstance(target, Fact):
         return "pending", {}  # a whole answer's relevance: stored only
@@ -251,6 +286,7 @@ def give_feedback(
             feedback_type=body.feedback_type,
             handler_status=status,
             result=result,
+            undo_until=now + UNDO_WINDOW if body.feedback_type in UNDOABLE else None,
         )
         payload = body.model_dump(
             mode="json",
@@ -279,3 +315,110 @@ def give_feedback(
             )
         )
     return out
+
+
+@router.post(
+    "/feedback/{feedback_id}/undo", response_model=FeedbackOut, dependencies=[IdempotentDep]
+)
+def undo_feedback(
+    feedback_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+) -> FeedbackOut:
+    """Undo one of the caller's relevance or convincing ratings within ten minutes of giving
+    it (MVP2 10): the target's previous rating (or none) counts again."""
+    now = clock.now()
+    key = f"undo:{feedback_id}"  # one undo per rating: a repeat finds the first
+    with tenant_transaction(engine, ctx.user_id) as session:
+        event = session.get(FeedbackEvent, feedback_id)  # RLS: never another user's
+        if event is None:
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such feedback")
+        lock_feedback(session, ctx.user_id)
+        earlier = session.scalar(
+            select(FeedbackEvent).where(
+                FeedbackEvent.user_id == ctx.user_id, FeedbackEvent.client_event_id == key
+            )
+        )
+        if earlier is not None:
+            return FeedbackOut.model_validate({**earlier.response, "replayed": True})
+        if event.feedback_type not in UNDOABLE:
+            raise ProblemError(
+                422,
+                ErrorCode.VALIDATION_FAILED,
+                "only a relevance or convincing rating can be undone",
+            )
+        if now > event.created_at + UNDO_WINDOW:
+            raise ProblemError(
+                409,
+                ErrorCode.CONFLICT,
+                "this rating can no longer be undone: undo is available for 10 minutes",
+            )
+        try:
+            result = undo_rating(session, ctx.user_id, event, now)
+        except RatingSupersededError as exc:
+            raise ProblemError(
+                409,
+                ErrorCode.CONFLICT,
+                "a later rating replaced this one; undo that rating instead",
+            ) from exc
+        undo_id = uuid7(now)
+        out = FeedbackOut(
+            id=undo_id,
+            target_type=event.target_type,
+            target_id=event.target_id,
+            feedback_type="undo",
+            handler_status="applied",
+            result=result,
+        )
+        session.add(
+            FeedbackEvent(
+                id=undo_id,
+                user_id=ctx.user_id,
+                client_event_id=key,
+                target_type=event.target_type,
+                target_id=event.target_id,
+                citation_ref=event.citation_ref,
+                feedback_type="undo",
+                payload={},
+                handler_status="applied",
+                response=out.model_dump(mode="json"),
+                created_at=now,
+                undoes=event.id,
+            )
+        )
+    return out
+
+
+class TrustWeekOut(BaseModel):
+    week: date  # the Monday of the ISO week the ratings were given in (UTC)
+    trust: float
+    ratings: int
+    convincing: int
+    partial: int
+    not_convincing: int
+
+
+class TrustTypeOut(BaseModel):
+    explanation_type: Literal["answer", "suggestion"]
+    trust: float  # (convincing + 0.5 * partial + 1) / (ratings + 2): 0.5 with no ratings
+    ratings: int
+    convincing: int
+    partial: int
+    not_convincing: int
+    weeks: list[TrustWeekOut]  # oldest first; weeks with no ratings are left out
+
+
+class TrustOut(BaseModel):
+    explanation_types: list[TrustTypeOut]
+
+
+@router.get("/feedback/trust", response_model=TrustOut)
+def read_trust(ctx: ConsentedDep, engine: EngineDep) -> TrustOut:
+    """How convincing the caller found Autonoetic's explanations (MVP2 10, REQ-4.17-09): their
+    own trust aggregates, per explanation type, with the weekly trend. Read-only."""
+    with tenant_transaction(engine, ctx.user_id) as session:
+        summary = trust_summary(session, ctx.user_id)
+    return TrustOut(
+        explanation_types=[
+            TrustTypeOut.model_validate({"explanation_type": kind, **values})
+            for kind, values in summary.items()
+        ]
+    )
