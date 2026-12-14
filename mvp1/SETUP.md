@@ -92,7 +92,7 @@ Neo4j is a derived store, rebuilt from PostgreSQL; nothing is lost if its volume
 docker compose --env-file .env -f infra/compose/compose.yaml --profile world-model up --build
 ```
 
-3. Set `AUTONOETIC_GRAPH_ENABLED=true` in `.env` and restart the API, relay, scheduler and `graph-worker` to use the graph. The `graph-worker` service (Celery queue `graph`) projects changes into Neo4j; with the flag off, or with Neo4j stopped, uploads, syncs and answers keep working, the graph is reported as degraded, and the backlog is drained once Neo4j is back.
+3. Set `AUTONOETIC_GRAPH_ENABLED=true` in `.env` and run the `up` command above again to use the graph: it recreates the API, worker, relay, scheduler and `graph-worker` with the new value (`docker compose restart` keeps the old environment). The `graph-worker` service (Celery queue `graph`) projects changes into Neo4j; with the flag off, or with Neo4j stopped, uploads, syncs and answers keep working, the graph is reported as degraded, and the backlog is drained once Neo4j is back.
 4. To fill the graph from data already in PostgreSQL (or to rebuild it), run the backfill; `--user <id>` limits it to one user:
 
 ```powershell
