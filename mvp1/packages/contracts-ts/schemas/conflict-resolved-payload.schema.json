@@ -1,0 +1,106 @@
+{
+  "$defs": {
+    "ConflictGroupKind": {
+      "description": "Why a conflict group exists (``conflict_groups.kind``).",
+      "enum": [
+        "value_conflict",
+        "correction_challenged",
+        "below_user_confirmed",
+        "corroborated_challenger"
+      ],
+      "title": "ConflictGroupKind",
+      "type": "string"
+    },
+    "ConflictGroupResolution": {
+      "description": "How a conflict group was closed (``conflict_groups.resolution``).",
+      "enum": [
+        "authority",
+        "recency",
+        "corroboration",
+        "user_correction",
+        "evidence_changed",
+        "correction_undone"
+      ],
+      "title": "ConflictGroupResolution",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.6.0:conflict-resolved-payload",
+  "additionalProperties": false,
+  "description": "``conflict.resolved``: the group closed, with how and why, and what is current now.",
+  "properties": {
+    "claim_key": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Claim Key",
+      "type": "string"
+    },
+    "fact_id": {
+      "format": "uuid",
+      "title": "Fact Id",
+      "type": "string"
+    },
+    "group_id": {
+      "format": "uuid",
+      "title": "Group Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/ConflictGroupKind"
+    },
+    "opened_reason": {
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+      "title": "Opened Reason",
+      "type": "string"
+    },
+    "predicate": {
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "title": "Predicate",
+      "type": "string"
+    },
+    "reason_code": {
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+      "title": "Reason Code",
+      "type": "string"
+    },
+    "resolution": {
+      "$ref": "#/$defs/ConflictGroupResolution"
+    },
+    "selected_version_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Selected Version Id"
+    },
+    "version_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Version Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "group_id",
+    "fact_id",
+    "claim_key",
+    "predicate",
+    "kind",
+    "version_ids",
+    "opened_reason",
+    "resolution",
+    "reason_code",
+    "selected_version_id"
+  ],
+  "title": "ConflictResolvedPayload",
+  "type": "object"
+}

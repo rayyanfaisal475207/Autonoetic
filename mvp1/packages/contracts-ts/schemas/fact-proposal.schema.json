@@ -59,7 +59,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.5.0:fact-proposal",
+  "$id": "urn:autonoetic:contracts:1.6.0:fact-proposal",
   "additionalProperties": false,
   "properties": {
     "claim_stability": {
