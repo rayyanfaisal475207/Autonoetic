@@ -118,6 +118,7 @@ EMPTY_TENANT_TABLES = (
     "query_signature_examples",
     "retrieval_feedback_weights",
     "explanation_trust",
+    "suggestion_acceptance",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -526,8 +527,8 @@ def test_relationship_and_conflict_rows_never_cross_users(
 def test_feedback_rerank_rows_never_cross_users(
     database: Database, tenants: tuple[Tenant, Tenant]
 ) -> None:
-    """MVP2 10: a signature, example, weight or trust row is its user's only; a weight can't
-    hang on another user's signature."""
+    """MVP2 10: a signature, example, weight, trust or acceptance row is its user's only; a
+    weight can't hang on another user's signature."""
     a, b = tenants
     sig = uuid4()
     signature = (
@@ -542,22 +543,37 @@ def test_feedback_rerank_rows_never_cross_users(
         "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial, no,"
         " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 1, 0, 0, now())"
     )
+    accepted = (
+        "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed, dismissed,"
+        " updated_at) VALUES (:u, 'meeting_prep_due', DATE '2026-12-07', 1, 0, 0, now())"
+    )
     with tenant_transaction(database.app, a.user_id) as session:
-        for statement in (signature, weight, trust):
+        for statement in (signature, weight, trust, accepted):
             session.execute(text(statement), {"u": a.user_id, "s": sig})
     for statement, params in (
         (weight, {"u": b.user_id, "s": sig}),  # B's weight on A's signature
         (signature, {"u": a.user_id, "s": uuid4()}),  # B writing as A
         (trust, {"u": a.user_id, "s": None}),
+        (accepted, {"u": a.user_id, "s": None}),
     ):
         with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
             session.execute(text(statement), params)
     with tenant_transaction(database.app, b.user_id) as session:
-        for table in ("query_signatures", "retrieval_feedback_weights", "explanation_trust"):
+        for table in (
+            "query_signatures",
+            "retrieval_feedback_weights",
+            "explanation_trust",
+            "suggestion_acceptance",
+        ):
             assert session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+        # ...and can't change or remove A's rows either.
+        changed = session.execute(text("UPDATE suggestion_acceptance SET accepted = 9")).rowcount  # type: ignore[attr-defined]
+        assert changed == 0
     with tenant_transaction(database.app, a.user_id) as session:
         session.execute(text("DELETE FROM query_signatures WHERE id = :s"), {"s": sig})
         session.execute(text("DELETE FROM explanation_trust"))
+        assert session.execute(text("SELECT accepted FROM suggestion_acceptance")).scalar_one() == 1
+        session.execute(text("DELETE FROM suggestion_acceptance"))
         assert (
             session.execute(text("SELECT count(*) FROM retrieval_feedback_weights")).scalar_one()
             == 0

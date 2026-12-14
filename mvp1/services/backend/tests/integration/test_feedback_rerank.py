@@ -13,6 +13,8 @@ PERF-11; TC-4.17-04, TC-4.17-05).
   and finds and repairs a tampered row (TC-4.17-05).
 * "Not convincing" leaves signatures and weights exactly as they were and counts in the trust
   aggregate per explanation type (QA case 3; REQ-4.17-09).
+* Suggestion outcomes count in the acceptance statistics per rule, which the nightly rebuild
+  recomputes and compares like the weights and trust, and repairs (TC-4.17-05).
 * Deleting the conversation rebuilds the rest: no example question or rating of it is left.
 * A relevance or convincing rating can be undone within ten minutes: the superseded rating (or
   none) counts again, the weights or trust move back, a repeat is idempotent, and the rebuild
@@ -28,6 +30,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
@@ -42,6 +45,7 @@ from autonoetic.feedback.model import (
 from autonoetic.feedback.rerank import rerank
 from autonoetic.feedback.store import (
     FeedbackReconciler,
+    acceptance_summary,
     embedder_questions,
     load_state,
     rebuild_and_compare,
@@ -317,7 +321,11 @@ def test_nightly_rebuild_equals_the_stored_weights_and_repairs_drift(
         diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
     assert diff.mismatches == 0
     assert live.trust and diff.checked == (
-        len(live.signatures) + len(live.examples) + len(live.weights) + len(live.trust)
+        len(live.signatures)
+        + len(live.examples)
+        + len(live.weights)
+        + len(live.trust)
+        + len(live.acceptance)
     )
 
     # The nightly job: clean, then a tampered weight is found, logged as drift and repaired.
@@ -616,3 +624,97 @@ def test_undo_of_a_convincing_rating_restores_trust_and_the_rebuild_agrees(
     trust("t-5", "not_convincing")
     assert [r[1:] for r in rows()] == [(0, 0, 1)] and rows()[0][0] > week
     rebuilt_clean(pipe, tenant)
+
+
+# --- acceptance statistics (TC-4.17-05) ---------------------------------------------------------
+
+
+def card(pipe: Pipeline, tenant: Tenant, rule: str) -> str:
+    """A shown suggestion of the tenant's, written directly."""
+    with pipe.db.owner.begin() as conn:
+        suggestion = conn.execute(
+            text(
+                "INSERT INTO suggestions (id, user_id, auth_session_id, rule, topic_key,"
+                " state_hash, title, body, why_now, score, components, status, due_at,"
+                " delivered_at, updated_at) VALUES (gen_random_uuid(), :u, gen_random_uuid(),"
+                " :r, gen_random_uuid()::text, 'sha256:x', 'A card', 'A card', 'Why now: soon.',"
+                " 0.7, '{}'::jsonb, 'shown', :n, :n, :n) RETURNING id"
+            ),
+            {"u": tenant.user_id, "r": rule, "n": pipe.clock.now()},
+        ).scalar_one()
+    return str(suggestion)
+
+
+def acceptance(pipe: Pipeline, tenant: Tenant) -> list[tuple[Any, ...]]:
+    return [
+        tuple(r)
+        for r in owner_rows(
+            pipe.db,
+            "SELECT rule, accepted, snoozed, dismissed FROM suggestion_acceptance"
+            " WHERE user_id = :u ORDER BY rule, week",
+            u=tenant.user_id,
+        )
+    ]
+
+
+def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """REQ-4.17-06 / TC-4.17-05: acceptance statistics are rebuilt from the feedback events
+    nightly and compared with the live rows, like the weights and trust; drift is repaired.
+    Outcomes never move a weight or trust (REQ-4.17-03)."""
+    prep = [card(pipe, tenant, "meeting_prep_due") for _ in range(3)]
+    due = card(pipe, tenant, "deadline_at_risk")
+
+    def outcome(key: str, suggestion: str, kind: str, **extra: Any) -> None:
+        response = feedback(
+            chat, key, target_type="suggestion", target_id=suggestion, feedback_type=kind, **extra
+        )
+        assert response.status_code == 200, response.text
+
+    outcome("o-1", prep[0], "accept")
+    outcome("o-2", prep[1], "snooze")
+    outcome("o-3", prep[1], "accept")  # a change of mind: the latest outcome counts
+    outcome("o-4", prep[2], "dismiss", reason="not_relevant")
+    outcome("o-5", due, "snooze")
+    outcome("o-6", due, "snooze")  # a repeat changes nothing
+    assert acceptance(pipe, tenant) == [
+        ("deadline_at_risk", 0, 1, 0),
+        ("meeting_prep_due", 2, 0, 1),
+    ]
+    with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+        summary = acceptance_summary(session, tenant.user_id)
+    assert summary["meeting_prep_due"]["rate"] == pytest.approx((2 + 1) / (3 + 2))
+    assert summary["deadline_at_risk"]["rate"] == pytest.approx(1 / 3)
+    assert weights(pipe, tenant) == []
+    assert owner_rows(
+        pipe.db, "SELECT count(*) FROM explanation_trust WHERE user_id = :u", u=tenant.user_id
+    ) == [(0,)]
+
+    embed = embedder_questions(pipe.embedder)
+    with tenant_transaction(pipe.db.sync, tenant.user_id) as session:
+        diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
+    assert diff.mismatches == 0 and diff.checked == 2
+
+    reconciler = FeedbackReconciler(pipe.db.sync, pipe.embedder)
+    clean = reconciler.reconcile(tenant.user_id, pipe.clock.now())
+    assert clean.drift == 0.0 and clean.checked == 2
+    with pipe.db.owner.begin() as conn:
+        conn.exec_driver_sql(
+            "UPDATE suggestion_acceptance SET accepted = accepted + 3 WHERE user_id = %(u)s"
+            " AND rule = 'meeting_prep_due'",
+            {"u": tenant.user_id},
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed,"
+            " dismissed, updated_at) VALUES (%(u)s, 'commitment_due', DATE '2026-11-30', 1, 0,"
+            " 0, now())",
+            {"u": tenant.user_id},
+        )
+    found = reconciler.reconcile(tenant.user_id, pipe.clock.now() + timedelta(days=1))
+    assert (found.stale, found.missing, found.orphaned, found.repaired) == (1, 0, 1, 2)
+    assert found.drift > 0
+    assert acceptance(pipe, tenant) == [
+        ("deadline_at_risk", 0, 1, 0),
+        ("meeting_prep_due", 2, 0, 1),
+    ]

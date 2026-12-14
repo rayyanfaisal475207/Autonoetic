@@ -21,9 +21,10 @@ reconciler (:class:`autonoetic.projection.graph.reconcile.GraphReconciler`, ``st
 its run fails and is retried; Chroma's run is not affected.
 
 **Feedback (MVP2 10).** The worker's nightly task adds
-:class:`autonoetic.feedback.store.FeedbackReconciler` (``store = "feedback"``): query signatures
-and relevance weights are rebuilt from ``feedback_events``, compared with the stored rows, and
-mismatches are logged, recorded as drift and repaired (TC-4.17-05).
+:class:`autonoetic.feedback.store.FeedbackReconciler` (``store = "feedback"``): query signatures,
+relevance weights, explanation trust and suggestion acceptance statistics are rebuilt from
+``feedback_events``, compared with the stored rows, and mismatches are logged, recorded as drift
+and repaired (TC-4.17-05).
 
 **Listing users.** RLS hides other users from the sync role, by design. The scheduler lists
 them with ``sync_user_ids()`` (migration 0032), a SECURITY DEFINER function that returns the

@@ -33,6 +33,13 @@ rating per explanation winning (in the week it was given), and
 (:func:`trust_score`). It never touches a signature or a weight: "not convincing" leaves
 retrieval exactly as it was (main plan QA case 3).
 
+**Acceptance statistics (measurement only).** A suggestion's outcome (``accept``, ``snooze``,
+``dismiss``) counts in ``acceptance[(rule, week)]``, per suggestion rule (the need type) and the
+week it was given, the latest outcome per suggestion winning, like trust; the acceptance rate is
+``(accepted + 1) / (n + 2)`` (Beta-smoothed, prior 0.5: the main plan's "Expected usefulness")
+(:func:`acceptance_rate`). Rebuilt and compared nightly with the weights and trust (REQ-4.17-06).
+It never touches a signature, a weight or trust.
+
 **Undo (within :data:`UNDO_WINDOW`).** A relevance or convincing rating can be undone for ten
 minutes after it was given, by a compensating event (the rating itself is never changed). Only
 the target's current rating can be undone; the target's rating is then what it was before
@@ -57,6 +64,7 @@ HOP_COSINE = 0.70  # provisional: a signature this similar to the question lends
 SOURCE_SHARE = 0.5  # an item without its own weight takes half its source's
 RELEVANCE = {"relevant": 0, "not_relevant": 1}  # label -> index in (pos, neg)
 TRUST = {"convincing": 0, "partial": 1, "not_convincing": 2}  # label -> index in (yes, partial, no)
+ACCEPTANCE = {"accept": 0, "snooze": 1, "dismiss": 2}  # outcome -> index in (accepted, ...)
 EXPLANATION_TYPES = {"message": "answer", "suggestion": "suggestion"}  # target type -> type
 SIGNATURE_NAMESPACE = uuid5(AUTONOETIC_NAMESPACE, "query_signature")
 TOLERANCE = 1e-9  # vectors that differ less than this are the same in a rebuild comparison
@@ -64,6 +72,7 @@ UNDO_WINDOW = timedelta(minutes=10)  # a rating can be undone this long after it
 
 WeightKey = tuple[UUID, str, str]  # (signature, scope "item" | "source", key)
 TrustKey = tuple[str, date]  # (explanation type, ISO week's Monday)
+AcceptanceKey = tuple[str, date]  # (suggestion rule, ISO week's Monday)
 Embed = Callable[[], tuple[Sequence[float], str]]  # the question's embedding and model version
 
 
@@ -107,16 +116,19 @@ def source_key(source_id: UUID | None, source_type: str | None = None) -> str | 
 
 @dataclass
 class FeedbackState:
-    """One user's derived feedback state. ``relevance`` (the latest rating per cited item) and
-    ``ratings`` (the latest convincing rating per explanation, with its week) are read from the
-    feedback log, never stored: only the other maps are compared and saved."""
+    """One user's derived feedback state. ``relevance`` (the latest rating per cited item),
+    ``ratings`` (the latest convincing rating per explanation, with its week) and ``outcomes``
+    (the latest outcome per suggestion, with its week) are read from the feedback log, never
+    stored: only the other maps are compared and saved."""
 
     signatures: dict[UUID, Signature] = field(default_factory=dict)
     examples: dict[UUID, Example] = field(default_factory=dict)
     weights: dict[WeightKey, tuple[int, int]] = field(default_factory=dict)
     trust: dict[TrustKey, tuple[int, int, int]] = field(default_factory=dict)
+    acceptance: dict[AcceptanceKey, tuple[int, int, int]] = field(default_factory=dict)
     relevance: dict[tuple[UUID, UUID], str] = field(default_factory=dict)
     ratings: dict[tuple[str, UUID], tuple[str, date]] = field(default_factory=dict)
+    outcomes: dict[UUID, tuple[str, date]] = field(default_factory=dict)
 
     def copy(self) -> "FeedbackState":
         return deepcopy(self)
@@ -348,6 +360,50 @@ def trust_scores(trust: Mapping[TrustKey, tuple[int, int, int]]) -> dict[str, fl
     return {kind: round(trust_score(*t), 6) for kind, t in sorted(totals.items())}
 
 
+# --- suggestion acceptance statistics -----------------------------------------------------------
+
+
+def _tally_outcome(state: FeedbackState, key: AcceptanceKey, outcome: str, delta: int) -> None:
+    counts = list(state.acceptance.get(key, (0, 0, 0)))
+    counts[ACCEPTANCE[outcome]] = max(0, counts[ACCEPTANCE[outcome]] + delta)
+    if counts == [0, 0, 0]:
+        state.acceptance.pop(key, None)
+    else:
+        state.acceptance[key] = (counts[0], counts[1], counts[2])
+
+
+def apply_outcome(
+    state: FeedbackState, suggestion_id: UUID, rule: str, outcome: str, week: date
+) -> bool:
+    """Count a suggestion's outcome under its rule; the latest outcome per suggestion wins, in
+    the week it was given (a repeat changes nothing). False when it changes nothing."""
+    if outcome not in ACCEPTANCE:
+        raise ValueError(f"not a suggestion outcome: {outcome}")
+    previous = state.outcomes.get(suggestion_id)
+    if previous is not None and previous[0] == outcome:
+        return False
+    if previous is not None:
+        _tally_outcome(state, (rule, previous[1]), previous[0], -1)
+    _tally_outcome(state, (rule, week), outcome, +1)
+    state.outcomes[suggestion_id] = (outcome, week)
+    return True
+
+
+def acceptance_rate(accepted: int, snoozed: int, dismissed: int) -> float:
+    """``(accepted + 1) / (n + 2)``: 0.5 with no outcomes."""
+    return (accepted + 1) / (accepted + snoozed + dismissed + 2)
+
+
+def acceptance_rates(acceptance: Mapping[AcceptanceKey, tuple[int, int, int]]) -> dict[str, float]:
+    """The acceptance rate per suggestion rule over every week."""
+    totals: dict[str, list[int]] = {}
+    for (rule, _), counts in acceptance.items():
+        total = totals.setdefault(rule, [0, 0, 0])
+        for i, n in enumerate(counts):
+            total[i] += n
+    return {rule: round(acceptance_rate(*t), 6) for rule, t in sorted(totals.items())}
+
+
 # --- rebuild comparison -------------------------------------------------------------------------
 
 
@@ -384,12 +440,14 @@ class Diff:
 
 
 def compared_maps(state: FeedbackState) -> dict[str, Mapping[Any, Any]]:
-    """The stored maps, by table (``relevance`` and ``ratings`` are the log's, not stored)."""
+    """The stored maps, by table (``relevance``, ``ratings`` and ``outcomes`` are the log's,
+    not stored)."""
     return {
         "query_signatures": state.signatures,
         "query_signature_examples": state.examples,
         "retrieval_feedback_weights": state.weights,
         "explanation_trust": state.trust,
+        "suggestion_acceptance": state.acceptance,
     }
 
 

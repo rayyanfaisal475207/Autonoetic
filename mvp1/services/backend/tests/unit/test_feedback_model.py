@@ -18,6 +18,9 @@ from autonoetic.feedback.model import (
     Embed,
     FeedbackState,
     Signature,
+    acceptance_rate,
+    acceptance_rates,
+    apply_outcome,
     apply_relevance,
     apply_trust,
     assign_signature,
@@ -363,3 +366,42 @@ def test_a_log_with_undos_rebuilds_to_the_state_built_event_by_event() -> None:
         if event not in undone:
             apply_relevance(rebuilt, sid, answer, ref, label, items[ref])
     assert undone and compare(live, rebuilt).mismatches == 0
+
+
+# --- suggestion acceptance statistics (REQ-4.17-06) ----------------------------------------------
+
+
+def test_acceptance_counts_the_latest_outcome_per_suggestion_by_rule_and_week() -> None:
+    w1, w2 = date(2026, 12, 7), date(2026, 12, 14)
+    state = FeedbackState()
+    a, b, c = UUID(int=1), UUID(int=2), UUID(int=3)
+    assert apply_outcome(state, a, "meeting_prep_due", "accept", w1)
+    assert apply_outcome(state, b, "meeting_prep_due", "snooze", w1)
+    assert not apply_outcome(state, b, "meeting_prep_due", "snooze", w2)  # a repeat
+    assert apply_outcome(state, b, "meeting_prep_due", "accept", w2)  # a change of mind
+    assert apply_outcome(state, c, "deadline_at_risk", "dismiss", w2)
+    assert state.acceptance == {
+        ("meeting_prep_due", w1): (1, 0, 0),
+        ("meeting_prep_due", w2): (1, 0, 0),
+        ("deadline_at_risk", w2): (0, 0, 1),
+    }
+    assert acceptance_rate(0, 0, 0) == 0.5
+    assert acceptance_rates(state.acceptance) == {
+        "deadline_at_risk": pytest.approx(1 / 3),
+        "meeting_prep_due": pytest.approx(3 / 4),
+    }
+    with pytest.raises(ValueError, match="outcome"):
+        apply_outcome(state, a, "meeting_prep_due", "convincing", w2)
+
+
+def test_acceptance_is_compared_and_never_touches_weights_or_trust() -> None:
+    state = FeedbackState()
+    sid = assign_signature(state, USER, UUID(int=10), fixed([1.0, 0.0]))
+    apply_relevance(state, sid, UUID(int=10), UUID(int=20), "relevant", DOC)
+    apply_trust(state, "suggestion", UUID(int=5), "convincing", date(2026, 12, 7))
+    before = state.copy()
+    apply_outcome(state, UUID(int=5), "commitment_due", "dismiss", date(2026, 12, 7))
+    assert state.weights == before.weights and state.trust == before.trust
+    assert state.signatures == before.signatures
+    diff = compare(before, state)
+    assert diff.tables == {"suggestion_acceptance": 1} and diff.missing == 1

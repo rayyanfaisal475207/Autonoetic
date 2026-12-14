@@ -20,6 +20,9 @@ Only citation ratings move weights: ``relevant``/``not_relevant`` on a cited ite
 "retrieved evidence item within an answer"); a relevance rating of a whole answer is stored only.
 Convincing ratings of an answer or a suggestion count in ``explanation_trust`` only
 (:func:`record_trust`), never in a weight; they are rebuilt and compared with the rest.
+Suggestion outcomes count in ``suggestion_acceptance`` (:func:`record_acceptance`, the acceptance
+statistics of REQ-4.17-06), rebuilt and compared the same way. An undone rating (0037) counts as
+never given on both paths (:func:`undo_rating`).
 """
 
 import logging
@@ -35,6 +38,7 @@ from sqlalchemy.orm import Session
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import FeedbackEvent
 from autonoetic.feedback.model import (
+    ACCEPTANCE,
     EXPLANATION_TYPES,
     RELEVANCE,
     TRUST,
@@ -43,6 +47,8 @@ from autonoetic.feedback.model import (
     Example,
     FeedbackState,
     Signature,
+    acceptance_rate,
+    apply_outcome,
     apply_relevance,
     apply_trust,
     assign_signature,
@@ -103,6 +109,7 @@ def embedder_questions(embedder: Embedder) -> EmbedQuestions:
 
 RELEVANCE_PARTS = ("signatures", "examples", "weights")
 TRUST_PARTS = ("trust",)
+ACCEPTANCE_PARTS = ("acceptance",)
 
 
 def load_state(
@@ -110,7 +117,7 @@ def load_state(
     user_id: UUID,
     *,
     examples_for: Sequence[UUID] | None = None,
-    parts: Sequence[str] = RELEVANCE_PARTS + TRUST_PARTS,
+    parts: Sequence[str] = RELEVANCE_PARTS + TRUST_PARTS + ACCEPTANCE_PARTS,
 ) -> FeedbackState:
     """The stored rows of ``parts``; examples only for ``examples_for`` when given (all
     otherwise). A part not read stays empty, so :func:`save` leaves its table alone."""
@@ -153,6 +160,15 @@ def load_state(
             {"u": user_id},
         ):
             state.trust[(kind, week)] = (yes, partial, no)
+    if "acceptance" in parts:
+        for rule, week, accepted, snoozed, dismissed in session.execute(
+            text(
+                "SELECT rule, week, accepted, snoozed, dismissed FROM suggestion_acceptance"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.acceptance[(rule, week)] = (accepted, snoozed, dismissed)
     return state
 
 
@@ -171,6 +187,34 @@ def save(
     ex_up, ex_del = _changed(before.examples, after.examples)
     w_up, w_del = _changed(before.weights, after.weights)
     t_up, t_del = _changed(before.trust, after.trust)
+    a_up, a_del = _changed(before.acceptance, after.acceptance)
+    for rule, week in a_del:
+        session.execute(
+            text(
+                "DELETE FROM suggestion_acceptance WHERE user_id = :u AND rule = :r AND week = :w"
+            ),
+            {"u": user_id, "r": rule, "w": week},
+        )
+    for rule, week in a_up:
+        accepted, snoozed, dismissed = after.acceptance[(rule, week)]
+        session.execute(
+            text(
+                "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed,"
+                " dismissed, updated_at) VALUES (:u, :r, :w, :a, :s, :d, :t)"
+                " ON CONFLICT (user_id, rule, week) DO UPDATE SET accepted = EXCLUDED.accepted,"
+                " snoozed = EXCLUDED.snoozed, dismissed = EXCLUDED.dismissed,"
+                " updated_at = EXCLUDED.updated_at"
+            ),
+            {
+                "u": user_id,
+                "r": rule,
+                "w": week,
+                "a": accepted,
+                "s": snoozed,
+                "d": dismissed,
+                "t": now,
+            },
+        )
     for kind, week in t_del:
         session.execute(
             text(
@@ -257,7 +301,8 @@ def save(
             ),
             {"u": user_id, "s": sid, "c": scope, "k": key, "p": pos, "n": neg, "t": now},
         )
-    return sum(map(len, (sig_up, sig_del, ex_up, ex_del, w_up, w_del, t_up, t_del)))
+    changed = (sig_up, sig_del, ex_up, ex_del, w_up, w_del, t_up, t_del, a_up, a_del)
+    return sum(map(len, changed))
 
 
 # --- what an event is about ---------------------------------------------------------------------
@@ -421,6 +466,52 @@ def record_trust(
     }
 
 
+# --- suggestion acceptance ----------------------------------------------------------------------
+
+
+def record_acceptance(
+    session: Session,
+    user_id: UUID,
+    *,
+    suggestion_id: UUID,
+    rule: str,
+    outcome: str,
+    now: datetime,
+) -> bool:
+    """Count one suggestion outcome in the acceptance statistics (before the event is stored,
+    in the same transaction). Measurement only: never a weight, trust or a suggestion's state.
+    False when it changes nothing (the same outcome again)."""
+    lock_feedback(session, user_id)
+    before = load_state(session, user_id, parts=ACCEPTANCE_PARTS)
+    previous = _standing(ratings_of(session, "suggestion", suggestion_id, None, list(ACCEPTANCE)))
+    if previous is not None:
+        before.outcomes[suggestion_id] = previous
+    after = before.copy()
+    changed = apply_outcome(after, suggestion_id, rule, outcome, week_of(now))
+    save(session, user_id, before, after, now)
+    return changed
+
+
+def acceptance_summary(session: Session, user_id: UUID) -> dict[str, dict[str, Any]]:
+    """The acceptance statistics per suggestion rule: counts, rate and weekly trend."""
+    state = load_state(session, user_id, parts=ACCEPTANCE_PARTS)
+    out: dict[str, dict[str, Any]] = {}
+    for rule in sorted({r for r, _ in state.acceptance}):
+        weeks = sorted((w, c) for (r, w), c in state.acceptance.items() if r == rule)
+        accepted, snoozed, dismissed = (sum(c[i] for _, c in weeks) for i in range(3))
+        out[rule] = {
+            "rate": round(acceptance_rate(accepted, snoozed, dismissed), 6),
+            "accepted": accepted,
+            "snoozed": snoozed,
+            "dismissed": dismissed,
+            "weeks": [
+                {"week": w.isoformat(), "rate": round(acceptance_rate(*c), 6), "outcomes": sum(c)}
+                for w, c in weeks
+            ],
+        }
+    return out
+
+
 # --- undo ---------------------------------------------------------------------------------------
 
 
@@ -545,18 +636,27 @@ class LoggedRating:
     citation_ref: UUID | None
     label: str
     given_at: datetime
+    rule: str | None  # a suggestion's rule, for its outcomes
 
 
 def _events(session: Session) -> list[LoggedRating]:
-    """Relevance ratings of cited items and convincing ratings of explanations, in the order
-    they were applied."""
+    """Relevance ratings of cited items, convincing ratings of explanations and suggestion
+    outcomes, in the order they were applied."""
     rows = session.execute(
         text(
-            "SELECT id, target_type, target_id, citation_ref, feedback_type, created_at"
-            " FROM feedback_events WHERE (target_type = 'citation' AND feedback_type = ANY(:r))"
-            " OR (target_type = ANY(:e) AND feedback_type = ANY(:t)) ORDER BY seq"
+            "SELECT e.id, e.target_type, e.target_id, e.citation_ref, e.feedback_type,"
+            " e.created_at, s.rule FROM feedback_events e LEFT JOIN suggestions s"
+            " ON e.target_type = 'suggestion' AND s.id = e.target_id"
+            " WHERE (e.target_type = 'citation' AND e.feedback_type = ANY(:r))"
+            " OR (e.target_type = ANY(:e) AND e.feedback_type = ANY(:t))"
+            " OR (e.target_type = 'suggestion' AND e.feedback_type = ANY(:a)) ORDER BY e.seq"
         ),
-        {"r": list(RELEVANCE), "e": list(EXPLANATION_TYPES), "t": list(TRUST)},
+        {
+            "r": list(RELEVANCE),
+            "e": list(EXPLANATION_TYPES),
+            "t": list(TRUST),
+            "a": list(ACCEPTANCE),
+        },
     ).all()
     return [LoggedRating(*row) for row in rows]
 
@@ -587,6 +687,10 @@ def replay(session: Session, user_id: UUID, embed_questions: EmbedQuestions) -> 
     embeddings = embed_questions(questions) if questions else {}
     state = FeedbackState()
     for e in events:
+        if e.label in ACCEPTANCE:
+            if e.rule is not None:
+                apply_outcome(state, e.target_id, e.rule, e.label, week_of(e.given_at))
+            continue
         if e.target_type != "citation":
             if e.id not in undone:
                 apply_trust(state, e.target_type, e.target_id, e.label, week_of(e.given_at))

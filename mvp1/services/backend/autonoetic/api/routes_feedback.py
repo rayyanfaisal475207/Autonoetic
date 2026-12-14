@@ -11,7 +11,8 @@
 |   | ``not_relevant`` | applied at once: the item's relevance weight for the |
 |   |   | question's signature (MVP2 10, ``autonoetic.feedback``) |
 | suggestion | ``accept``, ``snooze`` (``snooze_hours``, default 24), ``dismiss`` |
-|   | (``reason``; the topic is blocked) | applied at once (MVP1 10) |
+|   | (``reason``; the topic is blocked) | applied at once (MVP1 10); counted in the |
+|   |   | acceptance statistics per rule (MVP2 10) |
 |   | trust: ``convincing``, ``partial``, ``not_convincing`` | applied at once: the |
 |   |   | suggestions' trust aggregate (MVP2 10) |
 
@@ -53,6 +54,7 @@ from autonoetic.feedback.store import (
     UNDOABLE,
     RatingSupersededError,
     lock_feedback,
+    record_acceptance,
     record_relevance,
     record_trust,
     undo_rating,
@@ -192,6 +194,15 @@ def _apply(
             raise ProblemError(
                 409, ErrorCode.CONFLICT, "this suggestion is no longer available"
             ) from exc
+        # The acceptance statistics (MVP2 10, REQ-4.17-06): measurement only.
+        record_acceptance(
+            session,
+            user_id,
+            suggestion_id=target.id,
+            rule=target.rule,
+            outcome=body.feedback_type,
+            now=now,
+        )
         return "applied", result
     if not isinstance(target, Fact):
         return "pending", {}  # a whole answer's relevance: stored only
