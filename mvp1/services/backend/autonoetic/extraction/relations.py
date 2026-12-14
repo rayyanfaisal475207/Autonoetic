@@ -20,12 +20,17 @@ object of ``supervised_by`` and the subject of ``works_on`` and ``member_of``. v
 was.
 
 The relations are proposals: the world-state service decides the stored version and its
-status (MVP2 2, R4). Until R4's tables exist they are returned to the caller (the evaluation)
-and not stored: ``extraction_proposals`` has no ``relation`` kind.
+status (MVP2 2, R4). R4 stores a relation as a claim with a relation predicate through
+``world_state.relationships.apply_relation(RelationInput(claim, status))``: ``current`` an
+ordinary claim, ``possible`` a hedged one, ``former`` ending the current relationship or kept as
+history; no new proposal kind and no migration. ``as_claim`` gives a verified relation in that
+shape: the claim (subject, relation predicate, qualifier, the object entity as its value, the
+quote, the person's name as the value span) and the status. R4 connects it when it switches
+from scripted models; until then the relations are returned to the caller and not stored.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
@@ -52,9 +57,11 @@ from autonoetic.extraction.verify import (
     ChunkText,
     Rejection,
     Span,
+    VerifiedClaim,
     VerifiedEntity,
     VerifiedRelation,
     _Batch,
+    qualifier_key,
     verify_batch,
 )
 from autonoetic.llm_gateway.types import Message
@@ -445,6 +452,37 @@ def verify_relations(
     return RelationResult(relations, list(added.entities), rejections)
 
 
+@dataclass(frozen=True)
+class RelationClaim:
+    """A relation as R4's ``apply_relation`` takes it (``RelationInput``): the claim, with the
+    relation predicate and the object entity as its value, and the relation's status."""
+
+    claim: VerifiedClaim
+    status: RelationStatus
+
+
+def as_claim(relation: VerifiedRelation, entities: Mapping[str, VerifiedEntity]) -> RelationClaim:
+    """A verified relation as a claim (subject, relation predicate, object) plus its status, the
+    same claim shape as an entity-valued claim of the main answer. ``entities``: the batch's
+    verified entities by ref (the main answer's and the relation call's)."""
+    target = entities[relation.object_ref]
+    claim = VerifiedClaim(
+        subject_ref=relation.subject_ref,
+        predicate=relation.predicate,
+        qualifier_key=qualifier_key(relation.qualifier),
+        value={"type": "entity", "ref": relation.object_ref, "name": target.name},
+        value_display=target.name,
+        object_ref=relation.object_ref,
+        temporal=None,
+        hearsay=False,
+        evidence=relation.evidence,
+        value_span=relation.name_span,  # DS2 rule 2: a role is spanned on the person's name
+        confidence=relation.confidence,
+        components={},
+    )
+    return RelationClaim(claim, relation.status)
+
+
 def proposal(relation: VerifiedRelation, evidence: EvidenceSpan) -> RelationProposal:
     """The contract's ``RelationProposal`` for a verified relation (owner = subject)."""
     return RelationProposal(
@@ -465,8 +503,10 @@ __all__ = [
     "DraftRelation",
     "DraftRelations",
     "EntityType",
+    "RelationClaim",
     "RelationResult",
     "VerifiedRelation",
+    "as_claim",
     "build_relation_messages",
     "proposal",
     "verify_relations",

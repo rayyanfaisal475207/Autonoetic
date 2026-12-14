@@ -16,6 +16,7 @@ from autonoetic.extraction.prompt import PromptChunk
 from autonoetic.extraction.relations import (
     RELATIONS_PROMPT_ID,
     DraftRelations,
+    as_claim,
     build_relation_messages,
     proposal,
     verify_relations,
@@ -307,3 +308,34 @@ def test_v2_prompt_is_selected_by_version_and_v1_stays_the_default() -> None:
 
 def test_v2_is_a_setting() -> None:
     assert Settings(_env_file=None, extraction_relations="2").extraction_relations == "2"  # type: ignore[call-arg]
+
+
+def test_a_relation_is_a_claim_with_a_relation_predicate_and_its_status() -> None:
+    """R4 stores a relation through apply_relation(RelationInput(claim, status)): the claim
+    names the subject, the relation predicate and the object entity as its value."""
+    draft = DraftExtraction.model_validate({"document_kind": "official", "entities": V2_ENTITIES})
+    main = verify_batch(
+        draft, [V2_CHUNK], anchor=ANCHOR, timezone=TZ, self_name_key=None, self_email=None
+    )
+    answer = DraftRelations.model_validate(
+        {
+            "relations": [
+                _relation("p1", "member_of", "e2", OWNER_LINE, status="possible"),
+                _relation("e1", "supervised_by", "p1", OWNER_LINE, qualifier="Owner"),
+            ]
+        }
+    )
+    found = verify_relations(
+        answer, main.entities, [V2_CHUNK], anchor=ANCHOR, timezone=TZ, version="2"
+    )
+    entities = {e.ref: e for e in list(main.entities) + found.entities}
+    by_predicate = {r.predicate.value: as_claim(r, entities) for r in found.relations}
+    works = by_predicate["works_on"]
+    assert works.status is RelationStatus.POSSIBLE
+    assert (works.claim.subject_ref, works.claim.object_ref) == ("e2", "p1")
+    assert works.claim.value == {"type": "entity", "ref": "p1", "name": "portal"}
+    assert works.claim.value_span.text == "Sam Park"  # the role is spanned on the name
+    owner = by_predicate["supervised_by"]
+    assert owner.status is RelationStatus.CURRENT
+    assert (owner.claim.subject_ref, owner.claim.object_ref) == ("p1", "e1")
+    assert owner.claim.qualifier_key == "owner" and owner.claim.value_display == "Tom Lee"
