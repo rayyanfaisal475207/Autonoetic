@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
 import { ExplanationPanel } from "@/components/chat/explanation-panel";
+import { UndoRating } from "@/components/feedback/undo-rating";
 import { InfoTypeBadge, Markers } from "@/components/memory/info-type";
 import { PanelError, Pending } from "@/components/panel-state";
 import {
@@ -20,9 +21,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, type ChatMessage, describeError, queryKeys, sendFeedback, unwrap } from "@/lib/api";
+import { api, type ChatMessage, describeError, type FeedbackOut, queryKeys, sendFeedback, unwrap } from "@/lib/api";
 import { abstention, askStream, regenerateStream, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
 import { disclosureText } from "@/lib/explanation";
+import { undoneText, USEFUL_TEXT } from "@/lib/feedback";
 import { infoTypeLabel, markerView } from "@/lib/memory";
 import { cn } from "@/lib/utils";
 
@@ -97,15 +99,34 @@ function Chips({
 }
 
 function Feedback({ messageId }: { messageId: string }) {
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<FeedbackOut | null>(null);
+  const [undone, setUndone] = useState<string | null>(null);
   const useful = useMutation({
     mutationFn: (type: "relevant" | "not_relevant") =>
       sendFeedback({ target_type: "message", target_id: messageId, feedback_type: type }),
-    onSuccess: () => setSent(true),
+    onSuccess: (out) => {
+      setSent(out);
+      setUndone(null);
+    },
   });
-  if (sent) return <p className="text-xs text-muted-foreground" role="status">Thanks for the feedback.</p>;
+  if (sent) {
+    return (
+      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+        <p role="status">Thanks for the feedback.</p>
+        <UndoRating
+          rating={sent}
+          what="this answer"
+          onUndone={(restored) => {
+            setSent(null);
+            setUndone(undoneText(restored, "this answer", USEFUL_TEXT));
+          }}
+        />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      {undone ? <p role="status">{undone}</p> : null}
       <span id={`useful-${messageId}`}>Was this useful?</span>
       <Button size="sm" variant="ghost" aria-describedby={`useful-${messageId}`} onClick={() => useful.mutate("relevant")}>
         Yes

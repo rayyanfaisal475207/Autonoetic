@@ -564,6 +564,48 @@ def test_feedback_rerank_rows_never_cross_users(
         )  # cascaded from the signature
 
 
+def test_an_undo_names_only_its_own_users_rating(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 10: an undo event's key carries ``user_id``, so even a direct insert can't undo
+    another user's rating; a user's own undo is fine and cascades with the rating."""
+    a, b = tenants
+    rating = (
+        "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+        " feedback_type, handler_status, response, created_at) VALUES (:id, :u, :k, 'message',"
+        " :t, 'relevant', 'pending', '{}'::jsonb, now())"
+    )
+    undo = (
+        "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+        " feedback_type, handler_status, response, created_at, undoes) VALUES (gen_random_uuid(),"
+        " :u, :k, 'message', :t, 'undo', 'applied', '{}'::jsonb, now(), :r)"
+    )
+    mine, target = uuid4(), uuid4()
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(rating), {"id": mine, "u": a.user_id, "k": f"r-{mine}", "t": target})
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+        session.execute(text(undo), {"u": b.user_id, "k": f"undo:{mine}", "t": target, "r": mine})
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert (
+            session.execute(
+                text("SELECT count(*) FROM feedback_events WHERE id = :r"), {"r": mine}
+            ).scalar_one()
+            == 0
+        )
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(undo), {"u": a.user_id, "k": f"undo:{mine}", "t": target, "r": mine})
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(undo), {"u": a.user_id, "k": "again", "t": target, "r": mine})
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text("DELETE FROM feedback_events WHERE id = :r"), {"r": mine})
+        assert (
+            session.execute(
+                text("SELECT count(*) FROM feedback_events WHERE undoes = :r"), {"r": mine}
+            ).scalar_one()
+            == 0
+        )  # cascaded from the rating
+
+
 def test_relationship_versions_and_corrections_are_append_only(
     database: Database, tenants: tuple[Tenant, Tenant]
 ) -> None:
@@ -849,7 +891,8 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
 
 
 def _chat(database: Database, owner: Tenant) -> dict[str, object]:
-    """A conversation of the owner's with one answer, written directly."""
+    """A conversation of the owner's with one answer and a rating of it given just now (still
+    undoable, MVP2 10), written directly."""
     with database.owner.begin() as conn:
         chat_id = conn.execute(
             text(
@@ -865,7 +908,16 @@ def _chat(database: Database, owner: Tenant) -> dict[str, object]:
             ),
             {"u": owner.user_id, "s": chat_id},
         ).scalar_one()
-    return {"chat_session_id": chat_id, "message_id": message_id}
+        feedback_id = conn.execute(
+            text(
+                "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+                " feedback_type, handler_status, response, created_at) VALUES (gen_random_uuid(),"
+                " :u, 'private-rating', 'message', :m, 'relevant', 'pending', '{}'::jsonb, now())"
+                " RETURNING id"
+            ),
+            {"u": owner.user_id, "m": message_id},
+        ).scalar_one()
+    return {"chat_session_id": chat_id, "message_id": message_id, "feedback_id": feedback_id}
 
 
 def _insight(database: Database, owner: Tenant) -> dict[str, object]:
@@ -1075,6 +1127,12 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " JOIN chat_messages m ON m.session_id = s.id WHERE s.id = :s GROUP BY s.title",
         s=foreign["chat_session_id"],
     ) == [("Private", 1)]
+    # ...B's rating was not undone (MVP2 10)...
+    assert owner_rows(
+        database,
+        "SELECT count(*) FROM feedback_events WHERE undoes = :f",
+        f=foreign["feedback_id"],
+    ) == [(0,)]
     # ...B's feed item is still unread and B's snooze still in effect...
     assert owner_rows(
         database, "SELECT status FROM notifications WHERE id = :n", n=foreign["notification_id"]

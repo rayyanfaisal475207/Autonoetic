@@ -1100,6 +1100,7 @@ class FeedbackEvent(Base):
     handler_status: Mapped[str] = mapped_column(Text)
     response: Mapped[dict[str, Any]]
     created_at: Mapped[datetime]
+    undoes: Mapped[UUID | None] = mapped_column(default=None)  # an undo's rating (0037)
 
 
 # --- Suggestion v0 (migration 0015, MVP1 10) ------------------------------------------------------

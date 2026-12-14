@@ -1,6 +1,6 @@
 """MVP2 10 feedback rules without a database: Beta-smoothed weights, idempotent ratings, query
-signatures, one-hop generalization, the reranker's reorder, the rebuild comparison and the
-explanation trust aggregates."""
+signatures, one-hop generalization, the reranker's reorder, the rebuild comparison, the
+explanation trust aggregates and undo."""
 
 import random
 import time
@@ -28,7 +28,10 @@ from autonoetic.feedback.model import (
     item_key,
     multiplier,
     nearest,
+    set_relevance,
+    set_trust,
     signature_id,
+    standing,
     trust_score,
     trust_scores,
     unit,
@@ -283,3 +286,80 @@ def test_a_convincing_rating_never_touches_signatures_or_weights() -> None:
     assert state.signatures == before.signatures and state.weights == before.weights
     assert state.examples == before.examples
     assert compare(before, state).tables == {"explanation_trust": 1}
+
+
+# --- undo (MVP2 10 build list) -------------------------------------------------------------------
+
+
+def test_setting_a_rating_back_restores_the_counts() -> None:
+    state = FeedbackState()
+    answer, ref = UUID(int=10), UUID(int=20)
+    sid = assign_signature(state, USER, answer, fixed([1.0, 0.0]))
+    apply_relevance(state, sid, answer, ref, "not_relevant", DOC)
+    before = state.copy()
+    apply_relevance(state, sid, answer, ref, "relevant", DOC)
+    assert set_relevance(state, sid, answer, ref, "not_relevant", DOC)  # undo of "relevant"
+    assert state.weights == before.weights and state.relevance == before.relevance
+    assert not set_relevance(state, sid, answer, ref, "not_relevant", DOC)  # nothing to move
+    assert set_relevance(state, sid, answer, ref, None, DOC)  # undo of the first rating
+    assert state.weights == {} and state.relevance == {}
+    assert state.signatures == before.signatures  # the question keeps its signature
+
+
+def test_standing_keeps_a_repeated_rating_in_its_first_week() -> None:
+    w1, w2, w3 = date(2026, 11, 30), date(2026, 12, 7), date(2026, 12, 14)
+    assert standing([]) is None
+    assert standing([("convincing", w1), ("convincing", w2)]) == ("convincing", w1)
+    assert standing([("convincing", w1), ("partial", w2), ("partial", w3)]) == ("partial", w2)
+    # The live path and a replay agree: the third rating moves the count from week 1.
+    state = FeedbackState()
+    for label, week in (("convincing", w1), ("convincing", w2)):
+        apply_trust(state, "message", UUID(int=1), label, week)
+    assert state.ratings[("message", UUID(int=1))] == standing(
+        [("convincing", w1), ("convincing", w2)]
+    )
+    apply_trust(state, "message", UUID(int=1), "not_convincing", w3)
+    assert state.trust == {("answer", w3): (0, 0, 1)}
+
+
+def test_undoing_a_trust_rating_restores_the_rating_it_replaced() -> None:
+    w1, w2 = date(2026, 12, 7), date(2026, 12, 14)
+    state = FeedbackState()
+    apply_trust(state, "suggestion", UUID(int=2), "partial", w1)
+    before = state.copy()
+    apply_trust(state, "suggestion", UUID(int=2), "not_convincing", w2)
+    assert set_trust(state, "suggestion", UUID(int=2), ("partial", w1))
+    assert state.trust == before.trust and state.ratings == before.ratings
+    assert set_trust(state, "suggestion", UUID(int=2), None)
+    assert state.trust == {} and state.ratings == {}
+
+
+def test_a_log_with_undos_rebuilds_to_the_state_built_event_by_event() -> None:
+    """TC-4.17-05 with undo: undoing the current rating of a target (as the API allows) and
+    replaying the log without the undone ratings give the same state."""
+    rng = random.Random(11)  # noqa: S311 - a fixed test sequence
+    answers = [UUID(int=600 + i) for i in range(4)]
+    refs = [UUID(int=700 + i) for i in range(3)]
+    items = {ref: CitedItem(f"item:{ref.int % 2}", "source:s") for ref in refs}
+    vectors = {a: [1.0, 0.1 * i] for i, a in enumerate(answers)}
+    log: list[tuple[int, UUID, UUID, str]] = []  # (event, answer, ref, label)
+    undone: set[int] = set()
+    live = FeedbackState()
+    for event in range(80):
+        answer, ref = rng.choice(answers), rng.choice(refs)
+        current = [e for e in log if e[1:3] == (answer, ref) and e[0] not in undone]
+        sid = assign_signature(live, USER, answer, fixed(vectors[answer]))
+        if current and rng.random() < 0.3:  # undo the target's current rating
+            undone.add(current[-1][0])
+            restored = current[-2][3] if len(current) > 1 else None
+            set_relevance(live, sid, answer, ref, restored, items[ref])
+            continue
+        label = rng.choice(["relevant", "not_relevant"])
+        log.append((event, answer, ref, label))
+        apply_relevance(live, sid, answer, ref, label, items[ref])
+    rebuilt = FeedbackState()
+    for event, answer, ref, label in log:
+        sid = assign_signature(rebuilt, USER, answer, fixed(vectors[answer]))
+        if event not in undone:
+            apply_relevance(rebuilt, sid, answer, ref, label, items[ref])
+    assert undone and compare(live, rebuilt).mismatches == 0

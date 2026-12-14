@@ -38,12 +38,13 @@ function stubStream(frames: object[]) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ChatView", () => {
-  it("streams an answer, then shows it with a citation chip and feedback", async () => {
+  it("streams an answer, then shows it with a citation chip and feedback that can be undone", async () => {
     let messages: ChatMessage[] = [];
     const calls = mockApi({
       "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
       "GET /api/v1/chat/sessions/s1/messages": () => ({ status: 200, body: messages }),
-      "POST /api/v1/feedback": { status: 200, body: { id: "f1", target_type: "message", target_id: "m2", feedback_type: "relevant", handler_status: "pending", result: {}, replayed: false } },
+      "POST /api/v1/feedback": { status: 200, body: { id: "f1", target_type: "message", target_id: "m2", feedback_type: "relevant", handler_status: "pending", result: {}, replayed: false, undo_until: "2999-01-01T00:00:00Z" } },
+      "POST /api/v1/feedback/f1/undo": { status: 200, body: { id: "u1", target_type: "message", target_id: "m2", feedback_type: "undo", handler_status: "applied", result: { undone_id: "f1", restored: "not_relevant" }, replayed: false } },
     });
     stubStream([
       { event: "run.started", run_id: "r1", workflow: "cross_source_qa" },
@@ -69,6 +70,18 @@ describe("ChatView", () => {
     const feedback = calls.find((c) => c.path === "/api/v1/feedback")!;
     expect(feedback.body).toEqual({ target_type: "message", target_id: "m2", feedback_type: "relevant" });
     expect(feedback.idempotencyKey).toBeTruthy();
+
+    // Undo within ten minutes: the earlier rating counts again, and the question is back.
+    expect(await screen.findByText("Thanks for the feedback.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo your rating of this answer" }));
+    expect(await screen.findByText("Undone. Your earlier rating of this answer counts again: not useful.")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(screen.getByRole("button", { name: "Yes" })).toBeInTheDocument();
+    const undo = calls.find((c) => c.path === "/api/v1/feedback/f1/undo")!;
+    expect(undo.method).toBe("POST");
+    expect(undo.idempotencyKey).toBeTruthy();
   });
 
   it("labels each statement's kind of information and its uncertainty, conflict and stale markers", async () => {

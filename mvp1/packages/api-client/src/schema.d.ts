@@ -1165,6 +1165,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feedback/{feedback_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Feedback
+         * @description Undo one of the caller's relevance or convincing ratings within ten minutes of giving
+         *     it (MVP2 10): the target's previous rating (or none) counts again.
+         */
+        post: operations["undo_feedback_api_v1_feedback__feedback_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -3376,6 +3397,8 @@ export interface components {
             target_id: string;
             /** Target Type */
             target_type: string;
+            /** Undo Until */
+            undo_until?: string | null;
         };
         /** FeedbackSummaryOut */
         FeedbackSummaryOut: {
@@ -6967,6 +6990,37 @@ export interface operations {
                 "application/json": components["schemas"]["FeedbackIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_feedback_api_v1_feedback__feedback_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

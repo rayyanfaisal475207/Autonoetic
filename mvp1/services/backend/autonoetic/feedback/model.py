@@ -32,6 +32,13 @@ rating per explanation winning (in the week it was given), and
 ``trust = (yes + 0.5 * partial + 1) / (n + 2)`` per user and explanation type
 (:func:`trust_score`). It never touches a signature or a weight: "not convincing" leaves
 retrieval exactly as it was (main plan QA case 3).
+
+**Undo (within :data:`UNDO_WINDOW`).** A relevance or convincing rating can be undone for ten
+minutes after it was given, by a compensating event (the rating itself is never changed). Only
+the target's current rating can be undone; the target's rating is then what it was before
+(the rating it superseded, or none), and the counts move back (:func:`set_relevance`,
+:func:`set_trust`). Replaying the log without the undone ratings gives the same state. An undone
+citation rating keeps its question's signature assignment: only counts move.
 """
 
 import math
@@ -53,6 +60,7 @@ TRUST = {"convincing": 0, "partial": 1, "not_convincing": 2}  # label -> index i
 EXPLANATION_TYPES = {"message": "answer", "suggestion": "suggestion"}  # target type -> type
 SIGNATURE_NAMESPACE = uuid5(AUTONOETIC_NAMESPACE, "query_signature")
 TOLERANCE = 1e-9  # vectors that differ less than this are the same in a rebuild comparison
+UNDO_WINDOW = timedelta(minutes=10)  # a rating can be undone this long after it was given
 
 WeightKey = tuple[UUID, str, str]  # (signature, scope "item" | "source", key)
 TrustKey = tuple[str, date]  # (explanation type, ISO week's Monday)
@@ -199,13 +207,29 @@ def apply_relevance(
     False when it changes nothing (the same rating again)."""
     if label not in RELEVANCE:
         raise ValueError(f"not a relevance rating: {label}")
+    return set_relevance(state, sid, answer_id, ref, label, item)
+
+
+def set_relevance(
+    state: FeedbackState,
+    sid: UUID,
+    answer_id: UUID,
+    ref: UUID,
+    label: str | None,
+    item: CitedItem,
+) -> bool:
+    """Make ``label`` the cited item's rating (``None``: not rated), moving the counts: a new
+    rating, or an undo restoring the one before. False when it changes nothing."""
     previous = state.relevance.get((answer_id, ref))
     if previous == label:
         return False
     if previous is not None:
         _count(state, sid, item, previous, -1)
-    _count(state, sid, item, label, +1)
-    state.relevance[(answer_id, ref)] = label
+    if label is None:
+        state.relevance.pop((answer_id, ref), None)
+    else:
+        _count(state, sid, item, label, +1)
+        state.relevance[(answer_id, ref)] = label
     return True
 
 
@@ -273,15 +297,40 @@ def apply_trust(
     rating per explanation wins. False when it changes nothing (the same rating again)."""
     if label not in TRUST:
         raise ValueError(f"not a convincing rating: {label}")
-    kind = EXPLANATION_TYPES[target_type]
     previous = state.ratings.get((target_type, target_id))
     if previous is not None and previous[0] == label:
         return False
+    return set_trust(state, target_type, target_id, (label, week))
+
+
+def set_trust(
+    state: FeedbackState, target_type: str, target_id: UUID, rating: tuple[str, date] | None
+) -> bool:
+    """Make ``rating`` (label, week) the explanation's rating (``None``: not rated), moving the
+    counts: a new rating, or an undo restoring the one before. False when it changes nothing."""
+    kind = EXPLANATION_TYPES[target_type]
+    previous = state.ratings.get((target_type, target_id))
+    if previous == rating:
+        return False
     if previous is not None:
         _tally(state, (kind, previous[1]), previous[0], -1)
-    _tally(state, (kind, week), label, +1)
-    state.ratings[(target_type, target_id)] = (label, week)
+    if rating is None:
+        state.ratings.pop((target_type, target_id), None)
+    else:
+        _tally(state, (kind, rating[1]), rating[0], +1)
+        state.ratings[(target_type, target_id)] = rating
     return True
+
+
+def standing(ratings: Iterable[tuple[str, date]]) -> tuple[str, date] | None:
+    """What one target's ratings (label, week given, in the order given) count as: the latest
+    label, in the week of the first of the latest ratings in a row with that label (a repeat
+    changes nothing, so the count stays where it was). ``None`` without ratings."""
+    out: tuple[str, date] | None = None
+    for label, week in ratings:
+        if out is None or out[0] != label:
+            out = (label, week)
+    return out
 
 
 def trust_score(yes: int, partial: int, no: int) -> float:

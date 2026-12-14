@@ -2,6 +2,20 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-15 — MVP2 10 undo of a rating (REQ-4.17-05)
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /feedback/{feedback_id}/undo` | Undoes one of the user's relevance (`relevant`, `not_relevant`) or convincing (`convincing`, `partial`, `not_convincing`) ratings within 10 minutes of giving it. The undo is a feedback event of its own (`feedback_type: "undo"`; the rating is kept unchanged): the target's rating is what it was before, the rating it superseded or none (`result.restored`), and the weights (`weights_changed`, `item_weight`) or trust (`trust_changed`, `trust`) are recomputed from it. Answers `FeedbackOut`. Idempotent: undoing the same rating again returns the first undo with `replayed: true`. 409 `conflict` when the 10 minutes have passed or a later rating of the same target replaced it (undo that one instead); 422 for any other feedback; 404 for an unknown or another user's rating. Accepts `Idempotency-Key`; `feedback` rate-limit class. |
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `POST /feedback` | `FeedbackOut` gains `undo_until`: until when a relevance or convincing rating can be undone (`null` for other feedback). |
+
 ## 2026-12-13 — MVP2 8 meeting briefs (REQ-4.12-01 to REQ-4.12-17)
 
 Meeting briefs: a brief for a calendar event, a project or both, built by the typed brief pipeline. Every item cites its evidence; nothing comes from a source not allowed for planning; participants are described only by cited relationships (no person summary).

@@ -14,6 +14,9 @@ PERF-11; TC-4.17-04, TC-4.17-05).
 * "Not convincing" leaves signatures and weights exactly as they were and counts in the trust
   aggregate per explanation type (QA case 3; REQ-4.17-09).
 * Deleting the conversation rebuilds the rest: no example question or rating of it is left.
+* A relevance or convincing rating can be undone within ten minutes: the superseded rating (or
+  none) counts again, the weights or trust move back, a repeat is idempotent, and the rebuild
+  from the log agrees; later, or for a rating already replaced, undo is refused.
 * The reranker adds well under 300 ms with the stub embedder and a large feedback history.
 """
 
@@ -21,7 +24,7 @@ import statistics
 import time
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -46,7 +49,7 @@ from autonoetic.feedback.store import (
     trust_summary,
 )
 from autonoetic.retrieval.retrievers import Candidate
-from tests.integration.helpers import Tenant, owner_rows
+from tests.integration.helpers import PASSWORD, Tenant, owner_rows
 from tests.integration.test_answers import (  # noqa: F401 - fixtures
     Answers,
     answers,
@@ -459,3 +462,157 @@ def test_the_reranker_adds_well_under_300_ms(pipe: Pipeline, tenant: Tenant) -> 
     p95 = statistics.quantiles(timings, n=20)[-1]
     print(f"PERF-11 reranker: p95 {p95:.1f} ms, median {statistics.median(timings):.1f} ms")
     assert p95 <= 300
+
+
+# --- undo within ten minutes (MVP2 10 build list) -----------------------------------------------
+
+
+def undo(client: TestClient, event_id: str, key: str | None = None) -> Any:
+    headers = {"Idempotency-Key": key} if key else {}
+    return client.post(f"/api/v1/feedback/{event_id}/undo", headers=headers)
+
+
+def rebuilt_clean(pipe: Pipeline, tenant: Tenant) -> None:
+    """The stored rows equal a replay of the feedback log (TC-4.17-05)."""
+    embed = embedder_questions(pipe.embedder)
+    with tenant_transaction(pipe.db.sync, tenant.user_id) as session:
+        diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
+    assert diff.mismatches == 0, diff
+
+
+def test_undo_restores_the_superseded_rating_and_its_weights(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    setup(pipe, tenant, script, answers)
+    _, answer = ask(chat, QUESTION)
+    ref = answer["citations"][0]["evidence_ref"]
+    first = rate(chat, "u-1", answer, ref, "not_relevant")
+    assert first["undo_until"] is not None
+    stored = weights(pipe, tenant)
+    flipped = rate(chat, "u-2", answer, ref, "relevant")
+    assert [(r[3], r[4]) for r in weights(pipe, tenant)] == [(1, 0)]
+
+    undone = undo(chat, flipped["id"], "undo-1")
+    assert undone.status_code == 200, undone.text
+    body = undone.json()
+    assert body["feedback_type"] == "undo" and body["handler_status"] == "applied"
+    assert body["target_id"] == answer["id"] and body["undo_until"] is None
+    result = body["result"]
+    assert result["undone_id"] == flipped["id"] and result["restored"] == "not_relevant"
+    assert result["weights_changed"] is True and result["item_weight"] == pytest.approx(-1 / 3)
+    assert weights(pipe, tenant) == stored  # the weights recomputed from the restored rating
+    rebuilt_clean(pipe, tenant)
+
+    # Idempotent: the same request is replayed; another key gets the first undo back.
+    replayed = undo(chat, flipped["id"], "undo-1")
+    assert replayed.headers["idempotent-replayed"] == "true" and replayed.json() == body
+    again = undo(chat, flipped["id"], "undo-2")
+    assert again.status_code == 200 and again.json() == {**body, "replayed": True}
+    assert weights(pipe, tenant) == stored
+
+    # The superseded rating is current again, so it can be undone too: no rating is left.
+    second = undo(chat, first["id"], "undo-3").json()
+    assert second["result"]["restored"] is None and second["result"]["item_weight"] == 0
+    assert weights(pipe, tenant) == []
+    rebuilt_clean(pipe, tenant)
+    # A new rating counts as usual afterwards.
+    rate(chat, "u-3", answer, ref, "not_relevant")
+    assert [(r[3], r[4]) for r in weights(pipe, tenant)] == [(0, 1)]
+    rebuilt_clean(pipe, tenant)
+    # The undone ratings are kept unchanged (events are immutable); each undo is an event.
+    rows = owner_rows(
+        pipe.db,
+        "SELECT feedback_type, count(*) FROM feedback_events WHERE user_id = :u"
+        " GROUP BY feedback_type ORDER BY feedback_type",
+        u=tenant.user_id,
+    )
+    assert [tuple(r) for r in rows] == [("not_relevant", 2), ("relevant", 1), ("undo", 2)]
+
+
+def test_undo_is_refused_after_ten_minutes_and_for_a_replaced_rating(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    setup(pipe, tenant, script, answers)
+    _, answer = ask(chat, QUESTION)
+    ref = answer["citations"][0]["evidence_ref"]
+    replaced = rate(chat, "r-1", answer, ref, "not_relevant")
+    current = rate(chat, "r-2", answer, ref, "relevant")
+
+    superseded = undo(chat, replaced["id"])
+    assert superseded.status_code == 409 and superseded.json()["code"] == "conflict"
+    assert "later rating" in superseded.json()["detail"]
+
+    pipe.clock.advance(timedelta(minutes=10))
+    within = rate(chat, "r-3", answer, ref, "not_relevant")
+    pipe.clock.advance(timedelta(minutes=10))
+    assert undo(chat, within["id"]).status_code == 200  # exactly ten minutes: still allowed
+    late = undo(chat, current["id"])  # given twenty minutes ago
+    assert late.status_code == 409 and late.json()["code"] == "conflict"
+    assert "no longer be undone" in late.json()["detail"]
+    assert [(r[3], r[4]) for r in weights(pipe, tenant)] == [(1, 0)]
+    rebuilt_clean(pipe, tenant)
+
+    # Only relevance and convincing ratings: not an undo itself, nor an unknown ID.
+    whole = feedback(
+        chat, "w-1", target_type="message", target_id=answer["id"], feedback_type="relevant"
+    ).json()
+    undone = undo(chat, whole["id"]).json()
+    assert undone["result"] == {"undone_id": whole["id"], "restored": None}  # stored only
+    refused = undo(chat, undone["id"])
+    assert refused.status_code == 422 and refused.json()["code"] == "validation_failed"
+    assert undo(chat, str(uuid4())).status_code == 404
+
+
+def test_undo_of_a_convincing_rating_restores_trust_and_the_rebuild_agrees(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    setup(pipe, tenant, script, answers)
+    _, answer = ask(chat, QUESTION)
+
+    def trust(key: str, label: str) -> dict[str, Any]:
+        response = feedback(
+            chat, key, target_type="message", target_id=answer["id"], feedback_type=label
+        )
+        assert response.status_code == 200, response.text
+        out: dict[str, Any] = response.json()
+        return out
+
+    def rows() -> list[tuple[Any, ...]]:
+        return [
+            tuple(r)
+            for r in owner_rows(
+                pipe.db,
+                "SELECT week, yes, partial, no FROM explanation_trust WHERE user_id = :u"
+                " ORDER BY week",
+                u=tenant.user_id,
+            )
+        ]
+
+    first = trust("t-1", "convincing")
+    second = trust("t-2", "not_convincing")
+    week = rows()[0][0]
+    assert rows() == [(week, 0, 0, 1)]
+    restored = undo(chat, second["id"]).json()["result"]
+    assert restored["restored"] == "convincing" and restored["trust_changed"] is True
+    assert restored["trust"] == pytest.approx(2 / 3)
+    assert rows() == [(week, 1, 0, 0)]
+    rebuilt_clean(pipe, tenant)
+    cleared = undo(chat, first["id"]).json()["result"]
+    assert cleared["restored"] is None and cleared["trust"] == pytest.approx(0.5)
+    assert rows() == []
+    rebuilt_clean(pipe, tenant)
+
+    # A repeat in a later week leaves the count where it was, so a change of mind after it
+    # moves the count from the first week: the live rows equal the rebuild.
+    def next_week() -> None:
+        pipe.clock.advance(timedelta(days=7))
+        login = chat.post("/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD})
+        assert login.status_code == 204
+
+    trust("t-3", "convincing")
+    next_week()
+    assert trust("t-4", "convincing")["result"]["trust_changed"] is False
+    next_week()
+    trust("t-5", "not_convincing")
+    assert [r[1:] for r in rows()] == [(0, 0, 1)] and rows()[0][0] > week
+    rebuilt_clean(pipe, tenant)

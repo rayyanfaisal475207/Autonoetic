@@ -4513,6 +4513,18 @@
           "target_type": {
             "title": "Target Type",
             "type": "string"
+          },
+          "undo_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Until"
           }
         },
         "required": [
@@ -11251,6 +11263,47 @@
           }
         },
         "summary": "Give Feedback"
+      }
+    },
+    "/api/v1/feedback/{feedback_id}/undo": {
+      "post": {
+        "description": "Undo one of the caller's relevance or convincing ratings within ten minutes of giving\nit (MVP2 10): the target's previous rating (or none) counts again.",
+        "operationId": "undo_feedback_api_v1_feedback__feedback_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedback_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feedback Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Feedback"
       }
     },
     "/api/v1/health": {
