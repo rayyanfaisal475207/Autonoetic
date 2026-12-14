@@ -4,7 +4,13 @@ refs mapped to evidence IDs, uncited items dropped) and judge_brief/v1 checks it
 from datetime import UTC, date, datetime
 from uuid import UUID
 
-from autonoetic.briefs.judge import JudgeAnswer, JudgeItem, build_judge_messages, verdicts
+from autonoetic.briefs.judge import (
+    JudgeAnswer,
+    JudgeItem,
+    build_judge_messages,
+    judged_items,
+    verdicts,
+)
 from autonoetic.briefs.prompt import (
     AnswerChange,
     AnswerParticipant,
@@ -215,3 +221,70 @@ def test_the_brief_routes_and_prompt_versions_have_defaults() -> None:
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.brief_prompt_version == "1"
     assert settings.brief_judge_prompt_version == "1"
+
+
+def test_brief_v2_never_writes_a_value_that_is_not_current_and_v1_stays_the_default() -> None:
+    def system(*version: str) -> str:
+        return " ".join(build_brief_messages(_pack(), *version)[0].content.split())
+
+    v1, v2 = system(), system("2")
+    assert v1 == system("1")
+    assert "name it only as one side of a conflict" in v1 and "never write it anywhere" not in v1
+    assert "name it only as one side of a conflict" not in v2
+    assert "never write it anywhere in the brief" in v2
+    assert "not as history" in v2
+    assert "The only earlier value a brief may name is the before value of a listed change" in v2
+    assert "values that are not current are not a conflict" in v2
+    # everything else is v1's
+    assert 'A commitment marked "owner uncertain" has no known owner' in v2
+
+
+def test_judge_v2_leaves_out_questions_and_participant_roles() -> None:
+    items = [
+        JudgeItem("I1", "talking_point 0", "Midterm on Thursday 23 April 2026.", ("E2",)),
+        JudgeItem("I2", "question 0", "Which midterm date holds?", ("E3",)),
+        JudgeItem("I3", "participant 1", "FYP supervisor", ("E1",)),
+        JudgeItem("I4", "narrative", "The midterm is on Thursday 23 April 2026.", ("E2",)),
+    ]
+    assert judged_items(items) == items
+    assert [i.item_id for i in judged_items(items, "2")] == ["I1", "I4"]
+
+
+def test_the_brief_prompt_versions_are_settings() -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None, brief_prompt_version="2", brief_judge_prompt_version="2"
+    )
+    assert (settings.brief_prompt_version, settings.brief_judge_prompt_version) == ("2", "2")
+
+
+def test_brief_v2_removes_sentences_that_state_a_value_that_is_not_current() -> None:
+    pack = _pack()
+    stale = next(f for f in pack.facts if not f.current)
+    current = next(f for f in pack.facts if f.current and f.due is not None)
+    change = pack.changes[0]
+    answer = BriefAnswer(
+        meeting_purpose=AnswerText(text="Review the sprint.", refs=["E1"]),
+        talking_points=[
+            AnswerText(text=f"It is on {current.value}.", refs=[current.ref]),
+            AnswerText(text=f"It was previously {stale.value}.", refs=[stale.ref]),
+        ],
+        narrative=AnswerText(
+            text=f"The date is {current.value}. It replaced {stale.value}.", refs=[current.ref]
+        ),
+        questions=[
+            AnswerQuestion(text=f"Is {stale.value} still right?", reason="missing_evidence")
+        ],
+        changes=[
+            AnswerChange(ref=change.ref, description=f"{change.before} became {change.after}.")
+        ],
+    )
+    v1 = to_draft(answer, pack).draft
+    assert len(v1.talking_points) == 2 and v1.questions
+    composed = to_draft(answer, pack, "2")
+    v2 = composed.draft
+    assert [t.text for t in v2.talking_points] == [f"It is on {current.value}."]
+    assert v2.narrative is not None and v2.narrative.text == f"The date is {current.value}."
+    assert v2.questions == []
+    # a listed change may name its own before value: it marks it as replaced
+    assert v2.changes_since_last[0].description == f"{change.before} became {change.after}."
+    assert any(d.startswith("stale: 3 sentence") for d in composed.dropped)

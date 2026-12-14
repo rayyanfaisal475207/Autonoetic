@@ -48,13 +48,17 @@ from typing import Any
 import httpx
 from autonoetic.briefs.judge import (
     JUDGE_BRIEF_PROMPT_ID,
+    JUDGE_BRIEF_PROMPT_VERSIONS,
+    NOT_JUDGED,
     JudgeAnswer,
     JudgeItem,
     build_judge_messages,
+    judged_items,
     verdicts,
 )
 from autonoetic.briefs.prompt import (
     BRIEF_PROMPT_ID,
+    BRIEF_PROMPT_VERSIONS,
     AnswerChange,
     AnswerQuestion,
     BriefAnswer,
@@ -538,11 +542,28 @@ def _call(
     return value, Timed(round(time.perf_counter() - started, 3))
 
 
+@dataclass(frozen=True)
+class Versions:
+    """The prompt versions a scorecard run uses (``brief`` and ``judge_brief``)."""
+
+    brief: str = "1"
+    judge: str = "1"
+
+
 def run_instance(
-    gateway: LlmGateway, built: Built, row: dict[str, Any], *, judge: bool = True
+    gateway: LlmGateway,
+    built: Built,
+    row: dict[str, Any],
+    *,
+    judge: bool = True,
+    versions: Versions = Versions(),
 ) -> dict[str, Any]:
     answer, generation = _call(
-        gateway, ROUTE, build_brief_messages(built.pack), BriefAnswer, (BRIEF_PROMPT_ID, "1")
+        gateway,
+        ROUTE,
+        build_brief_messages(built.pack, versions.brief),
+        BriefAnswer,
+        (BRIEF_PROMPT_ID, versions.brief),
     )
     out: dict[str, Any] = {
         "instance": e21.instance(row),
@@ -555,7 +576,7 @@ def run_instance(
         out |= {"brief": None, "e21": e21.score_one(row, None)}
         return out
     try:
-        composed = to_draft(answer, built.pack)
+        composed = to_draft(answer, built.pack, versions.brief)
     except ValidationError as exc:  # the contract refused the composed draft
         out |= {"error": f"contract: {exc.error_count()} errors", "brief": None}
         out["e21"] = e21.score_one(row, None)
@@ -573,29 +594,33 @@ def run_instance(
         for ref, ev in built.pack.evidence().items():
             for evidence_id in ev.evidence_ids:
                 by_id.setdefault(evidence_id, ref)
-        items = [
+        every = [
             JudgeItem(
                 f"I{n}", where, text, tuple(dict.fromkeys(by_id[i] for i in ids if i in by_id))
             )
             for n, (where, text, ids) in enumerate(texts(draft), start=1)
         ]
+        items = judged_items(every, versions.judge)
         if items:
             verdict, timed = _call(
                 gateway,
                 JUDGE_ROUTE,
                 build_judge_messages(built.pack, items),
                 JudgeAnswer,
-                (JUDGE_BRIEF_PROMPT_ID, "1"),
+                (JUDGE_BRIEF_PROMPT_ID, versions.judge),
             )
             judged = verdicts(verdict or JudgeAnswer(), items)
-            out |= {
-                "judge_s": timed.seconds,
-                "judge_error": timed.error,
-                "judged": {
-                    i.item_id: {"where": i.where, "text": i.text, "verdict": judged[i.item_id]}
-                    for i in items
-                },
+            out |= {"judge_s": timed.seconds, "judge_error": timed.error}
+        else:
+            judged = {}
+        out["judged"] = {
+            i.item_id: {
+                "where": i.where,
+                "text": i.text,
+                "verdict": judged.get(i.item_id, "not_judged"),
             }
+            for i in every
+        }
     return out
 
 
@@ -604,6 +629,33 @@ def _p(values: Sequence[float], q: float) -> float | None:
         return None
     ordered = sorted(values)
     return ordered[min(len(ordered) - 1, int(q * len(ordered)))]
+
+
+def _rate(part: int, whole: int) -> float | None:
+    return round(part / whole, 4) if whole else None
+
+
+def _judge_summary(
+    judged: Sequence[dict[str, Any]], results: Sequence[dict[str, Any]]
+) -> dict[str, Any]:
+    """The judge's verdicts, with the supported rate both ways: over every item (an item not
+    judged counts as not supported, as judge_brief v1 counted questions and participant roles)
+    and over the items that state something (questions and participant roles left out, as
+    judge_brief v2 judges)."""
+    supported = [v for v in judged if v["verdict"] == "supported"]
+    checked = [v for v in judged if v["verdict"] != "not_judged"]
+    asserting = [v for v in judged if not str(v["where"]).startswith(NOT_JUDGED)]
+    return {
+        "items": len(checked),
+        "not_judged": len(judged) - len(checked),
+        "supported": len(supported),
+        "supported_rate": _rate(len(supported), len(checked)),
+        "supported_rate_all_items": _rate(len(supported), len(judged)),
+        "supported_rate_assertions": _rate(
+            sum(1 for v in asserting if v["verdict"] == "supported"), len(asserting)
+        ),
+        "errors": sum(1 for r in results if r.get("judge_error")),
+    }
 
 
 def summarise(results: Sequence[dict[str, Any]], rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -619,16 +671,7 @@ def summarise(results: Sequence[dict[str, Any]], rows: Sequence[dict[str, Any]])
         "failed": [f"{r['instance']}: {r['error']}" for r in results if r.get("error")],
         "e21": scored,
         "dropped_items": sum(len(r.get("dropped") or []) for r in results),
-        "judge": {
-            "items": len(judged),
-            "supported": sum(1 for v in judged if v["verdict"] == "supported"),
-            "supported_rate": round(
-                sum(1 for v in judged if v["verdict"] == "supported") / len(judged), 4
-            )
-            if judged
-            else None,
-            "errors": sum(1 for r in results if r.get("judge_error")),
-        },
+        "judge": _judge_summary(judged, results),
         "latency_s": {
             "generation_p50": _p(generation, 0.5),
             "generation_p95": _p(generation, 0.95),
@@ -696,6 +739,7 @@ def evaluate(
     only: set[str] | None = None,
     judge: bool = True,
     with_structured: bool = False,
+    versions: Versions = Versions(),
 ) -> dict[str, Any]:
     world = Mvp2World.load(world_dir)
     packer = Packer(world)
@@ -704,7 +748,7 @@ def evaluate(
     reference: dict[str, Any] = {}
     for row in rows:
         built = packer.build(row)
-        results.append(run_instance(gateway, built, row, judge=judge))
+        results.append(run_instance(gateway, built, row, judge=judge, versions=versions))
         if with_structured:
             reference[e21.instance(row)] = read_back(structured(built), built, row)
     out: dict[str, Any] = {
@@ -723,14 +767,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--no-judge", action="store_true")
     parser.add_argument("--structured", action="store_true", help="add the no-model reference")
+    parser.add_argument("--brief-version", choices=BRIEF_PROMPT_VERSIONS, default=None)
+    parser.add_argument("--judge-version", choices=JUDGE_BRIEF_PROMPT_VERSIONS, default=None)
     args = parser.parse_args(argv)
     settings = get_settings()
+    versions = Versions(
+        args.brief_version or settings.brief_prompt_version,
+        args.judge_version or settings.brief_judge_prompt_version,
+    )
     gateway = build_gateway(settings, clock=SimulatedClock(system_clock.now()))
     before = ollama_ps(settings)
     worlds = []
     for world in args.worlds:
         started = time.perf_counter()
-        rep = evaluate(world, gateway, judge=not args.no_judge, with_structured=args.structured)
+        rep = evaluate(
+            world,
+            gateway,
+            judge=not args.no_judge,
+            with_structured=args.structured,
+            versions=versions,
+        )
         rep["wall_seconds"] = round(time.perf_counter() - started, 1)
         worlds.append(rep)
         s = rep["summary"]
@@ -747,7 +803,7 @@ def main(argv: list[str] | None = None) -> int:
     route = gateway.routes[ROUTE]
     judge_route = gateway.routes[JUDGE_ROUTE]
     out: dict[str, Any] = {
-        "prompts": {BRIEF_PROMPT_ID: "1", JUDGE_BRIEF_PROMPT_ID: "1"},
+        "prompts": {BRIEF_PROMPT_ID: versions.brief, JUDGE_BRIEF_PROMPT_ID: versions.judge},
         "model": {"adapter": route.adapter, "model": route.model},
         "judge_model": {"adapter": judge_route.adapter, "model": judge_route.model},
         "pooled": pool(worlds, rows_by_world),

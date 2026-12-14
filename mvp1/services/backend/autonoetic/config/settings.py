@@ -267,8 +267,11 @@ class Settings(BaseSettings):
     # "brief_judge" routes. Versioned so a brief can be reproduced with the prompt it was made
     # with: "brief" v1 composes MeetingBriefDraft from the evidence pack (values copied, refs
     # mapped to evidence IDs); "judge_brief" v1 checks each cited text against its evidence.
-    brief_prompt_version: Literal["1"] = "1"
-    brief_judge_prompt_version: Literal["1"] = "1"
+    # "brief" v2: a value that is not current is never written, and only a listed change's
+    # before value is named, in that change (E21's forbidden claims). "judge_brief" v2 judges
+    # only the items that state something: questions and participant roles are not judged.
+    brief_prompt_version: Literal["1", "2"] = "1"
+    brief_judge_prompt_version: Literal["1", "2"] = "1"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

@@ -17,6 +17,7 @@ whatever the model says (REQ-4.12-08). Participants carry only a cited role cont
 (``briefs.judge``, REQ-4.12-12).
 """
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -41,7 +42,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from autonoetic.llm_gateway.types import Message
 
 BRIEF_PROMPT_ID = "brief"
-BRIEF_PROMPT_VERSIONS = ("1",)
+BRIEF_PROMPT_VERSIONS = ("1", "2")
 NOT_CURRENT = "not current"
 
 
@@ -213,6 +214,21 @@ Rules:
 - refs are only the refs listed in the pack (E1, P2...)."""
 
 
+_V1_RULE = (
+    '- Only current values. An item marked "not current" is an older or lower-authority value:'
+    " name\n  it only as one side of a conflict, never as the value now.\n"
+)
+_V2_RULE = (
+    '- Only current values. An item marked "not current" is an older or lower-authority value:\n'
+    '  never write it anywhere in the brief, not as the value now, not as history ("previously",\n'
+    '  "no longer", "was moved from"), not in a talking point, a question or the narrative.\n'
+    "- The only earlier value a brief may name is the before value of a listed change, and only"
+    " in\n  that change's description, which marks it as replaced. Competing values are named"
+    " only for\n  the conflicts the pack lists; values that are not current are not a"
+    " conflict.\n"
+)
+
+
 def _when(value: datetime | date | None, timezone: str) -> str:
     if value is None:
         return ""
@@ -324,9 +340,15 @@ def describe_refs(pack: BriefPack) -> dict[str, str]:
     return lines
 
 
-def build_brief_messages(pack: BriefPack) -> list[Message]:
+# brief v2: a value that is not current is never written; only a listed change's before value
+# may be named, in that change, as replaced (E21's forbidden claims).
+_SYSTEM_V2 = _SYSTEM.replace(_V1_RULE, _V2_RULE)
+_PROMPTS = {"1": _SYSTEM, "2": _SYSTEM_V2}
+
+
+def build_brief_messages(pack: BriefPack, version: str = "1") -> list[Message]:
     return [
-        Message("system", _SYSTEM.format(user_name=pack.user_name)),
+        Message("system", _PROMPTS[version].format(user_name=pack.user_name)),
         Message("user", render_pack(pack)),
     ]
 
@@ -391,8 +413,91 @@ def _precision(value: datetime | date | None) -> TemporalPrecision:
     return TemporalPrecision.DATETIME if isinstance(value, datetime) else TemporalPrecision.DATE
 
 
-def to_draft(answer: BriefAnswer, pack: BriefPack) -> Composed:
-    """The contract's draft: refs mapped to evidence IDs, values copied from the pack."""
+def _norm(text: str) -> str:
+    return " ".join(re.sub(r"[,;]", " ", text).casefold().split())
+
+
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
+class _Stale:
+    """brief v2: the values the pack marks "not current", which no text may state. A listed
+    change's description may name its own before value (it marks it as replaced), and a
+    conflict question the competing values of a listed conflict. A value inside a current one
+    ("Monday 11 May" in "Monday 11 May 2026, 09:00") can't be told apart and is not checked."""
+
+    def __init__(self, pack: BriefPack) -> None:
+        current = [_norm(f.value) for f in pack.facts if f.current]
+        current += [_norm(c.after) for c in pack.changes]
+        self.values = {
+            v
+            for f in pack.facts
+            if not f.current and (v := _norm(f.value)) and not any(v in c for c in current)
+        }
+        self.conflict = {_norm(v.value) for c in pack.conflicts for v in c.values}
+        self.removed = 0
+
+    def clean(self, text: str, allowed: frozenset[str] | set[str] = frozenset()) -> str:
+        """The text without the sentences that state a value that is not current."""
+        banned = self.values - allowed
+        kept = [s for s in _SENTENCE.split(text) if not any(v in _norm(s) for v in banned)]
+        self.removed += len(_SENTENCE.split(text)) - len(kept)
+        return " ".join(kept).strip()
+
+
+def to_draft(answer: BriefAnswer, pack: BriefPack, version: str = "1") -> Composed:
+    """The contract's draft: refs mapped to evidence IDs, values copied from the pack. From
+    brief v2 on, sentences that state a value the pack marks not current are removed (``_Stale``),
+    and an item left with nothing is dropped."""
+    if version == "1":
+        return _compose(answer, pack)
+    stale = _Stale(pack)
+    composed = _compose(_without_stale(answer, pack, stale), pack)
+    if stale.removed:
+        composed.dropped.append(f"stale: {stale.removed} sentence(s) with a value not current")
+    return composed
+
+
+def _without_stale(answer: BriefAnswer, pack: BriefPack, stale: _Stale) -> BriefAnswer:
+    if not stale.values:
+        return answer
+    changes = {c.ref: c for c in pack.changes}
+
+    def text(item: AnswerText | None) -> AnswerText | None:
+        if item is None:
+            return None
+        kept = stale.clean(item.text)
+        return item.model_copy(update={"text": kept}) if kept else None
+
+    def change(c: AnswerChange) -> AnswerChange | None:
+        found = changes.get(c.ref)
+        allowed = {_norm(found.before)} if found else set()
+        kept = stale.clean(c.description, allowed)
+        return c.model_copy(update={"description": kept}) if kept else None
+
+    def question(q: AnswerQuestion) -> AnswerQuestion | None:
+        allowed = stale.conflict if q.reason == "conflict" else set()
+        kept = stale.clean(q.text, allowed)
+        return q.model_copy(update={"text": kept}) if kept else None
+
+    def role(p: AnswerParticipant) -> AnswerParticipant:
+        kept = stale.clean(p.role) if p.role else None
+        return p.model_copy(update={"role": kept or None})
+
+    return answer.model_copy(
+        update={
+            "meeting_purpose": text(answer.meeting_purpose),
+            "project_summary": text(answer.project_summary),
+            "narrative": text(answer.narrative),
+            "talking_points": [t for p in answer.talking_points if (t := text(p))],
+            "changes": [c for x in answer.changes if (c := change(x))],
+            "questions": [q for x in answer.questions if (q := question(x))],
+            "participants": [role(p) for p in answer.participants],
+        }
+    )
+
+
+def _compose(answer: BriefAnswer, pack: BriefPack) -> Composed:
     evidence = pack.evidence()
     people = {p.ref: p for p in pack.people}
     facts = {f.ref: f for f in pack.facts}

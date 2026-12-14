@@ -9,7 +9,15 @@ from autonoetic.clock import SimulatedClock
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
 
-from autonoetic_eval.brief_scorecard import Packer, evaluate, pool, read_back, structured
+from autonoetic_eval.brief_scorecard import (
+    Packer,
+    Versions,
+    _judge_summary,
+    evaluate,
+    pool,
+    read_back,
+    structured,
+)
 from autonoetic_eval.mvp2.world import Mvp2World, at
 from autonoetic_eval.scorers import brief as e21
 
@@ -101,3 +109,38 @@ def test_pooling_keeps_each_world_s_briefs_apart(dev01: Path) -> None:
     assert pooled["instances"] == 2 * len(rows)
     assert pooled["briefs"] == len(rows)
     assert pooled["e21"]["contextual_correctness"] == 0.5
+
+
+def test_the_judge_rate_is_reported_over_every_item_and_over_assertions() -> None:
+    def item(where: str, verdict: str) -> dict[str, str]:
+        return {"where": where, "verdict": verdict}
+
+    v1 = [  # judge_brief v1 judges everything
+        item("talking_point 0", "supported"),
+        item("narrative", "unsupported"),
+        item("question 0", "unsupported"),
+        item("participant 1", "supported"),
+    ]
+    one = _judge_summary(v1, [])
+    assert (one["supported_rate"], one["supported_rate_all_items"]) == (0.5, 0.5)
+    assert one["supported_rate_assertions"] == 0.5 and one["not_judged"] == 0
+    v2 = [  # judge_brief v2 leaves questions and participant roles out
+        item("talking_point 0", "supported"),
+        item("narrative", "unsupported"),
+        item("question 0", "not_judged"),
+        item("participant 1", "not_judged"),
+    ]
+    two = _judge_summary(v2, [])
+    assert two["items"] == 2 and two["not_judged"] == 2
+    assert (two["supported_rate"], two["supported_rate_assertions"]) == (0.5, 0.5)
+    assert two["supported_rate_all_items"] == 0.25
+
+
+def test_the_scorecard_runs_with_v2_prompts(dev01: Path) -> None:
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter()},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+    )
+    rep = evaluate(dev01, gateway, only={"m01/base"}, versions=Versions("2", "2"))
+    assert rep["summary"]["instances"] == 1 and rep["summary"]["failed"] == []

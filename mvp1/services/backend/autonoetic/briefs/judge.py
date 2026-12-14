@@ -8,6 +8,10 @@ the evidence does not, contradicts it, or gives a value the evidence marks not c
 value now. An item the judge leaves out counts as unsupported. The pipeline (R8) removes
 unsupported items and retries once; the dates, owners and versions the brief copies from the
 evidence pack need no judge.
+
+v2 (``judge_brief`` v2): a question asks and a participant line names a role, so neither states
+a fact; only the other items are judged (``judged_items``), and the two are not counted as
+unsupported.
 """
 
 import re
@@ -21,7 +25,10 @@ from autonoetic.briefs.prompt import BriefPack, describe_refs
 from autonoetic.llm_gateway.types import Message
 
 JUDGE_BRIEF_PROMPT_ID = "judge_brief"
-JUDGE_BRIEF_PROMPT_VERSIONS = ("1",)
+JUDGE_BRIEF_PROMPT_VERSIONS = ("1", "2")
+# judge_brief v2: a question asks and a participant line names a role; neither states a fact,
+# so neither is judged (nor counted as unsupported).
+NOT_JUDGED = ("question", "participant")
 _ITEM = re.compile(r"[Ii][0-9]+")
 
 _SYSTEM = """You check a meeting brief, item by item, against the evidence each item cites.
@@ -68,6 +75,14 @@ def _neutralise(text: str) -> str:
     )
 
 
+def judged_items(items: Sequence[JudgeItem], version: str = "1") -> list[JudgeItem]:
+    """The items a judge version checks: every item in v1; in v2 only those that state
+    something (not a question, not a participant's role)."""
+    if version == "1":
+        return list(items)
+    return [i for i in items if not i.where.startswith(NOT_JUDGED)]
+
+
 def build_judge_messages(pack: BriefPack, items: Sequence[JudgeItem]) -> list[Message]:
     lines = describe_refs(pack)
     cited = sorted({r for item in items for r in item.refs if r in lines}, key=_order)
@@ -101,6 +116,8 @@ __all__ = [
     "JudgeAnswer",
     "JudgeItem",
     "JudgeVerdict",
+    "NOT_JUDGED",
     "build_judge_messages",
+    "judged_items",
     "verdicts",
 ]
