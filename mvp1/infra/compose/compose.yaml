@@ -215,7 +215,10 @@ services:
       <<: [*google-env, *model-env, *graph-env]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
-    tmpfs: ["/tmp/prometheus"]
+    # Mode stated: on a container restart (docker restart, Docker Desktop restart) Docker
+    # remounts a tmpfs without one as root 0755, and the app user can no longer write its
+    # metrics files, so the worker exits at start.
+    tmpfs: ["/tmp/prometheus:mode=1777"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
@@ -242,7 +245,7 @@ services:
       <<: [*google-env, *model-env, *graph-env]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
-    tmpfs: ["/tmp/prometheus"]
+    tmpfs: ["/tmp/prometheus:mode=1777"]  # mode stated: see the worker
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
