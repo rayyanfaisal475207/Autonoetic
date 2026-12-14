@@ -271,7 +271,10 @@ class Settings(BaseSettings):
     # "brief" v2: a value that is not current is never written, and only a listed change's
     # before value is named, in that change (E21's forbidden claims). "judge_brief" v2 judges
     # only the items that state something: questions and participant roles are not judged.
-    brief_prompt_version: Literal["1", "2"] = "1"
+    # Defaults decided 2026-12-15 (D-20): brief v2 (the only version with 0 forbidden claims);
+    # judge_brief v1 until the DS5 human labels show whether v2's lower support on VAL is the
+    # judge's or the briefs'.
+    brief_prompt_version: Literal["1", "2"] = "2"
     brief_judge_prompt_version: Literal["1", "2"] = "1"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the

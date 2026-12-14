@@ -219,16 +219,16 @@ def test_the_brief_routes_and_prompt_versions_have_defaults() -> None:
     assert DEFAULT_ROUTES["brief"].adapter == "stub"
     assert DEFAULT_ROUTES["brief_judge"].params.max_tokens == 1024
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
-    assert settings.brief_prompt_version == "1"
+    assert settings.brief_prompt_version == "2"  # decided 2026-12-15 (D-20)
     assert settings.brief_judge_prompt_version == "1"
 
 
-def test_brief_v2_never_writes_a_value_that_is_not_current_and_v1_stays_the_default() -> None:
+def test_brief_v2_never_writes_a_value_that_is_not_current_and_is_the_default() -> None:
     def system(*version: str) -> str:
         return " ".join(build_brief_messages(_pack(), *version)[0].content.split())
 
-    v1, v2 = system(), system("2")
-    assert v1 == system("1")
+    v1, v2 = system("1"), system()
+    assert v2 == system("2")
     assert "name it only as one side of a conflict" in v1 and "never write it anywhere" not in v1
     assert "name it only as one side of a conflict" not in v2
     assert "never write it anywhere in the brief" in v2
@@ -278,9 +278,9 @@ def test_brief_v2_removes_sentences_that_state_a_value_that_is_not_current() -> 
             AnswerChange(ref=change.ref, description=f"{change.before} became {change.after}.")
         ],
     )
-    v1 = to_draft(answer, pack).draft
+    v1 = to_draft(answer, pack, "1").draft
     assert len(v1.talking_points) == 2 and v1.questions
-    composed = to_draft(answer, pack, "2")
+    composed = to_draft(answer, pack)
     v2 = composed.draft
     assert [t.text for t in v2.talking_points] == [f"It is on {current.value}."]
     assert v2.narrative is not None and v2.narrative.text == f"The date is {current.value}."

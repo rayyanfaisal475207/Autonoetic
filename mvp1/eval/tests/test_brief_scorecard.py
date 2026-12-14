@@ -71,7 +71,7 @@ def test_a_text_that_states_a_value_that_is_not_current_is_a_forbidden_claim(
     answer = BriefAnswer(
         talking_points=[AnswerText(text=f"{old.label}: {old.value}", refs=[old.ref])]
     )
-    brief = read_back(to_draft(answer, built.pack).draft, built, row)
+    brief = read_back(to_draft(answer, built.pack, "1").draft, built, row)  # v2 would remove it
     assert e21.score_one(row, brief)["forbidden_claims"] >= 1
 
 

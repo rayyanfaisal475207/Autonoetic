@@ -521,7 +521,8 @@ def structured(built: Built) -> MeetingBriefDraft:
             if c.chosen is None
         ],
     )
-    return to_draft(answer, built.pack).draft
+    # composed as in the recorded runs: the reference writes no stale value, so v2 would match
+    return to_draft(answer, built.pack, "1").draft
 
 
 @dataclass

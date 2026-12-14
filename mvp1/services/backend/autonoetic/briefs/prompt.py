@@ -1,4 +1,5 @@
-"""Brief generation (M12, prompt ``brief`` v1, AUTONOETIC_BRIEF_PROMPT_VERSION).
+"""Brief generation (M12, prompt ``brief`` v2 by default, v1 selectable;
+AUTONOETIC_BRIEF_PROMPT_VERSION, decided 2026-12-15, D-20).
 
 The brief pipeline (MVP2 8, R8) retrieves the slots and hands this step an **evidence pack**
 (:class:`BriefPack`): the meeting, its attendees, and the facts, changes, commitments,
@@ -43,6 +44,7 @@ from autonoetic.llm_gateway.types import Message
 
 BRIEF_PROMPT_ID = "brief"
 BRIEF_PROMPT_VERSIONS = ("1", "2")
+DEFAULT_BRIEF_PROMPT_VERSION = "2"  # decided 2026-12-15 (D-20); the setting's default too
 NOT_CURRENT = "not current"
 
 
@@ -346,7 +348,9 @@ _SYSTEM_V2 = _SYSTEM.replace(_V1_RULE, _V2_RULE)
 _PROMPTS = {"1": _SYSTEM, "2": _SYSTEM_V2}
 
 
-def build_brief_messages(pack: BriefPack, version: str = "1") -> list[Message]:
+def build_brief_messages(
+    pack: BriefPack, version: str = DEFAULT_BRIEF_PROMPT_VERSION
+) -> list[Message]:
     return [
         Message("system", _PROMPTS[version].format(user_name=pack.user_name)),
         Message("user", render_pack(pack)),
@@ -445,7 +449,9 @@ class _Stale:
         return " ".join(kept).strip()
 
 
-def to_draft(answer: BriefAnswer, pack: BriefPack, version: str = "1") -> Composed:
+def to_draft(
+    answer: BriefAnswer, pack: BriefPack, version: str = DEFAULT_BRIEF_PROMPT_VERSION
+) -> Composed:
     """The contract's draft: refs mapped to evidence IDs, values copied from the pack. From
     brief v2 on, sentences that state a value the pack marks not current are removed (``_Stale``),
     and an item left with nothing is dropped."""
@@ -647,6 +653,7 @@ def texts(draft: MeetingBriefDraft) -> list[tuple[str, str, list[UUID]]]:
 __all__ = [
     "BRIEF_PROMPT_ID",
     "BRIEF_PROMPT_VERSIONS",
+    "DEFAULT_BRIEF_PROMPT_VERSION",
     "BriefAnswer",
     "BriefPack",
     "Composed",

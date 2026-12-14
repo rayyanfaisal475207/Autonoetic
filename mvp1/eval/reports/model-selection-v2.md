@@ -4,7 +4,7 @@
 |---|---|
 | Step | M12 and M13 (Z3 in [REMAINING_WORK_PLAN.md](../../../mvp2/REMAINING_WORK_PLAN.md)); assumption A23 |
 | Status | **Provisional.** Qwen3.5-4B only. The Qwen3.5-9B column comes in Z7 (decided 2026-12-13: 8 GB VRAM on the model host). The hosted reference is skipped for now (decided 2026-12-14) |
-| Recorded | 2026-12-14 |
+| Recorded | 2026-12-14; prompt decision 2026-12-15 |
 | Registry | [config/models/registry.yaml](../../config/models/registry.yaml), role `briefs` |
 | Run | [mvp2-z3-brief-scorecard-dev](mvp2-z3-brief-scorecard-dev/README.md) (git `961e405`; prompts from `ea98ece`) |
 | Earlier selection | [model-selection-v1.md](model-selection-v1.md) (MVP 1 roles, unchanged) |
@@ -21,12 +21,19 @@ Agreed 2026-12-14 by Zarsham Waleed and Muhammad Rayyan Faisal ([mvp2/README.md]
 
 After the decisions, round 2 built `relations/v2` (`AUTONOETIC_EXTRACTION_RELATIONS=2`; [DEV](mvp2-z2-relations-v2-dev/README.md), [VAL-01](mvp2-z2-relations-v2-val-01/README.md)). Relation F1 on DEV went 0.500 → 0.710, and on VAL-01 0.148 → 0.296 (MVP 1's claims: 0.200). Relations stay off (D-20). If they are turned on, v2 is the better prompt; it gives each relation as a claim (subject, relation predicate, object) with its status, which R4's `apply_relation` takes.
 
+## Team decision (2026-12-15): brief v2, judge v1
+
+Agreed 2026-12-15 by Zarsham Waleed and Muhammad Rayyan Faisal ([mvp2/README.md](../../../mvp2/README.md) §2.2, D-20):
+
+- **`brief` v2 is the default brief prompt** (`AUTONOETIC_BRIEF_PROMPT_VERSION`, default 2; v1 still selectable). It is the only version that meets the forbidden-claims target of 0 (DEV 3 → 0, VAL 8 → 0); correctness falls about 0.01.
+- **`judge_brief` v1 stays the default judge.** Judge v2 is not adopted yet: on VAL its support over assertions fell (0.711 → 0.615), and without human labels it can't be told whether the briefs or the judge got worse. Revisit once the DS5 human labels exist.
+
 ## Selection
 
 | Role | Champion | Fallback | Prompt | Measured here |
 |---|---|---|---|---|
-| Brief generation | Qwen3.5-4B (`qwen3.5:4b`, Q4_K_M, `d8b0f5e9760c`) | Qwen3.5-9B (compared in Z7) | `brief` v1 (default); **v2 measured** (round 2) | v1: E21 contextual correctness 0.822, 3 forbidden claims, brief p95 11.35 s. v2: 0.808 on DEV and 0.820 on VAL, **0 forbidden claims on both**, p95 10.23 s and 10.96 s |
-| Brief judge | Qwen3.5-4B | Qwen3.5-9B (Z7) | `judge_brief` v1 (default); v2 measured | v1: 0.690 supported. v2 (questions and participant roles not judged): 0.778 of assertions on DEV, 0.615 on VAL. Agreement with people not measured |
+| Brief generation | Qwen3.5-4B (`qwen3.5:4b`, Q4_K_M, `d8b0f5e9760c`) | Qwen3.5-9B (compared in Z7) | **`brief` v2 (default from 2026-12-15)**; v1 selectable | v1: E21 contextual correctness 0.822, 3 forbidden claims, brief p95 11.35 s. v2: 0.808 on DEV and 0.820 on VAL, **0 forbidden claims on both**, p95 10.23 s and 10.96 s |
+| Brief judge | Qwen3.5-4B | Qwen3.5-9B (Z7) | `judge_brief` v1 (default, kept 2026-12-15); v2 measured, not adopted | v1: 0.690 supported. v2 (questions and participant roles not judged): 0.778 of assertions on DEV, 0.615 on VAL. Agreement with people not measured |
 
 Decoding: temperature 0, seed 42, `num_ctx` 16384, thinking off; `max_tokens` 2048 for the brief, 1024 for the judge. The gateway routes are `brief` and `brief_judge`. SDS review decision OI-05 keeps Qwen3.5-4B as champion. This scorecard decides only whether briefs need the fallback, and on these numbers they don't: p95 is far inside 30 s, and the 9B is compared in Z7.
 
@@ -52,7 +59,7 @@ Runs: [DEV v2](mvp2-z3-brief-v2-dev/README.md), [VAL v1](mvp2-z3-brief-val-v1/RE
 **What it shows:**
 - v2 removes every forbidden claim on DEV and on VAL (8 → 0), for about 0.01 of correctness. It also raises contradiction recall and lowers latency.
 - The judge's support over assertions fell on VAL (0.711 → 0.615) while it rose on DEV. Without human labels, it can't be said whether the briefs or the verdicts got worse.
-- **For the team:** whether to make v2 the default. Briefs are not in the product yet (R8).
+- **Decided 2026-12-15:** `brief` v2 became the default; `judge_brief` v1 stays the default (see the team decision above). Briefs are not in the product yet (R8).
 
 ## What was measured, and what was not
 

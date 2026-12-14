@@ -313,6 +313,8 @@ Model runs follow MVP 1's rules:
   - prompts `brief/v1` and `judge_brief/v1`;
   - the scorecard on the DEV meeting gold: Qwen3.5-4B now, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry. Its Qwen3.5-9B column moves to Z7 (decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host).
 - **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-14, D-20): briefs are held to PERF-04 (p95 < 30 s) only; PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting. The hosted reference model is skipped for now (optional in Z7).
+- **Round 2 (2026-12-14):** `brief/v2` and `judge_brief/v2`, measured on DEV, then VAL once.
+- **Decided 2026-12-15 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-20): `brief/v2` is the default brief prompt, the only version that meets the forbidden-claims target of 0 (DEV 3 → 0, VAL 8 → 0), for about 0.01 of correctness; v1 stays selectable. `judge_brief/v1` stays the default judge. `judge_brief/v2` is not adopted yet: on VAL its support fell (0.711 → 0.615), and without human labels it can't be told whether the briefs or the judge got worse. Revisit once the DS5 human labels exist.
 - **Hands to:** R8 (the brief pipeline switches from the scripted model).
 - **Commits:**
   - `feat(briefs): add brief and brief judge prompts`
