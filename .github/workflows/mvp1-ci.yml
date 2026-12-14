@@ -213,7 +213,7 @@ jobs:
         with:
           version: v0.77.0
           skip-setup-trivy: true
-          image-ref: neo4j:5.26.28-community@sha256:ff32db30b2baff97971e441b46bfd9c832c1b62c970398ef579244c06b21d357
+          image-ref: neo4j:5.26.35-community-ubi10@sha256:2f1ba7b2ae6a443b337d1bb2667f2d508972b051d8545bd43232be25e51b924c
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
