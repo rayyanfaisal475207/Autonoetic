@@ -6,6 +6,7 @@
 | Due | **After 14 Dec 2026, 17:24 PKT** (12:24 UTC): the `reauth_by` of the account connected again on 7 Dec, 17:24 PKT (see [Reset on 7 Dec](#reset-on-7-dec-2026)). Step 1 shows it again |
 | Who | Whoever ran the staging proof, with the same **synthetic test account** (never a personal account) |
 | Takes | About 20 minutes |
+| Moved (2026-12-14) | To the proof stack `autonoetic-z6`, after **2026-12-20, 14:49 PKT** (09:49 UTC), with the Gmail/Drive expiry check; see [Moved on 14 Dec](#moved-on-14-dec-2026) |
 | Records go to | `docs/evidence/mvp1-7.md` (Staging proof table, row 10) and step 8 of [google-calendar-checklist.md](google-calendar-checklist.md) |
 
 ## Why
@@ -16,7 +17,13 @@ In Testing mode with the External user type, Google expires refresh tokens 7 day
 
 The check was first due after 7 Dec, 00:13 PKT. Before it ran, Docker's data disk was lost on 7 Dec, and with it the local database that held the connected account, so the token under test was gone. The stack was rebuilt from git the same day (Docker's disks now in `D:\DockerDesktop`), a new app account was created, and the same synthetic test account was connected at **17:24 PKT**: `status` `connected`, `oauth_mode` `testing`, `reauth_by` **14 Dec, 17:24 PKT**. Two calendars are selected: the primary (7 events) and Family (1). The audit log has `connection.authorization_started`, `connection.connected` and `connection.calendars_selected`. The check now runs after 14 Dec, 17:24 PKT.
 
+## Moved on 14 Dec 2026
+
+The 2026-12-07 Calendar grant isn't in the normal stack's database: that database was created on 2026-12-05 11:35 UTC and its append-only audit log has no rows from 2026-12-06 or 2026-12-07, so the reconnect after the 12-07 disk loss was made in a database this stack no longer mounts (cause not established; the MVP1 11 demo loader removes only its own synthetic user, so it is not the cause). The 7-day expiry check moves to the proof stack (autonoetic-z6), together with the Gmail/Drive expiry check after 2026-12-20 14:49 PKT: a deviation from the runbook's stack, same code path. On that stack account A's one Google connection (Testing mode) holds both Calendar scopes, `drive.file` and `gmail.readonly` on one token, granted 2026-12-13 09:49 UTC (14:49 PKT, `connection.reauthorized`), `reauth_by` 2026-12-20 14:49 PKT (checked 2026-12-14). Run the queries below with `docker compose -p autonoetic-z6` in place of the normal project.
+
 ## Until the check: don't reset the clock
+
+**Before relying on a stack for the check, confirm its database holds the grant (step 1) and note the database's creation date; a rebuilt or swapped Docker disk silently replaces it.**
 
 Until you've done the check:
 

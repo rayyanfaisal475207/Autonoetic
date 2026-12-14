@@ -4,7 +4,7 @@
 |---|---|
 | Epic | MVP1 7 — Google Calendar read (mvp1/README.md §7) |
 | Lane | P — Platform / backend (screens: lane E) |
-| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9; its four findings fixed). Open: the 7-day Testing-mode expiry (check after 2026-12-14 17:24 PKT, which is 12:24 UTC; the local database was lost on 2026-12-07 and the test account was connected again then; steps: [google-calendar-expiry-check.md](../connectors/google-calendar-expiry-check.md)) |
+| Status | **Done: backend, screens and the staging proof with real Google** (2026-11-29, checklist steps 1–9; its four findings fixed). Open: the 7-day Testing-mode expiry (steps: [google-calendar-expiry-check.md](../connectors/google-calendar-expiry-check.md)). *2026-12-14:* The 2026-12-07 Calendar grant isn't in the normal stack's database: that database was created on 2026-12-05 11:35 UTC and its append-only audit log has no rows from 2026-12-06 or 2026-12-07, so the reconnect after the 12-07 disk loss was made in a database this stack no longer mounts (cause not established; the MVP1 11 demo loader removes only its own synthetic user, so it is not the cause). The 7-day expiry check moves to the proof stack (autonoetic-z6), together with the Gmail/Drive expiry check after 2026-12-20 14:49 PKT: a deviation from the runbook's stack, same code path. |
 | Recorded | 2026-11-25 |
 | Final commit verified | `2bcf6fa` |
 
@@ -129,7 +129,7 @@ Screen decisions:
 ## Still open
 
 - **Staging proof leftovers:**
-  - after 2026-12-14 17:24 PKT (12:24 UTC; reconnected on 2026-12-07 after the local database was lost), confirm the 7-day Testing-mode expiry and record the token endpoint's error ([steps](../connectors/google-calendar-expiry-check.md));
+  - confirm the 7-day Testing-mode expiry and record the token endpoint's error ([steps](../connectors/google-calendar-expiry-check.md)). *2026-12-14:* The 2026-12-07 Calendar grant isn't in the normal stack's database: that database was created on 2026-12-05 11:35 UTC and its append-only audit log has no rows from 2026-12-06 or 2026-12-07, so the reconnect after the 12-07 disk loss was made in a database this stack no longer mounts (cause not established; the MVP1 11 demo loader removes only its own synthetic user, so it is not the cause). The 7-day expiry check moves to the proof stack (autonoetic-z6), together with the Gmail/Drive expiry check after 2026-12-20 14:49 PKT: a deviation from the runbook's stack, same code path. On that stack account A's one Google connection (Testing mode) holds both Calendar scopes, `drive.file` and `gmail.readonly` on one token, granted 2026-12-13 09:49 UTC (14:49 PKT, `connection.reauthorized`), `reauth_by` 2026-12-20 14:49 PKT (checked 2026-12-14).;
   - optionally, read a private calendar shared from a second synthetic account.
 - All four staging-proof findings are fixed. One observation stays as designed: a manual *Sync now* retries a `permission_lost` calendar, which lets it recover if access returns.
 - **Later epics:**
