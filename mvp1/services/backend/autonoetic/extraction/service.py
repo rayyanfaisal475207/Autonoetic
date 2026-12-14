@@ -17,7 +17,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.enums import CommitmentStatus, DataClass
 from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.extraction import (
     ClaimProposal,
@@ -44,6 +44,7 @@ from autonoetic.db.models import (
     User,
 )
 from autonoetic.db.outbox import add_event
+from autonoetic.extraction.commitments import COMMITMENTS_PROMPT_ID
 from autonoetic.extraction.draft import DocumentKind
 from autonoetic.extraction.engine import (
     BATCH_TOKENS,
@@ -66,7 +67,7 @@ from autonoetic.identity.mentions import Origin, SourceType, make_mention
 from autonoetic.identity.normalize import name_block_key, normalize_email
 from autonoetic.identity.resolver import resolve_mention
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
-from autonoetic.memory.commitments import upsert_commitment
+from autonoetic.memory.commitments import OWNER_CONFIDENCE_MIN, upsert_commitment
 from autonoetic.memory.entities import resolve_entity
 from autonoetic.memory.world_state import (
     ClaimInput,
@@ -98,11 +99,12 @@ def extraction_config(
     value_pass: bool = False,
     email_section: str = "off",
     relations: str = "off",
+    commitments: str = "1",
 ) -> tuple[str, dict[str, Any]]:
     """The configuration version of an extraction run (QUAL-06). The deterministic steps
     (AUTONOETIC_EXTRACTION_STEPS) are recorded when any is on; with none the version is the
     one MVP 1 recorded. The email section is recorded only when an email's run used it, and
-    the relation prompt only when it is on."""
+    the relation prompt and commitments v2 (with its owner threshold) only when they are on."""
     config: dict[str, Any] = {
         "rules_version": RULES_VERSION,
         "prompts": {PROMPT_ID: prompt_version},
@@ -122,6 +124,9 @@ def extraction_config(
         config["prompts"][EMAIL_SECTION_ID] = email_section
     if relations != "off":
         config["prompts"][RELATIONS_PROMPT_ID] = relations
+    if commitments != "1":
+        config["prompts"][COMMITMENTS_PROMPT_ID] = commitments
+        config["thresholds"]["owner_confidence_min"] = OWNER_CONFIDENCE_MIN
     return config_version("memory_extraction", config)
 
 
@@ -152,6 +157,7 @@ class _Context:
     data_class: str
     default_authority: str
     default_reliability: float
+    commitments: str = "1"  # AUTONOETIC_EXTRACTION_COMMITMENTS
 
 
 def _model_key(gateway: LlmGateway) -> str:
@@ -498,6 +504,8 @@ def _persist_batch(
             evidence_id=evidence_id,
             extraction_run_id=run.id,
             now=now,
+            stated_status=commitment.status,
+            version=ctx.commitments,
         )
         contract_c = CommitmentProposal(
             description=commitment.description,
@@ -507,6 +515,7 @@ def _persist_batch(
             owner_confidence=commitment.owner_confidence,
             confidence=commitment.confidence,
             evidence=[_contract_span(commitment.evidence)],
+            status=CommitmentStatus(commitment.status),
         )
         confirmed = row.confirmation != "proposed"
         _proposal(
@@ -620,12 +629,15 @@ def extract_document_version(
     value_pass: bool = False,
     email_section: str = "off",
     relations: str = "off",
+    commitments: str = "1",
 ) -> ExtractOutcome:
     """``injection_scan``: ``all`` checks every chunk for injected text, ``email`` only email
     chunks (the behaviour before the setting, AUTONOETIC_INJECTION_SCAN). ``email_section``:
     AUTONOETIC_EXTRACTION_EMAIL_SECTION, used for an email only. ``relations``:
     AUTONOETIC_EXTRACTION_RELATIONS; the relations are counted in the run's trace, not stored
-    (MVP2 2 adds their tables)."""
+    (MVP2 2 adds their tables). ``commitments``: AUTONOETIC_EXTRACTION_COMMITMENTS; with "2" a
+    commitment is stored with the status the text states, or ``uncertain`` when its owner is
+    not established (``memory.commitments.owner_established``)."""
     model_key = _model_key(gateway)
     route = gateway.routes[ROUTE]
     with tenant_transaction(engine, user_id) as session:
@@ -691,6 +703,7 @@ def extract_document_version(
             data_class=item.data_class,
             default_authority=source.default_authority,
             default_reliability=source.default_reliability,
+            commitments=commitments,
         )
         usage = RunUsage()
         call = CallContext(
@@ -704,7 +717,13 @@ def extract_document_version(
         run_id = uuid7(now)
         used_section = email_section if document.provenance == "email" else "off"
         version_id, config = extraction_config(
-            model_key, prompt_version, extraction_steps, value_pass, used_section, relations
+            model_key,
+            prompt_version,
+            extraction_steps,
+            value_pass,
+            used_section,
+            relations,
+            commitments,
         )
         start_run(
             session,
@@ -748,6 +767,7 @@ def extract_document_version(
             value_pass=value_pass,
             email_section=used_section,
             relations=relations,
+            commitments=commitments,
         )
 
     with tenant_transaction(engine, user_id) as session:

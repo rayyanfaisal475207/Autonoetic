@@ -16,6 +16,29 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Commitment, CommitmentEvidence
 
+# Commitments v2 (REQ-4.12-08): an owner the text makes less clear than this is not established,
+# and the commitment is stored "uncertain" for the user to confirm, never assigned silently.
+# World-state policy, not part of the extraction contract.
+OWNER_CONFIDENCE_MIN = 0.6
+
+
+def owner_established(owner: object | None, owner_confidence: float, version: str = "1") -> bool:
+    """Commitments v1 (MVP 1): any owner the text names. v2: an owner named with at least
+    ``OWNER_CONFIDENCE_MIN``."""
+    if owner is None:
+        return False
+    return version == "1" or owner_confidence >= OWNER_CONFIDENCE_MIN
+
+
+def commitment_status(
+    owner: object | None, owner_confidence: float, stated: str = "open", version: str = "1"
+) -> str:
+    """The stored status: ``uncertain`` unless the owner is established; then the status the
+    text states (v2: open, done or cancelled), or ``open`` (v1)."""
+    if not owner_established(owner, owner_confidence, version):
+        return "uncertain"
+    return stated if version == "2" else "open"
+
 
 def description_key(description: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", " ", description.casefold()).split())[:500]
@@ -34,6 +57,8 @@ def upsert_commitment(
     evidence_id: UUID,
     extraction_run_id: UUID | None,
     now: datetime,
+    stated_status: str = "open",
+    version: str = "1",
 ) -> Commitment:
     key = description_key(description)
     commitment = session.scalar(
@@ -52,7 +77,7 @@ def upsert_commitment(
             due_at=due_at,
             due_date=due_date,
             due_precision=due.precision.value if due else "none",
-            status="open" if owner_entity_id else "uncertain",
+            status=commitment_status(owner_entity_id, owner_confidence, stated_status, version),
             confirmation="proposed",
             confidence=confidence,
             owner_confidence=owner_confidence,

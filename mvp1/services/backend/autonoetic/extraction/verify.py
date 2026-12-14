@@ -100,6 +100,7 @@ class VerifiedCommitment:
     confidence: float
     owner_confidence: float
     components: dict[str, float]
+    status: str = "open"  # what the text states (commitments v2); never "uncertain"
 
 
 @dataclass(frozen=True)
@@ -517,6 +518,7 @@ def verify_batch(
                 round(confidence, 4),
                 owner_confidence,
                 components,
+                status=getattr(commitment, "status", "open"),
             )
         )
 

@@ -102,6 +102,7 @@ def worker_deps() -> WorkerDeps:
         extraction_value_pass=settings.extraction_value_pass,
         extraction_email_section=settings.extraction_email_section,
         extraction_relations=settings.extraction_relations,
+        extraction_commitments=settings.extraction_commitments,
         graph=graph_repository_from(settings),
     )
 

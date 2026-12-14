@@ -254,6 +254,13 @@ class Settings(BaseSettings):
     #   Returned to the caller and recorded in the run's trace; stored once MVP2 2 (R4) adds
     #   the relationship tables.
     extraction_relations: Literal["off", "1"] = "off"
+    # - commitments "1": the MVP 1 commitment rule, where any owner the model names is the
+    #   owner; "2": the owner the text names (not always the writer), how clearly it names
+    #   them (owner_confidence) and the status it states (open, done or cancelled). An owner
+    #   below the world-state threshold (memory.commitments.OWNER_CONFIDENCE_MIN) leaves the
+    #   commitment "uncertain", never assigned silently (prompt memory-extraction-commitments
+    #   v2, REQ-4.12-08).
+    extraction_commitments: Literal["1", "2"] = "1"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

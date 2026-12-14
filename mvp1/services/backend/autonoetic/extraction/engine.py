@@ -16,7 +16,12 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from autonoetic.extraction.commitment_dates import add_commitment_dates
-from autonoetic.extraction.draft import DraftEntity, DraftExtraction
+from autonoetic.extraction.commitments import (
+    COMMITMENTS_PROMPT_ID,
+    DraftCommitments,
+    build_commitment_messages,
+)
+from autonoetic.extraction.draft import DraftEntity, DraftExtraction, DraftExtractionV2
 from autonoetic.extraction.emails import add_stated_emails
 from autonoetic.extraction.exclusions import drop_excluded
 from autonoetic.extraction.names import reanchor_dates, reanchor_names
@@ -251,6 +256,40 @@ def _relation_pass(
         return None
 
 
+def _commitment_pass(
+    gateway: LlmGateway,
+    ctx: CallContext,
+    route: str,
+    document: ExtractionInput,
+    batch: Sequence[ChunkText],
+    draft: DraftExtraction,
+) -> DraftExtraction:
+    """The commitment call (commitments v2, M11): its commitments replace the main answer's,
+    and nothing else changes (an owner that is not one of the draft's entities is dropped by
+    the verifier, leaving the commitment uncertain). A failed call keeps ``draft``."""
+    messages = build_commitment_messages(
+        title=document.title,
+        chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
+        entities=[(e.ref, e.type.value, e.name) for e in draft.entities],
+        user_name=document.user_name,
+        anchor=document.anchor,
+        timezone=document.timezone,
+        provenance=document.provenance,
+    )
+    call = replace(ctx, prompt_id=COMMITMENTS_PROMPT_ID, prompt_version="2")
+    try:
+        answer = gateway.generate_structured(call, route, messages, DraftCommitments).value
+    except GatewayError:
+        return draft
+    # A v2 draft, so a saved draft keeps each commitment's stated status.
+    return DraftExtractionV2.model_validate(
+        {
+            **draft.model_dump(mode="json"),
+            "commitments": [c.model_dump(mode="json") for c in answer.commitments],
+        }
+    )
+
+
 def finish_batch(
     draft: DraftExtraction,
     batch: Sequence[ChunkText],
@@ -303,6 +342,7 @@ def extract(
     value_pass: bool = False,
     email_section: str = "off",
     relations: str = "off",
+    commitments: str = "1",
     on_draft: Callable[[list[str], DraftExtraction], None] | None = None,
     on_relations: Callable[[list[str], DraftRelations], None] | None = None,
 ) -> ExtractionOutcome:
@@ -310,6 +350,8 @@ def extract(
     ``email_section`` "1": an email's prompt gets the email section (M11).
     ``relations`` "1": one more call per batch lists the relationships between the entities
     (relations/v1, M11); ``on_relations`` sees its answer, as ``on_draft`` sees the draft.
+    ``commitments`` "2": one more call per batch lists the commitments with their owner, owner
+    confidence and stated status, and they replace the main answer's (commitments v2, M11).
     ``on_draft`` sees each batch's model draft (after gleaning, before any deterministic
     step), so an evaluation can keep it and replay the later steps without a model."""
     outcome = ExtractionOutcome()
@@ -361,6 +403,8 @@ def extract(
                 draft = merge_drafts(draft, extra.value)
             if value_pass:
                 draft = _value_pass(gateway, ctx, route, document, batch, draft)
+            if commitments == "2":
+                draft = _commitment_pass(gateway, ctx, route, document, batch, draft)
             if on_draft is not None:
                 on_draft(labels, draft)
             answer = None

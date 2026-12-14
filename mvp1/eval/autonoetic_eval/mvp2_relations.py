@@ -50,12 +50,13 @@ from typing import Any
 
 from autonoetic.clock import SimulatedClock, system_clock
 from autonoetic.config import get_settings
-from autonoetic.extraction.draft import DraftExtraction
+from autonoetic.extraction.draft import DraftExtraction, draft_schema
 from autonoetic.extraction.engine import ROUTE, _relation_pass, finish_batch, plan_batches
 from autonoetic.extraction.prompt import PROMPT_ID
 from autonoetic.extraction.relations import RELATIONS_PROMPT_ID, DraftRelations, verify_relations
 from autonoetic.extraction.verify import BatchVerification, VerifiedEntity, VerifiedRelation
 from autonoetic.llm_gateway import CallContext, LlmGateway, build_gateway
+from autonoetic.memory.commitments import owner_established as rule
 from autonoetic_contracts.extraction import RELATION_PREDICATES, EntityType
 
 from autonoetic_eval.mvp2.world import Mvp2World
@@ -214,7 +215,7 @@ def replay_report(
 
 
 def draft_class(options: dict[str, Any]) -> type[DraftExtraction]:
-    return DraftExtraction
+    return draft_schema(str(options.get("commitments", "1")))
 
 
 def _entities(
@@ -357,8 +358,9 @@ def _iou(a: tuple[int, int], b: tuple[int, int]) -> float:
 
 
 def owner_established(commitment: Any, version: str) -> bool:
-    """MVP 1's rule (commitments v1): an owner the verifier kept is established."""
-    return commitment.owner_ref is not None
+    """The world-state rule the worker stores the commitment with (v1: any owner the verifier
+    kept; v2: an owner named with enough confidence)."""
+    return rule(commitment.owner_ref, commitment.owner_confidence, version)
 
 
 def score_owners(
@@ -375,6 +377,7 @@ def score_owners(
     }
     found: set[str] = set()
     examples: list[str] = []
+    by_kind: dict[str, Counter[str]] = {"email": Counter(), "document": Counter()}
     for item in verified:
         source = item.source
         for batch in item.batches:
@@ -424,6 +427,7 @@ def score_owners(
                         else "wrong"
                     )
                 outcome[group][verdict] += 1
+                by_kind[source.kind][f"{group}:{verdict}"] += 1
                 if verdict in ("wrong", "assigned") and len(examples) < 12:
                     examples.append(
                         f"{source.source}: {commitment.description[:60]!r} owner"
@@ -443,6 +447,7 @@ def score_owners(
         if matched_named
         else None,
         "silent_assignments": outcome["nobody"]["assigned"],
+        "by_kind": {kind: dict(counts) for kind, counts in by_kind.items()},
         "examples": examples,
     }
 
@@ -492,7 +497,12 @@ def pooled(per_world: Sequence[dict[str, Any]]) -> dict[str, Any]:
         nobody.update(o["nobody"])
         ambiguous.update(o["ambiguous"])
     total_named = sum(named.values())
+    kinds: dict[str, Counter[str]] = {"email": Counter(), "document": Counter()}
+    for o in owners:
+        for kind, counts in o.get("by_kind", {}).items():
+            kinds[kind].update(counts)
     out["commitment_owners"] = {
+        "by_kind": {kind: dict(counts) for kind, counts in kinds.items()},
         "gold_rows": sum(o["gold_rows"] for o in owners),
         "matched": sum(o["matched"] for o in owners),
         "named": dict(named),

@@ -164,3 +164,15 @@ def test_the_relation_call_on_saved_drafts_is_scored_against_the_relation_gold(
     v1 = scored["relations_v1"]
     assert v1["tp"] == 1 and v1["fp"] == 0  # cs401 supervised_by dr-imran
     assert scored["baseline_relations"]["tp"] == 0  # the main answer made no such claim
+
+
+def test_a_commitment_owner_is_established_by_the_world_state_rule() -> None:
+    from types import SimpleNamespace
+
+    from autonoetic_eval.mvp2_relations import owner_established
+
+    implied = SimpleNamespace(owner_ref="e1", owner_confidence=0.4)
+    named = SimpleNamespace(owner_ref="e1", owner_confidence=1.0)
+    nobody = SimpleNamespace(owner_ref=None, owner_confidence=0.0)
+    assert owner_established(implied, "1") and not owner_established(implied, "2")
+    assert owner_established(named, "2") and not owner_established(nobody, "1")

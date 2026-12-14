@@ -35,9 +35,12 @@ from autonoetic.clock import SimulatedClock, system_clock
 from autonoetic.config import get_settings
 from autonoetic.email import to_parsed_document
 from autonoetic.email.mime import from_eml
-from autonoetic.extraction.draft import DraftExtraction
+from autonoetic.extraction.commitments import COMMITMENTS_PROMPT_ID
+from autonoetic.extraction.draft import DraftExtraction, draft_schema
 from autonoetic.extraction.engine import (
+    ROUTE,
     ExtractionInput,
+    _commitment_pass,
     extract,
     finish_batch,
     plan_batches,
@@ -180,6 +183,7 @@ class Options:
     injection_scan: str
     email_section: str
     relations: str = "off"
+    commitments: str = "1"
 
     @classmethod
     def from_settings(cls) -> "Options":
@@ -191,6 +195,7 @@ class Options:
             s.injection_scan,
             s.extraction_email_section,
             s.extraction_relations,
+            s.extraction_commitments,
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -229,6 +234,7 @@ def run_source(
             value_pass=options.value_pass,
             email_section=options.email_section,
             relations=options.relations,
+            commitments=options.commitments,
             on_draft=keep,
             on_relations=keep_relations,
         )
@@ -318,6 +324,7 @@ def report(
         "prompt": {"id": PROMPT_ID, "version": options.prompt_version},
         "email_section": {"id": EMAIL_SECTION_ID, "version": options.email_section},
         "relations": {"id": RELATIONS_PROMPT_ID, "version": options.relations},
+        "commitments": {"id": COMMITMENTS_PROMPT_ID, "version": options.commitments},
         "options": options.as_dict(),
         "model": {"adapter": route.adapter, "model": route.model},
         "e02_email": scores(by_kind["email"]),
@@ -376,7 +383,7 @@ def replay(
         batches = [
             _Batch(
                 finish_batch(
-                    DraftExtraction.model_validate(d["draft"]),
+                    draft_schema(options.commitments).model_validate(d["draft"]),
                     by_labels[tuple(d["labels"])],
                     source.request,
                     steps=options.steps,
@@ -399,6 +406,46 @@ def replay(
         "replayed": {"from_options": saved["options"]},
         "results": results,
     }
+
+
+def call_commitments(
+    saved: dict[str, Any],
+    world_dir: Path,
+    gateway: LlmGateway,
+    *,
+    kinds: Sequence[str] = ("email", "document"),
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Commitments v2 on one world's saved report: the commitment call on each batch's saved
+    model draft, as the engine makes it after the main answer, then the deterministic steps and
+    the scoring (``replay``). The main answers are the saved ones, so claims, dates and entities
+    stay exactly the report's: in a new run, the extra call between main calls changes the model
+    server's state and the main answers vary (Z2, mvp2-z2-commitments-v2-call-dev-rev2)."""
+    world = Mvp2World.load(world_dir)
+    kept = saved["options"]
+    scan = kept.get("injection_scan", "all")
+    sources = {s.source: s for s in email_sources(world, scan) + document_sources(world, scan)}
+    ctx = CallContext.synthetic(
+        purpose="eval", prompt_id=PROMPT_ID, prompt_version=kept["prompt_version"]
+    )
+    chosen = [r for r in saved["results"] if r["kind"] in kinds]
+    results = []
+    for n, result in enumerate(chosen, start=1):
+        source = sources[result["source"]]
+        by_labels = {tuple(c.label for c in b): b for b in plan_batches(source.request.chunks)}
+        started = time.perf_counter()
+        drafts = []
+        for d in result["drafts"]:
+            labels = tuple(d["labels"])
+            draft = DraftExtraction.model_validate(d["draft"])
+            draft = _commitment_pass(gateway, ctx, ROUTE, source.request, by_labels[labels], draft)
+            drafts.append({"labels": d["labels"], "draft": draft.model_dump(mode="json")})
+        seconds = round(time.perf_counter() - started, 3)
+        results.append({**result, "drafts": drafts, "commitment_seconds": seconds})
+        if progress is not None:
+            progress(f"{world.world_id} {n}/{len(chosen)} {source.source} {seconds} s")
+    updated = {**saved, "options": {**kept, "commitments": "2"}, "results": results}
+    return replay(updated, world_dir)
 
 
 def pooled(reports: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -435,7 +482,40 @@ def main(argv: list[str] | None = None) -> int:
         help="a saved report: run the current settings' deterministic steps again on its model"
         " drafts and score them, no model call (the worlds are where its worlds live)",
     )
+    parser.add_argument(
+        "--call-commitments",
+        type=Path,
+        default=None,
+        help="a saved report: make the commitment call (commitments v2) on its model drafts for"
+        " --sources, then score them (model calls for the commitments only)",
+    )
     args = parser.parse_args(argv)
+    if args.call_commitments is not None:
+        saved = json.loads(args.call_commitments.read_text(encoding="utf-8"))
+        by_id = {Mvp2World.load(w).world_id: w for w in args.worlds}
+        gateway = build_gateway(get_settings(), clock=SimulatedClock(system_clock.now()))
+        names = {"emails": "email", "documents": "document"}
+        kinds = [names[s.strip()] for s in args.sources.split(",") if s.strip()]
+        reports = [
+            call_commitments(
+                rep,
+                by_id[rep["world_id"]],
+                gateway,
+                kinds=kinds,
+                progress=lambda line: print(line, flush=True),
+            )
+            for rep in saved["worlds"]
+        ]
+        for rep in reports:
+            _print(rep["world_id"], rep)
+        out_called: dict[str, Any] = {"pooled": pooled(reports), "worlds": reports}
+        _print("pooled", out_called["pooled"])
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(
+                json.dumps(out_called, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+        return 0
     if args.replay is not None:
         saved = json.loads(args.replay.read_text(encoding="utf-8"))
         by_id = {Mvp2World.load(w).world_id: w for w in args.worlds}
@@ -449,6 +529,8 @@ def main(argv: list[str] | None = None) -> int:
                 kept["value_pass"],
                 kept["injection_scan"],
                 current.email_section,
+                kept.get("relations", "off"),
+                kept.get("commitments", "1"),
             )
             reports.append(replay(rep, by_id[rep["world_id"]], options))
             _print(rep["world_id"], reports[-1])
