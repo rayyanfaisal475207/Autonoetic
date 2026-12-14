@@ -39,7 +39,7 @@ import argparse
 import json
 import time
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -645,6 +645,24 @@ def summarise(results: Sequence[dict[str, Any]], rows: Sequence[dict[str, Any]])
     }
 
 
+def pool(
+    worlds: Sequence[dict[str, Any]], rows_by_world: Mapping[str, Sequence[dict[str, Any]]]
+) -> dict[str, Any]:
+    """``summarise`` over several worlds. Worlds share scenario IDs (m01, m02...), so each
+    instance is keyed by its world first; otherwise one world's briefs replace another's."""
+    rows = [
+        dict(row, scenario_id=f"{world_id}:{row['scenario_id']}")
+        for world_id, world_rows in rows_by_world.items()
+        for row in world_rows
+    ]
+    results = [
+        dict(result, instance=f"{rep['world_id']}:{result['instance']}")
+        for rep in worlds
+        for result in rep["results"]
+    ]
+    return summarise(results, rows)
+
+
 def ollama_ps(settings: Settings) -> list[dict[str, Any]]:
     """The models loaded on the Ollama host (``/api/ps``), without the host's address."""
     if not settings.llm_ollama_base_url:
@@ -722,15 +740,17 @@ def main(argv: list[str] | None = None) -> int:
             f" judge {s['judge']['supported_rate']}, p95 {s['latency_s']['brief_p95']} s,"
             f" failed {len(s['failed'])}, {rep['wall_seconds']} s"
         )
-    rows = [r for w in args.worlds for r in Mvp2World.load(w).scenarios()]
-    results = [r for rep in worlds for r in rep["results"]]
+    rows_by_world = {
+        rep["world_id"]: Mvp2World.load(w).scenarios()
+        for w, rep in zip(args.worlds, worlds, strict=True)
+    }
     route = gateway.routes[ROUTE]
     judge_route = gateway.routes[JUDGE_ROUTE]
     out: dict[str, Any] = {
         "prompts": {BRIEF_PROMPT_ID: "1", JUDGE_BRIEF_PROMPT_ID: "1"},
         "model": {"adapter": route.adapter, "model": route.model},
         "judge_model": {"adapter": judge_route.adapter, "model": judge_route.model},
-        "pooled": summarise(results, rows),
+        "pooled": pool(worlds, rows_by_world),
         "ollama_ps": {"before": before, "after": ollama_ps(settings)},
         "worlds": worlds,
     }

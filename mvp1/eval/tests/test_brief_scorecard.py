@@ -9,7 +9,7 @@ from autonoetic.clock import SimulatedClock
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
 
-from autonoetic_eval.brief_scorecard import Packer, evaluate, read_back, structured
+from autonoetic_eval.brief_scorecard import Packer, evaluate, pool, read_back, structured
 from autonoetic_eval.mvp2.world import Mvp2World, at
 from autonoetic_eval.scorers import brief as e21
 
@@ -79,3 +79,25 @@ def test_the_scorecard_runs_through_the_gateway_with_the_stub(dev01: Path) -> No
     assert summary["failed"] == [] and summary["briefs"] == summary["instances"]
     assert summary["latency_s"]["generation_p95"] is not None
     assert rep["structured"]["commitment_f1"] == 1.0
+
+
+def test_pooling_keeps_each_world_s_briefs_apart(dev01: Path) -> None:
+    """Worlds share scenario IDs: pooled, a world with every brief right and one with none
+    score half, not the last world's score."""
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter()},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+    )
+    rep = evaluate(dev01, gateway, judge=False)
+    rows = Mvp2World.load(dev01).scenarios()
+    perfect = e21.oracle(rows)["briefs"]
+    right = {
+        "world_id": "w-right",
+        "results": [dict(r, brief=perfect[r["instance"]]) for r in rep["results"]],
+    }
+    empty = {"world_id": "w-empty", "results": [dict(r, brief=None) for r in rep["results"]]}
+    pooled = pool([right, empty], {"w-right": rows, "w-empty": rows})
+    assert pooled["instances"] == 2 * len(rows)
+    assert pooled["briefs"] == len(rows)
+    assert pooled["e21"]["contextual_correctness"] == 0.5
