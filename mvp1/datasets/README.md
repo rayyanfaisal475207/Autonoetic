@@ -205,6 +205,28 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen custodian-bui
 
 **Hashes stay in the custodian's register.** `dataset_versions` is unchanged: its `partition` check (migration `0011_eval`) accepts only `model_selection`, `development`, `validation` and `pilot`, so no locked-test row can be written, and the custodian's own register (handed over on 2026-12-14) is the record.
 
+**Built 2026-12-14.** TEST-01..03 generated on 2026-12-14 by the team under the supervisor's delegation, on the model-host PC with Claude Code, following the procedure fixed beforehand (`SUPERVISOR_CLAUDE_PROMPT.md`); content not viewed by the team; specs, plaintext and the session log deleted; four AES-256 archives (three worlds and the specs) held with the password by the supervisor; hashes emailed to her on 2026-12-14.
+
+Every world passed every check (`check`, `build` and its verification, DS2 coverage, `build-google` with the §5.7 checks and its verification). Generator 0.3.0, commit `7176a92`. The manifests record "unknown commit", because the build ran from a zip of `7176a92` without git history; the register records `7176a92`.
+
+| World | `manifest.json` SHA-256 | `mvp2/manifest.json` SHA-256 |
+|---|---|---|
+| test-01 | `c0902a8c512406c58952b7b6c9a96607999aedea30640bcb1cfd54c6eb59611f` | `f032922b9c981e2354589521bd9dabdebf9a4d6c16a3c843f78dbfccccdb05d5` |
+| test-02 | `21ca4d7971c59c93c9941b629855bfc068cf3b0ef26b669395e76cc6e3ae5e4f` | `0c684a38d5df1166004c6844fd4670c0e9a0eec02943ffabc6daf2c253f88aae` |
+| test-03 | `f741901d148244245b6c27bfa93831f8e6a3429cb3d34cc3e6877750f1a4f7f3` | `0399411539ec54c96c1616ca2a557c2a45375c2de478743005f51a69fe28c070` |
+
+| World | Documents | Versions | Facts | Cases | Gold spans | Files | Coverage flags reviewed as not facts |
+|---|---|---|---|---|---|---|---|
+| test-01 | 25 | 32 | 59 | 30 | 163 | 110 | 5 |
+| test-02 | 25 | 31 | 58 | 30 | 150 | 108 | 11 |
+| test-03 | 25 | 32 | 57 | 30 | 152 | 110 | 5 |
+
+| World | Threads | Messages | Drive files | Meeting scenarios | §5.5 cases | Injection cases | Files |
+|---|---|---|---|---|---|---|---|
+| test-01 | 25 | 88 | 14 | 8 | 21 | 14 | 292 |
+| test-02 | 25 | 88 | 14 | 8 | 21 | 14 | 291 |
+| test-03 | 25 | 88 | 14 | 8 | 21 | 14 | 299 |
+
 ### One-time set-up (each team member)
 
 1. Install DVC. If uv fails with "cannot move the file to a different disk drive" (AppData redirected to another drive), set `UV_TOOL_DIR` to a folder on the same drive first.
