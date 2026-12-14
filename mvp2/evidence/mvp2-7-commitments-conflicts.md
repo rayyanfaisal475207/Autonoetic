@@ -6,7 +6,7 @@
 | Status | Built and tested without a model. Planted-conflict recall and the commitment gates are met with oracle extraction. Real-model commitment scoring is Z4's. |
 | Code | `cc571c9`, `5582440`, `c888ea7`, `a5bc06a`, `15807b5` on `claude/rayyan-r7-commitments-ea0293` (local, not pushed; no CI run yet) |
 | Migration | `0033_commitments_full`, `down_revision = "0034_agent_runs"` (new head). Zarsham reviews it before main. |
-| Data | DS6 conflict gold (`mvp2/gold/conflicts.jsonl`) and the commitment ledgers of DEV-01..03, built locally from their specs. VAL was not run. |
+| Data | DS6 conflict gold (`mvp2/gold/conflicts.jsonl`) and the commitment ledgers of DEV-01..03 and VAL-01..02, built locally from their specs. VAL was run once, after DEV was final. |
 
 Requirements: REQ-4.11-07, REQ-4.12-08, REQ-4.19-03, REQ-4.19-04, REQ-4.19-05.
 Test Plan cases: TC-4.11-05, TC-4.12-03.
@@ -191,6 +191,36 @@ Reminders are counted through the detector's own SQL gate. These numbers show wh
 product does with a correct extraction: the gates and states. They are not commitment
 extraction F1. That needs the real model, and it is Z4's.
 
+### VAL, run once
+
+VAL-01 and VAL-02 were run once on 2026-12-15, after the DEV numbers were final, on
+`mvp2/rayyan` at `455a75b`. Nothing was tuned before or after the run. The worlds were built
+from their specs into a scratch directory (`autonoetic-worldgen build`, then `build-google`:
+VAL-01 manifests `32a9946d8d99` / `123c96b95029`, VAL-02 `e4c69b086536` / `bc7413691d2a`).
+The database was a throwaway `postgres:16-alpine` container, removed afterwards.
+
+```
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp2.contradiction_review \
+    --server postgresql+psycopg://postgres:<pw>@localhost:15434/postgres \
+    <scratch>/val-01 <scratch>/val-02 --out results.json
+```
+
+| World | Planted conflicts | With a card | **Card recall (≥ 0.8)** | Extra cards | Open cards answered / history kept |
+|---|---|---|---|---|---|
+| VAL-01 | 10 | 10 | **1.0** | 0 | 1 / 1 |
+| VAL-02 | 11 | 11 | **1.0** | 0 | 1 / 1 |
+| **Pooled** | 21 | 21 | **1.0** | 0 | 2 / 2 |
+
+| World | Commitments | Mine / awaiting / unclear | State accuracy | Silent assignments (0) | Reminders before confirmation (0) | Reminders after the user confirms their own | For someone else or unclear (0) |
+|---|---|---|---|---|---|---|---|
+| VAL-01 | 28 | 12 / 13 / 3 | 1.0 | 0 | 0 | 12 (= mine) | 0 |
+| VAL-02 | 48 | 21 / 24 / 3 | 1.0 | 0 | 0 | 21 (= mine) | 0 |
+
+Every target is met on VAL: card recall 1.0 on both worlds, no silent assignment and no
+reminder before confirmation. No card was missed, no open card was left unanswerable, and
+no answer lost history. The extra-card count is 0, which matches E11's detection precision
+of 1.0 on VAL in R4's evidence. The same caveat applies as on DEV: extraction is the oracle.
+
 ## Decisions
 
 - **Owner threshold 0.7**, the same value as `UNCERTAIN_BELOW` on the Memory screen. It is
@@ -213,7 +243,6 @@ extraction F1. That needs the real model, and it is Z4's.
 - **Zarsham reviews migration `0033_commitments_full`** before main.
 - **Migration chain.** R5's `0032` runs in parallel. Whichever lands second must point its
   `down_revision` at the other's head. Today `0033` sits on `0034_agent_runs`.
-- **VAL worlds** were not run. Run them once, after DEV is final, as R4 did.
 - **Merge overlaps** with other modules:
   - `tests/integration/test_isolation.py`: the tenant list and `_foreign_ids`;
   - `api/app.py` and `api/rate_limits.py`: router and class entries;
