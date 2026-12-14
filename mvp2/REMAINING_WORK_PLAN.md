@@ -299,6 +299,7 @@ Model runs follow MVP 1's rules:
   - `commitments/v2` with `owner_confidence`.
 
   Each prompt is behind its versioned setting, so the old behaviour can be reproduced. Measure on DEV against the email extraction gold (`mvp2/extraction.jsonl`, from DS5), then VAL once.
+- **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-20, after the DEV runs and VAL-01 once): the email section is on for email; `relations/v1` is off, and R4's migration must add `relation` to `extraction_proposals.kind` before relations can be stored; commitments v2 is off by default.
 - **Hands to:** R4 and R7, which switch from scripted models to these prompts.
 - **Commits:**
   - `feat(extraction): add email-aware prompt section`
@@ -311,6 +312,7 @@ Model runs follow MVP 1's rules:
 - **Build:**
   - prompts `brief/v1` and `judge_brief/v1`;
   - the scorecard on the DEV meeting gold: Qwen3.5-4B now, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry. Its Qwen3.5-9B column moves to Z7 (decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host).
+- **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-14, D-20): briefs are held to PERF-04 (p95 < 30 s) only; PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting. The hosted reference model is skipped for now (optional in Z7).
 - **Hands to:** R8 (the brief pipeline switches from the scripted model).
 - **Commits:**
   - `feat(briefs): add brief and brief judge prompts`
@@ -375,6 +377,7 @@ Model runs follow MVP 1's rules:
   - `eval/autonoetic_eval/demonstration_mvp2.py`, with scripted models and `--model gateway`, including Neo4j stopped mid-run and the Gmail Stop-and-Exclude step;
   - the MVP 2 evaluation report: conditions A, B, B′, C, C−graph and C−temporal on DEV and VAL;
   - the Qwen3.5-9B comparisons for claim recall (M9) and briefs (M13), on DEV then VAL once, with VRAM and latency (moved here from Z1 and Z3, decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host);
+  - optionally, the hosted reference model for briefs, on synthetic data only (ADR 004); skipped in Z3, decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal);
   - M14, the re-check on VAL;
   - VAL calibration of the identity bands and conflict parameters as `policy-v1.1`, which Rayyan confirms because it is his code;
   - the screen recording;

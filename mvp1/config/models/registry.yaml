@@ -36,6 +36,12 @@ roles:
       adapter: ollama
       decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
     prompt: {id: memory-extraction, version: "2"}
+    mvp2_settings:
+      # Decided 2026-12-14 by zarshamwaleed and rayyanfaisal475207 (mvp2/README.md D-20),
+      # from eval/reports/mvp2-z2-val-01 and the Z2 DEV runs.
+      email_section: {id: memory-extraction-email, version: "1", setting: AUTONOETIC_EXTRACTION_EMAIL_SECTION, value: "1", status: on for email}
+      relations: {id: memory-relations, version: "1", setting: AUTONOETIC_EXTRACTION_RELATIONS, value: "off", status: off; stored only after R4's migration adds relation to extraction_proposals.kind}
+      commitments: {id: memory-commitments, version: "2", setting: AUTONOETIC_EXTRACTION_COMMITMENTS, value: "1", status: v2 off by default}
     measured: "DEV pooled at 03ec949: E03 1.0, date F1 0.919, claim F1 0.586 (target 0.75, not met)"
 
   answer:
@@ -112,4 +118,6 @@ roles:
       route: brief_judge
       prompt: {id: judge_brief, version: "1"}
     measured: "DEV-01 + DEV-02 meeting gold, 64 instances, packs from the gold (eval/reports/mvp2-z3-brief-scorecard-dev, 961e405): E21 contextual correctness 0.822 (0.948 / 0.695), traceability 0.918, commitment F1 1.0, contradiction recall 0.617, forbidden claims 3 (target 0); judge 0.690 supported; brief p95 11.35 s with the judge (PERF-04 < 30 s met); no added VRAM (the champion is shared, 3.44 GB)"
-    open: Qwen3.5-9B column (Z7); hosted reference (needs an account and a key, for zarshamwaleed to decide); judge-vs-human agreement; E21 on R8's pipeline (Z4); the PERF-03 decision for briefs
+    latency_target: PERF-04 only (p95 < 30 s); PERF-03 applies to interactive answers, not to briefs, which are generated in the background (decided 2026-12-14 by zarshamwaleed and rayyanfaisal475207, D-20)
+    hosted_reference: skipped for now; optional in Z7, synthetic data only (ADR 004) (decided 2026-12-14, D-14)
+    open: Qwen3.5-9B column (Z7); judge-vs-human agreement; E21 on R8's pipeline (Z4)

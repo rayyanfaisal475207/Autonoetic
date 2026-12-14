@@ -3,11 +3,21 @@
 | Field | Value |
 |---|---|
 | Step | M12 and M13 (Z3 in [REMAINING_WORK_PLAN.md](../../../mvp2/REMAINING_WORK_PLAN.md)); assumption A23 |
-| Status | **Provisional.** Qwen3.5-4B only. The Qwen3.5-9B column comes in Z7 (decided 2026-12-13: 8 GB VRAM on the model host). The hosted reference is open |
+| Status | **Provisional.** Qwen3.5-4B only. The Qwen3.5-9B column comes in Z7 (decided 2026-12-13: 8 GB VRAM on the model host). The hosted reference is skipped for now (decided 2026-12-14) |
 | Recorded | 2026-12-14 |
 | Registry | [config/models/registry.yaml](../../config/models/registry.yaml), role `briefs` |
 | Run | [mvp2-z3-brief-scorecard-dev](mvp2-z3-brief-scorecard-dev/README.md) (git `961e405`; prompts from `ea98ece`) |
 | Earlier selection | [model-selection-v1.md](model-selection-v1.md) (MVP 1 roles, unchanged) |
+
+## Team decisions (2026-12-14)
+
+Agreed 2026-12-14 by Zarsham Waleed and Muhammad Rayyan Faisal ([mvp2/README.md](../../../mvp2/README.md) §2.2, D-14 and D-20):
+
+- **Email section: on for email** (`AUTONOETIC_EXTRACTION_EMAIL_SECTION=1`).
+- **`relations/v1`: off.** R4's migration must add `relation` to `extraction_proposals.kind` before relations can be stored (Rayyan's module).
+- **Commitments v2: off by default** (`AUTONOETIC_EXTRACTION_COMMITMENTS=1`).
+- **Briefs are held to PERF-04 (p95 < 30 s) only.** PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting.
+- **Hosted reference model: skipped for now.** Optional in Z7, on synthetic data only (ADR 004).
 
 ## Selection
 
@@ -64,11 +74,7 @@ The structured reference's pooled figures are the mean of its two worlds (32 ins
 
 A brief is made as one structured call, then checked, then delivered. Nothing reaches the user before both calls finish, so its "first token" is the whole 11.35 s p95. A scheduled brief is delivered before its meeting (on time 1.0 here), so nobody waits for it. A brief asked for on demand would take that long.
 
-The options for the team, which this scorecard does not decide:
-- **(a)** Apply only PERF-04 to briefs, and keep PERF-03 for interactive answers, where MVP 1's deviation stays to be closed or re-accepted.
-- **(b)** Stream a brief's sections as each is checked. That needs a design change and an SRS change.
-
-These numbers support (a): an on-demand brief is well inside PERF-04.
+**Decided 2026-12-14 by Zarsham Waleed and Muhammad Rayyan Faisal:** briefs are held to PERF-04 only. PERF-03 applies to interactive answers, where MVP 1's deviation stays to be closed or re-accepted. Streaming a brief's sections as each is checked was the other option, and would have needed a design change and an SRS change.
 
 ## VRAM
 
@@ -82,8 +88,7 @@ The brief and judge use the champion that is already loaded, so they add no VRAM
 ## Open
 
 - **Qwen3.5-9B column:** brief quality, p95 latency and VRAM on DEV, then VAL once (Z7).
-- **Hosted reference** (A23, synthetic data only under ADR 004): needs an account and an API key. **For Zarsham Waleed to decide.** No hosted model was called.
-- **The PERF-03 decision** above: a team decision.
+- **Hosted reference** (A23): skipped for now, decided 2026-12-14. Optional in Z7, on synthetic data only (ADR 004). No hosted model was called.
 - **E21 on R8's real pipeline** (Z4), and a VAL run once the prompts are final.
 - **Judge agreement with people:** no human labels yet.
 - **`brief` v2 and `judge_brief` v2**, tuned on DEV, for the forbidden claims and the judge's handling of questions and participants.
