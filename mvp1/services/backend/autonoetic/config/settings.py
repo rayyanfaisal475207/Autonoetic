@@ -261,6 +261,12 @@ class Settings(BaseSettings):
     #   commitment "uncertain", never assigned silently (prompt memory-extraction-commitments
     #   v2, REQ-4.12-08).
     extraction_commitments: Literal["1", "2"] = "1"
+    # Meeting briefs (M12): the prompts the brief pipeline (MVP2 8) calls, on the "brief" and
+    # "brief_judge" routes. Versioned so a brief can be reproduced with the prompt it was made
+    # with: "brief" v1 composes MeetingBriefDraft from the evidence pack (values copied, refs
+    # mapped to evidence IDs); "judge_brief" v1 checks each cited text against its evidence.
+    brief_prompt_version: Literal["1"] = "1"
+    brief_judge_prompt_version: Literal["1"] = "1"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

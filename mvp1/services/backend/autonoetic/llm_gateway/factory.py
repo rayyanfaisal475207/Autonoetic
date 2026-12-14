@@ -44,6 +44,9 @@ DEFAULT_ROUTES: dict[str, ModelRoute] = {
     "answer": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1024)),
     "judge": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=512)),
     "embedding": ModelRoute("stub", "hash-256"),
+    # MVP 2 briefs (M12): generation (prompt brief v1) and the brief judge (judge_brief v1).
+    "brief": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=2048)),
+    "brief_judge": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1024)),
 }
 
 

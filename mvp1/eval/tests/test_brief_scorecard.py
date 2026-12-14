@@ -1,0 +1,81 @@
+"""M13 brief scorecard on DEV-01's meeting gold, model-free: evidence packs built from the gold
+(stale values the app could read marked "not current"), drafts read back as E21's brief shape."""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from autonoetic.briefs.prompt import AnswerText, BriefAnswer, to_draft
+from autonoetic.clock import SimulatedClock
+from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
+from autonoetic.llm_gateway.adapters.stub import StubAdapter
+
+from autonoetic_eval.brief_scorecard import Packer, evaluate, read_back, structured
+from autonoetic_eval.mvp2.world import Mvp2World, at
+from autonoetic_eval.scorers import brief as e21
+
+
+def test_every_scenario_packs_and_stale_values_are_only_what_the_app_could_read(
+    dev01: Path,
+) -> None:
+    world = Mvp2World.load(dev01)
+    packer = Packer(world)
+    stale = 0
+    for row in world.scenarios():
+        pack = packer.build(row).pack
+        forbidden = set(row["forbidden"])
+        for fact in pack.facts:
+            if fact.current:
+                continue
+            stale += 1
+            assert fact.value in forbidden
+            source = fact.evidence.source
+            assert world.learned_at[source] <= at(row["as_of"])
+            assert not (row["variant"] == "gmail_disconnected" and source.startswith("gmail:"))
+        assert all(f.value not in forbidden for f in pack.facts if f.current)
+        assert {e.ref for e in pack.evidence().values()} == set(pack.evidence())
+    assert stale > 0  # the packs do tempt the model
+
+
+def test_the_structured_reference_reads_back_with_no_stale_value(dev01: Path) -> None:
+    world = Mvp2World.load(dev01)
+    packer = Packer(world)
+    rows = world.scenarios()
+    briefs = {}
+    for row in rows:
+        built = packer.build(row)
+        briefs[e21.instance(row)] = read_back(structured(built), built, row)
+    scored = e21.score(rows, {"briefs": briefs})
+    assert scored["commitment_f1"] == 1.0 and scored["change_recall"] == 1.0
+    assert scored["forbidden_claims"] == 0 and scored["misattributions"] == 0
+    assert scored["missing_access_correct"] == 1.0
+
+
+def test_a_text_that_states_a_value_that_is_not_current_is_a_forbidden_claim(
+    dev01: Path,
+) -> None:
+    world = Mvp2World.load(dev01)
+    packer = Packer(world)
+    row = next(
+        r for r in world.scenarios() if any(not f.current for f in packer.build(r).pack.facts)
+    )
+    built = packer.build(row)
+    old = next(f for f in built.pack.facts if not f.current)
+    answer = BriefAnswer(
+        talking_points=[AnswerText(text=f"{old.label}: {old.value}", refs=[old.ref])]
+    )
+    brief = read_back(to_draft(answer, built.pack).draft, built, row)
+    assert e21.score_one(row, brief)["forbidden_claims"] >= 1
+
+
+def test_the_scorecard_runs_through_the_gateway_with_the_stub(dev01: Path) -> None:
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter()},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+    )
+    rep = evaluate(dev01, gateway, with_structured=True)
+    summary = rep["summary"]
+    assert summary["instances"] == len(Mvp2World.load(dev01).scenarios())
+    assert summary["failed"] == [] and summary["briefs"] == summary["instances"]
+    assert summary["latency_s"]["generation_p95"] is not None
+    assert rep["structured"]["commitment_f1"] == 1.0
