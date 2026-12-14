@@ -1,0 +1,4 @@
+dev-01: correctness 0.9115, traceability 1.0, forbidden 0, judge 0.753, p95 10.496 s, failed 0, 235.6 s
+dev-02: correctness 0.7045, traceability 0.8802, forbidden 0, judge 0.8011, p95 10.233 s, failed 0, 261.9 s
+pooled: correctness 0.808, judge 0.7784, brief p95 10.233 s
+exit 0

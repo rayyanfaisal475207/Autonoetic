@@ -1,0 +1,204 @@
+val-01 1/101 thesis-plan@1 6.92 s
+val-01 2/101 cs201-outline@1 3.531 s
+val-01 3/101 research-note-data@1 1.033 s
+val-01 4/101 lab-schedule@1 1.102 s
+val-01 5/101 ethics-approval@1 3.919 s
+val-01 6/101 paper-outline@1 1.074 s
+val-01 7/101 lab-notes-1@1 0.895 s
+val-01 8/101 stipend-notice@1 0.936 s
+val-01 9/101 todo-list@1 1.078 s
+val-01 10/101 ta-brief-1@1 4.654 s
+val-01 11/101 planning-note@1 1.062 s
+val-01 12/101 research-note-model@1 1.844 s
+val-01 13/101 gpu-quota@1 1.048 s
+val-01 14/101 lab-notes-2@1 1.101 s
+val-01 15/101 travel-grant@1 0.0 s
+val-01 16/101 thesis-plan@2 6.584 s
+val-01 17/101 ta-brief-1@2 3.323 s
+val-01 18/101 roman-urdu-note@1 1.047 s
+val-01 19/101 dataset-readme@1 1.741 s
+val-01 20/101 cs201-outline@2 3.524 s
+val-01 21/101 seminar-flyer@1 2.165 s
+val-01 22/101 paper-outline@2 4.96 s
+val-01 23/101 ta-brief-2@1 0.0 s
+val-01 24/101 lab-notes-3@1 1.078 s
+val-01 25/101 acceptance-notice@1 4.144 s
+val-01 26/101 reading-group-notes@1 0.0 s
+val-01 27/101 coauthor-email@1 1.126 s
+val-01 28/101 progress-report@1 1.051 s
+val-01 29/101 travel-grant@2 0.925 s
+val-01 30/101 cs201-outline@3 3.394 s
+val-01 31/101 thesis-plan@3 5.822 s
+val-01 32/101 gmail:thesis-format/m1 0.0 s
+val-01 33/101 gmail:lms-alerts/m1 0.0 s
+val-01 34/101 gmail:thesis-format/m2 0.0 s
+val-01 35/101 gmail:thesis-format/m3 0.0 s
+val-01 36/101 gmail:fwd-thesis-format/m1 1.143 s
+val-01 37/101 gmail:fwd-thesis-format/m2 0.0 s
+val-01 38/101 gmail:midterm-date/m1 0.0 s
+val-01 39/101 gmail:midterm-date/m2 1.095 s
+val-01 40/101 gmail:midterm-date/m3 0.0 s
+val-01 41/101 gmail:annotation-batch/m1 1.189 s
+val-01 42/101 gmail:annotation-batch/m2 0.904 s
+val-01 43/101 gmail:hamza-regrade/m1 0.0 s
+val-01 44/101 gmail:hamza-regrade/m2 1.078 s
+val-01 45/101 gmail:hamza-regrade/m3 0.0 s
+val-01 46/101 gmail:lab-meeting-time/m1 0.944 s
+val-01 47/101 gmail:lab-meeting-time/m2 0.0 s
+val-01 48/101 gmail:lab-meeting-time/m3 0.0 s
+val-01 49/101 gmail:reading-group-paper/m1 1.044 s
+val-01 50/101 gmail:reading-group-paper/m2 0.0 s
+val-01 51/101 gmail:reading-group-paper/m3 0.0 s
+val-01 52/101 gmail:lms-alerts/m2 0.0 s
+val-01 53/101 gmail:annotation-batch/m3 1.075 s
+val-01 54/101 gmail:annotation-batch/m4 1.14 s
+val-01 55/101 gmail:ethics-amendment/m1 0.0 s
+val-01 56/101 gmail:ethics-amendment/m2 1.095 s
+val-01 57/101 gmail:marking-scheme/m1 0.943 s
+val-01 58/101 gmail:marking-scheme/m2 0.0 s
+val-01 59/101 gmail:marking-scheme/m3 0.0 s
+val-01 60/101 gmail:ethics-amendment/m3 1.121 s
+val-01 61/101 gmail:midterm-marking/m1 1.085 s
+val-01 62/101 gmail:midterm-marking/m2 1.078 s
+val-01 63/101 gmail:midterm-marking/m3 1.154 s
+val-01 64/101 gmail:midterm-marking/m4 1.082 s
+val-01 65/101 gmail:chapter4/m1 1.084 s
+val-01 66/101 gmail:chapter4/m2 1.108 s
+val-01 67/101 gmail:lab-weekly/m1 0.0 s
+val-01 68/101 gmail:lab-weekly/m2 0.0 s
+val-01 69/101 gmail:external-review/m1 1.052 s
+val-01 70/101 gmail:external-review/m2 0.0 s
+val-01 71/101 gmail:external-review/m3 0.0 s
+val-01 72/101 gmail:camera-ready-prep/m1 1.079 s
+val-01 73/101 gmail:camera-ready-prep/m2 1.076 s
+val-01 74/101 gmail:workshop-day/m1 1.097 s
+val-01 75/101 gmail:workshop-day/m2 0.0 s
+val-01 76/101 gmail:workshop-day/m3 0.0 s
+val-01 77/101 gmail:camera-ready-prep/m3 1.092 s
+val-01 78/101 gmail:camera-ready-prep/m4 1.118 s
+val-01 79/101 gmail:gpu-booking/m1 1.069 s
+val-01 80/101 gmail:gpu-booking/m2 0.0 s
+val-01 81/101 gmail:rg-summary/m1 1.085 s
+val-01 82/101 gmail:gpu-booking/m3 0.0 s
+val-01 83/101 gmail:rg-summary/m2 0.0 s
+val-01 84/101 gmail:lms-alerts/m3 1.082 s
+val-01 85/101 gmail:camera-ready-prep/m5 1.098 s
+val-01 86/101 gmail:rg-summary/m3 1.091 s
+val-01 87/101 gmail:hamza-results/m1 0.937 s
+val-01 88/101 gmail:hamza-results/m2 0.0 s
+val-01 89/101 gmail:hamza-results/m3 1.11 s
+val-01 90/101 gmail:lab-weekly/m3 0.0 s
+val-01 91/101 gmail:committee-slides/m1 0.0 s
+val-01 92/101 gmail:committee-slides/m2 1.079 s
+val-01 93/101 gmail:committee-slides/m3 1.091 s
+val-01 94/101 gmail:chapter4/m3 1.077 s
+val-01 95/101 gmail:chapter4/m4 0.896 s
+val-01 96/101 gmail:fwd-comments/m1 1.129 s
+val-01 97/101 gmail:fwd-comments/m2 0.0 s
+val-01 98/101 gmail:mehwish-personal/m1 1.091 s
+val-01 99/101 gmail:mehwish-personal/m2 0.0 s
+val-01 100/101 gmail:mehwish-personal/m3 0.0 s
+val-01 101/101 gmail:chapter4/m5 0.954 s
+{
+  "baseline_relations": {
+    "by_predicate": {
+      "supervised_by": {
+        "found": 3,
+        "gold": 9
+      },
+      "works_on": {
+        "found": 0,
+        "gold": 9
+      }
+    },
+    "errors": {
+      "false_positives": {
+        "member_of": 2,
+        "supervised_by": 4,
+        "works_on": 3
+      },
+      "missed": {
+        "supervised_by": {
+          "not_proposed": 4,
+          "wrong_owner": 2
+        },
+        "works_on": {
+          "not_proposed": 9
+        }
+      }
+    },
+    "f1": 0.2,
+    "fn": 15,
+    "fp": 9,
+    "out_of_reach": 0,
+    "precision": 0.25,
+    "recall": 0.1667,
+    "tp": 3,
+    "wrong_owner": 4
+  },
+  "commitment_owners": {
+    "ambiguous": {
+      "named": 1
+    },
+    "by_kind": {
+      "document": {
+        "ambiguous:named": 1,
+        "named:correct": 2,
+        "named:uncertain": 3,
+        "named:wrong": 1
+      },
+      "email": {
+        "named:correct": 17,
+        "named:wrong": 1,
+        "nobody:kept_uncertain": 2
+      }
+    },
+    "gold_rows": 28,
+    "matched": 27,
+    "named": {
+      "correct": 19,
+      "uncertain": 3,
+      "wrong": 2
+    },
+    "nobody": {
+      "kept_uncertain": 2
+    },
+    "owner_accuracy_named": 0.7917,
+    "silent_assignments": 0
+  },
+  "relations_v2": {
+    "by_predicate": {
+      "supervised_by": {
+        "found": 1,
+        "gold": 9
+      },
+      "works_on": {
+        "found": 3,
+        "gold": 9
+      }
+    },
+    "errors": {
+      "false_positives": {
+        "supervised_by": 5
+      },
+      "missed": {
+        "supervised_by": {
+          "not_proposed": 3,
+          "wrong_owner": 5
+        },
+        "works_on": {
+          "not_proposed": 6
+        }
+      }
+    },
+    "f1": 0.2963,
+    "fn": 14,
+    "fp": 5,
+    "out_of_reach": 0,
+    "precision": 0.4444,
+    "recall": 0.2222,
+    "tp": 4,
+    "wrong_owner": 5
+  }
+}
+exit 0

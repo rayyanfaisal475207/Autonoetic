@@ -1,0 +1,7 @@
+ mvp1/eval/autonoetic_eval/brief_scorecard.py       | 106 ++++++++++++++-----
+ mvp1/eval/tests/test_brief_scorecard.py            |  45 +++++++-
+ mvp1/services/backend/autonoetic/briefs/judge.py   |  15 ++-
+ mvp1/services/backend/autonoetic/briefs/prompt.py  | 115 ++++++++++++++++++++-
+ .../services/backend/autonoetic/config/settings.py |   7 +-
+ .../backend/tests/unit/test_briefs_prompt.py       |  75 +++++++++++++-
+ 6 files changed, 328 insertions(+), 35 deletions(-)

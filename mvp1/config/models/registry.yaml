@@ -41,6 +41,7 @@ roles:
       # from eval/reports/mvp2-z2-val-01 and the Z2 DEV runs.
       email_section: {id: memory-extraction-email, version: "1", setting: AUTONOETIC_EXTRACTION_EMAIL_SECTION, value: "1", status: on for email}
       relations: {id: memory-relations, version: "1", setting: AUTONOETIC_EXTRACTION_RELATIONS, value: "off", status: off; stored only after R4's migration adds relation to extraction_proposals.kind}
+      relations_candidate: {id: memory-relations, version: "2", setting: AUTONOETIC_EXTRACTION_RELATIONS, value: "2", measured: "relation F1 DEV 0.500 -> 0.710, VAL-01 0.148 -> 0.296 (eval/reports/mvp2-z2-relations-v2-dev, mvp2-z2-relations-v2-val-01, 98e98e7)", status: the prompt to use if relations are turned on}
       commitments: {id: memory-commitments, version: "2", setting: AUTONOETIC_EXTRACTION_COMMITMENTS, value: "1", status: v2 off by default}
     measured: "DEV pooled at 03ec949: E03 1.0, date F1 0.919, claim F1 0.586 (target 0.75, not met)"
 
@@ -108,6 +109,7 @@ roles:
         decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
       route: brief
       prompt: {id: brief, version: "1"}
+      candidate: {id: brief, version: "2", setting: AUTONOETIC_BRIEF_PROMPT_VERSION}
     judge:
       champion:
         <<: *qwen4b
@@ -117,7 +119,9 @@ roles:
         decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 1024}
       route: brief_judge
       prompt: {id: judge_brief, version: "1"}
+      candidate: {id: judge_brief, version: "2", setting: AUTONOETIC_BRIEF_JUDGE_PROMPT_VERSION}
     measured: "DEV-01 + DEV-02 meeting gold, 64 instances, packs from the gold (eval/reports/mvp2-z3-brief-scorecard-dev, 961e405): E21 contextual correctness 0.822 (0.948 / 0.695), traceability 0.918, commitment F1 1.0, contradiction recall 0.617, forbidden claims 3 (target 0); judge 0.690 supported; brief p95 11.35 s with the judge (PERF-04 < 30 s met); no added VRAM (the champion is shared, 3.44 GB)"
+    measured_v2: "round 2, 1c59c9e (eval/reports/mvp2-z3-brief-v2-dev, mvp2-z3-brief-val-v1, mvp2-z3-brief-val-v2): brief v2 + judge v2 on DEV 0.808 correctness, 0 forbidden claims (v1 3), p95 10.23 s; on VAL once 0.820 against v1's 0.831, 0 forbidden claims against v1's 8, contradiction recall 0.813 against 0.688, p95 10.96 s against 12.18 s; judge supported over assertions DEV 0.778 (v1 0.767), VAL 0.615 (v1 0.711); v1 stays the default until the team decides"
     latency_target: PERF-04 only (p95 < 30 s); PERF-03 applies to interactive answers, not to briefs, which are generated in the background (decided 2026-12-14 by zarshamwaleed and rayyanfaisal475207, D-20)
     hosted_reference: skipped for now; optional in Z7, synthetic data only (ADR 004) (decided 2026-12-14, D-14)
     open: Qwen3.5-9B column (Z7); judge-vs-human agreement; E21 on R8's pipeline (Z4)

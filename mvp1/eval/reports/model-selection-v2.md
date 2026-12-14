@@ -19,14 +19,40 @@ Agreed 2026-12-14 by Zarsham Waleed and Muhammad Rayyan Faisal ([mvp2/README.md]
 - **Briefs are held to PERF-04 (p95 < 30 s) only.** PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting.
 - **Hosted reference model: skipped for now.** Optional in Z7, on synthetic data only (ADR 004).
 
+After the decisions, round 2 built `relations/v2` (`AUTONOETIC_EXTRACTION_RELATIONS=2`; [DEV](mvp2-z2-relations-v2-dev/README.md), [VAL-01](mvp2-z2-relations-v2-val-01/README.md)). Relation F1 on DEV went 0.500 → 0.710, and on VAL-01 0.148 → 0.296 (MVP 1's claims: 0.200). Relations stay off (D-20). If they are turned on once R4 can store them, v2 is the better prompt.
+
 ## Selection
 
 | Role | Champion | Fallback | Prompt | Measured here |
 |---|---|---|---|---|
-| Brief generation | Qwen3.5-4B (`qwen3.5:4b`, Q4_K_M, `d8b0f5e9760c`) | Qwen3.5-9B (compared in Z7) | `brief` v1 | E21 contextual correctness 0.822, brief p95 11.35 s |
-| Brief judge | Qwen3.5-4B | Qwen3.5-9B (Z7) | `judge_brief` v1 | 0.690 supported. Agreement with people not measured |
+| Brief generation | Qwen3.5-4B (`qwen3.5:4b`, Q4_K_M, `d8b0f5e9760c`) | Qwen3.5-9B (compared in Z7) | `brief` v1 (default); **v2 measured** (round 2) | v1: E21 contextual correctness 0.822, 3 forbidden claims, brief p95 11.35 s. v2: 0.808 on DEV and 0.820 on VAL, **0 forbidden claims on both**, p95 10.23 s and 10.96 s |
+| Brief judge | Qwen3.5-4B | Qwen3.5-9B (Z7) | `judge_brief` v1 (default); v2 measured | v1: 0.690 supported. v2 (questions and participant roles not judged): 0.778 of assertions on DEV, 0.615 on VAL. Agreement with people not measured |
 
 Decoding: temperature 0, seed 42, `num_ctx` 16384, thinking off; `max_tokens` 2048 for the brief, 1024 for the judge. The gateway routes are `brief` and `brief_judge`. SDS review decision OI-05 keeps Qwen3.5-4B as champion. This scorecard decides only whether briefs need the fallback, and on these numbers they don't: p95 is far inside 30 s, and the 9B is compared in Z7.
+
+## Round 2 (2026-12-14): brief v2 and judge v2, DEV then VAL once
+
+- **`brief` v2** (`AUTONOETIC_BRIEF_PROMPT_VERSION=2`). The prompt says a value the pack marks "not current" is never written, except a listed change's before value in that change, or a listed conflict's competing values in a conflict question. The 4B model didn't follow the rule alone (3 forbidden claims on DEV with it, [rule-only run](mvp2-z3-brief-v2-dev-rule-only/README.md)), so the composer enforces it: a sentence that states such a value is removed. The rule is general and uses only the pack, never the gold.
+- **`judge_brief` v2** (`AUTONOETIC_BRIEF_JUDGE_PROMPT_VERSION=2`): questions and participant roles state no fact, so they are not judged. The support rate is reported both ways.
+
+| 64 instances each | DEV v1 | DEV v2 | VAL v1 | VAL v2 |
+|---|---|---|---|---|
+| Contextual correctness | 0.822 | 0.808 | 0.831 | 0.820 |
+| Traceability | 0.918 | 0.940 | 0.976 | 0.976 |
+| Source recall | 0.836 | 0.715 | 0.746 | 0.773 |
+| Contradiction recall | 0.617 | 0.683 | 0.688 | 0.813 |
+| **Forbidden claims (target 0)** | 3 | **0** | 8 | **0** |
+| Misattributions | 0 | 0 | 0 | 0 |
+| Judge supported: all items / assertions | 0.690 / 0.767 | 0.645 / 0.778 | 0.624 / 0.711 | 0.506 / **0.615** |
+| Brief p95 | 11.35 s | 10.23 s | 12.18 s | 10.96 s |
+| VRAM | 4.45 GB | 4.45 GB | 4.45 GB | 4.45 GB |
+
+Runs: [DEV v2](mvp2-z3-brief-v2-dev/README.md), [VAL v1](mvp2-z3-brief-val-v1/README.md), [VAL v2](mvp2-z3-brief-val-v2/README.md).
+
+**What it shows:**
+- v2 removes every forbidden claim on DEV and on VAL (8 → 0), for about 0.01 of correctness. It also raises contradiction recall and lowers latency.
+- The judge's support over assertions fell on VAL (0.711 → 0.615) while it rose on DEV. Without human labels, it can't be said whether the briefs or the verdicts got worse.
+- **For the team:** whether to make v2 the default. Briefs are not in the product yet (R8).
 
 ## What was measured, and what was not
 
@@ -38,7 +64,7 @@ Decoding: temperature 0, seed 42, `num_ctx` 16384, thinking off; `max_tokens` 20
   - the judge's agreement with people (no human labels);
   - VAL (the scorecard is a DEV tool; VAL is run once when the briefs are tuned).
 
-## Scorecard (DEV pooled, 64 instances)
+## Scorecard, round 1: v1 (DEV pooled, 64 instances)
 
 | | Qwen3.5-4B | Structured reference (no model) | Qwen3.5-9B |
 |---|---|---|---|
@@ -91,4 +117,5 @@ The brief and judge use the champion that is already loaded, so they add no VRAM
 - **Hosted reference** (A23): skipped for now, decided 2026-12-14. Optional in Z7, on synthetic data only (ADR 004). No hosted model was called.
 - **E21 on R8's real pipeline** (Z4), and a VAL run once the prompts are final.
 - **Judge agreement with people:** no human labels yet.
-- **`brief` v2 and `judge_brief` v2**, tuned on DEV, for the forbidden claims and the judge's handling of questions and participants.
+- **The judge's fall on VAL with v2** (assertions supported 0.711 → 0.615): the first thing to check with human labels.
+- **Whether `brief` v2 and `judge_brief` v2 become the default** (built and measured in round 2; v1 stays the default until the team decides).
