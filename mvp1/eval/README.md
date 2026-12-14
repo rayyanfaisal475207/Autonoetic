@@ -14,6 +14,7 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `python -m autonoetic_eval.mvp2`: the model-free MVP 2 run (replay, oracle and stub scoring, E13, C / C−graph / C−temporal), scheduled in `mvp2-eval.yml` | F13 | in progress |
 | `autonoetic_eval/mvp2_extraction.py`: M11 extraction on a world's email (DS5 email gold) and documents (DS2), through the worker's own email path; model-free replay | M11 | done |
 | `autonoetic_eval/mvp2_relations.py`: M11 relations (subject, predicate, object; wrong owner) and commitment owners against DS5b's relation gold, no model call; the relation call on saved drafts | M11 | done |
+| `autonoetic_eval/brief_scorecard.py`: M13 brief scorecard: `brief` v1 and `judge_brief` v1 on the DEV meeting gold through the gateway, E21, latency and VRAM | M13 | done (Qwen3.5-4B; 9B in Z7) |
 
 ## Scorecards
 
@@ -132,3 +133,13 @@ uv run --package autonoetic-eval python -m autonoetic_eval.mvp2_relations eval/r
 `--call-commitments` makes the commitments v2 call on a saved report's drafts (the main answers kept, then the deterministic steps and scoring as `--replay`). In a fresh run, the extra call between main calls changes the model server's state and the main answers vary, so commitments v2 is measured this way on DEV (`mvp2-z2-commitments-v2-dev-saved`).
 
 Tests: `tests/test_mvp2_extraction.py` (an oracle of the email gold scores 1.0 through the real email path; a header claim matches nothing; the email section reaches email only; replay), `tests/test_mvp2_relations.py`.
+
+## Brief scorecard (M12, M13)
+
+`brief_scorecard.py` runs `brief` v1 (route `brief`) and `judge_brief` v1 (route `brief_judge`) on every meeting scenario instance of the given worlds (`meetings/scenarios.jsonl`: each scenario as `base`, `gmail_disconnected`, `deadline_changed` and `namesake_attendee`). The evidence pack for each instance is built from the scenario gold until R8's pipeline exists. It holds current facts with their evidence, stale values the app could already read marked "not current" (never Gmail's when Gmail is disconnected), changes, commitments, conflicts, documents and missing access, with one evidence ID per item. The model's answer is composed into a contract `MeetingBriefDraft` (items naming no known evidence are dropped and counted), read back to E21's shape and scored with `scorers/brief.py`. The judge's verdict on each item is recorded. The report has E21 per world and pooled (instances keyed by world, since worlds share scenario IDs), the judge's supported rate, latency p50 and p95 (generation, judge, both), and `ollama ps` before and after (through the API; the host's address is never written). `--structured` adds a no-model reference (dated facts, changes, commitments and open conflicts); `--no-judge` skips the judge.
+
+```powershell
+uv run --env-file brief.env --package autonoetic-eval python -m autonoetic_eval.brief_scorecard datasets/worlds/dev-01 datasets/worlds/dev-02 --structured --out eval/reports/<run>/scorecard.json
+```
+
+`brief.env` is a `.env` with `brief` and `brief_judge` routes in `AUTONOETIC_LLM_ROUTES`. Without them, both routes are the stub. Results: [model-selection-v2.md](reports/model-selection-v2.md). Tests: `tests/test_brief_scorecard.py` (every scenario packs, with only the stale values the app could read; the structured reference reads back with no stale value; a stated non-current value is a forbidden claim; a stub run through the gateway; pooling keeps worlds apart).

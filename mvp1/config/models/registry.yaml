@@ -5,7 +5,8 @@
 # Nothing reads this file yet: the backend's routes come from AUTONOETIC_LLM_ROUTES and the
 # embedder from AUTONOETIC_EMBEDDER (.env.example). Keep the two in step.
 #
-# Selection record: eval/reports/model-selection-v1.md. Evidence: model-eval/report/FINAL_REPORT.md
+# Selection record: eval/reports/model-selection-v1.md (MVP 1 roles) and
+# eval/reports/model-selection-v2.md (briefs, M13). Evidence: model-eval/report/FINAL_REPORT.md
 # and eval/reports/mvp1-baseline-qwen-tuned/README.md.
 
 version: 1
@@ -88,3 +89,27 @@ roles:
 
   reranker:
     champion: null  # bge-reranker-base stays off by default (M5)
+
+  briefs:
+    # Meeting briefs (M12, M13; MVP2 8). Provisional: the Qwen3.5-9B comparison is Z7
+    # (decided 2026-12-13, 8 GB VRAM on the model host); the hosted reference is open.
+    generation:
+      champion:
+        <<: *qwen4b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
+      fallback:
+        <<: *qwen9b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
+      route: brief
+      prompt: {id: brief, version: "1"}
+    judge:
+      champion:
+        <<: *qwen4b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 1024}
+      fallback:
+        <<: *qwen9b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 1024}
+      route: brief_judge
+      prompt: {id: judge_brief, version: "1"}
+    measured: "DEV-01 + DEV-02 meeting gold, 64 instances, packs from the gold (eval/reports/mvp2-z3-brief-scorecard-dev, 961e405): E21 contextual correctness 0.822 (0.948 / 0.695), traceability 0.918, commitment F1 1.0, contradiction recall 0.617, forbidden claims 3 (target 0); judge 0.690 supported; brief p95 11.35 s with the judge (PERF-04 < 30 s met); no added VRAM (the champion is shared, 3.44 GB)"
+    open: Qwen3.5-9B column (Z7); hosted reference (needs an account and a key, for zarshamwaleed to decide); judge-vs-human agreement; E21 on R8's pipeline (Z4); the PERF-03 decision for briefs
