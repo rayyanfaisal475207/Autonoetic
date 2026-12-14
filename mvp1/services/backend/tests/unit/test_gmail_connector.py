@@ -325,6 +325,26 @@ def test_a_deleted_known_message_is_a_provider_deletion() -> None:
     assert [(i.provider_item_id, i.deleted) for i in result.items] == [("m1", True)]
 
 
+def test_a_message_moved_to_the_trash_or_spam_is_excluded_and_back_when_restored() -> None:
+    # Gmail's Delete is the trash: the message keeps its labels for 30 days (staging proof).
+    mailbox = _Mailbox()
+    mailbox.messages["m6"] = _message("m6", ["Label_1", "SPAM"])
+    mailbox.history = [
+        _record(11, "labelsAdded", "m1", ["Label_1", "INBOX", "TRASH"]),
+        _record(12, "labelsRemoved", "m3", ["Label_1", "INBOX"]),  # taken out of the trash
+        _record(13, "messagesAdded", "m6", ["Label_1", "SPAM"]),  # arrives as spam
+    ]
+    connector = GmailConnector(_http(mailbox), labels=("Label_1",), known=frozenset({"m1", "m3"}))
+    result = connector.incremental_sync(SOURCE, Cursor("gmail_history_id", "10"), SyncBudget())
+    by_id = {i.provider_item_id: i.structured for i in result.items}
+    assert set(by_id) == {"m1", "m3"}
+    assert by_id["m1"]["selectedLabelIds"] == []  # excluded, like a removed label
+    assert not any(i.deleted for i in result.items)  # kept for the grace period
+    assert by_id["m3"]["selectedLabelIds"] == ["Label_1"]
+    reads = [p for p, _ in mailbox.requests if p.startswith("/messages/")]
+    assert reads == []  # neither the trashed nor the spam message is read
+
+
 def test_a_refused_history_cursor_asks_for_a_full_resync() -> None:
     mailbox = _Mailbox()
     mailbox.history_status = 404

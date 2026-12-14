@@ -4,7 +4,9 @@ A message is used only while it carries a selected label. When its last selected
 (removed in Gmail, or deselected here), the message and its attachments are ``excluded`` at
 once (retrieval checks ``source_items.status``, so they leave answers immediately) and are due
 for deletion after the grace period (provisional: 30 days). Labelled or selected again before
-then, they are used again. A message deleted in Gmail is a provider deletion
+then, they are used again. A message in Gmail's trash or spam counts as carrying no selected
+label: Gmail's Delete is the trash, purged only after 30 days, so it is excluded the same way and
+used again if it leaves the trash in time. A message purged in Gmail is a provider deletion
 (``deleted_at_provider``), with no user tombstone, as for Drive.
 """
 
@@ -17,6 +19,7 @@ from autonoetic_contracts.ids import uuid7
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from autonoetic.connectors.gmail.connector import HIDDEN_LABELS
 from autonoetic.db.models import GmailAttachment, GmailMessage, SourceItem
 from autonoetic.db.outbox import add_event
 
@@ -104,8 +107,10 @@ def follow_labels(
     now: datetime,
     grace: timedelta,
 ) -> bool:
-    """Exclude or restore one message by whether it still carries a selected label."""
-    if set(message.label_ids) & set(selected):
+    """Exclude or restore one message by whether it still carries a selected label (and is
+    not in the trash or spam)."""
+    held = set(message.label_ids)
+    if held & set(selected) and not held & HIDDEN_LABELS:
         return restore(session, row, message, now)
     return exclude(session, row, message, now, grace)
 
