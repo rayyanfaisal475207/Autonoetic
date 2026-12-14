@@ -340,7 +340,7 @@ Model runs follow MVP 1's rules:
   - push the MVP 2 stages;
   - the DS4 human audit and the DS5/DS6 double annotation **with Rayyan** (two annotators, scoring without seeing each other's scores), then `audit-score-google` and κ for each world;
   - tag `datasets-mvp2-v0.1.0`;
-  - generate TEST-01..03's Gmail and Drive parts outside the repo and hand them to the supervisor with hashes. Never in git, never in plaintext in the repo.
+  - generate TEST-01..03's Gmail and Drive parts outside the repo and hand them to the supervisor with hashes. Never in git, never in plaintext in the repo. *2026-12-14: the generator refuses locked-test worlds at every step (kept, no override), so a hand-over note and an empty hash register went to the supervisor instead; how the worlds are built and where the hashes live are the supervisor's decisions ([datasets README](../mvp1/datasets/README.md#locked-test-test-01-to-test-03)).*
 - **Commits:**
   - `data(datasets): record the MVP 2 audit and agreement`
   - `data(datasets): record dataset version datasets-mvp2-v0.1.0`
