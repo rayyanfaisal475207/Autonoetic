@@ -52,7 +52,7 @@ Relations and commitment owners against DS5b's relation gold ([relations.json](r
 ## Decisions this leaves to the team (MVP2 7)
 
 - **Email section:** keep it on for email. It holds on DEV and VAL.
-- **`relations/v1`:** it is not better than MVP 1's claims on VAL-01, so it stays off by default. Relations are not persisted yet either: `extraction_proposals.kind` has no `relation` (R4's migration).
+- **`relations/v1`:** it is not better than MVP 1's claims on VAL-01, so it stays off by default. Relations are not persisted by Z2. *(Corrected 2026-12-14: R4 needs no migration. Relations are stored as claims with a relation predicate through R4's `apply_relation` (status current/possible/former), which R4 connects to the relations prompt when it switches from scripted models.)*
 - **Commitments v2:** about even on email and worse on documents, on DEV and VAL. It stays off by default. Turning it on only for email is the open option.
 
 Nothing was tuned on VAL-01.

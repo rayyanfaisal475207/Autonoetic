@@ -299,7 +299,7 @@ Model runs follow MVP 1's rules:
   - `commitments/v2` with `owner_confidence`.
 
   Each prompt is behind its versioned setting, so the old behaviour can be reproduced. Measure on DEV against the email extraction gold (`mvp2/extraction.jsonl`, from DS5), then VAL once.
-- **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-20, after the DEV runs and VAL-01 once): the email section is on for email; `relations/v1` is off, and R4's migration must add `relation` to `extraction_proposals.kind` before relations can be stored; commitments v2 is off by default.
+- **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-20, after the DEV runs and VAL-01 once): the email section is on for email; `relations/v1` is off; commitments v2 is off by default. Relations are stored as claims with a relation predicate through R4's apply_relation (status current/possible/former); no new proposal kind or migration. R4 connects the relations prompt to it when it switches from scripted models (Rayyan's step, at or after the joint merge). `relations/v2` gives each relation as a claim (subject, relation predicate, object) with its status, the shape `apply_relation`'s `RelationInput` takes.
 - **Hands to:** R4 and R7, which switch from scripted models to these prompts.
 - **Commits:**
   - `feat(extraction): add email-aware prompt section`

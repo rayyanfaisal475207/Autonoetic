@@ -40,6 +40,6 @@ The recall any version can reach on VAL-01 is 15 of 18, because three gold pairs
     - the guest talk as the subject, where the gold has the lab;
     - in the thesis plan, the student as the subject of the supervisor (Usama Qadir supervised_by Dr. Rubina Shah where the gold has the thesis). v1 got that one right.
   - **Not proposed (2):** the thesis committee's two other members.
-- **For the team:** the decision of 2026-12-14 (D-20) keeps relations off, and they can't be stored before R4's migration. v2 is the better prompt on both DEV and VAL-01, so if relations are turned on, use v2 (`AUTONOETIC_EXTRACTION_RELATIONS=2`). Its VAL-01 F1 (0.296) is still low.
+- **For the team:** the decision of 2026-12-14 (D-20) keeps relations off. *(Corrected 2026-12-14: R4 needs no migration. Relations are stored as claims with a relation predicate through R4's `apply_relation` (status current/possible/former), which R4 connects to the relations prompt when it switches from scripted models.)* v2 is the better prompt on both DEV and VAL-01, so if relations are turned on, use v2 (`AUTONOETIC_EXTRACTION_RELATIONS=2`). Its VAL-01 F1 (0.296) is still low.
 
 Nothing was tuned on VAL-01.

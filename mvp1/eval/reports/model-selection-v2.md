@@ -14,12 +14,12 @@
 Agreed 2026-12-14 by Zarsham Waleed and Muhammad Rayyan Faisal ([mvp2/README.md](../../../mvp2/README.md) §2.2, D-14 and D-20):
 
 - **Email section: on for email** (`AUTONOETIC_EXTRACTION_EMAIL_SECTION=1`).
-- **`relations/v1`: off.** R4's migration must add `relation` to `extraction_proposals.kind` before relations can be stored (Rayyan's module).
+- **`relations/v1`: off.** Relations are stored as claims with a relation predicate through R4's apply_relation (status current/possible/former); no new proposal kind or migration. R4 connects the relations prompt to it when it switches from scripted models (Rayyan's step, at or after the joint merge). *(Corrected 2026-12-14: an earlier line here said R4's migration had to add a `relation` proposal kind; R4's design on `mvp2/rayyan` needs none.)*
 - **Commitments v2: off by default** (`AUTONOETIC_EXTRACTION_COMMITMENTS=1`).
 - **Briefs are held to PERF-04 (p95 < 30 s) only.** PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting.
 - **Hosted reference model: skipped for now.** Optional in Z7, on synthetic data only (ADR 004).
 
-After the decisions, round 2 built `relations/v2` (`AUTONOETIC_EXTRACTION_RELATIONS=2`; [DEV](mvp2-z2-relations-v2-dev/README.md), [VAL-01](mvp2-z2-relations-v2-val-01/README.md)). Relation F1 on DEV went 0.500 → 0.710, and on VAL-01 0.148 → 0.296 (MVP 1's claims: 0.200). Relations stay off (D-20). If they are turned on once R4 can store them, v2 is the better prompt.
+After the decisions, round 2 built `relations/v2` (`AUTONOETIC_EXTRACTION_RELATIONS=2`; [DEV](mvp2-z2-relations-v2-dev/README.md), [VAL-01](mvp2-z2-relations-v2-val-01/README.md)). Relation F1 on DEV went 0.500 → 0.710, and on VAL-01 0.148 → 0.296 (MVP 1's claims: 0.200). Relations stay off (D-20). If they are turned on, v2 is the better prompt; it gives each relation as a claim (subject, relation predicate, object) with its status, which R4's `apply_relation` takes.
 
 ## Selection
 
