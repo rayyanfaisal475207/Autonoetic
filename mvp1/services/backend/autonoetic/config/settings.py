@@ -252,8 +252,10 @@ class Settings(BaseSettings):
     #   works_on claims (MVP 1); "1": one more call per batch lists the relationships between
     #   the entities with their owner (the subject) and status (prompt memory-relations v1).
     #   Returned to the caller and recorded in the run's trace; stored once MVP2 2 (R4) adds
-    #   the relationship tables.
-    extraction_relations: Literal["off", "1"] = "off"
+    #   the relationship tables. "2" (relations/v2): the predicate follows the role word
+    #   before the person's name (DS2 rule 2), and the person is the subject of works_on and
+    #   member_of and the object of supervised_by. Off by default (decided 2026-12-14, D-20).
+    extraction_relations: Literal["off", "1", "2"] = "off"
     # - commitments "1": the MVP 1 commitment rule, where any owner the model names is the
     #   owner; "2": the owner the text names (not always the writer), how clearly it names
     #   them (owner_confidence) and the status it states (open, done or cancelled). An owner

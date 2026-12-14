@@ -20,6 +20,7 @@ from autonoetic_eval.mvp2_relations import (
     Registry,
     call_relations,
     object_text,
+    relations_version,
     score,
     score_relations,
 )
@@ -137,7 +138,7 @@ def _syllabus_adapter() -> StubAdapter:
         text = "\n".join(m.content for m in messages)
         if "CS-401 Machine Learning: Course Syllabus" not in text:
             return json.dumps({"document_kind": "official"})
-        if "list only the" in text and "relationships" in text:
+        if "list only the\nrelationships" in text or "list every\nrelationship" in text:
             return json.dumps(relations)
         if "Read the document again" in messages[-1].content:
             return json.dumps({"document_kind": "official"})
@@ -176,3 +177,65 @@ def test_a_commitment_owner_is_established_by_the_world_state_rule() -> None:
     nobody = SimpleNamespace(owner_ref=None, owner_confidence=0.0)
     assert owner_established(implied, "1") and not owner_established(implied, "2")
     assert owner_established(named, "2") and not owner_established(nobody, "1")
+
+
+def test_misses_are_broken_down_by_predicate_and_cause() -> None:
+    gold = [
+        _row("r1", "zara", "works_on", "fyp"),  # proposed as member_of: another predicate
+        _row("r2", "ali", "works_on", "fyp"),  # proposed the other way round
+        _row("r3", "fyp", "supervised_by", "dr-noor"),  # proposed for another subject
+        _row("r4", "cs401", "supervised_by", "dr-imran"),  # not proposed
+        _row("r5", "hira", "member_of", "fyp"),  # found
+    ]
+    out = score_relations(
+        gold,
+        [
+            _p({"zara"}, "member_of", {"fyp"}),
+            _p({"fyp"}, "works_on", {"ali"}),
+            _p({"society"}, "supervised_by", {"dr-noor"}),
+            _p({"hira"}, "member_of", {"fyp"}),
+        ],
+    )
+    assert out["tp"] == 1 and out["fn"] == 4
+    assert out["errors"]["missed"] == {
+        "supervised_by": {"not_proposed": 1, "wrong_owner": 1},
+        "works_on": {"other_predicate": 1, "reversed": 1},
+    }
+    assert out["errors"]["false_positives"] == {
+        "member_of": 1,
+        "supervised_by": 1,
+        "works_on": 1,
+    }
+
+
+def test_a_report_names_the_relation_prompt_its_drafts_came_from() -> None:
+    assert relations_version({"options": {"relations": "off"}}) == "1"
+    assert relations_version({"options": {"relations": "2"}}) == "2"
+    called = {"relations": {"version": "2"}, "options": {"relations": "off"}}
+    assert relations_version(called) == "2"
+
+
+def test_the_relation_call_reads_commitments_v2_drafts(dev01: Path) -> None:
+    gateway = LlmGateway(
+        adapters={"stub": _syllabus_adapter()},
+        routes=DEFAULT_ROUTES,
+        clock=SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC)),
+    )
+    options = Options("2", frozenset(), False, "all", "off", commitments="2")
+    report = evaluate(dev01, gateway, options, sources=("documents",), only={"cs401-syllabus@1"})
+    for result in report["results"]:  # a v2 commitment as the saved draft holds it
+        for saved in result["drafts"]:
+            saved["draft"]["commitments"] = [
+                {
+                    "owner": None,
+                    "description": "mark the scripts",
+                    "chunk": "C1",
+                    "quote": "x",
+                    "confidence": 0.5,
+                    "owner_confidence": 0.0,
+                    "status": "open",
+                }
+            ]
+    called = call_relations(dev01, report, gateway, version="2")
+    assert called["relations"] == {"id": "memory-relations", "version": "2"}
+    assert len(called["results"][0]["relation_drafts"]) == 1

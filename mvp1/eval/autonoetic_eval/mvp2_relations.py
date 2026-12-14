@@ -170,12 +170,23 @@ class Verified:
     )
 
 
+def relations_version(report: dict[str, Any]) -> str:
+    """The relation prompt a report's relation drafts came from: the relation call on saved
+    drafts records it under ``relations``, an engine run in its options; "1" before v2."""
+    called = report.get("relations")
+    if isinstance(called, dict) and called.get("version"):
+        return str(called["version"])
+    used = str(report.get("options", {}).get("relations", "off"))
+    return used if used != "off" else "1"
+
+
 def replay_report(
     world: Mvp2World, report: dict[str, Any], *, steps: Iterable[str] | None = None
 ) -> list[Verified]:
     """Each source's drafts through the deterministic steps and the verifier again."""
     options = report.get("options", {})
     used = frozenset(options.get("steps", []) if steps is None else steps)
+    version = relations_version(report)
     scan = options.get("injection_scan", "all")
     sources = {s.source: s for s in email_sources(world, scan) + document_sources(world, scan)}
     out: list[Verified] = []
@@ -207,6 +218,7 @@ def replay_report(
                 by_labels[labels],
                 anchor=source.request.anchor,
                 timezone=source.request.timezone,
+                version=version,
             )
             entities = _entities(main, found.entities)
             verified.relations += [(r, entities) for r in found.relations]
@@ -348,6 +360,39 @@ def score_relations(gold: Sequence[dict[str, Any]], proposed: Sequence[Proposed]
             for r in in_reach
             if r["relation_id"] not in matched
         ),
+        "errors": errors(in_reach, matched, distinct, used, same_object),
+    }
+
+
+def errors(
+    in_reach: Sequence[dict[str, Any]],
+    matched: dict[str, Proposed],
+    distinct: dict[tuple[Any, ...], Proposed],
+    used: set[tuple[Any, ...]],
+    same_object: Callable[[Proposed, dict[str, Any]], bool],
+) -> dict[str, Any]:
+    """Why each gold relation was missed, by its predicate (a diagnostic; P, R and F1 are
+    the counts above): proposed with another predicate (same people and thing), proposed the
+    other way round (subject and object swapped), proposed for another subject (a wrong
+    owner), or not proposed. And the false positives by the predicate proposed."""
+    spare = [p for key, p in distinct.items() if key not in used]
+    missed: dict[str, Counter[str]] = {}
+    for row in in_reach:
+        if row["relation_id"] in matched:
+            continue
+        subject, target = row["subject"], str(row["object"])
+        if any(subject in p.subject and same_object(p, row) for p in spare):
+            why = "other_predicate"
+        elif any(subject in p.object and target in p.subject for p in spare):
+            why = "reversed"
+        elif any(p.predicate == row["predicate"] and same_object(p, row) for p in spare):
+            why = "wrong_owner"
+        else:
+            why = "not_proposed"
+        missed.setdefault(row["predicate"], Counter())[why] += 1
+    return {
+        "missed": {k: dict(v) for k, v in sorted(missed.items())},
+        "false_positives": dict(sorted(Counter(p.predicate for p in spare).items())),
     }
 
 
@@ -464,13 +509,22 @@ def score(world_dir: Path, report: dict[str, Any]) -> dict[str, Any]:
         "commitment_owners": score_owners(registry, gold, verified, version),
     }
     if any(r.get("relation_drafts") for r in report["results"]):
-        result["relations_v1"] = score_relations(gold, v1_relations(registry, verified))
+        part = f"relations_v{relations_version(report)}"
+        result[part] = score_relations(gold, v1_relations(registry, verified))
     return result
+
+
+def _summed(tables: Sequence[dict[str, dict[str, int]]]) -> dict[str, dict[str, int]]:
+    out: dict[str, Counter[str]] = {}
+    for table in tables:
+        for key, counts in table.items():
+            out.setdefault(key, Counter()).update(counts)
+    return {k: dict(v) for k, v in sorted(out.items())}
 
 
 def pooled(per_world: Sequence[dict[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    for part in ("baseline_relations", "relations_v1"):
+    for part in ("baseline_relations", "relations_v1", "relations_v2"):
         blocks = [w[part] for w in per_world if part in w]
         if not blocks:
             continue
@@ -487,6 +541,16 @@ def pooled(per_world: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "f1": round(f1, 4),
             "wrong_owner": sum(b["wrong_owner"] for b in blocks),
             "out_of_reach": sum(b["out_of_reach"] for b in blocks),
+            "by_predicate": _summed([b["by_predicate"] for b in blocks]),
+            "errors": {
+                "missed": _summed([b["errors"]["missed"] for b in blocks if "errors" in b]),
+                "false_positives": dict(
+                    sum(
+                        (Counter(b["errors"]["false_positives"]) for b in blocks if "errors" in b),
+                        Counter(),
+                    )
+                ),
+            },
         }
     owners = [w["commitment_owners"] for w in per_world]
     named: Counter[str] = Counter()
@@ -519,14 +583,16 @@ def call_relations(
     report: dict[str, Any],
     gateway: LlmGateway,
     progress: Callable[[str], None] | None = None,
+    version: str = "1",
 ) -> dict[str, Any]:
-    """The relation call (relations/v1) on a saved report's model drafts, as the engine makes
+    """The relation call (relations/v1 or v2) on a saved report's model drafts, as the engine makes
     it after the main answer: the same main answer, so only the relation prompt varies.
     Returns the report with each batch's answer in ``relation_drafts``."""
     world = Mvp2World.load(world_dir)
     scan = report.get("options", {}).get("injection_scan", "all")
     sources = {s.source: s for s in email_sources(world, scan) + document_sources(world, scan)}
     ctx = CallContext.synthetic(purpose="eval", prompt_id=PROMPT_ID, prompt_version="2")
+    schema = draft_class(report.get("options", {}))  # commitments v2 drafts carry a status
     results = []
     for n, result in enumerate(report["results"], start=1):
         source = sources[result["source"]]
@@ -534,18 +600,22 @@ def call_relations(
         answers = []
         started = time.perf_counter()
         for saved in result.get("drafts", []):
-            draft = DraftExtraction.model_validate(saved["draft"])
+            draft = schema.model_validate(saved["draft"])
             if not draft.entities:
                 continue
             batch = by_labels[tuple(saved["labels"])]
-            answer = _relation_pass(gateway, ctx, ROUTE, source.request, batch, draft)
+            answer = _relation_pass(gateway, ctx, ROUTE, source.request, batch, draft, version)
             if answer is not None:
                 answers.append({"labels": saved["labels"], "draft": answer.model_dump(mode="json")})
         seconds = round(time.perf_counter() - started, 3)
         results.append({**result, "relation_drafts": answers, "relation_seconds": seconds})
         if progress is not None:
             progress(f"{world.world_id} {n}/{len(report['results'])} {source.source} {seconds} s")
-    return {**report, "relations": {"id": RELATIONS_PROMPT_ID, "version": "1"}, "results": results}
+    return {
+        **report,
+        "relations": {"id": RELATIONS_PROMPT_ID, "version": version},
+        "results": results,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -560,6 +630,12 @@ def main(argv: list[str] | None = None) -> int:
         help="make the relation call on the report's drafts (model calls) and save the report"
         " with its answers there, then score it",
     )
+    parser.add_argument(
+        "--relations-version",
+        choices=("1", "2"),
+        default="1",
+        help="the relation prompt for --call-relations (relations/v1 or v2)",
+    )
     args = parser.parse_args(argv)
     saved = json.loads(args.report.read_text(encoding="utf-8"))
     if args.call_relations is not None:
@@ -573,6 +649,7 @@ def main(argv: list[str] | None = None) -> int:
                     rep,
                     gateway,
                     progress=lambda line: print(line, flush=True),
+                    version=args.relations_version,
                 )
                 for rep in saved["worlds"]
             ],

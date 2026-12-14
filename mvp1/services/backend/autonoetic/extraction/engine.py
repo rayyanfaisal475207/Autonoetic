@@ -240,16 +240,18 @@ def _relation_pass(
     document: ExtractionInput,
     batch: Sequence[ChunkText],
     draft: DraftExtraction,
+    version: str = "1",
 ) -> DraftRelations | None:
-    """The relation call (relations/v1, M11) over one batch, shown the main answer's
+    """The relation call (relations/v1 or v2, M11) over one batch, shown the main answer's
     entities. A failed call gives no relations and leaves the main answer as it is."""
     messages = build_relation_messages(
         title=document.title,
         chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
         entities=[(e.ref, e.type.value, e.name) for e in draft.entities],
         provenance=document.provenance,
+        version=version,
     )
-    call = replace(ctx, prompt_id=RELATIONS_PROMPT_ID, prompt_version="1")
+    call = replace(ctx, prompt_id=RELATIONS_PROMPT_ID, prompt_version=version)
     try:
         return gateway.generate_structured(call, route, messages, DraftRelations).value
     except GatewayError:
@@ -348,8 +350,9 @@ def extract(
 ) -> ExtractionOutcome:
     """``steps``: the deterministic post-extraction steps to apply (``finish_batch``).
     ``email_section`` "1": an email's prompt gets the email section (M11).
-    ``relations`` "1": one more call per batch lists the relationships between the entities
-    (relations/v1, M11); ``on_relations`` sees its answer, as ``on_draft`` sees the draft.
+    ``relations`` "1" or "2": one more call per batch lists the relationships between the
+    entities (relations/v1 or v2, M11); ``on_relations`` sees its answer, as ``on_draft``
+    sees the draft.
     ``commitments`` "2": one more call per batch lists the commitments with their owner, owner
     confidence and stated status, and they replace the main answer's (commitments v2, M11).
     ``on_draft`` sees each batch's model draft (after gleaning, before any deterministic
@@ -408,8 +411,8 @@ def extract(
             if on_draft is not None:
                 on_draft(labels, draft)
             answer = None
-            if relations == "1" and draft.entities:
-                answer = _relation_pass(gateway, ctx, route, document, batch, draft)
+            if relations != "off" and draft.entities:
+                answer = _relation_pass(gateway, ctx, route, document, batch, draft, relations)
                 if answer is not None and on_relations is not None:
                     on_relations(labels, answer)
             verification = finish_batch(
@@ -422,6 +425,7 @@ def extract(
                     batch,
                     anchor=document.anchor,
                     timezone=document.timezone,
+                    version=relations,
                 )
                 verification.relations = found.relations
                 verification.relation_entities = found.entities

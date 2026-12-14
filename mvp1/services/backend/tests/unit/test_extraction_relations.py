@@ -212,3 +212,98 @@ def test_relations_are_off_by_default_and_recorded_when_on() -> None:
     on_version, on = extraction_config("ollama/qwen3.5:4b", relations="1")
     assert RELATIONS_PROMPT_ID not in off["prompts"] and on["prompts"][RELATIONS_PROMPT_ID] == "1"
     assert on_version != off_version
+
+
+# --- relations/v2 -------------------------------------------------------------------------
+
+V2_TEXT = (
+    "Work order for the portal. Owner: Tom Lee with Sam Park.\n"
+    "Teaching assistants: Ana Ruiz and Ben Cho. IT contact: Omar Sheikh."
+)
+V2_CHUNK = ChunkText(UUID(int=8), "C1", V2_TEXT, 0, 60)
+V2_ENTITIES = [
+    {"ref": "p1", "name": "portal", "type": "project", "chunk": "C1", "quote": "portal"},
+    {"ref": "e1", "name": "Tom Lee", "type": "person", "chunk": "C1", "quote": "Tom Lee"},
+    {"ref": "e2", "name": "Sam Park", "type": "person", "chunk": "C1", "quote": "Sam Park"},
+    {"ref": "e3", "name": "Ana Ruiz", "type": "person", "chunk": "C1", "quote": "Ana Ruiz"},
+    {"ref": "e4", "name": "Omar Sheikh", "type": "person", "chunk": "C1", "quote": "Omar Sheikh"},
+]
+OWNER_LINE = "Owner: Tom Lee with Sam Park."
+TA_LINE = "Teaching assistants: Ana Ruiz and Ben Cho."
+CONTACT_LINE = "IT contact: Omar Sheikh."
+
+
+def _v2(*relations: dict[str, Any], version: str = "2") -> Any:
+    draft = DraftExtraction.model_validate({"document_kind": "official", "entities": V2_ENTITIES})
+    main = verify_batch(
+        draft, [V2_CHUNK], anchor=ANCHOR, timezone=TZ, self_name_key=None, self_email=None
+    )
+    answer = DraftRelations.model_validate({"relations": list(relations)})
+    return verify_relations(
+        answer, main.entities, [V2_CHUNK], anchor=ANCHOR, timezone=TZ, version=version
+    )
+
+
+def _triples(found: Any) -> set[tuple[str, str, str]]:
+    return {(r.subject_ref, r.predicate.value, r.object_ref) for r in found.relations}
+
+
+def test_v2_the_role_word_before_the_name_decides_the_predicate_and_its_direction() -> None:
+    found = _v2(
+        # owner: the project is supervised by Tom (the model's reversed pair is turned round)
+        _relation("e1", "supervised_by", "p1", OWNER_LINE),
+        # "with": Sam works on the project, though the model said member_of the other way
+        _relation("p1", "member_of", "e2", OWNER_LINE),
+        # a teaching assistant works on the course, not member_of it
+        _relation("e3", "member_of", "p1", TA_LINE),
+        # a contact works on the project, not supervises it
+        _relation("p1", "supervised_by", "e4", CONTACT_LINE),
+    )
+    assert _triples(found) == {
+        ("p1", "supervised_by", "e1"),
+        ("e2", "works_on", "p1"),
+        ("e3", "works_on", "p1"),
+        ("e4", "works_on", "p1"),
+    }
+    assert {r.owner_ref for r in found.relations} == {"p1", "e2", "e3", "e4"}
+
+
+def test_v2_rejects_a_pair_with_no_person_and_works_on_between_two_people() -> None:
+    found = _v2(
+        _relation("e2", "works_on", "e1", OWNER_LINE),
+        _relation("p1", "supervised_by", "p1x", OWNER_LINE),
+    )
+    assert found.relations == []
+    codes = {r.reason for r in found.rejections}
+    assert "object_is_person" in codes and "unknown_object" in codes
+
+
+def test_v2_keeps_a_supervisor_between_two_people() -> None:
+    found = _v2(_relation("e2", "supervised_by", "e1", OWNER_LINE))
+    assert _triples(found) == {("e2", "supervised_by", "e1")}
+
+
+def test_v1_is_unchanged_by_the_role_words() -> None:
+    found = _v2(
+        _relation("e3", "member_of", "p1", TA_LINE),
+        _relation("p1", "supervised_by", "e4", CONTACT_LINE),
+        version="1",
+    )
+    assert _triples(found) == {("e3", "member_of", "p1"), ("p1", "supervised_by", "e4")}
+
+
+def test_v2_prompt_is_selected_by_version_and_v1_stays_the_default() -> None:
+    def system(**kw: Any) -> str:
+        return " ".join(
+            build_relation_messages(title="t", chunks=[PromptChunk("C1", "x")], entities=[], **kw)[
+                0
+            ].content.split()
+        )
+
+    assert "Decide the predicate from the role" not in system()
+    assert "Decide the predicate from the role" in system(version="2")
+    assert "A teaching assistant, an author or a contact is works_on" in system(version="2")
+
+
+def test_v2_is_a_setting() -> None:
+    assert Settings(_env_file=None, extraction_relations="2").extraction_relations == "2"  # type: ignore[call-arg]
