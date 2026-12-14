@@ -2022,6 +2022,23 @@ export interface components {
             /** Evidence Ids */
             evidence_ids: string[];
         };
+        /** BriefCitationOut */
+        BriefCitationOut: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** History */
+            history: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label: string;
+        };
         /** BriefCommitment */
         BriefCommitment: {
             /** Action */
@@ -2108,7 +2125,7 @@ export interface components {
         BriefOut: {
             brief: components["schemas"]["MeetingBrief"];
             /** Citations */
-            citations: components["schemas"]["autonoetic__api__routes_briefs__CitationOut"][];
+            citations: components["schemas"]["BriefCitationOut"][];
             /** Deliver At */
             deliver_at: string | null;
             /** Event Start At */
@@ -3171,6 +3188,21 @@ export interface components {
             /** Warning */
             warning?: "injection_flagged" | null;
         };
+        /** ExplanationCitationOut */
+        ExplanationCitationOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+        };
         /** ExplanationOut */
         ExplanationOut: {
             /** Blocked */
@@ -3856,7 +3888,7 @@ export interface components {
         /** PathStepOut */
         PathStepOut: {
             /** Citations */
-            citations: components["schemas"]["autonoetic__api__routes_explain__CitationOut"][];
+            citations: components["schemas"]["ExplanationCitationOut"][];
             /** Claim Status */
             claim_status: string;
             /** Rel */
@@ -4596,38 +4628,6 @@ export interface components {
             title: string;
             /** Version No */
             version_no: number;
-        };
-        /** CitationOut */
-        autonoetic__api__routes_briefs__CitationOut: {
-            /**
-             * Evidence Id
-             * Format: uuid
-             */
-            evidence_id: string;
-            /** History */
-            history: boolean;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "chunk" | "fact_version" | "calendar_event";
-            /** Label */
-            label: string;
-        };
-        /** CitationOut */
-        autonoetic__api__routes_explain__CitationOut: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "chunk" | "fact_version" | "calendar_event";
-            /** Label */
-            label?: string | null;
-            /**
-             * Ref
-             * Format: uuid
-             */
-            ref: string;
         };
         /** DecisionOut */
         autonoetic__api__routes_identity__DecisionOut: {

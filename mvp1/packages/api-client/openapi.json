@@ -446,6 +446,40 @@
         "title": "BriefChange",
         "type": "object"
       },
+      "BriefCitationOut": {
+        "properties": {
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "history": {
+            "title": "History",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "kind",
+          "label",
+          "history"
+        ],
+        "title": "BriefCitationOut",
+        "type": "object"
+      },
       "BriefCommitment": {
         "additionalProperties": false,
         "properties": {
@@ -766,7 +800,7 @@
           },
           "citations": {
             "items": {
-              "$ref": "#/components/schemas/autonoetic__api__routes_briefs__CitationOut"
+              "$ref": "#/components/schemas/BriefCitationOut"
             },
             "title": "Citations",
             "type": "array"
@@ -3916,6 +3950,41 @@
         "title": "ExplainedEvidenceOut",
         "type": "object"
       },
+      "ExplanationCitationOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "ExplanationCitationOut",
+        "type": "object"
+      },
       "ExplanationOut": {
         "properties": {
           "blocked": {
@@ -5915,7 +5984,7 @@
         "properties": {
           "citations": {
             "items": {
-              "$ref": "#/components/schemas/autonoetic__api__routes_explain__CitationOut"
+              "$ref": "#/components/schemas/ExplanationCitationOut"
             },
             "title": "Citations",
             "type": "array"
@@ -7998,75 +8067,6 @@
           "is_current_version"
         ],
         "title": "WhyNotSourceOut",
-        "type": "object"
-      },
-      "autonoetic__api__routes_briefs__CitationOut": {
-        "properties": {
-          "evidence_id": {
-            "format": "uuid",
-            "title": "Evidence Id",
-            "type": "string"
-          },
-          "history": {
-            "title": "History",
-            "type": "boolean"
-          },
-          "kind": {
-            "enum": [
-              "chunk",
-              "fact_version",
-              "calendar_event"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "evidence_id",
-          "kind",
-          "label",
-          "history"
-        ],
-        "title": "CitationOut",
-        "type": "object"
-      },
-      "autonoetic__api__routes_explain__CitationOut": {
-        "properties": {
-          "kind": {
-            "enum": [
-              "chunk",
-              "fact_version",
-              "calendar_event"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
-          },
-          "ref": {
-            "format": "uuid",
-            "title": "Ref",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "ref"
-        ],
-        "title": "CitationOut",
         "type": "object"
       },
       "autonoetic__api__routes_identity__DecisionOut": {

@@ -59,7 +59,7 @@ class BriefSummary(BaseModel):
     replaced_by: UUID | None
 
 
-class CitationOut(BaseModel):
+class BriefCitationOut(BaseModel):
     evidence_id: UUID
     kind: Literal["chunk", "fact_version", "calendar_event"]
     label: str  # the source item's title (or the event's)
@@ -81,7 +81,7 @@ class BriefOut(BaseModel):
     outdated_reason: str | None
     replaced_by: UUID | None
     window_start: datetime
-    citations: list[CitationOut]
+    citations: list[BriefCitationOut]
     feedback: FeedbackSummaryOut
 
 
@@ -178,10 +178,10 @@ def _out(engine: EngineDep, user_id: UUID, brief_id: UUID, now: datetime, view: 
                     text("SELECT id, title FROM source_items WHERE id = ANY(:ids)"), {"ids": items}
                 )
             }
-        citations: dict[UUID, CitationOut] = {}
+        citations: dict[UUID, BriefCitationOut] = {}
         for e in evidence:
             if e.evidence_ref in shown and e.evidence_ref not in citations:
-                citations[e.evidence_ref] = CitationOut(
+                citations[e.evidence_ref] = BriefCitationOut(
                     evidence_id=e.evidence_ref,
                     kind=e.evidence_kind,
                     label=titles.get(e.source_item_id, "Source") if e.source_item_id else "Source",

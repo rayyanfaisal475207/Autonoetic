@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/v1")
 EvidenceKind = Literal["chunk", "fact_version", "calendar_event"]
 
 
-class CitationOut(BaseModel):
+class ExplanationCitationOut(BaseModel):
     kind: EvidenceKind
     ref: UUID
     label: str | None = None  # the evidence label in the answer (E1...), when it was packaged
@@ -48,7 +48,7 @@ class PathStepOut(BaseModel):
     source: PathNodeOut
     target: PathNodeOut
     claim_status: str
-    citations: list[CitationOut]  # every edge carries its own citation (REQ-4.10-06)
+    citations: list[ExplanationCitationOut]  # every edge carries its own citation (REQ-4.10-06)
 
 
 class GraphPathOut(BaseModel):

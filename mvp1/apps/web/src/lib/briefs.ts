@@ -5,7 +5,7 @@ import { api, ApiError, unwrap } from "@/lib/api";
 export type BriefOut = components["schemas"]["BriefOut"];
 export type BriefSummary = components["schemas"]["BriefSummary"];
 export type MeetingBrief = components["schemas"]["MeetingBrief"];
-export type BriefCitation = components["schemas"]["CitationOut"];
+export type BriefCitation = components["schemas"]["BriefCitationOut"];
 export type MissingAccess = components["schemas"]["MissingAccess"];
 export type BriefFeedbackIn = components["schemas"]["BriefFeedbackIn"];
 export type BriefQuestion = components["schemas"]["BriefQuestion"];
