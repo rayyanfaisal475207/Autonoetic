@@ -140,7 +140,9 @@ Tests: `tests/test_cases_mvp2.py` (the §5.5 counts and family rules, evidence r
 The staging proofs need a real Google account holding a world's emails and Drive files. The product never asks for write access, so `autonoetic_worldgen/seeding.py` loads them with **its own OAuth client** (`gmail.modify` and `drive.file`), whose scopes never appear on the product's consent screen. Use it only on the synthetic test accounts (mvp2/README.md §2.3), never a personal account.
 
 Set-up, once per machine. Both files are git-ignored; only the `.example` files are committed.
-1. In the Google Cloud project, create an OAuth client of type **Desktop app** for the seeding tool only (not the product's client), and add the test accounts as test users. Save its JSON as `tools/world-generator/seeding-client.json` (format: `seeding-client.example.json`).
+1. Create a **separate Google Cloud project** for the seeding tool (not the product's project): enable the Gmail and Drive APIs, set its OAuth consent screen to External and Testing, add the test accounts as test users, and create an OAuth client of type **Desktop app**. Save its JSON as `tools/world-generator/seeding-client.json` (format: `seeding-client.example.json`). Windows hides known extensions, so check the name isn't `seeding-client.json.json`, which git does not ignore.
+
+   Why a separate project: Google merges a user's grants across every client of one project, and the product asks with `include_granted_scopes`. With the seeding client in the product's project, the product's token gained `gmail.modify`, and `drive.file` let it read every seeded file, picked or not (Drive staging proof, 2026-12-13). The tool refuses a client whose ID starts with the product client's project number.
 2. Copy `seeding-allowlist.example.txt` to `seeding-allowlist.txt` and list each synthetic test account with the world it may receive.
 
 ```powershell
@@ -163,7 +165,7 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen.seeding advan
 It refuses, before writing anything, when:
 - the world is in the locked test partition, its MVP 2 package doesn't verify against its manifest, or a model wrote it (synthetic, generator-made data only);
 - the account isn't in the allow-list with this world;
-- the client file is missing, isn't a Desktop-app client, or is the product's client (`AUTONOETIC_GOOGLE_CLIENT_ID` in the environment or `mvp1/.env`);
+- the client file is missing, isn't a Desktop-app client, or is the product's client or another client of the product's project (`AUTONOETIC_GOOGLE_CLIENT_ID` in the environment or `mvp1/.env`);
 - after sign-in, Gmail's profile and Drive's `about` don't both name the requested account.
 
 Not reproduced in one account (reported by `plan`):

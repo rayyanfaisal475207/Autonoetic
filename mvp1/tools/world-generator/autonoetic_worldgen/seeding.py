@@ -123,6 +123,12 @@ def _product_client_id(env: dict[str, str], dotenv: Path | None) -> str | None:
     return None
 
 
+def _project_number(client_id: str) -> str | None:
+    """Google's client IDs start with their Cloud project's number: ``<number>-<id>.apps…``."""
+    number = client_id.split("-", 1)[0]
+    return number if number.isdigit() else None
+
+
 def load_client(
     path: Path, env: dict[str, str] | None = None, dotenv: Path | None = MVP1_DIR / ".env"
 ) -> Client:
@@ -152,6 +158,16 @@ def load_client(
         raise SeedingRefusedError(
             "the seeding client is the product's OAuth client: the seeding tool needs its own, "
             "so its write scopes never appear on the product's consent screen"
+        )
+    project = _project_number(client.client_id)
+    if product and project and project == _project_number(product):
+        # Google merges a user's grants across every client of one project, and the product asks
+        # with include_granted_scopes: its token would carry gmail.modify, and drive.file would
+        # let it read every seeded file, picked or not (Drive staging proof, 2026-12-13).
+        raise SeedingRefusedError(
+            "the seeding client is in the product's Google Cloud project: create it in a "
+            "separate project, because Google shares a user's grants between the clients of "
+            "one project and the product's token would gain the seeding tool's write scopes"
         )
     return client
 
