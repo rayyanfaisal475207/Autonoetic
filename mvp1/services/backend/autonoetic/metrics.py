@@ -18,6 +18,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from autonoetic_contracts.events import EventType
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
     REGISTRY,
@@ -97,6 +98,12 @@ DEAD_LETTERS = Counter(
     "Events whose task failed for the last time (retries exhausted), by event type.",
     ["event_type"],
 )
+# Every series exists at 0 from the start: a series first seen at 1 has no increase(), so the
+# DeadLetters alert would miss the first dead letter of each event type after a restart. The
+# names besides the event types are the worker's own tasks (workers/runtime.py).
+DEAD_LETTER_TASKS = ("reconcile_nightly", "drain_graph", "pregenerate_briefs", "unknown")
+for _event_type in (*(e.value for e in EventType), *DEAD_LETTER_TASKS):
+    DEAD_LETTERS.labels(_event_type)
 OUTBOX_BACKLOG = Gauge(
     "autonoetic_outbox_backlog",
     "Outbox events committed but not yet published.",
