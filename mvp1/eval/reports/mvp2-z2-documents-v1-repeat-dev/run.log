@@ -1,0 +1,71 @@
+dev-01 1/33 class-timetable@1 succeeded 18.654 s
+dev-01 2/33 cs401-syllabus@1 succeeded 24.307 s
+dev-01 3/33 cs403-syllabus@1 succeeded 13.394 s
+dev-01 4/33 reading-list@1 succeeded 5.807 s
+dev-01 5/33 fyp-proposal@1 succeeded 17.103 s
+dev-01 6/33 fyp-schedule@1 succeeded 12.671 s
+dev-01 7/33 meeting-notes-1@1 succeeded 9.416 s
+dev-01 8/33 cs401-a1-brief@1 succeeded 7.936 s
+dev-01 9/33 todo-list@1 succeeded 12.264 s
+dev-01 10/33 internship-offer@1 succeeded 9.874 s
+dev-01 11/33 planning-note@1 succeeded 11.148 s
+dev-01 12/33 meeting-notes-2@1 succeeded 9.164 s
+dev-01 13/33 cs405-lab-brief@1 succeeded 8.245 s
+dev-01 14/33 cs403-a2-brief@1 succeeded 6.922 s
+dev-01 15/33 cs401-a1-brief@2 succeeded 6.939 s
+dev-01 16/33 lecture-notes-ml@1 succeeded 6.455 s
+dev-01 17/33 cs401-syllabus@2 succeeded 22.663 s
+dev-01 18/33 study-group-notes@1 succeeded 6.5 s
+dev-01 19/33 hackathon-flyer@1 succeeded 6.245 s
+dev-01 20/33 fyp-proposal@2 succeeded 17.747 s
+dev-01 21/33 cs403-a2-brief@2 succeeded 6.908 s
+dev-01 22/33 society-event-plan@1 succeeded 14.289 s
+dev-01 23/33 exam-hall-notice@1 succeeded 7.629 s
+dev-01 24/33 fyp-schedule@2 succeeded 11.713 s
+dev-01 25/33 group-chat-summary@1 succeeded 14.017 s
+dev-01 26/33 group-minutes@1 succeeded 11.721 s
+dev-01 27/33 exam-hall-notice@2 succeeded 7.637 s
+dev-01 28/33 meeting-notes-3@1 succeeded 10.483 s
+dev-01 29/33 cs403-syllabus@2 succeeded 13.355 s
+dev-01 30/33 lecture-notes-sqe@1 succeeded 6.317 s
+dev-01 31/33 fyp-schedule@3 succeeded 12.704 s
+dev-01 32/33 cs401-syllabus@3 succeeded 21.834 s
+dev-01 33/33 progress-report@1 succeeded 10.701 s
+dev-01 e02_documents: entity 0.495 (P 0.385, R 0.694), claim 0.807 (P 0.879, R 0.745), date 0.971 (P 1.000, R 0.944), commitment 0.588 (P 1.000, R 0.417)
+  E03 1.0, failed 0, retries 0, 383.1 s
+dev-02 1/32 client-brief@1 succeeded 9.494 s
+dev-02 2/32 project-plan@1 succeeded 15.36 s
+dev-02 3/32 requirements-spec@1 succeeded 10.122 s
+dev-02 4/32 expenses-policy@1 succeeded 6.644 s
+dev-02 5/32 brightline-sow@1 succeeded 10.308 s
+dev-02 6/32 vendor-contract@1 succeeded 8.132 s
+dev-02 7/32 minutes-1@1 succeeded 7.363 s
+dev-02 8/32 todo-list@1 succeeded 7.694 s
+dev-02 9/32 status-week-10@1 succeeded 5.616 s
+dev-02 10/32 standup-notes@1 succeeded 6.514 s
+dev-02 11/32 work-order-14@1 succeeded 8.453 s
+dev-02 12/32 work-order-31@1 succeeded 7.285 s
+dev-02 13/32 minutes-2@1 succeeded 6.738 s
+dev-02 14/32 travel-itinerary@1 succeeded 16.416 s
+dev-02 15/32 hiring-note@1 succeeded 6.553 s
+dev-02 16/32 project-plan@2 succeeded 12.132 s
+dev-02 17/32 offsite-invite@1 succeeded 6.471 s
+dev-02 18/32 team-chat-note@1 succeeded 6.405 s
+dev-02 19/32 requirements-spec@2 succeeded 10.112 s
+dev-02 20/32 minutes-3@1 succeeded 8.253 s
+dev-02 21/32 status-week-12@1 succeeded 6.341 s
+dev-02 22/32 work-order-14@2 succeeded 7.019 s
+dev-02 23/32 vendor-email@1 succeeded 9.607 s
+dev-02 24/32 retro-notes@1 succeeded 8.747 s
+dev-02 25/32 work-order-14@3 succeeded 10.753 s
+dev-02 26/32 release-checklist@1 succeeded 6.846 s
+dev-02 27/32 minutes-4@1 succeeded 10.458 s
+dev-02 28/32 risk-register@1 succeeded 5.625 s
+dev-02 29/32 expenses-policy@2 succeeded 4.915 s
+dev-02 30/32 status-week-14@1 succeeded 5.665 s
+dev-02 31/32 project-plan@3 succeeded 15.499 s
+dev-02 32/32 brightline-sow@2 succeeded 8.532 s
+dev-02 e02_documents: entity 0.605 (P 0.489, R 0.793), claim 0.714 (P 0.851, R 0.615), date 0.893 (P 0.962, R 0.833), commitment 0.714 (P 1.000, R 0.556)
+  E03 1.0, failed 0, retries 0, 276.4 s
+pooled e02_documents: entity 0.542 (P 0.429, R 0.739), claim 0.771 (P 0.869, R 0.693), date 0.936 (P 0.983, R 0.894), commitment 0.645 (P 1.000, R 0.476)
+EXIT 0

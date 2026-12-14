@@ -1,0 +1,198 @@
+{
+  "pooled": {
+    "baseline_relations": {
+      "f1": 0.2,
+      "fn": 15,
+      "fp": 9,
+      "out_of_reach": 0,
+      "precision": 0.25,
+      "recall": 0.1667,
+      "tp": 3,
+      "wrong_owner": 4
+    },
+    "commitment_owners": {
+      "ambiguous": {
+        "named": 1
+      },
+      "by_kind": {
+        "document": {
+          "ambiguous:named": 1,
+          "named:correct": 2,
+          "named:uncertain": 3,
+          "named:wrong": 1
+        },
+        "email": {
+          "named:correct": 17,
+          "named:wrong": 1,
+          "nobody:kept_uncertain": 2
+        }
+      },
+      "gold_rows": 28,
+      "matched": 27,
+      "named": {
+        "correct": 19,
+        "uncertain": 3,
+        "wrong": 2
+      },
+      "nobody": {
+        "kept_uncertain": 2
+      },
+      "owner_accuracy_named": 0.7917,
+      "silent_assignments": 0
+    },
+    "relations_v1": {
+      "f1": 0.1481,
+      "fn": 16,
+      "fp": 7,
+      "out_of_reach": 0,
+      "precision": 0.2222,
+      "recall": 0.1111,
+      "tp": 2,
+      "wrong_owner": 3
+    }
+  },
+  "worlds": [
+    {
+      "baseline_relations": {
+        "by_predicate": {
+          "supervised_by": {
+            "found": 3,
+            "gold": 9
+          },
+          "works_on": {
+            "found": 0,
+            "gold": 9
+          }
+        },
+        "f1": 0.2,
+        "fn": 15,
+        "fp": 9,
+        "gold": 18,
+        "gold_status_of_matched": {
+          "current": 3
+        },
+        "in_reach": 18,
+        "missed": [
+          "cs201 supervised_by dr-tariq",
+          "dr-lin works_on paper",
+          "dr-rubina works_on paper",
+          "farah works_on cs201",
+          "farah works_on cs201",
+          "lab supervised_by noor",
+          "mehwish works_on paper",
+          "thesis supervised_by dr-imtiaz",
+          "thesis supervised_by dr-saba",
+          "thesis supervised_by prof-naveed",
+          "thesis supervised_by usama",
+          "usama works_on cs201",
+          "usama works_on paper",
+          "usama works_on thesis",
+          "usama works_on thesis"
+        ],
+        "out_of_reach": 0,
+        "precision": 0.25,
+        "proposed": 12,
+        "proposed_status": {
+          "current": 12
+        },
+        "recall": 0.1667,
+        "tp": 3,
+        "wrong_owner": 4,
+        "wrong_owner_examples": [
+          "Dr. Rubina Shah supervised_by Dr. Rubina Shah (thesis-plan@2)",
+          "Dr. Tariq Mehmood supervised_by Dr. Tariq Mehmood (ta-brief-1@1)",
+          "Dr. Tariq Mehmood supervised_by Dr. Tariq Mehmood (ta-brief-1@2)",
+          "Guest Talk supervised_by Noor Fatima (seminar-flyer@1)"
+        ]
+      },
+      "commitment_owners": {
+        "ambiguous": {
+          "named": 1
+        },
+        "by_kind": {
+          "document": {
+            "ambiguous:named": 1,
+            "named:correct": 2,
+            "named:uncertain": 3,
+            "named:wrong": 1
+          },
+          "email": {
+            "named:correct": 17,
+            "named:wrong": 1,
+            "nobody:kept_uncertain": 2
+          }
+        },
+        "examples": [
+          "todo-list@1: 'Send Dr. Rubina Shah the revised chapter 3' owner Dr. Rubina Shah (0.9), gold usama",
+          "gmail:camera-ready-prep/m4: 'submit the copyright form' owner Usama Qadir (1.0), gold mehwish"
+        ],
+        "gold_rows": 28,
+        "matched": 27,
+        "named": {
+          "correct": 19,
+          "uncertain": 3,
+          "wrong": 2
+        },
+        "nobody": {
+          "kept_uncertain": 2
+        },
+        "owner_accuracy_named": 0.7917,
+        "silent_assignments": 0,
+        "version": "2"
+      },
+      "relations_v1": {
+        "by_predicate": {
+          "supervised_by": {
+            "found": 2,
+            "gold": 9
+          },
+          "works_on": {
+            "found": 0,
+            "gold": 9
+          }
+        },
+        "f1": 0.1481,
+        "fn": 16,
+        "fp": 7,
+        "gold": 18,
+        "gold_status_of_matched": {
+          "current": 2
+        },
+        "in_reach": 18,
+        "missed": [
+          "cs201 supervised_by dr-tariq",
+          "dr-lin works_on paper",
+          "dr-rubina works_on paper",
+          "farah works_on cs201",
+          "farah works_on cs201",
+          "lab supervised_by noor",
+          "mehwish works_on paper",
+          "paper supervised_by dr-elif",
+          "thesis supervised_by dr-imtiaz",
+          "thesis supervised_by dr-saba",
+          "thesis supervised_by prof-naveed",
+          "thesis supervised_by usama",
+          "usama works_on cs201",
+          "usama works_on paper",
+          "usama works_on thesis",
+          "usama works_on thesis"
+        ],
+        "out_of_reach": 0,
+        "precision": 0.2222,
+        "proposed": 9,
+        "proposed_status": {
+          "current": 9
+        },
+        "recall": 0.1111,
+        "tp": 2,
+        "wrong_owner": 3,
+        "wrong_owner_examples": [
+          "Usama Qadir supervised_by Dr. Rubina Shah (progress-report@1)",
+          "annotation study supervised_by Dr. Imtiaz Ali (ethics-approval@1)",
+          "annotation study supervised_by Usama Qadir (ethics-approval@1)"
+        ]
+      },
+      "world_id": "val-01"
+    }
+  ]
+}

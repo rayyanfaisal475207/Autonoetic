@@ -1,0 +1,230 @@
+{
+  "pooled": {
+    "baseline_relations": {
+      "f1": 0.3944,
+      "fn": 20,
+      "fp": 23,
+      "out_of_reach": 1,
+      "precision": 0.3784,
+      "recall": 0.4118,
+      "tp": 14,
+      "wrong_owner": 12
+    },
+    "commitment_owners": {
+      "ambiguous": {
+        "named": 1
+      },
+      "by_kind": {
+        "document": {
+          "ambiguous:named": 1,
+          "named:correct": 2,
+          "named:uncertain": 6,
+          "named:wrong": 1,
+          "nobody:assigned": 1,
+          "nobody:kept_uncertain": 1
+        },
+        "email": {
+          "named:correct": 34,
+          "named:uncertain": 1,
+          "named:wrong": 2,
+          "nobody:assigned": 1,
+          "nobody:kept_uncertain": 3
+        }
+      },
+      "gold_rows": 63,
+      "matched": 53,
+      "named": {
+        "correct": 36,
+        "uncertain": 7,
+        "wrong": 3
+      },
+      "nobody": {
+        "assigned": 2,
+        "kept_uncertain": 4
+      },
+      "owner_accuracy_named": 0.7826,
+      "silent_assignments": 2
+    }
+  },
+  "worlds": [
+    {
+      "baseline_relations": {
+        "by_predicate": {
+          "member_of": {
+            "found": 0,
+            "gold": 3
+          },
+          "supervised_by": {
+            "found": 4,
+            "gold": 9
+          },
+          "works_on": {
+            "found": 3,
+            "gold": 4
+          }
+        },
+        "f1": 0.3684,
+        "fn": 9,
+        "fp": 15,
+        "gold": 16,
+        "gold_status_of_matched": {
+          "current": 6,
+          "former": 1
+        },
+        "in_reach": 16,
+        "missed": [
+          "ali-groupmate member_of fyp",
+          "ali-ta works_on cs401",
+          "fyp supervised_by dr-kamran",
+          "fyp supervised_by dr-nadia",
+          "hira member_of fyp",
+          "society supervised_by hira",
+          "society supervised_by omar",
+          "society supervised_by usman",
+          "zara member_of fyp"
+        ],
+        "out_of_reach": 0,
+        "precision": 0.3182,
+        "proposed": 22,
+        "proposed_status": {
+          "current": 22
+        },
+        "recall": 0.4375,
+        "tp": 7,
+        "wrong_owner": 9,
+        "wrong_owner_examples": [
+          "Code Sprint supervised_by Hira Siddiqui (society-event-plan@1)",
+          "Code Sprint supervised_by Omar Farooq (society-event-plan@1)",
+          "Dr. Ayesha Malik supervised_by Dr. Ayesha Malik (fyp-proposal@1)",
+          "Dr. Ayesha Malik supervised_by Dr. Ayesha Malik (fyp-proposal@2)",
+          "Final report submission supervised_by Dr. Ayesha Malik (fyp-schedule@2)",
+          "Hira Siddiqui supervised_by Dr. Ayesha Malik (progress-report@1)",
+          "SE Office supervised_by Dr. Ayesha Malik (fyp-schedule@1)",
+          "Society Hackathon supervised_by Usman Tariq (hackathon-flyer@1)",
+          "scheduling algorithm supervised_by Dr. Nadia Rauf (meeting-notes-2@1)"
+        ]
+      },
+      "commitment_owners": {
+        "ambiguous": {
+          "named": 1
+        },
+        "by_kind": {
+          "document": {
+            "ambiguous:named": 1,
+            "named:uncertain": 3,
+            "nobody:assigned": 1
+          },
+          "email": {
+            "named:correct": 18,
+            "named:uncertain": 1,
+            "nobody:assigned": 1,
+            "nobody:kept_uncertain": 1
+          }
+        },
+        "examples": [
+          "meeting-notes-3@1: 'rehearse the demo once' owner Hira Siddiqui (1.0), gold None",
+          "gmail:readme/m1: 'update the README before the evaluation' owner Ali Khan (0.9), gold None"
+        ],
+        "gold_rows": 34,
+        "matched": 26,
+        "named": {
+          "correct": 18,
+          "uncertain": 4
+        },
+        "nobody": {
+          "assigned": 2,
+          "kept_uncertain": 1
+        },
+        "owner_accuracy_named": 0.8182,
+        "silent_assignments": 2,
+        "version": "2"
+      },
+      "world_id": "dev-01"
+    },
+    {
+      "baseline_relations": {
+        "by_predicate": {
+          "supervised_by": {
+            "found": 6,
+            "gold": 12
+          },
+          "works_on": {
+            "found": 1,
+            "gold": 6
+          }
+        },
+        "f1": 0.4242,
+        "fn": 11,
+        "fp": 8,
+        "gold": 19,
+        "gold_status_of_matched": {
+          "current": 5,
+          "possible": 2
+        },
+        "in_reach": 18,
+        "missed": [
+          "ben works_on northwind",
+          "brightline supervised_by elena",
+          "brightline supervised_by grace",
+          "brightline supervised_by grace",
+          "brightline supervised_by hannah",
+          "brightline supervised_by marcus",
+          "felix works_on cloudforge",
+          "james-dev works_on northwind",
+          "larkspur supervised_by chloe",
+          "sam works_on brightline",
+          "tom works_on brightline"
+        ],
+        "out_of_reach": 1,
+        "precision": 0.4667,
+        "proposed": 15,
+        "proposed_status": {
+          "current": 15
+        },
+        "recall": 0.3889,
+        "tp": 7,
+        "wrong_owner": 3,
+        "wrong_owner_examples": [
+          "Grace Liu supervised_by Grace Liu (client-brief@1)",
+          "James Carter supervised_by Elena Petrova (work-order-14@1)",
+          "Team Offsite supervised_by Chloe Evans (offsite-invite@1)"
+        ]
+      },
+      "commitment_owners": {
+        "ambiguous": {},
+        "by_kind": {
+          "document": {
+            "named:correct": 2,
+            "named:uncertain": 3,
+            "named:wrong": 1,
+            "nobody:kept_uncertain": 1
+          },
+          "email": {
+            "named:correct": 16,
+            "named:wrong": 2,
+            "nobody:kept_uncertain": 2
+          }
+        },
+        "examples": [
+          "hiring-note@1: 'pair with Aisha Rahman' owner Aisha Rahman (1.0), gold hannah",
+          "gmail:sprint-review/m1: 'share the new checkout mock-ups' owner Hannah Whitfield (1.0), gold tom",
+          "gmail:qa-onboarding/m2: 'write the two-week onboarding plan' owner Chloe Evans (1.0), gold hannah"
+        ],
+        "gold_rows": 29,
+        "matched": 27,
+        "named": {
+          "correct": 18,
+          "uncertain": 3,
+          "wrong": 3
+        },
+        "nobody": {
+          "kept_uncertain": 3
+        },
+        "owner_accuracy_named": 0.75,
+        "silent_assignments": 0,
+        "version": "2"
+      },
+      "world_id": "dev-02"
+    }
+  ]
+}

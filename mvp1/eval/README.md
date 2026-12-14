@@ -12,6 +12,8 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `autonoetic_eval/scorers/`: MVP 2 scorers E04, E05, E09, E10, E11, E15, E16, E21 and the REQ-4.10-05 Why-not check, each checked with oracle and stub outputs | F13 | in progress |
 | `autonoetic_eval/mvp2/permissions.py`: E13 permission counterfactuals (unselected label, unpicked file, excluded, Stop and Exclude, other user) | F13 | in progress |
 | `python -m autonoetic_eval.mvp2`: the model-free MVP 2 run (replay, oracle and stub scoring, E13, C / C−graph / C−temporal), scheduled in `mvp2-eval.yml` | F13 | in progress |
+| `autonoetic_eval/mvp2_extraction.py`: M11 extraction on a world's email (DS5 email gold) and documents (DS2), through the worker's own email path; model-free replay | M11 | done |
+| `autonoetic_eval/mvp2_relations.py`: M11 relations (subject, predicate, object; wrong owner) and commitment owners against DS5b's relation gold, no model call; the relation call on saved drafts | M11 | done |
 
 ## Scorecards
 
@@ -112,3 +114,21 @@ uv run --package autonoetic-eval python -m autonoetic_eval.mvp2 datasets/worlds/
 **CI** (`.github/workflows/mvp2-eval.yml`): the same run builds the worlds with `build` and `build-google` on the runner and needs no secret. Nightly on DEV-01 (the DEV regression), weekly on DEV-01..03 and VAL-01..02 (the validation run), on demand with a world list, and on pull requests that touch the MVP 2 evaluation code. A failed check fails the job; the report goes to the job summary and the artifact. MVP 1's nightly and weekly stub-stack runs (`mvp1-nightly-eval.yml`, `mvp1-weekly-eval.yml`) are unchanged. Real-model runs stay on demand on the evaluation PC (`autonoetic_eval.harness`, `autonoetic_eval.baseline`); CI never runs a model on validation worlds and never touches the locked test.
 
 Tests: `tests/test_mvp2_run.py` (DEV-01 passes; a broken E13 check fails the run).
+
+## MVP 2 extraction (M11)
+
+**Email and documents** (`mvp2_extraction.py`). Runs the worker's code on every message the app can read: the message's `.eml` through `autonoetic.email` (subject, header paragraph, new body text), the backend chunker, the injection detector on every email chunk, and `extract` with `provenance="email"` and the message's `Date` as the anchor. The DS5 email gold (`mvp2/extraction.jsonl`) is written on the new body text, which the email document holds verbatim after its header; predictions are shifted to it and matched with E02's matcher, so a claim from the subject or header lines matches nothing. `--sources documents` adds the MVP 1 document versions, scored as `extraction_eval` does. The settings are the backend's (`AUTONOETIC_EXTRACTION_EMAIL_SECTION`, `_RELATIONS`, `_COMMITMENTS` and MVP 1's); each run keeps every prediction and each batch's model draft, and `--replay` re-runs the deterministic steps on saved drafts with no model call. One line per source is printed as it finishes.
+
+```powershell
+uv run --env-file .env --package autonoetic-eval python -m autonoetic_eval.mvp2_extraction datasets/worlds/dev-01 datasets/worlds/dev-02 --sources emails,documents --out eval/reports/<run>/mvp2-extraction.json
+```
+
+**Relations and commitment owners** (`mvp2_relations.py`). Scores a saved `mvp2_extraction` report against DS5b's relation gold, with no model call: the drafts go through the deterministic steps and the verifier again, entities map to the persona's people and projects (by email, then by name; a project by ID, code or title), and a relation matches on subject, predicate and object (a part given as text by its words). It reports relation P/R/F1 for MVP 1's relation claims and, when the run made the relation call, for `relations/v1`, with the wrong owners (the gold's predicate and object, another subject); and for commitments, whether each matched commitment's owner is correct, wrong or left uncertain, and whether an owner was given where the text names none (by email and document). `--call-relations` makes the relation call on a saved report's drafts (the main answer unchanged, so only the relation prompt varies). The world model's end-state E05 is `scorers/graph.py`'s.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp2_relations eval/reports/<run>/mvp2-extraction.json --out eval/reports/<run>/relations.json
+```
+
+`--call-commitments` makes the commitments v2 call on a saved report's drafts (the main answers kept, then the deterministic steps and scoring as `--replay`). In a fresh run, the extra call between main calls changes the model server's state and the main answers vary, so commitments v2 is measured this way on DEV (`mvp2-z2-commitments-v2-dev-saved`).
+
+Tests: `tests/test_mvp2_extraction.py` (an oracle of the email gold scores 1.0 through the real email path; a header claim matches nothing; the email section reaches email only; replay), `tests/test_mvp2_relations.py`.
