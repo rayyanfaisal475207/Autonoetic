@@ -202,9 +202,10 @@ review per name cluster (ask once and apply the answer to the cluster) is the v2
 
 The full gate results are in the R3 report to the coordinator.
 
-### Overnight decisions: proposed — Rayyan to confirm
+### Overnight decisions: confirmed by Rayyan (2026-12-15)
 
-None of these is confirmed. Each is a recommendation with its evidence.
+All four were confirmed as recommended on 2026-12-15 by Muhammad Rayyan Faisal; the code is
+unchanged. Each keeps its evidence below.
 
 1. **An exact address counts as verified** (it links by exact match; `verified` stays for
    stronger proof and drives `conflicting_attribute`). *Recommendation: keep.* Evidence: the main
@@ -212,22 +213,22 @@ None of these is confirmed. Each is a recommendation with its evidence.
    is an exact-address link, and none of them is false (0 false merges across the 180 gold pairs). If links required
    `verified`, every one of those links (6, 12 and 11 gold pairs, and most of the 362-458
    observed aliases) would become a review question on top of 381-500 open ones. *Status:
-   proposed — Rayyan to confirm.*
+   confirmed 2026-12-15.*
 2. **People named in documents go through the identity rules** (not MVP 1's exact-name match).
    *Recommendation: keep.* REQ-4.8-03 requires it. Evidence: the name-exact baseline merges 33.3%,
    25.0% and 18.2% of different-person pairs on DEV-01..03, against 0% here and a 2% target.
    Every DEV world has two different people with one name (Ali Khan, James Carter, Ahmed
-   Khalil). Cost: the recall and review load above. *Status: proposed — Rayyan to confirm.*
+   Khalil). Cost: the recall and review load above. *Status: confirmed 2026-12-15.*
 3. **Deleting a person blocks their addresses, not their name.** *Recommendation: keep.*
    Evidence: namesakes are in every DEV world (9, 6 and 4 `name_collision` pairs), so blocking a
    name would also block a different person with that name. An address identifies one person, so
    blocking it stops a re-sync relearning the deleted person without hurting anyone else. *Status:
-   proposed — Rayyan to confirm.*
+   confirmed 2026-12-15.*
 4. **The policy file is JSON-style YAML** (flow style, full-line comments, read without a YAML
    library). *Recommendation: keep.* Evidence: no new runtime dependency.
    `test_identity_policy.py` checks that PyYAML reads the same values, so a future switch to a
-   YAML library is safe. E04 reads `policy_version` from the same file. *Status: proposed — Rayyan
-   to confirm.*
+   YAML library is safe. E04 reads `policy_version` from the same file. *Status: confirmed
+   2026-12-15.*
 
 ### Also delivered
 
