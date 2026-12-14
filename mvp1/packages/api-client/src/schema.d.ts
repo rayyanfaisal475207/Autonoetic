@@ -1165,6 +1165,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feedback/trust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Trust
+         * @description How convincing the caller found Autonoetic's explanations (MVP2 10, REQ-4.17-09): their
+         *     own trust aggregates, per explanation type, with the weekly trend. Read-only.
+         */
+        get: operations["read_trust_api_v1_feedback_trust_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feedback/{feedback_id}/undo": {
         parameters: {
             query?: never;
@@ -4459,6 +4480,49 @@ export interface components {
          * @enum {string}
          */
         TemporalPrecision: "date" | "datetime" | "none";
+        /** TrustOut */
+        TrustOut: {
+            /** Explanation Types */
+            explanation_types: components["schemas"]["TrustTypeOut"][];
+        };
+        /** TrustTypeOut */
+        TrustTypeOut: {
+            /** Convincing */
+            convincing: number;
+            /**
+             * Explanation Type
+             * @enum {string}
+             */
+            explanation_type: "answer" | "suggestion";
+            /** Not Convincing */
+            not_convincing: number;
+            /** Partial */
+            partial: number;
+            /** Ratings */
+            ratings: number;
+            /** Trust */
+            trust: number;
+            /** Weeks */
+            weeks: components["schemas"]["TrustWeekOut"][];
+        };
+        /** TrustWeekOut */
+        TrustWeekOut: {
+            /** Convincing */
+            convincing: number;
+            /** Not Convincing */
+            not_convincing: number;
+            /** Partial */
+            partial: number;
+            /** Ratings */
+            ratings: number;
+            /** Trust */
+            trust: number;
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+        };
         /** UnreadOut */
         UnreadOut: {
             /** Unread */
@@ -7007,6 +7071,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_trust_api_v1_feedback_trust_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustOut"];
                 };
             };
         };

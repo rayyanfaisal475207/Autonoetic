@@ -7516,6 +7516,111 @@
         "title": "TemporalPrecision",
         "type": "string"
       },
+      "TrustOut": {
+        "properties": {
+          "explanation_types": {
+            "items": {
+              "$ref": "#/components/schemas/TrustTypeOut"
+            },
+            "title": "Explanation Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "explanation_types"
+        ],
+        "title": "TrustOut",
+        "type": "object"
+      },
+      "TrustTypeOut": {
+        "properties": {
+          "convincing": {
+            "title": "Convincing",
+            "type": "integer"
+          },
+          "explanation_type": {
+            "enum": [
+              "answer",
+              "suggestion"
+            ],
+            "title": "Explanation Type",
+            "type": "string"
+          },
+          "not_convincing": {
+            "title": "Not Convincing",
+            "type": "integer"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "integer"
+          },
+          "ratings": {
+            "title": "Ratings",
+            "type": "integer"
+          },
+          "trust": {
+            "title": "Trust",
+            "type": "number"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/TrustWeekOut"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "explanation_type",
+          "trust",
+          "ratings",
+          "convincing",
+          "partial",
+          "not_convincing",
+          "weeks"
+        ],
+        "title": "TrustTypeOut",
+        "type": "object"
+      },
+      "TrustWeekOut": {
+        "properties": {
+          "convincing": {
+            "title": "Convincing",
+            "type": "integer"
+          },
+          "not_convincing": {
+            "title": "Not Convincing",
+            "type": "integer"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "integer"
+          },
+          "ratings": {
+            "title": "Ratings",
+            "type": "integer"
+          },
+          "trust": {
+            "title": "Trust",
+            "type": "number"
+          },
+          "week": {
+            "format": "date",
+            "title": "Week",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week",
+          "trust",
+          "ratings",
+          "convincing",
+          "partial",
+          "not_convincing"
+        ],
+        "title": "TrustWeekOut",
+        "type": "object"
+      },
       "UnreadOut": {
         "properties": {
           "unread": {
@@ -11263,6 +11368,25 @@
           }
         },
         "summary": "Give Feedback"
+      }
+    },
+    "/api/v1/feedback/trust": {
+      "get": {
+        "description": "How convincing the caller found Autonoetic's explanations (MVP2 10, REQ-4.17-09): their\nown trust aggregates, per explanation type, with the weekly trend. Read-only.",
+        "operationId": "read_trust_api_v1_feedback_trust_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Trust"
       }
     },
     "/api/v1/feedback/{feedback_id}/undo": {

@@ -718,3 +718,57 @@ def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
         ("deadline_at_risk", 0, 1, 0),
         ("meeting_prep_due", 2, 0, 1),
     ]
+
+
+def test_the_trust_endpoint_reads_the_users_own_aggregates_in_words_and_numbers(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """REQ-4.17-09: GET /feedback/trust gives the trust per explanation type with its counts
+    and weekly trend, read-only (reading changes nothing)."""
+    setup(pipe, tenant, script, answers)
+    empty = chat.get("/api/v1/feedback/trust")
+    assert empty.status_code == 200, empty.text
+    assert [
+        (t["explanation_type"], t["trust"], t["ratings"], t["weeks"])
+        for t in empty.json()["explanation_types"]
+    ] == [("answer", 0.5, 0, []), ("suggestion", 0.5, 0, [])]
+
+    asked = [ask(chat, QUESTION)[1] for _ in range(3)]
+    for i, (answer, label) in enumerate(
+        zip(asked, ("convincing", "partial", "not_convincing"), strict=True)
+    ):
+        feedback(chat, f"t-{i}", target_type="message", target_id=answer["id"], feedback_type=label)
+    prep = card(pipe, tenant, "meeting_prep_due")
+    feedback(chat, "t-s", target_type="suggestion", target_id=prep, feedback_type="convincing")
+    stored = owner_rows(
+        pipe.db,
+        "SELECT * FROM explanation_trust WHERE user_id = :u ORDER BY explanation_type",
+        u=tenant.user_id,
+    )
+
+    body = chat.get("/api/v1/feedback/trust").json()
+    answer, suggestion = body["explanation_types"]
+    assert answer["explanation_type"] == "answer"
+    assert answer["trust"] == pytest.approx((1 + 0.5 + 1) / (3 + 2))
+    assert (
+        answer["ratings"],
+        answer["convincing"],
+        answer["partial"],
+        answer["not_convincing"],
+    ) == (
+        3,
+        1,
+        1,
+        1,
+    )
+    [week] = answer["weeks"]
+    assert week["ratings"] == 3 and week["trust"] == answer["trust"]
+    assert suggestion["trust"] == pytest.approx(2 / 3) and suggestion["ratings"] == 1
+    assert (
+        owner_rows(
+            pipe.db,
+            "SELECT * FROM explanation_trust WHERE user_id = :u ORDER BY explanation_type",
+            u=tenant.user_id,
+        )
+        == stored
+    )

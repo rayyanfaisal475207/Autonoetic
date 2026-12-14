@@ -1207,6 +1207,24 @@ def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, T
         for r in owner_rows(database, "SELECT id FROM consents WHERE user_id = :u", u=b.user_id)
     }
     assert consents and not ({c["id"] for c in consents} & b_consents)
+    # Explanation trust (MVP2 10): only A's own ratings count, never B's.
+    with database.owner.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial, no,"
+                " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 5, 0, 0, now())"
+            ),
+            {"u": b.user_id},
+        )
+    try:
+        trust = client.get("/api/v1/feedback/trust").json()["explanation_types"]
+        assert [(t["explanation_type"], t["ratings"]) for t in trust] == [
+            ("answer", 0),
+            ("suggestion", 0),
+        ]
+    finally:
+        with database.owner.begin() as conn:
+            conn.execute(text("DELETE FROM explanation_trust WHERE user_id = :u"), {"u": b.user_id})
     assert client.get("/api/v1/me").json()["id"] == str(a.user_id)
 
 

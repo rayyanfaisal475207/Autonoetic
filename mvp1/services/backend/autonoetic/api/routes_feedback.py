@@ -31,9 +31,14 @@ and the weights or trust are recomputed from it. Idempotent: undoing an undone r
 returns the first undo's response with ``replayed: true``. 409 ``conflict`` when the ten
 minutes have passed or a later rating of the same target replaced it; 422 for anything that
 is not a relevance or convincing rating; 404 for another user's rating.
+
+**Trust** (MVP2 10, REQ-4.17-09): ``GET /feedback/trust`` reads the signed-in user's explanation
+trust aggregates: per explanation type (``answer``, ``suggestion``) the trust
+``(convincing + 0.5 * partial + 1) / (n + 2)`` with its counts and weekly trend. Read-only;
+a measurement that never changes retrieval or suggestions.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -57,6 +62,7 @@ from autonoetic.feedback.store import (
     record_acceptance,
     record_relevance,
     record_trust,
+    trust_summary,
     undo_rating,
 )
 from autonoetic.memory.user_actions import (
@@ -379,3 +385,40 @@ def undo_feedback(
             )
         )
     return out
+
+
+class TrustWeekOut(BaseModel):
+    week: date  # the Monday of the ISO week the ratings were given in (UTC)
+    trust: float
+    ratings: int
+    convincing: int
+    partial: int
+    not_convincing: int
+
+
+class TrustTypeOut(BaseModel):
+    explanation_type: Literal["answer", "suggestion"]
+    trust: float  # (convincing + 0.5 * partial + 1) / (ratings + 2): 0.5 with no ratings
+    ratings: int
+    convincing: int
+    partial: int
+    not_convincing: int
+    weeks: list[TrustWeekOut]  # oldest first; weeks with no ratings are left out
+
+
+class TrustOut(BaseModel):
+    explanation_types: list[TrustTypeOut]
+
+
+@router.get("/feedback/trust", response_model=TrustOut)
+def read_trust(ctx: ConsentedDep, engine: EngineDep) -> TrustOut:
+    """How convincing the caller found Autonoetic's explanations (MVP2 10, REQ-4.17-09): their
+    own trust aggregates, per explanation type, with the weekly trend. Read-only."""
+    with tenant_transaction(engine, ctx.user_id) as session:
+        summary = trust_summary(session, ctx.user_id)
+    return TrustOut(
+        explanation_types=[
+            TrustTypeOut.model_validate({"explanation_type": kind, **values})
+            for kind, values in summary.items()
+        ]
+    )

@@ -2,6 +2,14 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-15 — MVP2 10 explanation trust (REQ-4.17-09)
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /feedback/trust` | The signed-in user's explanation trust, read-only: `explanation_types`, one entry each for `answer` and `suggestion` (`TrustTypeOut`: `trust` = (convincing + 0.5 × partial + 1) / (ratings + 2), 0.5 with no ratings; `ratings`, `convincing`, `partial`, `not_convincing`; `weeks`, oldest first, each `TrustWeekOut` with `week` (the Monday, UTC) and the same counts). A data endpoint: 403 `consent_required` while the product terms are withdrawn. |
+
 ## 2026-12-15 — MVP2 10 undo of a rating (REQ-4.17-05)
 
 **Added**

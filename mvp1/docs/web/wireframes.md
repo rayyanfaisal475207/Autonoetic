@@ -5,7 +5,7 @@
 | Epic | MVP1 0 — UX design and web scaffold (mvp1/README.md §7, adjustment A7) |
 | Status | **Draft for team review.** Lane E reviews; record the decision at the end of this file |
 | Recorded | 2026-11-25 |
-| Covers | **MVP 1 (accepted):** onboarding, consent and sources · upload and processing status · Calendar connection · chat with citations and abstention · evidence inspector · memory list and detail · suggestion card · settings and privacy · evaluation view. **MVP 2 (MVP2 0, draft for review, 2026-12-13):** §10 Connections (Drive and Gmail) · §11 People and identity review · §12 Conflicts (ConflictCard) · §13 Commitments · §14 Brief and Prepare me · §15 Why / Why-not panel with graph paths · §16 Google Sign-In |
+| Covers | **MVP 1 (accepted):** onboarding, consent and sources · upload and processing status · Calendar connection · chat with citations and abstention · evidence inspector · memory list and detail · suggestion card · settings and privacy · evaluation view. **MVP 2 (MVP2 0, draft for review, 2026-12-13):** §10 Connections (Drive and Gmail) · §11 People and identity review · §12 Conflicts (ConflictCard) · §13 Commitments · §14 Brief and Prepare me · §15 Why / Why-not panel with graph paths · §16 Google Sign-In · §17 Undo a rating and explanation trust (MVP2 10, as built 2026-12-15) |
 
 Low-fidelity on purpose: layout, content, states and the API each screen uses. Visual design follows the shadcn/ui defaults until a design pass.
 
@@ -580,6 +580,48 @@ Sign in (/sign-in)                       Settings → Linked sign-in
 - Signing in grants **no connector scope**. Drive, Gmail and Calendar are connected separately on Connections (REQ-4.1-15).
 - Linking Google to an existing account asks for the password again first.
 - **API:** `POST /auth/google` (PKCE; ID token checked for issuer, audience, expiry, nonce and verified email), `GET /auth/identities`, `DELETE /auth/identities/{id}`.
+
+## 17. Undo a rating and explanation trust (MVP2 10, as built)
+
+*Added with the MVP2 10 screens (2026-12-15).*
+
+### 17a. Undo next to a rating
+
+```
+Was this useful? [Yes] [No]          →  Thanks for the feedback. [Undo]
+Is this citation relevant? [Yes] [No] →  Thanks, noted: not relevant. [Undo]
+Was this convincing? [Yes] [No]       →  Thanks, noted: convincing. [Undo]
+                                      →  Undone. Your earlier rating of this citation counts again: relevant.
+                                      →  Undone. You haven't rated this suggestion.
+```
+
+- Shown next to the answer's "Was this useful?", the evidence drawer's "Is this citation relevant?" and the suggestion card's "Was this convincing?", for as long as the API's `undo_until` allows (10 minutes). The button's name says what it undoes ("Undo your rating of this citation").
+- An undo restores the rating it replaced, or none, and says which in a status line; the question is asked again. A refusal (after 10 minutes, or a rating already replaced) shows the API's reason as an alert.
+- Brief feedback (§14) has its own route and no undo.
+- **API:** `POST /feedback` (its response's `undo_until`), `POST /feedback/{feedback_id}/undo`.
+
+### 17b. Explanation trust (`/settings#trust`)
+
+```
+┌ Explanation trust ─────────────────────────────────────────────┐
+│ How convincing you found Autonoetic's explanations, from your  │
+│ Yes, Partly and No answers. Trust = (convincing + ½ partly + 1) │
+│ ÷ (ratings + 2), so it starts at 50%. A measurement only.       │
+│ Answers                                                         │
+│ No ratings yet, so trust is at its starting point of 50%.       │
+│ Suggestions                                                     │
+│ Trust 58% from 4 ratings: 2 convincing, 1 partly convincing,    │
+│ 1 not convincing.                                               │
+│ The week of 7 Dec 2026: up to 70% from 33% in the week of …     │
+│ Week of     Trust  Convincing  Partly  Not convincing           │
+│ 30 Nov 2026  33%       0          0          1                  │
+│ 7 Dec 2026   70%       2          1          0                  │
+└────────────────────────────────────────────────────────────────┘
+```
+
+- Read-only, the signed-in user's own aggregates (REQ-4.17-09). Every number is said in words; no colour carries meaning. The weekly table has a caption and row headers.
+- While the product terms are withdrawn the section says it is not shown (the endpoint is a data endpoint).
+- **API:** `GET /feedback/trust`.
 
 ## App shell
 
