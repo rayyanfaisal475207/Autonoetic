@@ -251,6 +251,64 @@ def test_fusion_adds_the_graph_and_c_minus_graph_really_drops_it(
     assert ablated["run"]["config_version"] != full["run"]["config_version"]
 
 
+def set_tier(pipe: Pipeline, version_id: str, tier: str) -> None:
+    """Give a fact version another retention tier. Versions are append-only and nothing in
+    MVP 2 writes a tier below durable yet, so the owner lifts the trigger for this one write."""
+    with pipe.db.owner.begin() as conn:
+        conn.execute(text("ALTER TABLE fact_versions DISABLE TRIGGER fact_versions_append_only"))
+        conn.execute(
+            text("UPDATE fact_versions SET retention_tier = :t WHERE id = :v"),
+            {"t": tier, "v": version_id},
+        )
+        conn.execute(text("ALTER TABLE fact_versions ENABLE TRIGGER fact_versions_append_only"))
+
+
+def test_the_tier_weight_reorders_the_package_and_never_changes_what_is_in_it(
+    pipe: Pipeline, tenant: Tenant, script: Script, chat: TestClient
+) -> None:
+    """After RRF and feedback, each item's score is multiplied by its tier's weight (durable
+    1.0, possible_interest 0.5, temporary 0.3; no tier: 1.0) and the package reordered. The
+    weight is recorded in the trace; the set of items never changes."""
+    built(pipe, tenant, script)
+    question = "Who supervises Bilal Ahmed's work?"
+    before = ask(chat, question)["trace"]
+    assert before["tier_weight"] == {
+        "weights": {"durable": 1.0, "possible_interest": 0.5, "temporary": 0.3},
+        "weighted": 0,
+        "moved": 0,
+    }
+    rows = before["retrieved"]
+    facts = [r for r in rows if r["kind"] == "fact_version"]
+    assert facts and all((r["tier"], r["tier_weight"]) == ("durable", 1.0) for r in facts)
+    # Document passages and calendar events have no tier: weight 1.0.
+    assert all(
+        (r["tier"], r["tier_weight"]) == (None, 1.0) for r in rows if r["kind"] != "fact_version"
+    )
+    # All durable: the order is fusion's, and each score is still the RRF sum.
+    for row in rows:
+        assert row["score"] == round(sum(1 / (60 + r) for r in row["ranks"].values()), 6)
+
+    top = facts[0]
+    set_tier(pipe, top["id"], "temporary")
+    after = ask(chat, question)["trace"]
+    rows_after = after["retrieved"]
+    assert sorted((r["kind"], r["id"]) for r in rows_after) == sorted(
+        (r["kind"], r["id"]) for r in rows
+    )
+    demoted = next(r for r in rows_after if r["id"] == top["id"])
+    assert (demoted["tier"], demoted["tier_weight"]) == ("temporary", 0.3)
+    assert demoted["score"] == round(top["score"] * 0.3, 6)
+    assert [r["score"] for r in rows_after] == sorted(
+        (r["score"] for r in rows_after), reverse=True
+    )
+    passed = [r for r in rows if r["id"] != top["id"] and r["score"] > demoted["score"]]
+    assert [r["id"] for r in rows_after[: len(passed)]] == [r["id"] for r in passed]
+    assert after["tier_weight"]["weighted"] == 1
+    assert passed, "the demoted fact should fall below at least one item"
+    moved = sum(1 for a, b in zip(rows, rows_after, strict=True) if a["id"] != b["id"])
+    assert after["tier_weight"]["moved"] == moved > 0
+
+
 def test_c_minus_temporal_answers_history_questions_with_current_values_only(
     pipe: Pipeline, tenant: Tenant, script: Script, chat: TestClient
 ) -> None:

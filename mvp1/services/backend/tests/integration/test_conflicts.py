@@ -83,6 +83,40 @@ def groups(pipe: Pipeline, tenant: Tenant) -> list[tuple[Any, ...]]:
     ]
 
 
+def conflict_events(pipe: Pipeline, tenant: Tenant) -> list[tuple[Any, ...]]:
+    """The tenant's conflict events in outbox order: type, group, version and the payload's
+    codes (contracts 1.6.0)."""
+    rows = owner_rows(
+        pipe.db,
+        "SELECT event_type, aggregate_type, aggregate_id, aggregate_version, payload"
+        " FROM outbox_events WHERE user_id = :u AND event_type LIKE 'conflict.%' ORDER BY seq",
+        u=tenant.user_id,
+    )
+    events = []
+    for event_type, aggregate_type, aggregate_id, version, payload in rows:
+        assert aggregate_type == "conflict_group"
+        assert payload["group_id"] == str(aggregate_id)
+        codes = (
+            (payload["reason_code"], payload["needs_review"])
+            if event_type == "conflict.opened"
+            else (payload["resolution"], payload["reason_code"])
+        )
+        events.append((event_type, aggregate_id, version, *codes))
+    return events
+
+
+def conflict_payloads(pipe: Pipeline, tenant: Tenant) -> list[dict[str, Any]]:
+    return [
+        r[0]
+        for r in owner_rows(
+            pipe.db,
+            "SELECT payload FROM outbox_events WHERE user_id = :u"
+            " AND event_type LIKE 'conflict.%' ORDER BY seq",
+            u=tenant.user_id,
+        )
+    ]
+
+
 def test_an_authoritative_upload_wins_an_equal_rank_conflict(
     pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
 ) -> None:
@@ -99,6 +133,13 @@ def test_an_authoritative_upload_wins_an_equal_rank_conflict(
     assert groups(pipe, tenant) == [
         ("value_conflict", "resolved", False, "AUTHORITATIVE_TAG", "authority", "AUTHORITATIVE_TAG")
     ]
+    # Decided at once: the group opened and closed in one transaction, one event each.
+    decided = conflict_events(pipe, tenant)
+    group = decided[0][1]
+    assert decided == [
+        ("conflict.opened", group, 1, "AUTHORITATIVE_TAG", False),
+        ("conflict.resolved", group, 1, "authority", "AUTHORITATIVE_TAG"),
+    ]
     document = client.get(f"/api/v1/documents/{memo}").json()
     assert document["authority_tag"] == "authoritative"
     # Without the tag the same two documents are disputed, and the user is asked.
@@ -109,6 +150,9 @@ def test_an_authoritative_upload_wins_an_equal_rank_conflict(
         ("disputed", "UNRESOLVED_CONFLICT"),
     ]
     assert groups(pipe, tenant)[-1][:2] == ("value_conflict", "open")
+    reopened = conflict_events(pipe, tenant)[2:]
+    assert [e[0] for e in reopened] == ["conflict.opened"]
+    assert reopened[0][1] != group and reopened[0][3:] == ("UNRESOLVED_CONFLICT", True)
 
 
 def test_a_new_document_version_beats_the_value_repeated_from_its_old_version(
@@ -152,9 +196,33 @@ def test_tagging_a_document_settles_a_dispute(
     assert groups(pipe, tenant) == [
         ("value_conflict", "open", True, "UNRESOLVED_CONFLICT", None, None)
     ]
+    opened = conflict_events(pipe, tenant)
+    group = opened[0][1]
+    assert opened == [("conflict.opened", group, 1, "UNRESOLVED_CONFLICT", True)]
+    payload = conflict_payloads(pipe, tenant)[0]
+    versions = owner_rows(
+        pipe.db,
+        "SELECT v.id, f.id, f.claim_key FROM fact_versions v JOIN facts f ON f.id = v.fact_id"
+        " WHERE f.user_id = :u AND f.predicate = 'topic_of' ORDER BY v.created_at",
+        u=tenant.user_id,
+    )
+    assert payload == {
+        "group_id": str(group),
+        "fact_id": str(versions[0][1]),
+        "claim_key": versions[0][2],
+        "predicate": "topic_of",
+        "kind": "value_conflict",
+        "version_ids": [str(v[0]) for v in versions],
+        "reason_code": "UNRESOLVED_CONFLICT",
+        "needs_review": True,
+    }
+    # IDs and codes only: neither value's text is in the event.
+    assert "Learning" not in str(payload)
 
+    # No transition, no event: a rejected request.
     bad = client.put(f"/api/v1/documents/{handbook}/authority", json={"authority_tag": "maybe"})
     assert bad.status_code == 422
+    assert len(conflict_events(pipe, tenant)) == 1
     tagged = client.put(
         f"/api/v1/documents/{handbook}/authority", json={"authority_tag": "authoritative"}
     )
@@ -173,6 +241,18 @@ def test_tagging_a_document_settles_a_dispute(
             "AUTHORITATIVE_TAG",
         )
     ]
+    assert conflict_events(pipe, tenant)[1:] == [
+        ("conflict.resolved", group, 2, "authority", "AUTHORITATIVE_TAG")
+    ]
+    resolved = conflict_payloads(pipe, tenant)[1]
+    assert resolved["selected_version_id"] == str(versions[0][0])
+    assert resolved["opened_reason"] == "UNRESOLVED_CONFLICT"
+    # Tagging it again changes nothing: no event.
+    again = client.put(
+        f"/api/v1/documents/{handbook}/authority", json={"authority_tag": "authoritative"}
+    )
+    assert again.status_code == 200
+    assert len(conflict_events(pipe, tenant)) == 2
     audit = owner_rows(
         pipe.db,
         "SELECT details FROM audit_log WHERE user_id = :u AND action = 'document.authority_tagged'",

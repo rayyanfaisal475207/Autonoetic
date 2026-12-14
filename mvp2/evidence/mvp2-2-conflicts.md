@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Epic | MVP2 2 (mvp2/README.md §8; REMAINING_WORK_PLAN.md §3 R4) |
-| Status | Built, E11 targets met with oracle extraction; real-extraction E11 and two contract events open |
+| Status | Built, E11 targets met with oracle extraction; real-extraction E11 open. The `conflict.opened` / `conflict.resolved` events were added on 2026-12-15 (contracts 1.6.0) |
 | Code | `e42069e`, `13068ff`, `d40034e`, `6cbc12b`, `d998183`, `ab9f110` on `claude/rayyan-r4-conflicts-4d9079` (local, not pushed; no CI run yet) |
 | Data | DS6 conflict gold (`mvp2/gold/conflicts.jsonl`), worlds DEV-01..03 and VAL-01..02 as built locally (`datasets-mvp2-v0.1.0-dev.1`, untagged) |
 
@@ -129,6 +129,48 @@ say nothing yet about real extraction's document kinds.
   its file name, not the subject, so the original and its forward hashed differently. The
   canonical text's first line (the subject heading) is now always left out.
 
+## Conflict events (added 2026-12-15)
+
+Contracts **1.6.0** (minor, additive) adds `conflict.opened` and `conflict.resolved` with
+typed payloads that `EventEnvelope` checks (`ConflictOpenedPayload`,
+`ConflictResolvedPayload`; schemas `conflict-opened-payload` and `conflict-resolved-payload`).
+Every other event type keeps the generic payload, so every MVP 1 event and contract validates
+unchanged; the OpenAPI document and the TS client do not change.
+
+- **Payloads** follow the rule every event follows (mvp2/README.md §7.3: IDs and enums only,
+  never content): group ID, fact ID, claim key (the SHA-256 the fact is keyed by), predicate,
+  group kind, the **version IDs** of the values involved (never their text), and the opening
+  reason code with `needs_review` (opened), or the opening reason, the resolution, the
+  selection reason code and the selected version ID (resolved).
+- **Emitted** by `world_state/conflicts.py` through `add_event`, in the transaction that
+  writes the `conflict_groups` row. Aggregate `conflict_group`, version = the group's
+  `row_version` (opened at 1; resolved at the version the close wrote), so outbox keys never
+  repeat. A group the hierarchy decided at once is written resolved and gets both events.
+- **No event on a no-op**: versions added to a group already open, a loser joining the open
+  episode, a close with no open group, a repeated tag. Every path that closes a group goes
+  through `resolve_open` (hierarchy, re-selection, card resolution, confirmation, correction,
+  undo, fact deletion), so each emits exactly one `conflict.resolved`.
+- **Consumers**: none yet. The dispatcher and the graph worker skip the new types and the
+  publisher sends them to the main queue only (`tests/unit/test_conflict_events.py`);
+  the pipeline's outbox drain dispatches them with no error in every integration test.
+
+Tests: contracts `tests/test_conflict_events.py` (catalogue, round trip, the envelope checks
+the typed payload, no content fields, limits, MVP 1 payloads unchanged); backend
+`tests/integration/test_conflicts.py` now checks the events in
+`test_an_authoritative_upload_wins_an_equal_rank_conflict` (opened and resolved at once, then
+a new group opened when the tag is removed) and `test_tagging_a_document_settles_a_dispute`
+(the full opened payload, one `conflict.resolved` with the selected version, nothing on a
+rejected request or a repeated tag).
+
+Gate (local, 2026-12-15, throwaway PostgreSQL 16 and Chroma 1.5.9 containers): ruff check and
+format clean; mypy clean on `autonoetic` and `autonoetic_contracts`; contracts 119 passed;
+backend unit 661 passed; schema drift `--check` clean (contracts 1.6.0, 17 schemas); OpenAPI
+`--check` clean (unchanged, so the api-client was not regenerated). `-m integration`:
+`test_conflicts`, `test_answers`, `test_feedback_rerank`, `test_isolation` 153 passed;
+`test_conflict_cards`, `test_memory`, `test_memory_controls`, `test_relationships`,
+`test_temporal` 28 passed; `test_briefs`, `test_commitments`, `test_deletion`,
+`test_foundation` 44 passed.
+
 ## Open items
 
 - **One false detection on DEV-01**: two co-organisers of one event (`supervised_by`, same
@@ -140,10 +182,8 @@ say nothing yet about real extraction's document kinds.
   product pipeline doesn't yet. One conflict per DEV world depends on it.
 - **E11 with real extraction** is not run: it needs the replay through the API with Gmail and
   Drive connected and a model, on the evaluation PC.
-- **`conflict.opened` / `conflict.resolved` events**: contracts 1.5.0 has no such event
-  types, so the transitions are recorded on the `conflict_groups` rows (`opened_at`,
-  `resolved_at`) and no outbox event is emitted. Adding them needs contracts 1.6.0 (not
-  bumped here).
+- ~~`conflict.opened` / `conflict.resolved` events~~: **done 2026-12-15** (contracts 1.6.0,
+  see "Conflict events" below). No worker consumes them yet.
 - Conflict groups are a table, not the view README §8 names, because a decided conflict must
   stay explainable after the losing version is gone from view.
 - Extraction does not emit relation proposals yet; `apply_relation` is ready for them.

@@ -1,0 +1,75 @@
+{
+  "$defs": {
+    "ConflictGroupKind": {
+      "description": "Why a conflict group exists (``conflict_groups.kind``).",
+      "enum": [
+        "value_conflict",
+        "correction_challenged",
+        "below_user_confirmed",
+        "corroborated_challenger"
+      ],
+      "title": "ConflictGroupKind",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.6.0:conflict-opened-payload",
+  "additionalProperties": false,
+  "description": "``conflict.opened``: a fact's values disagree and a conflict group started. A group the\nhierarchy decided at once is opened and resolved in the same transaction.",
+  "properties": {
+    "claim_key": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Claim Key",
+      "type": "string"
+    },
+    "fact_id": {
+      "format": "uuid",
+      "title": "Fact Id",
+      "type": "string"
+    },
+    "group_id": {
+      "format": "uuid",
+      "title": "Group Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/ConflictGroupKind"
+    },
+    "needs_review": {
+      "title": "Needs Review",
+      "type": "boolean"
+    },
+    "predicate": {
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "title": "Predicate",
+      "type": "string"
+    },
+    "reason_code": {
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+      "title": "Reason Code",
+      "type": "string"
+    },
+    "version_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Version Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "group_id",
+    "fact_id",
+    "claim_key",
+    "predicate",
+    "kind",
+    "version_ids",
+    "reason_code",
+    "needs_review"
+  ],
+  "title": "ConflictOpenedPayload",
+  "type": "object"
+}

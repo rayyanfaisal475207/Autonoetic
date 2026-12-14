@@ -11,19 +11,31 @@ A group is the record of one episode of disagreement about one fact:
   the group stays ``open`` with ``needs_review`` until the user, new evidence or an undo
   closes it.
 
-A fact has at most one open group (a partial unique index). The ``conflict.opened`` and
-``conflict.resolved`` transitions are recorded here, on the group (``opened_at`` and
-``resolved_at``); the outbox has no such event types in contracts 1.5.0, so none is emitted.
+A fact has at most one open group (a partial unique index). The transitions are recorded on
+the group (``opened_at`` and ``resolved_at``) and, in the same transaction, as outbox events
+(contracts 1.6.0): ``conflict.opened`` when a group starts and ``conflict.resolved`` when it
+closes; a group the hierarchy decided at once gets both. Adding versions to a group already
+open, or finding no open group to close, is not a transition and emits nothing. The payloads
+name the values by their version IDs, never by their text.
 """
 
 from datetime import datetime
 from uuid import UUID
 
+from autonoetic_contracts.events import (
+    ConflictGroupKind,
+    ConflictGroupResolution,
+    ConflictOpenedPayload,
+    ConflictResolvedPayload,
+    EventEnvelope,
+    EventType,
+)
 from autonoetic_contracts.ids import uuid7
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import ConflictGroup, Fact, FactVersion, Suggestion, SuggestionEvidence
+from autonoetic.db.outbox import add_event
 from autonoetic.world_state.versions import SCHEDULE, agrees
 
 MAX_VERSIONS = 64  # the table's limit on version_ids
@@ -71,6 +83,56 @@ def material(session: Session, fact: Fact, version: FactVersion, now: datetime) 
         .limit(1)
     )
     return cited is not None
+
+
+def _event(
+    event_type: EventType,
+    group: ConflictGroup,
+    payload: ConflictOpenedPayload | ConflictResolvedPayload,
+    now: datetime,
+) -> EventEnvelope:
+    return EventEnvelope.create(
+        event_id=uuid7(now),
+        event_type=event_type,
+        user_id=group.user_id,
+        aggregate_type="conflict_group",
+        aggregate_id=group.id,
+        aggregate_version=group.row_version,
+        occurred_at=now,
+        payload=payload.to_payload(),
+    )
+
+
+def _emit_opened(session: Session, fact: Fact, group: ConflictGroup, now: datetime) -> None:
+    payload = ConflictOpenedPayload(
+        group_id=group.id,
+        fact_id=fact.id,
+        claim_key=fact.claim_key,
+        predicate=fact.predicate,
+        kind=ConflictGroupKind(group.kind),
+        version_ids=list(group.version_ids),
+        reason_code=group.opened_reason,
+        needs_review=group.needs_review,
+    )
+    add_event(session, _event(EventType.CONFLICT_OPENED, group, payload, now), created_at=now)
+
+
+def _emit_resolved(session: Session, fact: Fact, group: ConflictGroup, now: datetime) -> None:
+    if group.resolution is None or group.resolved_reason is None:
+        raise ValueError("a resolved conflict group names its resolution and reason")
+    payload = ConflictResolvedPayload(
+        group_id=group.id,
+        fact_id=fact.id,
+        claim_key=fact.claim_key,
+        predicate=fact.predicate,
+        kind=ConflictGroupKind(group.kind),
+        version_ids=list(group.version_ids),
+        opened_reason=group.opened_reason,
+        resolution=ConflictGroupResolution(group.resolution),
+        reason_code=group.resolved_reason,
+        selected_version_id=group.selected_version_id,
+    )
+    add_event(session, _event(EventType.CONFLICT_RESOLVED, group, payload, now), created_at=now)
 
 
 def open_group(session: Session, fact_id: UUID) -> ConflictGroup | None:
@@ -124,6 +186,7 @@ def open_review(
     )
     session.add(group)
     session.flush()
+    _emit_opened(session, fact, group, now)
     return group
 
 
@@ -148,6 +211,7 @@ def resolve_open(
     group.selected_version_id = fact.current_version_id
     group.resolved_at = now
     group.row_version += 1
+    _emit_resolved(session, fact, group, now)
     return group
 
 
@@ -180,6 +244,9 @@ def record_decided(
     )
     session.add(group)
     session.flush()
+    # Decided at once: the episode opened and closed in this transaction.
+    _emit_opened(session, fact, group, now)
+    _emit_resolved(session, fact, group, now)
     return group
 
 

@@ -66,6 +66,7 @@ from autonoetic.retrieval.retrievers import (
     structured_events,
     structured_facts,
 )
+from autonoetic.retrieval.tiers import TierInfo, apply_tier_weight
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunUsage, Steps
 
@@ -216,6 +217,7 @@ class Retrieval:
     graph: GraphRetrieval | None = None  # None: the graph retriever did not run
     blocked: list[dict[str, Any]] = field(default_factory=list)  # refused, by access reason
     rerank: RerankInfo | None = None  # None: no feedback reranking (conditions A, B, B′)
+    tiers: TierInfo | None = None  # None: no tier weight (conditions A, B, B′)
 
     @property
     def flags(self) -> tuple[str, ...]:
@@ -316,6 +318,7 @@ def _retrieve(
         fused = fuse(lists, limit=PACKAGE_LIMIT)
         fused = fact_sources(session, hydrate_chunks(session, fused))
         reranked: RerankInfo | None = None
+        tiers: TierInfo | None = None
         if condition is Condition.C:
             # Feedback reorders the revalidated package, never changes what is in it (MVP2 10).
             # The question's embedding is the one semantic retrieval made (no second call).
@@ -323,10 +326,12 @@ def _retrieve(
             fused, reranked = rerank(
                 session, user_id, fused, embedding, deps.embedder.model_version
             )
+            # Then the tier weight (MVP2 6): reorders the same package, never changes it.
+            fused, tiers = apply_tier_weight(session, fused)
         fused = annotate(session, fused)
         if not switches.temporal:
             fused = [replace(c, meta={**c.meta, "stale": False}) for c in fused]
-        return Retrieval(fused, list(dict.fromkeys(names)), graph, blocked, reranked)
+        return Retrieval(fused, list(dict.fromkeys(names)), graph, blocked, reranked, tiers)
 
 
 # A sentence about an earlier value. A question about the present does not ask for it, and a
@@ -482,6 +487,11 @@ def answer_run(
                 "retrievers": list(c.meta.get("retrievers", [c.retriever])),
                 "ranks": dict(c.meta.get("ranks", {})),
                 "score": c.score,
+                **(
+                    {"tier": c.meta["tier"]["tier"], "tier_weight": c.meta["tier"]["weight"]}
+                    if "tier" in c.meta
+                    else {}
+                ),
                 "independence_group": c.meta.get("independence_group"),
             }
             for i, c in enumerate(candidates)
@@ -492,6 +502,8 @@ def answer_run(
     }
     if retrieval.rerank is not None and retrieval.rerank.adjusted:
         trace["rerank"] = retrieval.rerank.trace()
+    if retrieval.tiers is not None:
+        trace["tier_weight"] = retrieval.tiers.trace()
     if retrieval.graph is not None and retrieval.graph.ran:
         trace["graph"] = {
             "source": retrieval.graph.source,
