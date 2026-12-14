@@ -205,7 +205,12 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen custodian-bui
 
 **Hashes stay in the custodian's register.** `dataset_versions` is unchanged: its `partition` check (migration `0011_eval`) accepts only `model_selection`, `development`, `validation` and `pilot`, so no locked-test row can be written, and the custodian's own register (handed over on 2026-12-14) is the record.
 
-**Built 2026-12-14.** TEST-01..03 generated on 2026-12-14 by the team under the supervisor's delegation, on the model-host PC with Claude Code, following the procedure fixed beforehand (`SUPERVISOR_CLAUDE_PROMPT.md`); content not viewed by the team; specs, plaintext and the session log deleted; four AES-256 archives (three worlds and the specs) held with the password by the supervisor; hashes emailed to her on 2026-12-14.
+**Built 2026-12-14.** TEST-01..03 generated on 2026-12-14 by the team under the supervisor's delegation, on the model-host PC with Claude Code, following the procedure fixed beforehand (`SUPERVISOR_CLAUDE_PROMPT.md`). The team did not view any world content. Specs and plaintext deleted; four AES-256 archives made (three worlds and the specs). The password was typed by Zarsham Waleed during the build and given to the supervisor; the team keeps no written copy. Hashes emailed to her on 2026-12-14.
+
+**Copies.** On 2026-12-14 the team's copy on the laptop was deleted. The only copy is on the model-host PC (`C:\Autonoetic-Custodian\worlds\`: the four `.7z` archives, `hash-register.csv`, `build-log.txt`) until it is handed to the supervisor; then that copy, the build log and the build session's log are deleted there.
+
+- Archives received by the supervisor: <date>
+- Model-host PC copy and session log deleted: <date>
 
 Every world passed every check (`check`, `build` and its verification, DS2 coverage, `build-google` with the §5.7 checks and its verification). Generator 0.3.0, commit `7176a92`. The manifests record "unknown commit", because the build ran from a zip of `7176a92` without git history; the register records `7176a92`.
 
