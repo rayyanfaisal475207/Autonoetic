@@ -16,8 +16,15 @@ exact position is known: ``{{fact_id}}`` (the value this document version states
 ``{{email:person_id}}`` and ``{{commit:commitment_id}}``. ``{{@person_id:mention}}`` writes a
 name that only refers (an attendance list, "Ask X for …") and is not gold. A person marked
 ``role_mailbox`` (an office) is an ``organization`` entity.
+
+A locked-test world (``partition: locked_test``) is refused by the contract, and so by every
+command, except inside :func:`custodian_mode`, which only ``custodian-build`` enters
+(``custodian.py``; decision of 2026-12-14, DS4).
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -26,6 +33,7 @@ from autonoetic_contracts.enums import SourceAuthority
 from autonoetic_contracts.worlds import (
     CaseCategory,
     LedgerFact,
+    Partition,
     Persona,
     Slug,
     TimelineStep,
@@ -166,10 +174,49 @@ def _yaml(path: Path) -> Any:
         return yaml.safe_load(handle)
 
 
+_CUSTODIAN: ContextVar[bool] = ContextVar("custodian", default=False)
+
+
+@contextmanager
+def custodian_mode() -> Iterator[None]:
+    """Let the build pipeline read a locked-test world, for the custodian's own build only.
+
+    Entered only by ``custodian-build``, which refuses before this point unless the spec says
+    ``partition: locked_test``, the ``--custodian`` flag is given and both folders are outside
+    any repository, DVC store or synced Drive folder. Every other command runs outside it and
+    keeps refusing locked worlds."""
+    token = _CUSTODIAN.set(True)
+    try:
+        yield
+    finally:
+        _CUSTODIAN.reset(token)
+
+
+def custodian_active() -> bool:
+    return _CUSTODIAN.get()
+
+
+def _locked_in_custodian_mode(data: Any) -> bool:
+    return (
+        custodian_active()
+        and isinstance(data, dict)
+        and data.get("partition") == Partition.LOCKED_TEST.value
+    )
+
+
 def load_spec(spec_dir: Path) -> WorldSpecBundle:
-    """Read and validate every specification file of one world."""
-    return WorldSpecBundle(
-        world=WorldSpec.model_validate(_yaml(spec_dir / "world.yaml")),
+    """Read and validate every specification file of one world.
+
+    In custodian mode a locked-test world passes every rule but the contract's locked one: the
+    whole bundle is validated with ``world.yaml`` labelled ``validation``, then the real label
+    is put back on the validated objects. The contract is unchanged and still refuses locked
+    worlds everywhere else."""
+    data = _yaml(spec_dir / "world.yaml")
+    locked = _locked_in_custodian_mode(data)
+    if locked:
+        data = {**data, "partition": Partition.VALIDATION.value}
+    bundle = WorldSpecBundle(
+        world=WorldSpec.model_validate(data),
         persona=Persona.model_validate(_yaml(spec_dir / "persona.yaml")),
         ledger=Ledger.model_validate(_yaml(spec_dir / "ledger.yaml")),
         documents=[
@@ -179,3 +226,7 @@ def load_spec(spec_dir: Path) -> WorldSpecBundle:
         timeline=Timeline.model_validate(_yaml(spec_dir / "timeline.yaml")),
         cases=[CaseSpec.model_validate(c) for c in _yaml(spec_dir / "cases.yaml")["cases"]],
     )
+    if not locked:
+        return bundle
+    world = bundle.world.model_copy(update={"partition": Partition.LOCKED_TEST})
+    return bundle.model_copy(update={"world": world})

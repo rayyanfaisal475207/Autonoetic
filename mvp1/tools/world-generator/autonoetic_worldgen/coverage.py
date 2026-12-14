@@ -305,12 +305,14 @@ class CoverageReport:
 
 def check_coverage(world_dir: Path) -> CoverageReport:
     """Run the coverage check on a world's specification (nothing is written)."""
-    partition = world_partition(world_dir)
-    if partition not in ALLOWED_PARTITIONS:
-        raise LockedPartitionError(f"refused: {world_dir.name} is in the {partition} partition")
     from autonoetic_worldgen.build import render_all  # noqa: PLC0415 - avoid an import cycle
     from autonoetic_worldgen.derive import build_gold  # noqa: PLC0415
-    from autonoetic_worldgen.spec import load_spec  # noqa: PLC0415
+    from autonoetic_worldgen.spec import custodian_active, load_spec  # noqa: PLC0415
+
+    partition = world_partition(world_dir)
+    custodian = custodian_active() and partition == "locked_test"  # custodian-build only
+    if partition not in ALLOWED_PARTITIONS and not custodian:
+        raise LockedPartitionError(f"refused: {world_dir.name} is in the {partition} partition")
 
     bundle = load_spec(world_dir / "spec")
     transcripts, problems = render_all(bundle)

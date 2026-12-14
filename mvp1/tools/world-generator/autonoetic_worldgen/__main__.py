@@ -11,6 +11,11 @@ python -m autonoetic_worldgen build-google  datasets/worlds/dev-02  # write gmai
 python -m autonoetic_worldgen verify-google datasets/worlds/dev-02  # files match mvp2/manifest.json
 python -m autonoetic_worldgen audit-sheets-google datasets/worlds/dev-02  # MVP 2 audit sheets
 python -m autonoetic_worldgen audit-score-google  datasets/worlds/dev-02  # score them (DS5/DS6)
+
+Every command above refuses a locked-test world. The custodian builds those privately, outside
+any repository, DVC store or synced Drive folder (custodian.py):
+
+python -m autonoetic_worldgen custodian-build <spec folder> --out <folder> --custodian [--google]
 """
 
 import argparse
@@ -125,6 +130,11 @@ def _google(command: str, world_dir: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["custodian-build"]:
+        from autonoetic_worldgen.custodian import main as custodian_main  # noqa: PLC0415
+
+        return custodian_main(argv[1:])
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

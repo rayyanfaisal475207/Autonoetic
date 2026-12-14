@@ -41,6 +41,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from autonoetic_contracts.worlds import Partition
+
 from autonoetic_worldgen import GENERATOR_VERSION
 from autonoetic_worldgen.build import BuildError, render_all
 from autonoetic_worldgen.cases_mvp2 import CasesSpec, derive_cases, permission_problems
@@ -88,7 +90,7 @@ from autonoetic_worldgen.meetings import (
     load_meetings,
 )
 from autonoetic_worldgen.mvp2_spec import GOOGLE_KINDS, MVP2_SPEC_DIR, Mvp2Bundle, load_mvp2_spec
-from autonoetic_worldgen.spec import WorldSpecBundle, _yaml, load_spec
+from autonoetic_worldgen.spec import WorldSpecBundle, _yaml, custodian_active, load_spec
 from autonoetic_worldgen.text import TemplateError
 
 MVP2_RENDERER_VERSION = "0.1.0"
@@ -194,6 +196,14 @@ def refuse_locked(world_dir: Path) -> None:
     partition = world_partition(world_dir)
     if partition not in ALLOWED_PARTITIONS:
         raise LockedPartitionError(f"refused: {world_dir.name} is in the {partition} partition")
+
+
+def _refuse_locked_unless_custodian(world_dir: Path) -> None:
+    """``build-google`` and ``check-google``: a locked-test world only inside ``custodian-build``
+    (``spec.custodian_mode``). ``refuse_locked`` itself stays strict for the seeding tool."""
+    if custodian_active() and world_partition(world_dir) == Partition.LOCKED_TEST.value:
+        return
+    refuse_locked(world_dir)
 
 
 # --- checks -----------------------------------------------------------------------------------
@@ -536,7 +546,7 @@ def _injection_suite(
 
 
 def check_google(world_dir: Path) -> list[str]:
-    refuse_locked(world_dir)
+    _refuse_locked_unless_custodian(world_dir)
     return assemble(world_dir / "spec")[1]
 
 
@@ -764,7 +774,7 @@ def _spec_hash(spec_dir: Path) -> str:
 
 
 def build_google(world_dir: Path, *, git_sha: str | None = None) -> GoogleReport:
-    refuse_locked(world_dir)
+    _refuse_locked_unless_custodian(world_dir)
     built, problems = assemble(world_dir / "spec")
     if problems or built is None:
         raise BuildError(problems)
