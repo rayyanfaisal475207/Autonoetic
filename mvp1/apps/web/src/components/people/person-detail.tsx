@@ -67,7 +67,7 @@ export function PersonDetail({ entityId }: { entityId: string }) {
     if (person.error instanceof ApiError && person.error.status === 404) {
       return (
         <div className="flex flex-col gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Person not found</h1>
+          <h1 className="text-h1">Person not found</h1>
           <p className="text-sm">This person doesn&apos;t exist or was deleted.</p>
           <Link href="/people" className="w-fit underline underline-offset-4">Back to People</Link>
         </div>

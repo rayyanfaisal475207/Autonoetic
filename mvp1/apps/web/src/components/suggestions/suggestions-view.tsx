@@ -94,7 +94,7 @@ export function SuggestionsView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Suggestions</h1>
+        <h1 className="text-h1">Suggestions</h1>
         <p className="text-sm text-muted-foreground">
           At most one suggestion per session, only when its evidence is current, allowed and agreed.
         </p>

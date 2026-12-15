@@ -88,7 +88,7 @@ export function IdentityReview() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <Link href="/people" className="w-fit text-sm underline underline-offset-4">People</Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Review possible duplicates</h1>
+        <h1 className="text-h1">Review possible duplicates</h1>
         <p className="text-sm text-muted-foreground">
           These mentions might be one person. Only you decide: a shared name is never enough to merge them.
           &ldquo;Not sure&rdquo; keeps them apart and asks again in 30 days.

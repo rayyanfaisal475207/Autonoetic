@@ -97,7 +97,7 @@ export function FactDetail({ factId }: { factId: string }) {
     if (fact.error instanceof ApiError && fact.error.status === 404) {
       return (
         <div className="flex flex-col gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Fact not found</h1>
+          <h1 className="text-h1">Fact not found</h1>
           <p className="text-sm">This fact doesn&apos;t exist or was deleted.</p>
           <Link href="/memory" className="w-fit underline underline-offset-4">Back to Memory</Link>
         </div>
@@ -117,7 +117,7 @@ export function FactDetail({ factId }: { factId: string }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <Link href="/memory" className="w-fit text-sm underline underline-offset-4">Memory</Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{factTitle(data)}</h1>
+        <h1 className="text-h1">{factTitle(data)}</h1>
         {data.subject.entity_type === "project" ? (
           <div>
             <PrepareMe projectId={data.subject.id} label={`Prepare me for ${data.subject.name}`} />

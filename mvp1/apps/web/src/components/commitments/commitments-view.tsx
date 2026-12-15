@@ -250,7 +250,7 @@ export function CommitmentsView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Commitments</h1>
+        <h1 className="text-h1">Commitments</h1>
         <p className="text-sm text-muted-foreground">
           What you and others said you would do, with the text it came from. An unclear owner is never guessed:
           you decide. Autonoetic never contacts anyone about these.

@@ -5,7 +5,7 @@ import type { Section } from "@/lib/sections";
 export function SectionPlaceholder({ section }: { section: Section }) {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{section.label}</h1>
+      <h1 className="text-h1">{section.label}</h1>
       <Card>
         <CardHeader>
           <CardTitle>Coming with {section.epic}</CardTitle>

@@ -58,7 +58,7 @@ function ConnectionsScreen() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Connections</h1>
+        <h1 className="text-h1">Connections</h1>
         <p className="text-sm text-muted-foreground">
           Google Drive files and Gmail labels you choose, with their sync status. Google Calendar is on the{" "}
           <Link href="/calendar" className="underline underline-offset-4">

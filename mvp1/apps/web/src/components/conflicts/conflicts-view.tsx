@@ -172,7 +172,7 @@ export function ConflictsView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-h1">
           Conflicts{list.isSuccess ? ` · ${list.data.open_count} open` : ""}
         </h1>
         <p className="text-sm text-muted-foreground">

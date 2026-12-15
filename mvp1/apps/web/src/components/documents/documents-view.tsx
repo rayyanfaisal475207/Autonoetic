@@ -26,7 +26,7 @@ export function DocumentsView() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Documents</h1>
+        <h1 className="text-h1">Documents</h1>
         <p className="text-sm text-muted-foreground">
           Files Autonoetic reads and cites. Replacing a file keeps older versions for history questions;
           deleting removes every version from every store.

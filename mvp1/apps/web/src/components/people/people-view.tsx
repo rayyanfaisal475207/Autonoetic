@@ -22,7 +22,7 @@ export function PeopleView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">People</h1>
+        <h1 className="text-h1">People</h1>
         <p className="text-sm text-muted-foreground">
           The people named in your calendar, email, Drive files and documents. Two mentions become one person only when
           they share an email address or you say they are the same. You can undo any merge.

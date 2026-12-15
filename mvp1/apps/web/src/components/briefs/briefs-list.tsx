@@ -23,7 +23,7 @@ export function BriefsList() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Briefs</h1>
+        <h1 className="text-h1">Briefs</h1>
         <p className="text-sm text-muted-foreground">
           What changed, open commitments and questions to raise before a meeting, each with its sources. Use
           &ldquo;Prepare me&rdquo; on a <Link href="/calendar" className="underline underline-offset-4">calendar event</Link>{" "}

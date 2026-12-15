@@ -147,7 +147,7 @@ export function SourcesView() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Sources</h1>
+        <h1 className="text-h1">Sources</h1>
         <p className="text-sm text-muted-foreground">
           Every source Autonoetic may read, and what each may be used for. &ldquo;Effective now&rdquo;
           is decided by the server from your choices, consents and the source&apos;s state.

@@ -429,7 +429,7 @@ export function BriefView({ briefId, timeZone }: { briefId: string; timeZone?: s
           <Link href="/briefs" className="w-fit text-sm underline underline-offset-4">
             Briefs
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Brief not found</h1>
+          <h1 className="text-h1">Brief not found</h1>
           <p className="text-sm text-muted-foreground">It may have been deleted with its meeting or project.</p>
         </div>
       );
@@ -460,7 +460,7 @@ export function BriefView({ briefId, timeZone }: { briefId: string; timeZone?: s
           Briefs
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-h1">
             {["Brief", out.title, when].filter(Boolean).join(" · ")}
           </h1>
           <Badge tone={b.status === "outdated" ? "warning" : "neutral"}>{STATUS_TEXT[b.status ?? "generated"]}</Badge>

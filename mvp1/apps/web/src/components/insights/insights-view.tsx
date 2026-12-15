@@ -209,7 +209,7 @@ export function InsightsView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Insights</h1>
+        <h1 className="text-h1">Insights</h1>
         <p className="text-sm text-muted-foreground">
           Every suggestion you were shown, newest first. A snoozed item, topic or kind stays quiet until the snooze ends,
           then is checked again. <Link href="/suggestions" className="underline underline-offset-2">This session&apos;s suggestion</Link>

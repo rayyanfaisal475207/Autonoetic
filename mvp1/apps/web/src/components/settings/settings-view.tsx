@@ -24,7 +24,7 @@ export function SettingsView() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-h1">Settings</h1>
         <p className="text-sm text-muted-foreground">
           Jump to <a className="underline underline-offset-4" href="#profile">Profile</a>,{" "}
           <a className="underline underline-offset-4" href="#sign-in-methods">Sign-in methods</a>,{" "}

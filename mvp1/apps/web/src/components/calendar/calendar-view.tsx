@@ -96,7 +96,7 @@ function CalendarScreen() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
+        <h1 className="text-h1">Calendar</h1>
         <p className="text-sm text-muted-foreground">
           Connect Google Calendar read-only, choose calendars and follow their sync. Changes arrive within 15 minutes, or
           now with Sync now.

@@ -169,7 +169,7 @@ export function MemoryView() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Memory</h1>
+        <h1 className="text-h1">Memory</h1>
         <p className="text-sm text-muted-foreground">
           What Autonoetic knows, how it knows it and its history. Open a fact to correct or delete it.
         </p>

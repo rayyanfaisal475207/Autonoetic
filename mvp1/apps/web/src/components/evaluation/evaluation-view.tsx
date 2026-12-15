@@ -141,7 +141,7 @@ export function EvaluationView() {
   const [chosen, setChosen] = useState<string | null>(null);
   const header = (
     <div className="flex flex-col gap-1">
-      <h1 className="text-2xl font-semibold tracking-tight">Evaluation</h1>
+      <h1 className="text-h1">Evaluation</h1>
       <p className="text-sm text-muted-foreground">
         Internal: recorded harness runs on synthetic worlds. Runs are recorded by the harness
         (<code>python -m autonoetic_eval.harness</code>).
