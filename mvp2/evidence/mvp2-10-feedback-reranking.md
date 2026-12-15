@@ -288,6 +288,13 @@ test containers; the suites were rerun).
 - **The trust view lives in Settings** and follows the product consent like other data
   endpoints; while the terms are withdrawn it says it is not shown.
 
+## Real-model measurement: E15 and PERF-11 (Z4, 2026-12-15)
+
+Z4 replayed DEV-01..03 through the product with the real model; each DS6e pair's first question was asked under C, the simulated user (this module's `gold_feedback` policy) rated the answer's citations "not relevant" through `POST /feedback`, then the second question was asked and its ranking read from the answer's retrieved items ([report](../../mvp1/eval/reports/mvp2-z4-d-dev-2/README.md)).
+
+- **E15, not met on DEV:** relevance@5 of the second question **0.217 with feedback, 0.324 without** (the product's own no-feedback run), −33%; the target is +10%. In 14 of the 28 rated pairs the rated old version belongs to the same document as the version that now holds the current value, and a rating attaches to the canonical item, every version of a document (`item_key`), so the new version is demoted too. Goes back to this module (the item a rating attaches to) with the evidence.
+- Correctness on the control set (63 cases under C): behaviour 0.867 with feedback, 0.883 without; Recall@10 0.793 both.
+
 ## What's left
 
 - **E15 on the real stack** (Z4): the product's fused lists for each DS6e question and the
