@@ -1,13 +1,19 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CircleCheck, GitCompareArrows, Info, PartyPopper, Quote, Undo2 } from "lucide-react";
 import { useId, useState } from "react";
 
-import { PanelError, Pending } from "@/components/panel-state";
+import { SourceIcon } from "@/components/memory-ui/source";
+import { PanelError } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
+import { cn } from "@/lib/utils";
 import { describeError, queryKeys, type ConflictCard as Card } from "@/lib/api";
 import {
   type Answer,
@@ -31,7 +37,7 @@ function BothWrong({ busy, onSave, onCancel }: { busy: boolean; onSave: (value: 
   const [note, setNote] = useState("");
   return (
     <form
-      className="flex flex-col gap-2 rounded-md border p-3"
+      className="flex flex-col gap-3 rounded-lg border bg-surface-sunken p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (value.trim()) onSave(value.trim(), note.trim());
@@ -47,7 +53,7 @@ function BothWrong({ busy, onSave, onCancel }: { busy: boolean; onSave: (value: 
         <Input id={noteId} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" type="submit" disabled={busy || !value.trim()}>
+        <Button size="sm" variant="primary" type="submit" disabled={busy || !value.trim()}>
           Save the right value
         </Button>
         <Button size="sm" type="button" variant="outline" onClick={onCancel}>
@@ -90,40 +96,66 @@ function ConflictCard({ card, onDone }: { card: Card; onDone: (text: string) => 
   const current = card.versions.find((v) => v.is_current);
   return (
     <li>
-      <article aria-labelledby={titleId} className="flex flex-col gap-3 rounded-md border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id={titleId} className="text-base font-semibold">{title}</h2>
+      <article aria-labelledby={titleId} className="overflow-hidden rounded-xl border bg-card shadow-xs">
+        <div className="flex flex-wrap items-center gap-3 border-b px-5 py-4">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-state-conflict-soft text-state-conflict">
+            <GitCompareArrows aria-hidden className="size-4" />
+          </span>
+          <h2 id={titleId} className="mr-auto text-h3">{title}</h2>
           <Badge tone={badge.tone}>{badge.text}</Badge>
         </div>
-        <ul aria-label={`Values for ${title}`} className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4 p-5">
+        <ul aria-label={`Values for ${title}`} className="grid gap-3 md:grid-cols-2">
           {card.versions.map((v) => (
-            <li key={v.id} className="flex flex-col gap-1 rounded-md bg-muted/40 p-2 text-sm">
-              <p>
-                <span className="font-medium">{v.is_current ? "Current: " : "Other: "}</span>
-                <span className="font-medium">{v.value_display}</span>
-                {" · "}
-                {sourceText(v)}
-                {" · "}
-                {versionAuthority(v)}
-                {" · "}
-                <time dateTime={v.evidence_time}>{formatWhen(v.evidence_time)}</time>
+            <li
+              key={v.id}
+              className={cn(
+                "relative flex flex-col gap-3 rounded-lg border p-4 text-sm",
+                v.is_current ? "border-primary/40 bg-primary-soft/40" : "bg-card",
+              )}
+            >
+              {/* One line of text for assistive tech and tests ("Current: value · source · …"),
+                  laid out as a label, the value large, then where it comes from. */}
+              <p className="flex flex-col gap-1">
+                <span className={cn("flex items-center gap-1 text-caption font-semibold tracking-[0.08em] uppercase", v.is_current ? "text-primary" : "text-muted-foreground")}>
+                  {v.is_current ? <CircleCheck aria-hidden className="size-3.5" /> : null}
+                  {v.is_current ? "Current" : "Other"}
+                  <span className="sr-only">: </span>
+                </span>
+                <span className="font-serif text-xl leading-tight font-semibold text-foreground">{v.value_display}</span>
+                <span className="text-small text-muted-foreground">
+                  <span className="sr-only"> · </span>
+                  {sourceText(v)}
+                  {" · "}
+                  {versionAuthority(v)}
+                  {" · "}
+                  <time dateTime={v.evidence_time} className="tabular">{formatWhen(v.evidence_time)}</time>
+                </span>
               </p>
               {v.sources.flatMap((s) => s.evidence).map((e) => (
-                <blockquote key={e.evidence_id} className="border-l-2 pl-3 italic">&ldquo;{e.quote}&rdquo;</blockquote>
+                <blockquote key={e.evidence_id} className="flex gap-2 rounded-md border-l-2 border-evidence/50 bg-surface-sunken px-3 py-2 font-serif text-[0.875rem] leading-snug text-foreground">
+                  <Quote aria-hidden className="mt-0.5 size-3.5 shrink-0 text-evidence" />
+                  <span>&ldquo;{e.quote}&rdquo;</span>
+                </blockquote>
               ))}
             </li>
           ))}
         </ul>
-        <p className="text-sm">{whyText(card)}</p>
+        <p className="flex items-start gap-2 text-sm text-foreground">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          {whyText(card)}
+        </p>
         {card.resolutions.length > 0 ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+            <SourceIcon type="correction" className="size-3.5" />
             {choiceText(card.resolutions[card.resolutions.length - 1]!.choice)}
             {card.history.length > 0 ? ` · ${card.history.length} earlier ${card.history.length === 1 ? "episode" : "episodes"} kept` : ""}
           </p>
         ) : null}
-        <div role="group" aria-label={`Your answer for ${title}`} className="flex flex-wrap gap-2">
+        </div>
+        <div role="group" aria-label={`Your answer for ${title}`} className="flex flex-wrap gap-2 border-t bg-surface-sunken/60 px-5 py-3">
           {card.can_keep && current ? (
-            <Button size="sm" disabled={busy} onClick={() => resolve.mutate({ choice: "keep" })}>
+            <Button size="sm" variant="primary" disabled={busy} onClick={() => resolve.mutate({ choice: "keep" })}>
               Keep current
             </Button>
           ) : null}
@@ -136,16 +168,18 @@ function ConflictCard({ card, onDone }: { card: Card; onDone: (text: string) => 
             ) : null;
           })}
           {!bothWrong ? (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => setBothWrong(true)}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setBothWrong(true)}>
               Both are wrong…
             </Button>
           ) : null}
           {canUndo(card) ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => undo.mutate()}>
+              <Undo2 aria-hidden />
               Undo my correction
             </Button>
           ) : null}
         </div>
+        <div className={cn("flex flex-col gap-3", (bothWrong || resolve.isError || undo.isError) && "px-5 pb-5 pt-1")}>
         {bothWrong ? (
           <BothWrong
             busy={busy}
@@ -156,6 +190,7 @@ function ConflictCard({ card, onDone }: { card: Card; onDone: (text: string) => 
         {resolve.isError || undo.isError ? (
           <p role="alert" className="text-sm text-destructive">{describeError(resolve.error ?? undo.error)}</p>
         ) : null}
+        </div>
       </article>
     </li>
   );
@@ -171,18 +206,16 @@ export function ConflictsView() {
   const resolved = list.data?.cards.filter((c) => c.status === "resolved") ?? [];
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-h1">
-          Conflicts{list.isSuccess ? ` · ${list.data.open_count} open` : ""}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Where your sources disagree. Your choice becomes your correction; every value stays in the history.
-        </p>
-      </div>
+      <PageHeader
+        title={`Conflicts${list.isSuccess ? ` · ${list.data.open_count} open` : ""}`}
+        description="Where your sources disagree. Your choice becomes your correction; every value stays in the history."
+      />
       <div aria-live="polite">{done ? <p role="status" className="text-sm">{done}</p> : null}</div>
-      {list.isPending ? <Pending label="Loading conflicts" /> : null}
+      {list.isPending ? <Skeleton className="h-64 w-full" /> : null}
       {list.isError ? <PanelError error={list.error} onRetry={() => void list.refetch()} /> : null}
-      {list.isSuccess && open.length === 0 ? <p className="text-sm text-muted-foreground">No open conflicts.</p> : null}
+      {list.isSuccess && open.length === 0 ? (
+        <EmptyState compact title={<span className="inline-flex items-center gap-2"><PartyPopper aria-hidden className="size-4 text-state-current" />All clear</span>} description="No open conflicts." />
+      ) : null}
       {open.length > 0 ? (
         <ul className="flex flex-col gap-4" aria-label="Open conflicts">
           {open.map((card) => (
@@ -191,8 +224,11 @@ export function ConflictsView() {
         </ul>
       ) : null}
       {resolved.length > 0 ? (
-        <details className="flex flex-col gap-4">
-          <summary className="cursor-pointer text-sm font-medium">Resolved ({resolved.length})</summary>
+        <details className="group flex flex-col gap-4">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
+            Resolved ({resolved.length})
+          </summary>
           <ul className="mt-4 flex flex-col gap-4" aria-label="Resolved conflicts">
             {resolved.map((card) => (
               <ConflictCard key={card.id} card={card} onDone={setDone} />
