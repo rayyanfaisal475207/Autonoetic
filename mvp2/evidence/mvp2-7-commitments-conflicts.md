@@ -236,10 +236,25 @@ of 1.0 on VAL in R4's evidence. The same caveat applies as on DEV: extraction is
 - **TC-4.12-03:** the card shows the budget conflict. Rendering a brief's question about the
   budget belongs to R8 (briefs), and the "Ali Khan" shared name belongs to identity (R3).
 
+## Real-model measurement: commitment F1 (Z4, 2026-12-15)
+
+Z4 replays each world through the product with the **real extraction model** (Qwen3.5-4B, the decided settings: email section 1, commitments 1, relations off; D-20) and reads every stored commitment: R7's `uncertain` flag at `OWNER_CONFIDENCE_MIN` 0.7, the owner as a world person, the due date, and the world commitment its evidence states. Commitment F1 matches E21's key (owner or an uncertain owner, action, due) on DS5b's commitment rows the app can read (`autonoetic_eval.scorers.commitments`; runner `autonoetic_eval.mvp2.real_model`).
+
+| DEV | Gold | Stored | **F1** (target ≥ 0.7) | Action F1 | Named-owner accuracy | Owners given where nobody is named (0) |
+|---|---|---|---|---|---|---|
+| DEV-01 | 34 | 30 | 0.531 | 0.813 | 0.773 | 2 |
+| DEV-02 | 29 | 41 | 0.372 | 0.771 | 0.792 | 3 |
+| DEV-03 | 45 | 47 | 0.761 | 0.848 | 0.917 | 0 |
+| **Pooled** | 108 | 118 | **0.575** | 0.814 | 0.842 | **5** |
+
+**Not met on DEV.** The commitments themselves are mostly found (action F1 0.814); F1 falls on owners (20 wrong or left uncertain), 26 stored commitments that stand for no gold commitment, and 7 due dates. The 5 owners given where the text names nobody ("Someone should book…", "We'll update the README…") come from commitments v1 naming an owner with owner confidence 0.75–0.9, above 0.7, so R7's policy cannot flag them; no reminder goes out before the user confirms (gates above). Commitments v2 (off by default, D-20) gave none in Z2. A re-run moved F1 by about 0.05 per world. Report: [Z4 (a) on DEV](../../mvp1/eval/reports/mvp2-z4-a-dev/README.md).
+
 ## Open items
 
-- **Real-model commitment extraction.** Zarsham owns the commitment prompts (Z2) and
-  scoring with the real model (Z4). This module is model-free.
+- **Real-model commitment extraction.** Measured in Z4 (2026-12-15, above): commitment F1
+  0.575 on DEV, not met, and 5 owners given where the text names nobody (commitments v1's
+  owner confidence). Goes back to R7 and Z2's prompts with the evidence; commitments v2 is the
+  team's option (D-20).
 - **Zarsham reviews migration `0033_commitments_full`** before main.
 - **Migration chain.** R5's `0032` runs in parallel. Whichever lands second must point its
   `down_revision` at the other's head. Today `0033` sits on `0034_agent_runs`.

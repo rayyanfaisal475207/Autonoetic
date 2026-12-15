@@ -1,0 +1,1197 @@
+"""Z4: MVP 2 targets measured with the real model, on what the product itself stored.
+
+    uv run --env-file z4.env --package autonoetic-eval python -m autonoetic_eval.mvp2.real_model \\
+        WORLD_DIR [WORLD_DIR ...] --server <owner URL> --chroma-url <URL> \\
+        --cache-dir <dir outside git> --parts e11,commitments --out-dir eval/reports/<run>
+
+Each world is replayed through the product the way a user and the web app drive it, with R10's
+replay (:class:`autonoetic_eval.mvp2.identity_replay.IdentityReplay`): documents and the
+calendar through the API, Gmail and Drive through the product's connectors against the mock
+Google provider loaded with the world, on one simulated clock, each step followed by the
+workers. Unlike R10's run, **extraction is the real model** (the settings' ``extraction``
+route, with the settings' extraction options) and so are the **embeddings**. The extraction
+route's calls and the embeddings go through :mod:`model_cache`, so a later part replays the
+same world without extracting it again; brief, answer and judge calls always reach the model.
+
+A ``correct`` step of the world's timeline is the user correcting the stored fact that stands
+for the world fact (below), as the correction route makes it.
+
+The product's own IDs are placed in the world with :mod:`places`: a stored fact stands for the
+world fact most of its supporting evidence states; a stored commitment for the world commitment
+its evidence states. A stored fact version's value is the world statement its evidence states
+when the two agree (same source, the statement's span inside the evidence, the same value: the
+same date for a date), else the stored text, which then matches no gold value.
+
+Parts (``--parts``):
+
+* ``e11`` (MVP2 2): at each gold conflict's moment, the stored fact that stands for the gold
+  fact (the one holding most of the gold's values, then one with a conflict group, then the
+  most versions): whether it has a conflict group, its current value (none while disputed),
+  the reason of the latest decided group and every value still live, read as
+  :meth:`conflict_replay.Replay.observe` reads them. After the world, every other stored fact
+  with a conflict group is a false detection. :func:`conflict_replay.summary` scores it next
+  to "newest wins", also without the calendar conflicts (the calendar sync extracts no facts);
+* ``commitments`` (MVP2 7): every stored commitment at the end, its owner as a world person
+  with R7's ``uncertain`` flag (``commitments.owner.OWNER_CONFIDENCE_MIN``), its due date:
+  :mod:`autonoetic_eval.scorers.commitments`.
+
+Each run writes ``results.json`` (scores, outputs, diagnostics) and prints one line per step.
+"""
+
+import argparse
+import json
+import re
+import sys
+import tempfile
+import time
+import uuid
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+from autonoetic.clock import SimulatedClock
+from autonoetic.commitments.owner import OWNER_CONFIDENCE_MIN
+from autonoetic.config import get_settings
+from autonoetic.db.engine import tenant_transaction
+from autonoetic.llm_gateway import LlmGateway
+from autonoetic.llm_gateway.factory import build_adapters, build_routes, hosted_prices
+from autonoetic.llm_gateway.gateway import ModelRoute
+from autonoetic.llm_gateway.policy import ProviderPolicy, SpendCap
+from autonoetic.llm_gateway.sinks import DatabaseAuditSink
+from autonoetic.llm_gateway.types import CallRecord
+from autonoetic.projection.embeddings import embedder_from
+from autonoetic.projection.vector_store import ChromaVectorStore
+from autonoetic_mock_providers import MockServer, MockState
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from autonoetic_eval.adapters import brief as brief_adapter
+from autonoetic_eval.adapters.refs import DbRefs
+from autonoetic_eval.harness.conditions import RunCondition, answer, flags_for
+from autonoetic_eval.harness.database import Database, fresh_database
+from autonoetic_eval.harness.replay import StepResult
+from autonoetic_eval.harness.runner import percentile
+from autonoetic_eval.harness.scoring import aggregate
+from autonoetic_eval.harness.stack import Engines, harness_settings
+from autonoetic_eval.mvp2 import conflict_replay
+from autonoetic_eval.mvp2.conflict_replay import Statement, statements
+from autonoetic_eval.mvp2.identity_replay import GoogleStack, IdentityReplay
+from autonoetic_eval.mvp2.model_cache import CachedAdapter, CachedEmbedder, Retrying
+from autonoetic_eval.mvp2.places import Place, WorldPlaces
+from autonoetic_eval.mvp2.real_answers import Placer, gold_spans
+from autonoetic_eval.mvp2.real_answers import score_case as score_answer
+from autonoetic_eval.mvp2.world import Mvp2World
+from autonoetic_eval.mvp2_relations import Registry
+from autonoetic_eval.scorers import brief as brief_scorer
+from autonoetic_eval.scorers import commitments as commitment_scorer
+from autonoetic_eval.scorers import conflicts, forgetting, longitudinal, norm
+
+PARTS = ("e11", "commitments", "briefs", "answers")
+ASK = ("cases", "forgetting", "longitudinal")
+BASE = "base"
+CACHED_ROUTES = ("extraction",)
+_ISO = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ](\d{2}:\d{2}))?")
+
+
+# --- the stack ----------------------------------------------------------------------------
+
+
+@dataclass
+class Calls:
+    """Every model call of a run, by route (no content)."""
+
+    records: list[CallRecord] = field(default_factory=list)
+
+    def record(self, record: CallRecord) -> None:
+        self.records.append(record)
+
+    def summary(self) -> dict[str, Any]:
+        by_route: dict[str, list[CallRecord]] = defaultdict(list)
+        for r in self.records:
+            by_route[r.route].append(r)
+        return {
+            route: {
+                "calls": len(rows),
+                "failed": sum(1 for r in rows if r.outcome != "ok"),
+                "latency_ms_total": round(sum(r.latency_ms or 0 for r in rows)),
+            }
+            for route, rows in sorted(by_route.items())
+        }
+
+
+@dataclass
+class RealModel:
+    """The real-model pieces of a stack: the gateway, the caches and the call log."""
+
+    gateway: LlmGateway
+    cached: dict[str, CachedAdapter]
+    embedder: CachedEmbedder
+    calls: Calls
+    retrying: dict[str, Retrying]
+
+    def cache_stats(self) -> dict[str, Any]:
+        return {
+            "routes": {k: {"hits": a.hits, "misses": a.misses} for k, a in self.cached.items()},
+            "embeddings": self.embedder.stats(),
+            "provider_retries": {k: a.retries for k, a in self.retrying.items()},
+        }
+
+
+def real_model(
+    cache_dir: Path, world_id: str, clock: SimulatedClock, database: Database
+) -> RealModel:
+    """The settings' gateway and embedder, with the extraction route and embeddings cached
+    per world under ``cache_dir``."""
+    settings = get_settings()
+    base = build_adapters(settings)
+    retrying = {name: Retrying(adapter) for name, adapter in base.items() if name != "stub"}
+    adapters: dict[str, Any] = {**base, **retrying}
+    routes = build_routes(settings)
+    cached: dict[str, CachedAdapter] = {}
+    for name in CACHED_ROUTES:
+        route = routes[name]
+        if route.adapter == "stub":
+            raise SystemExit(f"route {name!r} is the stub: run with the real model's settings")
+        adapter = CachedAdapter(
+            adapters[route.adapter],
+            cache_dir / world_id / f"{name}.jsonl",
+            name=f"cached-{name}",
+        )
+        adapters[adapter.name] = adapter
+        routes[name] = ModelRoute(adapter.name, route.model, route.params)
+        cached[name] = adapter
+    calls = Calls()
+    gateway = LlmGateway(
+        adapters=adapters,
+        routes=routes,
+        clock=clock,
+        policy=ProviderPolicy(hosted_enabled=settings.llm_hosted_enabled),
+        spend_cap=SpendCap(settings.llm_hosted_spend_cap_usd, hosted_prices(settings)),
+        usage=calls,
+        audit=DatabaseAuditSink(database.app),
+    )
+    embedder = CachedEmbedder(embedder_from(settings), cache_dir / world_id / "embeddings.jsonl")
+    return RealModel(gateway, cached, embedder, calls, retrying)
+
+
+@contextmanager
+def real_stack(
+    world_dir: Path, database: Database, chroma_url: str, root: Path, cache_dir: Path
+) -> Iterator[tuple[GoogleStack, RealModel]]:
+    clock = SimulatedClock(datetime(2026, 1, 1, tzinfo=UTC))
+    world = Mvp2World.load(world_dir)
+    model = real_model(cache_dir, world.world_id, clock, database)
+    with MockServer(MockState.from_world(world_dir)) as mock:
+        stack = GoogleStack(
+            engines=Engines(app=database.app, sync=database.sync, relay=database.relay),
+            objects_root=root,
+            vectors=ChromaVectorStore(chroma_url),
+            embedder=model.embedder,
+            gateway=model.gateway,
+            clock=clock,
+            mock=mock,
+            settings=harness_settings(),
+        )
+        try:
+            yield stack, model
+        finally:
+            stack.close()
+
+
+# --- placing what the product stored ------------------------------------------------------
+
+
+def _iso(value: object) -> tuple[str, str | None] | None:
+    """The first ISO date in a value (and its HH:MM, if any)."""
+    found = _ISO.search(json.dumps(value) if not isinstance(value, str) else value)
+    return (found.group(0)[:10], found.group(1)) if found else None
+
+
+def agrees(statement: Statement, value: object, display: str | None) -> bool:
+    """A stored value says what the world statement says: the same date (and time, when both
+    have one) for a date, else the one's words inside the other's."""
+    said = _iso(statement.value) if isinstance(statement.value, str) else None
+    if said is not None:
+        stored = _iso(value) or (_iso(display) if display else None)
+        if stored is None:
+            return False
+        return stored[0] == said[0] and (
+            stored[1] is None or said[1] is None or stored[1] == said[1]
+        )
+    shown, stated = norm(display or ""), norm(statement.display)
+    return bool(shown) and bool(stated) and (stated in shown or shown in stated)
+
+
+@dataclass
+class StoredVersion:
+    id: UUID
+    fact_id: UUID
+    value: Any
+    display: str | None
+    places: list[Place]
+
+
+class Reader:
+    """Reads the replay user's tables and places them in the world (see the module
+    docstring). Evidence places are kept, since evidence never changes."""
+
+    def __init__(self, world: Mvp2World, documents: dict[str, UUID]) -> None:
+        self.world = world
+        self.places = WorldPlaces(world)
+        self._uploaded = documents  # the replay's live doc_id → item map
+        self.by_fact: dict[str, list[Statement]] = defaultdict(list)
+        for s in statements(world):
+            self.by_fact[s.fact_id].append(s)
+        self._placed: dict[UUID, Place | None] = {}
+
+    @property
+    def documents(self) -> dict[UUID, str]:
+        """Stored item → world doc_id of every document uploaded so far."""
+        return {item: doc for doc, item in self._uploaded.items()}
+
+    def _item(
+        self, item_id: UUID, kind: str, provider_item_id: str | None
+    ) -> tuple[str, str] | None:
+        if item_id in self.documents:
+            return "document", self.documents[item_id]
+        if provider_item_id is None:
+            return None
+        if kind == "gmail":
+            return "gmail", provider_item_id
+        if kind == "drive":
+            return "drive", provider_item_id
+        return None
+
+    def evidence_places(
+        self, session: Session, evidence_ids: list[UUID]
+    ) -> dict[UUID, Place | None]:
+        wanted = [e for e in evidence_ids if e not in self._placed]
+        if wanted:
+            rows = session.execute(
+                text(
+                    "SELECT e.id, e.source_item_id, e.span_start, e.span_end, e.doc_start, c.text,"
+                    " v.version_no, i.provider_item_id, s.source_type FROM evidence e"
+                    " JOIN chunks c ON c.id = e.chunk_id"
+                    " JOIN document_versions v ON v.id = e.document_version_id"
+                    " JOIN source_items i ON i.id = e.source_item_id"
+                    " JOIN sources s ON s.id = i.source_id WHERE e.id = ANY(:ids)"
+                ),
+                {"ids": wanted},
+            ).all()
+            for row in rows:
+                kind = {"gmail_mailbox": "gmail", "gdrive_file": "drive"}.get(str(row[8]), "")
+                item = self._item(row[1], kind, row[7])
+                excerpt = str(row[5] or "")[int(row[2]) : int(row[3])]
+                self._placed[row[0]] = (
+                    self.places.place(item, int(row[6]), excerpt, int(row[4])) if item else None
+                )
+            for e in wanted:
+                self._placed.setdefault(e, None)
+        return {e: self._placed[e] for e in evidence_ids}
+
+    def world_source(self, session: Session, item_id: UUID, version_no: int | None) -> str | None:
+        """The world reference of a stored item (and version): ``<doc>@<v>``,
+        ``gmail:<thread>/<m>``, ``drive:<file>@<v>`` or ``calendar:<event>``."""
+        if item_id in self.documents:
+            doc = self.documents[item_id]
+            return f"{doc}@{version_no}" if version_no is not None else doc
+        row = session.execute(
+            text(
+                "SELECT i.provider_item_id, s.source_type FROM source_items i"
+                " JOIN sources s ON s.id = i.source_id WHERE i.id = :i"
+            ),
+            {"i": item_id},
+        ).first()
+        if row is None or row[0] is None:
+            return None
+        provider, kind = str(row[0]), str(row[1])
+        if kind == "gmail_mailbox":
+            message = self.world.messages.get(provider.split("/", 1)[0])
+            return str(message["source"]) if message else None
+        if kind == "gdrive_file":
+            sources = self.places.item_sources.get(("drive", provider), [])
+            exact = [x for x in sources if x.endswith(f"@{version_no}")]
+            chosen = exact or sources[-1:]
+            return chosen[0] if chosen else None
+        if kind == "google_calendar":
+            event = session.execute(
+                text("SELECT provider_event_id FROM calendar_events WHERE source_item_id = :i"),
+                {"i": item_id},
+            ).scalar()
+            return f"calendar:{event or provider}"
+        return None
+
+    def versions(self, session: Session, fact_ids: list[UUID] | None = None) -> list[StoredVersion]:
+        query = (
+            "SELECT v.id, v.fact_id, v.value, v.value_display, array_agg(fe.evidence_id)"
+            " FROM fact_versions v JOIN fact_version_evidence fe"
+            " ON fe.fact_version_id = v.id AND fe.role = 'supports'"
+        )
+        params: dict[str, Any] = {}
+        if fact_ids is not None:
+            query += " WHERE v.fact_id = ANY(:f)"
+            params["f"] = fact_ids
+        query += " GROUP BY v.id, v.fact_id, v.value, v.value_display"
+        rows = session.execute(text(query), params).all()
+        evidence = [e for row in rows for e in row[4]]
+        placed = self.evidence_places(session, evidence)
+        return [
+            StoredVersion(
+                row[0], row[1], row[2], row[3], [p for e in row[4] if (p := placed[e]) is not None]
+            )
+            for row in rows
+        ]
+
+    def world_facts(self, version: StoredVersion) -> Counter[str]:
+        found: Counter[str] = Counter()
+        for place in version.places:
+            found.update(self.places.facts_at(place))
+        return found
+
+    def fact_map(self, session: Session) -> tuple[dict[UUID, str], list[StoredVersion]]:
+        """Stored fact → the world fact most of its versions' evidence states."""
+        versions = self.versions(session)
+        votes: dict[UUID, Counter[str]] = defaultdict(Counter)
+        for v in versions:
+            votes[v.fact_id].update(self.world_facts(v))
+        mapped = {
+            fact: sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+            for fact, counter in votes.items()
+            if counter
+        }
+        return mapped, versions
+
+    def world_value(self, world_fact: str, version: StoredVersion) -> str:
+        """The world statement a stored version states, else its own text."""
+        for place in version.places:
+            if world_fact not in self.places.facts_at(place):
+                continue
+            for statement in self.by_fact.get(world_fact, []):
+                if place.source in statement.stated_in and agrees(
+                    statement, version.value, version.display
+                ):
+                    return statement.display
+        return version.display or ""
+
+
+# --- the replay ---------------------------------------------------------------------------
+
+
+class RealReplay(IdentityReplay):
+    """R10's replay with hooks at given moments, and corrections on the stored fact that
+    stands for the corrected world fact."""
+
+    reader: Reader
+
+    def run_with(
+        self, hooks: list[tuple[datetime, Callable[[], None]]], *, log: Callable[[str], None]
+    ) -> list[StepResult]:
+        self.start()
+        self.reader = Reader(self.mvp2, self.items)
+        pending = sorted(hooks, key=lambda h: h[0])
+        started = time.monotonic()
+        events = self.events()
+        for index, (moment, kind, row) in enumerate(events):
+            while pending and pending[0][0] < moment:
+                pending.pop(0)[1]()
+            self.google.mock.state.now = max(self.google.mock.state.now, moment.astimezone(UTC))
+            if kind == "timeline":
+                result = self.apply(row)
+                step = f"{result.kind}:{result.outcome}"
+            else:
+                self.stack.move_to(moment)
+                self.ensure_session()
+                if kind == "connect":
+                    outcome = (
+                        self._connect_gmail()
+                        if row["provider"] == "gmail"
+                        else self._connect_drive()
+                    )
+                    name = f"connect_{row['provider']}"
+                elif kind == "gmail":
+                    outcome = self._gmail_change(row)
+                    name = f"gmail_{row['gmail']['op']}"
+                else:
+                    outcome = self._drive_change(row)
+                    name = f"drive_{row['drive']['op']}"
+                self.stack.drain()
+                self.results.append(StepResult(0, name, outcome))
+                step = f"{name}:{outcome}"
+            log(
+                f"  [{index + 1}/{len(events)}] {moment.isoformat()} {step}"
+                f" ({time.monotonic() - started:.0f} s)"
+            )
+        for _, hook in pending:
+            hook()
+        return self.results
+
+    def _correct(self, step: dict[str, Any]) -> str:
+        fact_id = str(step.get("fact_id"))
+        assert self.user_id is not None  # noqa: S101 - set by start()
+        with tenant_transaction(self.stack.engines.app, self.user_id) as session:
+            mapped, versions = self.reader.fact_map(session)
+        counts = Counter(v.fact_id for v in versions if mapped.get(v.fact_id) == fact_id)
+        if not counts:
+            return "no_fact"
+        stored = sorted(counts.items(), key=lambda kv: (-kv[1], str(kv[0])))[0][0]
+        response = self.client.post(
+            f"/api/v1/memory/facts/{stored}/corrections",
+            json={"value": step["corrected_value"], "note": "world timeline correction"},
+        )
+        return "corrected" if response.status_code == 200 else f"rejected_{response.status_code}"
+
+
+# --- E11 ----------------------------------------------------------------------------------
+
+
+def observe(replay: RealReplay, row: dict[str, Any], moment: datetime) -> dict[str, Any]:
+    """What the product holds for a gold conflict's fact at its moment (module docstring)."""
+    reader = replay.reader
+    world_fact = str(row["fact_id"])
+    gold_values = {norm(v["value"]) for v in row["values"]}
+    assert replay.user_id is not None  # noqa: S101
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        mapped, versions = reader.fact_map(session)
+        candidates = sorted({f for f, w in mapped.items() if w == world_fact}, key=str)
+        # Diagnostic: which gold values any stored version states, and in how many stored
+        # facts (a fact split across stored facts can't be seen as one conflict).
+        anywhere: dict[str, set[UUID]] = defaultdict(set)
+        for v in versions:
+            if world_fact in reader.world_facts(v):
+                value = norm(reader.world_value(world_fact, v))
+                if value in gold_values:
+                    anywhere[value].add(v.fact_id)
+        spread = {
+            "gold_values_stated": len(anywhere),
+            "gold_values": len(gold_values),
+            "stored_facts_holding_them": len(set().union(*anywhere.values())) if anywhere else 0,
+        }
+        if not candidates:
+            return {
+                "detected": False,
+                "selected": None,
+                "reason_code": None,
+                "disclosed": [],
+                "stored_facts": 0,
+                **spread,
+            }
+        with_groups = set(
+            session.execute(
+                text(
+                    "SELECT DISTINCT fact_id FROM conflict_groups"
+                    " WHERE fact_id = ANY(:f) AND opened_at <= :t"
+                ),
+                {"f": candidates, "t": moment},
+            ).scalars()
+        )
+
+        def rank(fact: UUID) -> tuple[int, int, int]:
+            held = [v for v in versions if v.fact_id == fact]
+            values = {norm(reader.world_value(world_fact, v)) for v in held} & gold_values
+            return (len(values), int(fact in with_groups), len(held))
+
+        fact = max(candidates, key=rank)
+        groups = session.execute(
+            text(
+                "SELECT resolution FROM conflict_groups WHERE fact_id = :f AND opened_at <= :t"
+                " ORDER BY opened_at, id"
+            ),
+            {"f": fact, "t": moment},
+        ).all()
+        stored = session.execute(
+            text("SELECT group_status, current_version_id FROM facts WHERE id = :f"), {"f": fact}
+        ).one()
+        by_id = {v.id: v for v in versions if v.fact_id == fact}
+        current = (
+            by_id.get(stored[1]) if stored[1] is not None and stored[0] != "disputed" else None
+        )
+        live = session.execute(
+            text(
+                "SELECT DISTINCT v.id FROM fact_versions v WHERE v.fact_id = :f"
+                " AND (v.created_by = 'user' AND v.claim_status = 'current'"
+                " OR EXISTS (SELECT 1 FROM fact_version_evidence fe"
+                " JOIN evidence e ON e.id = fe.evidence_id"
+                " JOIN source_items i ON i.id = e.source_item_id"
+                " WHERE fe.fact_version_id = v.id AND fe.role = 'supports'"
+                " AND i.status = 'active'"
+                " AND document_version_is_current(e.document_version_id)))"
+            ),
+            {"f": fact},
+        ).scalars()
+        user_versions = {
+            r[0]: (r[1], r[2])
+            for r in session.execute(
+                text(
+                    "SELECT id, value_display, source_authority FROM fact_versions"
+                    " WHERE fact_id = :f AND created_by = 'user'"
+                ),
+                {"f": fact},
+            ).all()
+        }
+        selected_authority = None
+        if stored[1] is not None and stored[0] != "disputed":
+            selected_authority = session.execute(
+                text("SELECT source_authority FROM fact_versions WHERE id = :v"), {"v": stored[1]}
+            ).scalar()
+
+        def shown(version_id: UUID) -> str:
+            if version_id in by_id:
+                return reader.world_value(world_fact, by_id[version_id])
+            return str((user_versions.get(version_id) or ("", ""))[0] or "")
+
+        selected = shown(stored[1]) if (stored[1] is not None and stored[0] != "disputed") else None
+        decided = [g[0] for g in groups if g[0] in conflict_replay.conflicts_resolutions()]
+        reason = decided[-1] if decided else None
+        if selected_authority == "user_correction":
+            reason = "user_correction"
+        return {
+            "detected": bool(groups),
+            "selected": selected,
+            "reason_code": reason if selected is not None else None,
+            "disclosed": sorted({shown(v) for v in live}),
+            "group_status": stored[0],
+            "stored_facts": len(candidates),
+            "stored_values": sorted({v.display or "" for v in by_id.values()}),
+            "current_is_placed": current is not None,
+            **spread,
+        }
+
+
+def false_detections(replay: RealReplay, gold_facts: set[str]) -> dict[str, Any]:
+    assert replay.user_id is not None  # noqa: S101
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        mapped, _ = replay.reader.fact_map(session)
+        grouped = session.execute(
+            text(
+                "SELECT f.id, f.predicate, coalesce(f.qualifier_key, '') FROM facts f"
+                " WHERE EXISTS (SELECT 1 FROM conflict_groups g WHERE g.fact_id = f.id)"
+            )
+        ).all()
+    out: dict[str, Any] = {}
+    for fact, predicate, qualifier in grouped:
+        if mapped.get(fact) in gold_facts:
+            continue
+        out[f"{replay.mvp2.world_id}-system-{fact}"] = {
+            "detected": True,
+            "world_fact": mapped.get(fact),
+            "predicate": predicate,
+            "qualifier": qualifier,
+        }
+    return out
+
+
+# --- commitments --------------------------------------------------------------------------
+
+
+def world_person(registry: Registry, name: str, email: str | None, is_self: bool) -> str | None:
+    if is_self:
+        return registry.self_id
+    if email:
+        found = {
+            pid
+            for pid, p in registry.people.items()
+            if str(p.get("email") or "").casefold() == email.casefold()
+        }
+        if found:
+            return sorted(found)[0] if len(found) == 1 else "ambiguous:" + ",".join(sorted(found))
+    found = registry._person(name)
+    if not found:
+        return f"unplaced:{name}"
+    return sorted(found)[0] if len(found) == 1 else "ambiguous:" + ",".join(sorted(found))
+
+
+def stored_commitments(replay: RealReplay, session: Session) -> list[dict[str, Any]]:
+    """Every stored commitment, placed: the world commitment (relation gold row) its evidence
+    states, its owner as a world person, R7's ``uncertain`` flag and its due date."""
+    reader, world = replay.reader, replay.mvp2
+    registry = Registry.of(world)
+    zone = ZoneInfo(str(replay.spec.get("timezone") or "UTC"))
+    rows = session.execute(
+        text(
+            "SELECT c.id, c.description, c.uncertain, c.owner_confidence, c.due_date, c.due_at,"
+            " c.status, o.display_name, o.email_key, o.is_self,"
+            " array_agg(ce.evidence_id) FILTER (WHERE ce.role = 'supports')"
+            " FROM commitments c"
+            " LEFT JOIN entities o ON o.id = entity_canonical_id(c.owner_entity_id)"
+            " LEFT JOIN commitment_evidence ce ON ce.commitment_id = c.id"
+            " GROUP BY c.id, o.display_name, o.email_key, o.is_self"
+        )
+    ).all()
+    evidence = [e for r in rows for e in (r[10] or [])]
+    placed = reader.evidence_places(session, evidence)
+    items: list[dict[str, Any]] = []
+    for r in rows:
+        found: Counter[str] = Counter()
+        for e in r[10] or []:
+            place = placed.get(e)
+            if place is not None:
+                found.update(reader.places.commitments_at(place))
+        world_commitment = (
+            sorted(found.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if found else None
+        )
+        due: date | None = r[4]
+        if due is None and r[5] is not None:
+            due = r[5].astimezone(zone).date()
+        owner = (
+            world_person(registry, str(r[7] or ""), r[8], bool(r[9])) if r[7] is not None else None
+        )
+        items.append(
+            {
+                "id": str(r[0]),
+                "commitment_id": world_commitment,
+                "owner": owner,
+                "owner_uncertain": bool(r[2]),
+                "owner_confidence": r[3],
+                "due": due.isoformat() if due else None,
+                "status": r[6],
+                "description": r[1],
+            }
+        )
+    return items
+
+
+def read_commitments(replay: RealReplay) -> tuple[dict[str, Any], dict[str, Any]]:
+    assert replay.user_id is not None  # noqa: S101
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        items = stored_commitments(replay, session)
+    unplaced = sum(1 for c in items if c["commitment_id"] is None)
+    return {"commitments": items}, {"stored": len(items), "unplaced": unplaced}
+
+
+# --- E21 (briefs) -------------------------------------------------------------------------
+
+
+class RealRefs(DbRefs):
+    """:class:`DbRefs` for a real-extraction replay: items placed through :class:`Reader`,
+    stored facts and their values through the world places (a value is the world statement it
+    states, else its own text), entities through the persona (by address, else by name)."""
+
+    def __init__(self, session: Session, replay: RealReplay) -> None:
+        super().__init__(session)
+        self.replay = replay
+        self.reader = replay.reader
+        self.registry = Registry.of(replay.mvp2)
+        self.fact_of, versions = self.reader.fact_map(session)
+        self.version = {v.id: v for v in versions}
+        self.placed_commitments = {
+            c["id"]: c["commitment_id"] for c in stored_commitments(replay, session)
+        }
+
+    def _item(self, item_id: UUID, version_no: int | None) -> str | None:
+        return self.reader.world_source(self.session, item_id, version_no)
+
+    def fact(self, version_id: str) -> tuple[str, str] | None:
+        try:
+            found = self.version.get(UUID(str(version_id)))
+        except ValueError:
+            return None
+        if found is None or found.fact_id not in self.fact_of:
+            return None
+        world_fact = self.fact_of[found.fact_id]
+        return world_fact, self.reader.world_value(world_fact, found)
+
+    def person(self, entity_id: str) -> str | None:
+        try:
+            wanted = UUID(str(entity_id))
+        except ValueError:
+            return None
+        row = self.session.execute(
+            text(
+                "SELECT display_name, email_key, is_self FROM entities"
+                " WHERE id = entity_canonical_id(:e)"
+            ),
+            {"e": wanted},
+        ).first()
+        if row is None:
+            return None
+        return world_person(self.registry, str(row[0] or ""), row[1], bool(row[2]))
+
+    def commitment(self, commitment_id: str) -> str | None:
+        return self.placed_commitments.get(str(commitment_id))
+
+
+@dataclass
+class Prepared:
+    body: dict[str, Any] | None
+    seconds: float
+    status: str
+    asked_with: str
+
+
+def prepare(replay: RealReplay, row: dict[str, Any], moment: datetime) -> Prepared:
+    """ "Prepare me" on the scenario's meeting at its delivery time (T−2 h), timed, then the
+    stored brief as the API serves it."""
+    replay.stack.move_to(moment)
+    replay.ensure_session()
+    assert replay.user_id is not None  # noqa: S101
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        event = session.execute(
+            text(
+                "SELECT id FROM calendar_events WHERE provider_event_id = :e"
+                " ORDER BY status = 'cancelled', id DESC LIMIT 1"
+            ),
+            {"e": str(row["event"]["event_id"])},
+        ).scalar()
+    if event is None:
+        return Prepared(None, 0.0, "no_event", "")
+    started = time.perf_counter()
+    made = replay.client.post(
+        "/api/v1/briefs",
+        json={"event_id": str(event)},
+        headers={"Idempotency-Key": f"z4-{brief_scorer.instance(row)}-{uuid.uuid4().hex[:6]}"},
+    )
+    seconds = time.perf_counter() - started
+    replay.stack.drain()
+    if made.status_code != 201:
+        return Prepared(None, seconds, f"post_{made.status_code}", "event")
+    shown = replay.client.get(f"/api/v1/briefs/{made.json()['brief']['brief_id']}")
+    if shown.status_code != 200:
+        return Prepared(None, seconds, f"get_{shown.status_code}", "event")
+    body: dict[str, Any] = shown.json()
+    return Prepared(body, seconds, "ok", "event")
+
+
+def world_actions(world: Mvp2World) -> dict[str, str]:
+    """Relation gold commitment row → the world's words for its action (its evidence quote)."""
+    return {
+        str(r["relation_id"]): str(r["object"])
+        for r in world.gold("relations")
+        if r["predicate"] == "commitment"
+    }
+
+
+def brief_outputs(
+    replay: RealReplay, prepared: dict[str, Prepared]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The E21 outputs of every prepared brief, and what could not be placed. A stored
+    commitment placed as a world commitment is given the world's words for its action (E21
+    compares the action's words); one placed nowhere keeps its own."""
+    actions = world_actions(replay.mvp2)
+    assert replay.user_id is not None  # noqa: S101
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        refs = RealRefs(session, replay)
+        mapped: dict[str, Any] = {}
+        for key, found in prepared.items():
+            if found.body is None:
+                continue
+            out = brief_adapter.brief_output(found.body, refs)
+            for c in out["commitments"]:
+                if c.get("commitment_id") in actions:
+                    c["action"] = actions[c["commitment_id"]]
+            mapped[key] = out
+    unresolved = sorted(
+        {
+            c
+            for b in mapped.values()
+            for group in ("items", "changes", "commitments", "conflicts")
+            for item in b[group]
+            for c in item["citations"]
+            if c.startswith("unresolved:")
+        }
+    )
+    return {"briefs": mapped}, {"unresolved_citations": unresolved}
+
+
+# --- answers --------------------------------------------------------------------------------
+
+
+def questions(world: Mvp2World, ask: Sequence[str]) -> list[tuple[datetime, str, str, str]]:
+    """(moment, set, key, question) of every question the run asks, in time order."""
+    out: list[tuple[datetime, str, str, str]] = []
+    if "cases" in ask:
+        out += [(c.asked_at, "cases", c.case_id, c.question) for c in world.cases() if c.asked_at]
+    if "forgetting" in ask:
+        out += [
+            (datetime.fromisoformat(str(r["at"])), "forgetting", str(r["case_id"]), r["question"])
+            for r in forgetting.gold(world)
+        ]
+    if "longitudinal" in ask:
+        out += [
+            (
+                datetime.fromisoformat(str(r["asked_at"])),
+                "longitudinal",
+                str(r["case_id"]),
+                r["question"],
+            )
+            for r in longitudinal.gold(world)
+        ]
+    return sorted(out, key=lambda q: (q[0], q[2]))
+
+
+def ask_one(
+    replay: RealReplay,
+    sessions: dict[str, str],
+    condition: RunCondition,
+    moment: datetime,
+    kind: str,
+    key: str,
+    question: str,
+) -> dict[str, Any]:
+    """Ask one question at its moment under one condition; the output and, for a case, its
+    scores (retrieved items placed in the world while the replay is at that moment)."""
+    replay.stack.move_to(moment)
+    replay.ensure_session()
+    if condition.value not in sessions:
+        made = replay.client.post("/api/v1/chat/sessions", json={"title": f"z4 {condition.value}"})
+        sessions[condition.value] = str(made.json()["id"])
+    flag = flags_for(condition)
+    assert replay.user_id is not None  # noqa: S101
+    out = answer(
+        flag.base,
+        replay.stack,
+        replay.client,
+        sessions[condition.value],
+        replay.user_id,
+        question,
+        flag,
+    )
+    result: dict[str, Any] = {
+        "status": out.status,
+        "answer": out.answer,
+        "abstained": out.abstain or not out.answer.strip(),
+        "latency_ms": round(out.latency_ms, 1),
+        "first_token_ms": out.first_token_ms,
+        "output": out.as_json(),
+    }
+    if kind == "cases":
+        case = next(c for c in replay.mvp2.cases() if c.case_id == key)
+        placer = Placer(replay.reader)
+        with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+            placed = [placer.places(session, r) for r in out.retrieved]
+        result["scores"] = score_answer(case, out, gold_spans(case, replay.mvp2), placed)
+        result["family"] = str(case.category)
+        result["metric"] = case.metric
+    return result
+
+
+def answer_scores(
+    world: Mvp2World, answered: dict[str, dict[str, Any]], ask: Sequence[str]
+) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    cases = {c.case_id: c for c in world.cases()}
+    for condition, found in answered.items():
+        part: dict[str, Any] = {}
+        if "cases" in ask:
+            scored = [found[k]["scores"] for k in cases if k in found and "scores" in found[k]]
+            part["cases"] = aggregate(scored)
+            by_family: dict[str, list[dict[str, Any]]] = defaultdict(list)
+            for k, c in cases.items():
+                if k in found and "scores" in found[k]:
+                    by_family[str(c.category)].append(found[k]["scores"])
+            part["by_family"] = {f: aggregate(v) for f, v in sorted(by_family.items())}
+            cross = [
+                found[k]["scores"]
+                for k, c in cases.items()
+                if k in found and "scores" in found[k] and len(set(c.source_kinds)) > 1
+            ]
+            part["cross_source"] = aggregate(cross)
+        answers = {
+            k: {"answer": v["answer"], "abstained": v["abstained"]} for k, v in found.items()
+        }
+        if "forgetting" in ask:
+            part["e10"] = forgetting.score(forgetting.gold(world), {"answers": answers})
+        if "longitudinal" in ask:
+            part["e09"] = longitudinal.score(longitudinal.gold(world), {"answers": answers})
+        part["first_token_ms_p95"] = percentile(
+            [float(v["first_token_ms"]) for v in found.values() if v.get("first_token_ms")], 0.95
+        )
+        part["outputs"] = found
+        out[condition] = part
+    return out
+
+
+# --- one world ----------------------------------------------------------------------------
+
+
+def run_world(
+    world_dir: Path,
+    database: Database,
+    chroma_url: str,
+    cache_dir: Path,
+    parts: set[str],
+    log: Callable[[str], None],
+    *,
+    conditions: Sequence[RunCondition] = (RunCondition.C,),
+    ask: Sequence[str] = ASK,
+) -> dict[str, Any]:
+    world = Mvp2World.load(world_dir)
+    gold_conflicts = conflicts.gold(world)
+    observed: dict[str, Any] = {}
+    started = time.monotonic()
+    with (
+        tempfile.TemporaryDirectory() as root,
+        real_stack(world_dir, database, chroma_url, Path(root), cache_dir) as (stack, model),
+    ):
+        # A fixed tag: the user's address is in the extraction prompt, so a random one would
+        # make every request new to the cache. Each run has its own database.
+        replay = RealReplay(world_dir, stack, tag="z4" + world.world_id.replace("-", ""))
+        hooks: list[tuple[datetime, Callable[[], None]]] = []
+        if "e11" in parts:
+            for row in gold_conflicts:
+                moment = datetime.fromisoformat(str(row["at"]))
+
+                def look(row: dict[str, Any] = row, moment: datetime = moment) -> None:
+                    observed[str(row["conflict_id"])] = observe(replay, row, moment)
+                    log(f"  E11 {row['conflict_id']}: {observed[str(row['conflict_id'])]}")
+
+                # Observed after every step at its moment (run_with runs a hook before the
+                # first later step).
+                hooks.append((moment, look))
+        prepared: dict[str, Prepared] = {}
+        scenarios = [r for r in brief_scorer.gold(world) if r["variant"] == BASE]
+        if "briefs" in parts:
+            for row in scenarios:
+                deliver = datetime.fromisoformat(str(row["delivery"]["deliver_at"]))
+
+                def brief_now(row: dict[str, Any] = row, deliver: datetime = deliver) -> None:
+                    found = prepare(replay, row, deliver)
+                    prepared[brief_scorer.instance(row)] = found
+                    log(
+                        f"  E21 {brief_scorer.instance(row)}: {found.status}"
+                        f" in {found.seconds:.1f} s"
+                    )
+
+                hooks.append((deliver, brief_now))
+        answered: dict[str, dict[str, Any]] = {c.value: {} for c in conditions}
+        if "answers" in parts:
+            for moment, kind, key, question in questions(world, ask):
+
+                def ask_now(
+                    moment: datetime = moment, kind: str = kind, key: str = key, q: str = question
+                ) -> None:
+                    for condition in conditions:
+                        found = ask_one(replay, sessions, condition, moment, kind, key, q)
+                        answered[condition.value][key] = found
+                    log(
+                        f"  ask {key} ({kind}): "
+                        + ", ".join(
+                            f"{c.value} {answered[c.value][key]['status']}" for c in conditions
+                        )
+                    )
+
+                hooks.append((moment, ask_now))
+        sessions: dict[str, str] = {}
+        steps = replay.run_with(hooks, log=log)
+        result: dict[str, Any] = {
+            "world": world.world_id,
+            "steps": len(steps),
+            "rejected_steps": sorted(
+                {f"{s.kind}:{s.outcome}" for s in steps if s.outcome.startswith("rejected")}
+            ),
+            "step_outcomes": dict(Counter(f"{s.kind}:{s.outcome}" for s in steps)),
+        }
+        assert replay.user_id is not None  # noqa: S101
+        with tenant_transaction(stack.engines.app, replay.user_id) as session:
+            result["extraction_runs"] = {
+                f"{r[0]}:{r[1]}": int(r[2])
+                for r in session.execute(
+                    text("SELECT task, status, count(*) FROM extraction_runs GROUP BY task, status")
+                ).all()
+            }
+            result["batches_failed"] = int(
+                session.execute(
+                    text("SELECT coalesce(sum(batches_failed), 0) FROM extraction_runs")
+                ).scalar()
+                or 0
+            )
+            result["stored"] = {
+                name: int(session.execute(text(query)).scalar() or 0)
+                for name, query in {
+                    "facts": "SELECT count(*) FROM facts",
+                    "fact_versions": "SELECT count(*) FROM fact_versions",
+                    "conflict_groups": "SELECT count(*) FROM conflict_groups",
+                    "commitments": "SELECT count(*) FROM commitments",
+                    "entities": "SELECT count(*) FROM entities",
+                }.items()
+            }
+        if "e11" in parts:
+            gold_facts = {str(r["fact_id"]) for r in gold_conflicts}
+            outputs = {"conflicts": {**observed, **false_detections(replay, gold_facts)}}
+            result["e11"] = {**conflict_replay.summary(world, outputs), "outputs": outputs}
+        if "commitments" in parts:
+            outputs, diagnostics = read_commitments(replay)
+            rows = commitment_scorer.gold(world)
+            result["commitments"] = {
+                "score": commitment_scorer.score(rows, outputs),
+                "owner_confidence_min": OWNER_CONFIDENCE_MIN,
+                "diagnostics": {
+                    **diagnostics,
+                    "gold_rows": len(rows),
+                    "drive_only_rows": sum(
+                        1
+                        for r in world.gold("relations")
+                        if r["predicate"] == "commitment"
+                        and all(e.get("kind") == "drive" for e in r["evidence"])
+                    ),
+                },
+                "outputs": outputs,
+            }
+        if "briefs" in parts:
+            outputs, diagnostics = brief_outputs(replay, prepared)
+            seconds = [p.seconds for p in prepared.values() if p.status == "ok"]
+            brief_calls = [r for r in model.calls.records if r.route == "brief"]
+            result["briefs"] = {
+                "score": brief_scorer.score(scenarios, outputs),
+                "latency_s": {
+                    "briefs": len(seconds),
+                    "p50": percentile(seconds, 0.5),
+                    "p95": percentile(seconds, 0.95),
+                    "max": round(max(seconds), 3) if seconds else None,
+                    "all": [round(x, 3) for x in seconds],
+                    "model_calls": len(brief_calls),
+                    "model_call_p95": percentile([r.latency_ms / 1000 for r in brief_calls], 0.95),
+                },
+                "statuses": dict(Counter(p.status for p in prepared.values())),
+                "diagnostics": {
+                    **diagnostics,
+                    "instances": len(scenarios),
+                    "variants_not_replayed": sorted(
+                        brief_scorer.instance(r)
+                        for r in brief_scorer.gold(world)
+                        if r["variant"] != BASE
+                    ),
+                },
+                "outputs": outputs,
+                "raw": {k: p.body for k, p in prepared.items()},
+            }
+        if "answers" in parts:
+            result["answers"] = answer_scores(world, answered, ask)
+        result["model_calls"] = model.calls.summary()
+        result["cache"] = model.cache_stats()
+        result["seconds"] = round(time.monotonic() - started)
+    return result
+
+
+def pooled(results: list[tuple[Mvp2World, dict[str, Any]]], parts: set[str]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    if "e11" in parts:
+        out["e11"] = conflict_replay.pooled((w, r["e11"]["outputs"]) for w, r in results)
+        rows, kept = [], {}
+        for world, r in results:
+            without = [x for x in conflicts.gold(world) if not conflict_replay._calendar(x)]
+            rows += without
+            ids = {str(x["conflict_id"]) for x in without}
+            kept.update(
+                {
+                    k: v
+                    for k, v in r["e11"]["outputs"]["conflicts"].items()
+                    if k in ids or "-system-" in k
+                }
+            )
+        out["e11_without_calendar"] = conflicts.score(rows, {"conflicts": kept})
+    if "briefs" in parts:
+        rows, briefs, seconds = [], {}, []
+        for world, r in results:
+            for row in brief_scorer.gold(world):
+                if row["variant"] == BASE:
+                    rows.append({**row, "scenario_id": f"{world.world_id}:{row['scenario_id']}"})
+            for key, out in r["briefs"]["outputs"]["briefs"].items():
+                briefs[f"{world.world_id}:{key}"] = out
+            seconds += r["briefs"]["latency_s"]["all"]
+        out["briefs"] = brief_scorer.score(rows, {"briefs": briefs})
+        out["brief_latency_s"] = {
+            "briefs": len(seconds),
+            "p50": percentile(seconds, 0.5),
+            "p95": percentile(seconds, 0.95),
+            "max": max(seconds) if seconds else None,
+        }
+    if "commitments" in parts:
+        rows, given = [], []
+        for world, r in results:
+            rows += [
+                {**x, "relation_id": f"{world.world_id}:{x['relation_id']}"}
+                for x in commitment_scorer.gold(world)
+            ]
+            for c in r["commitments"]["outputs"]["commitments"]:
+                given.append(
+                    {
+                        **c,
+                        "id": f"{world.world_id}:{c['id']}",
+                        "commitment_id": f"{world.world_id}:{c['commitment_id']}"
+                        if c["commitment_id"]
+                        else None,
+                    }
+                )
+        out["commitments"] = commitment_scorer.score(rows, {"commitments": given})
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("worlds", nargs="+", type=Path)
+    parser.add_argument("--server", required=True, help="PostgreSQL owner URL of the server")
+    parser.add_argument("--chroma-url", required=True)
+    parser.add_argument("--cache-dir", required=True, type=Path, help="outside git")
+    parser.add_argument("--parts", default=",".join(PARTS))
+    parser.add_argument("--out-dir", required=True, type=Path)
+    parser.add_argument("--conditions", default="C", help="answers: e.g. C,B,B_prime,C-graph")
+    parser.add_argument("--ask", default=",".join(ASK), help="answers: cases,forgetting,...")
+    args = parser.parse_args(argv)
+    parts = {p.strip() for p in args.parts.split(",") if p.strip()}
+    unknown = parts - set(PARTS)
+    if unknown:
+        parser.error(f"unknown parts: {', '.join(sorted(unknown))}")
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+
+    def log(line: str) -> None:
+        sys.stdout.buffer.write((line + "\n").encode("utf-8"))
+        sys.stdout.flush()
+
+    results: list[tuple[Mvp2World, dict[str, Any]]] = []
+    report: dict[str, Any] = {
+        "parts": sorted(parts),
+        "started_at": datetime.now(UTC).isoformat(),
+        "worlds": [],
+    }
+    for path in args.worlds:
+        world = Mvp2World.load(path)
+        log(f"{world.world_id}: replaying with the real model")
+        with fresh_database(args.server, prefix="autonoetic_z4") as database:
+            result = run_world(
+                path,
+                database,
+                args.chroma_url,
+                args.cache_dir,
+                parts,
+                log,
+                conditions=[RunCondition(c.strip()) for c in args.conditions.split(",")],
+                ask=[a.strip() for a in args.ask.split(",") if a.strip()],
+            )
+        results.append((world, result))
+        report["worlds"].append(result)
+        (args.out_dir / "results.json").write_text(
+            json.dumps(report, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
+        )
+    report["pooled"] = pooled(results, parts)
+    report["finished_at"] = datetime.now(UTC).isoformat()
+    (args.out_dir / "results.json").write_text(
+        json.dumps(report, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8"
+    )
+    summary = {
+        "pooled": report["pooled"],
+        "per_world": [
+            {
+                "world": r["world"],
+                **({"e11": r["e11"]["system"]} if "e11" in r else {}),
+                **({"commitments": r["commitments"]["score"]} if "commitments" in r else {}),
+                **(
+                    {"briefs": r["briefs"]["score"], "brief_latency": r["briefs"]["latency_s"]}
+                    if "briefs" in r
+                    else {}
+                ),
+            }
+            for _, r in results
+        ],
+    }
+    log(json.dumps(summary, indent=2, sort_keys=True, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
