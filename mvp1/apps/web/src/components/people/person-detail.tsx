@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, AtSign, BadgeCheck, GitMerge, Link2, Split, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -25,6 +26,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { api, ApiError, describeError, type PersonDetail as Detail, queryKeys, unwrap } from "@/lib/api";
 import { formatWhen } from "@/lib/memory";
 import { attributeText, citedText, fetchPerson, historyText, relationText, sourceText } from "@/lib/people";
+
+// The relationship picture loads only on a person page that has relationships (plan §8.6).
+const RelationshipGraph = dynamic(() => import("@/components/people/relationship-graph").then((m) => m.RelationshipGraph), {
+  ssr: false,
+});
 
 /** One person (REQ-4.8-12): aliases with the sources that gave them, cited attributes and
  * relationships, who was merged in, the merge history, Unmerge and Delete. There is no
@@ -120,7 +126,8 @@ export function PersonDetail({ entityId }: { entityId: string }) {
           <CardTitle id="facts-title">What your sources state</CardTitle>
           <CardDescription>Only what a source says, each with the sources behind it.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+        {data.relationships.length > 0 ? <RelationshipGraph name={data.display_name} relations={data.relationships} /> : null}
         {data.attributes.length === 0 && data.relationships.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing cited about this person yet.</p>
         ) : (
