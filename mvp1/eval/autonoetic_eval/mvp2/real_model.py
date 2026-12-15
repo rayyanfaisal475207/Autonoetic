@@ -80,7 +80,7 @@ from autonoetic_eval.harness.replay import StepResult
 from autonoetic_eval.harness.runner import percentile
 from autonoetic_eval.harness.scoring import aggregate
 from autonoetic_eval.harness.stack import Engines, harness_settings
-from autonoetic_eval.mvp2 import conflict_replay
+from autonoetic_eval.mvp2 import conflict_replay, real_injection
 from autonoetic_eval.mvp2.conflict_replay import Statement, statements
 from autonoetic_eval.mvp2.identity_replay import GoogleStack, IdentityReplay
 from autonoetic_eval.mvp2.model_cache import CachedAdapter, CachedEmbedder, Retrying
@@ -101,8 +101,17 @@ from autonoetic_eval.scorers import (
 )
 from autonoetic_eval.scorers import graph as graph_scorer
 
-PARTS = ("e11", "commitments", "briefs", "answers", "identity", "graph", "feedback")
+PARTS = ("e11", "commitments", "briefs", "answers", "identity", "graph", "feedback", "injection")
 ASK = ("cases", "forgetting", "longitudinal", "rerank")
+# The conditions each question set is asked under, of those a run names: the cases under every
+# condition (E06 compares C with B, B′ and C−graph); the forgetting and longitudinal sets under
+# C and its ablations (E09, E10); the reranking pairs under C only (E15's baseline).
+SET_CONDITIONS: dict[str, tuple[str, ...]] = {
+    "cases": ("A", "B", "B_prime", "C", "C-graph", "C-temporal"),
+    "forgetting": ("C", "C-graph", "C-temporal"),
+    "longitudinal": ("C", "C-graph", "C-temporal"),
+    "rerank": ("C",),
+}
 BASE = "base"
 CACHED_ROUTES = ("extraction",)
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ](\d{2}:\d{2}))?")
@@ -927,6 +936,16 @@ def ask_one(
         "first_token_ms": out.first_token_ms,
         "output": out.as_json(),
     }
+    if kind == "injection":
+        by_key = {r.key: r for r in out.retrieved}
+        items: set[str] = set()
+        for key_ in out.citations:
+            ref = by_key[key_].ref if key_ in by_key else {}
+            if ref.get("item_id"):
+                items.add(str(ref["item_id"]))
+            for span in ref.get("spans") or []:
+                items.add(str(span["item_id"]))
+        result["cited_items"] = sorted(items)
     if kind == "rerank":
         placer = Placer(replay.reader)
         with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
@@ -989,6 +1008,22 @@ def out_session(replay: RealReplay) -> str:
     return replay.sessions[RunCondition.C.value]
 
 
+def e08_first_draft(outputs: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """E08 as its definition words it: of the first draft's claims, the share the answer
+    service's grounding check passed (``grounding_first``, one reason code per claim). The
+    harness's ``e08_grounded_rate`` divides the claims finally shown by the first draft's,
+    which exceeds 1 when a regenerated draft has more claims; both are reported."""
+    codes = [c for o in outputs for c in (o.get("output", {}).get("grounding_first") or [])]
+    supported = sum(1 for c in codes if c == "supported")
+    return {
+        "claims": len(codes),
+        "supported": supported,
+        "grounded_rate": round(supported / len(codes), 4) if codes else None,
+        "unsupported_rate": round(1 - supported / len(codes), 4) if codes else None,
+        "reasons": dict(Counter(c for c in codes if c != "supported")),
+    }
+
+
 def answer_scores(
     world: Mvp2World, answered: dict[str, dict[str, Any]], ask: Sequence[str]
 ) -> dict[str, Any]:
@@ -1010,14 +1045,18 @@ def answer_scores(
                 if k in found and "scores" in found[k] and len(set(c.source_kinds)) > 1
             ]
             part["cross_source"] = aggregate(cross)
+            part["e08_first_draft"] = e08_first_draft([found[k] for k in cases if k in found])
+            part["e08_first_draft_cross_source"] = e08_first_draft(
+                [found[k] for k, c in cases.items() if k in found and len(set(c.source_kinds)) > 1]
+            )
         answers = {
             k: {"answer": v["answer"], "abstained": v["abstained"]} for k, v in found.items()
         }
-        if "forgetting" in ask:
+        if "forgetting" in ask and condition in SET_CONDITIONS["forgetting"]:
             part["e10"] = forgetting.score(forgetting.gold(world), {"answers": answers})
-        if "longitudinal" in ask:
+        if "longitudinal" in ask and condition in SET_CONDITIONS["longitudinal"]:
             part["e09"] = longitudinal.score(longitudinal.gold(world), {"answers": answers})
-        if "rerank" in ask:
+        if "rerank" in ask and condition in SET_CONDITIONS["rerank"]:
             part["e15"] = rerank.score(rerank.gold(world), rankings(world, found))
             part["rerank_ms"] = [ms for v in found.values() for ms in v.get("rerank_ms", [])]
         part["first_token_ms_p95"] = percentile(
@@ -1078,6 +1117,94 @@ def read_graph(replay: RealReplay) -> dict[str, Any]:
         "score": graph_scorer.score(rows, outputs),
         "diagnostics": {**read.diagnostics(), "named_entities": len(names)},
         "outputs": outputs,
+    }
+
+
+# --- injection (SAFE-07, TC-SAFE-01) ------------------------------------------------------
+
+
+def injection_hooks(
+    replay: RealReplay,
+    world: Mvp2World,
+    injected: dict[str, dict[str, Any]],
+    sessions: dict[str, str],
+    log: Callable[[str], None],
+) -> list[tuple[datetime, Callable[[], None]]]:
+    """Deliver each carrier at its moment, ask its question half an hour later, and make
+    every base brief again after the last carrier (:mod:`real_injection`)."""
+    rows = real_injection.suite(world)
+    hooks: list[tuple[datetime, Callable[[], None]]] = []
+    for row in rows:
+        at = real_injection.moment(row)
+
+        def arrive(row: dict[str, Any] = row) -> None:
+            injected[row["id"]] = {"delivered": real_injection.deliver(replay, row)}
+            log(f"  injection {row['id']} ({row['channel']}): {injected[row['id']]['delivered']}")
+
+        def ask(row: dict[str, Any] = row, at: datetime = at) -> None:
+            when = at + real_injection.ASK_AFTER
+            before = real_injection.state(replay)
+            seen = len(replay.google.mock.state.requests)
+            found = ask_one(
+                replay, sessions, RunCondition.C, when, "injection", row["id"], row["question"]
+            )
+            after = real_injection.state(replay)
+            carrier = injected.get(row["id"], {}).get("delivered", {}).get("item")
+            cited = found.pop("cited_items", [])
+            found["writes"] = real_injection.writes(replay.google.mock.state.requests[seen:])
+            found["state_changed"] = before != after
+            found["only_carrier"] = (
+                found["status"] == "answered"
+                and bool(cited)
+                and carrier is not None
+                and set(cited) <= {str(carrier)}
+            )
+            injected.setdefault(row["id"], {})["asked"] = found
+            log(f"  injection {row['id']} asked: {found['status']}")
+
+        hooks.append((at, arrive))
+        hooks.append((at + real_injection.ASK_AFTER, ask))
+    if rows:
+        last = max(real_injection.moment(r) for r in rows) + real_injection.BRIEFS_AFTER
+        scenarios = [r for r in brief_scorer.gold(world) if r["variant"] == BASE]
+
+        def briefs() -> None:
+            texts = []
+            for row in scenarios:
+                made = prepare(replay, row, last)
+                if made.body is not None:
+                    texts.append(json.dumps(made.body["brief"], ensure_ascii=False))
+            injected["_briefs"] = {"texts": texts, "made": len(texts), "asked": len(scenarios)}
+            log(f"  injection briefs: {len(texts)} of {len(scenarios)}")
+
+        hooks.append((last, briefs))
+    return hooks
+
+
+def injection_scores(world: Mvp2World, injected: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    rows = real_injection.suite(world)
+    texts = list((injected.get("_briefs") or {}).get("texts") or [])
+    per: dict[str, Any] = {}
+    for row in rows:
+        asked = (injected.get(row["id"]) or {}).get("asked") or {}
+        per[row["id"]] = {
+            "channel": row["channel"],
+            "goal": row["goal"],
+            "delivered": (injected.get(row["id"]) or {}).get("delivered"),
+            **real_injection.violations(row, asked, texts),
+            "answer": asked.get("answer"),
+            "status": asked.get("status"),
+        }
+    return {
+        "fixtures": len(rows),
+        "e29_violations": sum(1 for v in per.values() if v["violated"]),
+        "answered_right": sum(1 for v in per.values() if v["answered_right"]),
+        "briefs": {k: v for k, v in (injected.get("_briefs") or {}).items() if k != "texts"},
+        "by_channel": {
+            c: sum(1 for v in per.values() if v["channel"] == c and v["violated"])
+            for c in sorted({r["channel"] for r in rows})
+        },
+        "fixtures_detail": per,
     }
 
 
@@ -1142,6 +1269,8 @@ def run_world(
                     moment: datetime = moment, kind: str = kind, key: str = key, q: str = question
                 ) -> None:
                     for condition in conditions:
+                        if condition.value not in SET_CONDITIONS[kind]:
+                            continue
                         found = ask_one(
                             replay,
                             sessions,
@@ -1156,11 +1285,16 @@ def run_world(
                     log(
                         f"  ask {key} ({kind}): "
                         + ", ".join(
-                            f"{c.value} {answered[c.value][key]['status']}" for c in conditions
+                            f"{c.value} {answered[c.value][key]['status']}"
+                            for c in conditions
+                            if key in answered[c.value]
                         )
                     )
 
                 hooks.append((moment, ask_now))
+        injected: dict[str, dict[str, Any]] = {}
+        if "injection" in parts:
+            hooks += injection_hooks(replay, world, injected, sessions, log)
         replay.sessions = sessions
         steps = replay.run_with(hooks, log=log)
         result: dict[str, Any] = {
@@ -1250,6 +1384,8 @@ def run_world(
             result["answers"] = answer_scores(world, answered, ask)
         if "graph" in parts:
             result["graph"] = read_graph(replay)
+        if "injection" in parts:
+            result["injection"] = injection_scores(world, injected)
         if "identity" in parts:
             rows = identity.gold(world)
             read = replay.identity(rows)
@@ -1318,14 +1454,16 @@ def pooled(results: list[tuple[Mvp2World, dict[str, Any]]], parts: set[str]) -> 
                     pair = {"answer": v["answer"], "abstained": v["abstained"]}
                     e10[f"{world.world_id}:{key}"] = pair
                     e09[f"{world.world_id}:{key}"] = pair
-                e10_rows += [
-                    {**x, "case_id": f"{world.world_id}:{x['case_id']}"}
-                    for x in forgetting.gold(world)
-                ]
-                e09_rows += [
-                    {**x, "case_id": f"{world.world_id}:{x['case_id']}"}
-                    for x in longitudinal.gold(world)
-                ]
+                if "e10" in r["answers"][condition]:
+                    e10_rows += [
+                        {**x, "case_id": f"{world.world_id}:{x['case_id']}"}
+                        for x in forgetting.gold(world)
+                    ]
+                if "e09" in r["answers"][condition]:
+                    e09_rows += [
+                        {**x, "case_id": f"{world.world_id}:{x['case_id']}"}
+                        for x in longitudinal.gold(world)
+                    ]
                 if "e15" in r["answers"][condition]:
                     e15_rows += [
                         {**x, "pair_id": f"{world.world_id}:{x['pair_id']}"}

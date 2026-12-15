@@ -1,0 +1,24 @@
+# Z4 — Real-model measurements of the MVP 2 targets
+
+| Field | Value |
+|---|---|
+| Module | Z4 (REMAINING_WORK_PLAN.md §4), owner Zarsham Waleed |
+| Status | In progress (2026-12-15): every target run on DEV, then on VAL once |
+| Runner | `mvp1/eval/autonoetic_eval/mvp2/real_model.py`: each world replayed through the product (API, workers, Gmail and Drive connectors against the mock provider) with the **real model** (Qwen3.5-4B on the model host; `qwen3-embedding:0.6b`), outputs placed in the world by where their evidence lies (`mvp2/places.py`); the scorers are F13's, unchanged |
+| Settings | the decided MVP 2 settings (D-20): extraction prompt v2, email section 1, commitments 1, relations off, `brief` v2 |
+| Data | synthetic DEV-01..03 and VAL-01..02 only; never TEST |
+
+Rules followed (plan §4): synthetic data only; one model job at a time; the host health-checked before each run; tuned on DEV only, VAL once; no target, gold or metric definition changed; a report folder for every run, including stopped ones. A missed target goes back to the owner of its code module with the evidence before anyone treats it as a deviation.
+
+## Targets
+
+| Target (§12) | Metric | DEV | VAL (once) | Threshold | Met | Report |
+|---|---|---|---|---|---|---|
+| MVP2 7 Commitments | Commitment F1 (owner, action, due), R7's 0.7 | 0.575 | 0.710 | ≥ 0.7 | DEV no, VAL yes (by 0.01) | [DEV](../../mvp1/eval/reports/mvp2-z4-a-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-a-val/README.md) |
+| MVP2 7 Commitments | Owners given where the text names nobody | 5 | 3 | 0 | no | same |
+| MVP2 2 Conflicts | E11 selection with real extraction | 0.158 | 0.190 | ≥ 0.9 | no | same |
+| MVP2 2 Conflicts | E11 detection recall | 0.158 | 0.190 | ≥ 0.8 | no | same |
+| MVP2 8 Briefs | E21 contextual correctness (R8's pipeline, `brief` v2) | 0.042 | 0.031 | ≥ 0.8 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-b-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-b-val/README.md) |
+| MVP2 8 Briefs | E21 traceability | 0.225 | 0.200 | ≥ 0.9 | no | same |
+| PERF-04 (TC-4.12-07) | Brief p95 on the target hardware | 11.05 s | 8.56 s | < 30 s | **yes** | same |
+| MVP2 6 Retrieval | E06 Recall@10 on cross-source cases, condition C (vs B, B′, C−graph) | 0.833 (B 0.833, B′ 0.167, C−graph 0.875) | | ≥ 0.85 | no (at the threshold) | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
