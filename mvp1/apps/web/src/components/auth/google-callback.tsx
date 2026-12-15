@@ -9,7 +9,7 @@ import { describeGoogleError } from "@/components/auth/google-sign-in-button";
 import { safeNext } from "@/components/auth/sign-in-form";
 import { Pending } from "@/components/panel-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,7 +44,7 @@ function Failed({ message }: { message: string }) {
           <AlertDescription>{message}</AlertDescription>
         </Alert>
         <p className="text-sm">
-          <Link className="font-medium underline underline-offset-4" href="/sign-in">
+          <Link className={buttonVariants({ variant: "default" })} href="/sign-in">
             Back to sign in
           </Link>
         </p>
@@ -264,8 +264,8 @@ function GoogleCallbackSteps() {
   if (result?.outcome === "link_required") return <GoogleLink email={result.email ?? ""} />;
   return (
     <Card>
-      <CardContent className="pt-6">
-        <Pending label="Finishing Google sign-in" />
+      <CardContent className="flex flex-col items-center gap-1 pt-5 text-center">
+        <Pending label="Signing you in" />
       </CardContent>
     </Card>
   );
