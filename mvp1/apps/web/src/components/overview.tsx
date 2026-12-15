@@ -25,7 +25,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 import { PrepareMe } from "@/components/briefs/prepare-me";
-import { StateBadge, type MemoryState } from "@/components/memory-ui/state-badge";
+import { factState } from "@/components/memory-ui/fact-state";
+import { StateBadge } from "@/components/memory-ui/state-badge";
 import { SyncStatus, type SyncState } from "@/components/memory-ui/sync-status";
 import { PanelError } from "@/components/panel-state";
 import { askHref } from "@/components/shell/command-palette";
@@ -37,7 +38,7 @@ import { api, type CalendarEvent, type Connection, type Fact, fetchMe, queryKeys
 import { syncView } from "@/lib/calendar";
 import { dueText, fetchCommitments } from "@/lib/commitments";
 import { gmailView } from "@/lib/gmail";
-import { currentVersion, factTitle, isUncertain } from "@/lib/memory";
+import { currentVersion, factTitle } from "@/lib/memory";
 import { useReviewCounts } from "@/lib/review-counts";
 import { cn } from "@/lib/utils";
 
@@ -328,13 +329,6 @@ function CommitmentsDue({ timeZone }: { timeZone: string }) {
       ) : null}
     </HomeCard>
   );
-}
-
-function factState(fact: Fact): MemoryState {
-  if (fact.group_status === "disputed") return "conflict";
-  const version = currentVersion(fact);
-  if (!version) return fact.versions.some((v) => v.claim_status === "pending_verification") ? "possible" : "earlier";
-  return isUncertain(version) ? "possible" : "current";
 }
 
 function latest(fact: Fact): string {
