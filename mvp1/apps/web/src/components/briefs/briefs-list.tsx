@@ -1,10 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CalendarClock, ChevronRight, NotebookText } from "lucide-react";
 import Link from "next/link";
 
-import { PanelError, Pending } from "@/components/panel-state";
+import { PanelError } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
 import { fetchMe, queryKeys } from "@/lib/api";
 import { briefKeys, fetchBriefs, STATUS_TEXT, whenText } from "@/lib/briefs";
 
@@ -22,31 +26,69 @@ export function BriefsList() {
   const timeZone = me.data?.timezone ?? undefined;
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-h1">Briefs</h1>
-        <p className="text-sm text-muted-foreground">
-          What changed, open commitments and questions to raise before a meeting, each with its sources. Use
-          &ldquo;Prepare me&rdquo; on a <Link href="/calendar" className="underline underline-offset-4">calendar event</Link>{" "}
-          or a project. Briefs for meetings with other people are also prepared ahead and offered two hours before.
-        </p>
-      </div>
-      {briefs.isPending ? <Pending label="Loading briefs" /> : null}
+      <PageHeader
+        title="Briefs"
+        description={
+          <>
+            What changed, open commitments and questions to raise before a meeting, each with its sources. Use
+            &ldquo;Prepare me&rdquo; on a{" "}
+            <Link href="/calendar" className="font-medium text-primary underline-offset-4 hover:underline">
+              calendar event
+            </Link>{" "}
+            or a project. Briefs for meetings with other people are also prepared ahead and offered two hours before.
+          </>
+        }
+      />
+      {briefs.isPending ? (
+        <div className="grid gap-3 sm:grid-cols-2" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28 w-full" />
+          ))}
+        </div>
+      ) : null}
       {briefs.isError ? <PanelError error={briefs.error} onRetry={() => void briefs.refetch()} /> : null}
       {briefs.isSuccess && briefs.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No briefs yet.</p>
+        <EmptyState
+          illustration="briefs"
+          title="No briefs yet."
+          description="Use Prepare me on a calendar event to get one."
+          action={
+            <Link href="/calendar" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+              Open Calendar
+            </Link>
+          }
+        />
       ) : null}
       {briefs.isSuccess && briefs.data.length > 0 ? (
-        <ul className="flex flex-col divide-y rounded-md border text-sm" aria-label="Briefs">
+        <ul className="grid gap-3 sm:grid-cols-2" aria-label="Briefs">
           {briefs.data.map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-              <Link href={`/briefs/${b.id}`} className="font-medium underline-offset-4 hover:underline">
-                {b.title}
-              </Link>
-              {b.event_start_at ? <span className="text-muted-foreground">{whenText(b.event_start_at, timeZone)}</span> : null}
-              <Badge tone={b.status === "outdated" ? "warning" : "neutral"}>{STATUS_TEXT[b.status] ?? b.status}</Badge>
-              <span className="ml-auto text-xs text-muted-foreground">
-                {MODE_TEXT[b.generation_mode] ?? b.generation_mode} · prepared {whenText(b.generated_at, timeZone)}
-              </span>
+            <li
+              key={b.id}
+              className="group relative flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-xs transition-[box-shadow,transform,border-color] hover:-translate-y-px hover:border-primary/30 hover:shadow-md"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <NotebookText aria-hidden className="size-5" />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <Link href={`/briefs/${b.id}`} className="font-medium text-foreground after:absolute after:inset-0 after:content-['']">
+                    {b.title}
+                  </Link>
+                  {b.event_start_at ? (
+                    <span className="flex items-center gap-1 text-small text-muted-foreground tabular">
+                      <CalendarClock aria-hidden className="size-3.5" />
+                      {whenText(b.event_start_at, timeZone)}
+                    </span>
+                  ) : null}
+                </div>
+                <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={b.status === "outdated" ? "warning" : "neutral"}>{STATUS_TEXT[b.status] ?? b.status}</Badge>
+                <span className="text-caption text-muted-foreground">
+                  {MODE_TEXT[b.generation_mode] ?? b.generation_mode} · prepared {whenText(b.generated_at, timeZone)}
+                </span>
+              </div>
             </li>
           ))}
         </ul>

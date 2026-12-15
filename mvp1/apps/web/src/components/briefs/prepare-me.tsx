@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2, NotebookPen } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ export function PrepareMe({
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Button size="sm" variant={variant} aria-label={label} disabled={prepare.isPending} onClick={() => prepare.mutate()}>
+        {prepare.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <NotebookPen aria-hidden />}
         {prepare.isPending ? "Preparing…" : text}
       </Button>
       {prepare.isError ? (
