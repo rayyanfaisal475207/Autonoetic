@@ -249,10 +249,12 @@ Z4 replays each world through the product with the **real extraction model** (Qw
 
 **Not met on DEV.** The commitments themselves are mostly found (action F1 0.814); F1 falls on owners (20 wrong or left uncertain), 26 stored commitments that stand for no gold commitment, and 7 due dates. The 5 owners given where the text names nobody ("Someone should book…", "We'll update the README…") come from commitments v1 naming an owner with owner confidence 0.75–0.9, above 0.7, so R7's policy cannot flag them; no reminder goes out before the user confirms (gates above). Commitments v2 (off by default, D-20) gave none in Z2. A re-run moved F1 by about 0.05 per world. Report: [Z4 (a) on DEV](../../mvp1/eval/reports/mvp2-z4-a-dev/README.md).
 
+**VAL, run once (2026-12-15):** VAL-01 0.621, VAL-02 0.763, **pooled 0.710**: at the provisional target (by 0.01, inside the run-to-run variation seen on DEV); action F1 0.865, named-owner accuracy 0.873, **3 owners given where nobody is named**. Report: [Z4 (a) on VAL](../../mvp1/eval/reports/mvp2-z4-a-val/README.md).
+
 ## Open items
 
 - **Real-model commitment extraction.** Measured in Z4 (2026-12-15, above): commitment F1
-  0.575 on DEV, not met, and 5 owners given where the text names nobody (commitments v1's
+  0.575 on DEV (not met), 0.710 on VAL (at the target), and 5 owners given where the text names nobody (commitments v1's
   owner confidence). Goes back to R7 and Z2's prompts with the evidence; commitments v2 is the
   team's option (D-20).
 - **Zarsham reviews migration `0033_commitments_full`** before main.

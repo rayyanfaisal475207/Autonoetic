@@ -184,6 +184,8 @@ Z4 replays each world through the product as a user drives it, with the **real e
 
 **Not met on DEV.** With oracle extraction the same code scores 1.0, so the hierarchy is not what fails: extraction does not give it both sides of a conflict. Of the 26 conflicts of DEV-01 and DEV-02, in 14 only one gold value was stored anywhere (the other source's value was not extracted as this fact's value), and in 11 every value was stored but each in a different stored fact (another subject, qualifier or predicate), so no conflict group forms. 5 of the 6 detected conflicts were found through the user's own correction. 16 conflict groups opened on facts the gold has none for, mostly relations with several people under one key. The likely fixes are fact identity across sources (claims grouped by meaning, not by the model's wording of subject and qualifier) and extraction recall, both R4 and Z2's prompts; this goes back to them with the evidence. Report: [Z4 (a) on DEV](../../mvp1/eval/reports/mvp2-z4-a-dev/README.md), with the [re-run](../../mvp1/eval/reports/mvp2-z4-a-dev-rerun/README.md) that records where each value went.
 
+**VAL, run once (2026-12-15):** selection 0.190 (VAL-01 0.300, VAL-02 0.091), detection recall 0.190; "newest wins" 0.571. Of 21 conflicts, 13 had one value stored anywhere and 7 were split across stored facts; the one extraction put together was detected and settled by authority as the gold expects. Report: [Z4 (a) on VAL](../../mvp1/eval/reports/mvp2-z4-a-val/README.md).
+
 ## Open items
 
 - **One false detection on DEV-01**: two co-organisers of one event (`supervised_by`, same
@@ -193,8 +195,8 @@ Z4 replays each world through the product as a user drives it, with the **real e
 - **Calendar events are not projected into facts** by the calendar sync. The E11 replay feeds
   them as claims (organizer copy = system of record), as the authority map defines; the
   product pipeline doesn't yet. One conflict per DEV world depends on it.
-- **E11 with real extraction**: run in Z4 (2026-12-15, above): selection 0.158 on DEV, not
-  met; fact identity across sources and extraction recall go back to R4 and Z2's prompts.
+- **E11 with real extraction**: run in Z4 (2026-12-15, above): selection 0.158 on DEV and
+  0.190 on VAL, not met; fact identity across sources and extraction recall go back to R4 and Z2's prompts.
 - ~~`conflict.opened` / `conflict.resolved` events~~: **done 2026-12-15** (contracts 1.6.0,
   see "Conflict events" below). No worker consumes them yet.
 - Conflict groups are a table, not the view README §8 names, because a decided conflict must
