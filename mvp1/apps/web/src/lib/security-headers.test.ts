@@ -22,7 +22,10 @@ describe("security headers (SEC-07)", () => {
     const policy = contentSecurityPolicy("abc", false);
     expect(policy).toContain("frame-src 'self' https://docs.google.com https://accounts.google.com/gsi/");
     expect(policy).toContain("connect-src 'self' https://accounts.google.com/gsi/");
-    expect(policy).toContain("style-src 'self' 'nonce-abc' https://accounts.google.com/gsi/style");
+    // Google's sign-in styles by URL, and the Picker's one dialog stylesheet by its hash.
+    expect(policy).toContain(
+      "style-src 'self' 'nonce-abc' https://accounts.google.com/gsi/style 'sha256-O5RJqRuy+/mksltO9mWs9LuNKQs/41ZS8QoMC9SP/Fg='",
+    );
     expect(policy).not.toMatch(/style-src [^;]*unsafe-inline/);
   });
 
@@ -45,5 +48,7 @@ describe("security headers (SEC-07)", () => {
     expect(byName["X-Content-Type-Options"]).toBe("nosniff");
     // The Drive picker's popups answer through window.opener (lib/drive.ts).
     expect(byName["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");
+    // The Picker's referrer-restricted key needs our origin; other sites never get a path.
+    expect(byName["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
   });
 });

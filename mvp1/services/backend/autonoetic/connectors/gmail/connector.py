@@ -80,6 +80,11 @@ RATE_LIMIT_REASONS = frozenset({"rateLimitExceeded", "userRateLimitExceeded"})
 # System labels a user may select. Spam, trash, drafts and the unread marker never are.
 SELECTABLE_SYSTEM_LABELS = frozenset({"INBOX", "SENT", "STARRED", "IMPORTANT"})
 RECOMMENDED_LABEL = "autonoetic"  # the dedicated label the connect screen recommends
+# Gmail's "Delete" moves a message to the trash and purges it only after 30 days. A message in
+# the trash or spam keeps its other labels but is not used, like one whose selected label was
+# removed (excluded at once, deleted after the grace period, back if it leaves the trash). The
+# initial sync already skips both (includeSpamTrash=false). Drive staging proof, 2026-12-13.
+HIDDEN_LABELS = frozenset({"TRASH", "SPAM"})
 HISTORY_TYPES = ("messageAdded", "messageDeleted", "labelAdded", "labelRemoved")
 _HISTORY_KEYS = (
     ("messagesAdded", "added"),
@@ -213,6 +218,11 @@ class GmailConnector:
         self.messages: dict[str, FetchedMessage] = {}  # message ID -> what the sink stores
         self.capped = False  # the last full sync stopped at the message cap
 
+    def _in_use(self, labels: Iterable[str]) -> list[str]:
+        """The selected labels a message carries, none while it is in the trash or spam."""
+        held = set(labels)
+        return [] if held & HIDDEN_LABELS else sorted(self._selected & held)
+
     # --- SDK interface ------------------------------------------------------------------------
 
     def required_scopes(self, capability: Capability) -> list[str]:
@@ -293,10 +303,8 @@ class GmailConnector:
                     if labels is None:  # gone between the history and the read
                         result.items.append(self._deleted(message_id))
                         continue
-                result.items.append(
-                    self._labels_item(message_id, labels, sorted(self._selected & set(labels)))
-                )
-            elif labels is None or self._selected & set(labels):
+                result.items.append(self._labels_item(message_id, labels, self._in_use(labels)))
+            elif labels is None or self._in_use(labels):
                 self._fetch_into(result, message_id)
         return result
 
@@ -319,7 +327,7 @@ class GmailConnector:
         structured: dict[str, Any] = {
             "threadId": thread_id,
             "labelIds": labels,
-            "selectedLabelIds": sorted(self._selected & set(labels)),
+            "selectedLabelIds": self._in_use(labels),
             "content": message_id in self.messages,
         }
         if (history := _optional_int(raw.get("historyId"))) is not None:
@@ -458,7 +466,7 @@ class GmailConnector:
             if raw.get("id") != message_id:
                 raise MalformedResponseError("message_id_mismatch")
             labels = raw.get("labelIds", [])
-            if not (isinstance(labels, list) and self._selected & set(labels)):
+            if not (isinstance(labels, list) and self._in_use(labels)):
                 return  # relabelled since it was listed: never stored
             if not isinstance(raw.get("payload"), dict):
                 raise MalformedResponseError("message_without_payload")

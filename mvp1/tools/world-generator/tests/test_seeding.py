@@ -115,6 +115,7 @@ def test_the_plan_lists_what_one_account_cannot_reproduce(world: Path) -> None:
         ("no_client", "no OAuth client file"),
         ("product_client", "the product's OAuth client"),
         ("dotenv_client", "the product's OAuth client"),
+        ("same_project", "in the product's Google Cloud project"),
         ("not_desktop", "Desktop-app client"),
         ("remote_api", "must be a local mock"),
     ],
@@ -142,6 +143,13 @@ def test_guards_refuse_before_anything_is_sent(
         dotenv = tmp_path / ".env"
         dotenv.write_text(f'AUTONOETIC_GOOGLE_CLIENT_ID="{CLIENT_ID}"\n', encoding="utf-8")
         kwargs["dotenv"] = dotenv
+    elif change == "same_project":
+        data = json.loads(files["client"].read_text("utf-8"))
+        data["installed"]["client_id"] = "123456789012-seeding.apps.googleusercontent.com"
+        files["client"].write_text(json.dumps(data), "utf-8")
+        kwargs["env"] = {
+            "AUTONOETIC_GOOGLE_CLIENT_ID": "123456789012-product.apps.googleusercontent.com"
+        }
     elif change == "not_desktop":
         files["client"].write_text(json.dumps({"web": {"client_id": CLIENT_ID}}), "utf-8")
     with pytest.raises(SeedingRefusedError, match=expected):

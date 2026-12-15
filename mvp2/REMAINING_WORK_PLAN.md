@@ -14,24 +14,24 @@ Scope, targets, tests and commit messages still come from the [MVP 2 plan](READM
 | Epic | State on `main` | What is still open |
 |---|---|---|
 | F11 Mock Gmail, Drive, Picker | Built | — |
-| F12 World generator: email, Drive, meetings | Built | Seeding tool not yet run against a real account (Z6) |
-| DS4 MVP 2 worlds | Generated for DEV-01, DEV-02, DEV-03, VAL-01, VAL-02 | Human audit, DVC push, tag, TEST parts for the supervisor (Z5) |
+| F12 World generator: email, Drive, meetings | Built; seeding tool run against a real account (DEV-01 into account A, 2026-12-13); `custodian-build` for the locked-test worlds (2026-12-14) | DEV-02 not seeded (account B hosts the DVC remote) |
+| DS4 MVP 2 worlds | Generated for DEV-01, DEV-02, DEV-03, VAL-01, VAL-02 | Human audit and tag (Z5); DVC push done 2026-12-13; TEST parts handed to the supervisor 2026-12-14 |
 | DS5 / DS6 Gold sets | Generated; every §5.6 size met | Double annotation and κ, DVC push, tag (Z5) |
-| F13 Evaluation harness | Built, model-free (replay, 9 scorers, E13 runner, C−graph and C−temporal flags, nightly and weekly CI) | Adapters for real outputs and an API-driven Gmail/Drive replay (R10); real-model runs (Z4) |
-| MVP2 1 Identity resolution | Built (migration `0029_identity`, review queue, people screens) | E04, Playwright tests, review of the overnight decisions (R3) |
-| MVP2 3 Neo4j | Infrastructure built (Compose profile, `GraphRepository`, Cypher lint, nightly Chroma reconciliation with drift alert) | Projector, graph reconciliation, fallback, deletion cascade (R5) |
-| MVP2 4 Drive | Backend and web built on the mocks; contract suite | Cloud console rows and the staging proof (Z6) |
-| MVP2 5 Gmail | Backend and web built on the mocks; contract suite | Cloud console rows and the staging proof with the 7-day expiry (Z6) |
+| F13 Evaluation harness | Built, model-free (replay, scorers, E13 runner, C−graph and C−temporal, nightly and weekly CI; adapters R10 2026-12-13); On `main` 2026-12-15 (PR #41) | E06 on MVP 2 cases; real-model runs (Z4) |
+| MVP2 1 Identity resolution | Built (migration `0029_identity`, review queue, people screens; E04 model-free on DEV-01..03, people and review e2e; finished by R3 2026-12-13); On `main` 2026-12-15 (PR #41) | Team decision on E04 F1 ≥ 0.85; E04 with the extraction model (MVP2 9); review of `0029_identity` and merge/unmerge (OI-11) |
+| MVP2 3 Neo4j | Built (infrastructure 2026-12-12; projector, `graph-worker`, reconciliation, rebuild and backfill, PostgreSQL fallback, Neo4j in the deletion cascade, R5 2026-12-13); On `main` 2026-12-15 (PR #41) | Graph traversal on a real API path |
+| MVP2 4 Drive | Backend and web built on the mocks; contract suite; staging proof with real Google done (2026-12-13/14, steps 1–6); ADR 012 | 7-day expiry and disconnect on the proof stack after 2026-12-20 14:49 PKT; the 10 MB export limit against real Google (Z6) |
+| MVP2 5 Gmail | Backend and web built on the mocks; contract suite; staging proof with real Google done (2026-12-13/14, steps 1–5); ADRs 011 and 013; dead-letter runbook | 7-day expiry, disconnect and the `.eml` parity check on the proof stack after 2026-12-20 14:49 PKT (Z6) |
 | MVP2 11 Staging and push | Built on the mocks (migration `0028_push_channels`) | Staging Compose/Caddy/SOPS and the live push proof, both waiting for D-13 (Z6) |
-| G1 Decisions and accounts | Partly done | Open decision rows; Google accounts and APIs (Z6) |
+| G1 Decisions and accounts | Partly done; Google accounts and APIs done for local (2026-12-13), consent-screen scopes declared (2026-12-14) | Open decision rows |
 | C1 MVP 1 model work carried into MVP 2 | Not started | Z1 |
-| MVP2 0 UX design | Draft Connections wireframe only | R2 |
-| AU1 Google Sign-In | Not started | R1 |
-| MVP2 2 Conflicts and relationships | Not started | R4 |
-| MVP2 6 Hybrid retrieval and explanations | Not started | R6 (code), Z4 (measured targets) |
-| MVP2 7 Commitments and contradiction review | Not started | R7 (code), Z2 (prompts), Z4 (measured targets) |
-| MVP2 8 Briefs and agent guardrails | Not started | R8 (code), Z3 (prompts and scorecard), Z4 (E21) |
-| MVP2 10 Feedback reranking and trust | Not started | R9 (code), Z4 (E15) |
+| MVP2 0 UX design | Drafted (R2, 2026-12-13): People, Identity review, Conflicts, Commitments, Brief and Why/Why-not wireframes, next to the draft Connections section; On `main` 2026-12-15 (PR #41) | Review by both members |
+| AU1 Google Sign-In | Built on the mock (R1, 2026-12-13: mock OIDC provider, migration `0031_google_identity`, `POST /auth/google` with PKCE and ID-token checks); On `main` 2026-12-15 (PR #41) | Staging proof with a synthetic Google account (Z6) |
+| MVP2 2 Conflicts and relationships | Built, model-free (R4, 2026-12-13: `world_state/`, authority order with reason codes, origin independence, relationships and conflict groups, migration `0030_relationships_conflicts`); On `main` 2026-12-15 (PR #41) | E11 with real extraction (Z4); relation prompts (Z2); calendar events as facts |
+| MVP2 6 Hybrid retrieval and explanations | Built, model-free (R6, 2026-12-13: entity hints, graph retriever with fallback, RRF, evidence package v2, Why and bounded Why-not); On `main` 2026-12-15 (PR #41) | E06 and E08 with the real model (Z4) |
+| MVP2 7 Commitments and contradiction review | Built, model-free (R7, 2026-12-13: migration `0033_commitments_full`, owners with `owner_confidence`, confirmation, contradiction review); On `main` 2026-12-15 (PR #41) | Commitment prompts (Z2) and commitment F1 (Z4) |
+| MVP2 8 Briefs and agent guardrails | Built, model-free (R8a and R8, 2026-12-13: `agents/` with role registry, tool allow-lists, run limits and checkpoints, migration `0034_agent_runs`; typed brief pipeline with template fallback); On `main` 2026-12-15 (PR #41) | Brief prompts and scorecard (Z3); E21 with the real model (Z4) |
+| MVP2 10 Feedback reranking and trust | Built, model-free (R9, 2026-12-13: query signatures, Beta-smoothed weights, trust aggregates, migration `0036_feedback_rerank`); On `main` 2026-12-15 (PR #41) | E15 and PERF-11 on the real stack (Z4) |
 | M9–M14 Model work | Not started (MVP 1 left prompts v2–v4 and the deterministic steps) | Z1–Z4, Z7 |
 | MVP2 9 Primary Workflow Readiness | Not started | Z7, signed by both |
 
@@ -340,8 +340,10 @@ Model runs follow MVP 1's rules:
   - push the MVP 2 stages;
   - the DS4 human audit and the DS5/DS6 double annotation **with Rayyan** (two annotators, scoring without seeing each other's scores), then `audit-score-google` and κ for each world;
   - tag `datasets-mvp2-v0.1.0`;
-  - generate TEST-01..03's Gmail and Drive parts outside the repo and hand them to the supervisor with hashes. Never in git, never in plaintext in the repo.
+  - generate TEST-01..03's Gmail and Drive parts outside the repo and hand them to the supervisor with hashes. Never in git, never in plaintext in the repo. *2026-12-14: the generator refuses locked-test worlds at every step (kept, no override), so a hand-over note and an empty hash register went to the supervisor instead; how the worlds are built and where the hashes live are the supervisor's decisions ([datasets README](../mvp1/datasets/README.md#locked-test-test-01-to-test-03)).* *Later on 2026-12-14 (Zarsham Waleed), replacing "no override": the generator's `custodian-build` command lets the supervisor build TEST-01..03, MVP 1 and MVP 2 parts, outside every repository, DVC store and Drive folder; the hand-over note gives the commands; the hashes stay in the supervisor's register.* **Done 2026-12-14:** TEST-01..03 generated by the team under the supervisor's delegation on the model-host PC with Claude Code, following the procedure fixed beforehand (`SUPERVISOR_CLAUDE_PROMPT.md`); no world content viewed by the team; specs and plaintext deleted; four AES-256 archives, the password given to the supervisor and no written copy kept by the team; the laptop copy deleted, the only copy on the model-host PC until handed to her (dates to record in the datasets README); hashes emailed to her and recorded in the [datasets README](../mvp1/datasets/README.md#locked-test-test-01-to-test-03).
+  - **Refresh `dvc.lock` on `main`** *(2026-12-15)*: c12cbbe (the seeding tool's same-project refusal) and 7176a92 (`custodian-build`) changed the generator's code after the 2026-12-13 push, so `dvc status` lists all 13 stages with only the dependency `tools/world-generator/autonoetic_worldgen` changed; `dvc status -c` is in sync. A `dvc repro` on 2026-12-15 changed only `git_sha` in the 10 world manifests (5 × `manifest.json`, 5 × `mvp2/manifest.json`) and, through their hashes, `datasets/audit/gold-sizes.md`; no world content. It was not committed, so the data never records a branch commit. After both of Zarsham's PRs are merged: one small PR from a branch made from `main`: `dvc repro`, check that only `git_sha` and `gold-sizes.md` change, commit `dvc.lock` (with `gold-sizes.md`), one `dvc push`.
 - **Commits:**
+  - `chore(datasets): refresh dvc.lock after the generator changes`
   - `data(datasets): record the MVP 2 audit and agreement`
   - `data(datasets): record dataset version datasets-mvp2-v0.1.0`
 

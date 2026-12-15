@@ -992,6 +992,31 @@ def test_a_removed_label_excludes_the_message_at_once_and_a_new_one_restores_it(
     assert [c.change for c in changes] == ["removed", "added"]
 
 
+def test_a_message_moved_to_the_trash_is_excluded_and_back_when_restored(
+    gmail: Gmail, client: TestClient, tenant: Tenant
+) -> None:
+    # Gmail's Delete is the trash, purged after 30 days; the message keeps its selected label
+    # meanwhile (Gmail staging proof, 2026-12-13).
+    _selected(gmail, client, AUTONOETIC)
+    gmail.mock.state.gmail.apply_change(
+        {"op": "label_add", "message_id": REVIEW, "label_ids": ["TRASH"]}
+    )
+    gmail.sync(tenant)
+    stored = gmail.messages(tenant)[REVIEW]
+    assert stored["status"] == "excluded"
+    assert stored["delete_after"] == START + timedelta(days=30)
+    assert not any(ok for _, ok in gmail.chunks(tenant, REVIEW))  # out of answers now
+
+    gmail.clock.advance(timedelta(days=2))
+    gmail.mock.state.gmail.apply_change(
+        {"op": "label_remove", "message_id": REVIEW, "label_ids": ["TRASH"]}
+    )
+    gmail.sync(tenant)
+    stored = gmail.messages(tenant)[REVIEW]
+    assert stored["status"] == "active" and stored["delete_after"] is None
+    assert stored["versions"] == 1  # nothing read again
+
+
 def test_an_excluded_message_is_deleted_after_the_grace_period(
     gmail: Gmail, client: TestClient, tenant: Tenant
 ) -> None:
