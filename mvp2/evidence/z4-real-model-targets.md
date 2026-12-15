@@ -30,3 +30,4 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | QUAL-05 Memory | E09 recall across sessions, C | 0.694 (C−graph 0.722, C−temporal 0.694) | | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
 | QUAL-05 Forgetting | E10 obsolete-use rate, C | 0.028 | | ≤ 5% | yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
 | QUAL-05 Forgetting | E10 false-premise correction, C | 0.667 | | ≥ 0.8 | no | same |
+| A18 Ablations | C−graph and C−temporal against C (E06 cross-source, E09, E10) | C−graph: E06 0.875, E09 0.722, E10 0.444; C−temporal: 0.833, 0.694, 0.417; C: 0.833, 0.694, 0.472 | | reported | reported | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
