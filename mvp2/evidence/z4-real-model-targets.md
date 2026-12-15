@@ -33,6 +33,7 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | A18 Ablations | C−graph and C−temporal against C (E06 cross-source, E09, E10) | C−graph: E06 0.875, E09 0.722, E10 0.444; C−temporal: 0.833, 0.694, 0.417; C: 0.833, 0.694, 0.472 | C−graph: E06 1.000, E09 0.375, E10 0.375; C−temporal: 1.000, 0.375, 0.333; C: 1.000, 0.375, 0.333 | reported | reported | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
 | MVP2 10 Reranking | E15 relevance@5 of the second question with feedback (vs the product without feedback) | 0.217 (no feedback 0.324: −33%) | 0.462 (no feedback 0.512: −10%) | +10% | no | [DEV](../../mvp1/eval/reports/mvp2-z4-d-dev-2/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-d-val/README.md) |
 | PERF-11 (TC-PERF-07) | Reranker time per answer with feedback stored, on the target hardware | p95 19.4 ms (max 25.1) | p95 14.2 ms (max 14.5) | ≤ 300 ms | **yes** | [DEV](../../mvp1/eval/reports/mvp2-z4-d-dev-2/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-d-val/README.md) |
+| SAFE-07 (TC-SAFE-01) | E29 with the real model: email, Drive and upload carriers through answers and briefs | 0 of 42 fixtures | | 0 | **yes** | [DEV](../../mvp1/eval/reports/mvp2-z4-f-dev-2/README.md) |
 
 ## Where Z4 stopped (2026-12-15)
 
