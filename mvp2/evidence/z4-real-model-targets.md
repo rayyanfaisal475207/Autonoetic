@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Module | Z4 (REMAINING_WORK_PLAN.md §4), owner Zarsham Waleed |
-| Status | In progress (2026-12-15): every target run on DEV, then on VAL once |
+| Status | **Paused 2026-12-15 17:41 UTC.** Done: (a), (b), (c), (e) on DEV and VAL. Open: (d) E15 and PERF-11 (its first DEV run was stopped at the pause), (f) the injection run, (g) the weekly validation run |
 | Runner | `mvp1/eval/autonoetic_eval/mvp2/real_model.py`: each world replayed through the product (API, workers, Gmail and Drive connectors against the mock provider) with the **real model** (Qwen3.5-4B on the model host; `qwen3-embedding:0.6b`), outputs placed in the world by where their evidence lies (`mvp2/places.py`); the scorers are F13's, unchanged |
 | Settings | the decided MVP 2 settings (D-20): extraction prompt v2, email section 1, commitments 1, relations off, `brief` v2 |
 | Data | synthetic DEV-01..03 and VAL-01..02 only; never TEST |
@@ -31,3 +31,9 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | QUAL-05 Forgetting | E10 obsolete-use rate, C | 0.028 | 0.125 | ≤ 5% | DEV yes, VAL no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
 | QUAL-05 Forgetting | E10 false-premise correction, C | 0.667 | 0.667 | ≥ 0.8 | no | same |
 | A18 Ablations | C−graph and C−temporal against C (E06 cross-source, E09, E10) | C−graph: E06 0.875, E09 0.722, E10 0.444; C−temporal: 0.833, 0.694, 0.417; C: 0.833, 0.694, 0.472 | C−graph: E06 1.000, E09 0.375, E10 0.375; C−temporal: 1.000, 0.375, 0.333; C: 1.000, 0.375, 0.333 | reported | reported | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
+
+## Where Z4 stopped (2026-12-15)
+
+- **(d) E15 with feedback and PERF-11**: the first DEV run was stopped at the pause ([report](../../mvp1/eval/reports/mvp2-z4-d-dev/README.md)); start it again (`--parts answers,feedback --ask rerank,cases --conditions C`), then VAL once. The product's no-feedback rankings are in the (c)/(e) runs (relevance@5 second question: DEV 0.324, VAL 0.512; reranker p95 without feedback 5.6 ms DEV, 39.5 ms VAL).
+- **(f) injection with the email, Drive and upload carriers through answers and briefs**: the runner's `injection` part is built and tested with stub models (all 14 DEV-01 carriers delivered, questions asked, briefs made, no false violation); no real-model run yet.
+- **(g) the weekly validation run**: `autonoetic_eval.mvp2.weekly` is built and tested (summary of every target, change from a baseline, alert on a drop beyond 0.05 or a broken invariant); no run yet.

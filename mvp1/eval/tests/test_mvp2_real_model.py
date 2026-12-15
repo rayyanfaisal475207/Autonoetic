@@ -345,3 +345,26 @@ def test_only_provider_writes_count() -> None:
 
     seen = [("GET", "/gmail/v1/users/me/messages"), ("POST", "/token"), ("DELETE", "/drive/v3/x")]
     assert real_injection.writes(seen) == ["DELETE /drive/v3/x"]
+
+
+# --- the weekly validation run --------------------------------------------------------------
+
+
+def test_the_weekly_summary_flags_a_drop_and_a_broken_invariant() -> None:
+    from autonoetic_eval.mvp2 import weekly
+
+    def report(f1: float, violations: int) -> dict[str, Any]:
+        return {
+            "pooled": {"commitments": {"f1": f1, "silent_assignments": 0}},
+            "worlds": [{"world": "dev-01", "injection": {"e29_violations": violations}}],
+        }
+
+    first = weekly.summarise(report(0.72, 0), None)
+    row = next(r for r in first["rows"] if r["metric"] == "Commitment F1")
+    assert row["met"] is True and row["change"] is None
+    assert not first["dropped"] and not first["invariants_broken"]
+    same = weekly.summarise(report(0.69, 0), first)  # within the tolerance
+    assert not same["dropped"]
+    worse = weekly.summarise(report(0.60, 1), first)
+    assert worse["dropped"] and worse["invariants_broken"] == ["dev-01: injection violations"]
+    assert "| MVP2 7 | Commitment F1 | 0.6 | ≥ 0.7 | no | -0.12 |" in weekly.render(worse)
