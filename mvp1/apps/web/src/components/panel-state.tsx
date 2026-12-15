@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/states";
 import { describeError, isConsentRequired } from "@/lib/api";
 
 export const SLOW_AFTER_MS = 10_000;
@@ -28,8 +28,8 @@ export function Pending({
     return () => window.clearTimeout(timer);
   }, [slowAfterMs]);
   return (
-    <div role="status" aria-live="polite" className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-      <Loader2 aria-hidden className="size-4 animate-spin" />
+    <div role="status" aria-live="polite" className="flex items-center gap-2.5 px-1 py-6 text-sm text-muted-foreground">
+      <Loader2 aria-hidden className="size-4 animate-spin text-primary" />
       <span>{slow ? slowMessage : `${label}…`}</span>
     </div>
   );
@@ -48,23 +48,11 @@ export function PanelError({
   if (isConsentRequired(error)) {
     // Not a failure: the user withdrew the product terms. The banner explains how to return.
     return (
-      <Alert variant="warning" className="m-6 w-auto">
+      <Alert variant="warning" className="my-4 w-auto">
         <AlertTitle>Not available while the product terms are withdrawn</AlertTitle>
         <AlertDescription>Your data isn&apos;t used until you accept the terms again.</AlertDescription>
       </Alert>
     );
   }
-  return (
-    <Alert variant="destructive" className="m-6 w-auto">
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription className="flex flex-wrap items-center gap-3">
-        <span>{describeError(error)}</span>
-        {onRetry ? (
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            Retry
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
-  );
+  return <ErrorState className="my-4" title={title} description={describeError(error)} onRetry={onRetry} />;
 }
