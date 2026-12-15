@@ -72,6 +72,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from autonoetic_eval.adapters import brief as brief_adapter
+from autonoetic_eval.adapters import graph as graph_adapter
 from autonoetic_eval.adapters.refs import DbRefs
 from autonoetic_eval.harness.conditions import RunCondition, answer, flags_for
 from autonoetic_eval.harness.database import Database, fresh_database
@@ -90,10 +91,18 @@ from autonoetic_eval.mvp2.world import Mvp2World
 from autonoetic_eval.mvp2_relations import Registry
 from autonoetic_eval.scorers import brief as brief_scorer
 from autonoetic_eval.scorers import commitments as commitment_scorer
-from autonoetic_eval.scorers import conflicts, forgetting, longitudinal, norm
+from autonoetic_eval.scorers import (
+    conflicts,
+    forgetting,
+    identity,
+    longitudinal,
+    norm,
+    rerank,
+)
+from autonoetic_eval.scorers import graph as graph_scorer
 
-PARTS = ("e11", "commitments", "briefs", "answers")
-ASK = ("cases", "forgetting", "longitudinal")
+PARTS = ("e11", "commitments", "briefs", "answers", "identity", "graph", "feedback")
+ASK = ("cases", "forgetting", "longitudinal", "rerank")
 BASE = "base"
 CACHED_ROUTES = ("extraction",)
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ](\d{2}:\d{2}))?")
@@ -319,13 +328,11 @@ class Reader:
             exact = [x for x in sources if x.endswith(f"@{version_no}")]
             chosen = exact or sources[-1:]
             return chosen[0] if chosen else None
-        if kind == "google_calendar":
-            event = session.execute(
-                text("SELECT provider_event_id FROM calendar_events WHERE source_item_id = :i"),
-                {"i": item_id},
-            ).scalar()
-            return f"calendar:{event or provider}"
-        return None
+        event = session.execute(
+            text("SELECT provider_event_id FROM calendar_events WHERE source_item_id = :i"),
+            {"i": item_id},
+        ).scalar()
+        return f"calendar:{event}" if event else None
 
     def versions(self, session: Session, fact_ids: list[UUID] | None = None) -> list[StoredVersion]:
         query = (
@@ -388,6 +395,7 @@ class RealReplay(IdentityReplay):
     stands for the corrected world fact."""
 
     reader: Reader
+    sessions: dict[str, str]
 
     def run_with(
         self, hooks: list[tuple[datetime, Callable[[], None]]], *, log: Callable[[str], None]
@@ -722,6 +730,53 @@ class Prepared:
     seconds: float
     status: str
     asked_with: str
+    where: dict[str, Any] = field(default_factory=dict)
+
+
+def where_facts(replay: RealReplay, row: dict[str, Any], project: str | None) -> dict[str, Any]:
+    """Diagnostic for a brief: the project entity the brief chose, how many facts have it as
+    subject, and for each item the gold requires, the stored facts that state its value (their
+    subject, predicate and qualifier), so a missing item shows whether extraction stored it,
+    and under which subject."""
+    reader = replay.reader
+    assert replay.user_id is not None  # noqa: S101
+    out: dict[str, Any] = {"project_entity": None, "project_facts": 0, "required": {}}
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        if project:
+            found = session.execute(
+                text(
+                    "SELECT display_name, (SELECT count(*) FROM facts f"
+                    " WHERE entity_canonical_id(f.subject_entity_id) = entity_canonical_id(:p))"
+                    " FROM entities WHERE id = :p"
+                ),
+                {"p": UUID(project)},
+            ).first()
+            if found is not None:
+                out["project_entity"], out["project_facts"] = found[0], int(found[1])
+        versions = reader.versions(session)
+        subjects = {
+            r[0]: (r[1], r[2], r[3])
+            for r in session.execute(
+                text(
+                    "SELECT f.id, e.display_name, f.predicate, f.qualifier_key FROM facts f"
+                    " JOIN entities e ON e.id = entity_canonical_id(f.subject_entity_id)"
+                )
+            ).all()
+        }
+        for section in ("context", "deadlines"):
+            for item in row["sections"].get(section) or []:
+                wanted = norm(item["value"])
+                held = sorted(
+                    {
+                        subjects.get(v.fact_id, ("?", "?", None))
+                        for v in versions
+                        if str(item["fact_id"]) in reader.world_facts(v)
+                        and norm(reader.world_value(str(item["fact_id"]), v)) == wanted
+                    },
+                    key=str,
+                )
+                out["required"][str(item["fact_id"])] = [list(h) for h in held]
+    return out
 
 
 def prepare(replay: RealReplay, row: dict[str, Any], moment: datetime) -> Prepared:
@@ -754,7 +809,8 @@ def prepare(replay: RealReplay, row: dict[str, Any], moment: datetime) -> Prepar
     if shown.status_code != 200:
         return Prepared(None, seconds, f"get_{shown.status_code}", "event")
     body: dict[str, Any] = shown.json()
-    return Prepared(body, seconds, "ok", "event")
+    project = body["brief"].get("project_entity_id")
+    return Prepared(body, seconds, "ok", "event", where_facts(replay, row, project))
 
 
 def world_actions(world: Mvp2World) -> dict[str, str]:
@@ -821,6 +877,17 @@ def questions(world: Mvp2World, ask: Sequence[str]) -> list[tuple[datetime, str,
             )
             for r in longitudinal.gold(world)
         ]
+    if "rerank" in ask:
+        for r in rerank.gold(world):
+            for state in ("first", "second"):
+                out.append(
+                    (
+                        datetime.fromisoformat(str(r[state]["at"])),
+                        "rerank",
+                        f"{r['pair_id']}:{state}",
+                        str(r["query"]),
+                    )
+                )
     return sorted(out, key=lambda q: (q[0], q[2]))
 
 
@@ -832,6 +899,7 @@ def ask_one(
     kind: str,
     key: str,
     question: str,
+    feedback: bool = False,
 ) -> dict[str, Any]:
     """Ask one question at its moment under one condition; the output and, for a case, its
     scores (retrieved items placed in the world while the replay is at that moment)."""
@@ -859,6 +927,21 @@ def ask_one(
         "first_token_ms": out.first_token_ms,
         "output": out.as_json(),
     }
+    if kind == "rerank":
+        placer = Placer(replay.reader)
+        with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+            placed = [placer.places(session, r) for r in out.retrieved]
+            if feedback and key.endswith(":first") and condition is RunCondition.C:
+                result["feedback"] = give_feedback(replay, session, key, out, placed)
+        ranking: list[str] = []
+        for places in placed:
+            for place in places:
+                if place.source not in ranking:
+                    ranking.append(place.source)
+        result["ranking"] = ranking
+        result["rerank_ms"] = [
+            s["rerank_ms"] for s in out.steps if isinstance(s, dict) and "rerank_ms" in s
+        ]
     if kind == "cases":
         case = next(c for c in replay.mvp2.cases() if c.case_id == key)
         placer = Placer(replay.reader)
@@ -868,6 +951,42 @@ def ask_one(
         result["family"] = str(case.category)
         result["metric"] = case.metric
     return result
+
+
+def give_feedback(
+    replay: RealReplay, session: Session, key: str, out: Any, placed: list[list[Place]]
+) -> dict[str, Any]:
+    """E15's simulated user (``adapters.rerank.gold_feedback``): after the first answer, "not
+    relevant" on each item the answer cited that no longer states the current value (graded
+    below 2 in the pair's second state), through ``POST /feedback`` as the web app sends it."""
+    pair = key.rsplit(":", 1)[0]
+    row = next(r for r in rerank.gold(replay.mvp2) if str(r["pair_id"]) == pair)
+    now = {str(i["item_id"]): int(i["relevance"]) for i in row["second"]["items"]}
+    messages = replay.client.get(f"/api/v1/chat/sessions/{out_session(replay)}/messages").json()
+    message_id = messages[-1]["id"]
+    by_key = {r.key: (r, p) for r, p in zip(out.retrieved, placed, strict=True)}
+    given: list[dict[str, Any]] = []
+    for cited in out.citations:
+        item, places = by_key.get(cited, (None, []))
+        sources = {p.source for p in places}
+        if item is None or not sources or max(now.get(s, 0) for s in sources) >= 2:
+            continue
+        response = replay.client.post(
+            "/api/v1/feedback",
+            json={
+                "target_type": "citation",
+                "target_id": str(message_id),
+                "feedback_type": "not_relevant",
+                "citation_ref": str(item.id),
+            },
+            headers={"Idempotency-Key": f"z4-e15-{pair}-{item.id}"},
+        )
+        given.append({"item": item.id, "sources": sorted(sources), "status": response.status_code})
+    return {"ratings": given}
+
+
+def out_session(replay: RealReplay) -> str:
+    return replay.sessions[RunCondition.C.value]
 
 
 def answer_scores(
@@ -898,12 +1017,68 @@ def answer_scores(
             part["e10"] = forgetting.score(forgetting.gold(world), {"answers": answers})
         if "longitudinal" in ask:
             part["e09"] = longitudinal.score(longitudinal.gold(world), {"answers": answers})
+        if "rerank" in ask:
+            part["e15"] = rerank.score(rerank.gold(world), rankings(world, found))
+            part["rerank_ms"] = [ms for v in found.values() for ms in v.get("rerank_ms", [])]
         part["first_token_ms_p95"] = percentile(
             [float(v["first_token_ms"]) for v in found.values() if v.get("first_token_ms")], 0.95
         )
         part["outputs"] = found
         out[condition] = part
     return out
+
+
+def rankings(world: Mvp2World, found: dict[str, Any]) -> dict[str, Any]:
+    """``scorers.rerank`` outputs: each pair's first and second ranking as the product gave it
+    (world items in the order the answer retrieved them)."""
+    out: dict[str, dict[str, list[str]]] = {}
+    for row in rerank.gold(world):
+        pair = str(row["pair_id"])
+        out[pair] = {
+            state: list((found.get(f"{pair}:{state}") or {}).get("ranking") or [])
+            for state in ("first", "second")
+        }
+    return {"rankings": out}
+
+
+def world_names(replay: RealReplay, session: Session) -> dict[UUID, str]:
+    """Stored entity → world person or project ID, through the persona (by address, then by
+    name; a project by its ID, code or title). An entity it can't name is left out."""
+    registry = Registry.of(replay.mvp2)
+    names: dict[UUID, str] = {}
+    for entity_id, name, email, is_self, kind in session.execute(
+        text("SELECT id, display_name, email_key, is_self, entity_type FROM entities")
+    ).all():
+        if kind in ("person", "organization") or is_self or email:
+            found = world_person(registry, str(name or ""), email, bool(is_self))
+            if found and not found.startswith(("unplaced:", "ambiguous:")):
+                names[entity_id] = found
+                continue
+        projects = registry._project(str(name or ""))
+        if len(projects) == 1:
+            names[entity_id] = next(iter(projects))
+    return names
+
+
+def read_graph(replay: RealReplay) -> dict[str, Any]:
+    """E05 from the graph (PostgreSQL fallback traversal), entities named through the persona,
+    each commitment's object in the world's words when it is placed as a world commitment."""
+    assert replay.user_id is not None  # noqa: S101
+    actions = world_actions(replay.mvp2)
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        names = world_names(replay, session)
+        read = graph_adapter.read_relations(session, replay.user_id, names)
+        placed = {c["description"]: c["commitment_id"] for c in stored_commitments(replay, session)}
+    outputs = read.outputs()
+    for row in outputs["relations"]:
+        if row["predicate"] == "commitment" and placed.get(row["object"]) in actions:
+            row["object"] = actions[str(placed[row["object"]])]
+    rows = graph_scorer.gold(replay.mvp2)
+    return {
+        "score": graph_scorer.score(rows, outputs),
+        "diagnostics": {**read.diagnostics(), "named_entities": len(names)},
+        "outputs": outputs,
+    }
 
 
 # --- one world ----------------------------------------------------------------------------
@@ -959,6 +1134,7 @@ def run_world(
 
                 hooks.append((deliver, brief_now))
         answered: dict[str, dict[str, Any]] = {c.value: {} for c in conditions}
+        sessions: dict[str, str] = {}
         if "answers" in parts:
             for moment, kind, key, question in questions(world, ask):
 
@@ -966,7 +1142,16 @@ def run_world(
                     moment: datetime = moment, kind: str = kind, key: str = key, q: str = question
                 ) -> None:
                     for condition in conditions:
-                        found = ask_one(replay, sessions, condition, moment, kind, key, q)
+                        found = ask_one(
+                            replay,
+                            sessions,
+                            condition,
+                            moment,
+                            kind,
+                            key,
+                            q,
+                            feedback="feedback" in parts,
+                        )
                         answered[condition.value][key] = found
                     log(
                         f"  ask {key} ({kind}): "
@@ -976,7 +1161,7 @@ def run_world(
                     )
 
                 hooks.append((moment, ask_now))
-        sessions: dict[str, str] = {}
+        replay.sessions = sessions
         steps = replay.run_with(hooks, log=log)
         result: dict[str, Any] = {
             "world": world.world_id,
@@ -1059,9 +1244,20 @@ def run_world(
                 },
                 "outputs": outputs,
                 "raw": {k: p.body for k, p in prepared.items()},
+                "where": {k: p.where for k, p in prepared.items()},
             }
         if "answers" in parts:
             result["answers"] = answer_scores(world, answered, ask)
+        if "graph" in parts:
+            result["graph"] = read_graph(replay)
+        if "identity" in parts:
+            rows = identity.gold(world)
+            read = replay.identity(rows)
+            result["identity"] = {
+                "score": identity.score(rows, read.outputs()),
+                "diagnostics": read.diagnostics(),
+                "outputs": read.outputs(),
+            }
         result["model_calls"] = model.calls.summary()
         result["cache"] = model.cache_stats()
         result["seconds"] = round(time.monotonic() - started)
@@ -1091,8 +1287,8 @@ def pooled(results: list[tuple[Mvp2World, dict[str, Any]]], parts: set[str]) -> 
             for row in brief_scorer.gold(world):
                 if row["variant"] == BASE:
                     rows.append({**row, "scenario_id": f"{world.world_id}:{row['scenario_id']}"})
-            for key, out in r["briefs"]["outputs"]["briefs"].items():
-                briefs[f"{world.world_id}:{key}"] = out
+            for key, brief_out in r["briefs"]["outputs"]["briefs"].items():
+                briefs[f"{world.world_id}:{key}"] = brief_out
             seconds += r["briefs"]["latency_s"]["all"]
         out["briefs"] = brief_scorer.score(rows, {"briefs": briefs})
         out["brief_latency_s"] = {
@@ -1101,6 +1297,60 @@ def pooled(results: list[tuple[Mvp2World, dict[str, Any]]], parts: set[str]) -> 
             "p95": percentile(seconds, 0.95),
             "max": max(seconds) if seconds else None,
         }
+    if "answers" in parts:
+        conditions = sorted({c for _, r in results for c in r["answers"]})
+        out["answers"] = {}
+        for condition in conditions:
+            scored, cross, e10, e09 = [], [], {}, {}
+            e15_rows: list[dict[str, Any]] = []
+            e15: dict[str, Any] = {}
+            ms: list[float] = []
+            e10_rows: list[dict[str, Any]] = []
+            e09_rows: list[dict[str, Any]] = []
+            for world, r in results:
+                found = r["answers"][condition]["outputs"]
+                cases = {c.case_id: c for c in world.cases()}
+                for key, v in found.items():
+                    if "scores" in v:
+                        scored.append(v["scores"])
+                        if len(set(cases[key].source_kinds)) > 1:
+                            cross.append(v["scores"])
+                    pair = {"answer": v["answer"], "abstained": v["abstained"]}
+                    e10[f"{world.world_id}:{key}"] = pair
+                    e09[f"{world.world_id}:{key}"] = pair
+                e10_rows += [
+                    {**x, "case_id": f"{world.world_id}:{x['case_id']}"}
+                    for x in forgetting.gold(world)
+                ]
+                e09_rows += [
+                    {**x, "case_id": f"{world.world_id}:{x['case_id']}"}
+                    for x in longitudinal.gold(world)
+                ]
+                if "e15" in r["answers"][condition]:
+                    e15_rows += [
+                        {**x, "pair_id": f"{world.world_id}:{x['pair_id']}"}
+                        for x in rerank.gold(world)
+                    ]
+                    for pair, ranked in rankings(world, found)["rankings"].items():
+                        e15[f"{world.world_id}:{pair}"] = ranked
+                    ms += r["answers"][condition].get("rerank_ms", [])
+            out["answers"][condition] = {
+                "cases": aggregate(scored),
+                "cross_source": aggregate(cross),
+                "e10": forgetting.score(e10_rows, {"answers": e10}) if e10_rows else None,
+                "e09": longitudinal.score(e09_rows, {"answers": e09}) if e09_rows else None,
+                "e15": rerank.score(e15_rows, {"rankings": e15}) if e15_rows else None,
+                "rerank_ms": {
+                    "n": len(ms),
+                    "p50": percentile(ms, 0.5),
+                    "p95": percentile(ms, 0.95),
+                    "max": max(ms) if ms else None,
+                },
+            }
+    if "graph" in parts:
+        out["graph"] = {world.world_id: r["graph"]["score"] for world, r in results}
+    if "identity" in parts:
+        out["identity"] = {world.world_id: r["identity"]["score"] for world, r in results}
     if "commitments" in parts:
         rows, given = [], []
         for world, r in results:

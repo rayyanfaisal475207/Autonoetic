@@ -270,3 +270,40 @@ def test_a_retrieved_item_is_relevant_when_its_place_overlaps_a_gold_span() -> N
     assert relevant(event, [], "calendar:m1") and not relevant(event, [], "calendar:m2")
     fixed = Retrieved("E3", "fact_version", "z", {"type": "fact", "user_correction": True}, True)
     assert relevant(fixed, [], "correction") and not relevant(chunk, [], "correction")
+
+
+# --- the question sets ----------------------------------------------------------------------
+
+
+def test_every_question_set_is_asked_in_time_order(world: Mvp2World) -> None:
+    from autonoetic_eval.mvp2.real_model import questions
+    from autonoetic_eval.scorers import forgetting, longitudinal, rerank
+
+    asked = questions(world, ("cases", "forgetting", "longitudinal", "rerank"))
+    assert [q[0] for q in asked] == sorted(q[0] for q in asked)
+    kinds = [q[1] for q in asked]
+    assert kinds.count("cases") == len([c for c in world.cases() if c.asked_at])
+    assert kinds.count("forgetting") == len(forgetting.gold(world))
+    assert kinds.count("longitudinal") == len(longitudinal.gold(world))
+    assert kinds.count("rerank") == 2 * len(rerank.gold(world))
+    pair = next(q for q in asked if q[1] == "rerank")
+    assert pair[2].endswith((":first", ":second"))
+
+
+def test_rankings_read_each_pairs_two_states(world: Mvp2World) -> None:
+    from autonoetic_eval.mvp2.real_model import rankings
+    from autonoetic_eval.scorers import rerank
+
+    rows = rerank.gold(world)
+    gold_order = {
+        f"{r['pair_id']}:{state}": {
+            "ranking": [
+                i["item_id"] for i in sorted(r[state]["items"], key=lambda i: -i["relevance"])
+            ]
+        }
+        for r in rows
+        for state in ("first", "second")
+    }
+    out = rankings(world, gold_order)
+    assert rerank.score(rows, out)["relevance_at_5_second"] == 1.0
+    assert rankings(world, {})["rankings"][str(rows[0]["pair_id"])] == {"first": [], "second": []}
