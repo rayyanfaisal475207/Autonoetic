@@ -32,6 +32,7 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | QUAL-05 Forgetting | E10 false-premise correction, C | 0.667 | 0.667 | ≥ 0.8 | no | same |
 | A18 Ablations | C−graph and C−temporal against C (E06 cross-source, E09, E10) | C−graph: E06 0.875, E09 0.722, E10 0.444; C−temporal: 0.833, 0.694, 0.417; C: 0.833, 0.694, 0.472 | C−graph: E06 1.000, E09 0.375, E10 0.375; C−temporal: 1.000, 0.375, 0.333; C: 1.000, 0.375, 0.333 | reported | reported | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
 | MVP2 10 Reranking | E15 relevance@5 of the second question with feedback (vs the product without feedback) | 0.217 (no feedback 0.324: −33%) | | +10% | no | [DEV](../../mvp1/eval/reports/mvp2-z4-d-dev-2/README.md) |
+| PERF-11 (TC-PERF-07) | Reranker time per answer with feedback stored, on the target hardware | p95 19.4 ms (max 25.1) | | ≤ 300 ms | **yes** | [DEV](../../mvp1/eval/reports/mvp2-z4-d-dev-2/README.md) |
 
 ## Where Z4 stopped (2026-12-15)
 
