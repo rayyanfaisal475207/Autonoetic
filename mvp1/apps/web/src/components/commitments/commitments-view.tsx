@@ -1,13 +1,21 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, CircleHelp, Clock, Quote, RotateCcw, ShieldCheck, UserRound, UserX } from "lucide-react";
 import { useId, useState } from "react";
 
-import { PanelError, Pending } from "@/components/panel-state";
+import { StateBadge } from "@/components/memory-ui/state-badge";
+import { PanelError } from "@/components/panel-state";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select as NativeSelect } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
+import { cn } from "@/lib/utils";
 import { describeError, queryKeys, type CommitmentView } from "@/lib/api";
 import {
   type CommitmentFilter,
@@ -46,28 +54,39 @@ function OwnerQuestion({
     if (picked) onConfirm(picked.isSelf ? { owner_is_me: true } : { owner_entity_id: picked.id });
   };
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">Who owns this?</legend>
-      <div className="flex flex-wrap gap-4 text-sm">
+    <fieldset className="flex flex-col gap-3 rounded-lg border border-state-possible/30 bg-state-possible-soft/50 p-3">
+      <legend className="sr-only">Who owns this?</legend>
+      <p aria-hidden className="flex items-center gap-1.5 text-sm font-medium">
+        <CircleHelp className="size-4 text-state-possible" />
+        Who owns this?
+      </p>
+      <div className="flex flex-wrap gap-2 text-sm">
         {[...choices, { id: SOMEONE_ELSE, label: "Someone else", isSelf: false }].map((c) => (
-          <label key={c.id} className="flex items-center gap-2">
+          <label
+            key={c.id}
+            className={cn(
+              "flex cursor-pointer items-center gap-2 rounded-full border bg-card px-3 py-1.5 transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-soft-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+            )}
+          >
             <input
               type="radio"
               name={name}
               value={c.id}
               checked={choice === c.id}
               onChange={() => setChoice(c.id)}
-              className="size-4"
+              className="size-4 focus-visible:outline-none"
             />
             {c.label}
           </label>
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={busy || choice === null} onClick={confirm}>
+        <Button size="sm" variant="primary" disabled={busy || choice === null} onClick={confirm}>
+          <Check aria-hidden />
           Confirm owner
         </Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={onNotMine}>
+          <UserX aria-hidden />
           Not mine
         </Button>
       </div>
@@ -80,7 +99,7 @@ function DueForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (due: stri
   const [due, setDue] = useState("");
   return (
     <form
-      className="flex flex-wrap items-end gap-2"
+      className="flex flex-wrap items-end gap-2 rounded-lg bg-surface-sunken p-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (due.trim()) onSave(due.trim());
@@ -100,7 +119,16 @@ function DueForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (due: stri
   );
 }
 
-function Item({ item, onDone }: { item: CommitmentView; onDone: (text: string) => void }) {
+/** Overdue in the conflict colour, due within two days in the possible colour (plan §7.7). */
+function dueTone(item: CommitmentView, now: number): string {
+  const due = item.due_at ? Date.parse(item.due_at) : item.due_date ? Date.parse(`${item.due_date}T23:59:59`) : NaN;
+  if (item.status !== "open" || Number.isNaN(due)) return "bg-muted text-muted-foreground";
+  if (due < now) return "bg-state-conflict-soft text-state-conflict";
+  if (due - now < 2 * 24 * 3600 * 1000) return "bg-state-possible-soft text-state-possible";
+  return "bg-muted text-muted-foreground";
+}
+
+function Item({ item, onDone, now }: { item: CommitmentView; onDone: (text: string) => void; now: number }) {
   const queryClient = useQueryClient();
   const [addingDue, setAddingDue] = useState(false);
   const titleId = useId();
@@ -118,27 +146,59 @@ function Item({ item, onDone }: { item: CommitmentView; onDone: (text: string) =
   const open = item.status === "open";
   return (
     <li>
-      <article aria-labelledby={titleId} className="flex flex-col gap-2 rounded-md border p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id={titleId} className="text-base font-semibold">{item.description}</h2>
-          <p className="text-sm">{`${whoShort(item)} · ${dueText(item)}`}</p>
+      <article
+        aria-labelledby={titleId}
+        className={cn(
+          "flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:p-5",
+          item.state === "owner_unclear" && open && "border-state-possible/40",
+          !open && "opacity-80",
+        )}
+      >
+        <div className="flex items-start gap-3">
+          {item.state === "owner_unclear" ? (
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-state-possible-soft text-state-possible">
+              <CircleHelp className="size-4" />
+            </span>
+          ) : item.state === "mine" || !item.owner ? (
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+              <UserRound className="size-4" />
+            </span>
+          ) : (
+            <Avatar name={item.owner.name} />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h2 id={titleId} className="text-h3 text-pretty">{item.description}</h2>
+            <p className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium tabular", dueTone(item, now))}>
+              <Clock aria-hidden className="size-3.5 shrink-0" />
+              {`${whoShort(item)} · ${dueText(item)}`}
+            </p>
+          </div>
         </div>
         {item.evidence.map((e) => (
-          <figure key={e.evidence_id} className="text-sm">
-            <blockquote className="border-l-2 pl-3 italic">&ldquo;{e.quote}&rdquo;</blockquote>
-            <figcaption className="text-xs text-muted-foreground">
+          <figure key={e.evidence_id} className="flex flex-col gap-1 sm:pl-11">
+            <blockquote className="flex gap-2 rounded-md border-l-2 border-evidence/50 bg-surface-sunken px-3 py-2 font-serif text-[0.875rem] leading-snug text-foreground">
+              <Quote aria-hidden className="mt-0.5 size-3.5 shrink-0 text-evidence" />
+              <span>&ldquo;{e.quote}&rdquo;</span>
+            </blockquote>
+            <figcaption className="text-caption text-muted-foreground">
               {e.role === "status_update" ? "Status from " : "From "}
               {e.document_title}
             </figcaption>
           </figure>
         ))}
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span>Owner: {ownerText(item)}</span>
-          <Badge tone={item.state === "owner_unclear" ? "warning" : "neutral"}>{STATE_TEXT[item.state]}</Badge>
-          {item.status !== "open" ? <Badge>{item.status === "done" ? "Done" : "Cancelled"}</Badge> : null}
+        <div className="flex flex-wrap items-center gap-2 text-sm sm:pl-11">
+          <span className="text-muted-foreground">Owner: {ownerText(item)}</span>
+          {item.state === "owner_unclear" ? (
+            <StateBadge state="possible">{STATE_TEXT[item.state]}</StateBadge>
+          ) : (
+            <Badge tone={item.state === "mine" ? "primary" : "neutral"}>{STATE_TEXT[item.state]}</Badge>
+          )}
+          {item.status !== "open" ? <Badge tone={item.status === "done" ? "good" : "excluded"}>{item.status === "done" ? "Done" : "Cancelled"}</Badge> : null}
         </div>
+        <div className="flex flex-col gap-3 sm:pl-11 empty:hidden">
         {item.state === "awaiting_others" ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+            <ShieldCheck aria-hidden className="size-3.5 shrink-0" />
             Tracked for you only. Autonoetic never contacts {item.owner?.name ?? "them"} and sends no reminder about it.
           </p>
         ) : null}
@@ -160,6 +220,7 @@ function Item({ item, onDone }: { item: CommitmentView; onDone: (text: string) =
         <div className="flex flex-wrap gap-2">
           {item.state === "mine" && open && !item.due_date && !item.due_at && !addingDue ? (
             <Button size="sm" variant="outline" onClick={() => setAddingDue(true)}>
+              <Clock aria-hidden />
               Add a due date
             </Button>
           ) : null}
@@ -170,16 +231,19 @@ function Item({ item, onDone }: { item: CommitmentView; onDone: (text: string) =
           ) : null}
           {open && item.state !== "owner_unclear" ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => act.mutate(() => setStatus(item, "done"))}>
+              <Check aria-hidden />
               Mark done
             </Button>
           ) : null}
           {!open ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => act.mutate(() => setStatus(item, "open"))}>
+              <RotateCcw aria-hidden />
               Reopen
             </Button>
           ) : null}
         </div>
         {act.isError ? <p role="alert" className="text-sm text-destructive">{describeError(act.error)}</p> : null}
+        </div>
       </article>
     </li>
   );
@@ -219,19 +283,16 @@ function Select<T extends string>({
   const id = useId();
   return (
     <div className="flex items-center gap-2 text-sm">
-      <Label htmlFor={id}>{label}</Label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        className="h-8 rounded-md border bg-background px-2"
-      >
+      <Label htmlFor={id} className="text-muted-foreground">
+        {label}
+      </Label>
+      <NativeSelect id={id} value={value} onChange={(e) => onChange(e.target.value as T)} className="h-9" wrapperClassName="w-auto min-w-36">
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }
@@ -243,33 +304,40 @@ export function CommitmentsView() {
   const [view, setView] = useState<CommitmentFilter>("all");
   const [status, setStatusFilter] = useState<StatusFilter>("open");
   const [done, setDone] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
   const list = useQuery({
     queryKey: queryKeys.commitmentList(view, status),
     queryFn: () => fetchCommitments(view, status),
   });
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-h1">Commitments</h1>
-        <p className="text-sm text-muted-foreground">
-          What you and others said you would do, with the text it came from. An unclear owner is never guessed:
-          you decide. Autonoetic never contacts anyone about these.
-        </p>
-      </div>
+      <PageHeader
+        title="Commitments"
+        description="What you and others said you would do, with the text it came from. An unclear owner is never guessed: you decide. Autonoetic never contacts anyone about these."
+      />
+      <p className="flex w-fit items-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-small text-muted-foreground">
+        <ShieldCheck aria-hidden className="size-4 shrink-0 text-state-current" />
+        Nothing is assigned silently and no one else is contacted.
+      </p>
       <div role="group" aria-label="Filter commitments" className="flex flex-wrap gap-4">
         <Select label="Whose" value={view} options={VIEW_OPTIONS} onChange={setView} />
         <Select label="Status" value={status} options={STATUS_OPTIONS} onChange={setStatusFilter} />
       </div>
       <div aria-live="polite">{done ? <p role="status" className="text-sm">{done}</p> : null}</div>
-      {list.isPending ? <Pending label="Loading commitments" /> : null}
+      {list.isPending ? (
+        <div className="flex flex-col gap-3" aria-hidden>
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      ) : null}
       {list.isError ? <PanelError error={list.error} onRetry={() => void list.refetch()} /> : null}
       {list.isSuccess && list.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No commitments here.</p>
+        <EmptyState compact description="No commitments here." />
       ) : null}
       {list.isSuccess && list.data.length > 0 ? (
-        <ul className="flex flex-col gap-4" aria-label="Commitments">
+        <ul className="flex flex-col gap-3" aria-label="Commitments">
           {list.data.map((item) => (
-            <Item key={item.id} item={item} onDone={setDone} />
+            <Item key={item.id} item={item} onDone={setDone} now={now} />
           ))}
         </ul>
       ) : null}
