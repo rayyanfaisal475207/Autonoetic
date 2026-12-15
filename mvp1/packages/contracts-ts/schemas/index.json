@@ -1,6 +1,8 @@
 {
-  "contracts_version": "1.5.0",
+  "contracts_version": "1.6.0",
   "schemas": [
+    "conflict-opened-payload.schema.json",
+    "conflict-resolved-payload.schema.json",
     "eval-case.schema.json",
     "event-envelope.schema.json",
     "extraction-gold-span.schema.json",

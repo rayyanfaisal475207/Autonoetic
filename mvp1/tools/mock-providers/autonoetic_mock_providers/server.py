@@ -62,8 +62,14 @@ def main() -> int:
     parser.add_argument("--world", type=Path, default=SMOKE_WORLD, help="synthetic world folder")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8099)
+    parser.add_argument(
+        "--issuer",
+        default=None,
+        help="Google Sign-In issuer the browser reaches (default: the address of each request)",
+    )
     args = parser.parse_args()
     state = MockState.from_world(args.world)
+    state.oidc.issuer = args.issuer
     uvicorn.run(create_app(state), host=args.host, port=args.port, log_level="info")
     return 0
 

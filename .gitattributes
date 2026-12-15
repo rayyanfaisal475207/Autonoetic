@@ -11,3 +11,5 @@ model-eval/datasets/RPWC_v2/** text eol=lf
 mvp1/tools/mock-providers/fixtures/** text eol=lf
 # The gold-sizes report is a DVC output that git keeps (cache: false), so DVC hashes it byte for byte too.
 mvp1/datasets/audit/gold-sizes.md text eol=lf
+# openapi-typescript --check compares the generated client byte for byte, so it keeps LF everywhere.
+mvp1/packages/api-client/src/schema.d.ts text eol=lf

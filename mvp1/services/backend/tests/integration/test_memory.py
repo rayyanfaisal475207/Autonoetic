@@ -209,7 +209,7 @@ def test_extraction_keeps_only_claims_supported_by_their_evidence(
 ) -> None:
     script.on("CS-401 Machine Learning", outline_draft())
     item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
-    assert sorted(pipe.ran) == ["chroma_projector", "extractor", "parser"]
+    assert sorted(pipe.ran) == ["brief_refresher", "chroma_projector", "extractor", "parser"]
 
     found = facts(pipe, tenant)
     assert found[("event_time", "midterm")] == [
@@ -493,6 +493,7 @@ def test_deleting_a_document_removes_its_memory_and_keeps_facts_stated_elsewhere
     assert request[0] == "completed" and request[1]["residue"] == {
         "postgres": 0,
         "chroma": 0,
+        "neo4j": 0,
         "object": 0,
     }
     left = facts(pipe, tenant)
@@ -547,7 +548,7 @@ def test_deleting_a_replaced_document_removes_every_version_it_gave_a_fact(
         pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(item_id)
     )[0]
     assert request[0] == "completed", request[1]
-    assert request[1]["residue"] == {"postgres": 0, "chroma": 0, "object": 0}
+    assert request[1]["residue"] == {"postgres": 0, "chroma": 0, "neo4j": 0, "object": 0}
     assert ("event_time", "midterm") not in facts(pipe, tenant)
     deleted = owner_rows(
         pipe.db,

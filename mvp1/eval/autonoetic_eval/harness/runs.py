@@ -4,6 +4,7 @@ import json
 import os
 import subprocess  # noqa: S404 - only to read the current git commit
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -50,6 +51,13 @@ def identity_policy_version(repo: Path) -> str:
     return str(version or found[-1].stem)
 
 
+def _recorded(switches: Sequence[dict[str, bool] | None], key: str) -> bool | None:
+    """One switch across a run's answers: on or off everywhere, else None (mixed). An answer
+    that recorded no switch ran before MVP2 6, with everything on."""
+    values = {bool((s or {}).get(key, True)) for s in switches}
+    return values.pop() if len(values) == 1 else None
+
+
 def provenance(
     flags: ConditionFlags,
     *,
@@ -58,18 +66,23 @@ def provenance(
     graph_available: bool = False,
     temporal_switch: bool = False,
     reference: bool = False,
+    recorded: Sequence[dict[str, bool] | None] | None = None,
 ) -> dict[str, Any]:
     """What an ``eval_runs`` row records about its run besides the base condition, in
     ``metrics.provenance`` (no migration in F13: ``eval_runs.condition`` accepts A to D only).
 
-    ``graph_enabled`` and ``temporal_enabled`` are what the system really did:
-    ``graph_available`` says whether the stack has a graph retriever at all (none before
-    MVP2 6), ``temporal_switch`` whether the answer service can switch temporal memory off
-    (none yet; C always uses it). A reference system (``reference=True``, the model-free run)
-    does exactly what the flags ask. ``flags_honoured`` is false when a requested ablation
-    could not be applied (C asks for the graph, C−temporal for temporal memory off)."""
+    ``graph_enabled`` and ``temporal_enabled`` are what the system really did. Since MVP2 6
+    every answer run records its switches (``recorded``: the trace's ``switches`` of each
+    answer), and they are read from there. Without them, ``graph_available`` says whether the
+    stack has a graph retriever at all and ``temporal_switch`` whether temporal memory can be
+    switched off. A reference system (``reference=True``, the model-free run) does exactly
+    what the flags ask. ``flags_honoured`` is false when a requested ablation was not applied
+    (C asks for the graph, C−temporal for temporal memory off) or the answers disagree."""
     if reference:
         graph, temporal = flags.graph, flags.temporal
+    elif recorded:
+        graph = None if flags.graph is None else _recorded(recorded, "graph")
+        temporal = None if flags.temporal is None else _recorded(recorded, "temporal")
     else:
         graph = None if flags.graph is None else bool(flags.graph and graph_available)
         temporal = None if flags.temporal is None else (flags.temporal if temporal_switch else True)
@@ -91,8 +104,16 @@ def provenance(
 
 
 def dataset_version(
-    engine: Engine, *, world_id: str, partition: str, content_hash: str, now: datetime
+    engine: Engine,
+    *,
+    world_id: str,
+    partition: str,
+    content_hash: str,
+    now: datetime,
+    version: str = DATASET_VERSION,
 ) -> uuid.UUID:
+    """The ``dataset_versions`` row of a world (made once); ``version`` is the dataset
+    release the run reads (MVP 2 runs pass ``MVP2_DATASET_VERSION``)."""
     dataset = "worlds_val" if partition == "validation" else "worlds_dev"
     with engine.begin() as conn:
         found = conn.execute(
@@ -100,7 +121,7 @@ def dataset_version(
                 "SELECT id FROM dataset_versions"
                 " WHERE dataset = :d AND version = :v AND content_hash = :h"
             ),
-            {"d": dataset, "v": DATASET_VERSION, "h": content_hash},
+            {"d": dataset, "v": version, "h": content_hash},
         ).scalar()
         if found is not None:
             return uuid.UUID(str(found))
@@ -113,7 +134,7 @@ def dataset_version(
             {
                 "i": new_id,
                 "d": dataset,
-                "v": DATASET_VERSION,
+                "v": version,
                 "p": partition,
                 "w": [world_id],
                 "h": content_hash,

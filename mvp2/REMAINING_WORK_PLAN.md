@@ -14,24 +14,24 @@ Scope, targets, tests and commit messages still come from the [MVP 2 plan](READM
 | Epic | State on `main` | What is still open |
 |---|---|---|
 | F11 Mock Gmail, Drive, Picker | Built | — |
-| F12 World generator: email, Drive, meetings | Built | Seeding tool not yet run against a real account (Z6) |
+| F12 World generator: email, Drive, meetings | Built; seeding tool run against a real account (DEV-01 into account A, 2026-12-13); `custodian-build` for the locked-test worlds (2026-12-14) | DEV-02 not seeded (account B hosts the DVC remote) |
 | DS4 MVP 2 worlds | Generated for DEV-01, DEV-02, DEV-03, VAL-01, VAL-02 | Human audit and tag (Z5); DVC push done 2026-12-13; TEST parts handed to the supervisor 2026-12-14 |
 | DS5 / DS6 Gold sets | Generated; every §5.6 size met | Double annotation and κ, DVC push, tag (Z5) |
-| F13 Evaluation harness | Built, model-free (replay, 9 scorers, E13 runner, C−graph and C−temporal flags, nightly and weekly CI) | Adapters for real outputs and an API-driven Gmail/Drive replay (R10); real-model runs (Z4) |
-| MVP2 1 Identity resolution | Built (migration `0029_identity`, review queue, people screens) | E04, Playwright tests, review of the overnight decisions (R3) |
-| MVP2 3 Neo4j | Infrastructure built (Compose profile, `GraphRepository`, Cypher lint, nightly Chroma reconciliation with drift alert) | Projector, graph reconciliation, fallback, deletion cascade (R5) |
-| MVP2 4 Drive | Backend and web built on the mocks; contract suite | Cloud console rows and the staging proof (Z6) |
-| MVP2 5 Gmail | Backend and web built on the mocks; contract suite | Cloud console rows and the staging proof with the 7-day expiry (Z6) |
+| F13 Evaluation harness | Built, model-free (replay, scorers, E13 runner, C−graph and C−temporal, nightly and weekly CI; adapters R10 2026-12-13); On `main` 2026-12-15 (PR #41) | E06 on MVP 2 cases; real-model runs (Z4) |
+| MVP2 1 Identity resolution | Built (migration `0029_identity`, review queue, people screens; E04 model-free on DEV-01..03, people and review e2e; finished by R3 2026-12-13); On `main` 2026-12-15 (PR #41) | Team decision on E04 F1 ≥ 0.85; E04 with the extraction model (MVP2 9); review of `0029_identity` and merge/unmerge (OI-11) |
+| MVP2 3 Neo4j | Built (infrastructure 2026-12-12; projector, `graph-worker`, reconciliation, rebuild and backfill, PostgreSQL fallback, Neo4j in the deletion cascade, R5 2026-12-13); On `main` 2026-12-15 (PR #41) | Graph traversal on a real API path |
+| MVP2 4 Drive | Backend and web built on the mocks; contract suite; staging proof with real Google done (2026-12-13/14, steps 1–6); ADR 012 | 7-day expiry and disconnect on the proof stack after 2026-12-20 14:49 PKT; the 10 MB export limit against real Google (Z6) |
+| MVP2 5 Gmail | Backend and web built on the mocks; contract suite; staging proof with real Google done (2026-12-13/14, steps 1–5); ADRs 011 and 013; dead-letter runbook | 7-day expiry, disconnect and the `.eml` parity check on the proof stack after 2026-12-20 14:49 PKT (Z6) |
 | MVP2 11 Staging and push | Built on the mocks (migration `0028_push_channels`) | Staging Compose/Caddy/SOPS and the live push proof, both waiting for D-13 (Z6) |
-| G1 Decisions and accounts | Partly done | Open decision rows; Google accounts and APIs (Z6) |
+| G1 Decisions and accounts | Partly done; Google accounts and APIs done for local (2026-12-13), consent-screen scopes declared (2026-12-14) | Open decision rows |
 | C1 MVP 1 model work carried into MVP 2 | Not started | Z1 |
-| MVP2 0 UX design | Draft Connections wireframe only | R2 |
-| AU1 Google Sign-In | Not started | R1 |
-| MVP2 2 Conflicts and relationships | Not started | R4 |
-| MVP2 6 Hybrid retrieval and explanations | Not started | R6 (code), Z4 (measured targets) |
-| MVP2 7 Commitments and contradiction review | Not started | R7 (code), Z2 (prompts), Z4 (measured targets) |
-| MVP2 8 Briefs and agent guardrails | Not started | R8 (code), Z3 (prompts and scorecard), Z4 (E21) |
-| MVP2 10 Feedback reranking and trust | Not started | R9 (code), Z4 (E15) |
+| MVP2 0 UX design | Drafted (R2, 2026-12-13): People, Identity review, Conflicts, Commitments, Brief and Why/Why-not wireframes, next to the draft Connections section; On `main` 2026-12-15 (PR #41) | Review by both members |
+| AU1 Google Sign-In | Built on the mock (R1, 2026-12-13: mock OIDC provider, migration `0031_google_identity`, `POST /auth/google` with PKCE and ID-token checks); On `main` 2026-12-15 (PR #41) | Staging proof with a synthetic Google account (Z6) |
+| MVP2 2 Conflicts and relationships | Built, model-free (R4, 2026-12-13: `world_state/`, authority order with reason codes, origin independence, relationships and conflict groups, migration `0030_relationships_conflicts`); On `main` 2026-12-15 (PR #41) | E11 with real extraction (Z4); relation prompts (Z2); calendar events as facts |
+| MVP2 6 Hybrid retrieval and explanations | Built, model-free (R6, 2026-12-13: entity hints, graph retriever with fallback, RRF, evidence package v2, Why and bounded Why-not); On `main` 2026-12-15 (PR #41) | E06 and E08 with the real model (Z4) |
+| MVP2 7 Commitments and contradiction review | Built, model-free (R7, 2026-12-13: migration `0033_commitments_full`, owners with `owner_confidence`, confirmation, contradiction review); On `main` 2026-12-15 (PR #41) | Commitment prompts (Z2) and commitment F1 (Z4) |
+| MVP2 8 Briefs and agent guardrails | Built, model-free (R8a and R8, 2026-12-13: `agents/` with role registry, tool allow-lists, run limits and checkpoints, migration `0034_agent_runs`; typed brief pipeline with template fallback); On `main` 2026-12-15 (PR #41) | Brief prompts and scorecard (Z3); E21 with the real model (Z4) |
+| MVP2 10 Feedback reranking and trust | Built, model-free (R9, 2026-12-13: query signatures, Beta-smoothed weights, trust aggregates, migration `0036_feedback_rerank`); On `main` 2026-12-15 (PR #41) | E15 and PERF-11 on the real stack (Z4) |
 | M9–M14 Model work | Not started (MVP 1 left prompts v2–v4 and the deterministic steps) | Z1–Z4, Z7 |
 | MVP2 9 Primary Workflow Readiness | Not started | Z7, signed by both |
 
@@ -435,9 +435,25 @@ If a module slips by more than three working days, apply MVP 2 plan §15 (cut or
   - `main` is protected (nine required checks).
   - Each member works on their own branch, `mvp2/<member>-<module>` or one long-lived `mvp2/<member>` branch, merging `main` into it regularly.
   - Work is built, tested and reviewed on that branch. Both members' work is merged to `main` together, when both have completed their modules, through a pull request with **Create a merge commit**, so each commit keeps its author.
-  - **Exception: handoff contracts.** R0 (and any later contract the other member's work depends on) is merged to `main` as soon as it is reviewed and green, so the other member can build on it.
+  - **Exception: handoffs.** These go to `main` as soon as they are reviewed and green, so the other member can build on them: R0 (contracts, and any later contract the other member's work depends on), R1 (merged AU1, for Z6's staging proof), R6's graph and temporal request switch (for Z4's ablations) and R10's scorer adapters (for Z4 and Z7) *(widened 2026-12-13)*.
+  - **Landing on `main` (so `commit-policy` passes).** Never use GitHub's merge button: it authors the merge commit with the GitHub profile name, which is not on `.github/commit-authors.txt` (merge commits `7a6f451` and `03d8485` failed this way). Instead:
+    1. merge `origin/main` into the branch locally (`git merge --no-ff origin/main`), so git authors the merge commit with the configured name;
+    2. run the CI checks locally (ruff, mypy, the five pytest suites, the contract and OpenAPI drift checks, the web lint, typecheck, tests and build), then push the branch and open the pull request;
+    3. when CI is green and the other member has reviewed it, fast-forward `main` to the exact commit CI tested: `git push origin <branch>:main`. If `main` moved meanwhile, repeat from step 1.
+  - **Module branches.** Rayyan's modules are built on `mvp2/rayyan-<module>` branches cut from `mvp2/rayyan` and merged back into it locally with `git merge --no-ff`.
 - **Commits:** Conventional Commits under the author's own GitHub username, ending with `Refs: <epic>`, with no AI attribution (MVP 2 plan §13). Each commit passes the MVP 1 suites; no recorded MVP 1 number changes.
-- **Migrations:** in this phase only Rayyan adds them (the next free number after `0029_identity`). If a Z module needs one, Zarsham asks first, so numbers never clash.
+- **Migrations:** in this phase only Rayyan adds them. If a Z module needs one, Zarsham asks first, so numbers never clash. Numbers reserved so parallel modules don't collide (each `down_revision` is the previous number; a module built before its predecessor is merged points at the latest merged revision and is re-pointed when it is merged into `mvp2/rayyan`):
+
+  | Number | Module | Contents |
+  |---|---|---|
+  | `0030_relationships_conflicts` | R4 | `relationships`, `relationship_evidence`, conflict groups, `origin_fingerprint` index |
+  | `0031_google_identity` | R1 | `google_identity` |
+  | `0032_projection_status` | R5 | `projection_status`, sync-role user listing function |
+  | `0033_commitments_full` | R7 | commitments with owners, precision, `uncertain` and evidence |
+  | `0034_agent_runs` | R8 (guardrails part, built first) | agent runs, run limits record and checkpoints |
+  | `0035_meeting_briefs` | R8 (brief part) | `meeting_briefs`, `brief_items`, `brief_item_evidence` |
+  | `0036_feedback_rerank` | R9 | query signatures and reranking weights, if R9 needs tables |
+| `0037_feedback_undo_stats` | R9 (open items, 2026-12-15) | `feedback_events.undoes` (undo of a rating) and `suggestion_acceptance` (acceptance statistics) |
 - **Contracts:** whoever bumps `CONTRACTS_VERSION` regenerates the JSON schemas and the API client in the same PR. The other branch merges `main` before its own bump. R0 takes 1.5.0.
 - **Lockfiles:** if `uv.lock` changes, regenerate `requirements.txt` (CI's contract-drift check).
 - **Tracker:** the last PR of a module updates its row in MVP 2 plan §16.

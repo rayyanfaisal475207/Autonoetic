@@ -2,7 +2,8 @@
 
 Everything runs in-process and synchronously: the API through FastAPI's test client, the outbox
 relay and worker dispatcher called directly (no Celery), and the mock Google provider on a
-local port loaded with the world's calendars. The database and Chroma are real.
+local port loaded with the world's calendars (and, for MVP 2 worlds, its mailbox and Drive:
+the workers' Gmail and Drive runtimes talk to the same mock). The database and Chroma are real.
 """
 
 from dataclasses import dataclass, field
@@ -19,6 +20,8 @@ from autonoetic.config import Settings
 from autonoetic.config.settings import DEFAULT_RATE_LIMITS, RateLimitSetting
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
+from autonoetic.drive.service import DriveRuntime
+from autonoetic.gmail.service import GmailRuntime
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.llm_gateway import LlmGateway
 from autonoetic.projection.embeddings import Embedder
@@ -85,6 +88,22 @@ class Stack:
             api_base=f"{self.mock.base_url}/calendar/v3",
             sleep=lambda _seconds: None,
         )
+        # MVP 2 sources (R10): one keyring and OAuth client for every Google product, as in a
+        # deployment, so a Gmail or Drive grant stored by the API is readable by the workers.
+        self.gmail = GmailRuntime(
+            keyring=self.runtime.keyring,
+            oauth=self.runtime.oauth,
+            http=self.http,
+            api_base=f"{self.mock.base_url}/gmail/v1",
+            sleep=lambda _seconds: None,
+        )
+        self.drive = DriveRuntime(
+            keyring=self.runtime.keyring,
+            oauth=self.runtime.oauth,
+            http=self.http,
+            api_base=f"{self.mock.base_url}/drive/v3",
+            sleep=lambda _seconds: None,
+        )
         self.deps = WorkerDeps(
             self.engines.sync,
             self.objects,
@@ -92,6 +111,8 @@ class Stack:
             self.embedder,
             self.clock,
             calendar=self.runtime,
+            drive=self.drive,
+            gmail=self.gmail,
             gateway=self.gateway,
             injection_scan=self.settings.injection_scan,
             extraction_prompt_version=self.settings.extraction_prompt_version,

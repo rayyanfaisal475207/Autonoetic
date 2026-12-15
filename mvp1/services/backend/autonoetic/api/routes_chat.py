@@ -9,8 +9,9 @@ A conversation can be renamed and deleted (deletion is verified: no messages, ci
 traces or feedback left), and an answer can be regenerated: the question is answered again as
 a new answer that points at the one it replaces, which stays (REQ-4.9-01, REQ-4.9-13).
 
-The ``condition`` field (A, B, B′, C) exists for the evaluation harness. It is accepted only
-outside production environments; users always get C.
+The ``condition`` field (A, B, B′, C) exists for the evaluation harness, and so do the
+``graph`` and ``temporal`` switches (MVP2 6: C−graph and C−temporal switch one part of C off).
+They are accepted only outside production environments; users always get C, whole.
 """
 
 import logging
@@ -47,6 +48,7 @@ from autonoetic.answers.service import (
     AnswerResult,
     Condition,
     Released,
+    Switches,
     answer_config,
     answer_run,
 )
@@ -91,6 +93,10 @@ class ChatMessageIn(BaseModel):
     # Optional so an unknown or foreign session is a 404 before the body is checked.
     content: Annotated[str, Field(min_length=1, max_length=2000)] | None = None
     condition: Condition | None = None
+    # Evaluation only (F13 ablations, MVP2 6): False switches the graph retriever or temporal
+    # memory off for this question. Left out: on.
+    graph: bool | None = None
+    temporal: bool | None = None
 
 
 class ChatCitationOut(BaseModel):
@@ -137,6 +143,11 @@ class ChatMessageOut(BaseModel):
     regenerated_from: UUID | None = None
     trace: dict[str, Any] | None = None
     run: AgentRunOut | None = None
+    # What the answer discloses (MVP2 6): ``missing_access`` (some of the user's sources could
+    # not be used), ``stale`` and ``conflicting`` (about the evidence it cites).
+    disclosures: list[str] = []
+    # ``graph_unavailable``: the graph retriever answered from PostgreSQL (REQ-4.8-09).
+    flags: list[str] = []
 
 
 def get_answers(request: Request) -> AnswerDeps:
@@ -164,8 +175,11 @@ def _out(
     trace: dict[str, Any] | None = None,
     run: AgentRun | None = None,
     found: dict[tuple[str, UUID], Label] | None = None,
+    recorded: dict[str, Any] | None = None,
 ) -> ChatMessageOut:
     found = found or {}
+    recorded = recorded if recorded is not None else (trace or {})
+    package = recorded.get("package") or {}
     return ChatMessageOut(
         id=message.id,
         role=message.role,
@@ -207,6 +221,8 @@ def _out(
         )
         if run is not None
         else None,
+        disclosures=list(recorded.get("disclosures") or []),
+        flags=list(package.get("flags") or []),
     )
 
 
@@ -292,7 +308,22 @@ def list_messages(
         for c in citations:
             by_message.setdefault(c.message_id, []).append(c)
         found = _labels(session, list(citations), clock.now())
-        return [_out(m, by_message.get(m.id, []), found=found) for m in messages]
+        runs = [m.run_id for m in messages if m.run_id is not None]
+        stored = (
+            session.scalars(select(DecisionTrace).where(DecisionTrace.run_id.in_(runs))).all()
+            if runs
+            else []
+        )
+        traces = {t.run_id: t.trace for t in stored}
+        return [
+            _out(
+                m,
+                by_message.get(m.id, []),
+                found=found,
+                recorded=traces.get(m.run_id) if m.run_id else None,
+            )
+            for m in messages
+        ]
 
 
 @router.get("/messages/{message_id}", response_model=ChatMessageOut)
@@ -462,8 +493,10 @@ def _answer_stream(
     trigger: str,
     store_question: bool,
     regenerated_from: UUID | None = None,
+    switches: Switches | None = None,
 ) -> StreamingResponse:
     deps = get_answers(request)
+    switches = switches or Switches()
 
     def stream() -> Iterator[str]:
         started = time.perf_counter()
@@ -482,6 +515,7 @@ def _answer_stream(
                 question=question,
                 condition=condition,
                 now=now,
+                switches=switches,
             )
             while True:
                 # The run scope is entered per step: the run yields between them.
@@ -511,7 +545,7 @@ def _answer_stream(
             # An abstention is sent as soon as it is decided, then stored.
             first_ms = (time.perf_counter() - started) * 1000
             yield _sse(AnswerAbstained(reason_code=result.reason_code or "not_stated"))
-        version, config = answer_config(deps.gateway, deps.options)
+        version, config = answer_config(deps.gateway, deps.options, switches)
         message_id = _store(
             engine,
             user_id,
@@ -573,8 +607,10 @@ def ask(
         timezone = user.timezone if user else "UTC"
     if body.content is None:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "content is required")
-    if body.condition is not None and settings.environment not in CONDITION_ENVIRONMENTS:
+    evaluation = body.condition is not None or body.graph is not None or body.temporal is not None
+    if evaluation and settings.environment not in CONDITION_ENVIRONMENTS:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "conditions are for evaluation only")
+    switches = Switches(graph=body.graph is not False, temporal=body.temporal is not False)
     return _answer_stream(
         request,
         engine,
@@ -585,8 +621,9 @@ def ask(
         question=body.content,
         condition=body.condition or Condition.C,
         now=clock.now(),
-        trigger="evaluation" if body.condition is not None else "user",
+        trigger="evaluation" if evaluation else "user",
         store_question=True,
+        switches=switches,
     )
 
 
@@ -623,6 +660,12 @@ def regenerate(
         chat_session_id = answer.session_id
         condition = Condition(answer.condition) if answer.condition else Condition.C
         content = question.content
+        stored = session.get(DecisionTrace, answer.run_id) if answer.run_id else None
+        recorded = (stored.trace if stored is not None else {}).get("switches") or {}
+        switches = Switches(
+            graph=recorded.get("graph", True) is not False,
+            temporal=recorded.get("temporal", True) is not False,
+        )
     return _answer_stream(
         request,
         engine,
@@ -636,4 +679,5 @@ def regenerate(
         trigger="regenerate",
         store_question=False,
         regenerated_from=message_id,
+        switches=switches,
     )

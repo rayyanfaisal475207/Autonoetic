@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
+import { ExplanationPanel } from "@/components/chat/explanation-panel";
+import { UndoRating } from "@/components/feedback/undo-rating";
 import { InfoTypeBadge, Markers } from "@/components/memory/info-type";
 import { PanelError, Pending } from "@/components/panel-state";
 import {
@@ -19,8 +21,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, type ChatMessage, describeError, queryKeys, sendFeedback, unwrap } from "@/lib/api";
+import { api, type ChatMessage, describeError, type FeedbackOut, queryKeys, sendFeedback, unwrap } from "@/lib/api";
 import { abstention, askStream, regenerateStream, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
+import { disclosureText } from "@/lib/explanation";
+import { undoneText, USEFUL_TEXT } from "@/lib/feedback";
 import { infoTypeLabel, markerView } from "@/lib/memory";
 import { cn } from "@/lib/utils";
 
@@ -95,15 +99,34 @@ function Chips({
 }
 
 function Feedback({ messageId }: { messageId: string }) {
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<FeedbackOut | null>(null);
+  const [undone, setUndone] = useState<string | null>(null);
   const useful = useMutation({
     mutationFn: (type: "relevant" | "not_relevant") =>
       sendFeedback({ target_type: "message", target_id: messageId, feedback_type: type }),
-    onSuccess: () => setSent(true),
+    onSuccess: (out) => {
+      setSent(out);
+      setUndone(null);
+    },
   });
-  if (sent) return <p className="text-xs text-muted-foreground" role="status">Thanks for the feedback.</p>;
+  if (sent) {
+    return (
+      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+        <p role="status">Thanks for the feedback.</p>
+        <UndoRating
+          rating={sent}
+          what="this answer"
+          onUndone={(restored) => {
+            setSent(null);
+            setUndone(undoneText(restored, "this answer", USEFUL_TEXT));
+          }}
+        />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      {undone ? <p role="status">{undone}</p> : null}
       <span id={`useful-${messageId}`}>Was this useful?</span>
       <Button size="sm" variant="ghost" aria-describedby={`useful-${messageId}`} onClick={() => useful.mutate("relevant")}>
         Yes
@@ -131,17 +154,49 @@ function Abstained({ reason }: { reason: string | null | undefined }) {
 }
 
 type Open = (ref: string, kind: Kind, label: string, messageId?: string) => void;
+type Explain = (messageId: string) => void;
 
-function Answer({ message, onOpen, onRegenerate }: { message: ChatMessage; onOpen: Open; onRegenerate?: () => void }) {
+/** Missing access, stale, conflicting: under the answer and never collapsed (wireframe §5). */
+function Disclosures({ codes }: { codes: string[] | undefined }) {
+  if (!codes?.length) return null;
+  return (
+    <ul aria-label="About this answer" className="flex flex-col gap-1 text-xs text-warning">
+      {codes.map((code) => (
+        <li key={code}>{disclosureText(code)}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Answer({
+  message,
+  onOpen,
+  onExplain,
+  onRegenerate,
+}: {
+  message: ChatMessage;
+  onOpen: Open;
+  onExplain: Explain;
+  onRegenerate?: () => void;
+}) {
+  const explainable = message.status === "answered" || message.status === "abstained";
   return (
     <div className="flex flex-col gap-2">
       {message.regenerated_from ? <p className="text-xs text-muted-foreground">Regenerated answer</p> : null}
       <AnswerBody message={message} onOpen={onOpen} />
-      {onRegenerate ? (
-        <Button size="sm" variant="outline" className="w-fit" onClick={onRegenerate}>
-          Regenerate
-        </Button>
-      ) : null}
+      <Disclosures codes={message.disclosures} />
+      <div className="flex flex-wrap gap-2">
+        {explainable ? (
+          <Button size="sm" variant="ghost" className="w-fit" onClick={() => onExplain(message.id)}>
+            Why this answer?
+          </Button>
+        ) : null}
+        {onRegenerate ? (
+          <Button size="sm" variant="outline" className="w-fit" onClick={onRegenerate}>
+            Regenerate
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -192,11 +247,13 @@ function Thread({
   sessionId,
   live,
   onOpen,
+  onExplain,
   onRegenerate,
 }: {
   sessionId: string | null;
   live: Live | null;
   onOpen: Open;
+  onExplain: Explain;
   onRegenerate: ((messageId: string) => void) | null;
 }) {
   const messages = useQuery({
@@ -222,6 +279,7 @@ function Thread({
               <Answer
                 message={message}
                 onOpen={onOpen}
+                onExplain={onExplain}
                 onRegenerate={onRegenerate && message.id === regenerable && !live ? () => onRegenerate(message.id) : undefined}
               />
             </div>
@@ -363,6 +421,7 @@ export function ChatView() {
   const [live, setLive] = useState<Live | null>(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<EvidenceTarget | null>(null);
+  const [explained, setExplained] = useState<string | null>(null);
   const current = sessions.data?.find((s) => s.id === selected) ?? sessions.data?.at(-1) ?? null;
   const sessionId = current?.id ?? null;
 
@@ -450,6 +509,7 @@ export function ChatView() {
             sessionId={sessionId}
             live={live}
             onOpen={(ref, kind, label, messageId) => setTarget({ ref, kind, label, messageId })}
+            onExplain={setExplained}
             onRegenerate={busy ? null : (messageId) => void regenerate(messageId)}
           />
         )}
@@ -486,6 +546,14 @@ export function ChatView() {
           </Button>
         </div>
       </form>
+      <ExplanationPanel
+        messageId={explained}
+        onClose={() => setExplained(null)}
+        onOpenEvidence={(evidence) => {
+          setExplained(null);
+          setTarget(evidence);
+        }}
+      />
       <EvidenceDrawer target={target} onClose={() => setTarget(null)} />
     </div>
   );

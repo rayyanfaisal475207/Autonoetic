@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from autonoetic.db.models import Entity, EntityRedirect, IdentityCandidate, IdentityDecision
 from autonoetic.db.outbox import add_event
 from autonoetic.identity.features import canonical_id, member_ids
+from autonoetic.identity.lock import lock_identity
 from autonoetic.identity.policy import load_policy
 from autonoetic.identity.resolver import close_feed_items, decide
 
@@ -86,6 +87,7 @@ def merge_entities(
 ) -> IdentityDecision:
     """Merge ``merge_id``'s person into ``keep_id``'s (both followed to where they redirect
     now). Returns the ``merge`` decision."""
+    lock_identity(session, user_id)  # before any row lock: one identity writer per user
     keep_c, gone_c = canonical_id(session, keep_id), canonical_id(session, merge_id)
     if keep_c == gone_c:
         raise MergeError("already_merged")
@@ -147,6 +149,7 @@ def unmerge_entity(
     session: Session, user_id: UUID, entity_id: UUID, now: datetime, *, actor: str
 ) -> IdentityDecision:
     """Undo the merge that redirected ``entity_id``. Returns the ``unmerge`` decision."""
+    lock_identity(session, user_id)  # before any row lock: one identity writer per user
     entity = session.get(Entity, entity_id, with_for_update=True)  # locks the redirect's owner
     redirect = session.get(EntityRedirect, entity_id)
     if redirect is None or entity is None or entity.status != "merged":

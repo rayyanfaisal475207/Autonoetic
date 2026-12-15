@@ -4,6 +4,10 @@
   vectors (content hash or model mismatch) and delete orphans (vectors with no canonical chunk).
   Each run is recorded in ``reconciliation_runs`` and observed in Prometheus (``record_run``).
 * ``rebuild_user``: drop the user's collection and project every chunk again from PostgreSQL.
+* ``reembed_user`` (REQ-4.8-11, TC-4.3-06; ``autonoetic-admin backfill --store chroma
+  --reembed``): after an embedding model change, project every chunk into the new model's
+  collection, then drop the collections and ``embedding_refs`` of every other model version.
+  Each vector records its model version (ADR 007); retrieval reads only the current one.
 
 **Drift** (REQ-4.8-10) is the share of IDs, in either store, that disagreed:
 ``(missing + stale + orphaned) / (checked + orphaned)``, from the run's own columns
@@ -18,11 +22,11 @@ from datetime import datetime
 from uuid import UUID
 
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import ReconciliationRun, SourceItem
+from autonoetic.db.models import EmbeddingRef, ReconciliationRun, SourceItem
 from autonoetic.metrics import (
     RECONCILIATION_DELETED_ORPHANS,
     RECONCILIATION_DRIFT,
@@ -174,3 +178,40 @@ def rebuild_user(
     with tenant_transaction(engine, user_id) as session:
         items = load_items(session, None, embedder.model_version)
     return project_items(engine, store, embedder, user_id, items, now)
+
+
+@dataclass(frozen=True)
+class ReembedResult:
+    projected: int  # chunks embedded with the current model
+    dropped_collections: tuple[str, ...]  # other model versions' collections
+    removed_refs: int  # their embedding_refs rows
+
+
+def reembed_user(
+    engine: Engine, store: VectorStore, embedder: Embedder, *, user_id: UUID, now: datetime
+) -> ReembedResult:
+    """Re-embed the user's chunks with ``embedder`` and retire every other model version.
+    The new collection is complete before the old ones go, so retrieval on the new model
+    never sees a half-built index; a failure part-way leaves the old collections in place."""
+    projected = rebuild_user(engine, store, embedder, user_id=user_id, now=now)
+    current = chunk_collection(user_id, embedder.model_version)
+    with tenant_transaction(engine, user_id) as session:
+        old = {
+            c
+            for c in session.scalars(
+                select(EmbeddingRef.collection).where(
+                    EmbeddingRef.owner_type == "chunk",
+                    EmbeddingRef.embedding_model_version != embedder.model_version,
+                )
+            )
+            if c != current
+        }
+        removed = session.execute(
+            delete(EmbeddingRef).where(
+                EmbeddingRef.owner_type == "chunk",
+                EmbeddingRef.embedding_model_version != embedder.model_version,
+            )
+        )
+    for collection in sorted(old):
+        store.drop(collection)
+    return ReembedResult(projected, tuple(sorted(old)), int(getattr(removed, "rowcount", 0) or 0))

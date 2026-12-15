@@ -4,13 +4,17 @@
 
       celery -A autonoetic.workers.runtime worker --loglevel=info --concurrency=2
 
+* Graph worker (MVP2 3; queue ``graph``: graph-relevant events and backlog drains)::
+
+      celery -A autonoetic.workers.runtime worker -Q graph --loglevel=info --concurrency=1
+
 * Relay::
 
       python -m autonoetic.workers.runtime relay
 
 * Scheduler (claims due polls and reconciliations, A5; when push is on, push channels due
-  for renewal, MVP2 11; and once a night, one derived-store reconciliation per user,
-  MVP2 3)::
+  for renewal, MVP2 11; once a night, one derived-store reconciliation per user, MVP2 3;
+  with the graph on, a drain for each user with a graph backlog, MVP2 3)::
 
       python -m autonoetic.workers.runtime scheduler
 
@@ -23,6 +27,7 @@ import contextlib
 import logging
 import signal
 import time
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from types import FrameType
@@ -33,9 +38,10 @@ from autonoetic_contracts.events import EventEnvelope
 from celery import Celery
 from celery.signals import after_setup_logger, task_failure, worker_init
 from redis import Redis
-from sqlalchemy import func, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from autonoetic.briefs.triggers import BriefSchedule, pregenerate_due
 from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.clock import system_clock
 from autonoetic.config import Settings, get_settings
@@ -46,6 +52,7 @@ from autonoetic.connectors.config import (
 )
 from autonoetic.db.engine import make_engine
 from autonoetic.db.models import OutboxEvent
+from autonoetic.feedback.store import FeedbackReconciler
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.llm_gateway import build_gateway
 from autonoetic.logging_policy import quiet_http_client_logs
@@ -60,21 +67,28 @@ from autonoetic.metrics import (
 )
 from autonoetic.observability import ContextFilter, JsonFormatter, configure_logging
 from autonoetic.projection.embeddings import Embedder, embedder_from
+from autonoetic.projection.graph.drain import GraphDrainSchedule, drain_user, pending_listing
 from autonoetic.projection.graph.repository import graph_repository_from
 from autonoetic.projection.nightly import TASK as RECONCILE_TASK
 from autonoetic.projection.nightly import (
     NightlySchedule,
-    SqlUserDirectory,
+    SyncUserDirectory,
     nightly_reconcilers,
     reconcile_nightly,
 )
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
 from autonoetic.push.channels import PushConfig, claim_and_request_renewals
-from autonoetic.workers.dispatch import WorkerDeps, dispatch
+from autonoetic.workers.dispatch import GRAPH_EVENTS, WorkerDeps, dispatch, dispatch_graph
 
 TASK = "autonoetic.handle_event"
 QUEUE = "celery"  # Celery's default queue: a Redis list
+# The graph worker's queue (MVP2 3): graph-relevant events and per-user backlog drains, so a
+# slow or stopped Neo4j never holds up parsing, extraction or deletion on the main queue.
+GRAPH_TASK = "autonoetic.handle_graph_event"
+GRAPH_DRAIN_TASK = "autonoetic.drain_graph"
+GRAPH_QUEUE = "graph"
+BRIEF_TASK = "autonoetic.pregenerate_briefs"  # background meeting briefs (MVP2 8)
 
 
 def make_embedder(settings: Settings) -> Embedder:
@@ -142,7 +156,11 @@ def _count_dead_letter(sender: Any = None, args: Any = None, **_: Any) -> None:
     event_type = "unknown"
     if getattr(sender, "name", None) == RECONCILE_TASK:
         event_type = "reconcile_nightly"
-    elif getattr(sender, "name", None) == TASK and args:
+    elif getattr(sender, "name", None) == GRAPH_DRAIN_TASK:
+        event_type = "drain_graph"
+    elif getattr(sender, "name", None) == BRIEF_TASK:
+        event_type = "pregenerate_briefs"
+    elif getattr(sender, "name", None) in (TASK, GRAPH_TASK) and args:
         with contextlib.suppress(ValueError):
             event_type = EventEnvelope.model_validate_json(args[0]).event_type.value
     DEAD_LETTERS.labels(event_type).inc()
@@ -156,6 +174,7 @@ celery_app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     broker_connection_retry_on_startup=True,
+    task_routes={GRAPH_TASK: {"queue": GRAPH_QUEUE}, GRAPH_DRAIN_TASK: {"queue": GRAPH_QUEUE}},
 )
 
 
@@ -185,9 +204,13 @@ def reconcile_nightly_task(self: Any, user_id: str) -> dict[str, float | None]:
     """One user's nightly reconciliation of every derived store; the drift per store, or
     ``None`` where tonight's run was already done."""
     deps = worker_deps()
+    reconcilers = [
+        *nightly_reconcilers(deps.engine, deps.vectors, deps.embedder, deps.graph),
+        FeedbackReconciler(deps.engine, deps.embedder),  # MVP2 10 rebuild-and-compare
+    ]
     results = reconcile_nightly(
         deps.engine,
-        nightly_reconcilers(deps.engine, deps.vectors, deps.embedder, deps.graph),
+        reconcilers,
         user_id=UUID(user_id),
         now=deps.clock.now(),
     )
@@ -198,23 +221,90 @@ def request_reconciliation(user_id: UUID) -> None:
     celery_app.send_task(RECONCILE_TASK, args=[str(user_id)])
 
 
-def nightly_schedule_from(settings: Settings) -> NightlySchedule | None:
-    """The scheduler's nightly reconciliation, or ``None`` (logged) without a directory
-    login to list users."""
-    if not settings.reconcile_directory_url:
-        logging.getLogger(__name__).warning(
-            "nightly reconciliation is off: AUTONOETIC_RECONCILE_DIRECTORY_URL is not set"
-        )
-        return None
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name=GRAPH_TASK,
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=64,
+    retry_jitter=True,
+    max_retries=5,
+)
+def handle_graph_event(self: Any, envelope_json: str) -> list[str]:
+    return dispatch_graph(worker_deps(), EventEnvelope.model_validate_json(envelope_json))
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name=GRAPH_DRAIN_TASK,
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=3,
+)
+def drain_graph_task(self: Any, user_id: str) -> dict[str, Any]:
+    """One user's graph backlog; Neo4j still down is not a failure (the rows stay pending)."""
+    deps = worker_deps()
+    if deps.graph is None or not deps.graph.enabled:
+        return {"status": "disabled"}
+    result, residue = drain_user(
+        deps.engine, deps.graph, user_id=UUID(user_id), now=deps.clock.now()
+    )
+    return {
+        "status": result.status,
+        "written": result.written,
+        "pending": result.pending,
+        "deletion_residue": residue,
+    }
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name=BRIEF_TASK,
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=3,
+)
+def pregenerate_briefs_task(self: Any, user_id: str) -> list[str]:
+    """One user's background briefs for meetings in the next 24 hours (MVP2 8)."""
+    deps = worker_deps()
+    gateway = deps.gateway or build_gateway(get_settings(), clock=deps.clock)
+    made = pregenerate_due(deps.engine, gateway, deps.clock, user_id=UUID(user_id))
+    return [str(b) for b in made]
+
+
+def request_briefs(user_id: UUID) -> None:
+    celery_app.send_task(BRIEF_TASK, args=[str(user_id)])
+
+
+def request_graph_drain(user_id: UUID) -> None:
+    celery_app.send_task(GRAPH_DRAIN_TASK, args=[str(user_id)], queue=GRAPH_QUEUE)
+
+
+def nightly_schedule_from(settings: Settings, engine: Engine) -> NightlySchedule:
+    """The scheduler's nightly reconciliation; users are listed with ``sync_user_ids()``."""
     return NightlySchedule(
-        SqlUserDirectory(make_engine(settings.reconcile_directory_url)),
+        SyncUserDirectory(engine),
         request_reconciliation,
         hour_utc=settings.reconcile_nightly_hour_utc,
     )
 
 
-def publish(event: EventEnvelope) -> None:
-    celery_app.send_task(TASK, args=[event.model_dump_json()])
+def publisher(send_task: Any, *, graph_enabled: bool) -> Callable[[EventEnvelope], None]:
+    """Every event to the main queue; with the graph on, graph-relevant events also to queue
+    ``graph``. A failed second send fails the publish: the relay retries both, and consumer
+    offsets skip the copy the main queue already had."""
+
+    def publish(event: EventEnvelope) -> None:
+        body = event.model_dump_json()
+        send_task(TASK, args=[body])
+        if graph_enabled and event.event_type in GRAPH_EVENTS:
+            send_task(GRAPH_TASK, args=[body], queue=GRAPH_QUEUE)
+
+    return publish
 
 
 def observe_outbox(engine: Any, *, now: Any, redis: Redis | None = None) -> None:
@@ -228,7 +318,8 @@ def observe_outbox(engine: Any, *, now: Any, redis: Redis | None = None) -> None
     OUTBOX_BACKLOG.set(count)
     OUTBOX_OLDEST_SECONDS.set(max((now - oldest).total_seconds(), 0.0) if oldest else 0.0)
     if redis is not None:
-        QUEUE_DEPTH.labels(QUEUE).set(int(redis.llen(QUEUE)))
+        for queue in (QUEUE, GRAPH_QUEUE):
+            QUEUE_DEPTH.labels(queue).set(int(redis.llen(queue)))
 
 
 def run_relay(poll_s: float = 1.0) -> None:
@@ -237,6 +328,7 @@ def run_relay(poll_s: float = 1.0) -> None:
     serve(settings.relay_metrics_port)
     engine = make_engine(settings.relay_database_url)
     redis = Redis.from_url(settings.redis_url)
+    publish = publisher(celery_app.send_task, graph_enabled=settings.graph_enabled)
     stopping = False
 
     def stop(_signum: int, _frame: FrameType | None) -> None:
@@ -259,7 +351,13 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     configure_logging()
     serve(settings.scheduler_metrics_port)
     engine = make_engine(settings.sync_database_url)
-    nightly = nightly_schedule_from(settings)
+    nightly = nightly_schedule_from(settings, engine)
+    graph_drain = (
+        GraphDrainSchedule(pending_listing(engine), request_graph_drain)
+        if settings.graph_enabled
+        else None
+    )
+    briefs = BriefSchedule(SyncUserDirectory(engine).user_ids, request_briefs)
     stopping = False
 
     def stop(_signum: int, _frame: FrameType | None) -> None:
@@ -270,12 +368,22 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     signal.signal(signal.SIGINT, stop)
     while not stopping:
         claim_and_request(engine, now=system_clock.now())
-        if nightly is not None:
+        try:
+            briefs.tick(system_clock.now())  # background briefs, hourly (MVP2 8)
+        except Exception as exc:  # noqa: BLE001 - polling goes on; retried next hour
+            logging.getLogger(__name__).warning("brief scheduling failed: %s", type(exc).__name__)
+        try:
+            nightly.tick(system_clock.now())
+        except Exception as exc:  # noqa: BLE001 - polling goes on; retried next round
+            logging.getLogger(__name__).warning(
+                "nightly reconciliation request failed: %s", type(exc).__name__
+            )
+        if graph_drain is not None:
             try:
-                nightly.tick(system_clock.now())
-            except Exception as exc:  # noqa: BLE001 - polling goes on; retried next round
+                graph_drain.tick(system_clock.now())
+            except Exception as exc:  # noqa: BLE001 - polling goes on; the backlog is durable
                 logging.getLogger(__name__).warning(
-                    "nightly reconciliation request failed: %s", type(exc).__name__
+                    "graph drain scan failed: %s", type(exc).__name__
                 )
         if settings.push_enabled:
             try:

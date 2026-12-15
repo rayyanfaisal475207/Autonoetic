@@ -38,12 +38,13 @@ function stubStream(frames: object[]) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ChatView", () => {
-  it("streams an answer, then shows it with a citation chip and feedback", async () => {
+  it("streams an answer, then shows it with a citation chip and feedback that can be undone", async () => {
     let messages: ChatMessage[] = [];
     const calls = mockApi({
       "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
       "GET /api/v1/chat/sessions/s1/messages": () => ({ status: 200, body: messages }),
-      "POST /api/v1/feedback": { status: 200, body: { id: "f1", target_type: "message", target_id: "m2", feedback_type: "relevant", handler_status: "pending", result: {}, replayed: false } },
+      "POST /api/v1/feedback": { status: 200, body: { id: "f1", target_type: "message", target_id: "m2", feedback_type: "relevant", handler_status: "pending", result: {}, replayed: false, undo_until: "2999-01-01T00:00:00Z" } },
+      "POST /api/v1/feedback/f1/undo": { status: 200, body: { id: "u1", target_type: "message", target_id: "m2", feedback_type: "undo", handler_status: "applied", result: { undone_id: "f1", restored: "not_relevant" }, replayed: false } },
     });
     stubStream([
       { event: "run.started", run_id: "r1", workflow: "cross_source_qa" },
@@ -69,6 +70,18 @@ describe("ChatView", () => {
     const feedback = calls.find((c) => c.path === "/api/v1/feedback")!;
     expect(feedback.body).toEqual({ target_type: "message", target_id: "m2", feedback_type: "relevant" });
     expect(feedback.idempotencyKey).toBeTruthy();
+
+    // Undo within ten minutes: the earlier rating counts again, and the question is back.
+    expect(await screen.findByText("Thanks for the feedback.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo your rating of this answer" }));
+    expect(await screen.findByText("Undone. Your earlier rating of this answer counts again: not useful.")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(screen.getByRole("button", { name: "Yes" })).toBeInTheDocument();
+    const undo = calls.find((c) => c.path === "/api/v1/feedback/f1/undo")!;
+    expect(undo.method).toBe("POST");
+    expect(undo.idempotencyKey).toBeTruthy();
   });
 
   it("labels each statement's kind of information and its uncertainty, conflict and stale markers", async () => {
@@ -211,5 +224,33 @@ describe("ChatView", () => {
     expect(screen.getAllByText("The midterm is on Saturday 14 March 2026.")).toHaveLength(2);
     expect(screen.getAllByText("When is the midterm?", { selector: "p" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Regenerate" })).toHaveLength(1);
+  });
+
+  it("shows disclosures under the answer and opens Why this answer", async () => {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    mockApi({
+      "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
+      "GET /api/v1/chat/sessions/s1/messages": {
+        status: 200,
+        body: [question, answer({ disclosures: ["missing_access", "stale"], flags: ["graph_unavailable"] })],
+      },
+      "GET /api/v1/answers/m2/explanation": {
+        status: 200,
+        body: {
+          message_id: "m2", status: "answered", claims: [], evidence: [], withheld: 0, paths: [], paths_dropped: 0,
+          retrievers: ["structured", "graph"], flags: ["graph_unavailable"], disclosures: [], blocked: [], why_not: [], model_calls: 0,
+        },
+      },
+    });
+    renderWithQuery(<ChatView />);
+    const about = await screen.findByRole("list", { name: "About this answer" });
+    expect(within(about).getByText(/Some of your sources could not be used/)).toBeInTheDocument();
+    expect(within(about).getByText(/may be out of date/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Why this answer?" }));
+    expect(await screen.findByRole("heading", { name: "Why this answer" })).toBeInTheDocument();
+    expect(await screen.findByText("Retrievers: structured · graph")).toBeInTheDocument();
+    expect(screen.getByText("(graph unavailable: answered from PostgreSQL paths)")).toBeInTheDocument();
   });
 });

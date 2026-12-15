@@ -52,10 +52,84 @@ class EventType(StrEnum):
     DELETION_REQUESTED = "deletion.requested"
     DELETION_COMPLETED = "deletion.completed"
     CONFIG_FROZEN = "config.frozen"
+    # 1.6.0 (MVP2 2): a conflict group opened and resolved; payloads below.
+    CONFLICT_OPENED = "conflict.opened"
+    CONFLICT_RESOLVED = "conflict.resolved"
 
 
 PayloadScalar = str | int | float | bool | None
 PayloadValue = PayloadScalar | list[PayloadScalar]
+
+
+class ConflictGroupKind(StrEnum):
+    """Why a conflict group exists (``conflict_groups.kind``)."""
+
+    VALUE_CONFLICT = "value_conflict"
+    CORRECTION_CHALLENGED = "correction_challenged"
+    BELOW_USER_CONFIRMED = "below_user_confirmed"
+    CORROBORATED_CHALLENGER = "corroborated_challenger"
+
+
+class ConflictGroupResolution(StrEnum):
+    """How a conflict group was closed (``conflict_groups.resolution``)."""
+
+    AUTHORITY = "authority"
+    RECENCY = "recency"
+    CORROBORATION = "corroboration"
+    USER_CORRECTION = "user_correction"
+    EVIDENCE_CHANGED = "evidence_changed"
+    CORRECTION_UNDONE = "correction_undone"
+
+
+ReasonCode = Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]{0,63}$")]
+# ``facts.claim_key``: a SHA-256 hex digest of subject, predicate and qualifier (``facts``).
+ClaimKey = Annotated[str, Field(min_length=1, max_length=MAX_PAYLOAD_STRING)]
+PredicateName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+ConflictVersionIds = Annotated[list[UUID], Field(min_length=1, max_length=64)]
+
+
+class _ConflictPayload(BaseModel):
+    """IDs, the claim key (a SHA-256), the predicate and codes only: no value or excerpt
+    text. The values involved are named by their fact version IDs."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    group_id: UUID
+    fact_id: UUID
+    claim_key: ClaimKey
+    predicate: PredicateName
+    kind: ConflictGroupKind
+    version_ids: ConflictVersionIds
+
+    def to_payload(self) -> dict[str, PayloadValue]:
+        """The envelope's payload: UUIDs as strings, enums as their values."""
+        data: dict[str, PayloadValue] = self.model_dump(mode="json")
+        return data
+
+
+class ConflictOpenedPayload(_ConflictPayload):
+    """``conflict.opened``: a fact's values disagree and a conflict group started. A group the
+    hierarchy decided at once is opened and resolved in the same transaction."""
+
+    reason_code: ReasonCode  # the opening reason (``conflict_groups.opened_reason``)
+    needs_review: bool
+
+
+class ConflictResolvedPayload(_ConflictPayload):
+    """``conflict.resolved``: the group closed, with how and why, and what is current now."""
+
+    opened_reason: ReasonCode
+    resolution: ConflictGroupResolution
+    reason_code: ReasonCode  # the selection reason (``conflict_groups.resolved_reason``)
+    selected_version_id: UUID | None
+
+
+EVENT_PAYLOADS: dict[EventType, type[_ConflictPayload]] = {
+    EventType.CONFLICT_OPENED: ConflictOpenedPayload,
+    EventType.CONFLICT_RESOLVED: ConflictResolvedPayload,
+}
+"""Event types whose payload has a typed model (1.6.0+). The envelope checks these payloads;
+every other type keeps the generic IDs-and-enums payload."""
 
 
 def event_idempotency_key(event_type: EventType, aggregate_id: UUID, aggregate_version: int) -> str:
@@ -97,6 +171,13 @@ class EventEnvelope(BaseModel):
                         "event payloads carry IDs and enums, never content text"
                     )
         return value
+
+    @model_validator(mode="after")
+    def _typed_payload_matches(self) -> "EventEnvelope":
+        model = EVENT_PAYLOADS.get(self.event_type)
+        if model is not None:
+            model.model_validate(self.payload)
+        return self
 
     @model_validator(mode="after")
     def _idempotency_key_matches(self) -> "EventEnvelope":

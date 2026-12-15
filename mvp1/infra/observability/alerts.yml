@@ -55,3 +55,18 @@ groups:
         labels: { severity: page }
         annotations:
           summary: "Reconciliation found a derived store over 0.5% out of step, or residue of deleted data"
+
+      # MVP2 3: the graph is not catching up with PostgreSQL. Either items wait in
+      # projection_status (Neo4j down or refusing writes) or graph events wait in queue "graph"
+      # (the graph worker is down: then the backlog gauge stays 0, because nothing was tried).
+      # Answers keep working on the PostgreSQL fallback, so a ticket, not a page; deletions
+      # done meanwhile stay unverified for the graph until it drains. Found necessary on the
+      # Compose walk-through (mvp2/evidence/mvp2-3-neo4j.md). 30 minutes is provisional.
+      - alert: GraphBacklogNotDraining
+        expr: |
+          max(autonoetic_graph_projection_backlog) > 0
+          or max(autonoetic_queue_depth{queue="graph"}) > 0
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The graph backlog or the graph queue has not been empty for 30 minutes"

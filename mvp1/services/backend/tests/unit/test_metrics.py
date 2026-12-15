@@ -7,11 +7,12 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from autonoetic_contracts.events import EventType
 from prometheus_client import REGISTRY
 
 from autonoetic.llm_gateway.sinks import METRICS
 from autonoetic.llm_gateway.types import CallRecord, Outcome
-from autonoetic.metrics import regressions, reset_multiprocess_dir
+from autonoetic.metrics import DEAD_LETTER_TASKS, regressions, reset_multiprocess_dir
 from autonoetic.observability import (
     ContextFilter,
     JsonFormatter,
@@ -97,6 +98,18 @@ def test_each_model_call_counts_its_latency_and_tokens_with_codes_only() -> None
         sample("autonoetic_model_tokens_total", route="answer", direction="output") == tokens + 30
     )
     assert sample("autonoetic_model_call_duration_seconds_count", **labels) == seconds + 1
+
+
+def test_every_dead_letter_series_exists_before_the_first_dead_letter() -> None:
+    # Found on the Compose stack (MVP2 3 walk-through): the first deletion.requested dead
+    # letter appeared as a new series at 1, increase() read 0 and DeadLetters stayed quiet.
+    names = [e.value for e in EventType] + list(DEAD_LETTER_TASKS)
+    missing = [
+        n
+        for n in names
+        if REGISTRY.get_sample_value("autonoetic_dead_letters_total", {"event_type": n}) is None
+    ]
+    assert missing == []
 
 
 def test_a_worker_start_empties_the_multiprocess_directory_but_keeps_it(

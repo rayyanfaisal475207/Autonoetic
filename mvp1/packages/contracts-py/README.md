@@ -7,6 +7,7 @@ Shared Pydantic contracts for every Autonoetic service, tool and test (Foundatio
 | `enums` | Shared enums: claim status, stability, verification, retention tier, info type, source authority, connection and retained-data states, sensitivity, privacy level, data class |
 | `errors` | `ProblemDetails` (RFC 9457 `application/problem+json`), stable `ErrorCode`s, the shared `ErrorClass` and `classify_http_status`, retry constants |
 | `events` | `EventEnvelope` for outbox → queue events, the `EventType` catalogue and the idempotency-key rule |
+| `events` (MVP 2) | `conflict.opened` / `conflict.resolved` with typed payloads (`ConflictOpenedPayload`, `ConflictResolvedPayload`), checked by the envelope |
 | `sse` | Chat and job-status server-sent events, workflow identifiers |
 | `connectors` | `SourceItemEnvelope` returned by every connector's `normalize()`, with participants as raw identity observations |
 | `ids` | UUIDv7 canonical IDs, UUIDv5 chunk IDs, `sha256:` content hashes |

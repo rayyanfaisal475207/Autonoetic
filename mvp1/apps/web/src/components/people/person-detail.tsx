@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { PanelError, Pending } from "@/components/panel-state";
 import {
@@ -31,6 +31,15 @@ export function PersonDetail({ entityId }: { entityId: string }) {
   const [deleting, setDeleting] = useState(false);
   const [splitting, setSplitting] = useState<Detail["merged_entities"][number] | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // The button that opened a dialog: focus goes back to it when the dialog closes without
+  // acting (the dialogs have no Radix trigger, so Radix alone would leave focus on the page).
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const returnFocus = (event: Event) => {
+    if (opener.current?.isConnected) {
+      event.preventDefault();
+      opener.current.focus();
+    }
+  };
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["people"] });
     void queryClient.invalidateQueries({ queryKey: queryKeys.identityReview });
@@ -158,7 +167,10 @@ export function PersonDetail({ entityId }: { entityId: string }) {
                 <span className="font-medium">{m.display_name}</span>
                 <span className="text-muted-foreground">merged {formatWhen(m.merged_at)}</span>
                 <Button size="sm" variant="outline" className="ml-auto" disabled={unmerge.isPending}
-                  onClick={() => setSplitting(m)}>
+                  onClick={(e) => {
+                    opener.current = e.currentTarget;
+                    setSplitting(m);
+                  }}>
                   Unmerge {m.display_name}
                 </Button>
               </li>
@@ -189,7 +201,10 @@ export function PersonDetail({ entityId }: { entityId: string }) {
           <p className="text-sm">
             Removes the person, everyone merged into them and everything cited about them. Your documents stay.
           </p>
-          <Button variant="destructive" className="w-fit" disabled={remove.isPending} onClick={() => setDeleting(true)}>
+          <Button variant="destructive" className="w-fit" disabled={remove.isPending} onClick={(e) => {
+            opener.current = e.currentTarget;
+            setDeleting(true);
+          }}>
             Delete {data.display_name}
           </Button>
           {remove.isError ? <p role="alert" className="text-sm text-destructive">{describeError(remove.error)}</p> : null}
@@ -197,7 +212,7 @@ export function PersonDetail({ entityId }: { entityId: string }) {
       ) : null}
 
       <AlertDialog open={splitting !== null} onOpenChange={(open) => (open ? null : setSplitting(null))}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={returnFocus}>
           <AlertDialogTitle>Unmerge {splitting?.display_name}?</AlertDialogTitle>
           <AlertDialogDescription>
             They become a separate person again, with the names, addresses and facts they had before the merge.
@@ -210,7 +225,7 @@ export function PersonDetail({ entityId }: { entityId: string }) {
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={deleting} onOpenChange={setDeleting}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={returnFocus}>
           <AlertDialogTitle>Delete {data.display_name}?</AlertDialogTitle>
           <AlertDialogDescription>
             Autonoetic forgets this person, their names and addresses, and the facts and commitments about them, and

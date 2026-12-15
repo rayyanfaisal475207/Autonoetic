@@ -51,6 +51,17 @@ function source(s: State) {
   };
 }
 
+// Explanation trust (MVP2 10): one week of suggestion ratings, no answer ratings yet.
+const TRUST = {
+  explanation_types: [
+    { explanation_type: "answer", trust: 0.5, ratings: 0, convincing: 0, partial: 0, not_convincing: 0, weeks: [] },
+    {
+      explanation_type: "suggestion", trust: 0.625, ratings: 2, convincing: 1, partial: 1, not_convincing: 0,
+      weeks: [{ week: "2026-11-23", trust: 0.625, ratings: 2, convincing: 1, partial: 1, not_convincing: 0 }],
+    },
+  ],
+};
+
 async function mockApi(page: Page, s: State) {
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -76,6 +87,7 @@ async function mockApi(page: Page, s: State) {
       Object.assign(s.profile, request.postDataJSON());
       return json(200, s.profile);
     }
+    if (path === "/api/v1/feedback/trust") return productActive(s) ? json(200, TRUST) : consentRequired();
     if (path === "/api/v1/sessions") return json(200, s.sessions);
     if (path === "/api/v1/sessions/revoke-others") {
       const count = s.sessions.filter((x) => !x.current).length;
@@ -125,6 +137,12 @@ test("settings: profile, sessions and consents are accessible and save", async (
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
   await expect(page.getByText("This device")).toBeVisible();
+  const trust = page.getByRole("region", { name: "Explanation trust" });
+  await expect(trust.getByRole("region", { name: "Answers" })).toContainText("No ratings yet");
+  await expect(trust.getByRole("region", { name: "Suggestions" })).toContainText(
+    "Trust 63% from 2 ratings: 1 convincing, 1 partly convincing, 0 not convincing.",
+  );
+  await expect(trust.getByRole("table", { name: "Suggestions: trust week by week" })).toContainText("23 Nov 2026");
   await expectAccessible(page);
 
   await page.getByLabel("Display name").fill("Ayesha Malik");

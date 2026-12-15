@@ -18,6 +18,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from autonoetic_contracts.events import EventType
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
     REGISTRY,
@@ -97,6 +98,12 @@ DEAD_LETTERS = Counter(
     "Events whose task failed for the last time (retries exhausted), by event type.",
     ["event_type"],
 )
+# Every series exists at 0 from the start: a series first seen at 1 has no increase(), so the
+# DeadLetters alert would miss the first dead letter of each event type after a restart. The
+# names besides the event types are the worker's own tasks (workers/runtime.py).
+DEAD_LETTER_TASKS = ("reconcile_nightly", "drain_graph", "pregenerate_briefs", "unknown")
+for _event_type in (*(e.value for e in EventType), *DEAD_LETTER_TASKS):
+    DEAD_LETTERS.labels(_event_type)
 OUTBOX_BACKLOG = Gauge(
     "autonoetic_outbox_backlog",
     "Outbox events committed but not yet published.",
@@ -145,9 +152,31 @@ GRAPH_REVALIDATION_DROPS = Counter(
     "Graph IDs that PostgreSQL did not confirm for the caller (stale, deleted, or not the"
     " caller's).",
 )
+GRAPH_PROJECTION_ITEMS = Counter(
+    "autonoetic_graph_projection_items",
+    "Graph nodes and edges handled by the projector, by outcome (written, removed, pending:"
+    " left for the drain because Neo4j was off or down).",
+    ["outcome"],
+)
+for _outcome in ("written", "removed", "pending"):
+    GRAPH_PROJECTION_ITEMS.labels(_outcome)
+GRAPH_FALLBACKS = Counter(
+    "autonoetic_graph_fallback_traversals",
+    "Graph traversals answered by the PostgreSQL fallback, by reason (disabled: the capability"
+    " is off; unavailable: Neo4j is down).",
+    ["reason"],
+)
+for _reason in ("disabled", "unavailable"):
+    GRAPH_FALLBACKS.labels(_reason)
+GRAPH_PROJECTION_BACKLOG = Gauge(
+    "autonoetic_graph_projection_backlog",
+    "Graph items pending in projection_status: not yet written to Neo4j (off or down). The"
+    " scheduler sets it every poll; the graph worker drains it.",
+    multiprocess_mode="max",
+)
 # Reconciliation of the derived stores (REQ-4.8-10): drift per run is
 # (missing + stale + orphaned) / (checked + orphaned); the alert reads the 0.005 bucket.
-RECONCILIATION_STORES = ("chroma", "neo4j")
+RECONCILIATION_STORES = ("chroma", "neo4j", "feedback")
 RECONCILIATION_RUNS = Counter(
     "autonoetic_reconciliation_runs",
     "Reconciliation runs per derived store and outcome (succeeded, skipped: already done"

@@ -109,7 +109,17 @@ test("connections: pick Drive files in the Picker, see their status and disconne
   await page.getByRole("button", { name: "Select files from Google Drive" }).click();
   const popup = await popupOpened;
   // COOP same-origin-allow-popups keeps the opener, so the Picker can answer.
-  await popup.getByRole("button", { name: "Select" }).click();
+  // The Picker closes itself as it answers, sometimes before the click has finished: a
+  // "target closed" error then means the click worked, so it is accepted only once the
+  // popup really has closed.
+  const closed = popup.waitForEvent("close");
+  await popup
+    .getByRole("button", { name: "Select" })
+    .click()
+    .catch((error: unknown) => {
+      if (!popup.isClosed()) throw error;
+    });
+  await closed;
   await expect(page.getByText("Added 1 file. Reading it now.")).toBeVisible();
   expect(state.picked).toEqual([{ account_id: "acc1", file_ids: ["plan01"], authority_tag: "authoritative" }]);
   await expect(page.getByRole("listitem").filter({ hasText: "Project plan" })).toContainText("Authoritative");

@@ -11,12 +11,20 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from autonoetic_contracts.enums import DataClass
+from autonoetic_contracts.enums import DataClass, SourcePurpose
 from autonoetic_contracts.ids import uuid7
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 
+from autonoetic.agents import (
+    AgentRole,
+    PostgresAgentStore,
+    RunMode,
+    RunNotResumableError,
+    agent_config,
+    inject_context,
+)
 from autonoetic.api.app import create_app
 from autonoetic.auth.service import login
 from autonoetic.clock import SimulatedClock
@@ -27,9 +35,11 @@ from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.ingestion.service import upload_document
 from autonoetic.policy.context import AuthContext
+from autonoetic.policy.enforcer import PolicyEnforcer
 from autonoetic.projection.graph.model import NodeLabel, RelType
 from autonoetic.projection.graph.repository import GraphConflictError, GraphRepository
 from autonoetic.projection.graph.revalidate import revalidate_refs
+from tests.agent_helpers import Harness, Script, all_tools
 from tests.docs_fixtures import text_pdf
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
 from tests.integration.neo4j_helpers import Neo4jServer, connect
@@ -91,6 +101,24 @@ EMPTY_TENANT_TABLES = (
     "identity_candidates",
     "identity_decisions",
     "entity_redirects",
+    "agent_checkpoints",
+    "agent_tool_calls",
+    "relationships",
+    "relationship_evidence",
+    "conflict_groups",
+    "fact_corrections",
+    "google_identity",
+    "projection_status",
+    "conflict_resolutions",
+    "meeting_briefs",
+    "brief_items",
+    "brief_item_evidence",
+    "brief_feedback",
+    "query_signatures",
+    "query_signature_examples",
+    "retrieval_feedback_weights",
+    "explanation_trust",
+    "suggestion_acceptance",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -354,6 +382,303 @@ def test_identity_decisions_are_append_only(
         )
 
 
+def test_agent_runs_checkpoints_and_tool_calls_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 8 (0034): an agent run of A's, paused with checkpoints and tool calls, is invisible
+    to B; B can't attach a checkpoint or tool call to it, nor resume it."""
+    a, b = tenants
+    clock = SimulatedClock(START)
+
+    def decide(view: Any) -> dict[str, Any]:
+        if not any(o["kind"] == "tool" for o in view["observations"]):
+            return {"kind": "tool", "tool": "draft_plan"}
+        return {"kind": "confirm", "confirmation": "ADD_REMINDER"}
+
+    h = Harness(
+        store=PostgresAgentStore(database.app),
+        clock=clock,
+        script=Script(decide),
+        tools=all_tools(),
+        engine=database.app,
+    )
+    version, config = agent_config(AgentRole.PLANNING, RunMode.INTERACTIVE)
+    with tenant_transaction(database.app, a.user_id) as session:
+        enforcer = PolicyEnforcer(session, AuthContext(a.user_id, a.user_id, DataClass.SYNTHETIC))
+        ctx = inject_context(
+            enforcer,
+            run_id=uuid4(),
+            role=AgentRole.PLANNING,
+            mode=RunMode.INTERACTIVE,
+            purpose=SourcePurpose.CHAT,
+            config_version=version,
+        )
+    assert h.runner.start(ctx, {"goal": "g1"}, config=config).status == "paused"
+    run = ctx.run_id
+    with tenant_transaction(database.app, b.user_id) as session:
+        for table, column in (
+            ("agent_runs", "id"),
+            ("agent_checkpoints", "run_id"),
+            ("agent_tool_calls", "run_id"),
+            ("decision_traces", "run_id"),
+        ):
+            sql = f"SELECT count(*) FROM {table} WHERE {column} = :r"
+            assert session.execute(text(sql), {"r": run}).scalar_one() == 0, table
+    for owner in (a.user_id, b.user_id):  # B's own ID fails the key, A's fails RLS
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+            session.execute(
+                text(
+                    "INSERT INTO agent_checkpoints (id, user_id, run_id, seq, node, state,"
+                    " counters, created_at) VALUES (gen_random_uuid(), :u, :r, 99, 'decide',"
+                    " '{}', '{}', now())"
+                ),
+                {"u": owner, "r": run},
+            )
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+            session.execute(
+                text(
+                    "INSERT INTO agent_tool_calls (id, user_id, run_id, step, role, tool, outcome,"
+                    " created_at) VALUES (gen_random_uuid(), :u, :r, 1, 'planning', 'draft_plan',"
+                    " 'ok', now())"
+                ),
+                {"u": owner, "r": run},
+            )
+    with pytest.raises(RunNotResumableError):
+        h.runner.resume(b.user_id, run, confirmed=True)
+    assert PostgresAgentStore(database.app).history(b.user_id, run) == []
+    assert len(PostgresAgentStore(database.app).history(a.user_id, run)) == 5
+
+
+def _versioned_fact(database: Database, owner: Tenant, subject: object) -> tuple[object, object]:
+    """A fact with one current version of the owner's, written as the table owner."""
+    with database.owner.begin() as conn:
+        fact = conn.execute(
+            text(
+                "INSERT INTO facts (id, user_id, subject_entity_id, predicate, claim_key,"
+                " group_status, created_at, updated_at) VALUES (gen_random_uuid(), :u, :s,"
+                " 'supervised_by', 'k-' || gen_random_uuid(), 'resolved', now(), now())"
+                " RETURNING id"
+            ),
+            {"u": owner.user_id, "s": subject},
+        ).scalar_one()
+        version = conn.execute(
+            text(
+                "INSERT INTO fact_versions (id, user_id, fact_id, value, value_display, value_hash,"
+                " info_type, evidence_time, claim_status, claim_stability, verification,"
+                " retention_tier, source_authority, source_reliability, confidence,"
+                " selection_reason_code, created_by, created_at) VALUES (gen_random_uuid(), :u,"
+                " :f, '{}'::jsonb, 'x', 'h', 'asserted_fact', now(), 'current', 'stable',"
+                " 'user_confirmed', 'durable', 'user_correction', 1, 1, 'USER_CORRECTION', 'user',"
+                " now()) RETURNING id"
+            ),
+            {"u": owner.user_id, "f": fact},
+        ).scalar_one()
+    return fact, version
+
+
+_RELATIONSHIP = (
+    "INSERT INTO relationships (id, user_id, relationship_key, owner_entity_id,"
+    " subject_entity_id, predicate, object_entity_id, rel_status, version_no, is_latest,"
+    " fact_id, source_authority, selection_reason_code, created_by, created_at)"
+    " VALUES (gen_random_uuid(), :u,"
+    " 'sha256:' || encode(sha256(gen_random_uuid()::text::bytea), 'hex'), :s, :s, 'supervised_by', :o,"
+    " 'current', 1, true, :f, 'direct_participant', 'FIRST_EVIDENCE', 'system', now())"
+    " RETURNING id"
+)
+
+
+def test_relationship_and_conflict_rows_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 2: a relationship, conflict group or correction can't name another user's entity,
+    fact or version."""
+    a, b = tenants
+    ali, sara = _person(database, a, "Ali Raza"), _person(database, a, "Sara Iqbal")
+    theirs = _person(database, b, "Omar Shah")
+    my_fact, _ = _versioned_fact(database, a, ali)
+    their_fact, their_version = _versioned_fact(database, b, theirs)
+    attempts = (
+        (_RELATIONSHIP, {"u": a.user_id, "s": ali, "o": theirs, "f": my_fact}),
+        (_RELATIONSHIP, {"u": a.user_id, "s": ali, "o": sara, "f": their_fact}),
+        (
+            "INSERT INTO conflict_groups (id, user_id, fact_id, kind, status, needs_review,"
+            " opened_reason, version_ids, opened_at) VALUES (gen_random_uuid(), :u, :f,"
+            " 'value_conflict', 'open', true, 'UNRESOLVED_CONFLICT', ARRAY[:v]::uuid[], now())",
+            {"u": a.user_id, "f": their_fact, "v": their_version},
+        ),
+        (
+            "INSERT INTO fact_corrections (id, user_id, fact_id, correction_version_id,"
+            " previous_group_status, previous_states, created_at, undo_until)"
+            " VALUES (gen_random_uuid(), :u, :f, :v, 'resolved', '[]'::jsonb, now(),"
+            " now() + interval '10 minutes')",
+            {"u": a.user_id, "f": my_fact, "v": their_version},
+        ),
+    )
+    for statement, params in attempts:
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+            session.execute(text(statement), params)
+    # A's own relationship is fine, and B sees none of it.
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(_RELATIONSHIP), {"u": a.user_id, "s": ali, "o": sara, "f": my_fact})
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert session.execute(text("SELECT count(*) FROM relationships")).scalar_one() == 0
+
+
+def test_feedback_rerank_rows_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 10: a signature, example, weight, trust or acceptance row is its user's only; a
+    weight can't hang on another user's signature."""
+    a, b = tenants
+    sig = uuid4()
+    signature = (
+        "INSERT INTO query_signatures (id, user_id, model_version, centroid, example_count,"
+        " created_at, updated_at) VALUES (:s, :u, 'hash-v1-256', ARRAY[1.0, 0.0], 1, now(), now())"
+    )
+    weight = (
+        "INSERT INTO retrieval_feedback_weights (user_id, signature_id, scope, item_key, pos, neg,"
+        " updated_at) VALUES (:u, :s, 'item', 'item:x', 0, 1, now())"
+    )
+    trust = (
+        "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial, no,"
+        " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 1, 0, 0, now())"
+    )
+    accepted = (
+        "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed, dismissed,"
+        " updated_at) VALUES (:u, 'meeting_prep_due', DATE '2026-12-07', 1, 0, 0, now())"
+    )
+    with tenant_transaction(database.app, a.user_id) as session:
+        for statement in (signature, weight, trust, accepted):
+            session.execute(text(statement), {"u": a.user_id, "s": sig})
+    for statement, params in (
+        (weight, {"u": b.user_id, "s": sig}),  # B's weight on A's signature
+        (signature, {"u": a.user_id, "s": uuid4()}),  # B writing as A
+        (trust, {"u": a.user_id, "s": None}),
+        (accepted, {"u": a.user_id, "s": None}),
+    ):
+        with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+            session.execute(text(statement), params)
+    with tenant_transaction(database.app, b.user_id) as session:
+        for table in (
+            "query_signatures",
+            "retrieval_feedback_weights",
+            "explanation_trust",
+            "suggestion_acceptance",
+        ):
+            assert session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+        # ...and can't change or remove A's rows either.
+        changed = session.execute(text("UPDATE suggestion_acceptance SET accepted = 9")).rowcount  # type: ignore[attr-defined]
+        assert changed == 0
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text("DELETE FROM query_signatures WHERE id = :s"), {"s": sig})
+        session.execute(text("DELETE FROM explanation_trust"))
+        assert session.execute(text("SELECT accepted FROM suggestion_acceptance")).scalar_one() == 1
+        session.execute(text("DELETE FROM suggestion_acceptance"))
+        assert (
+            session.execute(text("SELECT count(*) FROM retrieval_feedback_weights")).scalar_one()
+            == 0
+        )  # cascaded from the signature
+
+
+def test_an_undo_names_only_its_own_users_rating(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """MVP2 10: an undo event's key carries ``user_id``, so even a direct insert can't undo
+    another user's rating; a user's own undo is fine and cascades with the rating."""
+    a, b = tenants
+    rating = (
+        "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+        " feedback_type, handler_status, response, created_at) VALUES (:id, :u, :k, 'message',"
+        " :t, 'relevant', 'pending', '{}'::jsonb, now())"
+    )
+    undo = (
+        "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+        " feedback_type, handler_status, response, created_at, undoes) VALUES (gen_random_uuid(),"
+        " :u, :k, 'message', :t, 'undo', 'applied', '{}'::jsonb, now(), :r)"
+    )
+    mine, target = uuid4(), uuid4()
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(rating), {"id": mine, "u": a.user_id, "k": f"r-{mine}", "t": target})
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
+        session.execute(text(undo), {"u": b.user_id, "k": f"undo:{mine}", "t": target, "r": mine})
+    with tenant_transaction(database.app, b.user_id) as session:
+        assert (
+            session.execute(
+                text("SELECT count(*) FROM feedback_events WHERE id = :r"), {"r": mine}
+            ).scalar_one()
+            == 0
+        )
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(undo), {"u": a.user_id, "k": f"undo:{mine}", "t": target, "r": mine})
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text(undo), {"u": a.user_id, "k": "again", "t": target, "r": mine})
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(text("DELETE FROM feedback_events WHERE id = :r"), {"r": mine})
+        assert (
+            session.execute(
+                text("SELECT count(*) FROM feedback_events WHERE undoes = :r"), {"r": mine}
+            ).scalar_one()
+            == 0
+        )  # cascaded from the rating
+
+
+def test_relationship_versions_and_corrections_are_append_only(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """Only the status columns of a relationship version, and only ``undone_at`` of a
+    correction, may change; the owner must be the subject (REQ-4.8-07)."""
+    a, _ = tenants
+    ali, noor = _person(database, a, "Ali Akbar"), _person(database, a, "Noor Fatima")
+    fact, version = _versioned_fact(database, a, ali)
+    with tenant_transaction(database.app, a.user_id) as session:
+        rel = session.execute(
+            text(_RELATIONSHIP), {"u": a.user_id, "s": ali, "o": noor, "f": fact}
+        ).scalar_one()
+        correction = session.execute(
+            text(
+                "INSERT INTO fact_corrections (id, user_id, fact_id, correction_version_id,"
+                " previous_group_status, previous_states, created_at, undo_until)"
+                " VALUES (gen_random_uuid(), :u, :f, :v, 'resolved', '[]'::jsonb, now(),"
+                " now() + interval '10 minutes') RETURNING id"
+            ),
+            {"u": a.user_id, "f": fact, "v": version},
+        ).scalar_one()
+    for statement in (
+        "UPDATE relationships SET rel_status = 'former' WHERE id = :id",
+        "UPDATE relationships SET object_entity_id = subject_entity_id WHERE id = :id",
+        "UPDATE fact_corrections SET previous_states = '[{}]'::jsonb WHERE id = :id",
+    ):
+        target = correction if "fact_corrections" in statement else rel
+        with (
+            pytest.raises(ProgrammingError),
+            tenant_transaction(database.app, a.user_id) as session,
+        ):
+            session.execute(text(statement), {"id": target})
+    with tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text(
+                "UPDATE relationships SET is_latest = false, superseded_by_version_id = :id"
+                " WHERE id = :id"
+            ),
+            {"id": rel},
+        )
+        session.execute(
+            text("UPDATE fact_corrections SET undone_at = now() WHERE id = :id"), {"id": correction}
+        )
+    with pytest.raises(DBAPIError), tenant_transaction(database.app, a.user_id) as session:
+        session.execute(
+            text(
+                "INSERT INTO relationships (id, user_id, relationship_key, owner_entity_id,"
+                " subject_entity_id, predicate, object_entity_id, rel_status, version_no,"
+                " is_latest, fact_id, source_authority, selection_reason_code, created_by,"
+                " created_at) VALUES (gen_random_uuid(), :u, 'sha256:' || repeat('b', 64), :o,"
+                " :s, 'supervised_by', :o, 'current', 1, true, :f, 'direct_participant',"
+                " 'FIRST_EVIDENCE', 'system', now())"
+            ),
+            {"u": a.user_id, "s": ali, "o": noor, "f": fact},
+        )
+
+
 def test_secrets_schema_is_closed_to_the_api_role(database: Database) -> None:
     rows = owner_rows(
         database,
@@ -381,6 +706,128 @@ def test_password_lookup_returns_only_the_requested_account(
             text("SELECT user_id FROM auth_password_lookup(:e)"), {"e": a.email.upper()}
         ).all()
     assert [r.user_id for r in rows] == [a.user_id]  # citext: case-insensitive email
+
+
+# --- Google Sign-In identities (AU1, migration 0031) ------------------------------------------
+
+GOOGLE_ISSUER = "https://accounts.google.com"
+
+
+def _google_identity(database: Database, owner: Tenant) -> UUID:
+    """The owner's linked Google identity (one per user), written directly; idempotent."""
+    with database.owner.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO google_identity (id, user_id, issuer, subject, email, email_verified,"
+                " linked_at) VALUES (gen_random_uuid(), :u, :iss, :sub, :email, true, now())"
+                " ON CONFLICT (user_id) DO NOTHING"
+            ),
+            {
+                "u": owner.user_id,
+                "iss": GOOGLE_ISSUER,
+                "sub": f"sub-{owner.user_id}",
+                "email": owner.email,
+            },
+        )
+        identity_id: UUID = conn.execute(
+            text("SELECT id FROM google_identity WHERE user_id = :u"), {"u": owner.user_id}
+        ).scalar_one()
+    return identity_id
+
+
+def test_google_identities_never_cross_users(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    mine, theirs = _google_identity(database, a), _google_identity(database, b)
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert [r[0] for r in session.execute(text("SELECT id FROM google_identity"))] == [mine]
+        hijack = session.execute(
+            text("UPDATE google_identity SET email = 'x@example.edu' WHERE id = :id"),
+            {"id": theirs},
+        )
+        assert hijack.rowcount == 0
+        assert (
+            session.execute(
+                text("DELETE FROM google_identity WHERE id = :id"), {"id": theirs}
+            ).rowcount
+            == 0
+        )
+    with pytest.raises(ProgrammingError, match="row-level security"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(
+                text(
+                    "INSERT INTO google_identity (id, user_id, issuer, subject, email,"
+                    " email_verified, linked_at) VALUES (gen_random_uuid(), :u, :iss, 'planted',"
+                    " 'p@example.edu', true, now())"
+                ),
+                {"u": b.user_id, "iss": GOOGLE_ISSUER},
+            )
+    # A cannot move B's identity to itself, nor change who an identity is.
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(
+                text("UPDATE google_identity SET subject = 'stolen' WHERE id = :id"), {"id": mine}
+            )
+    assert owner_rows(
+        database, "SELECT user_id, email FROM google_identity WHERE id = :id", id=theirs
+    ) == [(b.user_id, b.email)]
+
+
+def test_google_identity_has_no_token_columns(database: Database) -> None:
+    columns = {
+        r[0]
+        for r in owner_rows(
+            database,
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = 'google_identity'",
+        )
+    }
+    assert columns == {
+        "id",
+        "user_id",
+        "issuer",
+        "subject",
+        "email",
+        "email_verified",
+        "linked_at",
+        "last_sign_in_at",
+    }
+
+
+def test_google_identity_is_closed_to_the_eval_role(database: Database) -> None:
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with database.eval.connect() as conn:
+            conn.execute(text("SELECT * FROM google_identity")).all()
+
+
+def test_google_lookup_returns_only_the_requested_identity(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, b = tenants
+    _google_identity(database, a)
+    _google_identity(database, b)
+    with anonymous_transaction(database.app) as session:
+        rows = session.execute(
+            text("SELECT user_id, data_class FROM auth_google_lookup(:iss, :sub)"),
+            {"iss": GOOGLE_ISSUER, "sub": f"sub-{a.user_id}"},
+        ).all()
+        other_issuer = session.execute(
+            text("SELECT user_id FROM auth_google_lookup('https://evil.example', :sub)"),
+            {"sub": f"sub-{a.user_id}"},
+        ).all()
+    assert [(r.user_id, r.data_class) for r in rows] == [(a.user_id, "synthetic")]
+    assert other_issuer == []
+
+
+def test_password_set_answers_only_for_the_signed_in_user(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    a, _ = tenants
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert session.execute(text("SELECT auth_password_set()")).scalar_one() is True
+    with anonymous_transaction(database.app) as session:
+        assert session.execute(text("SELECT auth_password_set()")).scalar_one() is False
 
 
 # --- evaluation role -----------------------------------------------------------------------
@@ -441,6 +888,9 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "account_id": owner.account_id,
         "proposal_id": _pending_proposal(database, owner),
         "fact_id": _fact(database, owner),
+        "correction_id": owner_rows(
+            database, "SELECT id FROM fact_corrections WHERE user_id = :u", u=owner.user_id
+        )[0][0],
         **_chat(database, owner),
         **_insight(database, owner),
         **_identity(database, owner),
@@ -448,13 +898,17 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "evidence_ref": owner_rows(
             database, "SELECT id FROM fact_versions WHERE user_id = :u LIMIT 1", u=owner.user_id
         )[0][0],
+        "identity_id": _google_identity(database, owner),  # Google Sign-In (AU1)
+        **_review(database, owner),  # commitments and conflict cards (MVP2 7)
+        "brief_id": _brief(database, owner),  # meeting briefs (MVP2 8)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
 
 
 def _chat(database: Database, owner: Tenant) -> dict[str, object]:
-    """A conversation of the owner's with one answer, written directly."""
+    """A conversation of the owner's with one answer and a rating of it given just now (still
+    undoable, MVP2 10), written directly."""
     with database.owner.begin() as conn:
         chat_id = conn.execute(
             text(
@@ -470,7 +924,16 @@ def _chat(database: Database, owner: Tenant) -> dict[str, object]:
             ),
             {"u": owner.user_id, "s": chat_id},
         ).scalar_one()
-    return {"chat_session_id": chat_id, "message_id": message_id}
+        feedback_id = conn.execute(
+            text(
+                "INSERT INTO feedback_events (id, user_id, client_event_id, target_type, target_id,"
+                " feedback_type, handler_status, response, created_at) VALUES (gen_random_uuid(),"
+                " :u, 'private-rating', 'message', :m, 'relevant', 'pending', '{}'::jsonb, now())"
+                " RETURNING id"
+            ),
+            {"u": owner.user_id, "m": message_id},
+        ).scalar_one()
+    return {"chat_session_id": chat_id, "message_id": message_id, "feedback_id": feedback_id}
 
 
 def _insight(database: Database, owner: Tenant) -> dict[str, object]:
@@ -555,7 +1018,67 @@ def _fact(database: Database, owner: Tenant) -> object:
             text("UPDATE facts SET current_version_id = :v WHERE id = :f"),
             {"v": version, "f": fact},
         )
+        # The version is the owner's correction, still undoable (MVP2 2).
+        conn.execute(
+            text(
+                "INSERT INTO fact_corrections (id, user_id, fact_id, correction_version_id,"
+                " previous_group_status, previous_states, created_at, undo_until)"
+                " VALUES (gen_random_uuid(), :u, :f, :v, 'resolved', '[]'::jsonb, now(),"
+                " now() + interval '10 minutes')"
+            ),
+            {"u": owner.user_id, "f": fact, "v": version},
+        )
     return fact
+
+
+def _review(database: Database, owner: Tenant) -> dict[str, object]:
+    """A commitment with no owner and a conflict card on the owner's fact (MVP2 7), written
+    directly; ``_fact`` has run first."""
+    with database.owner.begin() as conn:
+        commitment = conn.execute(
+            text(
+                "INSERT INTO commitments (id, user_id, description, description_key,"
+                " due_precision, status, confirmation, confidence, owner_confidence, uncertain,"
+                " created_at, updated_at) VALUES (gen_random_uuid(), :u, 'Send the quote',"
+                " 'send the quote', 'none', 'open', 'proposed', 0.8, 0, true, now(), now())"
+                " RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+        conflict = conn.execute(
+            text(
+                "INSERT INTO conflict_groups (id, user_id, fact_id, kind, status, needs_review,"
+                " opened_reason, version_ids, opened_at) SELECT gen_random_uuid(), f.user_id,"
+                " f.id, 'value_conflict', 'open', true, 'UNRESOLVED_CONFLICT',"
+                " ARRAY[f.current_version_id], now() FROM facts f WHERE f.user_id = :u"
+                " AND f.current_version_id IS NOT NULL LIMIT 1 RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+    return {"commitment_id": commitment, "conflict_id": conflict}
+
+
+def _brief(database: Database, owner: Tenant) -> object:
+    """A project brief of the owner's (MVP2 8), written directly."""
+    with database.owner.begin() as conn:
+        project = conn.execute(
+            text(
+                "INSERT INTO entities (id, user_id, entity_type, display_name, name_key,"
+                " created_at) VALUES (gen_random_uuid(), :u, 'project', 'StudySync',"
+                " 'studysync', now()) RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
+        return conn.execute(
+            text(
+                "INSERT INTO meeting_briefs (id, user_id, project_entity_id, status,"
+                " generation_mode, trigger, window_start, generated_at, config_version,"
+                " confidence) VALUES (gen_random_uuid(), :u, :p, 'generated', 'template',"
+                " 'user', now() - interval '30 days', now(), 'test',"
+                ' \'{"evidence": 1, "entity": 1, "freshness": 1}\'::jsonb) RETURNING id'
+            ),
+            {"u": owner.user_id, "p": project},
+        ).scalar_one()
 
 
 def _pending_proposal(database: Database, owner: Tenant) -> object:
@@ -620,6 +1143,12 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " JOIN chat_messages m ON m.session_id = s.id WHERE s.id = :s GROUP BY s.title",
         s=foreign["chat_session_id"],
     ) == [("Private", 1)]
+    # ...B's rating was not undone (MVP2 10)...
+    assert owner_rows(
+        database,
+        "SELECT count(*) FROM feedback_events WHERE undoes = :f",
+        f=foreign["feedback_id"],
+    ) == [(0,)]
     # ...B's feed item is still unread and B's snooze still in effect...
     assert owner_rows(
         database, "SELECT status FROM notifications WHERE id = :n", n=foreign["notification_id"]
@@ -636,6 +1165,28 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         "SELECT status, answer FROM identity_candidates WHERE id = :c",
         c=foreign["candidate_id"],
     ) == [("needs_review", None)]
+    # ...B's Google identity was not unlinked...
+    assert owner_rows(
+        database, "SELECT user_id FROM google_identity WHERE id = :i", i=foreign["identity_id"]
+    ) == [(b.user_id,)]
+    # ...B's commitment was neither confirmed, marked not mine nor finished, and B's conflict
+    # card was not answered (MVP2 7)...
+    assert owner_rows(
+        database,
+        "SELECT confirmation, status, responsibility, uncertain FROM commitments WHERE id = :c",
+        c=foreign["commitment_id"],
+    ) == [("proposed", "open", None, True)]
+    assert owner_rows(
+        database, "SELECT status FROM conflict_groups WHERE id = :g", g=foreign["conflict_id"]
+    ) == [("open",)]
+    # ...B's brief was neither opened (viewed) nor given feedback (MVP2 8)...
+    assert owner_rows(
+        database,
+        "SELECT b.status, b.viewed_at, count(f.id) FROM meeting_briefs b"
+        " LEFT JOIN brief_feedback f ON f.brief_id = b.id WHERE b.id = :b"
+        " GROUP BY b.status, b.viewed_at",
+        b=foreign["brief_id"],
+    ) == [("generated", None, 0)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,
@@ -656,6 +1207,24 @@ def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, T
         for r in owner_rows(database, "SELECT id FROM consents WHERE user_id = :u", u=b.user_id)
     }
     assert consents and not ({c["id"] for c in consents} & b_consents)
+    # Explanation trust (MVP2 10): only A's own ratings count, never B's.
+    with database.owner.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO explanation_trust (user_id, explanation_type, week, yes, partial, no,"
+                " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 5, 0, 0, now())"
+            ),
+            {"u": b.user_id},
+        )
+    try:
+        trust = client.get("/api/v1/feedback/trust").json()["explanation_types"]
+        assert [(t["explanation_type"], t["ratings"]) for t in trust] == [
+            ("answer", 0),
+            ("suggestion", 0),
+        ]
+    finally:
+        with database.owner.begin() as conn:
+            conn.execute(text("DELETE FROM explanation_trust WHERE user_id = :u"), {"u": b.user_id})
     assert client.get("/api/v1/me").json()["id"] == str(a.user_id)
 
 

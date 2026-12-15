@@ -43,6 +43,7 @@ DEFAULT_ROUTES: dict[str, ModelRoute] = {
     "extraction": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=2048)),
     "answer": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1024)),
     "judge": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=512)),
+    "brief": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1536)),  # MVP2 8
     "embedding": ModelRoute("stub", "hash-256"),
 }
 

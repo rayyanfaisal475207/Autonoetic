@@ -7,7 +7,7 @@ action field: the output can only describe the document.
 """
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from autonoetic_contracts.extraction import EntityType, Predicate
 from pydantic import BaseModel, ConfigDict, Field
@@ -67,6 +67,9 @@ class DraftCommitment(_Item):
     quote: Quote
     confidence: Confidence
     owner_confidence: Confidence
+    # Commitment fields v2 (prompt commitments/v2): what the text says about it being done or
+    # called off. Never "uncertain": that is the world state's decision (contracts 1.5.0).
+    status: Literal["open", "done", "cancelled"] = "open"
 
 
 class DraftGoal(_Item):

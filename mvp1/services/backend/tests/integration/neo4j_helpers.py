@@ -8,7 +8,11 @@ from typing import Any
 from autonoetic.config import Settings
 from autonoetic.projection.graph.repository import GraphRepository, graph_repository_from
 
-NEO4J_IMAGE = "neo4j:5.26.28-community"  # the world-model Compose profile's pin
+# The world-model Compose profile's pin, digest included.
+NEO4J_IMAGE = (
+    "neo4j:5.26.35-community-ubi10"
+    "@sha256:2f1ba7b2ae6a443b337d1bb2667f2d508972b051d8545bd43232be25e51b924c"
+)
 
 
 @dataclass(frozen=True)

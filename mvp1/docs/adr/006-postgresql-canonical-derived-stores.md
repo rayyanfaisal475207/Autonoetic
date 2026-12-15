@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed (reserved by SDS Table 25; to be accepted with MVP2 3) |
-| Date | 2026-12-10 |
+| Status | Accepted (2026-12-13, with MVP2 3) |
+| Date | 2026-12-10 (proposed); 2026-12-13 (accepted) |
 | Deciders | rayyanfaisal475207, zarshamwaleed |
 | Workstream | Data / Platform |
 | Related | SRS REQ-4.8-08 to -11, OTH-06; SDS C15; `mvp2/README.md` §7.4, §8 MVP2 3, §10.2, §11, assumption A25; ADR 002 (database roles and RLS) |
@@ -25,7 +25,10 @@
    - A CI lint (`python -m autonoetic.projection.graph.cypher_lint`) fails on Cypher outside the repository, on a repository query without `$user_id`, and on a `neo4j` import elsewhere. The isolation suite covers the graph.
    - One Neo4j credential, held only by the API and the workers.
 4. **Failures degrade.** The repository returns `disabled` or `unavailable` results instead of raising, skips Neo4j for a short interval after a failure, and its writes are idempotent and version-checked (`row_version`), so queued projections are simply retried.
-5. **Reconciliation is nightly, per user, per store** (REQ-4.8-10). Each run is recorded in `reconciliation_runs` (store `chroma` or `neo4j`); drift is `(missing + stale + orphaned) / (checked + orphaned)`. The `ReconciliationDrift` alert fires above 0.5% (provisional) or on any orphan of deleted data.
+5. **Projection is incremental and version-checked against PostgreSQL.** A graph worker (Celery queue `graph`, Compose service `graph-worker`) projects each event's user: it loads the user's canonical graph from PostgreSQL (`projection/graph/source.py`, shared with reconciliation and the fallback), compares every node and edge with `projection_status` (row version and SHA-256 fingerprint per item, under RLS) and writes only what changed. With Neo4j off or down the items are recorded `pending`; that table is the durable backlog, drained per user once Neo4j answers. A full rebuild (`autonoetic-admin backfill --store neo4j`) gives the same graph as incremental projection.
+6. **The fallback is a bounded PostgreSQL traversal with the same result shape** (`retrieval/graph.py`): breadth-first over the canonical graph, at most 2 hops, flagged `graph_unavailable` and counted (`autonoetic_graph_fallback_traversals_total`). Both paths revalidate every returned ID.
+7. **Deletion includes the graph.** Deleting a document, calendar event or person removes its nodes; with Neo4j down the residue is recorded as unknown (counted as 1 in E12) and the request completes only after the drain verifies zero.
+8. **Reconciliation is nightly, per user, per store** (REQ-4.8-10). The scheduler lists active users with `sync_user_ids()`, a SECURITY DEFINER function only the sync role may call (no login sees other users' rows). Each run is recorded in `reconciliation_runs` (store `chroma` or `neo4j`); drift is `(missing + stale + orphaned) / (checked + orphaned)`. The `ReconciliationDrift` alert fires above 0.5% (provisional) or on any orphan of deleted data.
 
 ## Alternatives considered
 
@@ -38,6 +41,8 @@
 | Trust the graph's results without revalidation | A projector bug or a stale node would show another user's or deleted data. Revalidation is cheap (IDs by primary key). |
 
 ## Consequences
+
+- Each graph item carries a `projection_status` row in PostgreSQL: a small write cost per projection, in exchange for knowing exactly what Neo4j should hold without reading it.
 
 - Every graph feature carries the cost of revalidation and of the PostgreSQL fallback, and must be tested with Neo4j off.
 - Raw Cypher in other modules, including in "just a quick query", fails CI. New query shapes are added to the repository with their `$user_id` scope.

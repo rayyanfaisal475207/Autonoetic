@@ -77,6 +77,21 @@ class AppSession(Base):
     revoked_at: Mapped[datetime | None]
 
 
+class GoogleIdentity(Base):
+    """A Google account linked for sign-in (migration 0031, AU1). Never holds a token."""
+
+    __tablename__ = "google_identity"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    issuer: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str] = mapped_column(Text)
+    email: Mapped[str] = mapped_column(CITEXT)
+    email_verified: Mapped[bool] = mapped_column(Boolean)
+    linked_at: Mapped[datetime]
+    last_sign_in_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class Consent(Base):
     __tablename__ = "consents"
 
@@ -287,6 +302,10 @@ class SourceItem(Base):
     origin_fingerprint: Mapped[str] = mapped_column(Text)
     data_class: Mapped[str] = mapped_column(Text)
     row_version: Mapped[int] = mapped_column(Integer)
+    # The user's authoritative tag on an upload (migration 0030; REQ-4.3-17).
+    authority_tag: Mapped[str | None] = mapped_column(Text, default=None)
+    authority_set_at: Mapped[datetime | None] = mapped_column(default=None)
+    authority_set_by: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class Artifact(Base):
@@ -380,6 +399,22 @@ class ConsumerOffset(Base):
     event_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID]
     processed_at: Mapped[datetime]
+
+
+class ProjectionStatus(Base):
+    """What the graph projector last wrote for one node or edge (migration 0032, MVP2 3)."""
+
+    __tablename__ = "projection_status"
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    store: Mapped[str] = mapped_column(Text, primary_key=True)
+    item_kind: Mapped[str] = mapped_column(Text, primary_key=True)  # node | edge
+    item_type: Mapped[str] = mapped_column(Text, primary_key=True)  # label or relationship type
+    canonical_id: Mapped[UUID] = mapped_column(primary_key=True)
+    row_version: Mapped[int] = mapped_column(Integer)
+    fingerprint: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text)  # projected | pending
+    updated_at: Mapped[datetime]
 
 
 class ReconciliationRun(Base):
@@ -872,6 +907,101 @@ class FactVersionEvidence(Base):
     role: Mapped[str] = mapped_column(Text)
 
 
+# --- Relationships, conflict groups and corrections (migration 0030, MVP2 2) ----------------------
+
+
+class Relationship(Base):
+    """One version of a relationship; it belongs to its subject (REQ-4.8-07)."""
+
+    __tablename__ = "relationships"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    relationship_key: Mapped[str] = mapped_column(Text)
+    owner_entity_id: Mapped[UUID]
+    subject_entity_id: Mapped[UUID]
+    predicate: Mapped[str] = mapped_column(Text)
+    qualifier_key: Mapped[str | None] = mapped_column(Text)
+    object_entity_id: Mapped[UUID]
+    rel_status: Mapped[str] = mapped_column(Text)  # current | former | possible
+    valid_from: Mapped[datetime | None]
+    valid_until: Mapped[datetime | None]
+    version_no: Mapped[int] = mapped_column(Integer)
+    supersedes_version_id: Mapped[UUID | None]
+    superseded_by_version_id: Mapped[UUID | None]
+    is_latest: Mapped[bool] = mapped_column(Boolean)
+    fact_id: Mapped[UUID]
+    fact_version_id: Mapped[UUID | None]
+    source_authority: Mapped[str] = mapped_column(Text)
+    selection_reason_code: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class RelationshipEvidence(Base):
+    __tablename__ = "relationship_evidence"
+
+    relationship_id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text)
+
+
+class ConflictGroup(Base):
+    """An episode in which a fact had competing values, and how it was decided."""
+
+    __tablename__ = "conflict_groups"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    fact_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)  # open | resolved
+    needs_review: Mapped[bool] = mapped_column(Boolean)
+    opened_reason: Mapped[str] = mapped_column(Text)
+    version_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    selected_version_id: Mapped[UUID | None]
+    resolution: Mapped[str | None] = mapped_column(Text)
+    resolved_reason: Mapped[str | None] = mapped_column(Text)
+    opened_at: Mapped[datetime]
+    resolved_at: Mapped[datetime | None]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class FactCorrection(Base):
+    """A user correction and the state it replaced, for undo within 10 minutes."""
+
+    __tablename__ = "fact_corrections"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    fact_id: Mapped[UUID]
+    correction_version_id: Mapped[UUID]
+    previous_current_version_id: Mapped[UUID | None]
+    previous_group_status: Mapped[str] = mapped_column(Text)
+    previous_states: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime]
+    undo_until: Mapped[datetime]
+    undone_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class ConflictResolution(Base):
+    """The user's answer on a conflict card and the correction it became (migration 0033)."""
+
+    __tablename__ = "conflict_resolutions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    group_id: Mapped[UUID]
+    fact_id: Mapped[UUID]
+    choice: Mapped[str] = mapped_column(Text)  # keep | choose | both_wrong
+    chosen_version_id: Mapped[UUID | None]
+    correction_version_id: Mapped[UUID]
+    correction_id: Mapped[UUID]
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
 class Commitment(Base):
     __tablename__ = "commitments"
 
@@ -892,6 +1022,13 @@ class Commitment(Base):
     created_at: Mapped[datetime]
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer, default=1)
+    # MVP2 7 (migration 0033): the owner is never assigned silently (REQ-4.12-08).
+    uncertain: Mapped[bool] = mapped_column(Boolean, default=False)
+    responsibility: Mapped[str | None] = mapped_column(Text, default=None)
+    owner_confirmed_at: Mapped[datetime | None] = mapped_column(default=None)
+    due_confirmed_at: Mapped[datetime | None] = mapped_column(default=None)
+    status_set_by: Mapped[str] = mapped_column(Text, default="extraction")
+    status_changed_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class CommitmentEvidence(Base):
@@ -900,6 +1037,7 @@ class CommitmentEvidence(Base):
     commitment_id: Mapped[UUID] = mapped_column(primary_key=True)
     evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text, default="supports")  # supports | status_update
 
 
 # --- Grounded chat (migration 0012, MVP1 6) ------------------------------------------------------
@@ -962,6 +1100,7 @@ class FeedbackEvent(Base):
     handler_status: Mapped[str] = mapped_column(Text)
     response: Mapped[dict[str, Any]]
     created_at: Mapped[datetime]
+    undoes: Mapped[UUID | None] = mapped_column(default=None)  # an undo's rating (0037)
 
 
 # --- Suggestion v0 (migration 0015, MVP1 10) ------------------------------------------------------
@@ -1053,6 +1192,43 @@ class AgentRun(Base):
     # Answers only (migration 0024; PERF-02, PERF-03).
     retrieval_ms: Mapped[float | None] = mapped_column(Float, default=None)
     first_token_ms: Mapped[float | None] = mapped_column(Float, default=None)
+    # Agent runs only (migration 0034; REQ-4.22-08 to -12). NULL for pipeline runs.
+    role: Mapped[str | None] = mapped_column(Text, default=None)
+    mode: Mapped[str | None] = mapped_column(Text, default=None)
+    run_context: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    limits_used: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+
+
+class AgentCheckpoint(Base):
+    """One durable checkpoint per agent step (migration 0034; REQ-4.22-12). Append-only."""
+
+    __tablename__ = "agent_checkpoints"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    seq: Mapped[int] = mapped_column(Integer)
+    node: Mapped[str] = mapped_column(Text)
+    state: Mapped[dict[str, Any]]
+    counters: Mapped[dict[str, Any]]
+    interrupt: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class AgentToolCall(Base):
+    """A tool call or delegation by an agent, allowed or refused (migration 0034). Append-only."""
+
+    __tablename__ = "agent_tool_calls"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    run_id: Mapped[UUID]
+    step: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(Text)
+    tool: Mapped[str] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(Text)
+    reason_code: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime]
 
 
 class DecisionTrace(Base):
@@ -1156,3 +1332,77 @@ class Snooze(Base):
     until: Mapped[datetime]
     created_at: Mapped[datetime]
     cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+# --- Meeting briefs (migration 0035, MVP2 8) -----------------------------------------------------
+
+
+class MeetingBriefRow(Base):
+    """A stored ``MeetingBrief`` v1: the run record; its sections are ``brief_items``."""
+
+    __tablename__ = "meeting_briefs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    calendar_event_id: Mapped[UUID | None]
+    project_entity_id: Mapped[UUID | None]
+    status: Mapped[str] = mapped_column(Text)  # generated | viewed | outdated
+    generation_mode: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(Text)  # user | background | change | regenerate
+    event_start_at: Mapped[datetime | None]
+    window_start: Mapped[datetime]
+    generated_at: Mapped[datetime]
+    viewed_at: Mapped[datetime | None] = mapped_column(default=None)
+    outdated_at: Mapped[datetime | None] = mapped_column(default=None)
+    outdated_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    replaced_by: Mapped[UUID | None] = mapped_column(default=None)
+    deliver_at: Mapped[datetime | None] = mapped_column(default=None)
+    agent_run_id: Mapped[UUID | None]
+    config_version: Mapped[str] = mapped_column(Text)
+    slot_status: Mapped[dict[str, Any]]
+    missing_access: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    confidence: Mapped[dict[str, Any]]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class BriefItem(Base):
+    __tablename__ = "brief_items"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    brief_id: Mapped[UUID]
+    section: Mapped[str] = mapped_column(Text)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict[str, Any]]
+    entity_id: Mapped[UUID | None] = mapped_column(default=None)
+    commitment_id: Mapped[UUID | None] = mapped_column(default=None)
+
+
+class BriefItemEvidence(Base):
+    __tablename__ = "brief_item_evidence"
+
+    brief_item_id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    evidence_ref: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    brief_id: Mapped[UUID]
+    source_item_id: Mapped[UUID | None]
+    history: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class BriefFeedback(Base):
+    """Section usefulness, citation relevance, convincing, something missing. Append-only."""
+
+    __tablename__ = "brief_feedback"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    brief_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    section: Mapped[str | None] = mapped_column(Text, default=None)
+    rating: Mapped[int | None] = mapped_column(Integer, default=None)
+    evidence_ref: Mapped[UUID | None] = mapped_column(default=None)
+    relevant: Mapped[bool | None] = mapped_column(Boolean, default=None)
+    convincing: Mapped[bool | None] = mapped_column(Boolean, default=None)
+    note: Mapped[str | None] = mapped_column(Text, default=None)
+    created_at: Mapped[datetime]

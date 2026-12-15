@@ -33,14 +33,15 @@ from autonoetic.db.models import (
 )
 from autonoetic.extraction import dates
 from autonoetic.memory.entities import resolve_entity
-from autonoetic.memory.world_state import (
+from autonoetic.policy.audit import Actor, write_audit
+from autonoetic.world_state import (
     Applied,
     ClaimInput,
     apply_claim,
     apply_correction,
     delete_fact,
 )
-from autonoetic.policy.audit import Actor, write_audit
+from autonoetic.world_state.corrections import undo_correction
 
 ENTITY_TYPE_OF_OBJECT = {
     "supervised_by": "person",
@@ -135,6 +136,28 @@ def correct(
         details={"version_id": str(applied.version.id), "superseded": len(applied.changed)},
     )
     return applied
+
+
+def undo(session: Session, *, user_id: UUID, correction_id: UUID, now: datetime) -> Fact:
+    """Undo a correction within ten minutes (REQ-4.7-17): the previous value is current again
+    and the correction stays in the history (world_state/corrections.py)."""
+    fact, row = undo_correction(session, user_id=user_id, correction_id=correction_id, now=now)
+    write_audit(
+        session,
+        at=now,
+        actor=Actor.USER,
+        action="fact.correction_undone",
+        user_id=user_id,
+        target_type="fact",
+        target_id=str(fact.id),
+        details={
+            "correction_id": str(row.id),
+            "restored_version_id": str(fact.current_version_id)
+            if fact.current_version_id
+            else None,
+        },
+    )
+    return fact
 
 
 def confirm(

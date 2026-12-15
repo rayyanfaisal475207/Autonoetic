@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 # Bump when DEFAULT_RATE_LIMITS changes, so evidence and dashboards can name the policy.
-RATE_LIMIT_POLICY_VERSION = "2026-12-12"
+RATE_LIMIT_POLICY_VERSION = "2026-12-13.2"
 
 AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, IDENTITY, DEFAULT = (
     "auth",
@@ -52,11 +52,20 @@ AUTH, UPLOAD, CHAT, CONNECTOR_SYNC, FEEDBACK, WEBHOOK, IDENTITY, DEFAULT = (
     "identity",
     "default",
 )
+AUTH_GOOGLE = "auth_google"  # Google Sign-In (AU1)
+BRIEF = "brief"  # "Prepare me": one brief pipeline run, with model calls (MVP2 8)
 
 # (method, route path template) -> route class. Everything else is "default".
 ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/auth/login"): AUTH,
     ("POST", "/api/v1/auth/register"): AUTH,
+    # Google Sign-In (AU1): per client IP before sign-in, per user once signed in.
+    ("POST", "/api/v1/auth/google/start"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/signup"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/link"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/link/start"): AUTH_GOOGLE,
+    ("POST", "/api/v1/auth/google/identities/{identity_id}/unlink"): AUTH_GOOGLE,
     ("POST", "/api/v1/documents"): UPLOAD,
     ("POST", "/api/v1/documents/batch"): UPLOAD,
     ("POST", "/api/v1/documents/{item_id}/versions"): UPLOAD,
@@ -65,11 +74,20 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/connections/drive/picker"): CONNECTOR_SYNC,  # picking starts syncs
     ("PUT", "/api/v1/connections/gmail/labels"): CONNECTOR_SYNC,  # selecting starts a sync
     ("POST", "/api/v1/feedback"): FEEDBACK,
+    ("POST", "/api/v1/feedback/{feedback_id}/undo"): FEEDBACK,  # undo a rating (MVP2 10)
+    # The user's answers on commitments and conflict cards (MVP2 7).
+    ("POST", "/api/v1/commitments/{commitment_id}/confirm"): FEEDBACK,
+    ("POST", "/api/v1/commitments/{commitment_id}/not-mine"): FEEDBACK,
+    ("PATCH", "/api/v1/commitments/{commitment_id}"): FEEDBACK,
+    ("POST", "/api/v1/conflicts/{conflict_id}/resolve"): FEEDBACK,
     # Identity review answers, merges, unmerges and person deletion (MVP2 1).
     ("POST", "/api/v1/identity-review/{candidate_id}"): IDENTITY,
     ("POST", "/api/v1/entities/{entity_id}/merge"): IDENTITY,
     ("POST", "/api/v1/entities/{entity_id}/unmerge"): IDENTITY,
     ("DELETE", "/api/v1/entities/{entity_id}"): IDENTITY,
+    # Meeting briefs (MVP2 8): generating runs the pipeline; feedback is the user's answer.
+    ("POST", "/api/v1/briefs"): BRIEF,
+    ("POST", "/api/v1/briefs/{brief_id}/feedback"): FEEDBACK,
     # Counted per channel (Calendar, Drive) or per client IP (Pub/Sub); never per user.
     ("POST", "/api/v1/webhooks/google"): WEBHOOK,
     ("POST", "/api/v1/webhooks/pubsub"): WEBHOOK,

@@ -50,6 +50,7 @@ from autonoetic.ingestion.inspect import (
     safe_filename,
 )
 from autonoetic.ingestion.objects import ObjectStore
+from autonoetic.world_state import reselect_for_item
 
 UNTITLED = "(untitled Drive file)"
 DRIVE_ORIGIN = "drive"
@@ -131,6 +132,8 @@ class DriveSink:
         row.status, row.last_seen_at = "deleted_at_provider", self.now
         row.row_version += 1
         _emit(session, EventType.SOURCE_ITEM_DELETED, row, self.now)
+        # Facts it stated are chosen again from the sources still usable (MVP2 2).
+        reselect_for_item(session, item_id=row.id, now=self.now, reason="DELETED_AT_PROVIDER")
         return True
 
     def _update_drive(self, drive: DriveFile, meta: Mapping[str, Any]) -> bool:
@@ -185,11 +188,14 @@ class DriveSink:
             or row.provider_version != item.provider_version
         )
         row.last_seen_at = self.now
+        restored = row.status != "active"
         if changed:
             row.title, row.status = title, "active"  # renamed, edited, or restored from trash
             row.provider_version = item.provider_version
             row.provider_modified_at = item.provider_modified_at
             row.row_version += 1
+        if restored:
+            reselect_for_item(session, item_id=row.id, now=self.now, reason="SOURCE_RESTORED")
         return row, changed
 
     def _replace_observations(

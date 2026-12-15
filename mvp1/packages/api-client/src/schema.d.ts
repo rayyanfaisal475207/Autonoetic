@@ -4,6 +4,152 @@
  */
 
 export interface paths {
+    "/api/v1/answers/{message_id}/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Explanation */
+        get: operations["get_explanation_api_v1_answers__message_id__explanation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Google Sign In
+         * @description The OIDC code from the callback page → a session cookie, or the next step.
+         *
+         *     Refused: a missing or expired flow cookie or a ``state`` that doesn't match it (400), and an
+         *     ID token that fails any check (forged, expired, wrong audience or issuer, wrong nonce,
+         *     unverified email: 401, audited with the reason only). The flow cookie is single use.
+         */
+        post: operations["complete_google_sign_in_api_v1_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/identities/{identity_id}/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlink Google
+         * @description Unlink Google, after the account's password. Only when the account has a password, so
+         *     it can still sign in (409 otherwise).
+         */
+        post: operations["unlink_google_api_v1_auth_google_identities__identity_id__unlink_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Link Existing
+         * @description The Google email already has an account: its password links Google to it and signs in.
+         *     A wrong password counts towards the sign-in lockout and keeps the pending link, so the
+         *     user can try again within its fifteen minutes.
+         */
+        post: operations["google_link_existing_api_v1_auth_google_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/link/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Google Link
+         * @description Link Google to the signed-in account. The account's password is asked for first; the
+         *     link must then complete within the flow's ten minutes, in this session.
+         */
+        post: operations["start_google_link_api_v1_auth_google_link_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Sign Up
+         * @description A new person signed in with Google accepts the product terms, shown in full as at email
+         *     sign-up; the account is created (with no password) and signed in.
+         */
+        post: operations["google_sign_up_api_v1_auth_google_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Google Sign In
+         * @description Sign in or sign up with Google: the browser goes to ``authorization_url``.
+         */
+        post: operations["start_google_sign_in_api_v1_auth_google_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -49,6 +195,84 @@ export interface paths {
         put?: never;
         /** Register Account */
         post: operations["register_account_api_v1_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-in-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sign In Methods
+         * @description How this account can sign in: a password, and the linked Google account (if any).
+         */
+        get: operations["get_sign_in_methods_api_v1_auth_sign_in_methods_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/briefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Briefs */
+        get: operations["list_briefs_api_v1_briefs_get"];
+        put?: never;
+        /**
+         * Create Brief
+         * @description Prepare me: make a brief for a calendar event, a project or both, now.
+         */
+        post: operations["create_brief_api_v1_briefs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/briefs/{brief_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Brief */
+        get: operations["get_brief_api_v1_briefs__brief_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/briefs/{brief_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Brief Feedback
+         * @description Step 12: feedback on a brief, a section or a citation.
+         */
+        post: operations["brief_feedback_api_v1_briefs__brief_id__feedback_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -171,6 +395,139 @@ export interface paths {
         put?: never;
         /** Ask */
         post: operations["ask_api_v1_chat_sessions__chat_session_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Commitments */
+        get: operations["list_commitments_api_v1_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commitments/{commitment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Status
+         * @description Mark done, cancelled or open again; later evidence never changes it back.
+         */
+        patch: operations["set_status_api_v1_commitments__commitment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/commitments/{commitment_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Commitment
+         * @description Confirm the owner (and the due date). 409 when the owner is uncertain and none is named;
+         *     422 for someone who isn't one of the user's people or a due date that can't be read.
+         */
+        post: operations["confirm_commitment_api_v1_commitments__commitment_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commitments/{commitment_id}/not-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not Mine
+         * @description Not the user's commitment. With ``owner_entity_id`` that person owns it ("awaiting
+         *     others"); nobody is contacted.
+         */
+        post: operations["not_mine_api_v1_commitments__commitment_id__not_mine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conflicts */
+        get: operations["list_conflicts_api_v1_conflicts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conflicts/{conflict_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conflict */
+        get: operations["get_conflict_api_v1_conflicts__conflict_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conflicts/{conflict_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Conflict
+         * @description Keep, choose other or mark both wrong: the choice becomes a user correction.
+         */
+        post: operations["resolve_conflict_api_v1_conflicts__conflict_id__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -578,6 +935,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{item_id}/authority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Document Authority
+         * @description Tag an uploaded document authoritative, normal, or clear the tag (REQ-4.3-17). Every
+         *     fact it states is chosen again: at equal authority a tagged document wins, with reason
+         *     ``AUTHORITATIVE_TAG`` (TC-4.3-07).
+         */
+        put: operations["set_document_authority_api_v1_documents__item_id__authority_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{item_id}/events": {
         parameters: {
             query?: never;
@@ -786,6 +1165,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feedback/trust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Trust
+         * @description How convincing the caller found Autonoetic's explanations (MVP2 10, REQ-4.17-09): their
+         *     own trust aggregates, per explanation type, with the weekly trend. Read-only.
+         */
+        get: operations["read_trust_api_v1_feedback_trust_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/{feedback_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Feedback
+         * @description Undo one of the caller's relevance or convincing ratings within ten minutes of giving
+         *     it (MVP2 10): the target's previous rating (or none) counts again.
+         */
+        post: operations["undo_feedback_api_v1_feedback__feedback_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -923,6 +1344,28 @@ export interface paths {
         put?: never;
         /** Reject Proposal */
         post: operations["reject_proposal_api_v1_memory_confirmations__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/corrections/{correction_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Correction
+         * @description Undo a correction within 10 minutes of making it (REQ-4.7-17): the value it replaced is
+         *     current again and the correction stays in the history (``CORRECTION_UNDONE``). 409 when the
+         *     ten minutes have passed, it was already undone, or the fact changed since.
+         */
+        post: operations["undo_correction_api_v1_memory_corrections__correction_id__undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1438,6 +1881,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/why-not/{evidence_kind}/{evidence_ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Why Not */
+        get: operations["get_why_not_api_v1_why_not__evidence_kind___evidence_ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1525,6 +1985,10 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** AuthorityIn */
+        AuthorityIn: {
+            authority_tag?: components["schemas"]["AuthorityTag"] | null;
+        };
         /**
          * AuthorityTag
          * @description REQ-4.3-17: an authoritative document wins conflicts with a recorded reason (MVP2 2).
@@ -1565,6 +2029,233 @@ export interface components {
             /** Rejected */
             rejected: number;
         };
+        /** BlockedOut */
+        BlockedOut: {
+            /** Count */
+            count: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "source" | "item";
+        };
+        /**
+         * BriefChange
+         * @description A fact change (before → after, both cited) or a new document version.
+         */
+        BriefChange: {
+            /**
+             * After Version Id
+             * Format: uuid
+             */
+            after_version_id: string;
+            /** Before Version Id */
+            before_version_id?: string | null;
+            change_kind: components["schemas"]["ChangeKind"];
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Description */
+            description: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
+        /** BriefCitationOut */
+        BriefCitationOut: {
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** History */
+            history: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label: string;
+        };
+        /** BriefCommitment */
+        BriefCommitment: {
+            /** Action */
+            action: string;
+            /** Commitment Id */
+            commitment_id?: string | null;
+            /** Counterparty Entity Id */
+            counterparty_entity_id?: string | null;
+            /** Due */
+            due?: string | null;
+            /** @default none */
+            due_precision?: components["schemas"]["TemporalPrecision"];
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Owner Entity Id */
+            owner_entity_id?: string | null;
+            /** @default open */
+            status?: components["schemas"]["CommitmentStatus"];
+            /**
+             * Uncertain
+             * @default false
+             */
+            uncertain?: boolean;
+        };
+        /** BriefConfidence */
+        BriefConfidence: {
+            /** Entity */
+            entity: number;
+            /** Evidence */
+            evidence: number;
+            /** Freshness */
+            freshness: number;
+        };
+        /** BriefCreateIn */
+        BriefCreateIn: {
+            /** Event Id */
+            event_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+        };
+        /** BriefDeadline */
+        BriefDeadline: {
+            /** Due */
+            due: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            precision: components["schemas"]["TemporalPrecision"];
+            /** Subject */
+            subject: string;
+        };
+        /** BriefFeedbackIn */
+        BriefFeedbackIn: {
+            /** Convincing */
+            convincing?: boolean | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Kind */
+            kind?: ("section_usefulness" | "citation_relevance" | "convincing" | "missing") | null;
+            /** Note */
+            note?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Relevant */
+            relevant?: boolean | null;
+            /** Section */
+            section?: string | null;
+        };
+        /** BriefFeedbackOut */
+        BriefFeedbackOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** BriefOut */
+        BriefOut: {
+            brief: components["schemas"]["MeetingBrief"];
+            /** Citations */
+            citations: components["schemas"]["BriefCitationOut"][];
+            /** Deliver At */
+            deliver_at: string | null;
+            /** Event Start At */
+            event_start_at: string | null;
+            feedback: components["schemas"]["FeedbackSummaryOut"];
+            /** Outdated Reason */
+            outdated_reason: string | null;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
+        /** BriefParticipant */
+        BriefParticipant: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Identity Confidence */
+            identity_confidence: number;
+            /** Last Interaction */
+            last_interaction?: string | null;
+            /** Role Context */
+            role_context?: string | null;
+        };
+        /** BriefQuestion */
+        BriefQuestion: {
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            reason: components["schemas"]["QuestionReason"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * BriefSlot
+         * @description The slots the pipeline retrieves (REQ-4.12-06).
+         * @enum {string}
+         */
+        BriefSlot: "meeting" | "participants" | "project_state" | "changes_since_last" | "commitments" | "deadlines" | "documents" | "open_questions";
+        /**
+         * BriefStatus
+         * @description REQ-4.12-17. ``outdated`` when a newer relevant version appears (REQ-4.12-02, -16).
+         * @enum {string}
+         */
+        BriefStatus: "generated" | "viewed" | "outdated";
+        /** BriefSummary */
+        BriefSummary: {
+            /** Calendar Event Id */
+            calendar_event_id: string | null;
+            /** Deliver At */
+            deliver_at: string | null;
+            /** Event Start At */
+            event_start_at: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generation Mode */
+            generation_mode: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Outdated Reason */
+            outdated_reason: string | null;
+            /** Project Entity Id */
+            project_entity_id: string | null;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Trigger */
+            trigger: string;
+        };
         /** CalendarOut */
         CalendarOut: {
             /** Access Role */
@@ -1583,6 +2274,140 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /** CardEpisode */
+        CardEpisode: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened Reason */
+            opened_reason: string;
+            /** Resolution */
+            resolution: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved Reason */
+            resolved_reason: string | null;
+            /** Status */
+            status: string;
+        };
+        /** CardEvidence */
+        CardEvidence: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /** Quote */
+            quote: string;
+            /** Role */
+            role: string;
+            /** Version No */
+            version_no: number;
+        };
+        /** CardResolution */
+        CardResolution: {
+            /** Choice */
+            choice: string;
+            /** Chosen Version Id */
+            chosen_version_id: string | null;
+            /**
+             * Correction Version Id
+             * Format: uuid
+             */
+            correction_version_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+        };
+        /** CardSource */
+        CardSource: {
+            /** Copies */
+            copies: number;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Evidence */
+            evidence: components["schemas"]["CardEvidence"][];
+        };
+        /** CardSubject */
+        CardSubject: {
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Self */
+            is_self: boolean;
+            /** Name */
+            name: string;
+        };
+        /** CardVersion */
+        CardVersion: {
+            /** Claim Status */
+            claim_status: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Evidence Time
+             * Format: date-time
+             */
+            evidence_time: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Current */
+            is_current: boolean;
+            /** Selection Reason Code */
+            selection_reason_code: string;
+            /** Selection Reason Detail */
+            selection_reason_detail: string | null;
+            /** Source Authority */
+            source_authority: string;
+            /** Sources */
+            sources: components["schemas"]["CardSource"][];
+            /** Value Display */
+            value_display: string;
+            /** Verification */
+            verification: string;
+        };
         /** CaseResultOut */
         CaseResultOut: {
             /** Case Id */
@@ -1600,6 +2425,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * ChangeKind
+         * @enum {string}
+         */
+        ChangeKind: "fact_version" | "document_version";
         /** ChatCitationOut */
         ChatCitationOut: {
             /** Claim Index */
@@ -1626,6 +2456,10 @@ export interface components {
             condition?: components["schemas"]["Condition"] | null;
             /** Content */
             content?: string | null;
+            /** Graph */
+            graph?: boolean | null;
+            /** Temporal */
+            temporal?: boolean | null;
         };
         /** ChatMessageOut */
         ChatMessageOut: {
@@ -1642,6 +2476,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Disclosures
+             * @default []
+             */
+            disclosures?: string[];
+            /**
+             * Flags
+             * @default []
+             */
+            flags?: string[];
             /** Grounding */
             grounding: string | null;
             /**
@@ -1723,6 +2567,32 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CitedText */
+        CitedText: {
+            /** Confidence */
+            confidence?: number | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Text */
+            text: string;
+        };
+        /** CommitmentConfirmIn */
+        CommitmentConfirmIn: {
+            /** Due */
+            due?: string | null;
+            /** Owner Entity Id */
+            owner_entity_id?: string | null;
+            /**
+             * Owner Is Me
+             * @default false
+             */
+            owner_is_me?: boolean;
+        };
+        /** CommitmentNotMineIn */
+        CommitmentNotMineIn: {
+            /** Owner Entity Id */
+            owner_entity_id?: string | null;
+        };
         /** CommitmentOut */
         CommitmentOut: {
             /** Confidence */
@@ -1745,6 +2615,63 @@ export interface components {
             owner: components["schemas"]["EntityOut"] | null;
             /** Status */
             status: string;
+        };
+        /**
+         * CommitmentStatus
+         * @description Status of a commitment (``commitments.status``, REQ-4.12-08).
+         *
+         *     ``uncertain`` is set by the world-state service when the owner is not established; an
+         *     extraction proposal never claims it (it carries ``owner_confidence`` instead).
+         * @enum {string}
+         */
+        CommitmentStatus: "open" | "done" | "cancelled" | "uncertain";
+        /** CommitmentStatusIn */
+        CommitmentStatusIn: {
+            /** Status */
+            status?: ("open" | "done" | "cancelled") | null;
+        };
+        /** CommitmentView */
+        CommitmentView: {
+            /** Confirmation */
+            confirmation: string;
+            counterparty: components["schemas"]["EntityOut"] | null;
+            /** Description */
+            description: string;
+            /** Due At */
+            due_at: string | null;
+            /** Due Confirmed */
+            due_confirmed: boolean;
+            /** Due Date */
+            due_date: string | null;
+            /** Due Precision */
+            due_precision: string;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            owner: components["schemas"]["EntityOut"] | null;
+            /** Owner Choices */
+            owner_choices: components["schemas"]["EntityOut"][];
+            /** Owner Confidence */
+            owner_confidence: number;
+            /** Owner Confirmed */
+            owner_confirmed: boolean;
+            /** Reminders */
+            reminders: boolean;
+            /** Row Version */
+            row_version: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_mine" | "owner_unclear" | "mine" | "awaiting_others";
+            /** Status */
+            status: string;
+            /** Uncertain */
+            uncertain: boolean;
         };
         /**
          * Condition
@@ -1775,6 +2702,88 @@ export interface components {
             proposal_id: string;
             /** Summary */
             summary: string;
+        };
+        /** ConflictCard */
+        ConflictCard: {
+            /** Can Keep */
+            can_keep: boolean;
+            /** Choosable Version Ids */
+            choosable_version_ids: string[];
+            /** Current Reason Code */
+            current_reason_code: string | null;
+            /** Current Version Id */
+            current_version_id: string | null;
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Group Status */
+            group_status: string;
+            /** History */
+            history: components["schemas"]["CardEpisode"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Needs Review */
+            needs_review: boolean;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened Reason */
+            opened_reason: string;
+            /** Predicate */
+            predicate: string;
+            /** Qualifier */
+            qualifier: string | null;
+            /** Resolution */
+            resolution: string | null;
+            /** Resolutions */
+            resolutions: components["schemas"]["CardResolution"][];
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved Reason */
+            resolved_reason: string | null;
+            /** Row Version */
+            row_version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved";
+            subject: components["schemas"]["CardSubject"] | null;
+            /** Undo Correction Id */
+            undo_correction_id: string | null;
+            /** Undo Until */
+            undo_until: string | null;
+            /** Versions */
+            versions: components["schemas"]["CardVersion"][];
+        };
+        /** ConflictListOut */
+        ConflictListOut: {
+            /** Cards */
+            cards: components["schemas"]["ConflictCard"][];
+            /** Open Count */
+            open_count: number;
+            /** Resolved Count */
+            resolved_count: number;
+        };
+        /** ConflictResolveIn */
+        ConflictResolveIn: {
+            /** Choice */
+            choice?: ("keep" | "choose" | "both_wrong") | null;
+            /** Note */
+            note?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Version Id */
+            version_id?: string | null;
         };
         /** ConnectionOut */
         ConnectionOut: {
@@ -1927,6 +2936,8 @@ export interface components {
         };
         /** DocumentOut */
         DocumentOut: {
+            /** Authority Tag */
+            authority_tag?: string | null;
             current_version: components["schemas"]["VersionOut"];
             /**
              * Id
@@ -1939,6 +2950,18 @@ export interface components {
             title: string;
             /** Versions */
             versions?: components["schemas"]["VersionOut"][] | null;
+        };
+        /** DocumentToReview */
+        DocumentToReview: {
+            /**
+             * Document Version Id
+             * Format: uuid
+             */
+            document_version_id: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Why */
+            why: string;
         };
         /** DriveDisconnectIn */
         DriveDisconnectIn: {
@@ -2141,6 +3164,119 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /** ExplainedClaimOut */
+        ExplainedClaimOut: {
+            /** Flagged Only */
+            flagged_only: boolean;
+            /** Index */
+            index: number;
+            /** Labels */
+            labels: string[];
+            /** Text */
+            text: string;
+        };
+        /** ExplainedEvidenceOut */
+        ExplainedEvidenceOut: {
+            /** Authority */
+            authority?: string | null;
+            /** Cited */
+            cited: boolean;
+            /**
+             * Flagged
+             * @default false
+             */
+            flagged?: boolean;
+            /** Freshness State */
+            freshness_state?: string | null;
+            /** Info Type */
+            info_type?: string | null;
+            /** Is Current Version */
+            is_current_version?: boolean | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label: string;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons?: string[];
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /**
+             * Retrievers
+             * @default []
+             */
+            retrievers?: string[];
+            /** Source Type */
+            source_type?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Untrusted
+             * @default false
+             */
+            untrusted?: boolean;
+            /** Value */
+            value?: string | null;
+            /** Version No */
+            version_no?: number | null;
+            /** Warning */
+            warning?: "injection_flagged" | null;
+        };
+        /** ExplanationCitationOut */
+        ExplanationCitationOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+        };
+        /** ExplanationOut */
+        ExplanationOut: {
+            /** Blocked */
+            blocked: components["schemas"]["BlockedOut"][];
+            /** Claims */
+            claims: components["schemas"]["ExplainedClaimOut"][];
+            /** Disclosures */
+            disclosures: string[];
+            /** Evidence */
+            evidence: components["schemas"]["ExplainedEvidenceOut"][];
+            /** Flags */
+            flags: string[];
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Model Calls */
+            model_calls: number;
+            /** Paths */
+            paths: components["schemas"]["GraphPathOut"][];
+            /** Paths Dropped */
+            paths_dropped: number;
+            /** Retrievers */
+            retrievers: string[];
+            /** Status */
+            status: string | null;
+            /** Why Not */
+            why_not: components["schemas"]["WhyNotLinkOut"][];
+            /** Withheld */
+            withheld: number;
+        };
         /** FactOut */
         FactOut: {
             /** Group Status */
@@ -2161,6 +3297,10 @@ export interface components {
             /** Row Version */
             row_version: number;
             subject: components["schemas"]["EntityOut"];
+            /** Undo Correction Id */
+            undo_correction_id?: string | null;
+            /** Undo Until */
+            undo_until?: string | null;
             /** Versions */
             versions: components["schemas"]["FactVersionOut"][];
         };
@@ -2278,7 +3418,30 @@ export interface components {
             target_id: string;
             /** Target Type */
             target_type: string;
+            /** Undo Until */
+            undo_until?: string | null;
         };
+        /** FeedbackSummaryOut */
+        FeedbackSummaryOut: {
+            /** Citations */
+            citations: {
+                [key: string]: boolean;
+            };
+            /** Convincing */
+            convincing: boolean | null;
+            /** Missing Reports */
+            missing_reports: number;
+            /** Section Ratings */
+            section_ratings: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * GenerationMode
+         * @description How the brief's content was produced (REQ-4.12-10, REQ-4.12-12).
+         * @enum {string}
+         */
+        GenerationMode: "model" | "structured_only" | "template" | "minimal";
         /** GmailAccountOut */
         GmailAccountOut: {
             /**
@@ -2358,6 +3521,108 @@ export interface components {
         GmailStartIn: {
             /** Account Id */
             account_id?: string | null;
+        };
+        /** GoogleCallbackIn */
+        GoogleCallbackIn: {
+            /** Code */
+            code: string;
+            /** State */
+            state: string;
+        };
+        /** GoogleIdentityOut */
+        GoogleIdentityOut: {
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /**
+             * Linked At
+             * Format: date-time
+             */
+            linked_at: string;
+        };
+        /** GoogleLinkIn */
+        GoogleLinkIn: {
+            /** Password */
+            password: string;
+        };
+        /** GoogleLinkStartIn */
+        GoogleLinkStartIn: {
+            /** Password */
+            password: string;
+        };
+        /** GoogleSignInOut */
+        GoogleSignInOut: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Next */
+            next?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "signed_in" | "linked" | "signup_required" | "link_required";
+        };
+        /** GoogleSignupIn */
+        GoogleSignupIn: {
+            /**
+             * Accept Product Consent
+             * @constant
+             */
+            accept_product_consent: true;
+            /** @default synthetic */
+            data_class?: components["schemas"]["DataClass"];
+            /** Display Name */
+            display_name: string;
+            /** Product Consent Text */
+            product_consent_text: string;
+            /** Product Consent Version */
+            product_consent_version: string;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone?: string;
+        };
+        /** GoogleSignupOut */
+        GoogleSignupOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** GoogleStartIn */
+        GoogleStartIn: {
+            /** Next */
+            next?: string | null;
+        };
+        /** GoogleStartOut */
+        GoogleStartOut: {
+            /** Authorization Url */
+            authorization_url: string;
+        };
+        /** GoogleUnlinkIn */
+        GoogleUnlinkIn: {
+            /** Password */
+            password?: string | null;
+        };
+        /** GraphPathOut */
+        GraphPathOut: {
+            /** Steps */
+            steps: components["schemas"]["PathStepOut"][];
+            /**
+             * Via
+             * @enum {string}
+             */
+            via: "neo4j" | "postgres";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2490,6 +3755,65 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /**
+         * MeetingBrief
+         * @description The stored and served brief: the sections plus the run record (REQ-4.12-17).
+         */
+        MeetingBrief: {
+            /** Agent Run Id */
+            agent_run_id?: string | null;
+            /**
+             * Brief Id
+             * Format: uuid
+             */
+            brief_id: string;
+            /** Calendar Event Id */
+            calendar_event_id?: string | null;
+            /** Changes Since Last */
+            changes_since_last?: components["schemas"]["BriefChange"][];
+            /** Commitments */
+            commitments?: components["schemas"]["BriefCommitment"][];
+            confidence: components["schemas"]["BriefConfidence"];
+            /** Config Version */
+            config_version: string;
+            /** Deadlines */
+            deadlines?: components["schemas"]["BriefDeadline"][];
+            /** Documents To Review */
+            documents_to_review?: components["schemas"]["DocumentToReview"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            generation_mode: components["schemas"]["GenerationMode"];
+            meeting_purpose?: components["schemas"]["CitedText"] | null;
+            /** Missing Access */
+            missing_access?: components["schemas"]["MissingAccess"][];
+            narrative?: components["schemas"]["CitedText"] | null;
+            /** Outdated At */
+            outdated_at?: string | null;
+            /** Participants */
+            participants?: components["schemas"]["BriefParticipant"][];
+            /** Project Entity Id */
+            project_entity_id?: string | null;
+            project_state?: components["schemas"]["ProjectState"] | null;
+            /** Questions */
+            questions?: components["schemas"]["BriefQuestion"][];
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version?: "1.0";
+            /** Slot Status */
+            slot_status?: {
+                [key: string]: components["schemas"]["SlotStatus"];
+            };
+            /** @default generated */
+            status?: components["schemas"]["BriefStatus"];
+            /** Talking Points */
+            talking_points?: components["schemas"]["CitedText"][];
+        };
         /** MergeIn */
         MergeIn: {
             /** Merge Entity Id */
@@ -2515,6 +3839,36 @@ export interface components {
              */
             merged_at: string;
         };
+        /** Milestone */
+        Milestone: {
+            /** Due */
+            due?: string | null;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Status */
+            status?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** MissingAccess */
+        MissingAccess: {
+            /** Detail */
+            detail?: string | null;
+            /** Effect */
+            effect: string;
+            reason: components["schemas"]["MissingReason"];
+            source_type: components["schemas"]["MissingSource"];
+        };
+        /**
+         * MissingReason
+         * @enum {string}
+         */
+        MissingReason: "not_connected" | "disconnected" | "not_selected" | "excluded" | "not_allowed" | "unavailable";
+        /**
+         * MissingSource
+         * @enum {string}
+         */
+        MissingSource: "calendar" | "upload" | "google_drive" | "gmail";
         /** ModeOut */
         ModeOut: {
             /**
@@ -2562,6 +3916,29 @@ export interface components {
             title: string;
             /** Topic Key */
             topic_key: string;
+        };
+        /** PathNodeOut */
+        PathNodeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+        };
+        /** PathStepOut */
+        PathStepOut: {
+            /** Citations */
+            citations: components["schemas"]["ExplanationCitationOut"][];
+            /** Claim Status */
+            claim_status: string;
+            /** Rel */
+            rel: string;
+            source: components["schemas"]["PathNodeOut"];
+            target: components["schemas"]["PathNodeOut"];
         };
         /** PersonDeletionOut */
         PersonDeletionOut: {
@@ -2655,6 +4032,24 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
         };
+        /** ProjectState */
+        ProjectState: {
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Milestones */
+            milestones?: components["schemas"]["Milestone"][];
+            /** Project Entity Id */
+            project_entity_id?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * QuestionReason
+         * @enum {string}
+         */
+        QuestionReason: "conflict" | "missing_evidence" | "uncertain_owner";
         /** QuietHours */
         QuietHours: {
             /** End */
@@ -2902,6 +4297,18 @@ export interface components {
              */
             last_seen_at: string;
         };
+        /** SignInMethodsOut */
+        SignInMethodsOut: {
+            /** Google */
+            google: components["schemas"]["GoogleIdentityOut"][];
+            /** Password Set */
+            password_set: boolean;
+        };
+        /**
+         * SlotStatus
+         * @enum {string}
+         */
+        SlotStatus: "filled" | "empty" | "unavailable";
         /** SnoozeIn */
         SnoozeIn: {
             /**
@@ -3068,6 +4475,54 @@ export interface components {
             /** State */
             state: string;
         };
+        /**
+         * TemporalPrecision
+         * @enum {string}
+         */
+        TemporalPrecision: "date" | "datetime" | "none";
+        /** TrustOut */
+        TrustOut: {
+            /** Explanation Types */
+            explanation_types: components["schemas"]["TrustTypeOut"][];
+        };
+        /** TrustTypeOut */
+        TrustTypeOut: {
+            /** Convincing */
+            convincing: number;
+            /**
+             * Explanation Type
+             * @enum {string}
+             */
+            explanation_type: "answer" | "suggestion";
+            /** Not Convincing */
+            not_convincing: number;
+            /** Partial */
+            partial: number;
+            /** Ratings */
+            ratings: number;
+            /** Trust */
+            trust: number;
+            /** Weeks */
+            weeks: components["schemas"]["TrustWeekOut"][];
+        };
+        /** TrustWeekOut */
+        TrustWeekOut: {
+            /** Convincing */
+            convincing: number;
+            /** Not Convincing */
+            not_convincing: number;
+            /** Partial */
+            partial: number;
+            /** Ratings */
+            ratings: number;
+            /** Trust */
+            trust: number;
+            /**
+             * Week
+             * Format: date
+             */
+            week: string;
+        };
         /** UnreadOut */
         UnreadOut: {
             /** Unread */
@@ -3144,6 +4599,123 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /** WhyNotAlternativeOut */
+        WhyNotAlternativeOut: {
+            /** Added At */
+            added_at?: string | null;
+            /**
+             * By You
+             * @default false
+             */
+            by_you?: boolean;
+            /** Claim Status */
+            claim_status?: string | null;
+            /** Evidence Time */
+            evidence_time?: string | null;
+            /** Is Current Version */
+            is_current_version?: boolean | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version";
+            /** Reason Code */
+            reason_code?: string | null;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "replaced" | "runner_up" | "current";
+            /**
+             * Sources
+             * @default []
+             */
+            sources?: components["schemas"]["WhyNotSourceOut"][];
+            /** Title */
+            title?: string | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Version No */
+            version_no?: number | null;
+        };
+        /** WhyNotChosenOut */
+        WhyNotChosenOut: {
+            /** Added At */
+            added_at?: string | null;
+            /** Claim Status */
+            claim_status?: string | null;
+            /** Is Current Version */
+            is_current_version?: boolean | null;
+            /** Reason Code */
+            reason_code?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Version No */
+            version_no?: number | null;
+        };
+        /** WhyNotLinkOut */
+        WhyNotLinkOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version" | "calendar_event";
+            /** Label */
+            label: string;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+        };
+        /** WhyNotOut */
+        WhyNotOut: {
+            /** Alternatives */
+            alternatives: components["schemas"]["WhyNotAlternativeOut"][];
+            chosen: components["schemas"]["WhyNotChosenOut"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chunk" | "fact_version";
+            /** Model Calls */
+            model_calls: number;
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+        };
+        /** WhyNotSourceOut */
+        WhyNotSourceOut: {
+            /** Is Current Version */
+            is_current_version: boolean;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "chunk";
+            /**
+             * Ref
+             * Format: uuid
+             */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Version No */
+            version_no: number;
+        };
         /** DecisionOut */
         autonoetic__api__routes_identity__DecisionOut: {
             /**
@@ -3196,6 +4768,355 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_explanation_api_v1_answers__message_id__explanation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_google_sign_in_api_v1_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleCallbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleSignInOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unlink_google_api_v1_auth_google_identities__identity_id__unlink_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleUnlinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    google_link_existing_api_v1_auth_google_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    start_google_link_api_v1_auth_google_link_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLinkStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    google_sign_up_api_v1_auth_google_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleSignupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleSignupOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    start_google_sign_in_api_v1_auth_google_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleStartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_session_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -3265,6 +5186,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegisterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sign_in_methods_api_v1_auth_sign_in_methods_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethodsOut"];
+                };
+            };
+        };
+    };
+    list_briefs_api_v1_briefs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefSummary"][];
+                };
+            };
+        };
+    };
+    create_brief_api_v1_briefs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brief_api_v1_briefs__brief_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brief_feedback_api_v1_briefs__brief_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BriefFeedbackIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefFeedbackOut"];
                 };
             };
             /** @description Validation Error */
@@ -3543,6 +5603,248 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_commitments_api_v1_commitments_get: {
+        parameters: {
+            query?: {
+                view?: "all" | "mine" | "awaiting_others" | "owner_unclear" | "not_mine";
+                status?: "open" | "done" | "cancelled" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_commitments__commitment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitmentStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_commitment_api_v1_commitments__commitment_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CommitmentConfirmIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    not_mine_api_v1_commitments__commitment_id__not_mine_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CommitmentNotMineIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conflicts_api_v1_conflicts_get: {
+        parameters: {
+            query?: {
+                status?: ("open" | "resolved") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_conflict_api_v1_conflicts__conflict_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictCard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_conflict_api_v1_conflicts__conflict_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConflictResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictCard"];
                 };
             };
             /** @description Validation Error */
@@ -4347,6 +6649,41 @@ export interface operations {
             };
         };
     };
+    set_document_authority_api_v1_documents__item_id__authority_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     document_events_api_v1_documents__item_id__events_get: {
         parameters: {
             query?: never;
@@ -4738,6 +7075,57 @@ export interface operations {
             };
         };
     };
+    read_trust_api_v1_feedback_trust_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustOut"];
+                };
+            };
+        };
+    };
+    undo_feedback_api_v1_feedback__feedback_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -4922,6 +7310,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["autonoetic__api__routes_memory__DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_correction_api_v1_memory_corrections__correction_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                correction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
                 };
             };
             /** @description Validation Error */
@@ -5788,6 +8207,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_why_not_api_v1_why_not__evidence_kind___evidence_ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_kind: "chunk" | "fact_version" | "calendar_event";
+                evidence_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyNotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
