@@ -22,3 +22,5 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | MVP2 8 Briefs | E21 traceability | 0.225 | 0.200 | ≥ 0.9 | no | same |
 | PERF-04 (TC-4.12-07) | Brief p95 on the target hardware | 11.05 s | 8.56 s | < 30 s | **yes** | same |
 | MVP2 6 Retrieval | E06 Recall@10 on cross-source cases, condition C (vs B, B′, C−graph) | 0.833 (B 0.833, B′ 0.167, C−graph 0.875) | | ≥ 0.85 | no (at the threshold) | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
+| MVP2 6 Grounding | E08 grounded on cross-source cases, C (first draft's claims passing the grounding check) | 0.947 (18/19) | | ≥ 0.9 | yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
+| MVP2 6 Grounding | E08 unsupported on cross-source cases, C | 0.053 (1/19) | | ≤ 0.05 | no (one claim) | same |
