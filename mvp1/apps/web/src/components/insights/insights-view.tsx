@@ -1,12 +1,19 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BellOff, CheckCheck, Clock, Users } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
-import { PanelError, Pending } from "@/components/panel-state";
+import { PanelError } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
+import { cn } from "@/lib/utils";
 import { api, describeError, type Insight, type InsightFeed, queryKeys, type SnoozeScope, unwrap } from "@/lib/api";
 import { formatWhen } from "@/lib/memory";
 import { fetchFeed, insightStatus, NEED_TEXT, SNOOZE_DURATIONS, snoozeText } from "@/lib/notifications";
@@ -63,11 +70,11 @@ function SnoozeMenu({ insight, onDone }: { insight: Insight; onDone: (text: stri
     snooze.mutate({ scope: o.scope, target: o.target });
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-md border p-3">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-lg border bg-surface-sunken p-4">
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-sm font-medium">Snooze what?</legend>
         {options.map((o) => (
-          <label key={o.value} className="flex items-center gap-2 text-sm">
+          <label key={o.value} className="flex cursor-pointer items-center gap-2 text-sm">
             <input type="radio" name={`${id}-scope`} value={o.value} checked={choice === o.value}
               onChange={() => setChoice(o.value)} />
             {o.label}
@@ -78,15 +85,15 @@ function SnoozeMenu({ insight, onDone }: { insight: Insight; onDone: (text: stri
         <label htmlFor={`${id}-hours`} className="text-sm font-medium">
           For
         </label>
-        <select id={`${id}-hours`} value={hours} onChange={(e) => setHours(Number(e.target.value))}
-          className="h-8 rounded-md border bg-background px-2 text-sm">
+        <Select id={`${id}-hours`} value={hours} onChange={(e) => setHours(Number(e.target.value))}
+          className="h-9" wrapperClassName="w-36">
           {SNOOZE_DURATIONS.map((d) => (
             <option key={d.hours} value={d.hours}>
               {d.label}
             </option>
           ))}
-        </select>
-        <Button type="submit" size="sm" disabled={snooze.isPending}>
+        </Select>
+        <Button type="submit" size="sm" variant="primary" disabled={snooze.isPending}>
           Snooze
         </Button>
       </div>
@@ -112,32 +119,49 @@ function InsightItem({ insight }: { insight: Insight }) {
   const titleId = `insight-${insight.id}`;
   return (
     <li>
-      <article aria-labelledby={titleId} className="flex flex-col gap-2 px-4 py-3">
+      <article
+        aria-labelledby={titleId}
+        className={cn(
+          "relative flex flex-col gap-2 py-3.5 pr-4 pl-9",
+          insight.status === "unread" && "bg-primary-soft/40",
+          insight.status === "withdrawn" && "opacity-75",
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "absolute top-5 left-4 size-2 rounded-full",
+            insight.status === "unread" ? "bg-primary" : "border border-border",
+          )}
+        />
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id={titleId} className={insight.status === "unread" ? "text-sm font-semibold" : "text-sm font-medium"}>
+          {insight.kind === "identity_review" ? <Users aria-hidden className="size-4 text-muted-foreground" /> : null}
+          <h4 id={titleId} className={insight.status === "unread" ? "text-sm font-semibold text-foreground" : "text-sm font-medium"}>
             {insight.title}
-          </h3>
+          </h4>
           <Badge tone={status.tone}>{status.text}</Badge>
         </div>
-        <p className="text-sm">{insight.body}</p>
+        <p className="text-sm text-muted-foreground">{insight.body}</p>
         {insight.kind === "identity_review" && insight.status !== "withdrawn" ? (
-          <Link href="/people/review" className="w-fit text-sm underline underline-offset-4">
+          <Link href="/people/review" className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline">
             Review possible duplicates
           </Link>
         ) : null}
-        <p className="text-xs text-muted-foreground">
+        <p className="flex items-center gap-1 text-caption text-muted-foreground">
           {NEED_TEXT[insight.need_type]} · {formatWhen(insight.created_at)}
           {insight.read_at ? ` · read ${formatWhen(insight.read_at)}` : ""}
         </p>
         {insight.status !== "withdrawn" ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1">
             {insight.status === "unread" ? (
-              <Button size="sm" variant="outline" disabled={read.isPending} onClick={() => read.mutate()}>
+              <Button size="sm" variant="ghost" disabled={read.isPending} onClick={() => read.mutate()}>
+                <CheckCheck aria-hidden />
                 Mark as read
               </Button>
             ) : null}
-            <Button size="sm" variant="outline" aria-expanded={menu} aria-controls={`${titleId}-snooze`}
+            <Button size="sm" variant="ghost" aria-expanded={menu} aria-controls={`${titleId}-snooze`}
               onClick={() => setMenu((v) => !v)}>
+              <BellOff aria-hidden />
               Snooze…
             </Button>
           </div>
@@ -165,21 +189,25 @@ function Snoozes({ feed }: { feed: readonly Insight[] }) {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.snoozes }),
   });
   return (
-    <section aria-labelledby="snoozes-title" className="flex flex-col gap-2">
-      <h2 id="snoozes-title" className="text-base font-semibold">
+    <section aria-labelledby="snoozes-title" className="flex flex-col gap-3">
+      <h2 id="snoozes-title" className="flex items-center gap-2 text-h2">
+        <BellOff aria-hidden className="size-5 text-muted-foreground" />
         Snoozed
       </h2>
-      {snoozes.isPending ? <Pending label="Loading snoozes" /> : null}
+      {snoozes.isPending ? <Skeleton className="h-14 w-full" /> : null}
       {snoozes.isError ? <PanelError error={snoozes.error} onRetry={() => void snoozes.refetch()} /> : null}
       {snoozes.isSuccess && snoozes.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing is snoozed.</p>
       ) : null}
       {snoozes.isSuccess && snoozes.data.length > 0 ? (
-        <ul className="flex flex-col divide-y rounded-md border">
+        <ul className="flex flex-col divide-y rounded-lg border bg-card shadow-xs">
           {snoozes.data.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm">
-              <span>{snoozeText(s, feed)}</span>
-              <span className="text-muted-foreground">until {formatWhen(s.until)}</span>
+            <li key={s.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
+              <span className="font-medium">{snoozeText(s, feed)}</span>
+              <span className="flex items-center gap-1 text-small text-muted-foreground">
+                <Clock aria-hidden className="size-3.5" />
+                until {formatWhen(s.until)}
+              </span>
               <Button size="sm" variant="ghost" className="ml-auto" disabled={end.isPending} onClick={() => end.mutate(s.id)}>
                 End snooze
               </Button>
@@ -190,6 +218,18 @@ function Snoozes({ feed }: { feed: readonly Insight[] }) {
       {end.isError ? <p role="alert" className="text-sm text-destructive">{describeError(end.error)}</p> : null}
     </section>
   );
+}
+
+/** "Today", "Yesterday" or the weekday and date, in the browser's time zone. */
+function dayLabel(iso: string, now: number): { key: string; label: string } {
+  const d = new Date(iso);
+  const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const today = new Date(now);
+  const yesterday = new Date(now - 24 * 3600 * 1000);
+  const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  if (same(d, today)) return { key, label: "Today" };
+  if (same(d, yesterday)) return { key, label: "Yesterday" };
+  return { key, label: new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(d) };
 }
 
 /** The insight feed (REQ-4.16-01, -05, -11): every delivered suggestion, its read state, and
@@ -206,41 +246,72 @@ export function InsightsView() {
       })),
   });
   const items = feed.data?.items ?? [];
+  const [now] = useState(() => Date.now());
+  // Grouped by day, newest first, keeping the feed's own order inside each day.
+  const days: { key: string; label: string; items: Insight[] }[] = [];
+  for (const item of items) {
+    const { key, label } = dayLabel(item.created_at, now);
+    const last = days.at(-1);
+    if (last && last.key === key) last.items.push(item);
+    else days.push({ key, label, items: [item] });
+  }
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-h1">Insights</h1>
-        <p className="text-sm text-muted-foreground">
-          Every suggestion you were shown, newest first. A snoozed item, topic or kind stays quiet until the snooze ends,
-          then is checked again. <Link href="/suggestions" className="underline underline-offset-2">This session&apos;s suggestion</Link>
-        </p>
-      </div>
-      <section aria-labelledby="feed-title" className="flex flex-col gap-2">
+      <PageHeader
+        title="Insights"
+        description={
+          <>
+            Every suggestion you were shown, newest first. A snoozed item, topic or kind stays quiet until the snooze
+            ends, then is checked again.{" "}
+            <Link href="/suggestions" className="font-medium text-primary underline-offset-2 hover:underline">
+              This session&apos;s suggestion
+            </Link>
+          </>
+        }
+      />
+      <section aria-labelledby="feed-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="feed-title" className="text-base font-semibold">
+          <h2 id="feed-title" className="text-h2">
             Feed
           </h2>
           {feed.isSuccess ? (
-            <span className="text-sm text-muted-foreground" role="status">
+            <span className="rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-muted-foreground tabular" role="status">
               {feed.data.unread === 0 ? "All read" : `${feed.data.unread} unread`}
             </span>
           ) : null}
           <Button size="sm" variant="outline" className="ml-auto" disabled={readAll.isPending || !feed.data?.unread}
             onClick={() => readAll.mutate()}>
+            <CheckCheck aria-hidden />
             Mark all as read
           </Button>
         </div>
-        {feed.isPending ? <Pending label="Loading insights" /> : null}
+        {feed.isPending ? (
+          <div className="flex flex-col gap-2" aria-hidden>
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ) : null}
         {feed.isError ? <PanelError error={feed.error} onRetry={() => void feed.refetch()} /> : null}
         {feed.isSuccess && items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No insights yet. When a suggestion is shown, it is kept here.</p>
+          <EmptyState compact description="No insights yet. When a suggestion is shown, it is kept here." />
         ) : null}
         {items.length > 0 ? (
-          <ul className="flex flex-col divide-y rounded-md border">
-            {items.map((n) => (
-              <InsightItem key={n.id} insight={n} />
+          <div className="flex flex-col gap-5">
+            {days.map((day) => (
+              <section key={day.key} aria-labelledby={`day-${day.key}`} className="flex flex-col gap-2">
+                <h3 id={`day-${day.key}`} className="text-caption font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                  {day.label}
+                </h3>
+                <Card className="overflow-hidden">
+                  <ul className="flex flex-col divide-y">
+                    {day.items.map((n) => (
+                      <InsightItem key={n.id} insight={n} />
+                    ))}
+                  </ul>
+                </Card>
+              </section>
             ))}
-          </ul>
+          </div>
         ) : null}
         {readAll.isError ? <p role="alert" className="text-sm text-destructive">{describeError(readAll.error)}</p> : null}
       </section>
