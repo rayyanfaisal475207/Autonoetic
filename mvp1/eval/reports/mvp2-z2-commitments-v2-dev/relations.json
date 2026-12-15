@@ -1,0 +1,187 @@
+{
+  "pooled": {
+    "baseline_relations": {
+      "f1": 0.32,
+      "fn": 22,
+      "fp": 29,
+      "out_of_reach": 1,
+      "precision": 0.2927,
+      "recall": 0.3529,
+      "tp": 12,
+      "wrong_owner": 14
+    },
+    "commitment_owners": {
+      "ambiguous": {
+        "named": 1
+      },
+      "gold_rows": 63,
+      "matched": 56,
+      "named": {
+        "correct": 35,
+        "uncertain": 10,
+        "wrong": 3
+      },
+      "nobody": {
+        "kept_uncertain": 7
+      },
+      "owner_accuracy_named": 0.7292,
+      "silent_assignments": 0
+    }
+  },
+  "worlds": [
+    {
+      "baseline_relations": {
+        "by_predicate": {
+          "member_of": {
+            "found": 0,
+            "gold": 3
+          },
+          "supervised_by": {
+            "found": 4,
+            "gold": 9
+          },
+          "works_on": {
+            "found": 1,
+            "gold": 4
+          }
+        },
+        "f1": 0.2439,
+        "fn": 11,
+        "fp": 20,
+        "gold": 16,
+        "gold_status_of_matched": {
+          "current": 5
+        },
+        "in_reach": 16,
+        "missed": [
+          "ali-groupmate member_of fyp",
+          "ali-groupmate works_on the Android mobile client",
+          "ali-ta works_on cs401",
+          "fyp supervised_by dr-kamran",
+          "fyp supervised_by dr-nadia",
+          "hira member_of fyp",
+          "society supervised_by hira",
+          "society supervised_by omar",
+          "society supervised_by usman",
+          "zara member_of fyp",
+          "zara works_on the web client"
+        ],
+        "out_of_reach": 0,
+        "precision": 0.2,
+        "proposed": 25,
+        "proposed_status": {
+          "current": 25
+        },
+        "recall": 0.3125,
+        "tp": 5,
+        "wrong_owner": 9,
+        "wrong_owner_examples": [
+          "Code Sprint supervised_by Hira Siddiqui (society-event-plan@1)",
+          "Code Sprint supervised_by Omar Farooq (society-event-plan@1)",
+          "Dr. Ayesha Malik supervised_by Dr. Ayesha Malik (fyp-proposal@2)",
+          "Dr. Imran Qureshi supervised_by Dr. Imran Qureshi (cs401-syllabus@3)",
+          "Dr. Kamran Aslam supervised_by Dr. Kamran Aslam (meeting-notes-1@1)",
+          "Final report submission supervised_by Dr. Ayesha Malik (fyp-schedule@1)",
+          "Hira Siddiqui works_on web client (progress-report@1)",
+          "Supervisor Meeting Notes 1 supervised_by Dr. Kamran Aslam (meeting-notes-1@1)",
+          "Usman Tariq supervised_by Usman Tariq (hackathon-flyer@1)"
+        ]
+      },
+      "commitment_owners": {
+        "ambiguous": {
+          "named": 1
+        },
+        "examples": [
+          "gmail:demo-prep/m2: 'finish the dashboard polish' owner Ali Khan (1.0), gold zara"
+        ],
+        "gold_rows": 34,
+        "matched": 28,
+        "named": {
+          "correct": 17,
+          "uncertain": 5,
+          "wrong": 1
+        },
+        "nobody": {
+          "kept_uncertain": 4
+        },
+        "owner_accuracy_named": 0.7391,
+        "silent_assignments": 0,
+        "version": "2"
+      },
+      "world_id": "dev-01"
+    },
+    {
+      "baseline_relations": {
+        "by_predicate": {
+          "supervised_by": {
+            "found": 6,
+            "gold": 12
+          },
+          "works_on": {
+            "found": 1,
+            "gold": 6
+          }
+        },
+        "f1": 0.4118,
+        "fn": 11,
+        "fp": 9,
+        "gold": 19,
+        "gold_status_of_matched": {
+          "current": 5,
+          "possible": 2
+        },
+        "in_reach": 18,
+        "missed": [
+          "ben works_on northwind",
+          "brightline supervised_by elena",
+          "brightline supervised_by grace",
+          "brightline supervised_by grace",
+          "brightline supervised_by hannah",
+          "brightline supervised_by marcus",
+          "felix works_on cloudforge",
+          "james-dev works_on northwind",
+          "larkspur supervised_by chloe",
+          "sam works_on brightline",
+          "tom works_on brightline"
+        ],
+        "out_of_reach": 1,
+        "precision": 0.4375,
+        "proposed": 16,
+        "proposed_status": {
+          "current": 16
+        },
+        "recall": 0.3889,
+        "tp": 7,
+        "wrong_owner": 5,
+        "wrong_owner_examples": [
+          "CloudForge renewal supervised_by Marcus (vendor-email@1)",
+          "James Carter supervised_by Elena Petrova (work-order-14@1)",
+          "NWS-14 supervised_by James Carter (work-order-14@2)",
+          "Team Offsite supervised_by Chloe Evans (offsite-invite@1)",
+          "design freeze supervised_by Elena Petrova (standup-notes@1)"
+        ]
+      },
+      "commitment_owners": {
+        "ambiguous": {},
+        "examples": [
+          "hiring-note@1: 'pair with Aisha Rahman for the first two weeks' owner Aisha Rahman (1.0), gold hannah",
+          "gmail:qa-onboarding/m2: 'write the two-week onboarding plan' owner Chloe Evans (1.0), gold hannah"
+        ],
+        "gold_rows": 29,
+        "matched": 28,
+        "named": {
+          "correct": 18,
+          "uncertain": 5,
+          "wrong": 2
+        },
+        "nobody": {
+          "kept_uncertain": 3
+        },
+        "owner_accuracy_named": 0.72,
+        "silent_assignments": 0,
+        "version": "2"
+      },
+      "world_id": "dev-02"
+    }
+  ]
+}

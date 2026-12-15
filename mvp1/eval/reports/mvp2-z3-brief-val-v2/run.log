@@ -1,0 +1,4 @@
+val-01: correctness 0.8854, traceability 0.9844, forbidden 0, judge 0.4839, p95 11.969000000000001 s, failed 0, 265.0 s
+val-02: correctness 0.7552, traceability 0.9682, forbidden 0, judge 0.7588, p95 10.963000000000001 s, failed 0, 248.5 s
+pooled: correctness 0.8203, judge 0.6152, brief p95 10.963000000000001 s
+exit 0

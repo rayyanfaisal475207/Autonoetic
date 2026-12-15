@@ -815,3 +815,58 @@ def test_without_the_sufficiency_judge_the_rules_decide_and_the_answer_is_still_
     assert ruled.status == "answered" and asked == ["entailment"]
     assert "calls" not in next(s for s in ruled.steps.items if s["name"] == "check_evidence")
     assert answer("Who won the 1998 chess olympiad?", "off").reason_code == ("no_relevant_evidence")
+
+
+def test_event_binding_drops_a_date_stated_for_a_related_event(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers
+) -> None:
+    """``event_binding`` "dates" (C1, M9): a "when" answer that adds a related event's date,
+    stated in the same document, loses that claim; off (the default) it is kept, as in MVP 1.
+    Made-up text; the failure class is DEV-02 c022's (a value from a related context)."""
+    upload(
+        pipe,
+        tenant,
+        "Harbor booking app: Plan\n\n"
+        "The beta opens at two branches on Tuesday 3 March 2026, 10:00.\n\n"
+        "Scope change: push notifications move to release two, after the beta.",
+        "Harbor_Plan.txt",
+    )
+    answers.on(
+        "push notifications",
+        {
+            "claims": [
+                {"text": "Push notifications come in release two, after the beta.", "cite": "two"},
+                {"text": "The beta opens on Tuesday 3 March 2026, 10:00.", "cite": "3 March"},
+            ]
+        },
+    )
+    gateway = LlmGateway(
+        adapters={"stub": StubAdapter(responder=both(script, answers))},
+        routes=DEFAULT_ROUTES,
+        clock=pipe.clock,
+    )
+
+    def answer(binding: str) -> Any:
+        deps = AnswerDeps(
+            engine=pipe.db.app,
+            gateway=gateway,
+            vectors=pipe.vectors,
+            embedder=pipe.embedder,
+            options=AnswerOptions(event_binding=binding),
+        )
+        return answer_question(
+            deps,
+            user_id=tenant.user_id,
+            data_class=DataClass.SYNTHETIC,
+            timezone="Asia/Karachi",
+            question="When do the Harbor push notifications launch?",
+            condition=Condition.C,
+            now=pipe.clock.now(),
+        )
+
+    kept = answer("off")
+    assert kept.status == "answered" and "3 March" in kept.text
+    bound = answer("dates")
+    assert bound.status == "answered" and bound.grounding == "partial"
+    assert bound.trace["grounding_first"] == ["supported", "date_for_other_event"]
+    assert "3 March" not in bound.text and "release two" in bound.text

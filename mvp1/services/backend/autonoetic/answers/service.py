@@ -149,8 +149,9 @@ class AnswerOptions:
     """Versioned behaviour of the answer pipeline (``Settings``: AUTONOETIC_ANSWER_PROMPT_VERSION,
     AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION, AUTONOETIC_INJECTION_SCAN,
     AUTONOETIC_ANSWER_UNSUPPORTED_CLAIMS, AUTONOETIC_ANSWER_PAST_FILTER,
-    AUTONOETIC_ANSWER_RELEASE, AUTONOETIC_ANSWER_SUFFICIENCY_JUDGE). Recorded in every run's
-    configuration, so a result names the behaviour that produced it."""
+    AUTONOETIC_ANSWER_RELEASE, AUTONOETIC_ANSWER_SUFFICIENCY_JUDGE,
+    AUTONOETIC_ANSWER_EVENT_BINDING). Recorded in every run's configuration, so a result names
+    the behaviour that produced it."""
 
     prompt_version: str = PROMPT_VERSION
     judge_prompt_version: str = grounding_judge.JUDGE_PROMPT_VERSION
@@ -159,6 +160,7 @@ class AnswerOptions:
     past_filter: str = "2"
     release: str = "batch"  # "first_claim": send the first grounded claim before the rest
     sufficiency_judge: str = "on"  # "off": the rules alone decide whether to generate
+    event_binding: str = "off"  # "dates": a "when" answer's date must be stated for its event
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AnswerOptions":
@@ -170,16 +172,22 @@ class AnswerOptions:
             past_filter=settings.answer_past_filter,
             release=settings.answer_release,
             sufficiency_judge=settings.answer_sufficiency_judge,
+            event_binding=settings.answer_event_binding,
         )
 
     def as_dict(self) -> dict[str, str]:
-        return {
+        out = {
             "injection_scan": self.injection_scan,
             "unsupported_claims": self.unsupported_claims,
             "past_filter": self.past_filter,
             "release": self.release,
             "sufficiency_judge": self.sufficiency_judge,
         }
+        if self.event_binding != "off":
+            # Recorded only when on, so the configuration version of every earlier run, made
+            # before the option existed, stays the same.
+            out["event_binding"] = self.event_binding
+        return out
 
 
 @dataclass(frozen=True)
@@ -596,7 +604,13 @@ def answer_run(
         # The first claim that passes the rules is judged alone and sent once grounded; the
         # others are judged together after it. Under "drop" a grounded claim always stays.
         checks = [
-            check_claim(c, package, include_history=plan.include_history, question=question)
+            check_claim(
+                c,
+                package,
+                include_history=plan.include_history,
+                question=question,
+                event_binding=options.event_binding,
+            )
             for c in draft.claims
         ]
         passing = [i for i, c in enumerate(checks) if c.supported]
@@ -630,6 +644,7 @@ def answer_run(
                 include_history=plan.include_history,
                 question=question,
                 version=options.judge_prompt_version,
+                event_binding=options.event_binding,
             )
     trace["grounding_first"] = [c.reason or "supported" for c in checks]
     kept = [c.claim for c in checks if c.supported]
@@ -664,6 +679,7 @@ def answer_run(
                     include_history=plan.include_history,
                     question=question,
                     version=options.judge_prompt_version,
+                    event_binding=options.event_binding,
                 )
             trace["grounding_retry"] = [c.reason or "supported" for c in checks]
         supported = [c.claim for c in checks if c.supported]

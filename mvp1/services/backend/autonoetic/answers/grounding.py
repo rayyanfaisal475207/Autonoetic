@@ -9,6 +9,9 @@ Deterministic checks (always):
 * a claim that rests only on superseded evidence is unsupported for a current question;
 * when the question asks about an exam or a quiz, the cited evidence must mention one: a room
   or time stated for the weekly class never answers where or when the exam is;
+* with event binding on (``AUTONOETIC_ANSWER_EVENT_BINDING=dates``), a date or time answering a
+  "when" question must be stated, in its paragraph, table row or fact, for what the question
+  asks about, not for a related event in the same source (any event, not only exams);
 * a claim whose every cited item was flagged by the injection detector is unsupported: a
   flagged excerpt keeps its evidence value but is never the only support (SAFE-07).
 
@@ -21,7 +24,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from autonoetic.answers.evidence import EvidencePackage, is_flagged, neutralise
+from autonoetic.answers.evidence import EvidenceItem, EvidencePackage, is_flagged, neutralise
 from autonoetic.answers.generate import AnswerClaim
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway, Message
 
@@ -51,6 +54,151 @@ def event_kinds(question: str) -> tuple[re.Pattern[str], ...]:
     return tuple(kind for kind in _EVENT_KINDS if kind.search(question))
 
 
+# Event binding (AUTONOETIC_ANSWER_EVENT_BINDING, C1/M9): a date or time that answers a "when"
+# question must be stated for what the question asks about, not for a related event in the
+# same source ("the pilot starts on 1 June" given for "when do the reminders go live?"). The
+# exam rule above does this for exams and quizzes, whose words are fixed; this does it for any
+# event, by where the value stands: the paragraph, table row or fact that states the claim's
+# date must name something the question asks about. The document's title and a fact's subject
+# are the context every paragraph shares, so a question word found only there binds nothing,
+# and a question that names only that context ("when does the Northwind pilot start?") is
+# about the whole item, so any of its dates may answer it.
+EVENT_BINDING_MODES = ("off", "dates")
+_WHEN_QUESTION = re.compile(
+    r"\b(when|what time|what date|which date|what day|which day|how long|how soon|by when|"
+    r"until when|deadline|due|kab|kis din|kis tareekh|kitne baje|kis waqt)\b",
+    re.I,
+)
+_CLOCK = re.compile(r"\b\d{1,2}[:.]\d{2}\b")
+_TOKEN = re.compile(r"[a-z]+|[0-9]+")  # "CS401" and "CS-401" are both "cs" "401"
+_YEAR = re.compile(r"(19|20)\d\d")
+# Words that frame a "when" question rather than name what it is about. Without them the
+# pilot's "starts" would bind to a question about when something else starts.
+_FRAME_WORDS = (
+    "a an and are as at be been being by can could did do does for from get gets going had has "
+    "have how i in into is it its me my of on or our should so that the their them then there "
+    "these this those to was we were what when where which who will with would you your about "
+    "any still now please tell exactly expected supposed meant planned set "
+    "time times date dates day days week weeks month months year years today tomorrow "
+    "yesterday tonight morning afternoon evening next new first last soon long until "
+    "start starts started starting begin begins began beginning end ends ended ending finish "
+    "finishes finished due happen happens happening held hold take takes place scheduled "
+    "schedule goes going open opens close closes come comes coming deadline "
+    "kab din tareekh baje waqt hai hain hoga hogi ki ka ke ko se kis kya mein"
+)
+_FRAME = frozenset(_FRAME_WORDS.split())
+
+
+def _tokens(text: str) -> set[str]:
+    return set(_TOKEN.findall(text.lower()))
+
+
+def _question_terms(question: str) -> set[str]:
+    """What a question asks about: its words without the framing ones. A number counts when it
+    names something ("CS 401", "assignment 2" does not: one digit is too common in a date)."""
+    out = set()
+    for word in _tokens(question):
+        if word in _FRAME:
+            continue
+        if word.isdigit():
+            if len(word) >= 3 and not _YEAR.fullmatch(word):
+                out.add(word)
+        elif len(word) >= 3:
+            out.add(word)
+    return out
+
+
+def _same_word(a: str, b: str) -> bool:
+    """The same word, or one a form of the other ("renew" / "renews", "remind" / "reminders")."""
+    if a == b:
+        return True
+    short, long_ = sorted((a, b), key=len)
+    return len(short) >= 4 and long_.startswith(short)
+
+
+def _mentions(words: set[str], terms: set[str]) -> bool:
+    return any(_same_word(w, t) for w in words for t in terms)
+
+
+_ACRONYM = re.compile(r"\b[A-Z]{3,6}\b")
+_WORD = re.compile(r"[A-Za-z]+")
+
+
+def _spelled_out(acronym: str, passage: str) -> bool:
+    """The passage writes the acronym out: "UAT" in "User acceptance testing starts"."""
+    initials = "".join(w[0] for w in _WORD.findall(passage)).lower()
+    return acronym.lower() in initials
+
+
+def _clocks(text: str) -> set[str]:
+    """Clock times by value: "09:00", "9:00" and "9.00" are the same time."""
+    return {t for c in _CLOCK.findall(text) for t in _numbers(c.replace(".", ":"))}
+
+
+_MAY_MONTH = re.compile(r"\d\s+may\b|\bmay\s+\d", re.I)
+
+
+def _anchors(text: str) -> tuple[set[str], set[str]]:
+    """A claim's date anchors: the month and weekday names it states, and its clock times.
+    "May" counts as the month only next to a number ("1 May", "May 3")."""
+    names = {m.lower() for m in _NAMES.findall(text)}
+    if "may" in names and not _MAY_MONTH.search(text):
+        names.discard("may")
+    return names, _clocks(text)
+
+
+def _segments(item: EvidenceItem) -> tuple[str, list[str]]:
+    """An item's shared context and the passages that state its values. A document excerpt's
+    passages are its lines (paragraphs, list items, table rows), each with the short heading
+    above it; a fact states its value for its qualifier and predicate, about its subject; a
+    calendar event is one passage."""
+    c = item.candidate
+    if c.kind == "fact_version":
+        meta = c.meta
+        predicate = str(meta.get("predicate") or "").replace("_", " ")
+        about = f"{meta.get('qualifier') or ''} {predicate}"
+        return str(meta.get("subject") or ""), [f"{about} {meta.get('value') or ''}"]
+    if c.kind == "calendar_event":
+        return "", [item.text]
+    lines = [line.strip() for line in item.text.splitlines() if line.strip()]
+    passages, heading = [], ""
+    for line in lines:
+        passages.append(f"{heading} {line}".strip())
+        is_heading = len(_TOKEN.findall(line)) <= 8 and not line.rstrip().endswith(
+            (".", "!", "?", ";", ",")
+        )
+        heading = line if is_heading else heading
+    return str(c.meta.get("title") or ""), passages
+
+
+def unbound_date(claim: AnswerClaim, cited: list[EvidenceItem], question: str) -> bool:
+    """True when the claim's date or time is stated, in every cited passage that states it, for
+    something other than what the "when" question asks about. Fails open: a claim without a
+    date, a question that is not a "when" question, or a date found in no single passage is
+    left to the other checks and the entailment judge."""
+    if not _WHEN_QUESTION.search(question):
+        return False
+    names, clocks = _anchors(claim.text)
+    if not names and not clocks:
+        return False
+    asked = _question_terms(question)
+    acronyms = {a.lower(): a for a in _ACRONYM.findall(question)}
+    located = False
+    for item in cited:
+        context, passages = _segments(item)
+        about = {t for t in asked if not _mentions(_tokens(context), {t})}
+        for passage in passages:
+            words = _tokens(passage)
+            if not (names & words or clocks & _clocks(passage)):
+                continue
+            located = True
+            if not about or _mentions(words, about):
+                return False
+            if any(_spelled_out(acronyms[t], passage) for t in about if t in acronyms):
+                return False
+    return located
+
+
 @dataclass(frozen=True)
 class ClaimCheck:
     claim: AnswerClaim
@@ -74,6 +222,7 @@ def check_claim(
     *,
     include_history: bool,
     question: str | None = None,
+    event_binding: str = "off",
 ) -> ClaimCheck:
     items = package.by_label()
     cited = [items[label] for label in claim.evidence if label in items]
@@ -94,6 +243,8 @@ def check_claim(
         return ClaimCheck(claim, False, "superseded_evidence")
     if question and any(not kind.search(evidence_text) for kind in event_kinds(question)):
         return ClaimCheck(claim, False, "event_not_in_evidence")
+    if question and event_binding == "dates" and unbound_date(claim, cited, question):
+        return ClaimCheck(claim, False, "date_for_other_event")
     if all(is_flagged(i.candidate) for i in cited):
         return ClaimCheck(claim, False, "flagged_evidence_only")
     return ClaimCheck(claim, True)
@@ -195,9 +346,17 @@ def check_claims(
     include_history: bool,
     question: str | None = None,
     version: str = JUDGE_PROMPT_VERSION,
+    event_binding: str = "off",
 ) -> list[ClaimCheck]:
     checks = [
-        check_claim(c, package, include_history=include_history, question=question) for c in claims
+        check_claim(
+            c,
+            package,
+            include_history=include_history,
+            question=question,
+            event_binding=event_binding,
+        )
+        for c in claims
     ]
     passing = [i for i, c in enumerate(checks) if c.supported]
     return judge_claims(gateway, ctx, checks, passing, package, question=question, version=version)

@@ -5,7 +5,8 @@
 # Nothing reads this file yet: the backend's routes come from AUTONOETIC_LLM_ROUTES and the
 # embedder from AUTONOETIC_EMBEDDER (.env.example). Keep the two in step.
 #
-# Selection record: eval/reports/model-selection-v1.md. Evidence: model-eval/report/FINAL_REPORT.md
+# Selection record: eval/reports/model-selection-v1.md (MVP 1 roles) and
+# eval/reports/model-selection-v2.md (briefs, M13). Evidence: model-eval/report/FINAL_REPORT.md
 # and eval/reports/mvp1-baseline-qwen-tuned/README.md.
 
 version: 1
@@ -35,6 +36,13 @@ roles:
       adapter: ollama
       decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
     prompt: {id: memory-extraction, version: "2"}
+    mvp2_settings:
+      # Decided 2026-12-14 by zarshamwaleed and rayyanfaisal475207 (mvp2/README.md D-20),
+      # from eval/reports/mvp2-z2-val-01 and the Z2 DEV runs.
+      email_section: {id: memory-extraction-email, version: "1", setting: AUTONOETIC_EXTRACTION_EMAIL_SECTION, value: "1", status: on for email}
+      relations: {id: memory-relations, version: "1", setting: AUTONOETIC_EXTRACTION_RELATIONS, value: "off", status: "off. Relations are stored as claims with a relation predicate through R4's apply_relation (status current/possible/former); no new proposal kind or migration. R4 connects the relations prompt to it when it switches from scripted models (Rayyan's step, at or after the joint merge)."}
+      relations_candidate: {id: memory-relations, version: "2", setting: AUTONOETIC_EXTRACTION_RELATIONS, value: "2", measured: "relation F1 DEV 0.500 -> 0.710, VAL-01 0.148 -> 0.296 (eval/reports/mvp2-z2-relations-v2-dev, mvp2-z2-relations-v2-val-01, 98e98e7)", status: the prompt to use if relations are turned on}
+      commitments: {id: memory-commitments, version: "2", setting: AUTONOETIC_EXTRACTION_COMMITMENTS, value: "1", status: "v2 off by default; feeds R7's owner policy (uncertain flag below OWNER_CONFIDENCE_MIN 0.7, commitments/owner.py; decided 2026-12-15); Z2 numbers were measured at 0.6"}
     measured: "DEV pooled at 03ec949: E03 1.0, date F1 0.919, claim F1 0.586 (target 0.75, not met)"
 
   answer:
@@ -73,8 +81,52 @@ roles:
       artifact: bge-base-en-v1.5  # the plan's provisional default (A2)
       dimensions: 768
     candidate: bge-m3  # `bge-m3:latest`, `ollama list` ID 790764642607 on the advisor's PC; comparison: DEV E06, English and Roman Urdu apart
-    measured: "Recall@10 0.917 on DEV-01, DEV-02 and VAL-01 (condition C, 03ec949)"
-    open: not on the M5 shortlist; compared with bge-m3 on DEV on 2026-12-11 (eval/reports/mvp1-embedder-bge-m3-dev3-v2), no meaningful difference, recommendation keep; the team confirms at sign-off
+    measured: "Recall@10 0.917 on DEV-01, DEV-02 and VAL-01 (condition C, 03ec949); on dev.3 condition C Recall@10 0.896 / MRR 0.633 (DEV, 48 cases) against bge-m3 0.875 / 0.655 (eval/reports/mvp1-embedder-bge-m3-dev3-v2, a2e31ca)"
+    decision:
+      # M10 (C1, Z1): the embedder decision. Proposed by zarshamwaleed on 2026-12-13 from the
+      # DEV comparison; rayyanfaisal475207 confirms it (then status: decided).
+      status: proposed
+      choice: keep qwen3-embedding:0.6b
+      recorded: 2026-12-13
+      evidence: eval/reports/mvp1-embedder-bge-m3-dev3-v2/README.md (git a2e31ca; nDCG@10 re-scored in eval/reports/mvp1-ndcg-rescore)
+      reason: "No meaningful difference on DEV: a case or two of 48, in both directions (condition C Recall@10 0.896 against 0.875, MRR 0.633 against 0.655, nDCG@10 0.654-0.694 against 0.663-0.704; condition B slightly better with bge-m3; Roman Urdu 1.0 for both on 5 cases). Switching needs a re-embed backfill (REQ-4.8-11, ADR 007; REQ-4.3-13)."
+      if_changed: re-embed every user's vectors with R5's backfill (autonoetic-admin backfill --store chroma --reembed), switching only once it completes; record the new revision here and in AUTONOETIC_EMBED_MODEL_VERSION
+      compare_again: on MVP 2's larger Roman Urdu set
+    open: not on the M5 shortlist; the decision above waits for rayyanfaisal475207's confirmation
 
   reranker:
     champion: null  # bge-reranker-base stays off by default (M5)
+
+  briefs:
+    # Meeting briefs (M12, M13; MVP2 8). Provisional: the Qwen3.5-9B comparison is Z7
+    # (decided 2026-12-13, 8 GB VRAM on the model host); the hosted reference is open.
+    # Prompts decided 2026-12-15 by zarshamwaleed and rayyanfaisal475207 (D-20): brief v2 is the
+    # default, judge_brief v1 stays the default.
+    generation:
+      champion:
+        <<: *qwen4b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
+      fallback:
+        <<: *qwen9b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
+      route: brief
+      prompt: {id: brief, version: "2"}  # default from 2026-12-15 (D-20); R8's pipeline calls it
+      r8_prompt: {id: meeting-brief, version: "1", setting: AUTONOETIC_BRIEF_PROMPT_VERSION, value: meeting-brief-v1, status: "R8's own prompt, kept selectable; brief v1/v2 wired into R8 on 2026-12-15 (Z4's E21 measures v2)"}
+      selectable: {id: brief, version: "1", setting: AUTONOETIC_BRIEF_PROMPT_VERSION}
+      decision: "v2 is the default (decided 2026-12-15, D-20): the only version that meets the forbidden-claims target of 0 (DEV 3 -> 0, VAL 8 -> 0); correctness falls about 0.01"
+    judge:
+      champion:
+        <<: *qwen4b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 1024}
+      fallback:
+        <<: *qwen9b
+        decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 1024}
+      route: brief_judge
+      prompt: {id: judge_brief, version: "1"}
+      candidate: {id: judge_brief, version: "2", setting: AUTONOETIC_BRIEF_JUDGE_PROMPT_VERSION}
+      decision: "v1 stays the default (decided 2026-12-15, D-20). v2 is not adopted yet: on VAL its support over assertions fell (0.711 -> 0.615), and without human labels it cannot be told whether the briefs or the judge got worse; revisit once the DS5 human labels exist"
+    measured: "DEV-01 + DEV-02 meeting gold, 64 instances, packs from the gold (eval/reports/mvp2-z3-brief-scorecard-dev, 961e405): E21 contextual correctness 0.822 (0.948 / 0.695), traceability 0.918, commitment F1 1.0, contradiction recall 0.617, forbidden claims 3 (target 0); judge 0.690 supported; brief p95 11.35 s with the judge (PERF-04 < 30 s met); no added VRAM (the champion is shared, 3.44 GB)"
+    measured_v2: "round 2, 1c59c9e (eval/reports/mvp2-z3-brief-v2-dev, mvp2-z3-brief-val-v1, mvp2-z3-brief-val-v2): brief v2 + judge v2 on DEV 0.808 correctness, 0 forbidden claims (v1 3), p95 10.23 s; on VAL once 0.820 against v1's 0.831, 0 forbidden claims against v1's 8, contradiction recall 0.813 against 0.688, p95 10.96 s against 12.18 s; judge supported over assertions DEV 0.778 (v1 0.767), VAL 0.615 (v1 0.711); decided 2026-12-15 (D-20): brief v2 the default, judge_brief v1 stays"
+    latency_target: PERF-04 only (p95 < 30 s); PERF-03 applies to interactive answers, not to briefs, which are generated in the background (decided 2026-12-14 by zarshamwaleed and rayyanfaisal475207, D-20)
+    hosted_reference: skipped for now; optional in Z7, synthetic data only (ADR 004) (decided 2026-12-14, D-14)
+    open: Qwen3.5-9B column (Z7); judge-vs-human agreement, then judge_brief v2 (once the DS5 human labels exist); E21 on R8's pipeline (Z4)

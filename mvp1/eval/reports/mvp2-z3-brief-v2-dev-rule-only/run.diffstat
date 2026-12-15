@@ -1,0 +1,12 @@
+ mvp1/eval/autonoetic_eval/brief_scorecard.py       | 104 ++++++++---
+ mvp1/eval/autonoetic_eval/mvp2_relations.py        |  89 ++++++++-
+ mvp1/eval/tests/test_brief_scorecard.py            |  45 ++++-
+ mvp1/eval/tests/test_mvp2_relations.py             |  65 ++++++-
+ mvp1/services/backend/autonoetic/briefs/judge.py   |  15 +-
+ mvp1/services/backend/autonoetic/briefs/prompt.py  |  27 ++-
+ .../services/backend/autonoetic/config/settings.py |  13 +-
+ .../backend/autonoetic/extraction/engine.py        |  16 +-
+ .../backend/autonoetic/extraction/relations.py     | 198 +++++++++++++++++++--
+ .../backend/tests/unit/test_briefs_prompt.py       |  42 ++++-
+ .../tests/unit/test_extraction_relations.py        |  95 ++++++++++
+ 11 files changed, 648 insertions(+), 61 deletions(-)

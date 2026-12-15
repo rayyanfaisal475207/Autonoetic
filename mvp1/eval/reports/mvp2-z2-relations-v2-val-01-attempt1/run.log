@@ -1,0 +1,33 @@
+val-01 1/101 thesis-plan@1 6.793 s
+val-01 2/101 cs201-outline@1 3.515 s
+val-01 3/101 research-note-data@1 1.018 s
+val-01 4/101 lab-schedule@1 1.087 s
+val-01 5/101 ethics-approval@1 3.953 s
+val-01 6/101 paper-outline@1 1.092 s
+val-01 7/101 lab-notes-1@1 1.078 s
+val-01 8/101 stipend-notice@1 1.07 s
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "D:\Autonoetic\.worktrees\z1\mvp1\eval\autonoetic_eval\mvp2_relations.py", line 670, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\Autonoetic\.worktrees\z1\mvp1\eval\autonoetic_eval\mvp2_relations.py", line 646, in main
+    call_relations(
+  File "D:\Autonoetic\.worktrees\z1\mvp1\eval\autonoetic_eval\mvp2_relations.py", line 602, in call_relations
+    draft = DraftExtraction.model_validate(saved["draft"])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\Autonoetic\.worktrees\z1\mvp1\.venv\Lib\site-packages\pydantic\main.py", line 792, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+pydantic_core._pydantic_core.ValidationError: 3 validation errors for DraftExtraction
+commitments.0.status
+  Extra inputs are not permitted [type=extra_forbidden, input_value='open', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+commitments.1.status
+  Extra inputs are not permitted [type=extra_forbidden, input_value='open', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+commitments.2.status
+  Extra inputs are not permitted [type=extra_forbidden, input_value='open', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+exit 1

@@ -1,0 +1,318 @@
+dev-01 1/98 class-timetable@1 2.6 s
+dev-01 2/98 cs401-syllabus@1 5.254 s
+dev-01 3/98 cs403-syllabus@1 4.996 s
+dev-01 4/98 reading-list@1 1.097 s
+dev-01 5/98 fyp-proposal@1 7.823 s
+dev-01 6/98 fyp-schedule@1 1.935 s
+dev-01 7/98 meeting-notes-1@1 1.082 s
+dev-01 8/98 cs401-a1-brief@1 1.198 s
+dev-01 9/98 todo-list@1 1.065 s
+dev-01 10/98 internship-offer@1 3.812 s
+dev-01 11/98 planning-note@1 1.089 s
+dev-01 12/98 meeting-notes-2@1 3.645 s
+dev-01 13/98 cs405-lab-brief@1 2.064 s
+dev-01 14/98 cs403-a2-brief@1 1.085 s
+dev-01 15/98 cs401-a1-brief@2 0.96 s
+dev-01 16/98 lecture-notes-ml@1 1.061 s
+dev-01 17/98 cs401-syllabus@2 3.423 s
+dev-01 18/98 study-group-notes@1 1.086 s
+dev-01 19/98 hackathon-flyer@1 1.878 s
+dev-01 20/98 fyp-proposal@2 12.105 s
+dev-01 21/98 cs403-a2-brief@2 1.104 s
+dev-01 22/98 society-event-plan@1 3.025 s
+dev-01 23/98 exam-hall-notice@1 1.075 s
+dev-01 24/98 fyp-schedule@2 1.132 s
+dev-01 25/98 group-chat-summary@1 1.069 s
+dev-01 26/98 group-minutes@1 1.063 s
+dev-01 27/98 exam-hall-notice@2 1.092 s
+dev-01 28/98 meeting-notes-3@1 1.02 s
+dev-01 29/98 cs403-syllabus@2 5.046 s
+dev-01 30/98 lecture-notes-sqe@1 2.033 s
+dev-01 31/98 fyp-schedule@3 2.522 s
+dev-01 32/98 cs401-syllabus@3 5.302 s
+dev-01 33/98 progress-report@1 1.082 s
+dev-01 34/98 gmail:internship-docs/m1 1.068 s
+dev-01 35/98 gmail:internship-docs/m2 1.071 s
+dev-01 36/98 gmail:lms-alerts/m1 1.061 s
+dev-01 37/98 gmail:exam-hall/m1 0.955 s
+dev-01 38/98 gmail:fyp-chapter/m1 1.086 s
+dev-01 39/98 gmail:exam-hall/m2 0.0 s
+dev-01 40/98 gmail:exam-hall/m3 0.0 s
+dev-01 41/98 gmail:fyp-chapter/m2 1.095 s
+dev-01 42/98 gmail:fwd-exam-hall/m1 1.128 s
+dev-01 43/98 gmail:fwd-exam-hall/m2 0.938 s
+dev-01 44/98 gmail:code-sprint-prep/m1 1.076 s
+dev-01 45/98 gmail:code-sprint-prep/m2 0.954 s
+dev-01 46/98 gmail:ta-quiz-marks/m1 1.072 s
+dev-01 47/98 gmail:ta-quiz-marks/m2 0.0 s
+dev-01 48/98 gmail:cs403-project/m1 1.117 s
+dev-01 49/98 gmail:cs403-project/m2 0.929 s
+dev-01 50/98 gmail:cs403-project/m3 0.982 s
+dev-01 51/98 gmail:internship-docs/m3 0.919 s
+dev-01 52/98 gmail:midterm-time/m1 1.065 s
+dev-01 53/98 gmail:midterm-time/m2 0.983 s
+dev-01 54/98 gmail:midterm-time/m3 0.0 s
+dev-01 55/98 gmail:revision-sheets/m1 0.915 s
+dev-01 56/98 gmail:revision-sheets/m2 1.055 s
+dev-01 57/98 gmail:revision-sheets/m3 0.943 s
+dev-01 58/98 gmail:cs405-lab/m1 1.097 s
+dev-01 59/98 gmail:cs405-lab/m2 1.077 s
+dev-01 60/98 gmail:ta-quiz-marks/m3 0.963 s
+dev-01 61/98 gmail:cs405-lab/m3 1.068 s
+dev-01 62/98 gmail:dataset-access/m1 0.969 s
+dev-01 63/98 gmail:dataset-access/m2 1.088 s
+dev-01 64/98 gmail:fyp-chapter/m3 0.927 s
+dev-01 65/98 gmail:fyp-chapter/m4 1.084 s
+dev-01 66/98 gmail:fwd-chapter/m1 1.128 s
+dev-01 67/98 gmail:fwd-chapter/m2 0.0 s
+dev-01 68/98 gmail:ali-api/m1 1.066 s
+dev-01 69/98 gmail:ali-api/m2 0.0 s
+dev-01 70/98 gmail:lms-alerts/m2 1.067 s
+dev-01 71/98 gmail:demo-prep/m1 1.046 s
+dev-01 72/98 gmail:demo-prep/m2 0.893 s
+dev-01 73/98 gmail:demo-prep/m3 1.076 s
+dev-01 74/98 gmail:demo-prep/m4 1.042 s
+dev-01 75/98 gmail:demo-prep/m5 1.1 s
+dev-01 76/98 gmail:seminar-room/m1 0.948 s
+dev-01 77/98 gmail:seminar-room/m2 1.073 s
+dev-01 78/98 gmail:seminar-room/m3 0.0 s
+dev-01 79/98 gmail:ali-api/m3 1.101 s
+dev-01 80/98 gmail:zara-personal/m1 1.049 s
+dev-01 81/98 gmail:zara-personal/m2 1.054 s
+dev-01 82/98 gmail:zara-personal/m3 1.076 s
+dev-01 83/98 gmail:code-sprint-prep/m3 0.965 s
+dev-01 84/98 gmail:hackathon-results/m1 1.082 s
+dev-01 85/98 gmail:hackathon-results/m2 0.941 s
+dev-01 86/98 gmail:hackathon-results/m3 1.068 s
+dev-01 87/98 gmail:readme/m1 1.076 s
+dev-01 88/98 gmail:readme/m2 1.076 s
+dev-01 89/98 gmail:readme/m3 1.089 s
+dev-01 90/98 gmail:fyp-weekly/m1 1.041 s
+dev-01 91/98 gmail:fyp-weekly/m2 0.0 s
+dev-01 92/98 gmail:eval-date/m1 1.041 s
+dev-01 93/98 gmail:eval-date/m2 0.996 s
+dev-01 94/98 gmail:eval-date/m3 1.089 s
+dev-01 95/98 gmail:lms-alerts/m3 0.962 s
+dev-01 96/98 gmail:review-time/m1 1.069 s
+dev-01 97/98 gmail:review-time/m2 1.07 s
+dev-01 98/98 gmail:fyp-weekly/m3 1.159 s
+dev-02 1/104 client-brief@1 2.527 s
+dev-02 2/104 project-plan@1 4.31 s
+dev-02 3/104 requirements-spec@1 3.406 s
+dev-02 4/104 expenses-policy@1 1.028 s
+dev-02 5/104 brightline-sow@1 2.974 s
+dev-02 6/104 vendor-contract@1 1.951 s
+dev-02 7/104 minutes-1@1 1.056 s
+dev-02 8/104 todo-list@1 1.048 s
+dev-02 9/104 status-week-10@1 0.0 s
+dev-02 10/104 standup-notes@1 1.001 s
+dev-02 11/104 work-order-14@1 2.616 s
+dev-02 12/104 work-order-31@1 2.589 s
+dev-02 13/104 minutes-2@1 1.855 s
+dev-02 14/104 travel-itinerary@1 1.104 s
+dev-02 15/104 hiring-note@1 1.026 s
+dev-02 16/104 project-plan@2 2.509 s
+dev-02 17/104 offsite-invite@1 1.779 s
+dev-02 18/104 team-chat-note@1 1.047 s
+dev-02 19/104 requirements-spec@2 3.201 s
+dev-02 20/104 minutes-3@1 1.104 s
+dev-02 21/104 status-week-12@1 0.0 s
+dev-02 22/104 work-order-14@2 2.631 s
+dev-02 23/104 vendor-email@1 1.099 s
+dev-02 24/104 retro-notes@1 1.165 s
+dev-02 25/104 work-order-14@3 2.491 s
+dev-02 26/104 release-checklist@1 1.961 s
+dev-02 27/104 minutes-4@1 1.085 s
+dev-02 28/104 risk-register@1 2.912 s
+dev-02 29/104 expenses-policy@2 0.0 s
+dev-02 30/104 status-week-14@1 0.0 s
+dev-02 31/104 project-plan@3 2.626 s
+dev-02 32/104 brightline-sow@2 2.988 s
+dev-02 33/104 gmail:sprint-review/m1 1.108 s
+dev-02 34/104 gmail:sprint-review/m2 1.103 s
+dev-02 35/104 gmail:sprint-review/m3 0.969 s
+dev-02 36/104 gmail:sprint-review/m4 1.073 s
+dev-02 37/104 gmail:migration-export/m1 1.071 s
+dev-02 38/104 gmail:migration-export/m2 1.076 s
+dev-02 39/104 gmail:steering-time/m1 0.929 s
+dev-02 40/104 gmail:steering-time/m2 1.094 s
+dev-02 41/104 gmail:brand-assets/m1 0.918 s
+dev-02 42/104 gmail:brand-assets/m2 1.066 s
+dev-02 43/104 gmail:brand-assets/m3 0.0 s
+dev-02 44/104 gmail:brand-assets/m4 0.942 s
+dev-02 45/104 gmail:migration-export/m3 1.099 s
+dev-02 46/104 gmail:migration-export/m4 1.085 s
+dev-02 47/104 gmail:migration-export/m5 0.893 s
+dev-02 48/104 gmail:uat-plan/m1 1.099 s
+dev-02 49/104 gmail:uat-plan/m2 1.081 s
+dev-02 50/104 gmail:vendor-renewal/m1 1.076 s
+dev-02 51/104 gmail:vendor-renewal/m2 0.946 s
+dev-02 52/104 gmail:james-client-it/m1 1.082 s
+dev-02 53/104 gmail:james-client-it/m2 1.063 s
+dev-02 54/104 gmail:james-client-it/m3 1.09 s
+dev-02 55/104 gmail:uat-plan/m3 1.069 s
+dev-02 56/104 gmail:uat-plan/m4 1.077 s
+dev-02 57/104 gmail:uat-plan/m5 0.0 s
+dev-02 58/104 gmail:northwind-access/m1 1.074 s
+dev-02 59/104 gmail:northwind-access/m2 1.072 s
+dev-02 60/104 gmail:northwind-access/m3 0.89 s
+dev-02 61/104 gmail:qa-onboarding/m1 1.076 s
+dev-02 62/104 gmail:qa-onboarding/m2 1.067 s
+dev-02 63/104 gmail:qa-onboarding/m3 1.096 s
+dev-02 64/104 gmail:portal-alerts/m1 1.093 s
+dev-02 65/104 gmail:vendor-renewal/m3 1.073 s
+dev-02 66/104 gmail:fwd-vendor-quote/m1 1.006 s
+dev-02 67/104 gmail:retro-actions/m1 1.112 s
+dev-02 68/104 gmail:retro-actions/m2 1.112 s
+dev-02 69/104 gmail:vendor-renewal/m4 1.074 s
+dev-02 70/104 gmail:vendor-renewal/m5 1.078 s
+dev-02 71/104 gmail:retro-actions/m3 0.0 s
+dev-02 72/104 gmail:fwd-vendor-quote/m2 0.0 s
+dev-02 73/104 gmail:uat-moved/m1 1.094 s
+dev-02 74/104 gmail:uat-moved/m2 1.077 s
+dev-02 75/104 gmail:fwd-uat-moved/m1 1.154 s
+dev-02 76/104 gmail:fwd-uat-moved/m2 0.0 s
+dev-02 77/104 gmail:uat-moved/m3 1.107 s
+dev-02 78/104 gmail:migration-date/m1 1.067 s
+dev-02 79/104 gmail:portal-alerts/m2 1.059 s
+dev-02 80/104 gmail:migration-date/m2 0.919 s
+dev-02 81/104 gmail:elena-personal/m1 1.062 s
+dev-02 82/104 gmail:elena-personal/m2 1.083 s
+dev-02 83/104 gmail:elena-personal/m3 0.0 s
+dev-02 84/104 gmail:client-feedback/m1 1.088 s
+dev-02 85/104 gmail:client-feedback/m2 0.939 s
+dev-02 86/104 gmail:qa-onboarding/m4 1.075 s
+dev-02 87/104 gmail:client-feedback/m3 1.062 s
+dev-02 88/104 gmail:office-desks/m1 1.125 s
+dev-02 89/104 gmail:office-desks/m2 0.975 s
+dev-02 90/104 gmail:office-desks/m3 1.044 s
+dev-02 91/104 gmail:james-api/m1 1.094 s
+dev-02 92/104 gmail:james-api/m2 0.883 s
+dev-02 93/104 gmail:migration-date/m3 1.902 s
+dev-02 94/104 gmail:portal-alerts/m3 1.038 s
+dev-02 95/104 gmail:james-api/m3 1.091 s
+dev-02 96/104 gmail:release-prep/m1 1.069 s
+dev-02 97/104 gmail:release-prep/m2 1.075 s
+dev-02 98/104 gmail:release-prep/m3 1.064 s
+dev-02 99/104 gmail:release-prep/m4 1.059 s
+dev-02 100/104 gmail:weekly-update/m1 0.951 s
+dev-02 101/104 gmail:weekly-update/m2 0.884 s
+dev-02 102/104 gmail:cloudforge-sla/m1 1.076 s
+dev-02 103/104 gmail:cloudforge-sla/m2 1.067 s
+dev-02 104/104 gmail:weekly-update/m3 1.069 s
+{
+  "baseline_relations": {
+    "by_predicate": {
+      "member_of": {
+        "found": 0,
+        "gold": 3
+      },
+      "supervised_by": {
+        "found": 10,
+        "gold": 21
+      },
+      "works_on": {
+        "found": 5,
+        "gold": 10
+      }
+    },
+    "errors": {
+      "false_positives": {
+        "member_of": 9,
+        "supervised_by": 14,
+        "works_on": 8
+      },
+      "missed": {
+        "member_of": {
+          "reversed": 3
+        },
+        "supervised_by": {
+          "other_predicate": 2,
+          "wrong_owner": 9
+        },
+        "works_on": {
+          "not_proposed": 2,
+          "reversed": 3
+        }
+      }
+    },
+    "f1": 0.375,
+    "fn": 19,
+    "fp": 31,
+    "out_of_reach": 1,
+    "precision": 0.3261,
+    "recall": 0.4412,
+    "tp": 15,
+    "wrong_owner": 12
+  },
+  "commitment_owners": {
+    "ambiguous": {
+      "named": 1
+    },
+    "by_kind": {
+      "document": {
+        "ambiguous:named": 1,
+        "named:correct": 2,
+        "named:uncertain": 2,
+        "named:wrong": 4,
+        "nobody:assigned": 1
+      },
+      "email": {
+        "named:correct": 11,
+        "named:wrong": 6
+      }
+    },
+    "gold_rows": 63,
+    "matched": 27,
+    "named": {
+      "correct": 13,
+      "uncertain": 2,
+      "wrong": 10
+    },
+    "nobody": {
+      "assigned": 1
+    },
+    "owner_accuracy_named": 0.52,
+    "silent_assignments": 1
+  },
+  "relations_v2": {
+    "by_predicate": {
+      "member_of": {
+        "found": 3,
+        "gold": 3
+      },
+      "supervised_by": {
+        "found": 10,
+        "gold": 21
+      },
+      "works_on": {
+        "found": 9,
+        "gold": 10
+      }
+    },
+    "errors": {
+      "false_positives": {
+        "supervised_by": 5,
+        "works_on": 1
+      },
+      "missed": {
+        "supervised_by": {
+          "not_proposed": 7,
+          "wrong_owner": 4
+        },
+        "works_on": {
+          "not_proposed": 1
+        }
+      }
+    },
+    "f1": 0.7097,
+    "fn": 12,
+    "fp": 6,
+    "out_of_reach": 1,
+    "precision": 0.7857,
+    "recall": 0.6471,
+    "tp": 22,
+    "wrong_owner": 5
+  }
+}
+exit 0

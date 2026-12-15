@@ -1,0 +1,10 @@
+ mvp1/eval/autonoetic_eval/harness/stack.py         |  1 +
+ .../services/backend/autonoetic/config/settings.py |  6 ++++
+ .../backend/autonoetic/extraction/engine.py        |  3 ++
+ .../backend/autonoetic/extraction/prompt.py        | 40 ++++++++++++++++++++++
+ .../backend/autonoetic/extraction/service.py       | 14 ++++++--
+ .../backend/autonoetic/extraction/verify.py        | 26 +++++++++++++-
+ .../backend/autonoetic/llm_gateway/factory.py      |  3 ++
+ .../backend/autonoetic/workers/dispatch.py         |  2 ++
+ .../services/backend/autonoetic/workers/runtime.py |  1 +
+ 9 files changed, 92 insertions(+), 4 deletions(-)

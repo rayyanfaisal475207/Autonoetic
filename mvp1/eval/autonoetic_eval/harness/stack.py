@@ -118,6 +118,9 @@ class Stack:
             extraction_prompt_version=self.settings.extraction_prompt_version,
             extraction_steps=frozenset(self.settings.extraction_steps),
             extraction_value_pass=self.settings.extraction_value_pass,
+            extraction_email_section=self.settings.extraction_email_section,
+            extraction_relations=self.settings.extraction_relations,
+            extraction_commitments=self.settings.extraction_commitments,
         )
         self.consumers_run: list[str] = []
 

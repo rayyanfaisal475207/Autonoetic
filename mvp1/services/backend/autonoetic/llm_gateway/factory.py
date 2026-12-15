@@ -43,8 +43,11 @@ DEFAULT_ROUTES: dict[str, ModelRoute] = {
     "extraction": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=2048)),
     "answer": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1024)),
     "judge": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=512)),
-    "brief": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1536)),  # MVP2 8
     "embedding": ModelRoute("stub", "hash-256"),
+    # MVP 2 briefs (MVP2 8, M12): generation (R8's pipeline; prompt brief v2 by default) at the
+    # registry's 2048 tokens, and the brief judge (judge_brief v1) used by the eval.
+    "brief": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=2048)),
+    "brief_judge": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1024)),
 }
 
 

@@ -198,6 +198,41 @@ commitments:
 (Other required fields, such as confidence, are filled in as usual.)"""
 
 
+# The email section (M11, AUTONOETIC_EXTRACTION_EMAIL_SECTION="1"): appended for an email only
+# (provenance "email"). An email's document is its subject, a header paragraph (From, To, Cc,
+# Date) and the new text of the body (autonoetic.email.document): quoted earlier messages are
+# already removed, a forward keeps the copy it carries. The section says who "I" is, that the
+# header and the sign-off are not facts, and that a forwarded copy is read once, as stated.
+EMAIL_SECTION_ID = "memory-extraction-email"
+EMAIL_SECTION_VERSIONS = ("off", "1")
+
+_EMAIL_SECTION_V1 = """
+
+This document is an email. How to read it:
+- The first lines are its subject and a header paragraph (From, To, Cc, Date). They say who
+  wrote it, to whom and when. They are not facts: never take a claim or a commitment from the
+  subject or the header lines. Use them to know who is speaking.
+- "I", "me" and "my" mean the sender on the From line; "you" means the people on the To line.
+  The user is the sender only when the From line names the user.
+- Every sentence in which someone says they will do something is a commitment, listed under
+  commitments with the sentence as its quote: "I will send the chapter by Friday 13 March",
+  "Dr. Imran will upload the sheets", "Someone should book the room", "We'll update the
+  README". A due date in it is also a due_date claim. In "I will ...", the owner is the
+  sender: list the sender as an entity, quoting their name in the sign-off at the end of the
+  message, or else the From line. People named only in the header lines are
+  not entities unless a commitment or claim needs them.
+- A greeting ("Hi Hira") and a sign-off ("Best, F. Noor", a name with a title or a phone
+  number) are not claims.
+- A forwarded copy (the text after a "Forwarded message" line, with its own From, Date,
+  Subject and To lines) is an earlier message the sender passes on. Read it once, as it is
+  stated there: inside it, "I" is its own From line and relative dates are read from its own
+  Date line. Its From, Date, Subject and To lines are not claims.
+- A line that starts with ">", or the text after a line "On ... wrote:", quotes an earlier
+  message: do not extract it, it belongs to the message it came from.
+- A question or a request ("Can you send the slides?") is not a commitment. A reply that
+  agrees to it ("Sure, I'll send them on Friday") is a commitment of its sender."""
+
+
 GLEAN_REQUEST = """Read the document again. List only what it states that is missing from your
 answer above: claims (check every value, email address, room, person and percentage), entities
 and commitments. Keep the refs of entities you already listed; give a new entity a ref that is
@@ -225,7 +260,10 @@ def build_messages(
     user_email: str | None,
     provenance: str = "document",
     version: str = PROMPT_VERSION,
+    email_section: str = "off",
 ) -> list[Message]:
+    """``email_section`` "1" adds the email section to an email's prompt (provenance
+    "email"); every other document's prompt is unchanged."""
     guide = PREDICATE_GUIDE_V3 if version in ("3", "4") else PREDICATE_GUIDE
     predicates = "\n".join(f"  - {p.value}: {text}" for p, text in guide.items())
     system = _SYSTEM.format(
@@ -240,6 +278,8 @@ def build_messages(
         system += rules + _EXAMPLE + _EXAMPLE_V3
     else:
         system += _EXAMPLE
+    if provenance == "email" and email_section == "1":
+        system += _EMAIL_SECTION_V1
     body = "\n\n".join(f"[{c.label}]\n{_neutralise(c.text)}" for c in chunks)
     # An email is the most hostile input class: its fence says so (SAFE-07). The template is
     # unchanged for every other document.

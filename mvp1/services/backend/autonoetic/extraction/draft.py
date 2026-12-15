@@ -72,6 +72,13 @@ class DraftCommitment(_Item):
     status: Literal["open", "done", "cancelled"] = "open"
 
 
+class DraftCommitmentV2(DraftCommitment):
+    """Commitments v2 (M11): the status the text states. "uncertain" is never proposed: the
+    world-state service sets it from the owner and its confidence (REQ-4.12-08)."""
+
+    status: Literal["open", "done", "cancelled"] = "open"
+
+
 class DraftGoal(_Item):
     description: Annotated[str, Field(min_length=1, max_length=500)]
     owner: Ref | None = None
@@ -88,3 +95,16 @@ class DraftExtraction(_Item):
     claims: list[DraftClaim] = Field(default_factory=list, max_length=200)
     commitments: list[DraftCommitment] = Field(default_factory=list, max_length=100)
     goals: list[DraftGoal] = Field(default_factory=list, max_length=50)
+
+
+class DraftExtractionV2(DraftExtraction):
+    """The draft with commitments v2 (AUTONOETIC_EXTRACTION_COMMITMENTS="2")."""
+
+    commitments: list[DraftCommitmentV2] = Field(  # type: ignore[assignment]
+        default_factory=list, max_length=100
+    )
+
+
+def draft_schema(commitments: str = "1") -> type[DraftExtraction]:
+    """The schema the model answers: commitments v2 adds each commitment's stated status."""
+    return DraftExtractionV2 if commitments == "2" else DraftExtraction

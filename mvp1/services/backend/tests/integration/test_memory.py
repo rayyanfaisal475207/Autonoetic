@@ -18,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from autonoetic.api.app import create_app
+from autonoetic.commitments.owner import OWNER_CONFIDENCE_MIN
 from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
@@ -621,4 +622,92 @@ def test_real_data_is_never_extracted_by_a_hosted_model(database: Database, pipe
     assert audit == [("real_data_to_unapproved_provider",)]
     assert owner_rows(pipe.db, "SELECT count(*) FROM facts WHERE user_id = :u", u=real.user_id) == [
         (0,)
+    ]
+
+
+NOTES = (
+    "Lab meeting notes\n\nBilal sent the lab notes on Monday.\n\nBilal may book Lab 2 for the demo."
+)
+
+
+def test_commitments_v2_store_the_stated_status_and_an_unclear_owner_as_uncertain(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """M11 through R7's owner policy: with commitments v2 the stored status is the one the text
+    states, and an owner the text makes unclear (below ``OWNER_CONFIDENCE_MIN``) sets the
+    commitment's ``uncertain`` flag; the status stays open, done or cancelled."""
+    pipe.deps = dataclasses.replace(pipe.deps, extraction_commitments="2")
+    bilal = entity("e1", "Bilal", "person", "Bilal sent the lab notes on Monday.")
+    # The main call (MVP 1's prompt and schema) finds Bilal and one commitment with no owner.
+    script.on(
+        "Lab meeting notes",
+        {
+            "document_kind": "participant",
+            "entities": [bilal],
+            "claims": [],
+            "commitments": [
+                {
+                    "description": "send the lab notes",
+                    "chunk": "C1",
+                    "quote": "Bilal sent the lab notes on Monday.",
+                    "confidence": 0.9,
+                    "owner_confidence": 0.0,
+                }
+            ],
+            "goals": [],
+        },
+    )
+    # The commitment call (commitments v2) replaces them, with owners, confidence and status.
+    script.on(
+        "list only the commitments",
+        {
+            "commitments": [
+                {
+                    "description": "send the lab notes",
+                    "owner": "e1",
+                    "chunk": "C1",
+                    "quote": "Bilal sent the lab notes on Monday.",
+                    "confidence": 0.9,
+                    "owner_confidence": 1.0,
+                    "status": "done",
+                },
+                {
+                    "description": "book Lab 2 for the demo",
+                    "owner": "e1",
+                    "chunk": "C1",
+                    "quote": "Bilal may book Lab 2 for the demo.",
+                    "confidence": 0.8,
+                    "owner_confidence": 0.4,
+                },
+            ]
+        },
+    )
+    upload(pipe, tenant, NOTES, "notes.txt")
+    rows = owner_rows(
+        pipe.db,
+        "SELECT description, status, uncertain, owner_entity_id IS NOT NULL FROM commitments"
+        " WHERE user_id = :u ORDER BY description",
+        u=tenant.user_id,
+    )
+    assert rows == [
+        ("book Lab 2 for the demo", "open", True, True),  # the proposed owner, not established
+        ("send the lab notes", "done", False, True),
+    ]
+    proposals = owner_rows(
+        pipe.db,
+        "SELECT payload->'proposal'->>'status' FROM extraction_proposals"
+        " WHERE user_id = :u AND kind = 'commitment' ORDER BY payload->'proposal'->>'status'",
+        u=tenant.user_id,
+    )
+    assert proposals == [("done",), ("open",)]  # "uncertain" is never proposed
+    prompts = owner_rows(
+        pipe.db,
+        "SELECT c.content->'prompts', c.content->'thresholds'->'owner_confidence_min'"
+        " FROM extraction_runs x JOIN config_versions c ON c.id = x.config_version"
+        " WHERE x.user_id = :u",
+        u=tenant.user_id,
+    )
+    # R7's owner threshold (commitments/owner.py), recorded with commitments v2
+    assert prompts == [
+        ({"memory-extraction": PROMPT_VERSION, "memory-commitments": "2"}, OWNER_CONFIDENCE_MIN)
     ]

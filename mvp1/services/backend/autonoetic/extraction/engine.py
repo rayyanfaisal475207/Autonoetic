@@ -12,10 +12,16 @@ off the answer path, so the extra call costs ingestion time only.
 """
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
-from autonoetic.extraction.draft import DraftEntity, DraftExtraction
+from autonoetic.extraction.commitment_dates import add_commitment_dates
+from autonoetic.extraction.commitments import (
+    COMMITMENTS_PROMPT_ID,
+    DraftCommitments,
+    build_commitment_messages,
+)
+from autonoetic.extraction.draft import DraftEntity, DraftExtraction, DraftExtractionV2
 from autonoetic.extraction.emails import add_stated_emails
 from autonoetic.extraction.exclusions import drop_excluded
 from autonoetic.extraction.names import reanchor_dates, reanchor_names
@@ -26,6 +32,12 @@ from autonoetic.extraction.prompt import (
     PromptChunk,
     build_messages,
     build_value_messages,
+)
+from autonoetic.extraction.relations import (
+    RELATIONS_PROMPT_ID,
+    DraftRelations,
+    build_relation_messages,
+    verify_relations,
 )
 from autonoetic.extraction.roles import add_role_claims
 from autonoetic.extraction.spans import drop_repeated_values, extend_values
@@ -221,19 +233,82 @@ def _value_pass(
     )
 
 
+def _relation_pass(
+    gateway: LlmGateway,
+    ctx: CallContext,
+    route: str,
+    document: ExtractionInput,
+    batch: Sequence[ChunkText],
+    draft: DraftExtraction,
+    version: str = "1",
+) -> DraftRelations | None:
+    """The relation call (relations/v1 or v2, M11) over one batch, shown the main answer's
+    entities. A failed call gives no relations and leaves the main answer as it is."""
+    messages = build_relation_messages(
+        title=document.title,
+        chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
+        entities=[(e.ref, e.type.value, e.name) for e in draft.entities],
+        provenance=document.provenance,
+        version=version,
+    )
+    call = replace(ctx, prompt_id=RELATIONS_PROMPT_ID, prompt_version=version)
+    try:
+        return gateway.generate_structured(call, route, messages, DraftRelations).value
+    except GatewayError:
+        return None
+
+
+def _commitment_pass(
+    gateway: LlmGateway,
+    ctx: CallContext,
+    route: str,
+    document: ExtractionInput,
+    batch: Sequence[ChunkText],
+    draft: DraftExtraction,
+) -> DraftExtraction:
+    """The commitment call (commitments v2, M11): its commitments replace the main answer's,
+    and nothing else changes (an owner that is not one of the draft's entities is dropped by
+    the verifier, leaving the commitment uncertain). A failed call keeps ``draft``."""
+    messages = build_commitment_messages(
+        title=document.title,
+        chunks=[PromptChunk(c.label, shown_text(c)) for c in batch],
+        entities=[(e.ref, e.type.value, e.name) for e in draft.entities],
+        user_name=document.user_name,
+        anchor=document.anchor,
+        timezone=document.timezone,
+        provenance=document.provenance,
+    )
+    call = replace(ctx, prompt_id=COMMITMENTS_PROMPT_ID, prompt_version="2")
+    try:
+        answer = gateway.generate_structured(call, route, messages, DraftCommitments).value
+    except GatewayError:
+        return draft
+    # A v2 draft, so a saved draft keeps each commitment's stated status.
+    return DraftExtractionV2.model_validate(
+        {
+            **draft.model_dump(mode="json"),
+            "commitments": [c.model_dump(mode="json") for c in answer.commitments],
+        }
+    )
+
+
 def finish_batch(
     draft: DraftExtraction,
     batch: Sequence[ChunkText],
     document: ExtractionInput,
     *,
     steps: frozenset[str] = frozenset(),
+    email_section: str = "off",
 ) -> BatchVerification:
     """Everything after the model: the deterministic complements, then verification against
-    the chunk text. Pure, so a saved draft gives the same result again."""
+    the chunk text. Pure, so a saved draft gives the same result again. With the email
+    section on, an email's commitment due dates are also due_date claims (M11)."""
     if "names" in steps:
         draft = reanchor_names(draft, batch)
     if "dates" in steps:
         draft = reanchor_dates(draft)
+    if email_section == "1" and document.provenance == "email":
+        draft = add_commitment_dates(draft)
     draft = add_stated_emails(draft, batch)
     if "tables" in steps:
         draft = add_row_events(draft, batch)
@@ -267,9 +342,19 @@ def extract(
     prompt_version: str = PROMPT_VERSION,
     steps: frozenset[str] = frozenset(),
     value_pass: bool = False,
+    email_section: str = "off",
+    relations: str = "off",
+    commitments: str = "1",
     on_draft: Callable[[list[str], DraftExtraction], None] | None = None,
+    on_relations: Callable[[list[str], DraftRelations], None] | None = None,
 ) -> ExtractionOutcome:
     """``steps``: the deterministic post-extraction steps to apply (``finish_batch``).
+    ``email_section`` "1": an email's prompt gets the email section (M11).
+    ``relations`` "1" or "2": one more call per batch lists the relationships between the
+    entities (relations/v1 or v2, M11); ``on_relations`` sees its answer, as ``on_draft``
+    sees the draft.
+    ``commitments`` "2": one more call per batch lists the commitments with their owner, owner
+    confidence and stated status, and they replace the main answer's (commitments v2, M11).
     ``on_draft`` sees each batch's model draft (after gleaning, before any deterministic
     step), so an evaluation can keep it and replay the later steps without a model."""
     outcome = ExtractionOutcome()
@@ -287,6 +372,7 @@ def extract(
                 user_email=document.user_email,
                 provenance=document.provenance,
                 version=prompt_version,
+                email_section=email_section,
             )
             try:
                 result = gateway.generate_structured(ctx, route, messages, DraftExtraction)
@@ -320,9 +406,30 @@ def extract(
                 draft = merge_drafts(draft, extra.value)
             if value_pass:
                 draft = _value_pass(gateway, ctx, route, document, batch, draft)
+            if commitments == "2":
+                draft = _commitment_pass(gateway, ctx, route, document, batch, draft)
             if on_draft is not None:
                 on_draft(labels, draft)
-            verification = finish_batch(draft, batch, document, steps=steps)
+            answer = None
+            if relations != "off" and draft.entities:
+                answer = _relation_pass(gateway, ctx, route, document, batch, draft, relations)
+                if answer is not None and on_relations is not None:
+                    on_relations(labels, answer)
+            verification = finish_batch(
+                draft, batch, document, steps=steps, email_section=email_section
+            )
+            if answer is not None:
+                found = verify_relations(
+                    answer,
+                    verification.entities,
+                    batch,
+                    anchor=document.anchor,
+                    timezone=document.timezone,
+                    version=relations,
+                )
+                verification.relations = found.relations
+                verification.relation_entities = found.entities
+                verification.rejections += found.rejections
             outcome.batches.append(BatchResult(labels, verification, None))
     finally:
         gateway.remove_usage_sink(log)

@@ -147,6 +147,128 @@ def test_an_exam_question_is_not_answered_from_the_weekly_class() -> None:
     ).supported
 
 
+# --- event binding (AUTONOETIC_ANSWER_EVENT_BINDING, C1/M9) --------------------------------------
+
+_PLAN_TEXT = (
+    "Harbor booking app: Plan\n\n"
+    "Product owner: Lena Ortiz.\n\n"
+    "The beta opens at two branches on Tuesday 3 March 2026, 10:00.\n\n"
+    "Final review\n"
+    "Friday 8 May 2026, 14:00 in the board room\n\n"
+    "User acceptance testing starts | Monday 6 April 2026\n\n"
+    "Scope change: push notifications move to release two, after the beta."
+)
+
+
+def _plan_doc(question: str):  # type: ignore[no-untyped-def]
+    doc = Candidate(
+        "chunk",
+        UUID(int=40),
+        "keyword",
+        1,
+        text=_PLAN_TEXT,
+        meta={"title": "Harbor_Plan_v2.pdf", "version_no": 2},
+    )
+    return build_package([doc], plan(question))
+
+
+def _bound(text: str, question: str, package=None) -> tuple[bool, str | None]:  # type: ignore[no-untyped-def]
+    check = check_claim(
+        AnswerClaim(text=text, evidence=["E1"]),
+        package if package is not None else _plan_doc(question),
+        include_history=False,
+        question=question,
+        event_binding="dates",
+    )
+    return check.supported, check.reason
+
+
+def test_event_binding_rejects_a_date_stated_for_a_related_event() -> None:
+    # A related event's date, stated in the same document, does not answer a "when" question
+    # about something else: the paragraph that states it never names what was asked.
+    asked = "When do the Harbor push notifications launch?"
+    beta = "The beta opens on Tuesday 3 March 2026, 10:00."
+    assert _bound(beta, asked) == (False, "date_for_other_event")
+    # The same claim answers a question about the beta, and the rule is off by default.
+    assert _bound(beta, "When does the Harbor beta open?") == (True, None)
+    off = check_claim(
+        AnswerClaim(text=beta, evidence=["E1"]),
+        _plan_doc(asked),
+        include_history=False,
+        question=asked,
+    )
+    assert off.supported
+    # A sentence without a date, such as where the notifications went, is left to the judge.
+    assert _bound("Push notifications move to release two, after the beta.", asked)[0]
+
+
+def test_event_binding_reads_headings_rows_acronyms_and_the_shared_context() -> None:
+    # A date under a short heading belongs to the heading's event; a table row to its label.
+    assert _bound("Friday 8 May 2026 at 14:00.", "When is the final review?")[0]
+    testing = "When does user acceptance testing start?"
+    assert _bound("It starts on Monday 6 April 2026.", testing)[0]
+    # An acronym in the question matches the words it stands for.
+    assert _bound("Monday 6 April 2026.", "When does Harbor UAT start?")[0]
+    # A question that names only the document's subject ("Harbor", in its file name) is about
+    # the whole document, so any of its dates may answer it.
+    assert _bound("Tuesday 3 March 2026, 10:00.", "When does Harbor start?")[0]
+    # Roman Urdu "when" questions are bound too.
+    assert _bound("Tuesday 3 March 2026.", "Harbor notifications kab launch hongi?") == (
+        False,
+        "date_for_other_event",
+    )
+
+
+def test_event_binding_binds_a_fact_to_its_qualifier_not_its_subject() -> None:
+    def fact_package(question: str):  # type: ignore[no-untyped-def]
+        meta = {
+            "claim_status": "current",
+            "group_status": "resolved",
+            "spans": [],
+            "created_by": "system",
+            "subject": "Harbor booking app",
+            "qualifier": "beta start",
+            "predicate": "event_time",
+            "value": "Tuesday 3 March 2026, 10:00",
+        }
+        text = "Harbor booking app — beta start event time: Tuesday 3 March 2026, 10:00"
+        return build_package(
+            [Candidate("fact_version", UUID(int=41), "structured", 1, text=text, meta=meta)],
+            plan(question),
+        )
+
+    claim = "Tuesday 3 March 2026 at 10:00."
+    asked = "When does the Harbor booking app send reminders?"
+    assert _bound(claim, asked, fact_package(asked)) == (False, "date_for_other_event")
+    asked = "When does the Harbor beta start?"
+    assert _bound(claim, asked, fact_package(asked)) == (True, None)
+
+
+def test_event_binding_fails_open() -> None:
+    asked = "When do the Harbor push notifications launch?"
+    # Not a "when" question, no date in the claim, or the date in no single passage: the rule
+    # does not decide, the other checks and the judge do.
+    assert _bound("Lena Ortiz owns it; the beta opens on Tuesday 3 March.", "Who owns Harbor?")[0]
+    assert _bound("After the beta, in release two.", asked)[0]
+    split = build_package(
+        [chunk(42, "Push notifications launch on the Tuesday\nof the first week of March.")],
+        plan(asked),
+    )
+    assert _bound("Tuesday, in March.", asked, split)[0]
+    # "may" as a verb is not the month.
+    assert _bound("Push notifications may launch after the beta.", asked)[0]
+
+
+def test_event_binding_is_a_setting_recorded_only_when_on() -> None:
+    from autonoetic.answers.service import AnswerOptions
+    from autonoetic.config.settings import Settings
+
+    assert Settings().answer_event_binding == "off"
+    options = AnswerOptions.from_settings(Settings(answer_event_binding="dates"))
+    assert options.event_binding == "dates" and options.as_dict()["event_binding"] == "dates"
+    assert "event_binding" not in AnswerOptions().as_dict()
+
+
 # --- calendar evidence and the sufficiency judge -------------------------------------------------
 
 

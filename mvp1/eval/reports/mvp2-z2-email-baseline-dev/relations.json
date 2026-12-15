@@ -1,0 +1,188 @@
+{
+  "pooled": {
+    "baseline_relations": {
+      "f1": 0.375,
+      "fn": 19,
+      "fp": 31,
+      "out_of_reach": 1,
+      "precision": 0.3261,
+      "recall": 0.4412,
+      "tp": 15,
+      "wrong_owner": 12
+    },
+    "commitment_owners": {
+      "ambiguous": {
+        "named": 1
+      },
+      "gold_rows": 63,
+      "matched": 27,
+      "named": {
+        "correct": 13,
+        "uncertain": 2,
+        "wrong": 10
+      },
+      "nobody": {
+        "assigned": 1
+      },
+      "owner_accuracy_named": 0.52,
+      "silent_assignments": 1
+    }
+  },
+  "worlds": [
+    {
+      "baseline_relations": {
+        "by_predicate": {
+          "member_of": {
+            "found": 0,
+            "gold": 3
+          },
+          "supervised_by": {
+            "found": 4,
+            "gold": 9
+          },
+          "works_on": {
+            "found": 3,
+            "gold": 4
+          }
+        },
+        "f1": 0.35,
+        "fn": 9,
+        "fp": 17,
+        "gold": 16,
+        "gold_status_of_matched": {
+          "current": 6,
+          "former": 1
+        },
+        "in_reach": 16,
+        "missed": [
+          "ali-groupmate member_of fyp",
+          "ali-ta works_on cs401",
+          "fyp supervised_by dr-kamran",
+          "fyp supervised_by dr-nadia",
+          "hira member_of fyp",
+          "society supervised_by hira",
+          "society supervised_by omar",
+          "society supervised_by usman",
+          "zara member_of fyp"
+        ],
+        "out_of_reach": 0,
+        "precision": 0.2917,
+        "proposed": 24,
+        "proposed_status": {
+          "current": 24
+        },
+        "recall": 0.4375,
+        "tp": 7,
+        "wrong_owner": 5,
+        "wrong_owner_examples": [
+          "Hira Siddiqui works_on web client (progress-report@1)",
+          "SE Office supervised_by Dr. Ayesha Malik (fyp-schedule@1)",
+          "Society Hackathon supervised_by Usman Tariq (hackathon-flyer@1)",
+          "anonymised dataset supervised_by Dr. Kamran (gmail:dataset-access/m1)",
+          "scheduling algorithm supervised_by Dr. Nadia Rauf (meeting-notes-2@1)"
+        ]
+      },
+      "commitment_owners": {
+        "ambiguous": {
+          "named": 1
+        },
+        "examples": [
+          "todo-list@1: 'Send the revised project charter to Dr. Ayesha Malik' owner Dr. Ayesha Malik (1.0), gold hira",
+          "gmail:demo-prep/m4: 'put together the demo slides' owner Ali Khan (0.9), gold hira"
+        ],
+        "gold_rows": 34,
+        "matched": 11,
+        "named": {
+          "correct": 6,
+          "uncertain": 2,
+          "wrong": 2
+        },
+        "nobody": {},
+        "owner_accuracy_named": 0.6,
+        "silent_assignments": 0,
+        "version": "1"
+      },
+      "world_id": "dev-01"
+    },
+    {
+      "baseline_relations": {
+        "by_predicate": {
+          "supervised_by": {
+            "found": 6,
+            "gold": 12
+          },
+          "works_on": {
+            "found": 2,
+            "gold": 6
+          }
+        },
+        "f1": 0.4,
+        "fn": 10,
+        "fp": 14,
+        "gold": 19,
+        "gold_status_of_matched": {
+          "current": 6,
+          "possible": 2
+        },
+        "in_reach": 18,
+        "missed": [
+          "ben works_on northwind",
+          "brightline supervised_by elena",
+          "brightline supervised_by grace",
+          "brightline supervised_by grace",
+          "brightline supervised_by hannah",
+          "brightline supervised_by marcus",
+          "james-dev works_on northwind",
+          "larkspur supervised_by chloe",
+          "sam works_on brightline",
+          "tom works_on brightline"
+        ],
+        "out_of_reach": 1,
+        "precision": 0.3636,
+        "proposed": 22,
+        "proposed_status": {
+          "current": 22
+        },
+        "recall": 0.4444,
+        "tp": 8,
+        "wrong_owner": 7,
+        "wrong_owner_examples": [
+          "Brightline Release Checklist supervised_by Marcus Bell (release-checklist@1)",
+          "Chloe Evans supervised_by Chloe Evans (offsite-invite@1)",
+          "Elena Petrova supervised_by James Carter (work-order-14@3)",
+          "Grace Liu supervised_by Grace Liu (project-plan@3)",
+          "Hannah Whitfield supervised_by Hannah Whitfield (project-plan@3)",
+          "James Carter supervised_by Elena Petrova (work-order-14@3)",
+          "NWS-14 supervised_by James Carter (work-order-14@2)"
+        ]
+      },
+      "commitment_owners": {
+        "ambiguous": {},
+        "examples": [
+          "todo-list@1: 'Send Grace Liu the revised UAT plan by Friday 27 March' owner Grace Liu (0.8), gold hannah",
+          "todo-list@1: 'Book the Edinburgh hotel for the Northwind workshop' owner client export (0.8), gold hannah",
+          "todo-list@1: 'Chase the client export for the migration' owner client export (0.8), gold hannah",
+          "minutes-4@1: 'demo the billing flow' owner Brightline Steering Minutes 4 (0.9), gold None",
+          "gmail:sprint-review/m1: 'share the new checkout mock-ups' owner Hannah Whitfield (0.9), gold tom",
+          "gmail:sprint-review/m1: 'run the accessibility audit' owner Hannah Whitfield (0.9), gold sam",
+          "gmail:uat-plan/m2: 'send you the revised UAT plan' owner James Carter (0.9), gold hannah",
+          "gmail:james-client-it/m3: 'send Elena the test tenant details' owner Hannah Whitfield (0.9), gold james-client",
+          "gmail:release-prep/m2: 'send the signed release checklist to Marcus Bell' owner Elena Petrova (0.9), gold hannah"
+        ],
+        "gold_rows": 29,
+        "matched": 16,
+        "named": {
+          "correct": 7,
+          "wrong": 8
+        },
+        "nobody": {
+          "assigned": 1
+        },
+        "owner_accuracy_named": 0.4667,
+        "silent_assignments": 1,
+        "version": "1"
+      },
+      "world_id": "dev-02"
+    }
+  ]
+}

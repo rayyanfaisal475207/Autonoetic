@@ -1,0 +1,51 @@
+{
+  "from": "scorecard.json",
+  "note": "pooled again with instances keyed by world (the run pooled DEV-02 only)",
+  "pooled": {
+    "briefs": 64,
+    "by_complexity": {
+      "high": 0.8021,
+      "low": 0.8021,
+      "medium": 0.854
+    },
+    "dropped_items": 91,
+    "e21": {
+      "by_variant": {
+        "base": 0.8289,
+        "deadline_changed": 0.7872,
+        "gmail_disconnected": 0.8844,
+        "namesake_attendee": 0.7857
+      },
+      "change_recall": 1.0,
+      "commitment_f1": 1.0,
+      "contextual_correctness": 0.8215,
+      "contradiction_recall": 0.6167,
+      "forbidden_claims": 3,
+      "misattributions": 0,
+      "missing_access_correct": 1.0,
+      "on_time": 1.0,
+      "scenarios": 64,
+      "score": 0.8215,
+      "source_precision": 0.9392,
+      "source_recall": 0.8355,
+      "traceability": 0.9179
+    },
+    "failed": [],
+    "instances": 64,
+    "judge": {
+      "errors": 0,
+      "items": 474,
+      "supported": 327,
+      "supported_rate": 0.6899
+    },
+    "latency_s": {
+      "brief_max": 14.483,
+      "brief_p50": 8.878,
+      "brief_p95": 11.346,
+      "generation_p50": 5.902,
+      "generation_p95": 7.709,
+      "judge_p50": 3.039,
+      "judge_p95": 4.243
+    }
+  }
+}

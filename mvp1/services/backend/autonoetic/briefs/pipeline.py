@@ -21,6 +21,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from datetime import time as clock_time
 from typing import Any
 from uuid import UUID
 
@@ -48,7 +49,14 @@ from autonoetic.briefs.context import (
     NoAllowedSourcesError,
     inject_brief_context,
 )
-from autonoetic.briefs.generate import PROMPT_ID, PROMPT_VERSION, ROUTE, generate, template_draft
+from autonoetic.briefs.from_slots import Frame
+from autonoetic.briefs.generate import (
+    R8_PROMPT,
+    ROUTE,
+    generate,
+    prompt_of,
+    template_draft,
+)
 from autonoetic.briefs.grounding import (
     feedback_for,
     merge,
@@ -60,6 +68,7 @@ from autonoetic.briefs.resolve import Meeting, resolve_meeting
 from autonoetic.briefs.store import NewBrief, save
 from autonoetic.briefs.window import DEFAULT, LOOKBACK, MIN_OVERLAP, Window, previous_window
 from autonoetic.clock import Clock
+from autonoetic.config import get_settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway
 from autonoetic.policy.context import AuthContext
@@ -84,12 +93,13 @@ class BriefRefusedError(Exception):
         self.reason_code = reason_code
 
 
-def brief_config(mode: RunMode) -> tuple[str, dict[str, Any]]:
-    """The configuration version of a brief run (QUAL-06)."""
+def brief_config(mode: RunMode, prompt: str = R8_PROMPT) -> tuple[str, dict[str, Any]]:
+    """The configuration version of a brief run (QUAL-06), with the prompt it calls."""
+    prompt_id, prompt_version = prompt_of(prompt)
     return config_version(
         WORKFLOW,
         {
-            "prompt": {"id": PROMPT_ID, "version": PROMPT_VERSION, "route": ROUTE},
+            "prompt": {"id": prompt_id, "version": prompt_version, "route": ROUTE},
             "mode": mode.value,
             "limits": LIMITS[mode].as_dict(),
             "window": {
@@ -243,6 +253,25 @@ def gather(
     )
 
 
+def frame_of(gathered: Gathered) -> Frame:
+    """The meeting as the brief prompts' pack describes it."""
+    event, project, ctx = gathered.meeting.event, gathered.meeting.project, gathered.ctx
+    start = ctx.now
+    if event is not None and event.start_at is not None:
+        start = event.start_at
+    elif event is not None and event.start_date is not None:
+        start = datetime.combine(event.start_date, clock_time(), tzinfo=ctx.now.tzinfo)
+    title = event.title if event is not None else (project.display_name if project else "")
+    return Frame(
+        title=title or "Meeting",
+        start=start,
+        timezone=ctx.timezone,
+        as_of=ctx.now,
+        project=project.display_name if project else None,
+        missing=list(gathered.missing_access),
+    )
+
+
 def compose(
     gathered: Gathered,
     gateway: LlmGateway,
@@ -250,6 +279,7 @@ def compose(
     steps: Steps,
     usage: RunUsage,
     trace: dict[str, Any],
+    prompt: str = R8_PROMPT,
 ) -> tuple[MeetingBriefDraft, GenerationMode, str | None]:
     """Steps 9–10: the draft, how it was made, and the termination reason code."""
     template = template_draft(gathered.structured, gathered.template_points)
@@ -257,11 +287,13 @@ def compose(
     if not gathered.sufficient:
         budget.take_step()
         return template, GenerationMode.MINIMAL, "INSUFFICIENT_EVIDENCE"
+    prompt_id, prompt_version = prompt_of(prompt)
+    frame = frame_of(gathered) if prompt != R8_PROMPT else None
     ctx = CallContext(
         data_class=gathered.ctx.data_class,
         purpose="brief",
-        prompt_id=PROMPT_ID,
-        prompt_version=PROMPT_VERSION,
+        prompt_id=prompt_id,
+        prompt_version=prompt_version,
         user_id=gathered.ctx.user_id,
         usage=usage,
     )
@@ -273,7 +305,9 @@ def compose(
         with steps.step("generate", usage):
             budget.take_model_call()
             attempts += 1
-            draft = generate(gateway, ctx, template, time_point=time_point)
+            draft = generate(
+                gateway, ctx, template, time_point=time_point, prompt=prompt, frame=frame
+            )
         budget.take_step()
         with steps.step("ground", usage):
             found = unsupported(draft, gathered.structured, gathered.index)
@@ -282,7 +316,15 @@ def compose(
                 feedback = feedback_for(found)
                 budget.take_model_call()
                 attempts += 1
-                retry = generate(gateway, ctx, template, time_point=time_point, feedback=feedback)
+                retry = generate(
+                    gateway,
+                    ctx,
+                    template,
+                    time_point=time_point,
+                    feedback=feedback,
+                    prompt=prompt,
+                    frame=frame,
+                )
                 again = unsupported(retry, gathered.structured, gathered.index)
                 trace["unsupported_retry"] = len(again)
                 if again:
@@ -339,10 +381,12 @@ def prepare_brief(
     trigger: Trigger = "user",
     replace_reason: str = "regenerated",
     on_gathered: Callable[[Gathered], None] | None = None,
+    prompt_version: str | None = None,
 ) -> BriefOutcome:
     """Make and store one brief. Raises ``EventNotFoundError`` / ``ProjectNotFoundError`` for
     an unknown or unusable event or project and :class:`BriefRefusedError` when no source may
-    be used for planning (the run is recorded as abstained)."""
+    be used for planning (the run is recorded as abstained). ``prompt_version``:
+    AUTONOETIC_BRIEF_PROMPT_VERSION (``generate.PROMPT_CHOICES``; the settings' when None)."""
     if event_id is None and project_id is None:
         raise ValueError("a brief is for a calendar event, a project or both")
     now = clock.now()
@@ -351,7 +395,8 @@ def prepare_brief(
     steps = Steps()
     usage = RunUsage()
     budget = RunBudget(LIMITS[mode], Counters(), clock)
-    version, config = brief_config(mode)
+    prompt = prompt_version or get_settings().brief_prompt_version
+    version, config = brief_config(mode, prompt)
     spec = RunSpec(
         run_id=run_id,
         user_id=auth.user_id,
@@ -392,7 +437,7 @@ def prepare_brief(
         raise BriefRefusedError(refused.reason_code) from refused
     if on_gathered is not None:
         on_gathered(gathered)
-    draft, generation_mode, reason = compose(gathered, gateway, budget, steps, usage, trace)
+    draft, generation_mode, reason = compose(gathered, gateway, budget, steps, usage, trace, prompt)
     budget.take_step()  # step 11: delivery (store; the suggestion delivers at T−2 h)
     with tenant_transaction(engine, auth.user_id) as session:
         stored_at = clock.now()

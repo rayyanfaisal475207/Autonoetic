@@ -30,4 +30,7 @@ Steps 1–8 run in a read-only tenant transaction with the agents' write guards
 (:func:`autonoetic.agents.policy.read_only_session`), so the pipeline can't write canonical
 data. Each brief is an ``agent_runs`` row (workflow ``meeting_brief``) under the agents' run
 limits (:data:`autonoetic.agents.limits.LIMITS`), without an agent role.
+
+The brief prompts measured in M12/M13 (``brief/v1`` and ``brief/v2``, ``briefs.prompt``) and
+the brief judge (``judge_brief/v1`` and ``v2``, ``briefs.judge``) are versioned beside them.
 """

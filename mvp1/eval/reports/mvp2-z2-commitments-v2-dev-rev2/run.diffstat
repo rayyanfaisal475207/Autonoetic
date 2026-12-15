@@ -1,0 +1,16 @@
+ mvp1/eval/autonoetic_eval/harness/stack.py         |  1 +
+ mvp1/eval/autonoetic_eval/mvp2_extraction.py       | 12 +++-
+ mvp1/eval/autonoetic_eval/mvp2_relations.py        | 10 +--
+ mvp1/eval/tests/test_mvp2_relations.py             | 12 ++++
+ .../services/backend/autonoetic/config/settings.py |  7 +++
+ .../backend/autonoetic/extraction/draft.py         | 22 ++++++-
+ .../backend/autonoetic/extraction/engine.py        | 10 ++-
+ .../backend/autonoetic/extraction/prompt.py        | 26 +++++++-
+ .../backend/autonoetic/extraction/service.py       | 30 +++++++--
+ .../backend/autonoetic/extraction/verify.py        |  2 +
+ .../backend/autonoetic/llm_gateway/factory.py      |  3 +
+ .../backend/autonoetic/memory/commitments.py       | 27 +++++++-
+ .../backend/autonoetic/workers/dispatch.py         |  2 +
+ .../services/backend/autonoetic/workers/runtime.py |  1 +
+ .../backend/tests/integration/test_memory.py       | 71 ++++++++++++++++++++++
+ 15 files changed, 218 insertions(+), 18 deletions(-)

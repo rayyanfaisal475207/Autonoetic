@@ -222,7 +222,11 @@ class Settings(BaseSettings):
     #   are judged in a second call (PERF-03);
     # - sufficiency judge "on": a model call decides whether the evidence can answer before the
     #   answer is generated; "off": the rules alone decide, and the answer model abstains itself
-    #   (one model call fewer, PERF-03; a team decision, not a default).
+    #   (one model call fewer, PERF-03; a team decision, not a default);
+    # - event binding "off": the MVP 1 behaviour, where only exam and quiz questions bind a
+    #   value to its event; "dates" (C1, M9): a date or time answering a "when" question must be
+    #   stated, in its paragraph, table row or fact, for what the question asks about, not for
+    #   a related event in the same source (a team decision, not a default).
     answer_prompt_version: Literal["2", "3"] = "2"
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
     injection_scan: Literal["email", "all"] = "all"
@@ -230,6 +234,7 @@ class Settings(BaseSettings):
     answer_past_filter: Literal["1", "2"] = "2"
     answer_release: Literal["batch", "first_claim"] = "batch"
     answer_sufficiency_judge: Literal["on", "off"] = "on"
+    answer_event_binding: Literal["off", "dates"] = "off"
     # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
     # (role cue words, what is not a claim, whole values) and a second example; "4" also asks
     # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their
@@ -257,6 +262,43 @@ class Settings(BaseSettings):
     # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. Off
     # (MC8 team decision, 2026-12-12: -0.019 claim F1 on DEV and 50-80% more extraction time).
     extraction_value_pass: bool = False
+    # Email-aware extraction (M11), each selectable so earlier results can be reproduced:
+    # - email section "off": the MVP 1 prompt for every document; "1": an email's prompt also
+    #   says who "I" is (the From line), that the subject, header lines, greeting and sign-off
+    #   are not facts, that a forwarded copy is read once as stated (its own From and Date),
+    #   and that quoted lines are not extracted (prompt memory-extraction-email v1).
+    extraction_email_section: Literal["off", "1"] = "off"
+    # - relations "off": relationships are only the main answer's supervised_by, member_of and
+    #   works_on claims (MVP 1); "1": one more call per batch lists the relationships between
+    #   the entities with their owner (the subject) and status (prompt memory-relations v1).
+    #   Returned to the caller and recorded in the run's trace; R4 stores them as claims with a
+    #   relation predicate through apply_relation (extraction.relations.as_claim), no
+    #   migration. "2" (relations/v2): the predicate follows the role word before the person's
+    #   name (DS2 rule 2), and the person is the subject of works_on and member_of and the
+    #   object of supervised_by. Off by default (decided 2026-12-14, D-20).
+    extraction_relations: Literal["off", "1", "2"] = "off"
+    # - commitments "1": the MVP 1 commitment rule, where any owner the model names is the
+    #   owner; "2": the owner the text names (not always the writer), how clearly it names
+    #   them (owner_confidence) and the status it states (open, done or cancelled). Both feed
+    #   R7's owner policy (commitments.owner): an owner below OWNER_CONFIDENCE_MIN, or none,
+    #   makes the commitment uncertain (a separate flag), never assigned silently
+    #   (prompt memory-extraction-commitments v2, REQ-4.12-08; R7's design, 2026-12-15).
+    extraction_commitments: Literal["1", "2"] = "1"
+    # Meeting briefs (M12): the prompts the brief pipeline (MVP2 8) calls, on the "brief" and
+    # "brief_judge" routes. Versioned so a brief can be reproduced with the prompt it was made
+    # with: "brief" v1 composes MeetingBriefDraft from the evidence pack (values copied, refs
+    # mapped to evidence IDs); "judge_brief" v1 checks each cited text against its evidence.
+    # "brief" v2: a value that is not current is never written, and only a listed change's
+    # before value is named, in that change (E21's forbidden claims). "judge_brief" v2 judges
+    # only the items that state something: questions and participant roles are not judged.
+    # Defaults decided 2026-12-15 (D-20): brief v2 (the only version with 0 forbidden claims);
+    # judge_brief v1 until the DS5 human labels show whether v2's lower support on VAL is the
+    # judge's or the briefs'.
+    # R8's pipeline (MVP2 8) calls the same setting: "meeting-brief-v1" is R8's own prompt
+    # (briefs.generate), kept selectable; "1" and "2" are the prompts above, wired into R8
+    # on 2026-12-15. The eval's scorecard takes "1" or "2" only.
+    brief_prompt_version: Literal["meeting-brief-v1", "1", "2"] = "2"
+    brief_judge_prompt_version: Literal["1", "2"] = "1"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
     # machine and nothing costs money.

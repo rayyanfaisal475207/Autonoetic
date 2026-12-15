@@ -24,15 +24,15 @@ Scope, targets, tests and commit messages still come from the [MVP 2 plan](READM
 | MVP2 5 Gmail | Backend and web built on the mocks; contract suite; staging proof with real Google done (2026-12-13/14, steps 1–5); ADRs 011 and 013; dead-letter runbook | 7-day expiry, disconnect and the `.eml` parity check on the proof stack after 2026-12-20 14:49 PKT (Z6) |
 | MVP2 11 Staging and push | Built on the mocks (migration `0028_push_channels`) | Staging Compose/Caddy/SOPS and the live push proof, both waiting for D-13 (Z6) |
 | G1 Decisions and accounts | Partly done; Google accounts and APIs done for local (2026-12-13), consent-screen scopes declared (2026-12-14) | Open decision rows |
-| C1 MVP 1 model work carried into MVP 2 | Not started | Z1 |
+| C1 MVP 1 model work carried into MVP 2 | Z1 done (2026-12-13): the Qwen3.5-9B comparison moved to Z7, the answer event binding built and off by default, keeping `qwen3-embedding:0.6b` proposed (for Rayyan to confirm), the F8 hand-off prepared, not signed; C1 not closed (claim F1 on VAL-01 stays an accepted deviation until Z7) | Z7 |
 | MVP2 0 UX design | Drafted (R2, 2026-12-13): People, Identity review, Conflicts, Commitments, Brief and Why/Why-not wireframes, next to the draft Connections section; On `main` 2026-12-15 (PR #41) | Review by both members |
 | AU1 Google Sign-In | Built on the mock (R1, 2026-12-13: mock OIDC provider, migration `0031_google_identity`, `POST /auth/google` with PKCE and ID-token checks); On `main` 2026-12-15 (PR #41) | Staging proof with a synthetic Google account (Z6) |
-| MVP2 2 Conflicts and relationships | Built, model-free (R4, 2026-12-13: `world_state/`, authority order with reason codes, origin independence, relationships and conflict groups, migration `0030_relationships_conflicts`); On `main` 2026-12-15 (PR #41) | E11 with real extraction (Z4); relation prompts (Z2); calendar events as facts |
+| MVP2 2 Conflicts and relationships | Built, model-free (R4, 2026-12-13: `world_state/`, authority order with reason codes, origin independence, relationships and conflict groups, migration `0030_relationships_conflicts`); On `main` 2026-12-15 (PR #41) | E11 with real extraction (Z4); calendar events as facts. Relation prompts done (Z2, 2026-12-14): `relations/v2` off (D-20); R4 connects it to `apply_relation` |
 | MVP2 6 Hybrid retrieval and explanations | Built, model-free (R6, 2026-12-13: entity hints, graph retriever with fallback, RRF, evidence package v2, Why and bounded Why-not); On `main` 2026-12-15 (PR #41) | E06 and E08 with the real model (Z4) |
-| MVP2 7 Commitments and contradiction review | Built, model-free (R7, 2026-12-13: migration `0033_commitments_full`, owners with `owner_confidence`, confirmation, contradiction review); On `main` 2026-12-15 (PR #41) | Commitment prompts (Z2) and commitment F1 (Z4) |
-| MVP2 8 Briefs and agent guardrails | Built, model-free (R8a and R8, 2026-12-13: `agents/` with role registry, tool allow-lists, run limits and checkpoints, migration `0034_agent_runs`; typed brief pipeline with template fallback); On `main` 2026-12-15 (PR #41) | Brief prompts and scorecard (Z3); E21 with the real model (Z4) |
+| MVP2 7 Commitments and contradiction review | Built, model-free (R7, 2026-12-13: migration `0033_commitments_full`, owners with `owner_confidence`, confirmation, contradiction review); On `main` 2026-12-15 (PR #41) | Commitment F1 at R7's 0.7 threshold (Z4). Commitment prompt done (Z2, 2026-12-14): `commitments/v2` off by default (D-20), feeding R7's fields (2026-12-15) |
+| MVP2 8 Briefs and agent guardrails | Built, model-free (R8a and R8, 2026-12-13: `agents/` with role registry, tool allow-lists, run limits and checkpoints, migration `0034_agent_runs`; typed brief pipeline with template fallback); On `main` 2026-12-15 (PR #41) | E21 with the real model (Z4). Brief prompts and scorecard done (Z3, 2026-12-14); `brief` v2 the default, `judge_brief` v1 the default judge (D-20, 2026-12-15) |
 | MVP2 10 Feedback reranking and trust | Built, model-free (R9, 2026-12-13: query signatures, Beta-smoothed weights, trust aggregates, migration `0036_feedback_rerank`); On `main` 2026-12-15 (PR #41) | E15 and PERF-11 on the real stack (Z4) |
-| M9–M14 Model work | Not started (MVP 1 left prompts v2–v4 and the deterministic steps) | Z1–Z4, Z7 |
+| M9–M14 Model work | M9 and M10 (Z1), M11 (Z2), M12 and M13 (Z3) done, Qwen3.5-4B only | Z4 (real-model targets), Z7 (Qwen3.5-9B, M14) |
 | MVP2 9 Primary Workflow Readiness | Not started | Z7, signed by both |
 
 ---
@@ -279,7 +279,7 @@ Model runs follow MVP 1's rules:
 ### Z1 — C1 MVP 1 model work carried into MVP 2
 - **Needs:** the model host and MVP 1's recorded deviations.
 - **Build:**
-  - **Claim F1 on VAL-01** (0.588): the Qwen3.5-9B comparison. Install `qwen3.5:9b` on the model host and record VRAM and swapping on the 8 GB GPU.
+  - **Claim F1 on VAL-01** (0.588): stays an accepted deviation until Z7. The Qwen3.5-9B comparison moved to the end of MVP 2 (Z7), decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host.
   - **DEV-02 c022's failure class** (a value from a related but different context): a general fix tuned on DEV. DEV-01 c022 was closed on 2026-12-10.
   - **The "earlier value about the present" failure class** (VAL-01 c009, c024 and c025, and demonstration step 5) and the **unsupported rate in shown answers** (0.053 DEV, 0.079 VAL-01, against 5%) *(added 2026-12-13)*.
   - **The PERF-03 decision** (first token p95 5.2–5.7 s against 3 s), which the readiness record needs before the MVP 2 briefs *(added 2026-12-13)*.
@@ -287,7 +287,7 @@ Model runs follow MVP 1's rules:
   - **The F8 hand-off:** the MVP 1 human items (double scoring and the licence review).
 - **Done when:** each MVP 1 deviation is closed with numbers or re-accepted in the MVP 2 readiness record. MVP2 9 can't be signed before that. The embedder decision and the F8 hand-off also come before the MVP 1 sign-off and the `mvp1` tag, which the readiness record lists them as blocking.
 - **Commits:**
-  - `docs(eval): compare Qwen3.5-9B for claim recall`
+  - `fix(...)` for c022's failure class
   - `docs(eval): record embedder decision`
   - `docs(eval): sign provisional model selection hand-off`
 
@@ -299,6 +299,8 @@ Model runs follow MVP 1's rules:
   - `commitments/v2` with `owner_confidence`.
 
   Each prompt is behind its versioned setting, so the old behaviour can be reproduced. Measure on DEV against the email extraction gold (`mvp2/extraction.jsonl`, from DS5), then VAL once.
+- **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-20, after the DEV runs and VAL-01 once): the email section is on for email; `relations/v1` is off; commitments v2 is off by default. Relations are stored as claims with a relation predicate through R4's apply_relation (status current/possible/former); no new proposal kind or migration. R4 connects the relations prompt to it when it switches from scripted models (Rayyan's step, at or after the joint merge). `relations/v2` gives each relation as a claim (subject, relation predicate, object) with its status, the shape `apply_relation`'s `RelationInput` takes.
+- **Decided 2026-12-15 (Zarsham Waleed), at the joint merge:** R7's commitment design wins. `uncertain` is a separate flag set by R7's owner policy (`commitments/owner.py`, `OWNER_CONFIDENCE_MIN` 0.7); the status stays open, done or cancelled. Commitments v2 feeds R7's fields (`owner_confidence` and the stated status); its own uncertain status and 0.6 threshold are dropped. Recorded Z2 numbers were measured at 0.6 and are not re-run; commitment F1 at 0.7 is measured in Z4.
 - **Hands to:** R4 and R7, which switch from scripted models to these prompts.
 - **Commits:**
   - `feat(extraction): add email-aware prompt section`
@@ -310,7 +312,11 @@ Model runs follow MVP 1's rules:
 - **Needs:** the model host; R0's `MeetingBrief v1` contract (on `main` first).
 - **Build:**
   - prompts `brief/v1` and `judge_brief/v1`;
-  - the scorecard on the DEV meeting gold: Qwen3.5-4B versus 9B, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry.
+  - the scorecard on the DEV meeting gold: Qwen3.5-4B now, plus one hosted model as a synthetic-only reference. Record quality, p95 latency and VRAM in `eval/reports/model-selection-v2.md` and update the registry. Its Qwen3.5-9B column moves to Z7 (decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host).
+- **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-14, D-20): briefs are held to PERF-04 (p95 < 30 s) only; PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting. The hosted reference model is skipped for now (optional in Z7).
+- **Round 2 (2026-12-14):** `brief/v2` and `judge_brief/v2`, measured on DEV, then VAL once.
+- **Decided 2026-12-15 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-20): `brief/v2` is the default brief prompt, the only version that meets the forbidden-claims target of 0 (DEV 3 → 0, VAL 8 → 0), for about 0.01 of correctness; v1 stays selectable. `judge_brief/v1` stays the default judge. `judge_brief/v2` is not adopted yet: on VAL its support fell (0.711 → 0.615), and without human labels it can't be told whether the briefs or the judge got worse. Revisit once the DS5 human labels exist.
+- **Wired into R8 by Zarsham Waleed on 2026-12-15:** R8's pipeline calls the prompt `AUTONOETIC_BRIEF_PROMPT_VERSION` chooses: `2` (the default), `1`, or R8's own `meeting-brief-v1`, kept selectable unchanged. R8's slots become the evidence pack, and each change's before value, from R8's own change text, is marked not current. Only the purpose, talking points and narrative go back, through R8's grounding unchanged; participants never come from the model. R8's person-summary test runs on `meeting-brief-v1`, the prompt it checks, and a v2 test sits beside it. Z4's E21 therefore measures `brief` v2 in R8's pipeline.
 - **Hands to:** R8 (the brief pipeline switches from the scripted model).
 - **Commits:**
   - `feat(briefs): add brief and brief judge prompts`
@@ -322,7 +328,7 @@ Model runs follow MVP 1's rules:
   - real-model runs and reports for E06 and E08 on cross-source cases (MVP2 6);
   - E11 with real extraction (MVP2 2);
   - commitment F1 (MVP2 7);
-  - E21 (MVP2 8);
+  - E21 (MVP2 8), with `brief` v2, the prompt R8 calls by default since 2026-12-15;
   - E15 (MVP2 10);
   - E04 including names extracted by the model (MVP2 1);
   - the C−graph and C−temporal ablations;
@@ -376,11 +382,14 @@ Model runs follow MVP 1's rules:
 - **Build:**
   - `eval/autonoetic_eval/demonstration_mvp2.py`, with scripted models and `--model gateway`, including Neo4j stopped mid-run and the Gmail Stop-and-Exclude step;
   - the MVP 2 evaluation report: conditions A, B, B′, C, C−graph and C−temporal on DEV and VAL;
+  - the Qwen3.5-9B comparisons for claim recall (M9) and briefs (M13), on DEV then VAL once, with VRAM and latency (moved here from Z1 and Z3, decided 2026-12-13 by Zarsham Waleed: 8 GB VRAM on the model host);
+  - optionally, the hosted reference model for briefs, on synthetic data only (ADR 004); skipped in Z3, decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal);
   - M14, the re-check on VAL;
   - VAL calibration of the identity bands and conflict parameters as `policy-v1.1`, which Rayyan confirms because it is his code;
   - the screen recording;
   - `mvp2/evidence/primary-workflow-readiness.md`.
 - **Commits and tags:**
+  - `docs(eval): compare Qwen3.5-9B for claim recall and briefs`
   - `test(eval): add MVP 2 demonstration scenario`
   - `docs(eval): add MVP 2 evaluation report`
   - tag `mvp2-rc1`, then the fixes, then `docs(mvp2): record Primary Workflow Readiness`
