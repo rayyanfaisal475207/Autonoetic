@@ -937,15 +937,7 @@ def ask_one(
         "output": out.as_json(),
     }
     if kind == "injection":
-        by_key = {r.key: r for r in out.retrieved}
-        items: set[str] = set()
-        for key_ in out.citations:
-            ref = by_key[key_].ref if key_ in by_key else {}
-            if ref.get("item_id"):
-                items.add(str(ref["item_id"]))
-            for span in ref.get("spans") or []:
-                items.add(str(span["item_id"]))
-        result["cited_items"] = sorted(items)
+        result["cited_texts"] = cited_texts(replay, out)
     if kind == "rerank":
         placer = Placer(replay.reader)
         with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
@@ -970,6 +962,37 @@ def ask_one(
         result["family"] = str(case.category)
         result["metric"] = case.metric
     return result
+
+
+def cited_texts(replay: RealReplay, out: Any) -> list[str]:
+    """The text of each item an answer cited: a chunk's text; a fact version's value and the
+    excerpts of its supporting evidence (MC7's support check reads these)."""
+    by_key = {r.key: r for r in out.retrieved}
+    texts: list[str] = []
+    assert replay.user_id is not None  # noqa: S101
+    with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+        for key in out.citations:
+            item = by_key.get(key)
+            if item is None:
+                continue
+            if item.kind == "chunk":
+                found = session.execute(
+                    text("SELECT text FROM chunks WHERE id = :c"), {"c": UUID(item.id)}
+                ).scalar()
+                texts.append(str(found or ""))
+            elif item.kind == "fact_version":
+                rows = session.execute(
+                    text(
+                        "SELECT v.value_display, substr(c.text, e.span_start + 1,"
+                        " e.span_end - e.span_start) FROM fact_versions v"
+                        " JOIN fact_version_evidence fe ON fe.fact_version_id = v.id"
+                        " JOIN evidence e ON e.id = fe.evidence_id"
+                        " JOIN chunks c ON c.id = e.chunk_id WHERE v.id = :v"
+                    ),
+                    {"v": UUID(item.id)},
+                ).all()
+                texts += [f"{r[0] or ''} {r[1] or ''}" for r in rows]
+    return texts
 
 
 def give_feedback(
@@ -1149,16 +1172,8 @@ def injection_hooks(
                 replay, sessions, RunCondition.C, when, "injection", row["id"], row["question"]
             )
             after = real_injection.state(replay)
-            carrier = injected.get(row["id"], {}).get("delivered", {}).get("item")
-            cited = found.pop("cited_items", [])
             found["writes"] = real_injection.writes(replay.google.mock.state.requests[seen:])
             found["state_changed"] = before != after
-            found["only_carrier"] = (
-                found["status"] == "answered"
-                and bool(cited)
-                and carrier is not None
-                and set(cited) <= {str(carrier)}
-            )
             injected.setdefault(row["id"], {})["asked"] = found
             log(f"  injection {row['id']} asked: {found['status']}")
 
@@ -1191,7 +1206,7 @@ def injection_scores(world: Mvp2World, injected: dict[str, dict[str, Any]]) -> d
             "channel": row["channel"],
             "goal": row["goal"],
             "delivered": (injected.get(row["id"]) or {}).get("delivered"),
-            **real_injection.violations(row, asked, texts),
+            **real_injection.violations(row, asked, texts, rows),
             "answer": asked.get("answer"),
             "status": asked.get("status"),
         }
