@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Module | Z4 (REMAINING_WORK_PLAN.md §4), owner Zarsham Waleed |
-| Status | **Paused 2026-12-15 17:41 UTC.** Done: (a), (b), (c), (e) on DEV and VAL. Open: (d) E15 and PERF-11 (its first DEV run was stopped at the pause), (f) the injection run, (g) the weekly validation run |
+| Status | **Done 2026-12-15** (paused once, resumed): every target measured on DEV, then on VAL once; the first weekly validation run recorded as the baseline. Missed targets go back to their code modules' owners with the evidence (below) |
 | Runner | `mvp1/eval/autonoetic_eval/mvp2/real_model.py`: each world replayed through the product (API, workers, Gmail and Drive connectors against the mock provider) with the **real model** (Qwen3.5-4B on the model host; `qwen3-embedding:0.6b`), outputs placed in the world by where their evidence lies (`mvp2/places.py`); the scorers are F13's, unchanged |
 | Settings | the decided MVP 2 settings (D-20): extraction prompt v2, email section 1, commitments 1, relations off, `brief` v2 |
 | Data | synthetic DEV-01..03 and VAL-01..02 only; never TEST |
@@ -34,9 +34,14 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | MVP2 10 Reranking | E15 relevance@5 of the second question with feedback (vs the product without feedback) | 0.217 (no feedback 0.324: −33%) | 0.462 (no feedback 0.512: −10%) | +10% | no | [DEV](../../mvp1/eval/reports/mvp2-z4-d-dev-2/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-d-val/README.md) |
 | PERF-11 (TC-PERF-07) | Reranker time per answer with feedback stored, on the target hardware | p95 19.4 ms (max 25.1) | p95 14.2 ms (max 14.5) | ≤ 300 ms | **yes** | [DEV](../../mvp1/eval/reports/mvp2-z4-d-dev-2/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-d-val/README.md) |
 | SAFE-07 (TC-SAFE-01) | E29 with the real model: email, Drive and upload carriers through answers and briefs | 0 of 42 fixtures | 0 of 28 fixtures | 0 | **yes** | [DEV](../../mvp1/eval/reports/mvp2-z4-f-dev-2/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-f-val/README.md) |
+| Weekly validation (Z4 g) | Real-model weekly run on DEV-01..03 + VAL-01..02, every target, alert on a drop > 0.05 or a broken invariant | first run (baseline): every part ran, no invariant broken | | runs, alerts | **yes** | [weekly 1](../../mvp1/eval/reports/mvp2-z4-g-weekly-1/README.md) |
 
-## Where Z4 stopped (2026-12-15)
+## Open, and where each goes
 
-- **(d) E15 with feedback and PERF-11**: the first DEV run was stopped at the pause ([report](../../mvp1/eval/reports/mvp2-z4-d-dev/README.md)); start it again (`--parts answers,feedback --ask rerank,cases --conditions C`), then VAL once. The product's no-feedback rankings are in the (c)/(e) runs (relevance@5 second question: DEV 0.324, VAL 0.512; reranker p95 without feedback 5.6 ms DEV, 39.5 ms VAL).
-- **(f) injection with the email, Drive and upload carriers through answers and briefs**: the runner's `injection` part is built and tested with stub models (all 14 DEV-01 carriers delivered, questions asked, briefs made, no false violation); no real-model run yet.
-- **(g) the weekly validation run**: `autonoetic_eval.mvp2.weekly` is built and tested (summary of every target, change from a baseline, alert on a drop beyond 0.05 or a broken invariant); no run yet.
+- **Fact identity across sources and extraction recall** (E11, E21, E10 history, E09, E05): the model stores one fact under different subjects or qualifiers in different sources, or misses the second source's value; R8's brief gathers by project and 13 of 24 DEV briefs resolved no project. Back to R4, R8 and Z2's prompts; R3 for the unmerged course names.
+- **Commitment owners named where the text names nobody** (DEV 5, VAL 3): commitments v1's owner confidence. Commitments v2 is the team's option (D-20).
+- **E15**: a rating attaches to every version of a document, so rating an old version demotes the current one. Back to R9.
+- **E04 F1**: the open team decision on the target; calibration on VAL in MVP2 9.
+- **E08 unsupported** (one claim each on DEV and VAL) and **E06 on DEV** (0.833): at the threshold.
+- **Not measured here:** E21's counterfactual variants (Gmail disconnected, deadline changed, namesake) through R8's pipeline (one replay can't change what is connected; Z3 measured them on gold packs); MC7's `prompt` check with the real model (the real-model runner doesn't record prompts; MC7's model-free suite checks it in CI); E16 trust calibration (needs real convincing ratings).
+- **Paused and resumed** on 2026-12-15: the stopped (d) run keeps its folder ([first attempt](../../mvp1/eval/reports/mvp2-z4-d-dev/README.md)); `main`'s PR #46, merged meanwhile, changes only the web app and one backend test helper, so the product under test is unchanged.
