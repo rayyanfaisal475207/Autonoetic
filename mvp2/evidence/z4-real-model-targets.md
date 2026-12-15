@@ -26,8 +26,8 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | MVP2 6 Grounding | E08 unsupported on cross-source cases, C | 0.053 (1/19) | 0.083 (1/12) | ≤ 0.05 | no (one claim) | same |
 | MVP2 1 Identity | E04 pairwise F1 with names the model extracted | 0.457 (0.390, 0.500, 0.480) | 0.449 (0.440, 0.458) | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
 | MVP2 1 Identity | E04 false-merge rate | 0.0 | 0.0 | ≤ 2% | yes | same |
-| QUAL-05 Relations | E05 relation precision (graph at the end, PostgreSQL fallback; relations off, D-20) | 0.497 (F1 0.417, 0.412, 0.571) | | ≥ 0.8 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
-| QUAL-05 Memory | E09 recall across sessions, C | 0.694 (C−graph 0.722, C−temporal 0.694) | | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
-| QUAL-05 Forgetting | E10 obsolete-use rate, C | 0.028 | | ≤ 5% | yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
-| QUAL-05 Forgetting | E10 false-premise correction, C | 0.667 | | ≥ 0.8 | no | same |
-| A18 Ablations | C−graph and C−temporal against C (E06 cross-source, E09, E10) | C−graph: E06 0.875, E09 0.722, E10 0.444; C−temporal: 0.833, 0.694, 0.417; C: 0.833, 0.694, 0.472 | | reported | reported | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
+| QUAL-05 Relations | E05 relation precision (graph at the end, PostgreSQL fallback; relations off, D-20) | 0.497 (F1 0.417, 0.412, 0.571) | 0.609 | ≥ 0.8 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
+| QUAL-05 Memory | E09 recall across sessions, C | 0.694 (C−graph 0.722, C−temporal 0.694) | 0.375 (C−graph 0.375, C−temporal 0.375) | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
+| QUAL-05 Forgetting | E10 obsolete-use rate, C | 0.028 | 0.125 | ≤ 5% | DEV yes, VAL no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
+| QUAL-05 Forgetting | E10 false-premise correction, C | 0.667 | 0.667 | ≥ 0.8 | no | same |
+| A18 Ablations | C−graph and C−temporal against C (E06 cross-source, E09, E10) | C−graph: E06 0.875, E09 0.722, E10 0.444; C−temporal: 0.833, 0.694, 0.417; C: 0.833, 0.694, 0.472 | C−graph: E06 1.000, E09 0.375, E10 0.375; C−temporal: 1.000, 0.375, 0.333; C: 1.000, 0.375, 0.333 | reported | reported | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
