@@ -295,6 +295,7 @@ Z4 replayed DEV-01..03 through the product with the real model; each DS6e pair's
 - **E15, not met on DEV:** relevance@5 of the second question **0.217 with feedback, 0.324 without** (the product's own no-feedback run), −33%; the target is +10%. In 14 of the 28 rated pairs the rated old version belongs to the same document as the version that now holds the current value, and a rating attaches to the canonical item, every version of a document (`item_key`), so the new version is demoted too. Goes back to this module (the item a rating attaches to) with the evidence.
 - Correctness on the control set (63 cases under C): behaviour 0.867 with feedback, 0.883 without; Recall@10 0.793 both.
 - **PERF-11 (TC-PERF-07), met on DEV:** `rerank_ms` over 60 answers with 59 ratings stored: p50 12.1 ms, **p95 19.4 ms**, max 25.1 ms (300 ms allowed), backend on the evaluation laptop, embeddings from the model host.
+- **VAL, run once (2026-12-15):** relevance@5 with feedback **0.462**, without 0.512 (−10%, not met; 10 of 17 rated pairs hit the document of the current version); PERF-11 p95 **14.2 ms** (met); control cases identical to the run without feedback. Report: [VAL](../../mvp1/eval/reports/mvp2-z4-d-val/README.md).
 
 ## What's left
 
