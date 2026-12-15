@@ -3,8 +3,10 @@
 A conversation lives only in PostgreSQL, so it is deleted in one transaction, through the
 deletion process: a ``deletion_requests`` row (scope ``chat_session``) with one ``postgres``
 task, then the conversation's messages, citations, answer runs, decision traces and the
-feedback on its messages are removed, residue is counted, and the request is ``completed``
-only when nothing is left. Stored replies (``Idempotency-Key``) go too, since they can quote
+feedback on its messages are removed, the feedback-derived rows are rebuilt without that
+feedback (query signatures, relevance weights and trust, MVP2 10: no example question of the
+conversation is left), residue is counted, and the request is ``completed`` only when nothing
+is left. Stored replies (``Idempotency-Key``) go too, since they can quote
 an answer. No tombstone is needed: no evidence is deleted, only what was said about it.
 """
 
@@ -12,7 +14,7 @@ from datetime import datetime
 from uuid import UUID
 
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import ColumnElement, and_, delete, func, select
+from sqlalchemy import ColumnElement, and_, delete, func, select, text
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import (
@@ -26,6 +28,7 @@ from autonoetic.db.models import (
     MessageCitation,
 )
 from autonoetic.db.stored_responses import forget_stored_responses
+from autonoetic.feedback.store import forget_answers
 from autonoetic.policy.audit import Actor, write_audit
 
 
@@ -64,6 +67,13 @@ def residue(
                 select(func.count())
                 .select_from(MessageCitation)
                 .where(MessageCitation.message_id.in_(message_ids))
+            )
+            or 0
+        )
+        count += int(
+            session.scalar(
+                text("SELECT count(*) FROM query_signature_examples WHERE message_id = ANY(:ids)"),
+                {"ids": message_ids},
             )
             or 0
         )
@@ -118,6 +128,8 @@ def delete_chat_session(
         feedback = session.execute(delete(FeedbackEvent).where(_feedback_on(message_ids))).rowcount  # type: ignore[attr-defined]
         session.execute(delete(MessageCitation).where(MessageCitation.message_id.in_(message_ids)))
         session.execute(delete(ChatMessage).where(ChatMessage.session_id == chat_session_id))
+        if feedback:  # the feedback-derived rows are rebuilt without it (MVP2 10)
+            forget_answers(session, user_id, message_ids, now)
     if run_ids:
         session.execute(delete(DecisionTrace).where(DecisionTrace.run_id.in_(run_ids)))
         session.execute(delete(AgentRun).where(AgentRun.id.in_(run_ids)))

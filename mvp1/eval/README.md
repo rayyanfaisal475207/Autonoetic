@@ -6,6 +6,7 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 |---|---|---|
 | `autonoetic_eval/scorecards/`: run fixed synthetic suites through the model gateway and write repeatable reports | F5 | done |
 | `autonoetic_eval/extraction_eval.py`: E02 extraction and E03 schema validity on a world's DS2 gold | MVP1 4 | done |
+| `extraction_eval.py --source email` (or `all`): E02 on the email bodies of an MVP 2 world, against the DS2 extension (`mvp2/extraction.jsonl`), extracted as the product extracts an email | MVP2 5, R10 | done (oracle-checked; the real-model run is Z4) |
 | `autonoetic_eval/harness/`: world replay through the API, conditions A, B, B′ and C, scorers (E06, E12, E13; E08 stub), `eval_runs` provenance, Markdown report | F10 | done |
 | `autonoetic_eval/injection.py`: the prompt-injection suite (43 fixtures in `datasets/injection/`) through the real API and workers, and its E29 scorer | MC7 | done |
 | `autonoetic_eval/mvp2/`: MVP 2 worlds: Gmail and Drive timeline replay through the mock providers, the §5.5 cases as `EvalCase` | F13 | in progress |
@@ -15,6 +16,8 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `autonoetic_eval/mvp2_extraction.py`: M11 extraction on a world's email (DS5 email gold) and documents (DS2), through the worker's own email path; model-free replay | M11 | done |
 | `autonoetic_eval/mvp2_relations.py`: M11 relations (subject, predicate, object; wrong owner) and commitment owners against DS5b's relation gold, no model call; the relation call on saved drafts | M11 | done |
 | `autonoetic_eval/brief_scorecard.py`: M13 brief scorecard: `brief` (v2 by default) and `judge_brief` (v1 by default) on the DEV meeting gold through the gateway, E21, latency and VRAM | M13 | done (Qwen3.5-4B; 9B in Z7) |
+| `autonoetic_eval/mvp2/conflict_replay.py`: E11 with the product's conflict hierarchy on a real database, oracle extraction, no model | MVP2 2 | done |
+| `autonoetic_eval/adapters/` and `mvp2/real_run.py`: scorer adapters for real outputs (identity tables, the graph, `GET /briefs/{id}`, `GET /why-not`), MVP 2 metrics scored from a real scripted run and recorded in `eval_runs`; `mvp2/coverage.py`: which adapter scores each §12 metric | R10 | done (reranking is R9's; real-model numbers are Z4's) |
 
 ## Scorecards
 
@@ -96,7 +99,7 @@ Tests: `tests/test_mvp2_replay.py` builds DEV-01 and replays it twice (same dige
 
 On DEV-01 the baselines land between stub and oracle: name-exact E04 F1 0.76 with a 33% false-merge rate; "newest wins" E11 selection 0.58; no-feedback E15 relevance@5 0.67. Tests: `tests/test_mvp2_scorers.py`.
 
-**Brief output shape (E21).** Until `MeetingBrief v1` exists (MVP2 8), `brief.py` defines what it reads: per scenario instance (`<scenario>/<variant>`), `delivered_at`, `items` (context and deadline values with `citations`), `changes`, `commitments`, `conflicts`, `missing_access`, `sources` and the rendered `text`. Citations are world source references (`<doc>@<v>`, `calendar:<event>`, `gmail:<thread>/<m>`, `drive:<file>@<v>`, `correction:<step>`). The brief adapter maps the contract to this shape when it lands.
+**Brief output shape (E21).** Until `MeetingBrief v1` exists (MVP2 8), `brief.py` defines what it reads: per scenario instance (`<scenario>/<variant>`), `delivered_at`, `items` (context and deadline values with `citations`), `changes`, `commitments`, `conflicts`, `missing_access`, `sources` and the rendered `text`. Citations are world source references (`<doc>@<v>`, `calendar:<event>`, `gmail:<thread>/<m>`, `drive:<file>@<v>`, `correction:<step>`). `MeetingBrief v1` now exists: `autonoetic_eval/adapters/brief.py` maps a stored brief (`BriefOut` from `GET /briefs/{id}`) to this shape through a `WorldRefs` lookup (product citation → world reference, fact version → world fact and value, entity → world person), which the replay builds after a world is replayed (R10: `adapters.refs.DbRefs`, see "Scored from a real run" below). It keeps only the missing-access reasons the gold can express (`disconnected` and `unavailable` are the gold's `permission_lost`; label selections, exclusions and purpose choices are left out). `tests/test_mvp2_brief_adapter.py` checks it model-free on a DS6a-shaped scenario; the E21 run on DEV meeting gold with the real model is Z4's.
 
 **Permission counterfactuals (E13)** (`mvp2/permissions.py`). Pairs from a world and its replay: the permission cases whose only source is an unselected label, an unpicked file or an excluded item (the item that states the value is found by scanning the email text and Drive transcripts); every answerable case with Gmail or Drive evidence asked as if that provider had just been disconnected with Stop and Exclude; and every case asked by a second, empty account. A system implements `PermissionSystem.ask(pair)`; a violation is a used item the pair withholds (or any item, for the other user) or a forbidden value in the answer, and the replay's request-level breaches count too. DEV-01 has 38 pairs. `GoldSystem` (answers from the gold it may use) breaks nothing; `LeakySystem` (ignores permissions) is caught in every pair of every variant. A real-stack adapter (asking the API after a Gmail and Drive replay through it) is open until the harness drives the Gmail and Drive connections through the API.
 
@@ -143,3 +146,29 @@ uv run --env-file brief.env --package autonoetic-eval python -m autonoetic_eval.
 ```
 
 `brief.env` is a `.env` with `brief` and `brief_judge` routes in `AUTONOETIC_LLM_ROUTES`. Without them, both routes are the stub. Results: [model-selection-v2.md](reports/model-selection-v2.md). Tests: `tests/test_brief_scorecard.py` (every scenario packs, with only the stale values the app could read; the structured reference reads back with no stale value; a stated non-current value is a forbidden claim; a stub run through the gateway; pooling keeps worlds apart).
+**E11 with the real conflict hierarchy** (MVP2 2; `mvp2/conflict_replay.py`). Each world is replayed into a fresh database through `autonoetic.world_state`, in time order: every document version (upload, replace, delete), calendar event, Gmail message (arrival in a selected label, exclusion, provider deletion) and picked Drive version (trash, unshare, restore) becomes a source item, and each statement the ledgers place in it becomes a claim with an evidence row. The oracle part is the extraction: the ledger's authority is turned back into the document kind extraction would report, and the product's authority map decides the authority from it; email evidence carries the world's origin fingerprints (a forward shares its original's). A `correct` step is the user's correction. At each gold conflict's moment the replay reads what the product holds (a conflict group, the current value, the decided group's resolution, every live value); a conflict group on a fact the gold has no conflict for is a false detection. Calendar events are claims here although the calendar sync doesn't extract facts yet, so the summary also scores without the calendar conflicts.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp2.conflict_replay --server postgresql+psycopg://postgres:PASSWORD@127.0.0.1:PORT/postgres datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/dev-03 --out e11.json
+```
+
+Tests: `tests/test_mvp2_conflict_replay.py` (the timeline; DEV-01 against the targets and "newest wins", `-m integration`). Results: `mvp2/evidence/mvp2-2-conflicts.md`.
+
+**Scored from a real run (R10).** The scorers above are checked model-free with oracle and stub outputs. The adapters in `autonoetic_eval/adapters/` read the same outputs from what the product itself stored and serves, never from the gold, and `mvp2/real_run.py` scores them on a world with scripted models:
+
+| Adapter | Reads | Scorer |
+|---|---|---|
+| `adapters/identity.py` (R3) | the identity tables after the world is replayed through the API (`mvp2/identity_replay.py`) | E04 `identity` |
+| `adapters/graph.py` | relation edges and commitments of the canonical graph, kept when the traversal (`retrieval.graph.neighbours`: Neo4j, or the PostgreSQL fallback when Neo4j is off) reaches them; each relationship version's status, validity and owner | E05 `graph` |
+| `adapters/brief.py` (R8) + `adapters/refs.py` | `GET /briefs/{id}` (`MeetingBrief` v1); `DbRefs` places each citation (chunk, fact version, calendar event) as a world reference and each fact version, entity and commitment as the world's | E21 `brief` |
+| `adapters/why_not.py` | `GET /why-not/fact_version/{id}` about the version the product chose: the first recorded runner-up (else replaced) value and its sources | REQ-4.10-05 `why_not` |
+
+The run has two parts. **`world_model`** (PostgreSQL only; `mvp2/world_model.py`) replays the world into a fresh database with E11's replay (oracle extraction, the product's world-state code), proposes each ledger commitment when its source arrives, observes E11 at each gold conflict's moment, asks the Why-not of each settled conflict there, presses "Prepare me" (`POST /briefs`, scripted brief model) for each base meeting scenario at its delivery time, and reads E05 from the graph at the end. **`api`** (with a Chroma URL) adds E04 from the identity tables and E13 with Gmail and Drive driven through the API (`mvp2/api_replay.py`). The run is recorded as one `eval_runs` row (condition C) whose `metrics` hold every score and `metrics.provenance`: the usual provenance plus `outputs: product`, `model: scripted`, `graph_via` and `parts`. Its checks are the invariants and the plumbing (E13 = 0, no model call in a Why-not, every API call succeeded, every brief citation and graph entity placed); targets are Z4's and are not checked.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp2 datasets/worlds/dev-01 --out-dir eval-out --server postgresql+psycopg://postgres:PASSWORD@127.0.0.1:PORT/postgres [--chroma-url http://127.0.0.1:PORT]
+```
+
+Limits of the `world_model` part: nothing is connected (the replay writes the sources), so briefs disclose Gmail, Drive and the calendar as not connected, and only the base instance of each meeting scenario is briefed (the variants change what is connected). `python -m autonoetic_eval.mvp2 --coverage` prints which adapter scores each §12 metric and why the rest are not scored from a real run (reranking and trust: R9; answer and judge metrics: Z4; E06 on MVP 2 cases: open). Results: `mvp2/evidence/f13-adapters.md`.
+
+Tests: `tests/test_mvp2_adapters.py` (the Why-not adapter, world references, the real run's checks, the coverage table against §12) and `tests/test_mvp2_real_run.py` (`-m integration`: DEV-01's `world_model` part, the recorded `eval_runs` row and its provenance, and the runner with `--server`).

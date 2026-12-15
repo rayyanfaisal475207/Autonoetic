@@ -29,7 +29,7 @@ function card(extra: object = {}) {
   };
 }
 
-async function mockApp(page: Page, state: { shown: boolean; withdrawn: boolean; feedback: object[] }) {
+async function mockApp(page: Page, state: { shown: boolean; withdrawn: boolean; feedback: object[]; undone?: string[] }) {
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -64,15 +64,23 @@ async function mockApp(page: Page, state: { shown: boolean; withdrawn: boolean; 
     if (path === "/api/v1/feedback" && method === "POST") {
       const body = request.postDataJSON() as { feedback_type: string };
       state.feedback.push(body);
-      return json(route, 200, { id: "fb", target_type: "suggestion", target_id: ID, feedback_type: body.feedback_type,
-        handler_status: "applied", result: {}, replayed: false });
+      const rating = ["convincing", "partial", "not_convincing"].includes(body.feedback_type);
+      return json(route, 200, { id: `fb${state.feedback.length}`, target_type: "suggestion", target_id: ID,
+        feedback_type: body.feedback_type, handler_status: "applied", result: {}, replayed: false,
+        undo_until: rating ? new Date(Date.now() + 10 * 60_000).toISOString() : null });
+    }
+    const undo = /^\/api\/v1\/feedback\/([^/]+)\/undo$/.exec(path);
+    if (undo && method === "POST") {
+      state.undone?.push(undo[1]!);
+      return json(route, 200, { id: "u1", target_type: "suggestion", target_id: ID, feedback_type: "undo",
+        handler_status: "applied", result: { undone_id: undo[1], restored: null, trust: 0.5 }, replayed: false });
     }
     return json(route, 404, { status: 404, code: "not_found" });
   });
 }
 
 test("Home stays silent until there is a card; Suggest now shows one with its evidence and controls", async ({ page }) => {
-  const state = { shown: false, withdrawn: false, feedback: [] as object[] };
+  const state = { shown: false, withdrawn: false, feedback: [] as object[], undone: [] as string[] };
   await mockApp(page, state);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome, Ayesha" })).toBeVisible();
@@ -93,11 +101,19 @@ test("Home stays silent until there is a card; Suggest now shows one with its ev
   await expect(drawer).toBeHidden();
 
   await region.getByRole("button", { name: "Yes" }).click();
-  await expect(region.getByText("Thanks, noted.")).toBeVisible();
+  await expect(region.getByText("Thanks, noted: convincing.")).toBeVisible();
+  // The rating can be undone for ten minutes (MVP2 10); the question is asked again.
+  await expectAccessible(page);
+  await region.getByRole("button", { name: "Undo your rating of this suggestion" }).click();
+  await expect(region.getByText("Undone. You haven't rated this suggestion.")).toBeVisible();
+  expect(state.undone).toEqual(["fb1"]);
+  await region.getByRole("button", { name: "Yes" }).click();
+  await expect(region.getByText("Thanks, noted: convincing.")).toBeVisible();
   await region.getByRole("button", { name: "Don't suggest this" }).click();
   await region.getByRole("group", { name: "Why not?" }).getByRole("button", { name: "Wrong time" }).click();
   await expect(region.getByText("Okay, this won't be suggested again.")).toBeVisible();
   expect(state.feedback).toEqual([
+    { target_type: "suggestion", target_id: ID, feedback_type: "convincing" },
     { target_type: "suggestion", target_id: ID, feedback_type: "convincing" },
     { target_type: "suggestion", target_id: ID, feedback_type: "dismiss", reason: "wrong_time" },
   ]);

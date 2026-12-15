@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
+import { GoogleSignInButton, OrDivider } from "@/components/auth/google-sign-in-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,7 +50,9 @@ function SignInFields() {
         <CardTitle>Sign in</CardTitle>
         <CardDescription>Use the synthetic test account you registered.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
+        <GoogleSignInButton next={safeNext(params.get("next"))} />
+        <OrDivider />
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {message ? (
             <Alert variant="destructive">

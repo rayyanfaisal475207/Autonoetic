@@ -12,7 +12,10 @@ from autonoetic import __version__
 from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api import (
     routes_auth,
+    routes_briefs,
     routes_chat,
+    routes_commitments,
+    routes_conflicts,
     routes_connections,
     routes_consents,
     routes_deletions,
@@ -20,8 +23,10 @@ from autonoetic.api import (
     routes_drive,
     routes_eval,
     routes_evidence,
+    routes_explain,
     routes_feedback,
     routes_gmail,
+    routes_google_auth,
     routes_identity,
     routes_memory,
     routes_notifications,
@@ -46,6 +51,9 @@ from autonoetic.metrics import CONTENT_TYPE_LATEST, exposition, refresh_eval_reg
 from autonoetic.observability import configure_logging
 
 if TYPE_CHECKING:
+    from autonoetic.auth.google import GoogleSignIn
+    from autonoetic.llm_gateway import LlmGateway
+    from autonoetic.projection.graph.repository import GraphRepository
     from autonoetic.push.oidc import OidcVerifier
 
 
@@ -64,6 +72,9 @@ def create_app(
     answers: AnswerDeps | None = None,
     eval_engine: Engine | None = None,
     rate_limits: RateLimitStore | None = None,
+    google_signin: "GoogleSignIn | None" = None,
+    graph: "GraphRepository | None" = None,
+    brief_gateway: "LlmGateway | None" = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -118,9 +129,31 @@ def create_app(
             vectors=ChromaVectorStore(resolved.chroma_url),
             embedder=embedder_from(resolved),
             options=AnswerOptions.from_settings(resolved),
+            graph=lazy_graph(),  # off or down: the graph retriever walks PostgreSQL (MVP2 6)
         )
 
     application.state.answers = lazy_answers
+
+    @cache
+    def lazy_brief_gateway() -> "LlmGateway":
+        """The model gateway for meeting briefs (route ``brief``; MVP2 8)."""
+        if brief_gateway is not None:
+            return brief_gateway
+        if answers is not None:
+            return answers.gateway
+        from autonoetic.llm_gateway import build_gateway
+
+        return build_gateway(resolved, clock=application.state.clock, engine=lazy_engine())
+
+    application.state.brief_gateway = lazy_brief_gateway
+
+    @cache
+    def lazy_graph() -> "GraphRepository":
+        from autonoetic.projection.graph.repository import graph_repository_from
+
+        return graph or graph_repository_from(resolved)
+
+    application.state.graph = lazy_graph
 
     @cache
     def lazy_rate_limits() -> RateLimitStore:
@@ -146,6 +179,17 @@ def create_app(
 
     application.state.pubsub_verifier = lazy_pubsub_verifier
 
+    @cache
+    def lazy_google_signin() -> "GoogleSignIn | None":
+        """Google Sign-In (AU1), or None while it isn't configured (routes answer 503)."""
+        if google_signin is not None:
+            return google_signin
+        from autonoetic.auth.google import google_signin_from
+
+        return google_signin_from(resolved)
+
+    application.state.google_signin = lazy_google_signin
+
     health_router = APIRouter(prefix="/api/v1")
 
     @health_router.get("/health", response_model=HealthResponse)
@@ -164,6 +208,7 @@ def create_app(
         return Response(exposition(), media_type=CONTENT_TYPE_LATEST)
 
     application.include_router(routes_auth.router)
+    application.include_router(routes_google_auth.router)  # Google Sign-In (AU1)
     application.include_router(routes_consents.router)
     application.include_router(routes_profile.router)
     application.include_router(routes_sources.router)
@@ -175,9 +220,13 @@ def create_app(
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
     application.include_router(routes_identity.router)  # people and review (MVP2 1)
+    application.include_router(routes_commitments.router)  # commitments (MVP2 7)
+    application.include_router(routes_conflicts.router)  # conflict cards (MVP2 7)
+    application.include_router(routes_briefs.router)  # meeting briefs (MVP2 8)
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)
+    application.include_router(routes_explain.router)  # Why and Why-not (MVP2 6)
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     application.include_router(routes_notifications.router)

@@ -12,6 +12,7 @@ from autonoetic_contracts.enums import DataClass
 from autonoetic_contracts.ids import uuid7
 from sqlalchemy import Engine, select, text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from autonoetic.auth.passwords import (
     hash_client_value,
@@ -131,77 +132,117 @@ def login(
     Unknown email, wrong password and a locked account all look the same to the caller, and
     each runs one argon2 verification, so the response does not reveal which it was.
     """
-    policy = lockout or LockoutPolicy()
-    normalized = email.strip()
     with anonymous_transaction(engine) as session:
-        row = session.execute(
-            text("SELECT user_id, password_hash, locked FROM auth_login_state(:email, :now)"),
-            {"email": normalized, "now": now},
+        user_id = check_password(
+            session, email, password, now=now, lockout=lockout or LockoutPolicy(), ip=ip
+        )
+        if user_id is None:
+            return None
+        return open_session(session, user_id, now=now, ttl=ttl, ip=ip, user_agent=user_agent)
+
+
+def check_password(
+    session: Session,
+    email: str,
+    password: str,
+    *,
+    now: datetime,
+    lockout: LockoutPolicy,
+    ip: str | None = None,
+) -> UUID | None:
+    """The account whose password this is, or None (unknown email, wrong password, locked).
+
+    Runs one argon2 verification whatever the outcome. A wrong password counts towards the
+    sign-in lockout (REQ-4.1-05) wherever it is checked: sign-in, and reauthentication before
+    linking or unlinking Google (AU1). A correct one clears the counter. Leaves the
+    transaction's tenant set to the account when it returns one.
+    """
+    normalized = email.strip()
+    row = session.execute(
+        text("SELECT user_id, password_hash, locked FROM auth_login_state(:email, :now)"),
+        {"email": normalized, "now": now},
+    ).first()
+    password_ok = verify_password(row.password_hash if row else None, password)
+    if row is None:
+        return None
+    if row.locked:
+        return None  # the lock was audited when it was set; it is not extended
+    if not password_ok:
+        failure = session.execute(
+            text(
+                "SELECT user_id, newly_locked FROM auth_record_login_failure("
+                ":email, :now, :max, :window, :lock)"
+            ),
+            {
+                "email": normalized,
+                "now": now,
+                "max": lockout.max_failures,
+                "window": lockout.window,
+                "lock": lockout.lock,
+            },
         ).first()
-        password_ok = verify_password(row.password_hash if row else None, password)
-        if row is None:
-            return None
-        if row.locked:
-            return None  # the lock was audited when it was set; it is not extended
-        if not password_ok:
-            failure = session.execute(
-                text(
-                    "SELECT user_id, newly_locked FROM auth_record_login_failure("
-                    ":email, :now, :max, :window, :lock)"
-                ),
-                {
-                    "email": normalized,
-                    "now": now,
-                    "max": policy.max_failures,
-                    "window": policy.window,
-                    "lock": policy.lock,
-                },
-            ).first()
-            if failure is not None and failure.newly_locked:
-                set_tenant(session, failure.user_id)
-                write_audit(
-                    session,
-                    at=now,
-                    actor=Actor.SYSTEM,
-                    action="account.locked",
-                    user_id=failure.user_id,
-                    target_type="user",
-                    target_id=str(failure.user_id),
-                    ip_hash=hash_client_value(ip),
-                    details={"until": (now + policy.lock).isoformat()},
-                )
-            return None
-        user_id: UUID = row.user_id
-        session.execute(text("SELECT auth_record_login_success(:uid)"), {"uid": user_id})
-        set_tenant(session, user_id)
-        data_class = DataClass(
-            session.execute(
-                text("SELECT data_class FROM users WHERE id = :id"), {"id": user_id}
-            ).scalar_one()
-        )
-        token, token_hash = new_session_token()
-        app_session = AppSession(
-            id=uuid7(now),
-            user_id=user_id,
-            token_hash=token_hash,
-            created_at=now,
-            last_seen_at=now,
-            expires_at=now + ttl,
-            ip_hash=hash_client_value(ip),
-            ua_hash=hash_client_value(user_agent),
-        )
-        session.add(app_session)
-        session.flush()
-        write_audit(
-            session,
-            at=now,
-            actor=Actor.USER,
-            action="session.created",
-            user_id=user_id,
-            target_type="session",
-            target_id=str(app_session.id),
-            ip_hash=app_session.ip_hash,
-        )
+        if failure is not None and failure.newly_locked:
+            set_tenant(session, failure.user_id)
+            write_audit(
+                session,
+                at=now,
+                actor=Actor.SYSTEM,
+                action="account.locked",
+                user_id=failure.user_id,
+                target_type="user",
+                target_id=str(failure.user_id),
+                ip_hash=hash_client_value(ip),
+                details={"until": (now + lockout.lock).isoformat()},
+            )
+        return None
+    user_id: UUID = row.user_id
+    session.execute(text("SELECT auth_record_login_success(:uid)"), {"uid": user_id})
+    set_tenant(session, user_id)
+    return user_id
+
+
+def open_session(
+    session: Session,
+    user_id: UUID,
+    *,
+    now: datetime,
+    ttl: timedelta,
+    ip: str | None = None,
+    user_agent: str | None = None,
+    method: str = "password",
+) -> IssuedSession:
+    """Create a session for ``user_id`` in a transaction whose tenant is that user, and audit
+    it. ``method`` is how the user signed in (``password`` or ``google``)."""
+    set_tenant(session, user_id)
+    data_class = DataClass(
+        session.execute(
+            text("SELECT data_class FROM users WHERE id = :id"), {"id": user_id}
+        ).scalar_one()
+    )
+    token, token_hash = new_session_token()
+    app_session = AppSession(
+        id=uuid7(now),
+        user_id=user_id,
+        token_hash=token_hash,
+        created_at=now,
+        last_seen_at=now,
+        expires_at=now + ttl,
+        ip_hash=hash_client_value(ip),
+        ua_hash=hash_client_value(user_agent),
+    )
+    session.add(app_session)
+    session.flush()
+    write_audit(
+        session,
+        at=now,
+        actor=Actor.USER,
+        action="session.created",
+        user_id=user_id,
+        target_type="session",
+        target_id=str(app_session.id),
+        ip_hash=app_session.ip_hash,
+        details={} if method == "password" else {"method": method},
+    )
     return IssuedSession(token, AuthContext(user_id, app_session.id, data_class), now + ttl)
 
 

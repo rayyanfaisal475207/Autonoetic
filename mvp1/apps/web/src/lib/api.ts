@@ -16,6 +16,8 @@ export type Profile = components["schemas"]["ProfileOut"];
 export type ProfileUpdate = components["schemas"]["ProfileUpdate"];
 export type UserSession = components["schemas"]["SessionOut"];
 export type Consent = components["schemas"]["ConsentOut"];
+export type SignInMethods = components["schemas"]["SignInMethodsOut"];
+export type GoogleSignInResult = components["schemas"]["GoogleSignInOut"];
 export type DocumentSummary = components["schemas"]["DocumentOut"];
 export type DocumentVersion = components["schemas"]["VersionOut"];
 export type Upload = components["schemas"]["UploadOut"];
@@ -33,7 +35,14 @@ export type FactEvidence = components["schemas"]["EvidenceOut"];
 export type InspectedEvidence = components["schemas"]["InspectedEvidenceOut"];
 export type Confirmation = components["schemas"]["ConfirmationOut"];
 export type Commitment = components["schemas"]["CommitmentOut"];
+export type CommitmentView = components["schemas"]["CommitmentView"];
+export type CommitmentState = CommitmentView["state"];
+export type ConflictCard = components["schemas"]["ConflictCard"];
+export type ConflictVersion = components["schemas"]["CardVersion"];
+export type ConflictList = components["schemas"]["ConflictListOut"];
 export type FeedbackIn = components["schemas"]["FeedbackIn"];
+export type FeedbackOut = components["schemas"]["FeedbackOut"];
+export type Trust = components["schemas"]["TrustOut"];
 export type Suggestion = components["schemas"]["SuggestionOut"];
 export type CurrentSuggestion = components["schemas"]["CurrentSuggestionOut"];
 export type Insight = components["schemas"]["NotificationOut"];
@@ -70,6 +79,8 @@ export const queryKeys = {
   profile: ["profile"] as const,
   sessions: ["sessions"] as const,
   consents: ["consents"] as const,
+  signInMethods: ["sign-in-methods"] as const,
+  trust: ["feedback-trust"] as const,
   documents: ["documents"] as const,
   document: (id: string) => ["documents", id] as const,
   deletions: ["deletions"] as const,
@@ -82,6 +93,8 @@ export const queryKeys = {
   fact: (id: string) => ["facts", id] as const,
   confirmations: ["confirmations"] as const,
   commitments: ["commitments"] as const,
+  commitmentList: (view: string, status: string) => ["commitments", "list", view, status] as const,
+  conflicts: ["conflicts"] as const,
   suggestion: ["suggestion", "current"] as const,
   suggestions: ["suggestions"] as const,
   notifications: ["notifications"] as const,
@@ -141,4 +154,16 @@ export { ApiError, NetworkError, csrfHeaders, toApiError, unwrap };
 /** Typed feedback (`POST /feedback`); the client adds the Idempotency-Key. */
 export async function sendFeedback(body: FeedbackIn) {
   return unwrap(api().POST("/api/v1/feedback", { body }));
+}
+
+/** Undo a relevance or convincing rating within ten minutes of giving it (MVP2 10). */
+export async function undoFeedback(feedbackId: string) {
+  return unwrap(
+    api().POST("/api/v1/feedback/{feedback_id}/undo", { params: { path: { feedback_id: feedbackId } } }),
+  );
+}
+
+/** A rating can be undone until its `undo_until` (ten minutes after it was given). */
+export function canUndoRating(rating: FeedbackOut | null | undefined, now: Date = new Date()): boolean {
+  return Boolean(rating?.undo_until && new Date(rating.undo_until) > now);
 }

@@ -15,12 +15,17 @@
 const GOOGLE_PICKER_FRAMES = "https://docs.google.com https://accounts.google.com/gsi/";
 const GOOGLE_GSI = "https://accounts.google.com/gsi/";
 const GOOGLE_GSI_STYLE = "https://accounts.google.com/gsi/style";
+// The Picker library adds one <style> element for its dialog. Blocked, the dialog's frame keeps
+// the browser's default 150 px height and the file list is cut off (Drive staging proof,
+// 2026-12-13). Allowed by its hash, so 'unsafe-inline' stays out; if Google changes the
+// stylesheet, the Picker shrinks again and the browser console prints the new hash for here.
+const GOOGLE_PICKER_STYLE = "'sha256-O5RJqRuy+/mksltO9mWs9LuNKQs/41ZS8QoMC9SP/Fg='";
 
 export function contentSecurityPolicy(nonce: string, dev: boolean): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}' ${GOOGLE_GSI_STYLE}`,
+    `style-src 'self' 'nonce-${nonce}' ${GOOGLE_GSI_STYLE} ${GOOGLE_PICKER_STYLE}`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
@@ -42,7 +47,11 @@ export function newNonce(): string {
 // Sent on every response, pages and static files alike (next.config.ts, fixed at build time).
 export const STATIC_SECURITY_HEADERS: { key: string; value: string }[] = [
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "same-origin" },
+  // Not same-origin: Google's Picker frame (docs.google.com) checks its referrer-restricted API
+  // key against the embedding page, and same-origin sends it no referrer, so Google answered
+  // "The API developer key is invalid" (Drive staging proof, 2026-12-13). Other sites get the
+  // origin only, never a path or query.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   // Not plain same-origin: the Drive file picker's popups (Google sign-in for its token, and the
   // mock Picker stub in development) answer through window.opener, which same-origin severs.

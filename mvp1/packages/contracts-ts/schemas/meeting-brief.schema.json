@@ -660,7 +660,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.5.0:meeting-brief",
+  "$id": "urn:autonoetic:contracts:1.6.0:meeting-brief",
   "additionalProperties": false,
   "description": "The stored and served brief: the sections plus the run record (REQ-4.12-17).",
   "properties": {

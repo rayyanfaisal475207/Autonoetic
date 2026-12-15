@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Entity, IdentityCandidate
 from autonoetic.identity.features import canonical_id
+from autonoetic.identity.lock import lock_identity
 from autonoetic.identity.merge import merge_entities
 from autonoetic.identity.policy import Policy, load_policy
 from autonoetic.identity.resolver import close_feed_items, decide, feed_item
@@ -100,6 +101,7 @@ def answer(
     policy = policy or load_policy()
     if choice not in ANSWERS:
         raise ReviewError("invalid_answer")
+    lock_identity(session, user_id)  # before the pair's row lock: one identity writer per user
     pair = session.get(IdentityCandidate, candidate_id, with_for_update=True)
     if pair is None:
         raise ReviewError("not_found")

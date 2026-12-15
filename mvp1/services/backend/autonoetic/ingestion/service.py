@@ -173,7 +173,10 @@ def upload_document(
     *,
     now: datetime,
     confirm_reupload: bool = False,
+    authority_tag: str | None = None,
 ) -> UploadResult:
+    """``authority_tag``: the user tagged the document ``authoritative`` (or ``normal``) as it
+    was uploaded (REQ-4.3-17)."""
     inspection = inspect_upload(data, filename)
     sha = hashlib.sha256(data).hexdigest()
     try:
@@ -196,6 +199,9 @@ def upload_document(
                 origin_fingerprint=f"upload:sha256:{sha}",
                 data_class=ctx.data_class.value,
                 row_version=1,
+                authority_tag=authority_tag,
+                authority_set_at=now if authority_tag else None,
+                authority_set_by="user" if authority_tag else None,
             )
             item.provider_item_id = str(item.id)
             session.add(item)
@@ -211,7 +217,11 @@ def upload_document(
                 user_id=ctx.user_id,
                 target_type="source_item",
                 target_id=str(item.id),
-                details={"mime": inspection.mime, "reupload_after_delete": overridden},
+                details={
+                    "mime": inspection.mime,
+                    "reupload_after_delete": overridden,
+                    **({"authority_tag": authority_tag} if authority_tag else {}),
+                },
             )
             return UploadResult(
                 item.id,

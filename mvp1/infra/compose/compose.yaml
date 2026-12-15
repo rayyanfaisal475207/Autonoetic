@@ -29,8 +29,21 @@ x-google-env: &google-env
   AUTONOETIC_GOOGLE_REVOKE_URL: ${AUTONOETIC_GOOGLE_REVOKE_URL:-https://oauth2.googleapis.com/revoke}
   AUTONOETIC_GOOGLE_CALENDAR_API_BASE: ${AUTONOETIC_GOOGLE_CALENDAR_API_BASE:-https://www.googleapis.com/calendar/v3}
   AUTONOETIC_CALENDAR_WINDOW_DAYS: ${AUTONOETIC_CALENDAR_WINDOW_DAYS:-90}
+  # Drive Picker (browser key restricted by referrer; the project number is the Picker's app ID)
+  # and the Gmail initial-sync window.
+  AUTONOETIC_GOOGLE_PICKER_API_KEY: ${AUTONOETIC_GOOGLE_PICKER_API_KEY:-}
+  AUTONOETIC_GOOGLE_CLOUD_PROJECT_NUMBER: ${AUTONOETIC_GOOGLE_CLOUD_PROJECT_NUMBER:-}
+  AUTONOETIC_GMAIL_WINDOW_DAYS: ${AUTONOETIC_GMAIL_WINDOW_DAYS:-90}
   # After the Google callback the browser returns to the web app's Calendar page.
   AUTONOETIC_CONNECTIONS_RETURN_URL: ${AUTONOETIC_CONNECTIONS_RETURN_URL:-http://localhost:3000/calendar}
+  # Google Sign-In (AU1, ADR 008): a separate OAuth client asking for openid email profile only.
+  # Unset client ID: Sign-In is off (its routes answer 503).
+  AUTONOETIC_GOOGLE_SIGNIN_CLIENT_ID: ${AUTONOETIC_GOOGLE_SIGNIN_CLIENT_ID:-}
+  AUTONOETIC_GOOGLE_SIGNIN_CLIENT_SECRET: ${AUTONOETIC_GOOGLE_SIGNIN_CLIENT_SECRET:-}
+  AUTONOETIC_GOOGLE_SIGNIN_ISSUER: ${AUTONOETIC_GOOGLE_SIGNIN_ISSUER:-https://accounts.google.com}
+  AUTONOETIC_GOOGLE_SIGNIN_DISCOVERY_URL: ${AUTONOETIC_GOOGLE_SIGNIN_DISCOVERY_URL:-}
+  AUTONOETIC_GOOGLE_SIGNIN_REDIRECT_URI: ${AUTONOETIC_GOOGLE_SIGNIN_REDIRECT_URI:-http://localhost:3000/auth/google/callback}
+  AUTONOETIC_GOOGLE_SIGNIN_FLOW_KEY: ${AUTONOETIC_GOOGLE_SIGNIN_FLOW_KEY:-}
   # Browser origins allowed to send changing requests with the session cookie (CSRF check).
   AUTONOETIC_WEB_ORIGINS: ${AUTONOETIC_WEB_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}
 
@@ -160,7 +173,8 @@ services:
   # (:?) because Compose checks that across every profile: an unset value stops only this
   # service, with the message below.
   neo4j:
-    image: neo4j:5.26.28-community
+    # Pinned by digest (multi-arch index) and scanned in CI with the project images (SEC-14).
+    image: neo4j:5.26.35-community-ubi10@sha256:2f1ba7b2ae6a443b337d1bb2667f2d508972b051d8545bd43232be25e51b924c
     profiles: ["world-model"]
     entrypoint:
       - tini
@@ -206,13 +220,43 @@ services:
       <<: [*google-env, *model-env, *graph-env]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
-    tmpfs: ["/tmp/prometheus"]
+    # Mode stated: on a container restart (docker restart, Docker Desktop restart) Docker
+    # remounts a tmpfs without one as root 0755, and the app user can no longer write its
+    # metrics files, so the worker exits at start.
+    tmpfs: ["/tmp/prometheus:mode=1777"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
       chroma: { condition: service_started }
 
-  # Outbox relay: publishes committed events to the worker queue (at-least-once).
+  # Graph worker (MVP2 3, ADR 006): Celery queue "graph" only. Projects graph-relevant events
+  # into Neo4j, version-checked against projection_status, and drains each user's pending
+  # backlog after an outage. Kept apart from the main worker so a slow or stopped Neo4j never
+  # holds up parsing, extraction or deletion. With the graph off it does nothing. Does not
+  # wait for neo4j: it starts, and degrades, with Neo4j down.
+  graph-worker:
+    build:
+      context: ../..
+      dockerfile: services/backend/Dockerfile
+    profiles: ["world-model"]
+    command: ["/app/.venv/bin/celery", "-A", "autonoetic.workers.runtime", "worker", "-Q", "graph", "--hostname=graph@%h", "--loglevel=info", "--concurrency=1"]
+    environment:
+      AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
+      AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_REDIS_URL: redis://redis:6379/0
+      AUTONOETIC_CHROMA_URL: http://chroma:8000
+      AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
+      <<: [*google-env, *model-env, *graph-env]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["objects:/data/objects"]
+    tmpfs: ["/tmp/prometheus:mode=1777"]  # mode stated: see the worker
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  # Outbox relay: publishes committed events to the worker queue (at-least-once); with the
+  # graph on, graph-relevant events also to queue "graph".
   relay:
     build:
       context: ../..
@@ -222,6 +266,7 @@ services:
     environment:
       AUTONOETIC_RELAY_DATABASE_URL: postgresql+psycopg://autonoetic_relay:${AUTONOETIC_RELAY_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
+      AUTONOETIC_GRAPH_ENABLED: ${AUTONOETIC_GRAPH_ENABLED:-false}
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
@@ -239,11 +284,11 @@ services:
       AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       # Nightly reconciliation of the derived stores (MVP2 3, REQ-4.8-10): one request per
-      # user at this UTC hour. Users are listed through the read-only evaluation login, which
-      # sees synthetic users only (MVP 2 holds synthetic data only); a SECURITY DEFINER
-      # function for the sync role replaces it with the graph_projection migration.
-      AUTONOETIC_RECONCILE_DIRECTORY_URL: postgresql+psycopg://autonoetic_eval:${AUTONOETIC_EVAL_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      # active user at this UTC hour, listed with sync_user_ids() (migration 0032).
       AUTONOETIC_RECONCILE_NIGHTLY_HOUR_UTC: ${AUTONOETIC_RECONCILE_NIGHTLY_HOUR_UTC:-2}
+      # With the graph on, every poll requests a drain for each user with a graph backlog
+      # (projection_pending_users, sync role only) and sets the backlog gauge.
+      AUTONOETIC_GRAPH_ENABLED: ${AUTONOETIC_GRAPH_ENABLED:-false}
     depends_on:
       migrate: { condition: service_completed_successfully }
 

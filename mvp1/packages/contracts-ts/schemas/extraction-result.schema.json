@@ -607,7 +607,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.5.0:extraction-result",
+  "$id": "urn:autonoetic:contracts:1.6.0:extraction-result",
   "additionalProperties": false,
   "description": "Model output for one extraction run over one document version.",
   "properties": {

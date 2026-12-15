@@ -49,6 +49,13 @@ from autonoetic.memory.user_actions import (
     correct,
     forget,
     pin,
+    undo,
+)
+from autonoetic.world_state.corrections import (
+    CorrectionNotFoundError,
+    FactChangedSinceError,
+    UndoExpiredError,
+    undoable,
 )
 
 router = APIRouter(prefix="/api/v1/memory")
@@ -101,6 +108,9 @@ class FactOut(BaseModel):
     pinned_at: datetime | None
     row_version: int
     versions: list[FactVersionOut]
+    # The correction that is current and can still be undone, and until when (REQ-4.7-17).
+    undo_correction_id: UUID | None = None
+    undo_until: datetime | None = None
 
 
 class CommitmentOut(BaseModel):
@@ -209,6 +219,7 @@ def _fact_out(
     subject = _entity_out(session.get(Entity, canonical_id(session, fact.subject_entity_id)))
     if not versions or subject is None:
         return None
+    undo_row = undoable(session, fact, now)
     return FactOut(
         id=fact.id,
         subject=subject,
@@ -219,6 +230,8 @@ def _fact_out(
         pinned_at=fact.pinned_at,
         row_version=fact.row_version,
         versions=versions,
+        undo_correction_id=undo_row.id if undo_row else None,
+        undo_until=undo_row.undo_until if undo_row else None,
     )
 
 
@@ -314,6 +327,36 @@ def correct_fact(
             ) from exc
         except FactDeletedError as exc:
             raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted") from exc
+        out = _fact_out(session, fact, include_history=True, now=now)
+    if out is None:
+        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+    response.headers["ETag"] = _etag(out.row_version)
+    return out
+
+
+@router.post(
+    "/corrections/{correction_id}/undo", response_model=FactOut, dependencies=[IdempotentDep]
+)
+def undo_correction(
+    correction_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, response: Response
+) -> FactOut:
+    """Undo a correction within 10 minutes of making it (REQ-4.7-17): the value it replaced is
+    current again and the correction stays in the history (``CORRECTION_UNDONE``). 409 when the
+    ten minutes have passed, it was already undone, or the fact changed since."""
+    now = clock.now()
+    with tenant_transaction(engine, ctx.user_id) as session:
+        try:
+            fact = undo(session, user_id=ctx.user_id, correction_id=correction_id, now=now)
+        except CorrectionNotFoundError as exc:
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such correction") from exc
+        except UndoExpiredError as exc:
+            raise ProblemError(
+                409, ErrorCode.CONFLICT, "this correction can no longer be undone"
+            ) from exc
+        except FactChangedSinceError as exc:
+            raise ProblemError(
+                409, ErrorCode.CONFLICT, "the fact changed after the correction; reload it"
+            ) from exc
         out = _fact_out(session, fact, include_history=True, now=now)
     if out is None:
         raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")

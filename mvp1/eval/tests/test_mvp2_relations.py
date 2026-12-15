@@ -167,16 +167,21 @@ def test_the_relation_call_on_saved_drafts_is_scored_against_the_relation_gold(
     assert scored["baseline_relations"]["tp"] == 0  # the main answer made no such claim
 
 
-def test_a_commitment_owner_is_established_by_the_world_state_rule() -> None:
+def test_a_commitment_owner_is_established_by_r7s_owner_policy() -> None:
     from types import SimpleNamespace
+
+    from autonoetic.commitments.owner import OWNER_CONFIDENCE_MIN, owner_uncertain
 
     from autonoetic_eval.mvp2_relations import owner_established
 
-    implied = SimpleNamespace(owner_ref="e1", owner_confidence=0.4)
-    named = SimpleNamespace(owner_ref="e1", owner_confidence=1.0)
-    nobody = SimpleNamespace(owner_ref=None, owner_confidence=0.0)
-    assert owner_established(implied, "1") and not owner_established(implied, "2")
-    assert owner_established(named, "2") and not owner_established(nobody, "1")
+    implied = SimpleNamespace(owner_ref="e1", owner_confidence=OWNER_CONFIDENCE_MIN - 0.01)
+    named = SimpleNamespace(owner_ref="e1", owner_confidence=OWNER_CONFIDENCE_MIN)
+    nobody = SimpleNamespace(owner_ref=None, owner_confidence=1.0)
+    assert not owner_established(implied) and owner_established(named)
+    assert not owner_established(nobody)
+    owner = UUID(int=1)
+    for c in (implied, named):  # the same answer as the product's rule
+        assert owner_established(c) == (not owner_uncertain(owner, c.owner_confidence))
 
 
 def test_misses_are_broken_down_by_predicate_and_cause() -> None:

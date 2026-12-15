@@ -4,7 +4,9 @@ A message is used only while it carries a selected label. When its last selected
 (removed in Gmail, or deselected here), the message and its attachments are ``excluded`` at
 once (retrieval checks ``source_items.status``, so they leave answers immediately) and are due
 for deletion after the grace period (provisional: 30 days). Labelled or selected again before
-then, they are used again. A message deleted in Gmail is a provider deletion
+then, they are used again. A message in Gmail's trash or spam counts as carrying no selected
+label: Gmail's Delete is the trash, purged only after 30 days, so it is excluded the same way and
+used again if it leaves the trash in time. A message purged in Gmail is a provider deletion
 (``deleted_at_provider``), with no user tombstone, as for Drive.
 """
 
@@ -17,8 +19,10 @@ from autonoetic_contracts.ids import uuid7
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from autonoetic.connectors.gmail.connector import HIDDEN_LABELS
 from autonoetic.db.models import GmailAttachment, GmailMessage, SourceItem
 from autonoetic.db.outbox import add_event
+from autonoetic.world_state import reselect_for_item
 
 
 def attachment_items(session: Session, message_item_id: UUID) -> list[SourceItem]:
@@ -60,8 +64,18 @@ def _set_status(
                 EventType.SOURCE_ITEM_CHANGED if new == "active" else EventType.SOURCE_ITEM_DELETED
             )
             _emit(session, event, row, now)
+            # What the message stated stops (or starts again) counting for the facts it
+            # supports: they are chosen again from the sources still usable (MVP2 2).
+            reselect_for_item(session, item_id=row.id, now=now, reason=_REASON[new])
             changed = True
     return changed
+
+
+_REASON = {
+    "active": "SOURCE_RESTORED",
+    "excluded": "SOURCE_EXCLUDED",
+    "deleted_at_provider": "DELETED_AT_PROVIDER",
+}
 
 
 def exclude(
@@ -104,8 +118,10 @@ def follow_labels(
     now: datetime,
     grace: timedelta,
 ) -> bool:
-    """Exclude or restore one message by whether it still carries a selected label."""
-    if set(message.label_ids) & set(selected):
+    """Exclude or restore one message by whether it still carries a selected label (and is
+    not in the trash or spam)."""
+    held = set(message.label_ids)
+    if held & set(selected) and not held & HIDDEN_LABELS:
         return restore(session, row, message, now)
     return exclude(session, row, message, now, grace)
 

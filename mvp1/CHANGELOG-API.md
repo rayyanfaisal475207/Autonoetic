@@ -1,0 +1,128 @@
+# API changelog (`/api/v1`)
+
+Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
+
+## 2026-12-15 — MVP2 10 explanation trust (REQ-4.17-09)
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /feedback/trust` | The signed-in user's explanation trust, read-only: `explanation_types`, one entry each for `answer` and `suggestion` (`TrustTypeOut`: `trust` = (convincing + 0.5 × partial + 1) / (ratings + 2), 0.5 with no ratings; `ratings`, `convincing`, `partial`, `not_convincing`; `weeks`, oldest first, each `TrustWeekOut` with `week` (the Monday, UTC) and the same counts). A data endpoint: 403 `consent_required` while the product terms are withdrawn. |
+
+## 2026-12-15 — MVP2 10 undo of a rating (REQ-4.17-05)
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /feedback/{feedback_id}/undo` | Undoes one of the user's relevance (`relevant`, `not_relevant`) or convincing (`convincing`, `partial`, `not_convincing`) ratings within 10 minutes of giving it. The undo is a feedback event of its own (`feedback_type: "undo"`; the rating is kept unchanged): the target's rating is what it was before, the rating it superseded or none (`result.restored`), and the weights (`weights_changed`, `item_weight`) or trust (`trust_changed`, `trust`) are recomputed from it. Answers `FeedbackOut`. Idempotent: undoing the same rating again returns the first undo with `replayed: true`. 409 `conflict` when the 10 minutes have passed or a later rating of the same target replaced it (undo that one instead); 422 for any other feedback; 404 for an unknown or another user's rating. Accepts `Idempotency-Key`; `feedback` rate-limit class. |
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `POST /feedback` | `FeedbackOut` gains `undo_until`: until when a relevance or convincing rating can be undone (`null` for other feedback). |
+
+## 2026-12-13 — MVP2 8 meeting briefs (REQ-4.12-01 to REQ-4.12-17)
+
+Meeting briefs: a brief for a calendar event, a project or both, built by the typed brief pipeline. Every item cites its evidence; nothing comes from a source not allowed for planning; participants are described only by cited relationships (no person summary).
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /briefs` | The user's briefs, newest first (up to 100): `id`, `title` (the event's or the project's), `calendar_event_id`, `project_entity_id`, `event_start_at`, `status` (`generated`, `viewed`, `outdated`), `generation_mode` (`model`, `structured_only`, `template`, `minimal`), `trigger` (`user`, `regenerate`, `background`, `change`), `generated_at`, `deliver_at` (T−2 h for briefs made ahead), `outdated_reason`, `replaced_by`. |
+| `POST /briefs` | "Prepare me": `{event_id?, project_id?}` (at least one) → 201 `BriefOut`. Runs the pipeline now under the interactive agent limits; a live brief for the same event becomes `outdated` (`regenerated`) and points at the new one. 404 an unknown, cancelled or unusable event or project; 409 `no_allowed_sources` when no source may be used for meeting preparation; 422 neither ID. Accepts `Idempotency-Key`; new `brief` rate-limit class (burst 10, 6 per minute). |
+| `GET /briefs/{brief_id}` | `BriefOut`: `brief` (the `MeetingBrief` v1 contract, contracts 1.5.0: purpose, participants, project state, changes since the last meeting, commitments, deadlines, documents to review, talking points, questions, narrative, `slot_status`, `missing_access`, `confidence`), `title`, `event_start_at`, `deliver_at`, `outdated_reason`, `replaced_by`, `window_start`, `citations` (`evidence_id`, `kind`, `label`, `history`; each opens with `GET /evidence/{kind}/{ref}`) and the `feedback` summary. Every evidence ID is checked again: items citing something no longer usable are not shown and the brief becomes `outdated` (`evidence_unavailable`). Opening marks the brief `viewed`. |
+| `POST /briefs/{brief_id}/feedback` | `{kind: section_usefulness \| citation_relevance \| convincing \| missing, section?, rating?, evidence_id?, relevant?, convincing?, note?}` → 201 `{id, kind, created_at}`. Section ratings are 1–5; `citation_relevance` must name one of the brief's citations; `missing` needs a `note` (up to 1000 characters). Append-only; the latest answer of each kind is shown. 422 a body that doesn't fit its kind. Accepts `Idempotency-Key`; `feedback` rate-limit class. |
+
+Unknown or another user's IDs are 404, before the body is checked. Rate-limit policy `2026-12-13.2` adds the `brief` class.
+
+**Changed behaviour.** A correction, an undo, a superseding value or a deletion of a fact a brief cites marks that brief `outdated` (TC-4.7-07), and so does a new version of a cited document or a new fact about the meeting's project within 72 hours of the meeting (it is then regenerated). Briefs made ahead (hourly, for meetings in the next 24 hours with another participant) are delivered at T−2 h through the `meeting_prep_due` suggestion: its title reads "Your brief for … is ready" and its action (`action_href` `/briefs/{id}`) opens the brief; before T−2 h such a meeting gets no card unless the user asks ("Suggest now"). Meetings without a brief keep the 24 h document card.
+
+## 2026-12-13 — MVP2 6 hybrid retrieval and explanations (REQ-4.8-09, REQ-4.10-05 to -07)
+
+Condition C retrieves with the graph too: from the entities a question names, at most two hops through Neo4j or, when it is off or down, the PostgreSQL fallback (flagged `graph_unavailable`), fused with the other retrievers by RRF (k = 60) and grouped by origin.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /answers/{message_id}/explanation` | Why this answer: `claims` (text, evidence labels, `flagged_only`, never true), `evidence` (each packaged item revalidated now: label, kind, ref, `cited`, title, version, source type, authority, freshness, retrievers, reason codes, `flagged`, `untrusted`, `warning: injection_flagged`), `withheld` (items no longer eligible, counted only), `paths` (graph paths with node names and a revalidated citation on every edge; `via` neo4j or postgres) and `paths_dropped`, `retrievers`, `flags` (`graph_unavailable`), `disclosures`, `blocked`, `why_not` links and `model_calls` (always 0). 404 for no such answer of the user's. |
+| `GET /why-not/{evidence_kind}/{evidence_ref}` | The recorded alternatives to one item: for a fact version, the fact's other versions (`relation` replaced, runner_up or current, the recorded `reason_code`, value, validity, `by_you`, and up to three eligible source chunks); for a chunk, the same passage in the document's other versions (`NEWER_DOCUMENT_VERSION`). `chosen` describes the item itself; `model_calls` is always 0. 404 when the item is not eligible or nothing was recorded (no Why-not link). |
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `POST /chat/sessions/{chat_session_id}/messages` | Two optional booleans, `graph` and `temporal`, for the evaluation's ablations (C−graph, C−temporal): `false` switches the graph retriever or temporal memory off for this question. Like `condition`, accepted only outside production environments (422 there); left out, both are on. The answer's `trace` records `switches`, the `retrievers` that ran, each retrieved item's `retrievers`, `ranks` and `independence_group`, and `graph` (`source`, `status`, `flags`) when the graph retriever ran. A regenerated answer keeps its question's switches. |
+| `GET /chat/messages/{message_id}`, `GET /chat/sessions/{chat_session_id}/messages` | Each message gains `disclosures` (`missing_access`: some of the user's sources are withheld from retrieval; `stale`, `conflicting`: about the evidence the answer cites) and `flags` (`graph_unavailable` when the graph retriever answered from PostgreSQL, REQ-4.8-09). The answer's `trace` gains `package`, the evidence package v2: items with source type, authority, reliability, evidence time, freshness, independence group, retrievers and ranks, reason codes and graph paths (IDs and codes only), `conflicts`, `sufficiency`, `blocked` (`{reason, unit, count}`, never IDs or content) and `flags`. |
+
+## 2026-12-13 — MVP2 7 conflict cards (REQ-4.11-07, REQ-4.19-03)
+
+Contradiction review: one card per fact whose values disagreed, built from its latest conflict group (MVP2 2). An answer becomes a user correction and keeps the history.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /conflicts?status=` | `{cards, open_count, resolved_count}`; `status`: `open`, `resolved` or omitted for both (open first). A card has the subject, predicate and qualifier; `status`, `kind`, `needs_review`, the opening and resolution reason codes; every version with its value, sources (copies of one origin counted together), authority, evidence time and evidence text; `current_version_id` and `current_reason_code` (none while disputed); `can_keep` and `choosable_version_ids`; the fact's earlier episodes (`history`) and the user's answers (`resolutions`); `undo_correction_id` and `undo_until`; `row_version`. |
+| `GET /conflicts/{conflict_id}` | One card (the ID is the conflict group's), with an `ETag`. |
+| `POST /conflicts/{conflict_id}/resolve` | `{choice: keep \| choose \| both_wrong, version_id?, value?, note?}` → the fact's card as it is now. The answer becomes a `user_correction` (a user-confirmed version; every other version kept as superseded) and can be undone for ten minutes with `POST /memory/corrections/{id}/undo`. 409 when a newer episode replaced the card, there is no current value to keep, or the version isn't on the card; 422 a missing `choice`, `version_id` (choose) or `value` (both wrong); 412 an `If-Match` that isn't the card's `row_version`. Accepts `Idempotency-Key`; `feedback` rate-limit class. |
+
+Unknown or another user's IDs are 404.
+
+## 2026-12-13 — MVP2 7 commitments (REQ-4.12-08, REQ-4.19-04, REQ-4.19-05)
+
+Commitments with owners, due dates and the user's confirmation point. An uncertain owner is never assigned silently, and nobody but the user is ever contacted.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /commitments?view=&status=` | Commitments with `state` (`owner_unclear`, `mine`, `awaiting_others`, `not_mine`), owner and `owner_confidence`, `owner_confirmed`, `uncertain`, counterparty, due date with `due_precision` and `due_confirmed`, `status`, `confirmation`, `reminders` (whether a reminder may ever be made for it), `owner_choices` (the user first) and the evidence text. `view`: `all` (default) or a state; `status`: `open` (default), `done`, `cancelled`, `all`. Rejected commitments and those with no usable evidence are not listed. |
+| `POST /commitments/{commitment_id}/confirm` | `{owner_entity_id?, owner_is_me?, due?}` → the commitment: confirmed owner (`mine` or `awaiting_others`) and, with `due`, a confirmed due date. 409 `owner_required` when the owner is uncertain and none is named; 422 someone who isn't one of the user's people, or a due date that can't be read. |
+| `POST /commitments/{commitment_id}/not-mine` | `{owner_entity_id?}` → the commitment: `not_mine`, or with an owner (never the user) `awaiting_others`. Records the user's view only; nobody is contacted. |
+| `PATCH /commitments/{commitment_id}` | `{status: open \| done \| cancelled}` → the commitment. A status the user sets is never changed back by later evidence. 422 without `status`. |
+
+All writes accept `Idempotency-Key` and `If-Match` (the commitment's `row_version`, 412 on a mismatch) and return an `ETag`; unknown or another user's IDs are 404. The three writes are in the `feedback` rate-limit class (policy unchanged).
+
+**Changed behaviour.** The `commitment_due` suggestion is made only for the user's own confirmed commitment whose owner is not uncertain: none for an unconfirmed owner, and none for a commitment someone else owes (MVP 1 reminded about any confirmed commitment). `GET /memory/commitments` is unchanged.
+
+## 2026-12-13 — AU1 Google Sign-In (REQ-4.1-15, ADR 008)
+
+Google Sign-In (OpenID Connect, authorization code with PKCE) as an identity separate from connector authorization. Sign-in asks for `openid email profile` only and grants no connector scope or token.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /auth/google/start` | `{next?}` → `{authorization_url}`; sets the short-lived `autonoetic_google_flow` cookie (HttpOnly, SameSite=Lax, path `/api/v1/auth/google`). |
+| `POST /auth/google` | `{code, state}` from the web app's callback page → `{outcome, email?, display_name?, next?}`. `signed_in` sets the session and CSRF cookies; `signup_required` and `link_required` set the `autonoetic_google_pending` cookie. 400 an expired attempt or a `state` that doesn't match; 401 an ID token that fails a check (issuer, audience, expiry, signature, nonce, `email_verified`); 409 the Google account is linked elsewhere; 503 Google unreachable or Sign-In not configured. |
+| `POST /auth/google/signup` | `{display_name, timezone, accept_product_consent: true, product_consent_version, product_consent_text, data_class?}` → 201 `{user_id}`: a new account for the pending Google identity, with the same product consent as email sign-up; signed in. 409 the email has an account; 422 a real-data account while the gate is closed. |
+| `POST /auth/google/link` | `{password}` → 204: links the pending Google identity to the existing account with that email, after its password, and signs in. 401 a wrong password (counts towards the sign-in lockout). |
+| `POST /auth/google/link/start` | Signed in. `{password}` → `{authorization_url}`: link Google from Settings after reauthentication. 401 wrong password; 409 already linked. |
+| `GET /auth/sign-in-methods` | Signed in. `{password_set, google: [{id, email, linked_at, last_sign_in_at}]}`. |
+| `POST /auth/google/identities/{identity_id}/unlink` | Signed in. `{password}` → 204. 404 not the caller's; 409 the account has no password; 401 wrong password. Accepts `Idempotency-Key`. |
+
+**Rate limits (SEC-08).** New route class `auth_google` (20 burst, 10 per minute): per client IP before sign-in, per user after. Policy version `2026-12-13`.
+
+**Unchanged.** Email and password sign-in, sessions, and the connector routes: Calendar, Drive and Gmail still start from `POST /connections/google/start` with their own OAuth client and consent.
+
+## 2026-12-13 — MVP2 2 conflicts and relationships (REQ-4.3-17, REQ-4.7-16)
+
+- `PUT /api/v1/documents/{item_id}/authority` — body `{"authority_tag": "authoritative" | "normal" | null}`.
+  Tags an upload as authoritative (a syllabus), or as normal, or removes the tag, then chooses again the
+  current value of every fact the document states. Response: the document, with
+  `authority_tag`. 404 when the document isn't the user's; 422 for any other tag value
+  (REQ-4.3-17, TC-4.3-07).
+- `POST /api/v1/documents` — new optional form field `authority_tag` (`authoritative` or
+  `normal`; anything else is 422), the same tag given at upload. Replacing a document keeps its tag.
+- `GET /api/v1/documents/{item_id}` and the document list — new field `authority_tag`.
+- `POST /api/v1/memory/corrections/{correction_id}/undo` — undoes the user's correction within
+  10 minutes: the values it replaced come back and every dependent is re-evaluated. 404 when
+  the correction isn't the user's; 409 when the window has passed or the fact has changed
+  since (REQ-4.7-16).
+- `GET /api/v1/memory/facts` — new fields `undo_correction_id` and `undo_until` on a fact whose
+  latest correction can still be undone.

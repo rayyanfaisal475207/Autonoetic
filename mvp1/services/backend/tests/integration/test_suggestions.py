@@ -360,6 +360,8 @@ def test_silence_when_sources_disagree(
 def test_silence_for_unconfirmed_uncertain_or_finished_commitments(
     pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
 ) -> None:
+    """A reminder only for the user's own confirmed, open commitment whose owner is not
+    uncertain (MVP2 7, REQ-4.19-05): someone else's is tracked as awaiting others."""
     draft = proposal_draft()
     draft["claims"] = []  # only the commitment
     script.on("FYP Proposal", draft)
@@ -372,23 +374,32 @@ def test_silence_for_unconfirmed_uncertain_or_finished_commitments(
         client.post(f"/api/v1/memory/confirmations/{proposal['proposal_id']}/confirm").status_code
         == 200
     )
+    # Confirmed, but it is Bilal's: awaiting others, never a reminder (MVP2 7).
+    assert suggest_now(client) == {"suggestion": None, "reason": "nothing_due"}
+    [commitment] = client.get("/api/v1/commitments").json()
+    assert commitment["state"] == "awaiting_others"
+    # The user says it is theirs.
+    mine = client.post(
+        f"/api/v1/commitments/{commitment['id']}/confirm", json={"owner_is_me": True}
+    )
+    assert mine.status_code == 200 and mine.json()["state"] == "mine"
 
-    def set_status(status: str) -> None:
+    def set_columns(assignments: str) -> None:
         with pipe.db.owner.begin() as conn:
             conn.execute(
-                text("UPDATE commitments SET status = :s WHERE user_id = :u"),
-                {"s": status, "u": tenant.user_id},
+                text(f"UPDATE commitments SET {assignments} WHERE user_id = :u"),
+                {"u": tenant.user_id},
             )
 
-    set_status("uncertain")  # the owner could not be checked
-    assert suggest_now(client) == {"suggestion": None, "reason": "freshness"}
-    set_status("done")
+    set_columns("uncertain = true, owner_confirmed_at = NULL")  # the owner is unclear again
+    assert suggest_now(client) == {"suggestion": None, "reason": "nothing_due"}
+    set_columns("uncertain = false, status = 'done'")
     assert suggest_now(client) == {"suggestion": None, "reason": "unresolved"}
-    set_status("open")
+    set_columns("status = 'open'")
     card = suggest_now(client)["suggestion"]
     assert card["rule"] == "commitment_due"
     assert card["title"] == "Share the lab notes — due Wednesday 7 January"
-    assert card["body"] == "Bilal agreed to this. You confirmed it as a commitment."
+    assert card["body"] == "You agreed to this. You confirmed it as a commitment."
 
 
 def test_minimal_mode_only_shows_what_is_due_within_a_day(
@@ -410,7 +421,12 @@ def test_dont_suggest_this_blocks_the_topic_and_too_many_means_minimal(
     card = current(client)["suggestion"]
     assert card is not None
     convincing = feedback(client, card["id"], "convincing")
-    assert convincing.json()["handler_status"] == "pending"
+    assert convincing.json()["handler_status"] == "applied"  # trust only (MVP2 10)
+    assert convincing.json()["result"] == {
+        "explanation_type": "suggestion",
+        "trust_changed": True,
+        "trust": pytest.approx(2 / 3, abs=1e-6),  # (1 + 1) / (1 + 2)
+    }
     dismissed = feedback(client, card["id"], "dismiss", reason="too_many")
     assert dismissed.status_code == 200
     assert dismissed.json()["result"] == {"notification_mode": "minimal", "status": "dismissed"}

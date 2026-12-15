@@ -31,13 +31,15 @@
         "source.connection_changed",
         "deletion.requested",
         "deletion.completed",
-        "config.frozen"
+        "config.frozen",
+        "conflict.opened",
+        "conflict.resolved"
       ],
       "title": "EventType",
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.5.0:event-envelope",
+  "$id": "urn:autonoetic:contracts:1.6.0:event-envelope",
   "additionalProperties": false,
   "properties": {
     "aggregate_id": {

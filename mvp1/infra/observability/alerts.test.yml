@@ -136,3 +136,49 @@ tests:
       - eval_time: 30m
         alertname: ReconciliationDrift
         exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      # Neo4j down from minute 2 with changes waiting; back at minute 50.
+      - series: 'autonoetic_graph_projection_backlog{instance="scheduler:9103",job="scheduler"}'
+        values: "0 0 2x48 0x10"
+      - series: 'autonoetic_queue_depth{instance="relay:9102",job="relay",queue="graph"}'
+        values: "0x60"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GraphBacklogNotDraining
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: GraphBacklogNotDraining
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "The graph backlog or the graph queue has not been empty for 30 minutes" }
+      - eval_time: 55m
+        alertname: GraphBacklogNotDraining
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      # Graph worker down: nothing is tried, so the backlog stays 0 while queue "graph" grows.
+      - series: 'autonoetic_graph_projection_backlog{instance="scheduler:9103",job="scheduler"}'
+        values: "0x45"
+      - series: 'autonoetic_queue_depth{instance="relay:9102",job="relay",queue="graph"}'
+        values: "0 0 1+1x43"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: GraphBacklogNotDraining
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "The graph backlog or the graph queue has not been empty for 30 minutes" }
+
+  - interval: 1m
+    input_series:
+      # Healthy: a short outage drained within minutes, and a busy queue that empties.
+      - series: 'autonoetic_graph_projection_backlog{instance="scheduler:9103",job="scheduler"}'
+        values: "0 2x8 0x51"
+      - series: 'autonoetic_queue_depth{instance="relay:9102",job="relay",queue="graph"}'
+        values: "0 3 5 2 0 0 4 1 0x53"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: GraphBacklogNotDraining
+        exp_alerts: []

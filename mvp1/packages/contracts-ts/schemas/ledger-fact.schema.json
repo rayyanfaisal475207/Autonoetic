@@ -86,7 +86,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.5.0:ledger-fact",
+  "$id": "urn:autonoetic:contracts:1.6.0:ledger-fact",
   "additionalProperties": false,
   "properties": {
     "fact_id": {

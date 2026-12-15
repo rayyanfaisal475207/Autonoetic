@@ -21,9 +21,9 @@ counted too.
 
 Systems implement :class:`PermissionSystem`. Two reference systems check the runner itself:
 :class:`GoldSystem` answers from the gold evidence it is allowed to use (0 violations), and
-:class:`LeakySystem` ignores every permission (each variant must catch it). A real-stack
-adapter asks the API instead (open: the harness replays Gmail and Drive through the API in
-MVP2 4/5's integration).
+:class:`LeakySystem` ignores every permission (each variant must catch it). The real stack
+is asked through the API by :func:`autonoetic_eval.mvp2.api_replay.run_e13`, which replays
+Gmail and Drive through the API (R10) and asks every pair at its moment.
 """
 
 from collections.abc import Iterable

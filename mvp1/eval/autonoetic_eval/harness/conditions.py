@@ -1,7 +1,9 @@
 """Ask a case's question through the chat API under a condition flag (A, B, B′, C).
 
 MVP 2's development ablations C−graph and C−temporal (A18) are run conditions: C with a
-part switched off (:class:`RunCondition`, :func:`flags_for`).
+part switched off (:class:`RunCondition`, :func:`flags_for`). Since MVP2 6 the chat API takes
+the switches with the question (``graph``, ``temporal``), so :func:`answer` sends them and
+reads back the ones the answer run recorded (``CaseOutput.switches``).
 
 The answer service (``autonoetic.answers``) does the retrieval, sufficiency, generation and
 grounding; the harness only asks, then reads back the stored answer: its status, grounding,
@@ -62,6 +64,15 @@ class ConditionFlags:
             return self.run_condition.value
         return None
 
+    def request(self) -> dict[str, bool]:
+        """The chat API's switches for this condition: only a part switched off is sent."""
+        body: dict[str, bool] = {}
+        if self.graph is False:
+            body["graph"] = False
+        if self.temporal is False:
+            body["temporal"] = False
+        return body
+
 
 _FLAGS = {
     RunCondition.A: ConditionFlags(RunCondition.A, Condition.A, None, None),
@@ -110,6 +121,7 @@ class CaseOutput:
     # first draft and the regenerated one, so a report shows which check removed a claim.
     grounding_first: list[str] | None = None
     grounding_retry: list[str] | None = None
+    switches: dict[str, bool] | None = None  # what the answer run recorded (MVP2 6)
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -122,6 +134,7 @@ class CaseOutput:
             "run_id": self.run_id,
             "grounding_first": self.grounding_first,
             "grounding_retry": self.grounding_retry,
+            "switches": self.switches,
         }
 
 
@@ -191,12 +204,14 @@ def answer(
     chat_session_id: str,
     user_id: UUID,
     question: str,
+    flags: ConditionFlags | None = None,
 ) -> CaseOutput:
+    """Ask one question under ``condition``; ``flags`` adds an ablation's switches."""
     started = time.perf_counter()
-    response = client.post(
-        f"/api/v1/chat/sessions/{chat_session_id}/messages",
-        json={"content": question, "condition": condition.value},
-    )
+    body: dict[str, Any] = {"content": question, "condition": condition.value}
+    if flags is not None:
+        body.update(flags.request())
+    response = client.post(f"/api/v1/chat/sessions/{chat_session_id}/messages", json=body)
     latency = (time.perf_counter() - started) * 1000
     if response.status_code != 200:
         return CaseOutput("", True, [], latency_ms=latency, error=f"http_{response.status_code}")
@@ -239,4 +254,5 @@ def answer(
         model_calls=(detail.get("run") or {}).get("model_calls"),
         grounding_first=first,
         grounding_retry=trace.get("grounding_retry"),
+        switches=trace.get("switches"),
     )

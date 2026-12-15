@@ -16,7 +16,11 @@ from autonoetic_contracts import CONTRACTS_VERSION
 from autonoetic_contracts.briefs import MeetingBrief, MeetingBriefDraft
 from autonoetic_contracts.connectors import SourceItemEnvelope
 from autonoetic_contracts.errors import ProblemDetails
-from autonoetic_contracts.events import EventEnvelope
+from autonoetic_contracts.events import (
+    ConflictOpenedPayload,
+    ConflictResolvedPayload,
+    EventEnvelope,
+)
 from autonoetic_contracts.extraction import ExtractionResult
 from autonoetic_contracts.facts import FactProposal
 from autonoetic_contracts.sse import SseEvent
@@ -33,6 +37,8 @@ from autonoetic_contracts.worlds import (
 PUBLIC_CONTRACTS: dict[str, Any] = {
     "problem-details": ProblemDetails,
     "event-envelope": EventEnvelope,
+    "conflict-opened-payload": ConflictOpenedPayload,
+    "conflict-resolved-payload": ConflictResolvedPayload,
     "sse-event": SseEvent,
     "source-item-envelope": SourceItemEnvelope,
     "extraction-result": ExtractionResult,

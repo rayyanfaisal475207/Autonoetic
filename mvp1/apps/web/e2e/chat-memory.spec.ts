@@ -115,7 +115,7 @@ test("chat: streams a cited answer, opens the evidence at its span, and records 
   await expect(drawer.getByText("Current version")).toBeVisible();
   await expectAccessible(page);
   await drawer.getByRole("button", { name: "Yes" }).click();
-  await expect(drawer.getByText("Thanks, noted.")).toBeVisible();
+  await expect(drawer.getByText("Thanks, noted: relevant.")).toBeVisible();
   expect(state.feedback.at(-1)).toEqual({ target_type: "citation", target_id: "a1", citation_ref: REF, feedback_type: "relevant" });
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();

@@ -1,6 +1,6 @@
 """M11 commitments v2: a separate commitment call (prompt memory-commitments v2,
-AUTONOETIC_EXTRACTION_COMMITMENTS) whose commitments replace the main answer's; the world-state
-service sets "uncertain" from the owner and its confidence."""
+AUTONOETIC_EXTRACTION_COMMITMENTS) whose commitments replace the main answer's; R7's owner
+policy (commitments.owner) sets the "uncertain" flag from the owner and its confidence."""
 
 import json
 from datetime import UTC, datetime
@@ -10,6 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from autonoetic.clock import SimulatedClock
+from autonoetic.commitments.owner import OWNER_CONFIDENCE_MIN, owner_uncertain
 from autonoetic.config.settings import Settings
 from autonoetic.extraction.commitments import (
     COMMITMENTS_PROMPT_ID,
@@ -23,11 +24,6 @@ from autonoetic.extraction.service import extraction_config
 from autonoetic.extraction.verify import ChunkText
 from autonoetic.llm_gateway import DEFAULT_ROUTES, CallContext, LlmGateway
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
-from autonoetic.memory.commitments import (
-    OWNER_CONFIDENCE_MIN,
-    commitment_status,
-    owner_established,
-)
 
 ANCHOR = datetime(2026, 3, 2, 4, 0, tzinfo=UTC)
 TZ = "Asia/Karachi"
@@ -80,28 +76,29 @@ def test_the_answer_carries_a_stated_status_and_never_uncertain() -> None:
     assert [c.status for c in answer.commitments] == ["done", "open"]
     with pytest.raises(ValidationError):
         DraftCommitments.model_validate({"commitments": [{**DONE, "status": "uncertain"}]})
-    # A saved v2 draft is read back with the status; MVP 1's draft has no status field.
+    # A saved v2 draft is read back with the status; since contracts 1.5.0 the main draft
+    # reads a stated status too (R7), so both schemas keep it.
     assert draft_schema() is DraftExtraction and draft_schema("2") is DraftExtractionV2
-    with pytest.raises(ValidationError):
-        DraftExtraction.model_validate({"document_kind": "personal", "commitments": [DONE]})
+    main = DraftExtraction.model_validate({"document_kind": "personal", "commitments": [DONE]})
+    assert main.commitments[0].status == "done"
 
 
 @pytest.mark.parametrize(
-    ("owner", "confidence", "stated", "version", "status"),
+    ("owner", "confidence", "uncertain"),
     [
-        (None, 1.0, "open", "1", "uncertain"),
-        ("e1", 0.1, "open", "1", "open"),  # MVP 1: any named owner
-        ("e1", OWNER_CONFIDENCE_MIN, "done", "2", "done"),
-        ("e1", OWNER_CONFIDENCE_MIN - 0.01, "done", "2", "uncertain"),
-        (None, 1.0, "cancelled", "2", "uncertain"),
-        ("e1", 0.9, "cancelled", "2", "cancelled"),
+        (None, 1.0, True),
+        (UUID(int=1), OWNER_CONFIDENCE_MIN - 0.01, True),
+        (UUID(int=1), OWNER_CONFIDENCE_MIN, False),
+        (UUID(int=1), 1.0, False),
     ],
 )
-def test_the_world_state_sets_uncertain_from_the_owner_and_its_confidence(
-    owner: str | None, confidence: float, stated: str, version: str, status: str
+def test_commitments_v2_feeds_r7s_owner_policy(
+    owner: UUID | None, confidence: float, uncertain: bool
 ) -> None:
-    assert commitment_status(owner, confidence, stated, version) == status
-    assert owner_established(owner, confidence, version) == (status != "uncertain")
+    """R7's design (adopted 2026-12-15): ``uncertain`` is a flag beside the status, set when
+    there is no owner or its confidence is below 0.7; v2's stated status is stored as given."""
+    assert OWNER_CONFIDENCE_MIN == 0.7
+    assert owner_uncertain(owner, confidence) is uncertain
 
 
 MAIN = json.dumps(

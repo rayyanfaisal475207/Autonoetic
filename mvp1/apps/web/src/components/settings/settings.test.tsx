@@ -4,11 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import type { Consent, Profile, UserSession } from "@/lib/api";
 import { PRODUCT_TERMS } from "@/lib/terms";
+import { expectAccessible } from "@/test/axe";
 import { mockApi, renderWithQuery } from "@/test/render";
 
 import { ConsentsPanel } from "./consents-panel";
 import { ProfileForm } from "./profile-form";
 import { SessionsPanel } from "./sessions-panel";
+import { TrustPanel } from "./trust-panel";
 
 const PROFILE: Profile = {
   id: "u1",
@@ -159,5 +161,64 @@ describe("ConsentsPanel", () => {
     });
     renderWithQuery(<ConsentsPanel />);
     expect(await screen.findByText("Google Calendar · FYP group")).toBeInTheDocument();
+  });
+});
+
+const counts = (convincing: number, partial: number, not: number) => ({
+  trust: (convincing + 0.5 * partial + 1) / (convincing + partial + not + 2),
+  ratings: convincing + partial + not,
+  convincing,
+  partial,
+  not_convincing: not,
+});
+
+describe("TrustPanel", () => {
+  it("says the trust per explanation type in words, with its weekly trend", async () => {
+    mockApi({
+      "GET /api/v1/feedback/trust": {
+        status: 200,
+        body: {
+          explanation_types: [
+            { explanation_type: "answer", ...counts(0, 0, 0), weeks: [] },
+            {
+              explanation_type: "suggestion",
+              ...counts(2, 1, 1),
+              weeks: [
+                { week: "2026-11-30", ...counts(0, 0, 1) },
+                { week: "2026-12-07", ...counts(2, 1, 0) },
+              ],
+            },
+          ],
+        },
+      },
+    });
+    const { container } = renderWithQuery(<TrustPanel />);
+    const answers = await screen.findByRole("region", { name: "Answers" });
+    expect(answers).toHaveTextContent("No ratings yet, so trust is at its starting point of 50%.");
+    expect(within(answers).queryByRole("table")).not.toBeInTheDocument();
+    const suggestions = screen.getByRole("region", { name: "Suggestions" });
+    expect(suggestions).toHaveTextContent(
+      "Trust 58% from 4 ratings: 2 convincing, 1 partly convincing, 1 not convincing.",
+    );
+    expect(suggestions).toHaveTextContent("The week of 7 Dec 2026: up to 70% from 33% in the week of 30 Nov 2026.");
+    const table = within(suggestions).getByRole("table", { name: "Suggestions: trust week by week" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "Week ofTrustConvincingPartlyNot convincing",
+      "30 Nov 202633%001",
+      "7 Dec 202670%210",
+    ]);
+    await expectAccessible(container);
+  });
+
+  it("explains itself while the product terms are withdrawn", async () => {
+    mockApi({
+      "GET /api/v1/feedback/trust": {
+        status: 403,
+        body: { type: "urn:autonoetic:problem:consent_required", title: "Forbidden", status: 403, code: "consent_required", retryable: false },
+      },
+    });
+    renderWithQuery(<TrustPanel />);
+    expect(await screen.findByText("Not shown while the product terms are withdrawn.")).toHaveAttribute("role", "status");
   });
 });

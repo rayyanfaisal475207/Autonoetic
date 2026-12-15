@@ -15,6 +15,7 @@ from typing import Any
 
 from autonoetic_mock_providers.drive import DriveState
 from autonoetic_mock_providers.gmail import GmailState
+from autonoetic_mock_providers.oidc import OidcState
 from autonoetic_mock_providers.push import Post, http_post
 from autonoetic_mock_providers.signing import Signer
 
@@ -87,6 +88,8 @@ class MockState:
     query_log: list[tuple[str, str, str]] = field(default_factory=list)
     gmail: GmailState = field(default_factory=GmailState)
     drive: DriveState = field(default_factory=DriveState)
+    # Google Sign-In (AU1): its own OAuth client, separate from the connector client above.
+    oidc: OidcState = field(default_factory=OidcState)
     push_post: Post = http_post  # how push deliveries are sent; tests may capture them
     push_count: int = 0  # Pub/Sub message ids and channel message numbers
     _signer: Signer | None = None
@@ -123,6 +126,7 @@ class MockState:
         self.faults, self.requests, self.query_log = [], [], []
         self.gmail.reset()
         self.drive.reset()
+        self.oidc.reset()
         self.oauth.granted_scopes = None
         for calendar_id, items in events.items():
             self.events[calendar_id] = {}

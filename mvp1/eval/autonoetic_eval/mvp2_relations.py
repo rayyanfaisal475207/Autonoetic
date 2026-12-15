@@ -27,9 +27,10 @@ punctuation or a leading article. Proposals are counted once per world by that k
 
 **Commitment owners** (gold commitment rows). A verified commitment matches a gold row when
 its quote overlaps the row's evidence in the same source (IoU ≥ 0.5). Its owner is
-*established* when it has an owner and, from commitments v2 on, an owner confidence at the
-world-state threshold (``autonoetic.memory.commitments.owner_established``); otherwise it is
-stored ``uncertain``. Per gold row:
+*established* when it has an owner with an owner confidence at R7's threshold
+(``autonoetic.commitments.owner.OWNER_CONFIDENCE_MIN``, 0.7, for commitments v1 and v2
+alike; runs before 2026-12-15 used commitments v2's own 0.6); otherwise it is ``uncertain``.
+Per gold row:
 
 * the text names the owner: ``correct``, ``wrong`` (another person) or ``uncertain``;
 * the text names nobody (gold owner null): ``kept_uncertain`` or ``assigned`` (an owner given
@@ -49,6 +50,7 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic.clock import SimulatedClock, system_clock
+from autonoetic.commitments.owner import OWNER_CONFIDENCE_MIN
 from autonoetic.config import get_settings
 from autonoetic.extraction.draft import DraftExtraction, draft_schema
 from autonoetic.extraction.engine import ROUTE, _relation_pass, finish_batch, plan_batches
@@ -56,7 +58,6 @@ from autonoetic.extraction.prompt import PROMPT_ID
 from autonoetic.extraction.relations import RELATIONS_PROMPT_ID, DraftRelations, verify_relations
 from autonoetic.extraction.verify import BatchVerification, VerifiedEntity, VerifiedRelation
 from autonoetic.llm_gateway import CallContext, LlmGateway, build_gateway
-from autonoetic.memory.commitments import owner_established as rule
 from autonoetic_contracts.extraction import RELATION_PREDICATES, EntityType
 
 from autonoetic_eval.mvp2.world import Mvp2World
@@ -402,10 +403,10 @@ def _iou(a: tuple[int, int], b: tuple[int, int]) -> float:
     return overlap / union if union else 0.0
 
 
-def owner_established(commitment: Any, version: str) -> bool:
-    """The world-state rule the worker stores the commitment with (v1: any owner the verifier
-    kept; v2: an owner named with enough confidence)."""
-    return rule(commitment.owner_ref, commitment.owner_confidence, version)
+def owner_established(commitment: Any) -> bool:
+    """R7's owner policy, which the worker stores the commitment with: an owner the verifier
+    kept, named with at least ``OWNER_CONFIDENCE_MIN`` (``commitments.owner.owner_uncertain``)."""
+    return commitment.owner_ref is not None and commitment.owner_confidence >= OWNER_CONFIDENCE_MIN
 
 
 def score_owners(
@@ -448,7 +449,7 @@ def score_owners(
                 if row is None:
                     continue
                 found.add(row["relation_id"])
-                established = owner_established(commitment, version)
+                established = owner_established(commitment)
                 owner = entities.get(commitment.owner_ref) if commitment.owner_ref else None
                 ids = registry.ids(owner) if established else set()
                 if row["owner"] is None:

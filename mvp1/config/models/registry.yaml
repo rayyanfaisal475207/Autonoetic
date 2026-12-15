@@ -42,7 +42,7 @@ roles:
       email_section: {id: memory-extraction-email, version: "1", setting: AUTONOETIC_EXTRACTION_EMAIL_SECTION, value: "1", status: on for email}
       relations: {id: memory-relations, version: "1", setting: AUTONOETIC_EXTRACTION_RELATIONS, value: "off", status: "off. Relations are stored as claims with a relation predicate through R4's apply_relation (status current/possible/former); no new proposal kind or migration. R4 connects the relations prompt to it when it switches from scripted models (Rayyan's step, at or after the joint merge)."}
       relations_candidate: {id: memory-relations, version: "2", setting: AUTONOETIC_EXTRACTION_RELATIONS, value: "2", measured: "relation F1 DEV 0.500 -> 0.710, VAL-01 0.148 -> 0.296 (eval/reports/mvp2-z2-relations-v2-dev, mvp2-z2-relations-v2-val-01, 98e98e7)", status: the prompt to use if relations are turned on}
-      commitments: {id: memory-commitments, version: "2", setting: AUTONOETIC_EXTRACTION_COMMITMENTS, value: "1", status: v2 off by default}
+      commitments: {id: memory-commitments, version: "2", setting: AUTONOETIC_EXTRACTION_COMMITMENTS, value: "1", status: "v2 off by default; feeds R7's owner policy (uncertain flag below OWNER_CONFIDENCE_MIN 0.7, commitments/owner.py; decided 2026-12-15); Z2 numbers were measured at 0.6"}
     measured: "DEV pooled at 03ec949: E03 1.0, date F1 0.919, claim F1 0.586 (target 0.75, not met)"
 
   answer:

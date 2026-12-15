@@ -39,6 +39,8 @@ Relations and commitment owners against DS5b's relation gold ([relations.json](r
 | Email | 17 / 1 / 0 | 2 / 0 |
 | VAL-01 total | 19 / 2 / 3 (named-owner accuracy 0.79) | 2 / 0 |
 
+*Note 2026-12-15: the owner threshold here is commitments v2's own 0.6. At the joint merge R7's design was adopted (an `uncertain` flag beside the status, `OWNER_CONFIDENCE_MIN` 0.7), so these owner figures were measured at 0.6, before 0.7 was adopted. Not re-run; commitment F1 at 0.7 is measured in Z4.*
+
 ## What it shows
 
 - **The email section holds on VAL-01.** Email commitment F1 is 0.913 and date F1 0.833, both at DEV's level. Claim F1 0.417 rests on only 10 gold claims, so it moves in large steps. Entity F1 stays near zero, as on DEV: the email gold holds 17 entities and 90 proposed ones match none of them.

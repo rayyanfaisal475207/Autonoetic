@@ -14,8 +14,8 @@
 Agreed 2026-12-14 by Zarsham Waleed and Muhammad Rayyan Faisal ([mvp2/README.md](../../../mvp2/README.md) §2.2, D-14 and D-20):
 
 - **Email section: on for email** (`AUTONOETIC_EXTRACTION_EMAIL_SECTION=1`).
-- **`relations/v1`: off.** Relations are stored as claims with a relation predicate through R4's apply_relation (status current/possible/former); no new proposal kind or migration. R4 connects the relations prompt to it when it switches from scripted models (Rayyan's step, at or after the joint merge). *(Corrected 2026-12-14: an earlier line here said R4's migration had to add a `relation` proposal kind; R4's design on `mvp2/rayyan` needs none.)*
-- **Commitments v2: off by default** (`AUTONOETIC_EXTRACTION_COMMITMENTS=1`).
+- **`relations/v1`: off.** Relations are stored as claims with a relation predicate through R4's apply_relation (status current/possible/former); no new proposal kind or migration. R4 connects the relations prompt to it when it switches from scripted models (Rayyan's step, at or after the joint merge). *(Corrected 2026-12-14: an earlier line here said R4's migration had to add a `relation` proposal kind; R4's design, now on `main`, needs none.)*
+- **Commitments v2: off by default** (`AUTONOETIC_EXTRACTION_COMMITMENTS=1`). *2026-12-15, at the joint merge: R7's design was adopted (an `uncertain` flag beside the status, threshold 0.7); commitments v2 feeds R7's fields, and its numbers were measured at its own 0.6.*
 - **Briefs are held to PERF-04 (p95 < 30 s) only.** PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting.
 - **Hosted reference model: skipped for now.** Optional in Z7, on synthetic data only (ADR 004).
 

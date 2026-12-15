@@ -92,7 +92,14 @@ Neo4j is a derived store, rebuilt from PostgreSQL; nothing is lost if its volume
 docker compose --env-file .env -f infra/compose/compose.yaml --profile world-model up --build
 ```
 
-3. Set `AUTONOETIC_GRAPH_ENABLED=true` in `.env` and restart the API and worker to use the graph. With it off, or with Neo4j stopped, uploads, syncs and answers keep working and the graph is reported as degraded.
+3. Set `AUTONOETIC_GRAPH_ENABLED=true` in `.env` and run the `up` command above again to use the graph: it recreates the API, worker, relay, scheduler and `graph-worker` with the new value (`docker compose restart` keeps the old environment). The `graph-worker` service (Celery queue `graph`) projects changes into Neo4j; with the flag off, or with Neo4j stopped, uploads, syncs and answers keep working, the graph is reported as degraded, and the backlog is drained once Neo4j is back.
+4. To fill the graph from data already in PostgreSQL (or to rebuild it), run the backfill; `--user <id>` limits it to one user:
+
+```powershell
+docker compose --env-file .env -f infra/compose/compose.yaml --profile world-model run --rm graph-worker /app/.venv/bin/autonoetic-admin backfill --store neo4j
+```
+
+   `autonoetic-admin backfill --store chroma --reembed` re-embeds every chunk after an embedding model change. Runbook: `docs/runbooks/neo4j-rebuild-and-reconciliation.md`.
 
 On Windows, check that `57474` and `57687` are outside the reserved ranges (`netsh interface ipv4 show excludedportrange protocol=tcp`); if not, set `NEO4J_HTTP_HOST_PORT` and `NEO4J_BOLT_HOST_PORT` in `.env`.
 

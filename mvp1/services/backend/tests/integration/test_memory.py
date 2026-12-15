@@ -18,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from autonoetic.api.app import create_app
+from autonoetic.commitments.owner import OWNER_CONFIDENCE_MIN
 from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
@@ -209,7 +210,7 @@ def test_extraction_keeps_only_claims_supported_by_their_evidence(
 ) -> None:
     script.on("CS-401 Machine Learning", outline_draft())
     item_id = upload(pipe, tenant, OUTLINE, "outline.txt")
-    assert sorted(pipe.ran) == ["chroma_projector", "extractor", "parser"]
+    assert sorted(pipe.ran) == ["brief_refresher", "chroma_projector", "extractor", "parser"]
 
     found = facts(pipe, tenant)
     assert found[("event_time", "midterm")] == [
@@ -493,6 +494,7 @@ def test_deleting_a_document_removes_its_memory_and_keeps_facts_stated_elsewhere
     assert request[0] == "completed" and request[1]["residue"] == {
         "postgres": 0,
         "chroma": 0,
+        "neo4j": 0,
         "object": 0,
     }
     left = facts(pipe, tenant)
@@ -547,7 +549,7 @@ def test_deleting_a_replaced_document_removes_every_version_it_gave_a_fact(
         pipe.db, "SELECT status, report FROM deletion_requests WHERE target = :t", t=str(item_id)
     )[0]
     assert request[0] == "completed", request[1]
-    assert request[1]["residue"] == {"postgres": 0, "chroma": 0, "object": 0}
+    assert request[1]["residue"] == {"postgres": 0, "chroma": 0, "neo4j": 0, "object": 0}
     assert ("event_time", "midterm") not in facts(pipe, tenant)
     deleted = owner_rows(
         pipe.db,
@@ -631,8 +633,9 @@ NOTES = (
 def test_commitments_v2_store_the_stated_status_and_an_unclear_owner_as_uncertain(
     pipe: Pipeline, tenant: Tenant, script: Script
 ) -> None:
-    """M11: with commitments v2 the stored status is the one the text states, and an owner the
-    text makes unclear (below the world-state threshold) leaves the commitment uncertain."""
+    """M11 through R7's owner policy: with commitments v2 the stored status is the one the text
+    states, and an owner the text makes unclear (below ``OWNER_CONFIDENCE_MIN``) sets the
+    commitment's ``uncertain`` flag; the status stays open, done or cancelled."""
     pipe.deps = dataclasses.replace(pipe.deps, extraction_commitments="2")
     bilal = entity("e1", "Bilal", "person", "Bilal sent the lab notes on Monday.")
     # The main call (MVP 1's prompt and schema) finds Bilal and one commitment with no owner.
@@ -682,13 +685,13 @@ def test_commitments_v2_store_the_stated_status_and_an_unclear_owner_as_uncertai
     upload(pipe, tenant, NOTES, "notes.txt")
     rows = owner_rows(
         pipe.db,
-        "SELECT description, status, owner_entity_id IS NOT NULL FROM commitments"
+        "SELECT description, status, uncertain, owner_entity_id IS NOT NULL FROM commitments"
         " WHERE user_id = :u ORDER BY description",
         u=tenant.user_id,
     )
     assert rows == [
-        ("book Lab 2 for the demo", "uncertain", True),  # the proposed owner, not established
-        ("send the lab notes", "done", True),
+        ("book Lab 2 for the demo", "open", True, True),  # the proposed owner, not established
+        ("send the lab notes", "done", False, True),
     ]
     proposals = owner_rows(
         pipe.db,
@@ -704,4 +707,7 @@ def test_commitments_v2_store_the_stated_status_and_an_unclear_owner_as_uncertai
         " WHERE x.user_id = :u",
         u=tenant.user_id,
     )
-    assert prompts == [({"memory-extraction": PROMPT_VERSION, "memory-commitments": "2"}, 0.6)]
+    # R7's owner threshold (commitments/owner.py), recorded with commitments v2
+    assert prompts == [
+        ({"memory-extraction": PROMPT_VERSION, "memory-commitments": "2"}, OWNER_CONFIDENCE_MIN)
+    ]

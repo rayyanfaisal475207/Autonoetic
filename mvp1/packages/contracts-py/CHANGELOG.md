@@ -2,6 +2,12 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.6.0 — 2026-12-15 (MVP2 2) — minor, additive
+
+- `events.EventType.CONFLICT_OPENED` (`conflict.opened`) and `CONFLICT_RESOLVED` (`conflict.resolved`), written by the world-state service in the same transaction as the `conflict_groups` transition (mvp2/README.md §7.3). Aggregate type `conflict_group`, aggregate version the group's `row_version`.
+- Typed payloads for the two events, checked by `EventEnvelope` (`events.EVENT_PAYLOADS`): `ConflictOpenedPayload` (group ID, fact ID, claim key, predicate, `ConflictGroupKind`, opening reason code, `needs_review`, the version IDs involved) and `ConflictResolvedPayload` (the same IDs, the opening reason, `ConflictGroupResolution`, the selection reason code and the selected version ID). IDs, the claim-key hash and codes only: the values involved are named by their fact version IDs, never by their text. Exported as `conflict-opened-payload` and `conflict-resolved-payload`.
+- New enums `events.ConflictGroupKind` and `events.ConflictGroupResolution` (the `conflict_groups` columns of migration 0030). Every other event type keeps the generic payload; MVP 1 events validate unchanged.
+
 ## 1.5.0 — 2026-12-13 (MVP2 2, MVP2 7, MVP2 8 handoff contracts) — minor, additive
 
 - `extraction.RelationProposal` (`kind = "relation"`, prompt `relations/v1`, REQ-4.8-07): subject, relation predicate, object and **owner** ("Ali's supervisor" belongs to Ali), `status` current/former/possible, optional `valid_from`/`valid_until`, qualifier and info type. The predicate must be in `RELATION_PREDICATES` (`supervised_by`, `member_of`, `works_on`); the owner is the subject ("Ali supervised_by Dr Noor" belongs to Ali, the one supervised). Added to the `ExtractionProposal` union; `ExtractionResult` checks its references. New `ExtractionTask.RELATIONS`.

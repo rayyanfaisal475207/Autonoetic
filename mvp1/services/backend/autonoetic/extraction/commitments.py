@@ -7,8 +7,9 @@ replaces the main answer's commitments and adds nothing else; the main call's pr
 stay MVP 1's, so no claim, date or entity of the main answer changes (a rewrite of the main
 prompt's commitment rule cost 0.11 claim F1 on DEV documents, Z2).
 
-``uncertain`` is never proposed: the world-state service sets it when there is no owner or the
-owner confidence is below its threshold (``memory.commitments.OWNER_CONFIDENCE_MIN``). A failed
+``uncertain`` is never proposed: R7's owner policy sets it, as a flag beside the status, when
+there is no owner or the owner confidence is below its threshold
+(``commitments.owner.OWNER_CONFIDENCE_MIN``). A failed
 call keeps the main answer's commitments.
 """
 

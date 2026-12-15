@@ -38,6 +38,8 @@ Commitment owners against the relation gold ([relations-documents.json](relation
 | Email, MVP 1's rule with the email section | 37 / 0 / 0 | 0 / 4 |
 | **Email, v2** | 36 / 1 / 0 | 1 / 3 |
 
+*Note 2026-12-15: the owner threshold here is commitments v2's own 0.6. At the joint merge R7's design was adopted (an `uncertain` flag beside the status, `OWNER_CONFIDENCE_MIN` 0.7), so these owner figures were measured at 0.6, before 0.7 was adopted. Not re-run; commitment F1 at 0.7 is measured in Z4.*
+
 ## What it shows
 
 - **Email: about even.** Commitment F1 0.866 → 0.875; one fewer owner given where the text names nobody (4 → 3), one wrong owner more (0 → 1). The email section already did most of the work.

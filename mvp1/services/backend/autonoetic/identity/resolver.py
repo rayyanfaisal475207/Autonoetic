@@ -1,6 +1,7 @@
 """Mention → entity (MVP2 1; REQ-4.8-01 to -05; main plan *Identity resolution* steps 1-6).
 
-``resolve_mention`` runs inside the caller's tenant transaction:
+``resolve_mention`` runs inside the caller's tenant transaction, holding the user's identity
+lock (``identity.lock``) until it ends, so two workers never create the same new person twice:
 
 1. **Same mention again** — an alias from the same item, origin and value already exists: the
    mention resolves where it did before (idempotent re-sync and re-extraction; several batches
@@ -50,6 +51,7 @@ from autonoetic.identity.features import (
     pair_features,
     profile_identifiers,
 )
+from autonoetic.identity.lock import lock_identity
 from autonoetic.identity.mentions import Mention, Origin, observation_mentions
 from autonoetic.identity.normalize import alias_hash, is_role_account, name_tokens
 from autonoetic.identity.policy import Band, Policy, load_policy
@@ -376,7 +378,10 @@ def resolve_mention(
     names nobody or names a deleted person. ``co_mentions`` are the identifiers
     (``name:<key>``, ``email:<address>``) of the other people the same document names."""
     policy = policy or load_policy()
-    if not mention.has_identifier or tombstoned(session, mention):
+    if not mention.has_identifier:
+        return None
+    lock_identity(session, user_id)  # one resolution per user at a time (``identity.lock``)
+    if tombstoned(session, mention):
         return None
     again = _same_mention(session, mention)
     if again is not None:
@@ -464,6 +469,7 @@ def resolve_mention(
 def intake_item(session: Session, user_id: UUID, item_id: UUID, now: datetime) -> int:
     """Resolve the item's connector observations; aliases the item no longer states go.
     Returns how many mentions were resolved."""
+    lock_identity(session, user_id)  # before the stale aliases are read (``identity.lock``)
     mentions = observation_mentions(session, item_id)
     keep = {pair for m in mentions for pair in _hashes(m)}
     stale = select(EntityAlias.id).where(
