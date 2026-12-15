@@ -55,7 +55,7 @@ export function Button({
     <button className={classes} aria-busy={loading || undefined} {...props}>
       {loading ? (
         <>
-          <span className="invisible inline-flex items-center gap-2">{children}</span>
+          <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
           <span className="absolute inset-0 inline-flex items-center justify-center">
             <Loader2 aria-hidden className="size-4 animate-spin" />
           </span>
