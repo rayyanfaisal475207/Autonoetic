@@ -29,3 +29,24 @@ export function applyTheme(choice: ThemeChoice): void {
   if (choice === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", choice);
 }
+
+const THEME_EVENT = "autonoetic-theme-change";
+
+/** Tells every theme control on the page (account menu, Settings) that the choice changed. */
+export function setTheme(choice: ThemeChoice): void {
+  applyTheme(choice);
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+/** For useSyncExternalStore: this tab's changes, and other tabs' through the storage event. */
+export function subscribeTheme(onChange: () => void): () => void {
+  window.addEventListener(THEME_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(THEME_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+/** The server can't know the choice: it renders "system" and the client corrects it. */
+export const serverTheme = (): ThemeChoice => "system";

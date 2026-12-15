@@ -2,7 +2,7 @@
 
 import { ChevronDown, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
 import {
@@ -16,11 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Me } from "@/lib/api";
-import { applyTheme, readTheme, type ThemeChoice } from "@/lib/theme";
+import { readTheme, serverTheme, setTheme, subscribeTheme, type ThemeChoice } from "@/lib/theme";
 
 /** The account menu (plan §6): who is signed in, the theme, Settings and Sign out. */
 export function AccountMenu({ me, onSignOut, signingOut }: { me: Me; onSignOut: () => void; signingOut: boolean }) {
-  const [theme, setTheme] = useState<ThemeChoice>(readTheme);
+  // Shared with Settings → Appearance, so both always show the same choice.
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, serverTheme);
 
   return (
     <DropdownMenu>
@@ -42,9 +43,7 @@ export function AccountMenu({ me, onSignOut, signingOut }: { me: Me; onSignOut: 
         <DropdownMenuRadioGroup
           value={theme}
           onValueChange={(value) => {
-            const choice = value as ThemeChoice;
-            setTheme(choice);
-            applyTheme(choice);
+            setTheme(value as ThemeChoice);
           }}
         >
           <DropdownMenuRadioItem value="light">
