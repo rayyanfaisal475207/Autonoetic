@@ -121,7 +121,7 @@ export function UpcomingEvents({ timeZone, syncedAt }: { timeZone: string; synce
                     key={event.id}
                     className="relative flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 pr-3 pl-5 before:absolute before:top-2.5 before:bottom-2.5 before:left-2 before:w-0.5 before:rounded-full before:bg-source-calendar"
                   >
-                    <span className="w-28 shrink-0 text-small text-muted-foreground tabular">{timeRange(event, timeZone)}</span>
+                    <span className="w-36 shrink-0 text-small text-muted-foreground tabular">{timeRange(event, timeZone)}</span>
                     <span className={cancelled ? "text-muted-foreground line-through" : "font-medium"}>
                       {event.title ?? (cancelled ? "Cancelled occurrence" : "(no title)")}
                     </span>

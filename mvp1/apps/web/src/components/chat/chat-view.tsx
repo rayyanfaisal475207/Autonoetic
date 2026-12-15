@@ -375,7 +375,7 @@ function UserMessage({ children }: { children: React.ReactNode }) {
 function AssistantMessage({ children, ...props }: React.ComponentProps<"div">) {
   return (
     <div className="flex gap-3">
-      <span aria-hidden className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border bg-card shadow-xs">
+      <span aria-hidden className="mt-0.5 hidden size-8 shrink-0 items-center justify-center rounded-full border bg-card shadow-xs sm:flex">
         <LogoMark className="size-5 text-primary" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-2" {...props}>
@@ -531,11 +531,11 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
             }}
           >
             <Pencil aria-hidden />
-            Rename
+            <span className="max-sm:sr-only">Rename</span>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
             <Trash2 aria-hidden />
-            Delete
+            <span className="max-sm:sr-only">Delete</span>
           </Button>
         </>
       )}
