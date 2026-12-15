@@ -27,3 +27,4 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | MVP2 1 Identity | E04 pairwise F1 with names the model extracted | 0.457 (0.390, 0.500, 0.480) | | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
 | MVP2 1 Identity | E04 false-merge rate | 0.0 | | ≤ 2% | yes | same |
 | QUAL-05 Relations | E05 relation precision (graph at the end, PostgreSQL fallback; relations off, D-20) | 0.497 (F1 0.417, 0.412, 0.571) | | ≥ 0.8 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
+| QUAL-05 Memory | E09 recall across sessions, C | 0.694 (C−graph 0.722, C−temporal 0.694) | | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
