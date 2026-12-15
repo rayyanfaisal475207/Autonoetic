@@ -6,7 +6,11 @@ import { useState } from "react";
 import { DeletionsPanel } from "@/components/documents/deletions-panel";
 import { DocumentRow } from "@/components/documents/document-row";
 import { UploadPanel } from "@/components/documents/upload-panel";
-import { PanelError, Pending } from "@/components/panel-state";
+import { PanelError } from "@/components/panel-state";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
 import { api, queryKeys, unwrap } from "@/lib/api";
 import { statusView } from "@/lib/documents";
 
@@ -24,28 +28,39 @@ export function DocumentsView() {
   for (const doc of documents.data ?? []) titles[doc.id] = doc.title;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-h1">Documents</h1>
-        <p className="text-sm text-muted-foreground">
-          Files Autonoetic reads and cites. Replacing a file keeps older versions for history questions;
-          deleting removes every version from every store.
-        </p>
-      </div>
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title="Documents"
+        description="Files Autonoetic reads and cites. Replacing a file keeps older versions for history questions; deleting removes every version from every store."
+      />
       <UploadPanel documents={documents.data} />
-      <section aria-labelledby="documents-title" className="flex flex-col gap-2">
-        <h2 id="documents-title" className="text-base font-semibold">
+      <section aria-labelledby="documents-title" className="flex flex-col gap-3">
+        <h2 id="documents-title" className="text-h2">
           Your documents
+          {documents.data?.length ? (
+            <span className="ml-2 text-sm font-normal text-muted-foreground tabular">{documents.data.length}</span>
+          ) : null}
         </h2>
-        {documents.isPending ? <Pending label="Loading documents" /> : null}
+        {documents.isPending ? (
+          <div className="flex flex-col gap-2" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-16 w-full" />
+            ))}
+          </div>
+        ) : null}
         {documents.isError ? (
           <PanelError error={documents.error} onRetry={() => void documents.refetch()} title="Documents couldn't load" />
         ) : null}
         {documents.isSuccess && documents.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No documents yet. Upload a syllabus, notes or a report to start.</p>
+          <EmptyState
+            compact
+            illustration="documents"
+            description="No documents yet. Upload a syllabus, notes or a report to start."
+          />
         ) : null}
         {documents.isSuccess && documents.data.length > 0 ? (
-          <ul className="flex flex-col divide-y rounded-md border">
+          <Card className="overflow-hidden">
+          <ul className="flex flex-col divide-y">
             {documents.data.map((doc) => (
               <DocumentRow
                 key={doc.id}
@@ -54,6 +69,7 @@ export function DocumentsView() {
               />
             ))}
           </ul>
+          </Card>
         ) : null}
       </section>
       <DeletionsPanel titles={titles} />

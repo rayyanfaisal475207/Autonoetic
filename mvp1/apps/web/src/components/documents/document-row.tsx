@@ -1,10 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { History as HistoryIcon, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { useDocumentProgress } from "@/components/documents/use-progress";
 import { AlreadyUploaded, UploadProblem, useUpload } from "@/components/documents/upload-panel";
+import { PipelineSteps } from "@/components/memory-ui/pipeline-steps";
+import { SourceTile } from "@/components/memory-ui/source";
 import { PanelError, Pending } from "@/components/panel-state";
 import {
   AlertDialog,
@@ -33,17 +36,17 @@ function History({ itemId }: { itemId: string }) {
   if (doc.isPending) return <Pending label="Loading versions" />;
   if (doc.isError) return <PanelError error={doc.error} onRetry={() => void doc.refetch()} />;
   return (
-    <ol className="flex flex-col gap-1 text-sm" aria-label="Version history">
+    <ol className="flex flex-col gap-1.5 rounded-lg bg-surface-sunken p-3 text-sm" aria-label="Version history">
       {(doc.data.versions ?? []).map((v, index) => {
         const status = statusView(v);
         return (
           <li key={v.id} className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">v{v.version_no}</span>
+            <span className="font-mono text-small font-medium">v{v.version_no}</span>
             <span className="text-muted-foreground">
               {v.original_filename ?? "file"} · {formatBytes(v.size_bytes)} · {day(v.created_at)}
             </span>
             <Badge tone={status.tone}>{status.text}</Badge>
-            {index === 0 ? <Badge>Current</Badge> : <span className="text-xs text-muted-foreground">kept for history questions</span>}
+            {index === 0 ? <Badge tone="good">Current</Badge> : <span className="text-caption text-muted-foreground">kept for history questions</span>}
           </li>
         );
       })}
@@ -79,25 +82,37 @@ export function DocumentRow({
   });
   const pct = progress?.pct ?? (current.parse_status === "parsing" ? 50 : 0);
   const titleId = `doc-${document.id}`;
+  // No spinner runs longer than 10 s without saying why (wireframes rule 2).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!status.busy) return;
+    const timer = window.setTimeout(() => setSlow(true), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [status.busy]);
+  // The steps follow the reported progress: Uploaded is done once the file is in.
+  const step = current.parse_status === "queued" ? 1 : pct < 40 ? 1 : pct < 80 ? 2 : 3;
 
   return (
     <li
       id={documentAnchor(document.id)}
       tabIndex={-1}
-      className="flex scroll-mt-4 flex-col gap-2 px-4 py-3 target:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex scroll-mt-20 flex-col gap-3 px-4 py-3.5 transition-colors target:bg-primary-soft hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       aria-labelledby={titleId}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p id={titleId} className="font-medium">
-          {document.title}
-        </p>
-        <span className="text-sm text-muted-foreground">
-          v{current.version_no}
-          {current.page_count ? ` · ${current.page_count} page${current.page_count === 1 ? "" : "s"}` : ""}
-          {current.size_bytes ? ` · ${formatBytes(current.size_bytes)}` : ""}
-        </span>
-        <Badge tone={status.tone}>{status.text}</Badge>
-        <div className="ml-auto flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <SourceTile type={document.title.toLowerCase().endsWith(".eml") ? "email" : "document"} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p id={titleId} className="truncate font-medium text-foreground">
+            {document.title}
+          </p>
+          <span className="text-small text-muted-foreground tabular">
+            v{current.version_no}
+            {current.page_count ? ` · ${current.page_count} page${current.page_count === 1 ? "" : "s"}` : ""}
+            {current.size_bytes ? ` · ${formatBytes(current.size_bytes)}` : ""}
+          </span>
+        </div>
+        <Badge tone={status.tone} className="max-w-full whitespace-normal">{status.text}</Badge>
+        <div className="flex flex-wrap gap-1 sm:ml-2">
           <Button
             variant="ghost"
             size="sm"
@@ -105,6 +120,7 @@ export function DocumentRow({
             aria-label={`${showHistory ? "Hide versions" : "Versions"} of ${document.title}`}
             onClick={() => setShowHistory((v) => !v)}
           >
+            <HistoryIcon aria-hidden />
             {showHistory ? "Hide versions" : "Versions"}
           </Button>
           <input
@@ -132,23 +148,30 @@ export function DocumentRow({
             onClick={() => input.current?.click()}
             disabled={replace.isPending || status.busy}
           >
+            <RefreshCw aria-hidden />
             {replace.isPending ? "Uploading…" : "Replace"}
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             aria-label={`Delete ${document.title}`}
             onClick={() => setConfirming(true)}
             disabled={remove.isPending}
+            className="text-destructive hover:bg-state-conflict-soft hover:text-destructive"
           >
+            <Trash2 aria-hidden />
             Delete
           </Button>
         </div>
       </div>
       {status.busy ? (
-        <div className="flex items-center gap-2" role="status" aria-live="polite">
-          <progress className="h-2 w-48 accent-primary" max={100} value={pct} aria-label={`Processing ${document.title}`} />
-          <span className="text-xs text-muted-foreground">{status.text}… {pct}%</span>
+        <div className="flex flex-col gap-2 rounded-lg bg-surface-sunken px-3 py-2.5 sm:ml-12">
+          <PipelineSteps current={step} label={`Processing steps of ${document.title}`} />
+          <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
+            <progress className="h-1.5 w-48 accent-primary" max={100} value={pct} aria-label={`Processing ${document.title}`} />
+            <span className="text-caption text-muted-foreground tabular">{status.text}… {pct}%</span>
+            {slow ? <span className="text-caption text-muted-foreground">Still reading: large PDFs can take a minute.</span> : null}
+          </div>
         </div>
       ) : null}
       {replaceError ? <p role="alert" className="text-sm text-destructive">{replaceError}</p> : null}

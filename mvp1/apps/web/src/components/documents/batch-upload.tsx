@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { SourceIcon } from "@/components/memory-ui/source";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { describeError, type DocumentSummary, queryKeys, type Upload } from "@/lib/api";
@@ -125,7 +126,7 @@ export function BatchList({
       <ol
         aria-label="Files in this upload"
         tabIndex={0}
-        className="flex max-h-80 flex-col divide-y overflow-auto rounded-md border text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex max-h-80 flex-col divide-y overflow-auto rounded-lg border bg-card text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {entries.map((entry, index) => {
           const view = STATUS[entry.status];
@@ -133,6 +134,7 @@ export function BatchList({
           const existing = documents?.find((d) => d.id === existingId);
           return (
             <li key={`${entry.file.name}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+              <SourceIcon type={entry.file.name.toLowerCase().endsWith(".eml") ? "email" : "document"} className="size-4" />
               <span className="min-w-0 break-all">{entry.file.name}</span>
               <Badge tone={view.tone}>{view.text}</Badge>
               {existingId ? (
