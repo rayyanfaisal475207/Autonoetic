@@ -131,7 +131,9 @@ test("Continue with Google signs a returning person in and keeps where they were
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect(page).toHaveURL(/\/settings$/);
+  // The page itself, not just a URL ending in "/settings": "/sign-in?next=/settings" ends that
+  // way too, so a regex would pass before the browser has been to Google and back.
+  await expect(page).toHaveURL((url) => url.pathname === "/settings");
   expect(s.startBody).toEqual({ next: "/settings" });
   // Sign-in asks the provider for identity only, never a connector scope.
   expect(s.authorizeQuery?.get("scope")).toBe("openid email profile");
