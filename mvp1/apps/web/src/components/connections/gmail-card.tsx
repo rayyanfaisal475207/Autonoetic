@@ -16,6 +16,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, ApiError, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import { CONNECTIONS_PATH, rememberReturn } from "@/lib/drive";
@@ -121,7 +122,9 @@ export function GmailCard({ connection }: { connection: Connection }) {
 
   return (
     <Card aria-labelledby={titleId}>
-      <CardHeader>
+      <CardHeader className="flex-row items-start gap-4 border-b bg-surface-sunken/50">
+        <SourceTile type="email" className="size-11 rounded-xl [&_svg]:size-5" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle id={titleId}>Gmail · {connection.display_email ?? "account"}</CardTitle>
           {part.source_id !== null || part.granted ? <Badge tone={view.tone}>{view.text}</Badge> : null}
@@ -131,8 +134,9 @@ export function GmailCard({ connection }: { connection: Connection }) {
           Autonoetic reads only the messages that carry a label you choose, never the rest of your mailbox, and never
           sends, changes or deletes email.
         </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-5 pt-5">
         {notice ? (
           <Alert variant="warning">
             <AlertTitle>Google access ends {when(notice.by)}</AlertTitle>
@@ -167,7 +171,7 @@ export function GmailCard({ connection }: { connection: Connection }) {
                 <AlertDescription>Google was reconnected without Gmail. What was read and your labels are kept.</AlertDescription>
               </Alert>
             ) : null}
-            <section aria-labelledby={`${titleId}-how`} className="flex flex-col gap-2 rounded-md border p-3 text-sm">
+            <section aria-labelledby={`${titleId}-how`} className="flex flex-col gap-2 rounded-lg border-l-2 border-primary/40 bg-surface-sunken p-3 text-sm">
               <h3 id={`${titleId}-how`} className="font-medium">
                 How Gmail works here: labels
               </h3>
@@ -236,7 +240,7 @@ export function GmailCard({ connection }: { connection: Connection }) {
               </p>
             ) : null}
             {labels.length > 0 ? (
-              <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">
+              <div className="flex flex-col gap-2 rounded-lg border-l-2 border-primary/40 bg-surface-sunken p-3 text-sm">
                 <p className="text-muted-foreground">When you save, this consent (v{part.consent.version}) is recorded:</p>
                 <p>{part.consent.text}</p>
               </div>
@@ -278,7 +282,7 @@ export function GmailCard({ connection }: { connection: Connection }) {
         ) : null}
 
         {part.source_id !== null ? (
-          <section aria-labelledby={`${titleId}-status`} className="flex flex-col gap-1 rounded-md border p-3 text-sm">
+          <section aria-labelledby={`${titleId}-status`} className="flex flex-col gap-1 rounded-lg bg-surface-sunken p-3 text-sm">
             <h3 id={`${titleId}-status`} className="font-medium">
               Sync status
             </h3>

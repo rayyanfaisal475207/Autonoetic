@@ -15,6 +15,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import { relative, syncView } from "@/lib/calendar";
@@ -84,7 +85,9 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
 
   return (
     <Card aria-labelledby={`conn-${connection.id}`}>
-      <CardHeader>
+      <CardHeader className="flex-row items-start gap-4 border-b bg-surface-sunken/50">
+        <SourceTile type="calendar" className="size-11 rounded-xl [&_svg]:size-5" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle id={`conn-${connection.id}`}>Google Calendar · {connection.display_email ?? "account"}</CardTitle>
           {connected ? <Badge tone="good">Connected</Badge> : null}
@@ -97,8 +100,9 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
             ? ` Reconnect by ${date(connection.reauth_by)}: in Testing mode Google expires access after 7 days.`
             : ""}
         </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-5 pt-5">
         {connection.status === "reauth_required" ? (
           <Alert variant="warning">
             <AlertTitle>Google access expired</AlertTitle>
@@ -112,12 +116,12 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
         ) : null}
 
         <fieldset className="flex flex-col gap-2" disabled={!connected}>
-          <legend className="mb-1 text-sm font-medium">Calendars to collect</legend>
+          <legend className="mb-1 text-caption font-semibold tracking-[0.08em] text-muted-foreground uppercase">Calendars to collect</legend>
           {connection.calendars.map((calendar) => {
             const view = syncView(calendar);
             const sync = calendar.sync;
             return (
-              <div key={calendar.calendar_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <div key={calendar.calendar_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2.5 text-sm">
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -145,7 +149,7 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
           })}
         </fieldset>
         {connected ? (
-          <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">
+          <div className="flex flex-col gap-2 rounded-lg border-l-2 border-primary/40 bg-surface-sunken p-3 text-sm">
             <p className="text-muted-foreground">
               For each calendar you select, this consent (v{connection.selection_consent.version}) is recorded:
             </p>

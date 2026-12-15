@@ -16,6 +16,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, ApiError, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import {
@@ -155,7 +156,9 @@ export function DriveCard({ connection }: { connection: Connection }) {
 
   return (
     <Card aria-labelledby={titleId}>
-      <CardHeader>
+      <CardHeader className="flex-row items-start gap-4 border-b bg-surface-sunken/50">
+        <SourceTile type="drive" className="size-11 rounded-xl [&_svg]:size-5" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle id={titleId}>Google Drive · {connection.display_email ?? "account"}</CardTitle>
           {connected && connection.drive_granted ? <Badge tone="good">Allowed</Badge> : null}
@@ -166,8 +169,9 @@ export function DriveCard({ connection }: { connection: Connection }) {
           Autonoetic reads only the files you pick in Google&apos;s file picker, never the rest of your Drive, and never
           changes them. Picked files are checked for changes every 15 minutes.
         </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-5 pt-5">
         {connection.status === "reauth_required" ? (
           <Alert variant="warning">
             <AlertTitle>Google access expired</AlertTitle>
@@ -226,7 +230,7 @@ export function DriveCard({ connection }: { connection: Connection }) {
               <p className="text-muted-foreground">To change a file&apos;s tag, pick it again with the tag you want.</p>
             </fieldset>
             {config.data ? (
-              <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">
+              <div className="flex flex-col gap-2 rounded-lg border-l-2 border-primary/40 bg-surface-sunken p-3 text-sm">
                 <p className="text-muted-foreground">
                   For each file you pick, this consent (v{config.data.consent.version}) is recorded:
                 </p>
@@ -287,7 +291,7 @@ export function DriveCard({ connection }: { connection: Connection }) {
               No files picked yet.{connection.drive_granted ? " Use Select files from Google Drive." : ""}
             </p>
           ) : (
-            <ul className="flex flex-col divide-y rounded-md border">
+            <ul className="flex flex-col divide-y rounded-lg border">
               {files.map((file) => (
                 <DriveFileRow
                   key={file.source_id}
