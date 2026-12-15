@@ -40,7 +40,10 @@ def start_neo4j(image: str = NEO4J_IMAGE) -> tuple[Any, Neo4jServer]:
     os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
     from testcontainers.community.neo4j import Neo4jContainer
 
-    password = secrets.token_urlsafe(18)
+    # Hex, not token_urlsafe: the image passes the password to `neo4j-admin dbms
+    # set-initial-password`, which reads one starting with "-" as an option and exits 64
+    # before Neo4j logs anything: about one start in 64 failed that way in CI.
+    password = secrets.token_hex(18)
     container = (
         Neo4jContainer(image, password=password)
         .with_env("NEO4J_server_memory_heap_initial__size", "256m")

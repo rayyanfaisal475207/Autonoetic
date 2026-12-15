@@ -9,7 +9,9 @@ import { UpcomingEvents } from "@/components/calendar/upcoming-events";
 import { PanelError, Pending } from "@/components/panel-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { ApiError, api, describeError, fetchMe, queryKeys, unwrap } from "@/lib/api";
 import { syncView } from "@/lib/calendar";
 import { clearReturn, returnTarget } from "@/lib/drive";
@@ -55,15 +57,18 @@ function ConnectCard({ again }: { again: boolean }) {
   const notConfigured = connect.error instanceof ApiError && connect.error.code === "service_unavailable";
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{again ? "Connect another Google account" : "Connect Google Calendar"}</CardTitle>
-        <CardDescription>
-          Read-only access to your calendar list and events. You choose which calendars are collected; nothing is
-          read before you do.
-        </CardDescription>
+      <CardHeader className="flex-row items-start gap-4">
+        <SourceTile type="calendar" className="size-11 rounded-xl [&_svg]:size-5" />
+        <div className="flex flex-col gap-1.5">
+          <CardTitle>{again ? "Connect another Google account" : "Connect Google Calendar"}</CardTitle>
+          <CardDescription>
+            Read-only access to your calendar list and events. You choose which calendars are collected; nothing is
+            read before you do.
+          </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => connect.mutate(undefined)} disabled={connect.isPending}>
+      <CardContent className="flex flex-wrap items-center gap-3 sm:pl-20">
+        <Button variant="primary" onClick={() => connect.mutate(undefined)} disabled={connect.isPending}>
           {connect.isPending ? "Opening Google…" : "Connect Google Calendar"}
         </Button>
         {connect.isError ? (
@@ -95,13 +100,10 @@ function CalendarScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
-        <p className="text-sm text-muted-foreground">
-          Connect Google Calendar read-only, choose calendars and follow their sync. Changes arrive within 15 minutes, or
-          now with Sync now.
-        </p>
-      </div>
+      <PageHeader
+        title="Calendar"
+        description="Connect Google Calendar read-only, choose calendars and follow their sync. Changes arrive within 15 minutes, or now with Sync now."
+      />
       <ReturnNotice />
       {connections.isPending ? <Pending label="Loading connections" /> : null}
       {connections.isError ? (
@@ -116,8 +118,8 @@ function CalendarScreen() {
         </>
       ) : null}
       {accounts.some((a) => a.calendars.some((c) => c.selected)) ? (
-        <section aria-labelledby="upcoming-title" className="flex flex-col gap-2">
-          <h2 id="upcoming-title" className="text-base font-semibold">
+        <section aria-labelledby="upcoming-title" className="flex flex-col gap-3">
+          <h2 id="upcoming-title" className="text-h2">
             Next 7 days
           </h2>
           <UpcomingEvents timeZone={timeZone} syncedAt={syncedAt} />

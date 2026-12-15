@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { TrustMeter } from "@/components/memory-ui/trust-meter";
 import { PanelError, Pending } from "@/components/panel-state";
 import { api, isConsentRequired, queryKeys, type Trust, unwrap } from "@/lib/api";
 import { EXPLANATION_TEXT, percent, trendText, trustText, weekLabel } from "@/lib/feedback";
@@ -13,10 +14,13 @@ function ExplanationTrust({ item }: { item: TrustItem }) {
   const name = EXPLANATION_TEXT[item.explanation_type] ?? item.explanation_type;
   const trend = trendText(item.weeks);
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h3 id={id} className="text-sm font-semibold">
-        {name}
-      </h3>
+    <section aria-labelledby={id} className="flex flex-col gap-2 rounded-lg border bg-surface-sunken/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={id} className="text-sm font-semibold">
+          {name}
+        </h3>
+        <TrustMeter value={item.trust} label="Trust" basis={trustText(item)} />
+      </div>
       <p className="text-sm">{trustText(item)}</p>
       {trend ? <p className="text-sm text-muted-foreground">{trend}</p> : null}
       {item.weeks.length ? (
@@ -68,7 +72,7 @@ export function TrustPanel() {
     return <PanelError error={trust.error} onRetry={() => void trust.refetch()} />;
   }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="grid gap-4 xl:grid-cols-2">
       {trust.data.explanation_types.map((item) => (
         <ExplanationTrust key={item.explanation_type} item={item} />
       ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Upload as UploadIcon } from "lucide-react";
+import { FolderUp, Upload as UploadIcon } from "lucide-react";
 import { useId, useRef, useState, type DragEvent } from "react";
 
 import { BatchList, useBatchUpload } from "@/components/documents/batch-upload";
@@ -114,12 +114,15 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center text-sm",
-          dragging ? "border-ring bg-accent" : "",
+          "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-card px-6 py-10 text-center text-sm transition-colors",
+          dragging ? "border-primary bg-primary-soft" : "border-border hover:border-primary/40",
         )}
       >
-        <UploadIcon aria-hidden className="size-5 text-muted-foreground" />
-        <p>Drop PDF, DOCX or TXT files, or emails saved as EML, here (up to 50 MB each, 100 at a time), or</p>
+        <span className={cn("flex size-12 items-center justify-center rounded-full transition-transform", dragging ? "scale-110 bg-primary text-primary-foreground" : "bg-primary-soft text-primary")}>
+          <FolderUp aria-hidden className="size-6" />
+        </span>
+        <p className="text-h3 font-semibold text-foreground">{dragging ? "Drop to upload" : "Drop files here"}</p>
+        <p className="max-w-md text-muted-foreground">Drop PDF, DOCX or TXT files, or emails saved as EML, here (up to 50 MB each, 100 at a time), or</p>
         <input
           ref={input}
           id={inputId}
@@ -135,12 +138,20 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
             e.target.value = "";
           }}
         />
-        <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={busy}>
+        <Button type="button" variant="primary" onClick={() => input.current?.click()} disabled={busy}>
+          <UploadIcon aria-hidden />
           {upload.isPending ? `Uploading ${file?.name ?? ""}…` : batch.running ? "Uploading…" : "Choose files"}
         </Button>
         <label htmlFor={inputId} className="sr-only">
           Upload documents
         </label>
+        <p aria-hidden className="flex flex-wrap justify-center gap-1.5 text-caption text-muted-foreground">
+          {["PDF", "DOCX", "TXT", "EML"].map((type) => (
+            <span key={type} className="rounded-sm border bg-surface-sunken px-1.5 py-0.5 font-mono">
+              {type}
+            </span>
+          ))}
+        </p>
       </div>
       <div role="status" aria-live="polite" className="text-sm">
         {upload.isSuccess && !upload.data.duplicate_of ? `Uploaded “${file?.name}”. Reading it now.` : null}

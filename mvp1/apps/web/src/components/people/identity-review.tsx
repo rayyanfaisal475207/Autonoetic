@@ -1,11 +1,17 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CircleHelp, Mail, Merge, Split } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { PanelError, Pending } from "@/components/panel-state";
+import { SourceIcon } from "@/components/memory-ui/source";
+import { PanelError } from "@/components/panel-state";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
 import { api, describeError, queryKeys, type ReviewItem, unwrap } from "@/lib/api";
 import { fetchReview, reviewReasons, sourceText } from "@/lib/people";
 
@@ -19,20 +25,45 @@ const DONE_TEXT: Record<Choice, string> = {
 
 function Person({ person, label }: { person: NonNullable<ReviewItem["first"]>; label: string }) {
   return (
-    <div className="flex flex-1 flex-col gap-1 rounded-md border p-3 text-sm">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-medium">{person.display_name}</p>
+    <div className="flex flex-1 flex-col gap-3 rounded-lg border bg-card p-4 text-sm shadow-xs">
+      <p className="text-caption font-semibold tracking-[0.08em] text-muted-foreground uppercase">{label}</p>
+      <div className="flex items-center gap-3">
+        <Avatar name={person.display_name} size="lg" className="size-11 text-sm" />
+        <p className="text-h3">{person.display_name}</p>
+      </div>
       {person.names.length > 1 ? <p>Also: {person.names.filter((n) => n !== person.display_name).join(", ")}</p> : null}
-      <p>{person.emails.length > 0 ? person.emails.join(", ") : "No email address known"}</p>
-      <p className="text-muted-foreground">From {person.source_types.map(sourceText).join(", ")}</p>
-      <Link href={`/people/${person.id}`} className="w-fit underline underline-offset-4">
+      <p className="flex items-center gap-1.5">
+        <Mail aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        {person.emails.length > 0 ? person.emails.join(", ") : "No email address known"}
+      </p>
+      <p className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+        {person.source_types.map((t) => (
+          <SourceIcon key={t} type={t} className="size-4" />
+        ))}
+        From {person.source_types.map(sourceText).join(", ")}
+      </p>
+      <Link href={`/people/${person.id}`} className="mt-auto w-fit text-small font-medium text-primary underline-offset-4 hover:underline">
         Open {person.display_name}
       </Link>
     </div>
   );
 }
 
-function Pair({ item, onAnswered }: { item: ReviewItem; onAnswered: (text: string) => void }) {
+const KEYS: Record<string, Choice> = { m: "same", s: "different", n: "not_sure" };
+
+function Pair({
+  item,
+  onAnswered,
+  position,
+  total,
+  shortcuts,
+}: {
+  item: ReviewItem;
+  onAnswered: (text: string) => void;
+  position: number;
+  total: number;
+  shortcuts: boolean;
+}) {
   const queryClient = useQueryClient();
   const answer = useMutation({
     mutationFn: (decision: Choice) =>
@@ -49,28 +80,67 @@ function Pair({ item, onAnswered }: { item: ReviewItem; onAnswered: (text: strin
       onAnswered(DONE_TEXT[decision]);
     },
   });
+  // M, S and N answer the first pair on the page; never while typing or with a modifier.
+  const { mutate, isPending } = answer;
+  useEffect(() => {
+    if (!shortcuts) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || isPending) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      const decision = KEYS[event.key.toLowerCase()];
+      if (!decision) return;
+      event.preventDefault();
+      mutate(decision);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shortcuts, mutate, isPending]);
   if (!item.first || !item.second) return null;
   const titleId = `pair-${item.id}`;
   return (
     <li>
-      <article aria-labelledby={titleId} className="flex flex-col gap-3 rounded-md border p-4">
-        <h2 id={titleId} className="text-base font-semibold">
-          Is {item.first.display_name} the same person as {item.second.display_name}?
-        </h2>
-        <div className="flex flex-col gap-3 sm:flex-row">
+      <article aria-labelledby={titleId} className="flex flex-col gap-4 rounded-xl border bg-surface-sunken/60 p-4 sm:p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id={titleId} className="text-h3">
+            Is {item.first.display_name} the same person as {item.second.display_name}?
+          </h2>
+          <span className="text-caption text-muted-foreground tabular">
+            {position} of {total}
+          </span>
+        </div>
+        <div className="relative flex flex-col gap-3 sm:flex-row">
           <Person person={item.first} label="Seen more recently" />
+          <span
+            aria-hidden
+            className="absolute top-1/2 left-1/2 hidden size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-card font-serif text-small font-semibold text-muted-foreground shadow-sm sm:flex"
+          >
+            ?
+          </span>
           <Person person={item.second} label="Known before" />
         </div>
-        <p className="text-sm">Asked because {reviewReasons(item).join(", and ")}.</p>
-        <div role="group" aria-label={`Your answer for ${item.first.display_name}`} className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={answer.isPending} onClick={() => answer.mutate("same")}>
+        <p className="flex items-start gap-2 text-sm">
+          <CircleHelp aria-hidden className="mt-0.5 size-4 shrink-0 text-state-possible" />
+          <span>Asked because {reviewReasons(item).join(", and ")}.</span>
+        </p>
+        <div role="group" aria-label={`Your answer for ${item.first.display_name}`} className="grid gap-2 sm:grid-cols-3">
+          <Button size="lg" variant="primary" disabled={answer.isPending} onClick={() => answer.mutate("same")}
+            aria-keyshortcuts={shortcuts ? "M" : undefined}>
+            <Merge aria-hidden />
             Same person
+            {shortcuts ? <Kbd aria-hidden className="ml-1 hidden bg-primary-foreground/15 text-primary-foreground sm:inline-flex">M</Kbd> : null}
           </Button>
-          <Button size="sm" variant="outline" disabled={answer.isPending} onClick={() => answer.mutate("different")}>
+          <Button size="lg" variant="outline" disabled={answer.isPending} onClick={() => answer.mutate("different")}
+            aria-keyshortcuts={shortcuts ? "S" : undefined}>
+            <Split aria-hidden />
             Different people
+            {shortcuts ? <Kbd aria-hidden className="ml-1 hidden sm:inline-flex">S</Kbd> : null}
           </Button>
-          <Button size="sm" variant="outline" disabled={answer.isPending} onClick={() => answer.mutate("not_sure")}>
+          <Button size="lg" variant="outline" disabled={answer.isPending} onClick={() => answer.mutate("not_sure")}
+            aria-keyshortcuts={shortcuts ? "N" : undefined}>
+            <CircleHelp aria-hidden />
             Not sure
+            {shortcuts ? <Kbd aria-hidden className="ml-1 hidden sm:inline-flex">N</Kbd> : null}
           </Button>
         </div>
         {answer.isError ? <p role="alert" className="text-sm text-destructive">{describeError(answer.error)}</p> : null}
@@ -86,24 +156,34 @@ export function IdentityReview() {
   const [done, setDone] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Link href="/people" className="w-fit text-sm underline underline-offset-4">People</Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Review possible duplicates</h1>
+      <div className="flex flex-col gap-2">
+        <Link href="/people" className="flex w-fit items-center gap-1 text-caption font-medium tracking-[0.08em] text-muted-foreground uppercase hover:text-foreground">
+          <ArrowLeft aria-hidden className="size-3.5" />
+          People
+        </Link>
+        <h1 className="text-h1">Review possible duplicates</h1>
         <p className="text-sm text-muted-foreground">
           These mentions might be one person. Only you decide: a shared name is never enough to merge them.
           &ldquo;Not sure&rdquo; keeps them apart and asks again in 30 days.
         </p>
       </div>
       <div aria-live="polite">{done ? <p role="status" className="text-sm">{done}</p> : null}</div>
-      {review.isPending ? <Pending label="Loading the review" /> : null}
+      {review.isPending ? <Skeleton className="h-72 w-full" /> : null}
       {review.isError ? <PanelError error={review.error} onRetry={() => void review.refetch()} /> : null}
       {review.isSuccess && review.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing to review.</p>
+        <EmptyState illustration="review" description="Nothing to review." />
       ) : null}
       {review.isSuccess && review.data.length > 0 ? (
         <ul className="flex flex-col gap-4" aria-label="Possible duplicates">
-          {review.data.map((item) => (
-            <Pair key={item.id} item={item} onAnswered={setDone} />
+          {review.data.map((item, index) => (
+            <Pair
+              key={item.id}
+              item={item}
+              onAnswered={setDone}
+              position={index + 1}
+              total={review.data.length}
+              shortcuts={index === 0}
+            />
           ))}
         </ul>
       ) : null}

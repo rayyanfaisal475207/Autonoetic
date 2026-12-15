@@ -7,6 +7,7 @@ import { PanelError, Pending } from "@/components/panel-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { api, describeError, type Profile, type ProfileUpdate, queryKeys, unwrap } from "@/lib/api";
 
 const FORMATS = [
@@ -25,8 +26,6 @@ const LANGUAGES = [
   { id: "ur-Latn", label: "Roman Urdu" },
 ] as const;
 
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function timeZones(current: string): string[] {
   let zones: string[] = [];
@@ -126,9 +125,9 @@ function ProfileFields({ profile, save }: { profile: Profile; save: ReturnType<t
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="profile-timezone">Time zone</Label>
-          <select
+          <Select
             id="profile-timezone"
-            className={selectClass}
+            
             value={draft.timezone}
             onChange={(e) => set("timezone", e.target.value)}
           >
@@ -137,13 +136,13 @@ function ProfileFields({ profile, save }: { profile: Profile; save: ReturnType<t
                 {zone}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="profile-format">Answer format</Label>
-          <select
+          <Select
             id="profile-format"
-            className={selectClass}
+            
             value={draft.preferred_format}
             onChange={(e) => set("preferred_format", e.target.value)}
           >
@@ -153,7 +152,7 @@ function ProfileFields({ profile, save }: { profile: Profile; save: ReturnType<t
                 {f.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

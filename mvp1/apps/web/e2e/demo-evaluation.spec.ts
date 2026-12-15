@@ -75,7 +75,7 @@ test("a demo evaluator sees the Demo data banner everywhere and the latest run",
 test("anyone else has no Evaluation link and the page says it is internal", async ({ page }) => {
   await mockApp(page, ME);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome, Sara" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Sara$/ })).toBeVisible();
   await expect(page.getByRole("note", { name: "Demo data" })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Evaluation" })).toHaveCount(0);
   await page.goto("/evaluation");

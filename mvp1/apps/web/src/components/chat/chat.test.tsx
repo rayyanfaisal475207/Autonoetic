@@ -115,6 +115,49 @@ describe("ChatView", () => {
     expect(screen.getByRole("button", { name: "Citation 3 (inference, uncertain): open the evidence" })).toBeInTheDocument();
   });
 
+  it("opens every source of an answer from Sources (n) and steps between them", async () => {
+    const ref = (n: number) => `0c1d1e1f-0000-4000-8000-00000000000${n}`;
+    const span = (title: string) => ({ document_id: title, title, version_no: 1, page: 1, added_at: "2026-11-20T08:00:00Z",
+      is_current_version: true, text: `${title} says so.`, highlight_start: 0, highlight_end: title.length });
+    const calls = mockApi({
+      "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
+      "GET /api/v1/chat/sessions/s1/messages": {
+        status: 200,
+        body: [
+          question,
+          answer({
+            claims: ["The midterm is on Saturday.", "It is in Hall B."],
+            citations: [
+              { claim_index: 0, evidence_kind: "chunk", evidence_ref: ref(1), source_item_id: "d1" },
+              { claim_index: 1, evidence_kind: "chunk", evidence_ref: ref(2), source_item_id: "d2" },
+            ],
+          }),
+        ],
+      },
+      [`GET /api/v1/evidence/chunk/${ref(1)}`]: { status: 200, body: { kind: "chunk", ref: ref(1), spans: [span("Syllabus")] } },
+      [`GET /api/v1/evidence/chunk/${ref(2)}`]: { status: 200, body: { kind: "chunk", ref: ref(2), spans: [span("Room list")] } },
+    });
+    // jsdom has no modal dialogs: opening one only sets the open attribute.
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    const user = userEvent.setup();
+    renderWithQuery(<ChatView />);
+    await user.click(await screen.findByRole("button", { name: "Sources (2)" }));
+    const drawer = await screen.findByRole("dialog", { name: "Evidence · Citation 1" });
+    expect(await within(drawer).findByText("Syllabus", { selector: "mark" })).toBeInTheDocument();
+    expect(within(drawer).getByText("1 of 2 sources")).toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: "Previous source" })).toBeDisabled();
+    await user.click(within(drawer).getByRole("button", { name: "Next source" }));
+    expect(await within(drawer).findByText("Room list", { selector: "mark" })).toBeInTheDocument();
+    expect(within(drawer).getByRole("heading", { name: "Evidence · Citation 2" })).toBeInTheDocument();
+    // each source is fetched when shown, one request each
+    expect(calls.filter((c) => c.path.startsWith("/api/v1/evidence/")).map((c) => c.path)).toEqual([
+      `/api/v1/evidence/chunk/${ref(1)}`,
+      `/api/v1/evidence/chunk/${ref(2)}`,
+    ]);
+  });
+
   it("shows an abstention as an answer style with the action that would help, and no chips", async () => {
     mockApi({
       "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },

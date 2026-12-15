@@ -1,13 +1,34 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AlertTriangle,
+  BookOpen,
+  Check,
+  Library,
+  Loader2,
+  MessagesSquare,
+  Pencil,
+  Plug,
+  RefreshCw,
+  Route,
+  SendHorizontal,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
 
+import { LogoMark } from "@/components/brand/logo";
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
 import { ExplanationPanel } from "@/components/chat/explanation-panel";
 import { UndoRating } from "@/components/feedback/undo-rating";
 import { InfoTypeBadge, Markers } from "@/components/memory/info-type";
+import { AbstainCard } from "@/components/memory-ui/abstain-card";
+import { CitationChip } from "@/components/memory-ui/citation-chip";
 import { PanelError, Pending } from "@/components/panel-state";
 import {
   AlertDialog,
@@ -18,9 +39,12 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import { api, type ChatMessage, describeError, type FeedbackOut, queryKeys, sendFeedback, unwrap } from "@/lib/api";
 import { abstention, askStream, regenerateStream, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
 import { disclosureText } from "@/lib/explanation";
@@ -83,19 +107,34 @@ function Chips({
           const n = numbering.get(c.ref) ?? 0;
           const about = describeCited(c);
           return (
-            <button
+            <CitationChip
               key={c.ref}
-              type="button"
+              label={n}
+              sourceType={c.kind === "calendar_event" ? "calendar" : null}
               onClick={() => onOpen(c.ref, c.kind, `Citation ${n}`)}
               aria-label={`Citation ${n}${about ? ` (${about})` : ""}: open the evidence`}
-              className="mx-0.5 inline-flex min-w-6 items-center justify-center rounded border px-1 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {n}
-            </button>
+              className="mx-0.5"
+            />
           );
         })}
     </>
   );
+}
+
+/** Every citation of one answer, in the order they are numbered: the inspector steps through them. */
+function citationTargets(message: ChatMessage): EvidenceTarget[] {
+  const seen = new Map<string, EvidenceTarget>();
+  for (const c of message.citations) {
+    if (!seen.has(c.evidence_ref)) {
+      seen.set(c.evidence_ref, {
+        ref: c.evidence_ref,
+        kind: c.evidence_kind as Kind,
+        label: `Citation ${seen.size + 1}`,
+        messageId: message.id,
+      });
+    }
+  }
+  return [...seen.values()];
 }
 
 function Feedback({ messageId }: { messageId: string }) {
@@ -111,8 +150,11 @@ function Feedback({ messageId }: { messageId: string }) {
   });
   if (sent) {
     return (
-      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-        <p role="status">Thanks for the feedback.</p>
+      <div className="flex flex-wrap items-center gap-1 text-small text-muted-foreground">
+        <p role="status" className="flex items-center gap-1">
+          <Check aria-hidden className="size-4 text-state-current" />
+          Thanks for the feedback.
+        </p>
         <UndoRating
           rating={sent}
           what="this answer"
@@ -125,13 +167,15 @@ function Feedback({ messageId }: { messageId: string }) {
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-      {undone ? <p role="status">{undone}</p> : null}
-      <span id={`useful-${messageId}`}>Was this useful?</span>
+    <div className="flex flex-wrap items-center gap-1 text-small text-muted-foreground">
+      {undone ? <p role="status" className="mr-1">{undone}</p> : null}
+      <span id={`useful-${messageId}`} className="mr-0.5">Was this useful?</span>
       <Button size="sm" variant="ghost" aria-describedby={`useful-${messageId}`} onClick={() => useful.mutate("relevant")}>
+        <ThumbsUp aria-hidden />
         Yes
       </Button>
       <Button size="sm" variant="ghost" aria-describedby={`useful-${messageId}`} onClick={() => useful.mutate("not_relevant")}>
+        <ThumbsDown aria-hidden />
         No
       </Button>
       {useful.isError ? <span role="alert" className="text-destructive">{describeError(useful.error)}</span> : null}
@@ -142,27 +186,41 @@ function Feedback({ messageId }: { messageId: string }) {
 function Abstained({ reason }: { reason: string | null | undefined }) {
   const view = abstention(reason);
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-dashed p-3 text-sm">
-      <p>{view.text}</p>
-      {view.action ? (
-        <Link href={view.action.href} className="w-fit text-sm underline underline-offset-4">
-          {view.action.label}
-        </Link>
-      ) : null}
-    </div>
+    <AbstainCard
+      title={view.text}
+      actions={
+        view.action ? (
+          <>
+            <Link href={view.action.href} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Upload aria-hidden />
+              {view.action.label}
+            </Link>
+            {view.action.href === "/documents" ? (
+              <Link href="/connections" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                <Plug aria-hidden />
+                Connect a source
+              </Link>
+            ) : null}
+          </>
+        ) : null
+      }
+    />
   );
 }
 
-type Open = (ref: string, kind: Kind, label: string, messageId?: string) => void;
+type Open = (target: EvidenceTarget, siblings: EvidenceTarget[]) => void;
 type Explain = (messageId: string) => void;
 
 /** Missing access, stale, conflicting: under the answer and never collapsed (wireframe §5). */
 function Disclosures({ codes }: { codes: string[] | undefined }) {
   if (!codes?.length) return null;
   return (
-    <ul aria-label="About this answer" className="flex flex-col gap-1 text-xs text-warning">
+    <ul aria-label="About this answer" className="flex flex-col gap-1 rounded-lg bg-state-possible-soft px-3 py-2 text-small text-foreground">
       {codes.map((code) => (
-        <li key={code}>{disclosureText(code)}</li>
+        <li key={code} className="flex gap-2">
+          <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-state-possible" />
+          {disclosureText(code)}
+        </li>
       ))}
     </ul>
   );
@@ -180,30 +238,50 @@ function Answer({
   onRegenerate?: () => void;
 }) {
   const explainable = message.status === "answered" || message.status === "abstained";
+  const grounded = message.status !== "redacted" && message.status !== "abstained" && message.status !== "error";
+  const targets = grounded ? citationTargets(message) : [];
   return (
-    <div className="flex flex-col gap-2">
-      {message.regenerated_from ? <p className="text-xs text-muted-foreground">Regenerated answer</p> : null}
-      <AnswerBody message={message} onOpen={onOpen} />
+    <div className="flex flex-col gap-3">
+      {message.regenerated_from ? (
+        <Badge className="w-fit">
+          <RefreshCw aria-hidden />
+          Regenerated answer
+        </Badge>
+      ) : null}
+      <AnswerBody message={message} targets={targets} onOpen={onOpen} />
       <Disclosures codes={message.disclosures} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-2 border-t border-border/70 pt-2">
         {explainable ? (
           <Button size="sm" variant="ghost" className="w-fit" onClick={() => onExplain(message.id)}>
+            <Route aria-hidden />
             Why this answer?
           </Button>
         ) : null}
+        {targets.length ? (
+          <Button size="sm" variant="ghost" className="w-fit" onClick={() => onOpen(targets[0]!, targets)}>
+            <Library aria-hidden />
+            Sources ({targets.length})
+          </Button>
+        ) : null}
         {onRegenerate ? (
-          <Button size="sm" variant="outline" className="w-fit" onClick={onRegenerate}>
+          <Button size="sm" variant="ghost" className="w-fit" onClick={onRegenerate}>
+            <RefreshCw aria-hidden />
             Regenerate
           </Button>
+        ) : null}
+        {grounded ? (
+          <div className="ml-auto">
+            <Feedback messageId={message.id} />
+          </div>
         ) : null}
       </div>
     </div>
   );
 }
 
-function AnswerBody({ message, onOpen }: { message: ChatMessage; onOpen: Open }) {
+function AnswerBody({ message, targets, onOpen }: { message: ChatMessage; targets: EvidenceTarget[]; onOpen: Open }) {
   if (message.status === "redacted") {
-    return <p className="text-sm text-muted-foreground">{message.content}</p>;
+    return <p className="text-sm text-muted-foreground italic">{message.content}</p>;
   }
   if (message.status === "abstained") return <Abstained reason={message.reason_code} />;
   if (message.status === "error") {
@@ -221,24 +299,89 @@ function AnswerBody({ message, onOpen }: { message: ChatMessage; onOpen: Open })
   const claims = message.claims.length ? message.claims : [message.content];
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm leading-relaxed">
-        {claims.map((claim, index) => (
-          <span key={index}>
-            {claim}
-            <Chips
-              claim={index}
-              citations={citations}
-              numbering={numbering}
-              onOpen={(ref, kind, label) => onOpen(ref, kind, label, message.id)}
-            />
-            <ClaimLabels cited={citations.filter((c) => c.claim === index)} />{" "}
-          </span>
-        ))}
+      <p className="text-answer text-foreground">
+        {claims.map((claim, index) => {
+          const cited = citations.filter((c) => c.claim === index);
+          // A hedged statement is never styled like a fact (wireframe rule 1).
+          const hedged = cited.some((c) => c.markers?.includes("uncertain"));
+          return (
+            <span key={index}>
+              <span className={hedged ? "underline decoration-state-possible decoration-dotted underline-offset-4" : undefined}>
+                {claim}
+              </span>
+              <Chips
+                claim={index}
+                citations={citations}
+                numbering={numbering}
+                onOpen={(ref) => onOpen(targets.find((t) => t.ref === ref)!, targets)}
+              />
+              <ClaimLabels cited={cited} />{" "}
+            </span>
+          );
+        })}
       </p>
       {message.grounding === "partial" ? (
-        <p className="text-xs text-warning">Some statements were left out because your sources didn&apos;t support them.</p>
+        <p className="text-small text-muted-foreground">Some statements were left out because your sources didn&apos;t support them.</p>
       ) : null}
-      <Feedback messageId={message.id} />
+    </div>
+  );
+}
+
+const STEPS: { stage: Stage; label: string }[] = [
+  { stage: "retrieving", label: "Finding evidence" },
+  { stage: "checking_evidence", label: "Checking claims" },
+  { stage: "generating", label: "Writing" },
+  { stage: "verifying", label: "Verifying" },
+];
+
+/** Where a streaming answer is, as steps: a wait reads as work, not as a stall (plan §7.3). The
+ * words are in the status line below; this is the picture of it. */
+function StageSteps({ stage }: { stage: Stage }) {
+  const at = STEPS.findIndex((s) => s.stage === stage);
+  return (
+    <ol aria-hidden className="flex flex-wrap items-center gap-1.5 text-caption">
+      {STEPS.map((step, index) => (
+        <li key={step.stage} className="flex items-center gap-1.5">
+          {index > 0 ? <span className="h-px w-4 bg-border" /> : null}
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5",
+              index < at && "bg-state-current-soft text-state-current",
+              index === at && "bg-primary-soft text-primary-soft-foreground",
+              index > at && "text-muted-foreground",
+            )}
+          >
+            {index < at ? <Check className="size-3" /> : null}
+            {index === at ? <span className="size-1.5 animate-pulse rounded-full bg-primary" /> : null}
+            {step.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function UserMessage({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <span className="sr-only">You</span>
+      <p className="max-w-[85%] rounded-2xl rounded-br-md bg-primary-soft px-4 py-2.5 text-sm whitespace-pre-wrap text-primary-soft-foreground">
+        {children}
+      </p>
+    </div>
+  );
+}
+
+function AssistantMessage({ children, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div className="flex gap-3">
+      <span aria-hidden className="mt-0.5 hidden size-8 shrink-0 items-center justify-center rounded-full border bg-card shadow-xs sm:flex">
+        <LogoMark className="size-5 text-primary" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2" {...props}>
+        <span className="text-caption font-medium text-muted-foreground">Autonoetic</span>
+        {children}
+      </div>
     </div>
   );
 }
@@ -266,16 +409,15 @@ function Thread({
   const last = messages.data?.at(-1);
   const regenerable = last && last.role === "assistant" && last.status !== "redacted" ? last.id : null;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {messages.isPending && sessionId ? <Pending label="Loading the conversation" /> : null}
       {messages.isError ? <PanelError error={messages.error} onRetry={() => void messages.refetch()} title="The conversation couldn't load" /> : null}
-      {(messages.data ?? []).map((message) => (
-        <div key={message.id} className={cn("flex flex-col gap-1", message.role === "user" ? "items-end" : "items-start")}>
-          <span className="text-xs font-medium text-muted-foreground">{message.role === "user" ? "You" : "Autonoetic"}</span>
-          {message.role === "user" ? (
-            <p className="max-w-[80%] rounded-md bg-muted px-3 py-2 text-sm">{message.content}</p>
-          ) : (
-            <div className="max-w-[90%]">
+      {(messages.data ?? []).map((message) =>
+        message.role === "user" ? (
+          <UserMessage key={message.id}>{message.content}</UserMessage>
+        ) : (
+          <AssistantMessage key={message.id}>
+            <div className="rounded-xl border bg-card px-5 pt-4 pb-2 shadow-xs">
               <Answer
                 message={message}
                 onOpen={onOpen}
@@ -283,27 +425,29 @@ function Thread({
                 onRegenerate={onRegenerate && message.id === regenerable && !live ? () => onRegenerate(message.id) : undefined}
               />
             </div>
-          )}
-        </div>
-      ))}
+          </AssistantMessage>
+        ),
+      )}
       {live ? (
-        <div className="flex flex-col gap-3">
-          {live.regenerating ? null : (
-            <div className="flex flex-col items-end gap-1">
-              <span className="text-xs font-medium text-muted-foreground">You</span>
-              <p className="max-w-[80%] rounded-md bg-muted px-3 py-2 text-sm">{live.question}</p>
-            </div>
-          )}
-          <div className="flex flex-col gap-1" aria-live="polite" aria-busy={!live.abstained && !live.error}>
-            <span className="text-xs font-medium text-muted-foreground">Autonoetic</span>
+        <>
+          {live.regenerating ? null : <UserMessage>{live.question}</UserMessage>}
+          <AssistantMessage aria-live="polite" aria-busy={!live.abstained && !live.error}>
             {live.error ? <p role="alert" className="text-sm text-destructive">{live.error}</p> : null}
             {live.abstained ? <Abstained reason={live.abstained} /> : null}
-            {live.claims.length ? <p className="text-sm leading-relaxed">{live.claims.join(" ")}</p> : null}
-            {!live.error && !live.abstained && live.stage ? (
-              <p role="status" className="text-sm text-muted-foreground">{STAGE_TEXT[live.stage]}</p>
+            {!live.error && !live.abstained && live.stage ? <StageSteps stage={live.stage} /> : null}
+            {live.claims.length ? (
+              <p className="text-answer text-foreground">
+                {live.claims.join(" ")}
+                {!live.error && !live.abstained ? (
+                  <span aria-hidden className="ml-0.5 inline-block h-4 w-0.5 animate-pulse rounded-full bg-primary align-middle" />
+                ) : null}
+              </p>
             ) : null}
-          </div>
-        </div>
+            {!live.error && !live.abstained && live.stage ? (
+              <p role="status" className="text-small text-muted-foreground">{STAGE_TEXT[live.stage]}</p>
+            ) : null}
+          </AssistantMessage>
+        </>
       ) : null}
     </div>
   );
@@ -338,7 +482,7 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
     },
   });
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-10 flex-wrap items-center gap-2 border-b pb-3">
       {editing ? (
         <form
           className="flex flex-wrap items-center gap-2"
@@ -357,7 +501,7 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
             autoFocus
-            className="w-64"
+            className="h-9 w-64"
           />
           <Button type="submit" size="sm" disabled={rename.isPending || !title.trim()}>
             Save
@@ -376,7 +520,8 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
         </form>
       ) : (
         <>
-          <h2 className="text-base font-medium">{session.title}</h2>
+          <MessagesSquare aria-hidden className="size-4 text-muted-foreground" />
+          <h2 className="mr-auto min-w-0 truncate text-h3">{session.title}</h2>
           <Button
             size="sm"
             variant="ghost"
@@ -385,10 +530,12 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
               setEditing(true);
             }}
           >
-            Rename
+            <Pencil aria-hidden />
+            <span className="max-sm:sr-only">Rename</span>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
-            Delete
+            <Trash2 aria-hidden />
+            <span className="max-sm:sr-only">Delete</span>
           </Button>
         </>
       )}
@@ -413,15 +560,23 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
   );
 }
 
+/** Questions to start from: a click puts one in the composer, and nothing is sent until Send. */
+const SUGGESTED = ["When is my next deadline?", "What's on my calendar this week?", "What did I agree to do?"];
+
 export function ChatView() {
   const queryClient = useQueryClient();
   const sessions = useQuery({ queryKey: queryKeys.chatSessions, queryFn: () => unwrap(api().GET("/api/v1/chat/sessions")) });
   const [selected, setSelected] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  // Home's Ask bar and the command palette open Chat with ?q=: the question waits in the
+  // composer; nothing is sent until the user presses Send.
+  const params = useSearchParams();
+  const [draft, setDraft] = useState(() => params?.get("q") ?? "");
   const [live, setLive] = useState<Live | null>(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<EvidenceTarget | null>(null);
+  const [siblings, setSiblings] = useState<EvidenceTarget[]>([]);
   const [explained, setExplained] = useState<string | null>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const current = sessions.data?.find((s) => s.id === selected) ?? sessions.data?.at(-1) ?? null;
   const sessionId = current?.id ?? null;
 
@@ -482,40 +637,72 @@ export function ChatView() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Chat</h1>
-        <p className="text-sm text-muted-foreground">
-          Ask about your documents and calendar. Every answer cites its evidence, or says what is missing.
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
+      <PageHeader
+        title="Chat"
+        description="Ask about your documents and calendar. Every answer cites its evidence, or says what is missing."
+      />
       {sessions.isError ? <PanelError error={sessions.error} onRetry={() => void sessions.refetch()} title="Conversations couldn't load" /> : null}
       {sessions.data && sessions.data.length > 1 ? (
-        <nav aria-label="Conversations" className="flex flex-wrap gap-2">
+        <nav aria-label="Conversations" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
           {sessions.data.map((s) => (
-            <Button key={s.id} size="sm" variant={s.id === sessionId ? "default" : "outline"} aria-current={s.id === sessionId ? "page" : undefined}
-              onClick={() => setSelected(s.id)}>
-              {s.title}
-            </Button>
+            <button
+              key={s.id}
+              type="button"
+              aria-current={s.id === sessionId ? "page" : undefined}
+              onClick={() => setSelected(s.id)}
+              className={cn(
+                "inline-flex h-8 max-w-56 shrink-0 items-center truncate rounded-full border px-3 text-small font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                s.id === sessionId
+                  ? "border-primary/30 bg-primary-soft text-primary-soft-foreground"
+                  : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <span className="truncate">{s.title}</span>
+            </button>
           ))}
         </nav>
       ) : null}
-      <section aria-label="Conversation" className="flex min-h-48 flex-col gap-4 rounded-md border p-4">
+      <section aria-label="Conversation" className="flex min-h-48 flex-col gap-6">
         {current ? <ConversationBar key={current.id} session={current} onDeleted={() => setSelected(null)} /> : null}
         {sessionId === null && !live ? (
-          <p className="text-sm text-muted-foreground">No questions yet. Try “When is my next deadline?”</p>
+          <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed bg-surface-sunken/60 px-6 py-10 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft">
+              <BookOpen aria-hidden className="size-6 text-primary" />
+            </span>
+            <p className="max-w-sm text-sm text-muted-foreground">No questions yet. Try “When is my next deadline?”</p>
+            <ul aria-label="Suggested questions" className="flex flex-wrap justify-center gap-2">
+              {SUGGESTED.map((question) => (
+                <li key={question}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraft(question);
+                      composer.current?.focus();
+                    }}
+                    className="rounded-full border bg-card px-3 py-1.5 text-small text-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {question}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <Thread
             sessionId={sessionId}
             live={live}
-            onOpen={(ref, kind, label, messageId) => setTarget({ ref, kind, label, messageId })}
+            onOpen={(evidence, all) => {
+              setSiblings(all);
+              setTarget(evidence);
+            }}
             onExplain={setExplained}
             onRegenerate={busy ? null : (messageId) => void regenerate(messageId)}
           />
         )}
       </section>
       <form
-        className="flex flex-col gap-2"
+        className="sticky bottom-4 z-10 flex flex-col gap-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           const question = draft.trim();
@@ -524,10 +711,13 @@ export function ChatView() {
           void ask(question);
         }}
       >
-        <Label htmlFor="question">Your question</Label>
-        <div className="flex gap-2">
+        <Label htmlFor="question" className="sr-only">
+          Your question
+        </Label>
+        <div className="flex items-end gap-2 rounded-xl border bg-card p-2 shadow-md transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/25">
           <textarea
             id="question"
+            ref={composer}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -536,25 +726,31 @@ export function ChatView() {
                 e.currentTarget.form?.requestSubmit();
               }
             }}
-            rows={2}
+            rows={1}
             maxLength={2000}
             placeholder="Ask about your documents and calendar…"
-            className="flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+            aria-describedby="question-hint"
+            className="max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-answer [field-sizing:content] placeholder:text-muted-foreground focus-visible:outline-none"
           />
           <Button type="submit" disabled={busy || !draft.trim()}>
+            {busy ? <Loader2 aria-hidden className="animate-spin" /> : <SendHorizontal aria-hidden />}
             {busy ? "Answering…" : "Send"}
           </Button>
         </div>
+        <p id="question-hint" className="hidden px-2 text-caption text-muted-foreground sm:block">
+          <Kbd>Enter</Kbd> to send · <Kbd>Shift</Kbd> + <Kbd>Enter</Kbd> for a new line
+        </p>
       </form>
       <ExplanationPanel
         messageId={explained}
         onClose={() => setExplained(null)}
         onOpenEvidence={(evidence) => {
           setExplained(null);
+          setSiblings([]);
           setTarget(evidence);
         }}
       />
-      <EvidenceDrawer target={target} onClose={() => setTarget(null)} />
+      <EvidenceDrawer target={target} siblings={siblings} onNavigate={setTarget} onClose={() => setTarget(null)} />
     </div>
   );
 }

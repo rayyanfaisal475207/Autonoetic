@@ -9,7 +9,9 @@ import { DriveCard } from "@/components/connections/drive-card";
 import { GmailCard } from "@/components/connections/gmail-card";
 import { PanelError, Pending } from "@/components/panel-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { api, queryKeys, unwrap } from "@/lib/api";
 import { driveFileView } from "@/lib/drive";
 import { gmailView } from "@/lib/gmail";
@@ -57,16 +59,18 @@ function ConnectionsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Connections</h1>
-        <p className="text-sm text-muted-foreground">
-          Google Drive files and Gmail labels you choose, with their sync status. Google Calendar is on the{" "}
-          <Link href="/calendar" className="underline underline-offset-4">
-            Calendar
-          </Link>{" "}
-          screen.
-        </p>
-      </div>
+      <PageHeader
+        title="Connections"
+        description={
+          <>
+            Google Drive files and Gmail labels you choose, with their sync status. Google Calendar is on the{" "}
+            <Link href="/calendar" className="font-medium text-primary underline-offset-4 hover:underline">
+              Calendar
+            </Link>{" "}
+            screen.
+          </>
+        }
+      />
       <ReturnNotice />
       {connections.isPending ? <Pending label="Loading connections" /> : null}
       {connections.isError ? (
@@ -74,11 +78,17 @@ function ConnectionsScreen() {
       ) : null}
       {connections.isSuccess && google.length === 0 ? (
         <Card>
-          <CardHeader>
-            <CardTitle>Google Drive and Gmail</CardTitle>
-            <CardDescription>Drive and Gmail are added to your Google connection, so connect Google first.</CardDescription>
+          <CardHeader className="flex-row items-start gap-4">
+            <span className="flex shrink-0 gap-1.5">
+              <SourceTile type="drive" className="size-11 rounded-xl [&_svg]:size-5" />
+              <SourceTile type="email" className="size-11 rounded-xl [&_svg]:size-5" />
+            </span>
+            <div className="flex flex-col gap-1.5">
+              <CardTitle>Google Drive and Gmail</CardTitle>
+              <CardDescription>Drive and Gmail are added to your Google connection, so connect Google first.</CardDescription>
+            </div>
           </CardHeader>
-          <CardContent className="text-sm">
+          <CardContent className="text-sm sm:pl-[8.5rem]">
             <Link href="/calendar" className="font-medium underline underline-offset-4">
               Connect Google on the Calendar screen
             </Link>

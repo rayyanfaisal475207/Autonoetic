@@ -1,6 +1,21 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CircleHelp,
+  ClipboardList,
+  FileText,
+  GitCompareArrows,
+  History,
+  Lock,
+  MessageSquareText,
+  Milestone,
+  Target,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 
@@ -9,8 +24,14 @@ import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-
 import { PanelError, Pending } from "@/components/panel-state";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { StateBadge } from "@/components/memory-ui/state-badge";
+import { initials, nameHue } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { ApiError, describeError } from "@/lib/api";
 import {
   type BriefCitation,
@@ -42,7 +63,7 @@ interface Chips {
 function Cites({ ids, chips }: { ids: readonly string[] | undefined; chips: Chips }) {
   if (!ids || ids.length === 0) return null;
   return (
-    <span className="ml-1 inline-flex flex-wrap gap-1 align-baseline">
+    <span className="ml-1 inline-flex flex-wrap gap-1 align-[0.1em]">
       {ids.map((id) => {
         const n = chips.numbers.get(id) ?? 0;
         const c = chips.citations.get(id);
@@ -56,9 +77,19 @@ function Cites({ ids, chips }: { ids: readonly string[] | undefined; chips: Chip
             onClick={() =>
               chips.open({ kind: (c?.kind ?? "chunk") as EvidenceTarget["kind"], ref: id, label: `Citation ${n}` })
             }
-            className="rounded border px-1 text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className={cn(
+              "inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-[5px] border px-1 text-[0.6875rem] leading-none font-semibold tabular transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              c?.history
+                ? "border-state-earlier/30 bg-state-earlier-soft text-state-earlier hover:border-state-earlier"
+                : "border-evidence/30 bg-evidence-soft text-evidence hover:border-evidence hover:bg-evidence hover:text-card",
+            )}
           >
-            {`⟦${n}${c?.history ? " earlier" : ""}⟧`}
+            {/* The brackets stay in the text (and in copies of it); only the number is drawn. */}
+            <span className="sr-only">⟦</span>
+            {c?.history ? <History aria-hidden className="size-3" /> : null}
+            {n}
+            {c?.history ? " earlier" : ""}
+            <span className="sr-only">⟧</span>
           </button>
         );
       })}
@@ -66,33 +97,62 @@ function Cites({ ids, chips }: { ids: readonly string[] | undefined; chips: Chip
   );
 }
 
-function Section({ title, children, empty }: { title: string; children: ReactNode; empty?: boolean }) {
+function Section({
+  title,
+  icon: Icon,
+  children,
+  empty,
+}: {
+  title: string;
+  icon: LucideIcon;
+  children: ReactNode;
+  empty?: boolean;
+}) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-1">
-      <h2 id={id} className="text-base font-semibold">
+    <section aria-labelledby={id} className="flex flex-col gap-2.5 border-t pt-5 first:border-t-0 first:pt-0">
+      <h2 id={id} className="flex items-center gap-2 text-h3 text-foreground">
+        <Icon aria-hidden className="size-4 text-primary" />
         {title}
       </h2>
-      {empty ? <p className="text-sm text-muted-foreground">Nothing found in your sources.</p> : children}
+      {empty ? <p className="text-sm text-muted-foreground italic">Nothing found in your sources.</p> : children}
     </section>
   );
 }
+
+/** Initials drawn by CSS, so they are not part of the item's text. */
+function Initials({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      data-initials={initials(name)}
+      style={{ ["--avatar-hue" as string]: nameHue(name) }}
+      className={cn(
+        "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-semibold before:content-[attr(data-initials)]",
+        "bg-[oklch(0.93_0.04_var(--avatar-hue))] text-[oklch(0.4_0.1_var(--avatar-hue))] dark:bg-[oklch(0.33_0.06_var(--avatar-hue))] dark:text-[oklch(0.9_0.06_var(--avatar-hue))]",
+        className,
+      )}
+    />
+  );
+}
+
 
 function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?: string }) {
   const b = out.brief;
   const names = new Map((b.participants ?? []).map((p) => [p.entity_id, p.display_name]));
   return (
-    <div className="flex flex-col gap-4">
-      <Section title="Purpose" empty={!b.meeting_purpose}>
-        <p className="text-sm">
+    <div className="flex flex-col gap-5">
+      <Section title="Purpose" icon={Target} empty={!b.meeting_purpose}>
+        <p className="text-answer">
           {b.meeting_purpose?.text}
           <Cites ids={b.meeting_purpose?.evidence_ids} chips={chips} />
         </p>
       </Section>
-      <Section title="Participants" empty={(b.participants ?? []).length === 0}>
-        <ul className="flex flex-col gap-1 text-sm">
+      <Section title="Participants" icon={Users} empty={(b.participants ?? []).length === 0}>
+        <ul className="grid gap-2 text-sm sm:grid-cols-2">
           {(b.participants ?? []).map((p) => (
-            <li key={p.entity_id}>
+            <li key={p.entity_id} className="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2">
+              <Initials name={p.display_name} />
               <span className="font-medium">{p.display_name}</span>
               {p.role_context ? ` — ${p.role_context}` : ""}
               <Cites ids={p.evidence_ids} chips={chips} />
@@ -100,15 +160,15 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
           ))}
         </ul>
       </Section>
-      <Section title="Project state" empty={!b.project_state}>
-        <p className="text-sm">
+      <Section title="Project state" icon={Milestone} empty={!b.project_state}>
+        <p className="text-answer">
           {b.project_state?.summary}
           <Cites ids={b.project_state?.evidence_ids} chips={chips} />
         </p>
         {(b.project_state?.milestones ?? []).length > 0 ? (
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-col gap-1.5 text-sm">
             {b.project_state!.milestones!.map((m) => (
-              <li key={`${m.title}-${m.due ?? ""}`}>
+              <li key={`${m.title}-${m.due ?? ""}`} className="flex flex-wrap items-baseline gap-x-1 before:mr-1 before:inline-block before:size-1.5 before:translate-y-[-1px] before:rounded-full before:bg-primary/60">
                 {m.title}
                 {m.due ? `, ${dueText(m.due, timeZone)}` : ""}
                 <Cites ids={m.evidence_ids} chips={chips} />
@@ -117,23 +177,27 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
           </ul>
         ) : null}
       </Section>
-      <Section title={`Changes since ${dueText(out.window_start.slice(0, 10))}`} empty={(b.changes_since_last ?? []).length === 0}>
-        <ul className="flex flex-col gap-1 text-sm">
+      <Section
+        title={`Changes since ${dueText(out.window_start.slice(0, 10))}`}
+        icon={GitCompareArrows}
+        empty={(b.changes_since_last ?? []).length === 0}
+      >
+        <ul className="flex flex-col gap-2 text-sm">
           {(b.changes_since_last ?? []).map((c) => (
-            <li key={c.after_version_id}>
+            <li key={c.after_version_id} className="rounded-lg border-l-2 border-state-earlier/50 bg-surface-sunken px-3 py-2 text-answer">
               {c.description}
               <Cites ids={c.evidence_ids} chips={chips} />
             </li>
           ))}
         </ul>
       </Section>
-      <Section title="Commitments" empty={(b.commitments ?? []).length === 0}>
-        <ul className="flex flex-col gap-1 text-sm">
+      <Section title="Commitments" icon={ClipboardList} empty={(b.commitments ?? []).length === 0}>
+        <ul className="flex flex-col gap-2 text-sm">
           {(b.commitments ?? []).map((c, i) => {
             const owner = c.uncertain || !c.owner_entity_id ? null : names.get(c.owner_entity_id);
             return (
-              <li key={c.commitment_id ?? i} className="flex flex-wrap items-baseline gap-x-1">
-                {c.uncertain || !c.owner_entity_id ? <Badge tone="warning">Owner unclear</Badge> : null}
+              <li key={c.commitment_id ?? i} className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                {c.uncertain || !c.owner_entity_id ? <StateBadge state="possible">Owner unclear</StateBadge> : null}
                 <span>
                   {owner ? `${owner}: ` : ""}
                   {c.action}
@@ -145,18 +209,18 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
           })}
         </ul>
       </Section>
-      <Section title="Deadlines" empty={(b.deadlines ?? []).length === 0}>
-        <ul className="flex flex-col gap-1 text-sm">
+      <Section title="Deadlines" icon={CalendarClock} empty={(b.deadlines ?? []).length === 0}>
+        <ul className="flex flex-col gap-1.5 text-sm">
           {(b.deadlines ?? []).map((d) => (
-            <li key={`${d.subject}-${d.due}`}>
+            <li key={`${d.subject}-${d.due}`} className="tabular">
               {d.subject}: {dueText(d.due, timeZone)}
               <Cites ids={d.evidence_ids} chips={chips} />
             </li>
           ))}
         </ul>
       </Section>
-      <Section title="Documents to review" empty={(b.documents_to_review ?? []).length === 0}>
-        <ul className="flex flex-col gap-1 text-sm">
+      <Section title="Documents to review" icon={FileText} empty={(b.documents_to_review ?? []).length === 0}>
+        <ul className="flex flex-col gap-1.5 text-sm">
           {(b.documents_to_review ?? []).map((d) => (
             <li key={d.document_version_id}>
               {d.why}
@@ -165,8 +229,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
           ))}
         </ul>
       </Section>
-      <Section title="Talking points" empty={(b.talking_points ?? []).length === 0}>
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+      <Section title="Talking points" icon={MessageSquareText} empty={(b.talking_points ?? []).length === 0}>
+        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm marker:text-primary/60">
           {(b.talking_points ?? []).map((t) => (
             <li key={t.text}>
               {t.text}
@@ -175,8 +239,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
           ))}
         </ul>
       </Section>
-      <Section title="Questions" empty={(b.questions ?? []).length === 0}>
-        <ul className="flex flex-col gap-1 text-sm">
+      <Section title="Questions" icon={CircleHelp} empty={(b.questions ?? []).length === 0}>
+        <ul className="flex flex-col gap-1.5 text-sm">
           {(b.questions ?? []).map((q) => (
             <li key={q.text}>
               {q.text}
@@ -190,8 +254,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
         </ul>
       </Section>
       {b.narrative ? (
-        <Section title="In short">
-          <p className="text-sm">
+        <Section title="In short" icon={MessageSquareText}>
+          <p className="text-answer">
             {b.narrative.text}
             <Cites ids={b.narrative.evidence_ids} chips={chips} />
           </p>
@@ -205,8 +269,9 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
 function NotUsed({ out }: { out: BriefOut }) {
   const missing = out.brief.missing_access ?? [];
   return (
-    <section aria-labelledby="not-used-title" className="flex flex-col gap-1 rounded-md border p-4">
-      <h2 id="not-used-title" className="text-base font-semibold">
+    <section aria-labelledby="not-used-title" className="flex flex-col gap-2 rounded-xl border border-dashed bg-surface-sunken/60 p-5">
+      <h2 id="not-used-title" className="flex items-center gap-2 text-h3">
+        <Lock aria-hidden className="size-4 text-state-excluded" />
         Not used in this brief
       </h2>
       {missing.length === 0 ? (
@@ -214,16 +279,18 @@ function NotUsed({ out }: { out: BriefOut }) {
       ) : (
         <ul className="flex flex-col gap-1 text-sm">
           {missing.map((m) => (
-            <li key={`${m.source_type}-${m.reason}-${m.detail ?? ""}`}>{missingText(m)}</li>
+            <li key={`${m.source_type}-${m.reason}-${m.detail ?? ""}`} className="text-muted-foreground">
+              {missingText(m)}
+            </li>
           ))}
         </ul>
       )}
       <p className="text-sm">
-        <Link href="/connections" className="underline underline-offset-4">
+        <Link href="/connections" className="font-medium text-primary underline-offset-4 hover:underline">
           Manage connections
         </Link>
         {" · "}
-        <Link href="/sources" className="underline underline-offset-4">
+        <Link href="/sources" className="font-medium text-primary underline-offset-4 hover:underline">
           Choose what each source may be used for
         </Link>
       </p>
@@ -250,11 +317,11 @@ function Feedback({ out, chips }: { out: BriefOut; chips: Chips }) {
   });
   const cited = [...chips.numbers.entries()];
   return (
-    <section aria-labelledby="feedback-title" className="flex flex-col gap-3 border-t pt-4">
-      <h2 id="feedback-title" className="text-base font-semibold">
+    <section aria-labelledby="feedback-title" className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-xs">
+      <h2 id="feedback-title" className="text-h3">
         Was this brief useful?
       </h2>
-      <div role="group" aria-label="Was each section useful?" className="flex flex-wrap gap-x-4 gap-y-2">
+      <div role="group" aria-label="Was each section useful?" className="flex flex-wrap gap-x-3 gap-y-3">
         {RATED_SECTIONS.map((s) => (
           <SectionRating
             key={s.key}
@@ -273,8 +340,8 @@ function Feedback({ out, chips }: { out: BriefOut; chips: Chips }) {
       </div>
       {cited.length > 0 ? (
         <fieldset className="flex flex-col gap-1">
-          <legend className="text-sm font-medium">Were the citations relevant?</legend>
-          <ul className="flex flex-col gap-1 text-sm">
+          <legend className="mb-1 text-sm font-medium">Were the citations relevant?</legend>
+          <ul className="flex flex-col divide-y rounded-lg border text-sm">
             {cited.map(([evidenceId, n]) => {
               const label = citationLabel(chips.citations.get(evidenceId));
               const answer = relevant[evidenceId];
@@ -286,8 +353,8 @@ function Feedback({ out, chips }: { out: BriefOut; chips: Chips }) {
                 });
               };
               return (
-                <li key={evidenceId} className="flex flex-wrap items-center gap-2">
-                  <span>{`⟦${n}⟧ ${label}`}</span>
+                <li key={evidenceId} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                  <span className="mr-auto min-w-0">{`⟦${n}⟧ ${label}`}</span>
                   <Button
                     size="sm"
                     variant="outline"
@@ -344,13 +411,7 @@ function Feedback({ out, chips }: { out: BriefOut; chips: Chips }) {
           }}
         >
           <Label htmlFor={noteId}>What was missing?</Label>
-          <textarea
-            id={noteId}
-            value={note}
-            maxLength={1000}
-            onChange={(e) => setNote(e.target.value)}
-            className="min-h-20 rounded-md border bg-background p-2 text-sm"
-          />
+          <Textarea id={noteId} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="min-h-20" />
           <div className="flex gap-2">
             <Button size="sm" type="submit" disabled={send.isPending}>
               Send
@@ -396,14 +457,17 @@ function SectionRating({
 }) {
   const id = useId();
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <Label htmlFor={id}>{label}</Label>
-      <select
+    <div className="flex flex-col gap-1 text-sm">
+      <Label htmlFor={id} className="text-caption text-muted-foreground">
+        {label}
+      </Label>
+      <Select
         id={id}
         value={value ?? ""}
         disabled={disabled}
         onChange={(e) => e.target.value && onChange(Number(e.target.value))}
-        className="h-8 rounded-md border bg-background px-2"
+        className="h-9"
+        wrapperClassName="w-32"
       >
         <option value="">Rate 1–5</option>
         {[1, 2, 3, 4, 5].map((n) => (
@@ -411,7 +475,7 @@ function SectionRating({
             {n}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
@@ -426,10 +490,11 @@ export function BriefView({ briefId, timeZone }: { briefId: string; timeZone?: s
     if (brief.error instanceof ApiError && brief.error.status === 404) {
       return (
         <div className="flex flex-col gap-2">
-          <Link href="/briefs" className="w-fit text-sm underline underline-offset-4">
+          <Link href="/briefs" className="flex w-fit items-center gap-1 text-caption font-medium tracking-[0.08em] text-muted-foreground uppercase hover:text-foreground">
+            <ArrowLeft aria-hidden className="size-3.5" />
             Briefs
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Brief not found</h1>
+          <h1 className="text-h1">Brief not found</h1>
           <p className="text-sm text-muted-foreground">It may have been deleted with its meeting or project.</p>
         </div>
       );
@@ -453,28 +518,41 @@ export function BriefView({ briefId, timeZone }: { briefId: string; timeZone?: s
       text="Regenerate"
     />
   );
+  const people = b.participants ?? [];
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Link href="/briefs" className="w-fit text-sm underline underline-offset-4">
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Link href="/briefs" className="flex w-fit items-center gap-1 text-caption font-medium tracking-[0.08em] text-muted-foreground uppercase hover:text-foreground">
+          <ArrowLeft aria-hidden className="size-3.5" />
           Briefs
         </Link>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-h1 text-balance">
             {["Brief", out.title, when].filter(Boolean).join(" · ")}
           </h1>
-          <Badge tone={b.status === "outdated" ? "warning" : "neutral"}>{STATUS_TEXT[b.status ?? "generated"]}</Badge>
+          <Badge tone={b.status === "outdated" ? "warning" : "primary"} shape="pill" className="mt-2">
+            {STATUS_TEXT[b.status ?? "generated"]}
+          </Badge>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Prepared {whenText(b.generated_at, timeZone)}. Every item links to the source it came from.
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {people.length ? (
+            <span aria-hidden className="flex -space-x-2">
+              {people.slice(0, 5).map((p) => (
+                <Initials key={p.entity_id} name={p.display_name} className="ring-2 ring-background" />
+              ))}
+            </span>
+          ) : null}
+          <p className="text-small text-muted-foreground">
+            Prepared {whenText(b.generated_at, timeZone)}. Every item links to the source it came from.
+          </p>
+        </div>
       </div>
       {b.status === "outdated" ? (
         <Alert variant="warning">
           <AlertTitle>{outdatedText(out.outdated_reason)}</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-3">
             {out.replaced_by ? (
-              <Link href={`/briefs/${out.replaced_by}`} className="underline underline-offset-4">
+              <Link href={`/briefs/${out.replaced_by}`} className="font-medium underline underline-offset-4">
                 Open the newer brief
               </Link>
             ) : (
@@ -484,11 +562,14 @@ export function BriefView({ briefId, timeZone }: { briefId: string; timeZone?: s
         </Alert>
       ) : null}
       {notice ? (
-        <p role="note" className="rounded-md border border-dashed p-3 text-sm">
+        <p role="note" className="flex items-start gap-2 rounded-lg bg-surface-sunken px-4 py-3 text-sm text-muted-foreground">
+          <CircleHelp aria-hidden className="mt-0.5 size-4 shrink-0" />
           {notice}
         </p>
       ) : null}
-      <Body out={out} chips={chips} timeZone={timeZone} />
+      <Card className="p-6 sm:p-8">
+        <Body out={out} chips={chips} timeZone={timeZone} />
+      </Card>
       <NotUsed out={out} />
       <Feedback out={out} chips={chips} />
       {b.status !== "outdated" ? <div>{regenerate}</div> : null}
