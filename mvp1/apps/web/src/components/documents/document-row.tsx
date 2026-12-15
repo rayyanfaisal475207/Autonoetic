@@ -168,7 +168,7 @@ export function DocumentRow({
         <div className="flex flex-col gap-2 rounded-lg bg-surface-sunken px-3 py-2.5 sm:ml-12">
           <PipelineSteps current={step} label={`Processing steps of ${document.title}`} />
           <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
-            <progress className="h-1.5 w-48 accent-primary" max={100} value={pct} aria-label={`Processing ${document.title}`} />
+            <progress className="h-1.5 w-48 overflow-hidden rounded-full accent-primary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary" max={100} value={pct} aria-label={`Processing ${document.title}`} />
             <span className="text-caption text-muted-foreground tabular">{status.text}… {pct}%</span>
             {slow ? <span className="text-caption text-muted-foreground">Still reading: large PDFs can take a minute.</span> : null}
           </div>
