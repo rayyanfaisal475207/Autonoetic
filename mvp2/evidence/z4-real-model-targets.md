@@ -21,11 +21,11 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | MVP2 8 Briefs | E21 contextual correctness (R8's pipeline, `brief` v2) | 0.042 | 0.031 | ≥ 0.8 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-b-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-b-val/README.md) |
 | MVP2 8 Briefs | E21 traceability | 0.225 | 0.200 | ≥ 0.9 | no | same |
 | PERF-04 (TC-4.12-07) | Brief p95 on the target hardware | 11.05 s | 8.56 s | < 30 s | **yes** | same |
-| MVP2 6 Retrieval | E06 Recall@10 on cross-source cases, condition C (vs B, B′, C−graph) | 0.833 (B 0.833, B′ 0.167, C−graph 0.875) | | ≥ 0.85 | no (at the threshold) | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
-| MVP2 6 Grounding | E08 grounded on cross-source cases, C (first draft's claims passing the grounding check) | 0.947 (18/19) | | ≥ 0.9 | yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
-| MVP2 6 Grounding | E08 unsupported on cross-source cases, C | 0.053 (1/19) | | ≤ 0.05 | no (one claim) | same |
-| MVP2 1 Identity | E04 pairwise F1 with names the model extracted | 0.457 (0.390, 0.500, 0.480) | | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
-| MVP2 1 Identity | E04 false-merge rate | 0.0 | | ≤ 2% | yes | same |
+| MVP2 6 Retrieval | E06 Recall@10 on cross-source cases, condition C (vs B, B′, C−graph) | 0.833 (B 0.833, B′ 0.167, C−graph 0.875) | 1.000 (B 0.938, B′ 0.250, C−graph 1.000) | ≥ 0.85 | DEV no (at the threshold), VAL yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
+| MVP2 6 Grounding | E08 grounded on cross-source cases, C (first draft's claims passing the grounding check) | 0.947 (18/19) | 0.917 (11/12) | ≥ 0.9 | yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
+| MVP2 6 Grounding | E08 unsupported on cross-source cases, C | 0.053 (1/19) | 0.083 (1/12) | ≤ 0.05 | no (one claim) | same |
+| MVP2 1 Identity | E04 pairwise F1 with names the model extracted | 0.457 (0.390, 0.500, 0.480) | 0.449 (0.440, 0.458) | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md), [VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md) |
+| MVP2 1 Identity | E04 false-merge rate | 0.0 | 0.0 | ≤ 2% | yes | same |
 | QUAL-05 Relations | E05 relation precision (graph at the end, PostgreSQL fallback; relations off, D-20) | 0.497 (F1 0.417, 0.412, 0.571) | | ≥ 0.8 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
 | QUAL-05 Memory | E09 recall across sessions, C | 0.694 (C−graph 0.722, C−temporal 0.694) | | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
 | QUAL-05 Forgetting | E10 obsolete-use rate, C | 0.028 | | ≤ 5% | yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |

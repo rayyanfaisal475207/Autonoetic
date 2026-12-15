@@ -201,7 +201,7 @@ Z4 replayed DEV-01..03 through the product with the **real extraction model** (R
 | DEV-02 | 1.000 / 0.333 / 0.500 | 0.0 | 0.606 | 0.550 |
 | DEV-03 | 1.000 / 0.316 / 0.480 | 0.0 | 0.529 | 0.567 |
 
-**False merges met (0); F1 not met (0.457 mean, target 0.85, provisional).** DEV-01's pairwise figures equal those above with scripted names (F1 0.390), so recall is limited by which mentions the policy joins more than by the names the model finds; the F1 target stays an open team decision (calibration on VAL in MVP2 9). Report: [Z4 (c) and (e) on DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md).
+**False merges met (0); F1 not met (0.457 mean, target 0.85, provisional).** DEV-01's pairwise figures equal those above with scripted names (F1 0.390), so recall is limited by which mentions the policy joins more than by the names the model finds; the F1 target stays an open team decision (calibration on VAL in MVP2 9). Report: [Z4 (c) and (e) on DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md). **VAL, run once:** pairwise F1 0.440 and 0.458 (P 1.000), false merges 0 ([report](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md)).
 
 ### Tests added by R3
 
