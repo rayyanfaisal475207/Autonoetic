@@ -24,3 +24,5 @@ Rules followed (plan §4): synthetic data only; one model job at a time; the hos
 | MVP2 6 Retrieval | E06 Recall@10 on cross-source cases, condition C (vs B, B′, C−graph) | 0.833 (B 0.833, B′ 0.167, C−graph 0.875) | | ≥ 0.85 | no (at the threshold) | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
 | MVP2 6 Grounding | E08 grounded on cross-source cases, C (first draft's claims passing the grounding check) | 0.947 (18/19) | | ≥ 0.9 | yes | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
 | MVP2 6 Grounding | E08 unsupported on cross-source cases, C | 0.053 (1/19) | | ≤ 0.05 | no (one claim) | same |
+| MVP2 1 Identity | E04 pairwise F1 with names the model extracted | 0.457 (0.390, 0.500, 0.480) | | ≥ 0.85 | no | [DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md) |
+| MVP2 1 Identity | E04 false-merge rate | 0.0 | | ≤ 2% | yes | same |
