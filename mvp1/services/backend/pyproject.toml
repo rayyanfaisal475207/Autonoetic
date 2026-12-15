@@ -106,7 +106,10 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integration: needs PostgreSQL (Docker or AUTONOETIC_TEST_OWNER_URL); run with -m integration"]
+markers = [
+    "integration: needs PostgreSQL (Docker or AUTONOETIC_TEST_OWNER_URL); run with -m integration",
+    "brief_prompt(version): the brief prompt (AUTONOETIC_BRIEF_PROMPT_VERSION) the client signs in with",
+]
 addopts = "-m 'not integration'"
 # Warnings fail the test run so deprecations are fixed when they appear.
 filterwarnings = ["error"]

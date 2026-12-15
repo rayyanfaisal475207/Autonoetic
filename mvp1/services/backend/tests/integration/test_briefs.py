@@ -30,8 +30,9 @@ from sqlalchemy import text
 
 from autonoetic.agents.limits import RunMode
 from autonoetic.api.app import create_app
+from autonoetic.briefs.from_slots import unknown_evidence
 from autonoetic.briefs.pipeline import prepare_brief
-from autonoetic.briefs.scripted import INVENTED, ScriptedBriefModel
+from autonoetic.briefs.scripted import INVENTED, INVENTED_REF, ScriptedBriefModel
 from autonoetic.briefs.triggers import BriefSchedule, pregenerate_due
 from autonoetic.calendar.sink import CalendarSink
 from autonoetic.config import Settings
@@ -220,8 +221,14 @@ def sign_in(pipe: Pipeline, tenant: Tenant, model: Model, **settings: Any) -> Te
 
 
 @pytest.fixture
-def client(pipe: Pipeline, tenant: Tenant, model: Model) -> Iterator[TestClient]:
-    with sign_in(pipe, tenant, model) as c:
+def client(
+    pipe: Pipeline, tenant: Tenant, model: Model, request: pytest.FixtureRequest
+) -> Iterator[TestClient]:
+    # ``@pytest.mark.brief_prompt("meeting-brief-v1")`` signs in with that brief prompt
+    # (AUTONOETIC_BRIEF_PROMPT_VERSION); without it, the default (brief v2).
+    marker = request.node.get_closest_marker("brief_prompt")
+    settings = {"brief_prompt_version": marker.args[0]} if marker else {}
+    with sign_in(pipe, tenant, model, **settings) as c:
         yield c
 
 
@@ -348,6 +355,7 @@ def test_a_complete_brief_from_calendar_and_uploads_only(
     assert again.status_code == 200 and again.json()["brief"]["status"] == "viewed"
 
 
+@pytest.mark.brief_prompt("meeting-brief-v1")  # R8's own prompt, whose answers this checks
 def test_no_free_form_person_summary_and_no_invented_citation(
     pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient, model: Model
 ) -> None:
@@ -376,6 +384,47 @@ def test_no_free_form_person_summary_and_no_invented_citation(
             r=brief["agent_run_id"],
         )[0]
         assert run == ("GROUNDING_FAILED", 2)
+
+
+def test_brief_v2_keeps_person_summaries_and_invented_citations_out(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient, model: Model
+) -> None:
+    """REQ-4.12-11 / REQ-4.12-14 with the default prompt, brief v2 (wired into R8 2026-12-15):
+    participants are never taken from the model's answer, so a person summary never reaches the
+    brief; a citation the pack doesn't have reaches R8's grounding, which retries once and then
+    keeps only the structured sections."""
+    with_plan(pipe, tenant, script, revised=False)
+    event_id = add_meeting(pipe, tenant)
+    model.current = ScriptedBriefModel("summary")
+    out = prepare(client, event_id=event_id).json()
+    brief = out["brief"]
+    assert brief["generation_mode"] == "model" and model.current.calls == 1
+    roles = {p["display_name"]: p["role_context"] for p in brief["participants"]}
+    assert roles == {"Sara Ahmed": "works on StudySync", "Bilal Raza": None}
+    assert all("reliable" not in str(p) for _s, p, _n in brief_items(pipe, brief["brief_id"]))
+    config = owner_rows(
+        pipe.db,
+        "SELECT c.content->'prompt' FROM agent_runs r"
+        " JOIN config_versions c ON c.id = r.config_version WHERE r.id = :r",
+        r=brief["agent_run_id"],
+    )
+    assert config == [({"id": "brief", "version": "2", "route": "brief"},)]
+
+    model.current = ScriptedBriefModel("invent")
+    out = prepare(client, event_id=event_id).json()
+    brief = out["brief"]
+    assert brief["generation_mode"] == "structured_only"
+    assert model.current.calls == 2  # the draft and one retry
+    assert brief["narrative"] is None
+    invented = str(unknown_evidence(INVENTED_REF))
+    assert invented not in {c["evidence_id"] for c in out["citations"]}
+    assert all("overrun" not in str(p) for _s, p, _n in brief_items(pipe, brief["brief_id"]))
+    run = owner_rows(
+        pipe.db,
+        "SELECT r.termination_reason, r.model_calls FROM agent_runs r WHERE r.id = :r",
+        r=brief["agent_run_id"],
+    )[0]
+    assert run == ("GROUNDING_FAILED", 2)
 
 
 def test_a_model_failure_gives_the_template_brief(

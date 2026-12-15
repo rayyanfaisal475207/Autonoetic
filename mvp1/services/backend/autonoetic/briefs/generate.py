@@ -1,4 +1,11 @@
-"""Step 9: generation (prompt ``meeting-brief`` v1 on the ``brief`` route) and the template.
+"""Step 9: generation (on the ``brief`` route) and the template.
+
+The prompt is chosen by AUTONOETIC_BRIEF_PROMPT_VERSION (:data:`PROMPT_CHOICES`):
+``"meeting-brief-v1"`` is the prompt below, kept unchanged; ``"1"`` and ``"2"`` are the brief
+prompts measured in M12/M13 (``briefs.prompt``; ``briefs.from_slots`` gives them the slots as
+their evidence pack). The default is ``"2"`` (decided 2026-12-15, D-20): it never states a
+value the slots mark replaced. Each gives back only the purpose, the talking points and the
+narrative, which grounding checks and merges the same way.
 
 The structured sections (participants, project state, changes, commitments, deadlines,
 documents, questions) are built by the pipeline from the slots and are never rewritten by the
@@ -23,11 +30,23 @@ from typing import Any
 
 from autonoetic_contracts.briefs import CitedText, MeetingBriefDraft
 
+from autonoetic.briefs.from_slots import Frame, model_sections, pack_from_slots
+from autonoetic.briefs.prompt import (
+    BRIEF_PROMPT_ID,
+    BRIEF_PROMPT_VERSIONS,
+    DEFAULT_BRIEF_PROMPT_VERSION,
+    BriefAnswer,
+    build_brief_messages,
+)
 from autonoetic.llm_gateway import CallContext, LlmGateway, Message
 
 PROMPT_ID = "meeting-brief"
 PROMPT_VERSION = "1"
 ROUTE = "brief"
+R8_PROMPT = "meeting-brief-v1"  # this module's own prompt, selectable unchanged
+PROMPT_CHOICES = (R8_PROMPT, *BRIEF_PROMPT_VERSIONS)
+DEFAULT_PROMPT = DEFAULT_BRIEF_PROMPT_VERSION  # "2", decided 2026-12-15 (D-20)
+_PACK_FEEDBACK = " Cite only refs listed in the pack (E1, E2...)."
 
 SYSTEM = """You prepare the user for a meeting from their own records.
 
@@ -67,6 +86,15 @@ def messages_for(
     return messages
 
 
+def prompt_of(choice: str) -> tuple[str, str]:
+    """The prompt ID and version a choice of AUTONOETIC_BRIEF_PROMPT_VERSION calls."""
+    if choice == R8_PROMPT:
+        return PROMPT_ID, PROMPT_VERSION
+    if choice in BRIEF_PROMPT_VERSIONS:
+        return BRIEF_PROMPT_ID, choice
+    raise ValueError(f"unknown brief prompt {choice!r} ({', '.join(PROMPT_CHOICES)})")
+
+
 def generate(
     gateway: LlmGateway,
     ctx: CallContext,
@@ -74,11 +102,23 @@ def generate(
     *,
     time_point: str,
     feedback: str | None = None,
+    prompt: str = R8_PROMPT,
+    frame: Frame | None = None,
 ) -> MeetingBriefDraft:
-    result = gateway.generate_structured(
-        ctx, ROUTE, messages_for(structured, time_point, feedback), MeetingBriefDraft
-    )
-    return result.value
+    if prompt == R8_PROMPT:
+        result = gateway.generate_structured(
+            ctx, ROUTE, messages_for(structured, time_point, feedback), MeetingBriefDraft
+        )
+        return result.value
+    prompt_of(prompt)
+    if frame is None:
+        raise ValueError("the brief prompts need the meeting's frame")
+    pack = pack_from_slots(structured, frame)
+    messages = build_brief_messages(pack, prompt)
+    if feedback:
+        messages.append(Message("user", feedback + _PACK_FEEDBACK))
+    answer = gateway.generate_structured(ctx, ROUTE, messages, BriefAnswer).value
+    return model_sections(answer, pack, prompt)
 
 
 def template_draft(

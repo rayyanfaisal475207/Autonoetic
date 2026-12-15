@@ -4,6 +4,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from autonoetic.briefs.prompt import AnswerText, BriefAnswer, to_draft
 from autonoetic.clock import SimulatedClock
 from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway
@@ -144,3 +145,23 @@ def test_the_scorecard_runs_with_v2_prompts(dev01: Path) -> None:
     )
     rep = evaluate(dev01, gateway, only={"m01/base"}, versions=Versions("2", "2"))
     assert rep["summary"]["instances"] == 1 and rep["summary"]["failed"] == []
+
+
+def test_the_scorecard_refuses_r8s_own_prompt(
+    dev01: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """R8's ``meeting-brief-v1`` answers from R8's slots, not the scorecard's pack: the
+    scorecard measures brief v1 and v2 only."""
+    from autonoetic.config import get_settings
+
+    from autonoetic_eval.brief_scorecard import main
+
+    monkeypatch.setenv("AUTONOETIC_BRIEF_PROMPT_VERSION", "meeting-brief-v1")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(SystemExit) as stopped:
+            main([str(dev01), "--no-judge"])
+    finally:
+        get_settings.cache_clear()
+    assert stopped.value.code == 2
+    assert "R8's own prompt" in capsys.readouterr().err

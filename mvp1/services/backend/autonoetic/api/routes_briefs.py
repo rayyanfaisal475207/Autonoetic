@@ -227,6 +227,7 @@ def create_brief(
             project_id=body.project_id,
             mode=RunMode.INTERACTIVE,
             trigger="user",
+            prompt_version=request.app.state.settings.brief_prompt_version,
         )
     except EventNotFoundError as exc:
         raise ProblemError(404, ErrorCode.NOT_FOUND, "no such event") from exc

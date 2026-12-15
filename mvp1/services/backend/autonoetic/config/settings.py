@@ -294,7 +294,10 @@ class Settings(BaseSettings):
     # Defaults decided 2026-12-15 (D-20): brief v2 (the only version with 0 forbidden claims);
     # judge_brief v1 until the DS5 human labels show whether v2's lower support on VAL is the
     # judge's or the briefs'.
-    brief_prompt_version: Literal["1", "2"] = "2"
+    # R8's pipeline (MVP2 8) calls the same setting: "meeting-brief-v1" is R8's own prompt
+    # (briefs.generate), kept selectable; "1" and "2" are the prompts above, wired into R8
+    # on 2026-12-15. The eval's scorecard takes "1" or "2" only.
+    brief_prompt_version: Literal["meeting-brief-v1", "1", "2"] = "2"
     brief_judge_prompt_version: Literal["1", "2"] = "1"
 
     # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the

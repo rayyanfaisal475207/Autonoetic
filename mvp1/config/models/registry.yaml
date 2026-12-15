@@ -110,7 +110,8 @@ roles:
         <<: *qwen9b
         decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 2048}
       route: brief
-      prompt: {id: brief, version: "2"}  # default from 2026-12-15 (D-20)
+      prompt: {id: brief, version: "2"}  # default from 2026-12-15 (D-20); R8's pipeline calls it
+      r8_prompt: {id: meeting-brief, version: "1", setting: AUTONOETIC_BRIEF_PROMPT_VERSION, value: meeting-brief-v1, status: "R8's own prompt, kept selectable; brief v1/v2 wired into R8 on 2026-12-15 (Z4's E21 measures v2)"}
       selectable: {id: brief, version: "1", setting: AUTONOETIC_BRIEF_PROMPT_VERSION}
       decision: "v2 is the default (decided 2026-12-15, D-20): the only version that meets the forbidden-claims target of 0 (DEV 3 -> 0, VAL 8 -> 0); correctness falls about 0.01"
     judge:

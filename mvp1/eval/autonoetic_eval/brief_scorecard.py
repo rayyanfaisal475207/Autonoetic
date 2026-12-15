@@ -772,10 +772,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--judge-version", choices=JUDGE_BRIEF_PROMPT_VERSIONS, default=None)
     args = parser.parse_args(argv)
     settings = get_settings()
-    versions = Versions(
-        args.brief_version or settings.brief_prompt_version,
-        args.judge_version or settings.brief_judge_prompt_version,
-    )
+    brief_version = args.brief_version or settings.brief_prompt_version
+    if brief_version not in BRIEF_PROMPT_VERSIONS:
+        # R8's own prompt ("meeting-brief-v1") answers from R8's slots, not this evidence pack.
+        parser.error(
+            f"AUTONOETIC_BRIEF_PROMPT_VERSION={brief_version!r} is R8's own prompt; the scorecard"
+            f" measures the brief prompts {', '.join(BRIEF_PROMPT_VERSIONS)}: pass --brief-version"
+        )
+    versions = Versions(brief_version, args.judge_version or settings.brief_judge_prompt_version)
     gateway = build_gateway(settings, clock=SimulatedClock(system_clock.now()))
     before = ollama_ps(settings)
     worlds = []

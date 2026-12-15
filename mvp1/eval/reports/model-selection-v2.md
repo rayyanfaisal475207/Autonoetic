@@ -26,6 +26,7 @@ After the decisions, round 2 built `relations/v2` (`AUTONOETIC_EXTRACTION_RELATI
 Agreed 2026-12-15 by Zarsham Waleed and Muhammad Rayyan Faisal ([mvp2/README.md](../../../mvp2/README.md) §2.2, D-20):
 
 - **`brief` v2 is the default brief prompt** (`AUTONOETIC_BRIEF_PROMPT_VERSION`, default 2; v1 still selectable). It is the only version that meets the forbidden-claims target of 0 (DEV 3 → 0, VAL 8 → 0); correctness falls about 0.01.
+- **Wired into R8 (2026-12-15, Zarsham Waleed):** R8's pipeline calls the prompt `AUTONOETIC_BRIEF_PROMPT_VERSION` chooses: `2` by default, `1`, or R8's own `meeting-brief-v1`. R8's slots become the evidence pack, and each change's before value is marked not current. Z4's E21 measures `brief` v2 in R8's pipeline.
 - **`judge_brief` v1 stays the default judge.** Judge v2 is not adopted yet: on VAL its support over assertions fell (0.711 → 0.615), and without human labels it can't be told whether the briefs or the judge got worse. Revisit once the DS5 human labels exist.
 
 ## Selection

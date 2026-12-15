@@ -316,6 +316,7 @@ Model runs follow MVP 1's rules:
 - **Decided 2026-12-14 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-14, D-20): briefs are held to PERF-04 (p95 < 30 s) only; PERF-03 (first token) applies to interactive answers, not to briefs, which are generated in the background before a meeting. The hosted reference model is skipped for now (optional in Z7).
 - **Round 2 (2026-12-14):** `brief/v2` and `judge_brief/v2`, measured on DEV, then VAL once.
 - **Decided 2026-12-15 (Zarsham Waleed and Muhammad Rayyan Faisal)** (D-20): `brief/v2` is the default brief prompt, the only version that meets the forbidden-claims target of 0 (DEV 3 → 0, VAL 8 → 0), for about 0.01 of correctness; v1 stays selectable. `judge_brief/v1` stays the default judge. `judge_brief/v2` is not adopted yet: on VAL its support fell (0.711 → 0.615), and without human labels it can't be told whether the briefs or the judge got worse. Revisit once the DS5 human labels exist.
+- **Wired into R8 by Zarsham Waleed on 2026-12-15:** R8's pipeline calls the prompt `AUTONOETIC_BRIEF_PROMPT_VERSION` chooses: `2` (the default), `1`, or R8's own `meeting-brief-v1`, kept selectable unchanged. R8's slots become the evidence pack, and each change's before value, from R8's own change text, is marked not current. Only the purpose, talking points and narrative go back, through R8's grounding unchanged; participants never come from the model. R8's person-summary test runs on `meeting-brief-v1`, the prompt it checks, and a v2 test sits beside it. Z4's E21 therefore measures `brief` v2 in R8's pipeline.
 - **Hands to:** R8 (the brief pipeline switches from the scripted model).
 - **Commits:**
   - `feat(briefs): add brief and brief judge prompts`
@@ -327,7 +328,7 @@ Model runs follow MVP 1's rules:
   - real-model runs and reports for E06 and E08 on cross-source cases (MVP2 6);
   - E11 with real extraction (MVP2 2);
   - commitment F1 (MVP2 7);
-  - E21 (MVP2 8);
+  - E21 (MVP2 8), with `brief` v2, the prompt R8 calls by default since 2026-12-15;
   - E15 (MVP2 10);
   - E04 including names extracted by the model (MVP2 1);
   - the C−graph and C−temporal ablations;
