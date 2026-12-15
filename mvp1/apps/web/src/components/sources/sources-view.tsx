@@ -4,9 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId } from "react";
 
-import { PanelError, Pending } from "@/components/panel-state";
+import { SourceTile } from "@/components/memory-ui/source";
+import { StateBadge } from "@/components/memory-ui/state-badge";
+import { PanelError } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/states";
 import { api, describeError, queryKeys, type Source, type SourcePurpose, unwrap } from "@/lib/api";
 import { PURPOSES, SOURCE_TYPES, connectionLabel, notUsableReason } from "@/lib/purposes";
 
@@ -14,6 +19,14 @@ function formatDate(value: string | null): string | null {
   if (!value) return null;
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
 }
+
+/** A native checkbox drawn as a switch (role="switch" stays on the input). The off track is
+ * outlined in the muted text colour, so it keeps 3:1 against the card. */
+const SWITCH =
+  "relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-muted-foreground bg-card transition-colors " +
+  "before:absolute before:top-[2px] before:left-[2px] before:size-3.5 before:rounded-full before:bg-muted-foreground before:transition-transform before:content-[''] " +
+  "checked:border-primary checked:bg-primary checked:before:translate-x-4 checked:before:bg-primary-foreground " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 function PermissionRow({ source, purpose }: { source: Source; purpose: (typeof PURPOSES)[number] }) {
   const queryClient = useQueryClient();
@@ -38,21 +51,21 @@ function PermissionRow({ source, purpose }: { source: Source; purpose: (typeof P
   });
 
   return (
-    <tr className="border-t align-top">
-      <th scope="row" className="py-2 pr-4 text-left font-normal">
-        <span id={labelId} className="font-medium">
+    <tr className="border-t align-top transition-colors hover:bg-muted/40">
+      <th scope="row" className="py-3 pr-4 pl-5 text-left font-normal">
+        <span id={labelId} className="font-medium text-foreground">
           {purpose.label}
         </span>
-        <span className="block text-xs text-muted-foreground">{purpose.description}</span>
+        <span className="block text-caption text-muted-foreground">{purpose.description}</span>
       </th>
-      <td className="py-2 pr-4">
-        <label className="inline-flex items-center gap-2">
+      <td className="py-3 pr-4">
+        <label className="inline-flex items-center gap-2.5">
           <input
             type="checkbox"
             role="switch"
             aria-labelledby={labelId}
             aria-describedby={change.isError ? `${labelId}-error` : undefined}
-            className="size-4 accent-primary"
+            className={SWITCH}
             checked={allowed}
             disabled={change.isPending}
             onChange={(e) => change.mutate(e.target.checked)}
@@ -65,11 +78,13 @@ function PermissionRow({ source, purpose }: { source: Source; purpose: (typeof P
           </p>
         ) : null}
       </td>
-      <td className="py-2 text-sm">
+      <td className="py-3 pr-5 text-sm">
         {eligible ? (
-          <Badge tone="good">In use</Badge>
+          <StateBadge state="current">In use</StateBadge>
         ) : (
-          <span className="text-muted-foreground">Not used: {notUsableReason(source, purpose.id)}</span>
+          <StateBadge state="excluded" className="whitespace-normal">
+            Not used: {notUsableReason(source, purpose.id)}
+          </StateBadge>
         )}
       </td>
     </tr>
@@ -81,8 +96,10 @@ function SourceCard({ source }: { source: Source }) {
   const type = SOURCE_TYPES[source.source_type] ?? source.source_type;
   const started = formatDate(source.collection_started_at);
   return (
-    <Card aria-labelledby={`source-${source.id}`}>
-      <CardHeader>
+    <Card aria-labelledby={`source-${source.id}`} className="overflow-hidden">
+      <CardHeader className="flex-row items-start gap-4 border-b bg-surface-sunken/50">
+        <SourceTile type={source.source_type} className="size-11 rounded-xl [&_svg]:size-5" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle id={`source-${source.id}`}>
             {source.source_type === "upload" ? type : `${type} · ${source.display_name}`}
@@ -111,19 +128,20 @@ function SourceCard({ source }: { source: Source }) {
             </>
           ) : null}
         </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent>
-        <table className="w-full text-sm">
+      <CardContent className="overflow-x-auto p-0">
+        <table className="w-full min-w-[34rem] text-sm">
           <caption className="sr-only">What {type} may be used for</caption>
           <thead>
-            <tr className="text-left text-xs text-muted-foreground">
-              <th scope="col" className="pb-2 font-medium">
+            <tr className="text-left text-caption text-muted-foreground">
+              <th scope="col" className="py-2 pl-5 font-medium">
                 Purpose
               </th>
-              <th scope="col" className="pb-2 font-medium">
+              <th scope="col" className="py-2 font-medium">
                 Your choice
               </th>
-              <th scope="col" className="pb-2 font-medium">
+              <th scope="col" className="py-2 pr-5 font-medium">
                 Effective now
               </th>
             </tr>
@@ -145,15 +163,30 @@ export function SourcesView() {
     queryFn: () => unwrap(api().GET("/api/v1/sources")),
   });
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-h1">Sources</h1>
-        <p className="text-sm text-muted-foreground">
-          Every source Autonoetic may read, and what each may be used for. &ldquo;Effective now&rdquo;
-          is decided by the server from your choices, consents and the source&apos;s state.
-        </p>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Sources"
+        description={
+          <>
+            Every source Autonoetic may read, and what each may be used for. &ldquo;Effective now&rdquo; is decided by
+            the server from your choices, consents and the source&apos;s state.
+          </>
+        }
+      />
+      <div aria-label="Legend" role="note" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-surface-sunken px-4 py-3 text-small text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <StateBadge state="current">In use</StateBadge> the server uses it for this now
+        </span>
+        <span className="flex items-center gap-2">
+          <StateBadge state="excluded">Not used</StateBadge> with the reason, in words
+        </span>
       </div>
-      {sources.isPending ? <Pending label="Loading sources" /> : null}
+      {sources.isPending ? (
+        <div className="flex flex-col gap-3" aria-hidden>
+          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-56 w-full" />
+        </div>
+      ) : null}
       {sources.isError ? (
         <PanelError error={sources.error} onRetry={() => void sources.refetch()} title="Sources couldn't load" />
       ) : null}
@@ -161,7 +194,7 @@ export function SourcesView() {
         ? sources.data.map((source) => <SourceCard key={source.id} source={source} />)
         : null}
       {sources.isSuccess && sources.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No sources yet.</p>
+        <EmptyState compact description="No sources yet." />
       ) : null}
     </div>
   );
