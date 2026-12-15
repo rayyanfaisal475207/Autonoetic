@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -33,11 +34,12 @@ export function useAcceptTerms() {
  */
 export function ConsentBanner() {
   return (
-    <div role="status" className="border-b border-warning/50 bg-warning/10">
-      <p className="mx-auto w-full max-w-6xl px-4 py-2 text-sm">
-        <strong>You withdrew the product terms.</strong> Your data isn&apos;t used, and only account
+    <div role="status" className="border-b border-state-possible/25 bg-state-possible-soft">
+      <p className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-x-1.5 gap-y-1 px-4 py-2 text-sm md:px-6">
+        <Lock aria-hidden className="size-4 shrink-0 text-state-possible" />
+        <strong className="text-state-possible">You withdrew the product terms.</strong> Your data isn&apos;t used, and only account
         pages work.{" "}
-        <Link href="/settings#consents" className="font-medium underline underline-offset-4">
+        <Link href="/settings#consents" className="font-medium text-foreground underline underline-offset-4">
           Review and accept the terms
         </Link>
       </p>

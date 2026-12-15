@@ -1,27 +1,74 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Menu } from "lucide-react";
+import { Bell, Menu, Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ConsentBanner } from "@/components/consent/accept-terms";
-import { Button } from "@/components/ui/button";
+import { AccountMenu } from "@/components/shell/account-menu";
+import { Breadcrumb, crumbsFor } from "@/components/shell/breadcrumb";
+import { DemoRibbon } from "@/components/shell/demo-ribbon";
+import { Sidebar, type NavCount } from "@/components/shell/sidebar";
+import { Kbd } from "@/components/ui/kbd";
 import { api, fetchConsents, hasActiveProductConsent, type Me, queryKeys, unwrap } from "@/lib/api";
 import { badgeLabel, useUnreadCount } from "@/lib/notifications";
-import { EVALUATION_SECTION, SECTIONS } from "@/lib/sections";
+import { useReviewCounts } from "@/lib/review-counts";
+import { currentHref, EVALUATION_SECTION, navItems, SECTIONS } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
+// Loaded only when first opened (plan §8.6: no large client bundles up front).
+const CommandPalette = dynamic(() => import("@/components/shell/command-palette").then((m) => m.CommandPalette), {
+  ssr: false,
+});
+
+const COLLAPSED_KEY = "autonoetic-sidebar-collapsed";
+
+function count(value: number | undefined, text: (n: number) => string): NavCount | undefined {
+  return value ? { value, text: text(value) } : undefined;
+}
+
+/**
+ * The signed-in frame (redesign plan §6): a grouped left sidebar and a slim top bar with the
+ * breadcrumb, search or ask (Ctrl K), the insights bell and the account menu. Kept exactly: the
+ * skip link first, <main id="content">, nav "Main" with aria-current, and sign-out clearing
+ * the query cache.
+ */
 export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const sections = (me.roles ?? []).includes("evaluator") ? [...SECTIONS, EVALUATION_SECTION] : SECTIONS;
+  // The phone menu is open on the page it was opened on; navigating closes it.
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null);
+  const menuOpen = menuOpenAt === pathname;
+  // The shell renders only in the browser (after /me answers), so storage can be read here.
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem(COLLAPSED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const focusBeforePalette = useRef<HTMLElement | null>(null);
+
+  const evaluator = (me.roles ?? []).includes("evaluator");
+  const items = useMemo(() => navItems(evaluator ? [...SECTIONS, EVALUATION_SECTION] : SECTIONS), [evaluator]);
+  const current = pathname === "/" ? "/" : currentHref(pathname, items);
   const consents = useQuery({ queryKey: queryKeys.consents, queryFn: fetchConsents });
   const withdrawn = consents.isSuccess && !hasActiveProductConsent(consents.data);
   const unread = useUnreadCount();
+  const review = useReviewCounts();
+  const counts: Record<string, NavCount | undefined> = {
+    "/conflicts": count(review.conflicts, (n) => `${n} open`),
+    "/people/review": count(review.identity, (n) => `${n} waiting`),
+    "/commitments": count(review.ownerUnclear, (n) => `${n} with an unclear owner`),
+    "/insights": count(unread, (n) => `${n} unread`),
+  };
   const signOut = useMutation({
     mutationFn: () => unwrap(api().POST("/api/v1/auth/logout")),
     onSettled: () => {
@@ -30,91 +77,111 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
     },
   });
 
+  const openPalette = useCallback(() => {
+    focusBeforePalette.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPaletteLoaded(true);
+    setPaletteOpen(true);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openPalette();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openPalette]);
+
+  const closeMenu = useCallback(() => setMenuOpenAt(null), []);
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((was) => {
+      try {
+        window.localStorage.setItem(COLLAPSED_KEY, was ? "0" : "1");
+      } catch {
+        // storage blocked: this page only
+      }
+      return !was;
+    });
+  }, []);
+
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-3">
-          <Link href="/" className="text-lg font-semibold tracking-tight">
-            Autonoetic
-          </Link>
-          {me.data_class === "synthetic" ? (
-            <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
-              Synthetic account
-            </span>
-          ) : null}
-          <div className="ml-auto flex items-center gap-3">
-            <Link
-              href="/insights"
-              aria-label={badgeLabel(unread)}
-              className="relative inline-flex size-8 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Bell aria-hidden className="size-4" />
-              {unread ? (
-                <span
-                  aria-hidden
-                  data-testid="unread-badge"
-                  className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
-                >
-                  {unread > 99 ? "99+" : unread}
-                </span>
-              ) : null}
-            </Link>
-            <span className="hidden text-sm text-muted-foreground sm:inline">{me.display_name}</span>
-            <Button variant="outline" size="sm" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-              Sign out
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="md:hidden"
+    <div className="relative min-h-dvh">
+      {/* The sidebar's surface for the whole page height (the sidebar itself is fixed). */}
+      <div
+        aria-hidden
+        className={cn("absolute inset-y-0 left-0 hidden border-r bg-surface-sunken md:block", collapsed ? "w-16" : "w-64")}
+      />
+      <Sidebar
+        items={items}
+        current={current}
+        counts={counts}
+        open={menuOpen}
+        collapsed={collapsed}
+        synthetic={me.data_class === "synthetic"}
+        onClose={closeMenu}
+        onToggleCollapsed={toggleCollapsed}
+        menuButton={menuButton}
+      />
+      <div className={cn("flex min-h-dvh flex-col transition-[padding] duration-250 ease-soft", collapsed ? "md:pl-16" : "md:pl-64")}>
+        <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+          <div className="flex h-14 items-center gap-3 px-4 md:px-6">
+            <button
+              ref={menuButton}
+              type="button"
+              className="inline-flex size-9 items-center justify-center rounded-md hover:bg-accent md:hidden"
               aria-expanded={menuOpen}
               aria-controls="main-nav"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => setMenuOpenAt(menuOpen ? null : pathname)}
             >
-              <Menu aria-hidden className="size-4" />
+              <Menu aria-hidden className="size-5" />
               <span className="sr-only">Menu</span>
-            </Button>
-          </div>
-        </div>
-        <nav
-          id="main-nav"
-          aria-label="Main"
-          className={cn("mx-auto w-full max-w-6xl px-4 pb-2 md:block", menuOpen ? "block" : "hidden")}
-        >
-          <ul className="flex flex-col gap-1 md:flex-row md:gap-2">
-            {sections.map((section) => {
-              const current = pathname === section.href || pathname.startsWith(`${section.href}/`);
-              return (
-                <li key={section.href}>
-                  <Link
-                    href={section.href}
-                    aria-current={current ? "page" : undefined}
-                    onClick={() => setMenuOpen(false)}
-                    className={cn(
-                      "block rounded-md px-3 py-1.5 text-sm hover:bg-accent",
-                      current ? "bg-accent font-medium" : "text-muted-foreground",
-                    )}
+            </button>
+            <Breadcrumb crumbs={crumbsFor(pathname, items, current)} />
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={openPalette}
+                aria-keyshortcuts="Control+K Meta+K"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-2.5 text-sm text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:text-foreground sm:w-60 lg:w-72"
+              >
+                <Search aria-hidden className="size-4" />
+                <span className="sr-only sm:not-sr-only sm:flex-1 sm:text-left">Search or ask</span>
+                <Kbd className="hidden sm:inline-flex">Ctrl K</Kbd>
+              </button>
+              <Link
+                href="/insights"
+                aria-label={badgeLabel(unread)}
+                className="relative inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <Bell aria-hidden className="size-[1.125rem]" />
+                {unread ? (
+                  <span
+                    aria-hidden
+                    data-testid="unread-badge"
+                    className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground ring-2 ring-background tabular"
                   >
-                    {section.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </header>
-      {me.demo_world ? (
-        <div role="note" aria-label="Demo data" className="border-b bg-muted">
-          <p className="mx-auto w-full max-w-6xl px-4 py-2 text-sm">
-            <span className="font-semibold">Demo data</span> · loaded from the synthetic world{" "}
-            {me.demo_world.toUpperCase()}. Nothing here is real, and an operator can reset it.
-          </p>
-        </div>
-      ) : null}
-      {withdrawn ? <ConsentBanner /> : null}
-      <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        {children}
-      </main>
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                ) : null}
+              </Link>
+              <AccountMenu me={me} onSignOut={() => signOut.mutate()} signingOut={signOut.isPending} />
+            </div>
+          </div>
+        </header>
+        {me.demo_world ? <DemoRibbon world={me.demo_world} /> : null}
+        {withdrawn ? <ConsentBanner /> : null}
+        <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 md:px-6 md:py-8">
+          {children}
+        </main>
+      </div>
+      {paletteLoaded ? <CommandPalette
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          items={items}
+          returnFocus={() => focusBeforePalette.current}
+        /> : null}
     </div>
   );
 }

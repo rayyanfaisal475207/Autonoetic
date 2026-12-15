@@ -23,7 +23,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="flex items-center justify-center gap-2 bg-warning px-4 py-2 text-sm font-medium text-background"
+      className="sticky top-0 z-[55] flex items-center justify-center gap-2 bg-warning px-4 py-1.5 text-small font-medium text-background shadow-sm"
     >
       <WifiOff aria-hidden className="size-4" />
       You&apos;re offline. Changes can&apos;t be saved until the connection is back.

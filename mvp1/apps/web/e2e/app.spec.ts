@@ -62,7 +62,7 @@ test("a signed-out visitor is sent to sign in, then back to the page they wanted
 test("home shows the account, the synthetic badge and every section", async ({ page }) => {
   await mockApi(page, { signedIn: true });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome, Ayesha" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Ayesha$/ })).toBeVisible();
   await expect(page.getByText("Synthetic account")).toBeVisible();
   await expect(page.getByText("API ok · version 0.1.0 · test")).toBeVisible();
   for (const name of ["Chat", "Documents", "Memory", "Calendar", "Connections", "Sources", "Settings"]) {
@@ -74,7 +74,9 @@ test("home shows the account, the synthetic badge and every section", async ({ p
 test("signing out clears the session and returns to sign in", async ({ page }) => {
   await mockApi(page, { signedIn: true });
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // Sign out lives in the account menu (redesign plan §6).
+  await page.getByRole("button", { name: "Account: Ayesha" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 

@@ -83,7 +83,7 @@ test("Home stays silent until there is a card; Suggest now shows one with its ev
   const state = { shown: false, withdrawn: false, feedback: [] as object[], undone: [] as string[] };
   await mockApp(page, state);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome, Ayesha" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Ayesha$/ })).toBeVisible();
   await expect(page.getByText(/^Suggestion ·/)).toHaveCount(0);
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Suggestions" }).click();

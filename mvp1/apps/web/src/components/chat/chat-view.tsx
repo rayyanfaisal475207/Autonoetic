@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
@@ -417,7 +418,10 @@ export function ChatView() {
   const queryClient = useQueryClient();
   const sessions = useQuery({ queryKey: queryKeys.chatSessions, queryFn: () => unwrap(api().GET("/api/v1/chat/sessions")) });
   const [selected, setSelected] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  // Home's Ask bar and the command palette open Chat with ?q=: the question waits in the
+  // composer; nothing is sent until the user presses Send.
+  const params = useSearchParams();
+  const [draft, setDraft] = useState(() => params?.get("q") ?? "");
   const [live, setLive] = useState<Live | null>(null);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<EvidenceTarget | null>(null);
@@ -484,7 +488,7 @@ export function ChatView() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Chat</h1>
+        <h1 className="text-h1">Chat</h1>
         <p className="text-sm text-muted-foreground">
           Ask about your documents and calendar. Every answer cites its evidence, or says what is missing.
         </p>
