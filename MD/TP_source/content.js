@@ -75,7 +75,6 @@ function toc() {
   return [
     new Paragraph({ pageBreakBefore: true, spacing: { after: 200 }, children: [new TextRun({ text: "Table of Contents", bold: true, size: 34, color: C.navy })] }),
     new TableOfContents("Table of Contents", { hyperlink: true, headingStyleRange: "1-2" }),
-    P("(Right-click and choose Update Field in Word if page numbers are missing.)", { run: { italics: true, color: C.grey, size: 17 } }),
   ];
 }
 
@@ -83,7 +82,7 @@ function intro() {
   return [
     H1("1. Introduction"),
     H2("1.1 Purpose"),
-    P("This master test plan defines how Autonoetic will be verified against its Software Requirements Specification v1.4 (REF-1) and Software Design Specification v1.1 (REF-2): what is tested, at which level, with which data and tools, in which environment, by whom, and when a test, an increment or a release passes. It also specifies the key test cases for every SRS feature and nonfunctional requirement group."),
+    P("This master test plan defines how Autonoetic will be verified against its Software Requirements Specification v1.4 (REF-1) and Software Design Specification v1.1 (REF-2): what is tested, at which level, with which data and tools, in which environment, by whom, and when a test, an increment or a release passes. It also specifies the main test cases for every SRS feature and nonfunctional requirement group."),
     P("Test results are not part of this plan. They are recorded in the test summary report of each increment and in the evaluation reports (Section 13)."),
     H2("1.2 Scope"),
     P("The plan covers the complete system across the Pre-MVP foundation, MVP 1 to MVP 5 and the browser-extension workstream: the web application, the backend services that maintain the Personal World Model, the connectors, the model gateway and agents, the proactive pipeline, the action executor, the privacy and deletion services, the evaluation harness, the Chrome extension and its /ext/v1 API. Items outside the SRS scope are listed in Section 4."),
@@ -542,7 +541,7 @@ function deliverables() {
   return [
     H1("13. Test Deliverables"),
     ...T(["Deliverable", "Content", "When"], [
-      ["Test Plan (this document)", "Approach, increment plans, key test cases, criteria, traceability", "Baselined before testing; updated by revision"],
+      ["Test Plan (this document)", "Approach, increment plans, main test cases, criteria, traceability", "Baselined before testing; updated by revision"],
       ["Automated test suites", "Unit, integration, contract, end-to-end, extension and evaluation suites in the repository", "Grown with each increment"],
       ["Test case specifications", "All test cases of an increment, refined from Sections 7 and 8", "Start of each increment"],
       ["Test data manifests", "Dataset versions, split manifests, licence register, fixture versions", "Pre-MVP; updated per version"],
@@ -645,7 +644,7 @@ function traceability() {
   };
   return [
     H1("17. Requirements Traceability"),
-    P(`The tables below are generated from the test cases of Sections 7 and 8. Key test cases cover ${cov} of the ${tot} functional requirements; the only one not covered, REQ-4.16-10 (Web Push), is conditional and gets test cases only if it is added (Section 4).`),
+    P(`The tables below map each requirement to the test cases of Sections 7 and 8 that verify it. The test cases cover ${cov} of the ${tot} functional requirements; the only one not covered, REQ-4.16-10 (Web Push), is conditional and gets test cases only if it is added (Section 4).`),
     H2("17.1 Functional Requirements to Test Cases"),
     CAP("Functional requirements coverage"),
     ...T(["SRS feature", "Requirements", "Covered", "Test cases"], frRows, [2.6, 1, 1.4, 3.6]),
@@ -655,7 +654,7 @@ function traceability() {
       (() => { const r = []; const h = Math.ceil(nfrRows.length / 2); for (let i = 0; i < h; i++) r.push([...nfrRows[i], ...(nfrRows[i + h] || ["", ""])]); return r; })(),
       [0.9, 3.4, 0.9, 3.4]),
     H2("17.3 Requirements Verified by Review"),
-    P("These requirements are rules about process, documentation or governance rather than system behaviour, so they are verified by review or inspection instead of a test case."),
+    P("These requirements cover process, documentation and governance. Each is verified by review or inspection."),
     ...T(["Requirement", "Verification by review"], review.map((r) => [r, reviewWhy[r] || "Review"]), [1.4, 7.2]),
   ];
 }

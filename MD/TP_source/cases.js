@@ -77,7 +77,7 @@ const FR = {
   ],
   "4.6": [
     ["TC-4.6-01", "Connect Google Tasks with one selected list containing a date-only task and a task deleted at the provider.", "Only the selected list read with the read-only scope; due_precision = date with no invented time; the deleted task becomes a cancelled canonical task.", "REQ-4.6-01 to REQ-4.6-03", "Integration: Tasks connector", "3"],
-    ["TC-4.6-02", "Connect Google Contacts and run identity resolution on a contact matching an email header.", "Only names, emails and organisations used; the contact acts as authoritative alias evidence for the merge.", "REQ-4.6-04, REQ-4.8-03", "Integration: Contacts connector; Unit: identity", "3"],
+    ["TC-4.6-02", "Connect Google Contacts and run identity resolution on a contact matching an email header.", "Only names, emails and organisations used; the contact is used as authoritative alias evidence for the merge.", "REQ-4.6-04, REQ-4.8-03", "Integration: Contacts connector; Unit: identity", "3"],
     ["TC-4.6-03", "Connect a GitHub App to one selected repository; drop a webhook delivery; leave the repository inactive for 3 weeks.", "Titles, bodies, states, commits and releases collected without diffs or code; REST reconciliation recovers the missed delivery; no productivity, effort or failure inference appears in any output.", "REQ-4.6-05 to REQ-4.6-07", "Integration: GitHub connector", "3"],
     ["TC-4.6-04", "With Jira enabled, crash the worker between token rotation and storage.", "Rotated refresh token persisted atomically; no stale token is ever stored.", "REQ-4.6-08", "Integration: Jira connector", "4"],
   ],

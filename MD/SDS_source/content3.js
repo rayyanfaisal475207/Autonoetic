@@ -142,7 +142,7 @@ function s8() {
     H2("8.1 Performance"),
     P("Latency is dominated by local generation on the 8 GB GPU. Strategies: keep prompts small by packaging only the needed evidence slots; stream tokens; run embedding and extraction on workers so the read path only generates; limit the pipeline to one regeneration; pre-generate briefs before meetings; fall back to the template or abstention instead of waiting. Targets are re-measured and frozen on the final hardware before the Configuration Freeze."),
     H2("8.2 Scalability"),
-    P("The API is stateless and can run as several replicas; workers scale per queue (ingestion, extraction, embedding, projection, connectors, proactivity). Projections are partitioned per user. The design target is the pilot population on one host, not internet scale; the SRS claims no commercial scale."),
+    P("The API is stateless and can run as several replicas; workers scale per queue (ingestion, extraction, embedding, projection, connectors, proactivity). Projections are partitioned per user. The design targets the pilot population on one host; the SRS claims no commercial scale."),
     H2("8.3 Reliability and Availability"),
     P("The transactional outbox guarantees that a committed change eventually reaches every projection; the reconciler repairs drift; retries use jittered backoff with ≤ 5 attempts then dead letter; connectors keep cursors and resync on cursor loss. Compose restart policies and health checks restart failed services. An operator kill switch pauses connectors, background jobs and actions globally (SAFE-08). An offline synthetic demo path keeps demonstrations available without internet."),
     H2("8.4 Maintainability"),

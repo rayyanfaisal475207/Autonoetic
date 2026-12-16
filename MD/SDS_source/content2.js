@@ -320,7 +320,7 @@ function s5() {
     H2("5.5 Data Validation Rules"),
     B("Uploads: content type by magic bytes; size and page limits; content-hash de-duplication per user; scans flagged, never silently treated as text."),
     B("Extraction: JSON schema per proposal type; quoted span must exist in the chunk at the stated offsets; dates normalised to ISO 8601 with time zone and precision; predicates from the controlled vocabulary only."),
-    B("Memory: CHECK and trigger invariants — deleted ⇒ content null; at most one current version per fact; user-confirmed versions cannot be demoted by passive evidence; behavioural claims never stored as stable facts."),
+    B("Memory: CHECK and trigger invariants: deleted ⇒ content null; at most one current version per fact; user-confirmed versions cannot be demoted by passive evidence; behavioural claims never stored as stable facts."),
     B("API: Pydantic v2 models generate OpenAPI, JSON Schema and the TypeScript client; the contract-drift CI job fails on any mismatch; unknown fields rejected on /ext/v1."),
     B("Events: versioned envelope; consumers accept versions N and N−1 and reject unknown major versions; idempotency by (event_id, consumer)."),
     PORTRAIT,

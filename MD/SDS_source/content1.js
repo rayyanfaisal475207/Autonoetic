@@ -68,7 +68,6 @@ function toc() {
   return [
     new Paragraph({ pageBreakBefore: true, spacing: { after: 200 }, children: [new TextRun({ text: "Table of Contents", bold: true, size: 34, color: C.navy })] }),
     new TableOfContents("Table of Contents", { hyperlink: true, headingStyleRange: "1-2" }),
-    P("(Right-click and choose Update Field in Word if page numbers are missing.)", { run: { italics: true, color: C.grey, size: 17 } }),
   ];
 }
 
@@ -129,7 +128,7 @@ function s2() {
       ["Measurable", "Every claim maps to an evaluation ID and a condition comparison", "REQ-4.23, QUAL-04, QUAL-05"],
     ], [1.8, 4.4, 2.3]),
     H2("3.3 Design Approach and Patterns"),
-    P("The system is a modular monolith (one FastAPI code base, one worker code base) deployed as several containers, with an event-driven write path and a synchronous, bounded read path. The key design patterns are:"),
+    P("The system is a modular monolith (one FastAPI code base, one worker code base) deployed as several containers, with an event-driven write path and a synchronous, bounded read path. The main design patterns are:"),
     B("**Transactional outbox** for every state change that must reach a projection, queue or audit log, so a crash cannot leave PostgreSQL and the derived stores out of step."),
     B("**Typed pipeline** for the answer and brief paths (plan, retrieve, revalidate, fuse, package, sufficiency, generate, ground, regenerate once). Each node has typed input and output, so it can be wired into an agent graph without a rewrite."),
     B("**Policy enforcement point** in front of every read: `retrieval_eligibility` (SQL) checks owner, claim status, source policy, per-purpose permission, consent, validity and sensitivity."),

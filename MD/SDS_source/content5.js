@@ -6,7 +6,7 @@ const M = require("./moved");
 function drivers() {
   return [
     H1("2. Requirements Baseline and Design Drivers"),
-    P("A design can only be judged against what it must achieve. This section states where the requirements come from, which increment delivers each SRS feature, which requirements shape the architecture most, and what changed since the proposal."),
+    P("This section states where the requirements come from, which increment delivers each SRS feature, which requirements shape the architecture most, and what changed since the proposal."),
     H2("2.1 Requirement Sources"),
     ...T(["Source", "Role in this SDS"], [
       ["Software Requirements Specification v1.1 (REF-1)", "Baseline: functional requirements REQ-4.1 to REQ-4.23, nonfunctional requirements (PERF, SAFE, SEC, QUAL, BR), other requirements (OTH), retention schedule, environments and delivery phasing. Every trace in Section 12 uses its IDs."],
@@ -59,7 +59,7 @@ function drivers() {
 function ai() {
   return [
     H1("6. AI and Model Design"),
-    P("The model is a component with its own contracts, failure modes and evaluation. This section collects every design decision about models so they can be reviewed in one place."),
+    P("Models are treated as components with their own contracts, failure modes and evaluation. Every design decision about them is collected here for review."),
     H2("6.1 Model Registry and Selection"),
     CAP("Model registry roles"),
     ...T(["Role", "Model", "Runtime", "Use"], [
@@ -241,7 +241,7 @@ function decisions() {
     H2("14.1 Architecture Decision Records"),
     ...M.ADR(),
     H2("14.2 Open Issues"),
-    P("Items not yet decided. The design keeps each one configurable or behind an interface, so closing it does not change the architecture."),
+    P("These items are not yet decided. The design keeps each one configurable or behind an interface, so closing one does not change the architecture."),
     CAP("Open issues"),
     ...T(["ID", "Issue", "Owner", "Target"], [
       ["OI-01", "Pilot hosting and GPU host; final latency recalibration on that hardware (PERF-13)", "Zarsham Waleed", "Before MVP 4 (W18)"],
