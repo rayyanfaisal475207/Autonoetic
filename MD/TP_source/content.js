@@ -9,10 +9,12 @@ const LW = 14570; // landscape content width
 const AUTH = "Zarsham Waleed, Muhammad Rayyan Faisal";
 
 function cover() {
+  return L.COVER("Test Plan", "1.1");
+}
+
+function control() {
   return [
-    new Paragraph({ spacing: { before: 1800, after: 120 }, children: [new TextRun({ text: "TEST PLAN", bold: true, size: 22, color: C.accent })] }),
-    new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Autonoetic", bold: true, size: 64, color: C.navy })] }),
-    new Paragraph({ spacing: { after: 480 }, children: [new TextRun({ text: "Master test plan for an evidence-backed Personal World Model", size: 26, color: C.text })] }),
+    H1("Document Control"),
     ...KV([
       ["Project name", "AUTONOETIC: A Cognitive World Model for Human Assistance"],
       ["Document ID", "AUT-TP-001"],
@@ -26,12 +28,6 @@ function cover() {
       ["Requirements baseline", "Software Requirements Specification v1.4 (6 December 2026)"],
       ["Design baseline", "Software Design Specification v1.1 (6 December 2026)"],
     ], [1, 3]),
-  ];
-}
-
-function control() {
-  return [
-    H1("Document Control"),
     H2("Revision History"),
     ...T(["Version", "Date", "Author", "Description of change"], [
       ["0.1", "2 Nov 2026", AUTH, "Document structure; introduction; test items from SDS v1.0; features to be tested and not to be tested from SRS v1.3"],

@@ -4,28 +4,24 @@ const { D, C, P, H1, H1n, H2, H3, B, Note, T, KV, FIG, CAP, BR } = L;
 const { Paragraph, TextRun, AlignmentType, TableOfContents } = D;
 
 function cover() {
-  return [
-    new Paragraph({ spacing: { before: 1800, after: 120 }, children: [new TextRun({ text: "SOFTWARE DESIGN SPECIFICATION", bold: true, size: 22, color: C.accent })] }),
-    new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Autonoetic", bold: true, size: 64, color: C.navy })] }),
-    new Paragraph({ spacing: { after: 480 }, children: [new TextRun({ text: "An evidence-backed Personal World Model for contextual preparation and proactive assistance", size: 26, color: C.text })] }),
-    ...KV([
-      ["Project name", "AUTONOETIC: A Cognitive World Model for Human Assistance"],
-      ["Document ID", "AUT-SDS-001"],
-      ["Version", "1.0"],
-      ["Classification", "Internal (project team, advisors, evaluation committee)"],
-      ["Status", "Design baseline for MVP 1 to MVP 5"],
-      ["Prepared by", "Zarsham Waleed (466539), Muhammad Rayyan Faisal (475207)"],
-      ["Advisor / Co-advisor", "Dr Seemab Latif / Dr Naima Iltaf"],
-      ["Organization", "School of Electrical Engineering and Computer Science (SEECS), NUST, Islamabad"],
-      ["Date", "5 October 2026"],
-      ["Requirements baseline", "Software Requirements Specification v1.1 (29 September 2026)"],
-    ], [1, 3]),
-  ];
+  return L.COVER("Software Design Specification", "1.1");
 }
 
 function control() {
   return [
     H1("Document Control"),
+    ...KV([
+      ["Project name", "AUTONOETIC: A Cognitive World Model for Human Assistance"],
+      ["Document ID", "AUT-SDS-001"],
+      ["Version", "1.1"],
+      ["Classification", "Internal (project team, supervisor, co-advisor, evaluation committee)"],
+      ["Status", "Design baseline for MVP 1 to MVP 5"],
+      ["Prepared by", "Zarsham Waleed (466539), Muhammad Rayyan Faisal (475207)"],
+      ["Supervisor / Co-advisor", "Dr Seemab Latif / Dr Naima Iltaf"],
+      ["Organization", "School of Electrical Engineering and Computer Science (SEECS), NUST, Islamabad"],
+      ["Date", "6 December 2026"],
+      ["Requirements baseline", "Software Requirements Specification v1.4 (6 December 2026)"],
+    ], [1, 3]),
     H2("Revision History"),
     ...T(["Version", "Date", "Author", "Description of change"], [
       ["0.1", "20 Sep 2026", "Zarsham Waleed, Muhammad Rayyan Faisal", "Document structure; introduction; requirements baseline from SRS v1.0 and the architecturally significant requirements"],

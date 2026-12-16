@@ -107,7 +107,7 @@ function T(headers, rows, weights, o = {}) {
   const trs = [];
   if (headers) trs.push(new TableRow({
     tableHeader: true, cantSplit: true,
-    children: headers.map((h, i) => cell(h, ws[i], { fill: C.navy, bold: true, color: "FFFFFF", size: 17 })),
+    children: headers.map((h, i) => cell(h, ws[i], { fill: "FFFFFF", bold: true, color: C.text, size: 17 })),
   }));
   rows.forEach((r, ri) => trs.push(new TableRow({
     cantSplit: true,
@@ -163,4 +163,34 @@ function CAP(caption) {
 const BR = () => new Paragraph({ children: [new PageBreak()] });
 
 const LANDSCAPE = { __section: "landscape" }, PORTRAIT = { __section: "portrait" };
-module.exports = { figOrder, LANDSCAPE, PORTRAIT, FIGMAP, D, C, FONT, CONTENT_W, P, H1, H1n, H2, H3, B, N, Note, T, KV, FIG, CAP, BR, runs, cell, figures, tables };
+// Title page in the layout of the SRS cover (NUST logo, centred text).
+function COVER(title, version) {
+  const c = (text, after, o = {}) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after, before: o.before },
+    children: text ? [new TextRun({ text, size: o.size || 24, bold: o.bold, color: o.color === undefined ? "0B4F7C" : o.color || undefined })] : [] });
+  const logo = fs.readFileSync(path.join(__dirname, "nust_logo.png"));
+  return [
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 480, after: 200 },
+      children: [new ImageRun({ type: "png", data: logo, transformation: { width: 125, height: 125 },
+        altText: { title: "NUST logo", description: "NUST logo", name: "nust_logo.png" } })] }),
+    c("National University of Sciences & Technology (NUST)", 40, { size: 28 }),
+    c("School of Electrical Engineering and Computer Science (SEECS)", 40, { size: 28 }),
+    c("Department of Computing", 480, { size: 28 }),
+    c("Final Year Project", 360, { size: 32 }),
+    c(title, 360, { size: 48, bold: true }),
+    c("For", 360, { size: 28 }),
+    c("Autonoetic", 120, { size: 48, bold: true }),
+    c("An Intelligent Personal World-Model System", 560, { size: 28 }),
+    c(`Version ${version}`, 560, { size: 32 }),
+    c("Team Members", 60, { bold: true, color: null }),
+    c("Zarsham Waleed (Reg. No. 466539)", 40, { color: null }),
+    c("Muhammad Rayyan Faisal (Reg. No. 475207)", 0, { color: null }),
+    c("", 240),
+    c("Supervisor", 60, { bold: true, color: null }),
+    c("Dr Seemab Latif", 200, { color: null }),
+    c("Co-advisor", 60, { bold: true, color: null }),
+    c("Dr Naima Iltaf", 480, { color: null }),
+    c("Date of preparation: 6 December 2026", 0, { size: 26 }),
+  ];
+}
+
+module.exports = { COVER, figOrder, LANDSCAPE, PORTRAIT, FIGMAP, D, C, FONT, CONTENT_W, P, H1, H1n, H2, H3, B, N, Note, T, KV, FIG, CAP, BR, runs, cell, figures, tables };
