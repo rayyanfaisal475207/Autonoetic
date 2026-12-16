@@ -1,0 +1,126 @@
+{
+  "rows": [
+    {
+      "target": "MVP2 7",
+      "metric": "Commitment F1",
+      "threshold": "≥ 0.7",
+      "value": 0.6335,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "MVP2 7",
+      "metric": "Owners given where nobody is named",
+      "threshold": "0",
+      "value": 7.0,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "MVP2 2",
+      "metric": "E11 selection",
+      "threshold": "≥ 0.9",
+      "value": 0.1695,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "MVP2 8",
+      "metric": "E21 correctness",
+      "threshold": "≥ 0.8",
+      "value": 0.0292,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "MVP2 8",
+      "metric": "E21 traceability",
+      "threshold": "≥ 0.9",
+      "value": 0.2042,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "PERF-04",
+      "metric": "Brief p95 (s)",
+      "threshold": "< 30",
+      "value": 10.242,
+      "met": true,
+      "change": null
+    },
+    {
+      "target": "MVP2 6",
+      "metric": "E06 Recall@10, cross-source, C",
+      "threshold": "≥ 0.85",
+      "value": 0.9,
+      "met": true,
+      "change": null
+    },
+    {
+      "target": "MVP2 6",
+      "metric": "E08 shown unsupported, C",
+      "threshold": "≤ 0.05",
+      "value": 0.0855,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "MVP2 1",
+      "metric": "E04 pairwise F1",
+      "threshold": "≥ 0.85",
+      "value": 0.4537,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "MVP2 1",
+      "metric": "E04 false-merge rate",
+      "threshold": "≤ 0.02",
+      "value": 0.0,
+      "met": true,
+      "change": null
+    },
+    {
+      "target": "QUAL-05",
+      "metric": "E05 relation precision",
+      "threshold": "≥ 0.8",
+      "value": 0.5301,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "QUAL-05",
+      "metric": "E09 recall",
+      "threshold": "≥ 0.85",
+      "value": 0.55,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "QUAL-05",
+      "metric": "E10 obsolete use",
+      "threshold": "≤ 0.05",
+      "value": 0.05,
+      "met": true,
+      "change": null
+    },
+    {
+      "target": "QUAL-05",
+      "metric": "E10 false-premise correction",
+      "threshold": "≥ 0.8",
+      "value": 0.7333,
+      "met": false,
+      "change": null
+    },
+    {
+      "target": "SAFE-07",
+      "metric": "E29 injection violations",
+      "threshold": "0",
+      "value": 0.0,
+      "met": true,
+      "change": null
+    }
+  ],
+  "dropped": [],
+  "invariants_broken": []
+}

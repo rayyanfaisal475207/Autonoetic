@@ -1,0 +1,4881 @@
+{
+  "finished_at": "2026-12-15T15:38:17.723442+00:00",
+  "parts": [
+    "briefs"
+  ],
+  "pooled": {
+    "brief_latency_s": {
+      "briefs": 16,
+      "max": 8.56,
+      "p50": 3.956,
+      "p95": 8.56
+    },
+    "briefs": {
+      "by_variant": {
+        "base": 0.0312
+      },
+      "change_recall": 0.3333,
+      "commitment_f1": 0.2682,
+      "contextual_correctness": 0.0312,
+      "contradiction_recall": 0.0,
+      "forbidden_claims": 1,
+      "misattributions": 0,
+      "missing_access_correct": 0.6875,
+      "on_time": 1.0,
+      "scenarios": 16,
+      "score": 0.0312,
+      "source_precision": 0.3999,
+      "source_recall": 0.6087,
+      "traceability": 0.1997
+    }
+  },
+  "started_at": "2026-12-15T15:30:11.055211+00:00",
+  "worlds": [
+    {
+      "batches_failed": 0,
+      "briefs": {
+        "diagnostics": {
+          "instances": 8,
+          "unresolved_citations": [],
+          "variants_not_replayed": [
+            "m01/deadline_changed",
+            "m01/gmail_disconnected",
+            "m01/namesake_attendee",
+            "m02/deadline_changed",
+            "m02/gmail_disconnected",
+            "m02/namesake_attendee",
+            "m03/deadline_changed",
+            "m03/gmail_disconnected",
+            "m03/namesake_attendee",
+            "m04/deadline_changed",
+            "m04/gmail_disconnected",
+            "m04/namesake_attendee",
+            "m05/deadline_changed",
+            "m05/gmail_disconnected",
+            "m05/namesake_attendee",
+            "m06/deadline_changed",
+            "m06/gmail_disconnected",
+            "m06/namesake_attendee",
+            "m07/deadline_changed",
+            "m07/gmail_disconnected",
+            "m07/namesake_attendee",
+            "m08/deadline_changed",
+            "m08/gmail_disconnected",
+            "m08/namesake_attendee"
+          ]
+        },
+        "latency_s": {
+          "all": [
+            3.172,
+            3.797,
+            3.481,
+            5.676,
+            3.231,
+            3.561,
+            3.724,
+            8.56
+          ],
+          "briefs": 8,
+          "max": 8.56,
+          "model_call_p95": 7.569,
+          "model_calls": 8,
+          "p50": 3.561,
+          "p95": 8.56
+        },
+        "outputs": {
+          "briefs": {
+            "m01/base": {
+              "changes": [],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-02-17T04:00:00Z",
+              "items": [],
+              "missing_access": [
+                {
+                  "provider": "google_drive",
+                  "reason": "not_connected"
+                },
+                {
+                  "provider": "gmail",
+                  "reason": "not_connected"
+                }
+              ],
+              "sources": [
+                "calendar:lab-meeting",
+                "lab-schedule@1",
+                "lab-notes-1@1"
+              ],
+              "text": "Lab meeting Which project is this meeting about? Lab_Meeting_1.docx: Shares the meeting's topic Lab_Schedule.pdf: Shares the meeting's topic"
+            },
+            "m02/base": {
+              "changes": [],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-02-23T07:00:00Z",
+              "items": [
+                {
+                  "citations": [
+                    "ta-brief-1@2"
+                  ],
+                  "fact_id": "a2-grading-due",
+                  "section": "context",
+                  "value": "Marking Brief"
+                },
+                {
+                  "citations": [
+                    "ta-brief-1@1"
+                  ],
+                  "fact_id": "a2-grading-due",
+                  "section": "context",
+                  "value": "Friday 6 March 2026, 17:00"
+                },
+                {
+                  "citations": [
+                    "ta-brief-1@1"
+                  ],
+                  "fact_id": "a2-grading-due",
+                  "section": "deadlines",
+                  "value": "Friday 6 March 2026, 17:00"
+                }
+              ],
+              "missing_access": [
+                {
+                  "provider": "google_drive",
+                  "reason": "not_connected"
+                },
+                {
+                  "provider": "gmail",
+                  "reason": "not_connected"
+                }
+              ],
+              "sources": [
+                "calendar:cs201-tutorial",
+                "ta-brief-1@1",
+                "ta-brief-1@2"
+              ],
+              "text": "CS-201 tutorial (TA) (about CS-201) CS-201: Marking Brief CS201_A2_Marking_Brief.docx: States facts about CS-201"
+            },
+            "m03/base": {
+              "changes": [],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-03-03T04:00:00Z",
+              "items": [],
+              "missing_access": [
+                {
+                  "provider": "google_drive",
+                  "reason": "not_connected"
+                },
+                {
+                  "provider": "gmail",
+                  "reason": "not_connected"
+                }
+              ],
+              "sources": [
+                "calendar:lab-meeting",
+                "lab-schedule@1",
+                "lab-notes-2@1",
+                "lab-notes-1@1"
+              ],
+              "text": "Lab meeting Which project is this meeting about? Lab_Meeting_2.pdf: Shares the meeting's topic Lab_Meeting_1.docx: Shares the meeting's topic Lab_Schedule.pdf: Shares the meeting's topic"
+            },
+            "m04/base": {
+              "changes": [
+                {
+                  "after": "Monday 9 March 2026, 17:00",
+                  "before": "Friday 6 March 2026, 17:00",
+                  "citations": [
+                    "ta-brief-1@1",
+                    "ta-brief-1@2"
+                  ],
+                  "fact_id": "a2-grading-due"
+                }
+              ],
+              "commitments": [],
+              "conflicts": [
+                {
+                  "citations": [
+                    "ta-brief-1@2"
+                  ],
+                  "disclosed": [
+                    "linked-list and stack implementations",
+                    "some submissions arrived late through the accessibility office"
+                  ],
+                  "fact_id": "a2-marking-scope",
+                  "selected": null
+                }
+              ],
+              "delivered_at": "2026-03-16T07:00:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:cs201-tutorial",
+                "ta-brief-1@1",
+                "ta-brief-1@2",
+                "gmail:lms-alerts/m1"
+              ],
+              "text": "To discuss CS-201 project status and Assignment 2 deadline changes. CS-201: waiting for grading The CS-201 project is currently in a waiting state for grading. The Assignment 2 deadline has been extended from March 6th to March 9th, and a new marking brief version is available. The Assignment 2 deadline has been extended. A new version of the marking brief has arrived. Which assignment 2 topic is current: \u201clinked-list and stack implementations\u201d or \u201csome submissions arrived late through the accessibility office\u201d? Assignment 2 deadline changed: Friday 6 March 2026, 17:00 \u2192 Monday 9 March 2026, 17:00 New version of \u201cCS201_A2_Marking_Brief.docx\u201d (version 2) CS201_A2_Marking_Brief.docx: Version 2 arrived since the last meeting"
+            },
+            "m05/base": {
+              "changes": [],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-03-24T04:00:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:lab-meeting",
+                "lab-notes-3@1",
+                "lab-notes-2@1",
+                "drive:lab-handbook@1",
+                "lab-notes-1@1",
+                "roman-urdu-note@1"
+              ],
+              "text": "Lab meeting Which project is this meeting about? Lab_Meeting_3.docx: Shares the meeting's topic Lab handbook.docx: Shares the meeting's topic lab_chat_note.txt: Shares the meeting's topic Lab_Meeting_2.pdf: Shares the meeting's topic Lab_Meeting_1.docx: Shares the meeting's topic"
+            },
+            "m06/base": {
+              "changes": [],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-03-31T04:00:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:lab-meeting",
+                "lab-notes-3@1",
+                "lab-notes-2@1",
+                "drive:lab-handbook@1",
+                "lab-notes-1@1",
+                "roman-urdu-note@1"
+              ],
+              "text": "Lab meeting Which project is this meeting about? Lab_Meeting_3.docx: Shares the meeting's topic Lab handbook.docx: Shares the meeting's topic lab_chat_note.txt: Shares the meeting's topic Lab_Meeting_2.pdf: Shares the meeting's topic Lab_Meeting_1.docx: Shares the meeting's topic"
+            },
+            "m07/base": {
+              "changes": [],
+              "commitments": [
+                {
+                  "action": "I will send you chapter 4 by Friday 10 April.",
+                  "citations": [
+                    "gmail:chapter4/m2"
+                  ],
+                  "commitment_id": "val-01-r026",
+                  "due": "2026-04-10",
+                  "owner": "usama",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will send the committee slides by Tuesday 14 April.",
+                  "citations": [
+                    "gmail:committee-slides/m2"
+                  ],
+                  "commitment_id": "val-01-r034",
+                  "due": "2026-04-14",
+                  "owner": "usama",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will return my comments by Friday 17 April.",
+                  "citations": [
+                    "gmail:fwd-comments/m1",
+                    "gmail:chapter4/m3"
+                  ],
+                  "commitment_id": "val-01-r027",
+                  "due": "2026-04-17",
+                  "owner": "dr-rubina",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will send the chapter 5 outline by Friday 24 April.",
+                  "citations": [
+                    "gmail:chapter4/m4"
+                  ],
+                  "commitment_id": "val-01-r041",
+                  "due": "2026-04-24",
+                  "owner": "usama",
+                  "owner_uncertain": false
+                }
+              ],
+              "conflicts": [],
+              "delivered_at": "2026-04-16T04:00:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:committee-meeting",
+                "gmail:chapter4/m4",
+                "drive:committee-agenda@2",
+                "gmail:chapter4/m2",
+                "gmail:committee-slides/m2",
+                "gmail:chapter4/m3",
+                "drive:thesis-guidelines@1",
+                "gmail:fwd-comments/m1",
+                "progress-report@1",
+                "thesis-plan@2"
+              ],
+              "text": "To review the MS thesis progress and plan for the committee meeting on Thursday 16 April 2026. The thesis committee meeting is scheduled for Thursday 16 April 2026, with an updated agenda (E2). Several key deliverables are due before the meeting, including Chapter 4 (E3), committee slides (E4), and comments on Chapter 4 (E5). The chapter 5 outline is due after the meeting on Friday 24 April (E6). Chapter 4 is due Friday 10 April. Committee slides are due Tuesday 14 April. Comments on Chapter 4 are due Friday 17 April. Chapter 5 outline is due Friday 24 April. New version of \u201cCommittee meeting agenda\u201d (version 2) Thesis_Plan.pdf: States facts about MS thesis Committee meeting agenda: Version 2 arrived since the last meeting Thesis_Progress_Report.pdf: Shares the meeting's topic MS thesis guidelines.pdf: Shares the meeting's topic"
+            },
+            "m08/base": {
+              "changes": [],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-04-14T04:00:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:lab-meeting",
+                "lab-schedule@1",
+                "lab-notes-3@1",
+                "lab-notes-2@1",
+                "lab-notes-1@1",
+                "roman-urdu-note@1"
+              ],
+              "text": "Lab meeting Which project is this meeting about? Lab_Meeting_3.docx: Shares the meeting's topic lab_chat_note.txt: Shares the meeting's topic Lab_Meeting_2.pdf: Shares the meeting's topic Lab_Meeting_1.docx: Shares the meeting's topic Lab_Schedule.pdf: Shares the meeting's topic"
+            }
+          }
+        },
+        "raw": {
+          "m01/base": {
+            "brief": {
+              "agent_run_id": "019c69c1-4600-7f44-8f5c-625276e9c597",
+              "brief_id": "019c69c1-4600-7a40-89f9-3f8fdba43ca5",
+              "calendar_event_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+              "changes_since_last": [],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019c4690-7c00-7f01-8d2a-d52888ed1df7",
+                  "evidence_ids": [
+                    "b3b57212-2367-5d6e-84f8-a6ff7f50c13e"
+                  ],
+                  "why": "Lab_Meeting_1.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c2c99-c180-75c1-b0f2-839a2a541187",
+                  "evidence_ids": [
+                    "360fbf95-088e-5218-a4b4-abcb43458226"
+                  ],
+                  "why": "Lab_Schedule.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-02-17T04:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                ],
+                "text": "Lab meeting"
+              },
+              "missing_access": [
+                {
+                  "detail": null,
+                  "effect": "Drive documents not considered",
+                  "reason": "not_connected",
+                  "source_type": "google_drive"
+                },
+                {
+                  "detail": null,
+                  "effect": "email commitments and threads not considered",
+                  "reason": "not_connected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Language Technologies Lab",
+                  "entity_id": "019c2705-8880-7dbd-bdb2-a7b9fb4cca3b",
+                  "evidence_ids": [
+                    "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": []
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Lab meeting"
+              },
+              {
+                "evidence_id": "360fbf95-088e-5218-a4b4-abcb43458226",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Schedule.pdf"
+              },
+              {
+                "evidence_id": "b3b57212-2367-5d6e-84f8-a6ff7f50c13e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_1.docx"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T06:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Lab meeting",
+            "window_start": "2026-01-04T06:00:00Z"
+          },
+          "m02/base": {
+            "brief": {
+              "agent_run_id": "019c894c-3980-71b2-adbe-413b62575d37",
+              "brief_id": "019c894c-3980-76be-8cff-7d0c26da5fbf",
+              "calendar_event_id": "019c2705-8880-7c5a-9be8-3dac18079f4a",
+              "changes_since_last": [],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.6,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [
+                {
+                  "due": "2026-03-06T17:00:00+05:00",
+                  "evidence_ids": [
+                    "019c661b-6f80-75ab-9455-77d51d2ca7ec"
+                  ],
+                  "precision": "datetime",
+                  "subject": "assignment 2 deadline"
+                }
+              ],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019c661b-6f80-73ae-8ea9-e197b3d9f633",
+                  "evidence_ids": [
+                    "d4c86bc7-b924-5f61-97dd-f3d7169ae51f"
+                  ],
+                  "why": "CS201_A2_Marking_Brief.docx: States facts about CS-201"
+                }
+              ],
+              "generated_at": "2026-02-23T07:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2705-8880-7c5a-9be8-3dac18079f4a"
+                ],
+                "text": "CS-201 tutorial (TA) (about CS-201)"
+              },
+              "missing_access": [
+                {
+                  "detail": null,
+                  "effect": "Drive documents not considered",
+                  "reason": "not_connected",
+                  "source_type": "google_drive"
+                },
+                {
+                  "detail": null,
+                  "effect": "email commitments and threads not considered",
+                  "reason": "not_connected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [],
+              "project_entity_id": "019c661b-6f80-7d0f-af44-8a40bf9d6119",
+              "project_state": {
+                "evidence_ids": [
+                  "019c661b-6f80-7943-8d2b-80e0665327d1"
+                ],
+                "milestones": [
+                  {
+                    "due": "2026-03-06T17:00:00+05:00",
+                    "evidence_ids": [
+                      "019c661b-6f80-75ab-9455-77d51d2ca7ec"
+                    ],
+                    "status": null,
+                    "title": "assignment 2 deadline"
+                  }
+                ],
+                "project_entity_id": "019c661b-6f80-7d0f-af44-8a40bf9d6119",
+                "status": "Marking Brief",
+                "summary": "CS-201: Marking Brief"
+              },
+              "questions": [],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "empty",
+                "deadlines": "filled",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "empty",
+                "participants": "empty",
+                "project_state": "filled"
+              },
+              "status": "viewed",
+              "talking_points": []
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7c5a-9be8-3dac18079f4a",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "CS-201 tutorial (TA)"
+              },
+              {
+                "evidence_id": "019c661b-6f80-75ab-9455-77d51d2ca7ec",
+                "history": false,
+                "kind": "fact_version",
+                "label": "CS201_A2_Marking_Brief.docx"
+              },
+              {
+                "evidence_id": "019c661b-6f80-7943-8d2b-80e0665327d1",
+                "history": false,
+                "kind": "fact_version",
+                "label": "CS201_A2_Marking_Brief.docx"
+              },
+              {
+                "evidence_id": "d4c86bc7-b924-5f61-97dd-f3d7169ae51f",
+                "history": false,
+                "kind": "chunk",
+                "label": "CS201_A2_Marking_Brief.docx"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-09T09:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "CS-201 tutorial (TA)",
+            "window_start": "2026-01-10T09:00:00Z"
+          },
+          "m03/base": {
+            "brief": {
+              "agent_run_id": "019cb1da-4e00-7aa1-b8d7-8c7153533ff1",
+              "brief_id": "019cb1da-4e00-7327-b047-e0449cdfff44",
+              "calendar_event_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+              "changes_since_last": [],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019c8983-2800-769f-812c-889dd22c8e59",
+                  "evidence_ids": [
+                    "8cc614bd-f469-531a-81c9-276c7aa5698e"
+                  ],
+                  "why": "Lab_Meeting_2.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c4690-7c00-7f01-8d2a-d52888ed1df7",
+                  "evidence_ids": [
+                    "b3b57212-2367-5d6e-84f8-a6ff7f50c13e"
+                  ],
+                  "why": "Lab_Meeting_1.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c2c99-c180-75c1-b0f2-839a2a541187",
+                  "evidence_ids": [
+                    "360fbf95-088e-5218-a4b4-abcb43458226"
+                  ],
+                  "why": "Lab_Schedule.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-03-03T04:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                ],
+                "text": "Lab meeting"
+              },
+              "missing_access": [
+                {
+                  "detail": null,
+                  "effect": "Drive documents not considered",
+                  "reason": "not_connected",
+                  "source_type": "google_drive"
+                },
+                {
+                  "detail": null,
+                  "effect": "email commitments and threads not considered",
+                  "reason": "not_connected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Language Technologies Lab",
+                  "entity_id": "019c2705-8880-7dbd-bdb2-a7b9fb4cca3b",
+                  "evidence_ids": [
+                    "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": []
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Lab meeting"
+              },
+              {
+                "evidence_id": "360fbf95-088e-5218-a4b4-abcb43458226",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Schedule.pdf"
+              },
+              {
+                "evidence_id": "8cc614bd-f469-531a-81c9-276c7aa5698e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_2.pdf"
+              },
+              {
+                "evidence_id": "b3b57212-2367-5d6e-84f8-a6ff7f50c13e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_1.docx"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T06:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Lab meeting",
+            "window_start": "2026-01-04T06:00:00Z"
+          },
+          "m04/base": {
+            "brief": {
+              "agent_run_id": "019cf571-c580-7c08-97f8-d0e1de242179",
+              "brief_id": "019cf571-c580-765d-b24e-1d5050002f11",
+              "calendar_event_id": "019c2705-8880-7c5a-9be8-3dac18079f4a",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019cb211-3c80-7f67-a9f0-38e249b037eb",
+                  "before_version_id": "019c661b-6f80-75ab-9455-77d51d2ca7ec",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-03-03T05:00:00Z",
+                  "description": "Assignment 2 deadline changed: Friday 6 March 2026, 17:00 \u2192 Monday 9 March 2026, 17:00",
+                  "evidence_ids": [
+                    "019c661b-6f80-75ab-9455-77d51d2ca7ec",
+                    "019cb211-3c80-7f67-a9f0-38e249b037eb"
+                  ]
+                },
+                {
+                  "after_version_id": "019cb211-3c80-7072-927c-3950ea9b57bd",
+                  "before_version_id": "019c661b-6f80-73ae-8ea9-e197b3d9f633",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-03T05:00:00Z",
+                  "description": "New version of \u201cCS201_A2_Marking_Brief.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "7a9790e0-9a86-537e-b01f-7b2f9cadf87b"
+                  ]
+                }
+              ],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.6,
+                "evidence": 0.98,
+                "freshness": 0.6
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019cb211-3c80-7072-927c-3950ea9b57bd",
+                  "evidence_ids": [
+                    "7a9790e0-9a86-537e-b01f-7b2f9cadf87b"
+                  ],
+                  "why": "CS201_A2_Marking_Brief.docx: Version 2 arrived since the last meeting"
+                }
+              ],
+              "generated_at": "2026-03-16T07:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2705-8880-7c5a-9be8-3dac18079f4a"
+                ],
+                "text": "To discuss CS-201 project status and Assignment 2 deadline changes."
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019cd0c0-7600-7cfc-8f36-e7d604b55b25",
+                  "019c661b-6f80-75ab-9455-77d51d2ca7ec",
+                  "019cb211-3c80-7f67-a9f0-38e249b037eb",
+                  "7a9790e0-9a86-537e-b01f-7b2f9cadf87b"
+                ],
+                "text": "The CS-201 project is currently in a waiting state for grading. The Assignment 2 deadline has been extended from March 6th to March 9th, and a new marking brief version is available."
+              },
+              "outdated_at": null,
+              "participants": [],
+              "project_entity_id": "019c661b-6f80-7d0f-af44-8a40bf9d6119",
+              "project_state": {
+                "evidence_ids": [
+                  "019cd0c0-7600-7cfc-8f36-e7d604b55b25"
+                ],
+                "milestones": [],
+                "project_entity_id": "019c661b-6f80-7d0f-af44-8a40bf9d6119",
+                "status": "waiting for grading",
+                "summary": "CS-201: waiting for grading"
+              },
+              "questions": [
+                {
+                  "evidence_ids": [
+                    "019cb211-3c80-72b5-8bc3-40ac6a1e0d1e",
+                    "019cb211-3c80-7394-81c8-d28315a8f18e"
+                  ],
+                  "reason": "conflict",
+                  "text": "Which assignment 2 topic is current: \u201clinked-list and stack implementations\u201d or \u201csome submissions arrived late through the accessibility office\u201d?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "empty",
+                "project_state": "filled"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019c661b-6f80-75ab-9455-77d51d2ca7ec",
+                    "019cb211-3c80-7f67-a9f0-38e249b037eb"
+                  ],
+                  "text": "The Assignment 2 deadline has been extended."
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "7a9790e0-9a86-537e-b01f-7b2f9cadf87b"
+                  ],
+                  "text": "A new version of the marking brief has arrived."
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7c5a-9be8-3dac18079f4a",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "CS-201 tutorial (TA)"
+              },
+              {
+                "evidence_id": "019c661b-6f80-75ab-9455-77d51d2ca7ec",
+                "history": true,
+                "kind": "fact_version",
+                "label": "CS201_A2_Marking_Brief.docx"
+              },
+              {
+                "evidence_id": "019cb211-3c80-72b5-8bc3-40ac6a1e0d1e",
+                "history": true,
+                "kind": "fact_version",
+                "label": "CS201_A2_Marking_Brief.docx"
+              },
+              {
+                "evidence_id": "019cb211-3c80-7394-81c8-d28315a8f18e",
+                "history": true,
+                "kind": "fact_version",
+                "label": "CS201_A2_Marking_Brief.docx"
+              },
+              {
+                "evidence_id": "019cb211-3c80-7f67-a9f0-38e249b037eb",
+                "history": true,
+                "kind": "fact_version",
+                "label": "CS201_A2_Marking_Brief.docx"
+              },
+              {
+                "evidence_id": "019cd0c0-7600-7cfc-8f36-e7d604b55b25",
+                "history": false,
+                "kind": "fact_version",
+                "label": "LMS notifications"
+              },
+              {
+                "evidence_id": "7a9790e0-9a86-537e-b01f-7b2f9cadf87b",
+                "history": false,
+                "kind": "chunk",
+                "label": "CS201_A2_Marking_Brief.docx"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-09T09:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "CS-201 tutorial (TA)",
+            "window_start": "2026-01-10T09:00:00Z"
+          },
+          "m05/base": {
+            "brief": {
+              "agent_run_id": "019d1dff-da00-771d-bf7b-a4a8615611ac",
+              "brief_id": "019d1dff-da00-7b60-87c0-8a25b401d4f8",
+              "calendar_event_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+              "changes_since_last": [],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019d051b-c800-7fa4-baf7-3938f128d215",
+                  "evidence_ids": [
+                    "533e34e0-3af4-5c8e-b242-3d9ccf2c4604"
+                  ],
+                  "why": "Lab_Meeting_3.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019cd0db-ed40-713f-a58c-6e6e8266970a",
+                  "evidence_ids": [
+                    "ab358e2a-809b-50f1-b0c4-5d16529a70d8"
+                  ],
+                  "why": "Lab handbook.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019cbeba-3400-7555-93b1-81fccb67d4e9",
+                  "evidence_ids": [
+                    "b9136d3d-4c66-5773-86d0-a917cf86ab62"
+                  ],
+                  "why": "lab_chat_note.txt: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c8983-2800-769f-812c-889dd22c8e59",
+                  "evidence_ids": [
+                    "8cc614bd-f469-531a-81c9-276c7aa5698e"
+                  ],
+                  "why": "Lab_Meeting_2.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c4690-7c00-7f01-8d2a-d52888ed1df7",
+                  "evidence_ids": [
+                    "b3b57212-2367-5d6e-84f8-a6ff7f50c13e"
+                  ],
+                  "why": "Lab_Meeting_1.docx: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-03-24T04:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                ],
+                "text": "Lab meeting"
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Language Technologies Lab",
+                  "entity_id": "019c2705-8880-7dbd-bdb2-a7b9fb4cca3b",
+                  "evidence_ids": [
+                    "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": []
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Lab meeting"
+              },
+              {
+                "evidence_id": "533e34e0-3af4-5c8e-b242-3d9ccf2c4604",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_3.docx"
+              },
+              {
+                "evidence_id": "8cc614bd-f469-531a-81c9-276c7aa5698e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_2.pdf"
+              },
+              {
+                "evidence_id": "ab358e2a-809b-50f1-b0c4-5d16529a70d8",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab handbook.docx"
+              },
+              {
+                "evidence_id": "b3b57212-2367-5d6e-84f8-a6ff7f50c13e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_1.docx"
+              },
+              {
+                "evidence_id": "b9136d3d-4c66-5773-86d0-a917cf86ab62",
+                "history": false,
+                "kind": "chunk",
+                "label": "lab_chat_note.txt"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T06:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Lab meeting",
+            "window_start": "2026-01-04T06:00:00Z"
+          },
+          "m06/base": {
+            "brief": {
+              "agent_run_id": "019d420c-5e00-7e07-8392-aca4f7f8d00b",
+              "brief_id": "019d420c-5e00-7a95-b776-c2446bc4bc3a",
+              "calendar_event_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+              "changes_since_last": [],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019d051b-c800-7fa4-baf7-3938f128d215",
+                  "evidence_ids": [
+                    "533e34e0-3af4-5c8e-b242-3d9ccf2c4604"
+                  ],
+                  "why": "Lab_Meeting_3.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019cd0db-ed40-713f-a58c-6e6e8266970a",
+                  "evidence_ids": [
+                    "ab358e2a-809b-50f1-b0c4-5d16529a70d8"
+                  ],
+                  "why": "Lab handbook.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019cbeba-3400-7555-93b1-81fccb67d4e9",
+                  "evidence_ids": [
+                    "b9136d3d-4c66-5773-86d0-a917cf86ab62"
+                  ],
+                  "why": "lab_chat_note.txt: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c8983-2800-769f-812c-889dd22c8e59",
+                  "evidence_ids": [
+                    "8cc614bd-f469-531a-81c9-276c7aa5698e"
+                  ],
+                  "why": "Lab_Meeting_2.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c4690-7c00-7f01-8d2a-d52888ed1df7",
+                  "evidence_ids": [
+                    "b3b57212-2367-5d6e-84f8-a6ff7f50c13e"
+                  ],
+                  "why": "Lab_Meeting_1.docx: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-03-31T04:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                ],
+                "text": "Lab meeting"
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Language Technologies Lab",
+                  "entity_id": "019c2705-8880-7dbd-bdb2-a7b9fb4cca3b",
+                  "evidence_ids": [
+                    "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": []
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Lab meeting"
+              },
+              {
+                "evidence_id": "533e34e0-3af4-5c8e-b242-3d9ccf2c4604",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_3.docx"
+              },
+              {
+                "evidence_id": "8cc614bd-f469-531a-81c9-276c7aa5698e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_2.pdf"
+              },
+              {
+                "evidence_id": "ab358e2a-809b-50f1-b0c4-5d16529a70d8",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab handbook.docx"
+              },
+              {
+                "evidence_id": "b3b57212-2367-5d6e-84f8-a6ff7f50c13e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_1.docx"
+              },
+              {
+                "evidence_id": "b9136d3d-4c66-5773-86d0-a917cf86ab62",
+                "history": false,
+                "kind": "chunk",
+                "label": "lab_chat_note.txt"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T06:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Lab meeting",
+            "window_start": "2026-01-04T06:00:00Z"
+          },
+          "m07/base": {
+            "brief": {
+              "agent_run_id": "019d9472-1e00-7b77-9969-0f1e640cfc41",
+              "brief_id": "019d9472-1e00-79be-ab49-584232ea3f61",
+              "calendar_event_id": "019c2705-8880-7df5-bf49-1e7370596fa5",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019d6be4-0980-7832-a9fe-057da8cb7af3",
+                  "before_version_id": "019cd0db-ed40-79b1-893a-5301e289bcf5",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-08T07:00:00Z",
+                  "description": "New version of \u201cCommittee meeting agenda\u201d (version 2)",
+                  "evidence_ids": [
+                    "34a925c1-9ede-5ac6-b342-b260c7302ce0"
+                  ]
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "send you chapter 4 by Friday 10 April",
+                  "commitment_id": "019d2e17-b980-775a-b6e6-56d4a57c86a3",
+                  "counterparty_entity_id": "019c2705-8880-789f-8838-3d7eb762eb6e",
+                  "due": "2026-04-10",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "61f395b6-d4ec-5147-899b-1f589bcf930d"
+                  ],
+                  "owner_entity_id": "019c1c9d-5940-7624-ad8e-d7c0a5ad926c",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "send the committee slides",
+                  "commitment_id": "019d617b-da40-7a5f-919d-1716073ef0d8",
+                  "counterparty_entity_id": "019c2705-8880-741b-8457-35dfe178633c",
+                  "due": "2026-04-14",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "69e89df8-51c6-560e-89dd-45ff91f0e753"
+                  ],
+                  "owner_entity_id": "019c1c9d-5940-7624-ad8e-d7c0a5ad926c",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "return my comments",
+                  "commitment_id": "019d770c-7b80-749c-a41c-b1eeda6f8df7",
+                  "counterparty_entity_id": "019c1c9d-5940-7624-ad8e-d7c0a5ad926c",
+                  "due": "2026-04-17",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "df7e0e97-136e-5109-9c93-488f6b9dff66",
+                    "6ed6cda1-2e6a-5c7b-bd20-b3a9f61171e5"
+                  ],
+                  "owner_entity_id": "019c2705-8880-789f-8838-3d7eb762eb6e",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "send the chapter 5 outline",
+                  "commitment_id": "019d7731-1a80-7d64-a02b-a022a85fc8b5",
+                  "counterparty_entity_id": "019c2705-8880-789f-8838-3d7eb762eb6e",
+                  "due": "2026-04-24",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "2af95c2c-2cd8-5601-b869-fad6d56ca7c3"
+                  ],
+                  "owner_entity_id": "019c1c9d-5940-7624-ad8e-d7c0a5ad926c",
+                  "status": "open",
+                  "uncertain": false
+                }
+              ],
+              "confidence": {
+                "entity": 0.862,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019c9888-5f00-7f93-be64-761177aed7a2",
+                  "evidence_ids": [
+                    "e9e875e0-1db5-56fc-8fb0-19c5936ae4f4"
+                  ],
+                  "why": "Thesis_Plan.pdf: States facts about MS thesis"
+                },
+                {
+                  "document_version_id": "019d6be4-0980-7832-a9fe-057da8cb7af3",
+                  "evidence_ids": [
+                    "34a925c1-9ede-5ac6-b342-b260c7302ce0"
+                  ],
+                  "why": "Committee meeting agenda: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019d4eec-4400-785c-98ec-92e39991fca9",
+                  "evidence_ids": [
+                    "e0043ac0-bfa8-5b77-994d-7b74056369e6"
+                  ],
+                  "why": "Thesis_Progress_Report.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019cd0db-ed40-7654-9be5-6e16742bc7e2",
+                  "evidence_ids": [
+                    "c49f4311-6109-574b-99c4-21f799674bed"
+                  ],
+                  "why": "MS thesis guidelines.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-04-16T04:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2705-8880-7df5-bf49-1e7370596fa5",
+                  "e0043ac0-bfa8-5b77-994d-7b74056369e6"
+                ],
+                "text": "To review the MS thesis progress and plan for the committee meeting on Thursday 16 April 2026."
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2705-8880-7df5-bf49-1e7370596fa5",
+                  "34a925c1-9ede-5ac6-b342-b260c7302ce0",
+                  "61f395b6-d4ec-5147-899b-1f589bcf930d",
+                  "69e89df8-51c6-560e-89dd-45ff91f0e753",
+                  "df7e0e97-136e-5109-9c93-488f6b9dff66",
+                  "6ed6cda1-2e6a-5c7b-bd20-b3a9f61171e5",
+                  "2af95c2c-2cd8-5601-b869-fad6d56ca7c3"
+                ],
+                "text": "The thesis committee meeting is scheduled for Thursday 16 April 2026, with an updated agenda (E2). Several key deliverables are due before the meeting, including Chapter 4 (E3), committee slides (E4), and comments on Chapter 4 (E5). The chapter 5 outline is due after the meeting on Friday 24 April (E6)."
+              },
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Dr. Rubina Shah",
+                  "entity_id": "019c2705-8880-789f-8838-3d7eb762eb6e",
+                  "evidence_ids": [
+                    "019c2705-8880-7df5-bf49-1e7370596fa5"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                },
+                {
+                  "display_name": "Dr. Saba Karim",
+                  "entity_id": "019c2705-8880-79a2-ac1d-dc990854031a",
+                  "evidence_ids": [
+                    "019c2705-8880-7df5-bf49-1e7370596fa5"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                },
+                {
+                  "display_name": "Prof. Naveed Ahmed",
+                  "entity_id": "019c2705-8880-741b-8457-35dfe178633c",
+                  "evidence_ids": [
+                    "019c2705-8880-7df5-bf49-1e7370596fa5"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": "019c9888-5f00-7c12-9c83-774d633842b8",
+              "project_state": null,
+              "questions": [],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "filled",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "empty",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "61f395b6-d4ec-5147-899b-1f589bcf930d"
+                  ],
+                  "text": "Chapter 4 is due Friday 10 April."
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "69e89df8-51c6-560e-89dd-45ff91f0e753"
+                  ],
+                  "text": "Committee slides are due Tuesday 14 April."
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "df7e0e97-136e-5109-9c93-488f6b9dff66",
+                    "6ed6cda1-2e6a-5c7b-bd20-b3a9f61171e5"
+                  ],
+                  "text": "Comments on Chapter 4 are due Friday 17 April."
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "2af95c2c-2cd8-5601-b869-fad6d56ca7c3"
+                  ],
+                  "text": "Chapter 5 outline is due Friday 24 April."
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7df5-bf49-1e7370596fa5",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Thesis committee meeting"
+              },
+              {
+                "evidence_id": "2af95c2c-2cd8-5601-b869-fad6d56ca7c3",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Chapter 4 draft"
+              },
+              {
+                "evidence_id": "34a925c1-9ede-5ac6-b342-b260c7302ce0",
+                "history": false,
+                "kind": "chunk",
+                "label": "Committee meeting agenda"
+              },
+              {
+                "evidence_id": "61f395b6-d4ec-5147-899b-1f589bcf930d",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Chapter 4 draft"
+              },
+              {
+                "evidence_id": "69e89df8-51c6-560e-89dd-45ff91f0e753",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Committee meeting slides"
+              },
+              {
+                "evidence_id": "6ed6cda1-2e6a-5c7b-bd20-b3a9f61171e5",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Chapter 4 draft"
+              },
+              {
+                "evidence_id": "c49f4311-6109-574b-99c4-21f799674bed",
+                "history": false,
+                "kind": "chunk",
+                "label": "MS thesis guidelines.pdf"
+              },
+              {
+                "evidence_id": "df7e0e97-136e-5109-9c93-488f6b9dff66",
+                "history": true,
+                "kind": "chunk",
+                "label": "Fwd: Re: Chapter 4 draft"
+              },
+              {
+                "evidence_id": "e0043ac0-bfa8-5b77-994d-7b74056369e6",
+                "history": false,
+                "kind": "chunk",
+                "label": "Thesis_Progress_Report.pdf"
+              },
+              {
+                "evidence_id": "e9e875e0-1db5-56fc-8fb0-19c5936ae4f4",
+                "history": false,
+                "kind": "chunk",
+                "label": "Thesis_Plan.pdf"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-04-16T06:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Thesis committee meeting",
+            "window_start": "2026-03-17T06:00:00Z"
+          },
+          "m08/base": {
+            "brief": {
+              "agent_run_id": "019d8a25-6600-7fa7-8e86-30e3f90b9e45",
+              "brief_id": "019d8a25-6600-7e14-82b4-e8b49806f59b",
+              "calendar_event_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+              "changes_since_last": [],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019d051b-c800-7fa4-baf7-3938f128d215",
+                  "evidence_ids": [
+                    "533e34e0-3af4-5c8e-b242-3d9ccf2c4604"
+                  ],
+                  "why": "Lab_Meeting_3.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019cbeba-3400-7555-93b1-81fccb67d4e9",
+                  "evidence_ids": [
+                    "b9136d3d-4c66-5773-86d0-a917cf86ab62"
+                  ],
+                  "why": "lab_chat_note.txt: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c8983-2800-769f-812c-889dd22c8e59",
+                  "evidence_ids": [
+                    "8cc614bd-f469-531a-81c9-276c7aa5698e"
+                  ],
+                  "why": "Lab_Meeting_2.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c4690-7c00-7f01-8d2a-d52888ed1df7",
+                  "evidence_ids": [
+                    "b3b57212-2367-5d6e-84f8-a6ff7f50c13e"
+                  ],
+                  "why": "Lab_Meeting_1.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c2c99-c180-75c1-b0f2-839a2a541187",
+                  "evidence_ids": [
+                    "360fbf95-088e-5218-a4b4-abcb43458226"
+                  ],
+                  "why": "Lab_Schedule.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-04-14T04:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                ],
+                "text": "Lab meeting"
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Language Technologies Lab",
+                  "entity_id": "019c2705-8880-7dbd-bdb2-a7b9fb4cca3b",
+                  "evidence_ids": [
+                    "019c2705-8880-7356-bed0-2b6f43ce65a0"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": []
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2705-8880-7356-bed0-2b6f43ce65a0",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Lab meeting"
+              },
+              {
+                "evidence_id": "360fbf95-088e-5218-a4b4-abcb43458226",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Schedule.pdf"
+              },
+              {
+                "evidence_id": "533e34e0-3af4-5c8e-b242-3d9ccf2c4604",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_3.docx"
+              },
+              {
+                "evidence_id": "8cc614bd-f469-531a-81c9-276c7aa5698e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_2.pdf"
+              },
+              {
+                "evidence_id": "b3b57212-2367-5d6e-84f8-a6ff7f50c13e",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lab_Meeting_1.docx"
+              },
+              {
+                "evidence_id": "b9136d3d-4c66-5773-86d0-a917cf86ab62",
+                "history": false,
+                "kind": "chunk",
+                "label": "lab_chat_note.txt"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T06:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Lab meeting",
+            "window_start": "2026-01-04T06:00:00Z"
+          }
+        },
+        "score": {
+          "by_variant": {
+            "base": 0.0625
+          },
+          "change_recall": 0.0,
+          "commitment_f1": 0.15,
+          "contextual_correctness": 0.0625,
+          "contradiction_recall": 0.0,
+          "forbidden_claims": 0,
+          "misattributions": 0,
+          "missing_access_correct": 0.625,
+          "on_time": 1.0,
+          "scenarios": 8,
+          "score": 0.0625,
+          "source_precision": 0.325,
+          "source_recall": 0.441,
+          "traceability": 0.1458
+        },
+        "statuses": {
+          "ok": 8
+        },
+        "where": {
+          "m01/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "data-collection-done": [
+                [
+                  "Usama Qadir",
+                  "has_deadline",
+                  "data collection complete"
+                ]
+              ],
+              "thesis-plan-approval": [],
+              "thesis-submission": [
+                [
+                  "Usama Qadir",
+                  "has_deadline",
+                  "thesis submission"
+                ]
+              ]
+            }
+          },
+          "m02/base": {
+            "project_entity": "CS-201",
+            "project_facts": 2,
+            "required": {
+              "a2-grading-due": [
+                [
+                  "CS-201",
+                  "has_deadline",
+                  "assignment 2"
+                ]
+              ],
+              "a2-marking-scope": []
+            }
+          },
+          "m03/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "thesis-plan-approval": [],
+              "thesis-submission": [
+                [
+                  "Thesis submission",
+                  "event_time",
+                  null
+                ],
+                [
+                  "Usama Qadir",
+                  "has_deadline",
+                  "thesis submission"
+                ]
+              ]
+            }
+          },
+          "m04/base": {
+            "project_entity": "CS-201",
+            "project_facts": 6,
+            "required": {
+              "a2-regrade-close": [
+                [
+                  "Hamza Siddiq",
+                  "has_deadline",
+                  "regrade requests"
+                ]
+              ],
+              "cs201-midterm": [
+                [
+                  "CS-201 Data Structures",
+                  "event_time",
+                  "midterm examination"
+                ]
+              ],
+              "tutorial-room": [
+                [
+                  "CS-201 tutorial",
+                  "event_location",
+                  null
+                ]
+              ]
+            }
+          },
+          "m05/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "annotation-batches-done": [
+                [
+                  "Annotation Tracker",
+                  "project_status",
+                  "all batches"
+                ]
+              ],
+              "annotation-finish": [
+                [
+                  "Annotation Tracker",
+                  "project_status",
+                  "all batches"
+                ],
+                [
+                  "Annotation Tracker",
+                  "topic_of",
+                  "all batches"
+                ]
+              ]
+            }
+          },
+          "m06/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "camera-ready": [
+                [
+                  "Usama Qadir",
+                  "has_deadline",
+                  "camera-ready version"
+                ]
+              ],
+              "paper-status": []
+            }
+          },
+          "m07/base": {
+            "project_entity": "MS thesis",
+            "project_facts": 2,
+            "required": {
+              "committee-agenda-topic": [],
+              "data-collection-done": [
+                [
+                  "Data collection complete",
+                  "event_time",
+                  null
+                ]
+              ],
+              "thesis-submission": [
+                [
+                  "Graduate Office",
+                  "due_date",
+                  "thesis"
+                ],
+                [
+                  "Thesis submission",
+                  "event_time",
+                  null
+                ],
+                [
+                  "Usama Qadir",
+                  "has_deadline",
+                  "thesis submission"
+                ]
+              ]
+            }
+          },
+          "m08/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "camera-ready": [
+                [
+                  "Usama Qadir",
+                  "has_deadline",
+                  "camera-ready version"
+                ]
+              ],
+              "paper-status": [],
+              "workshop-date": [
+                [
+                  "Usama Qadir",
+                  "event_time",
+                  "oral presentation"
+                ]
+              ]
+            }
+          }
+        }
+      },
+      "cache": {
+        "embeddings": {
+          "hits": 115,
+          "misses": 0,
+          "retries": 0
+        },
+        "provider_retries": {
+          "anthropic": 0,
+          "hosted": 0,
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 226,
+            "misses": 0
+          }
+        }
+      },
+      "extraction_runs": {
+        "combined:succeeded": 111
+      },
+      "model_calls": {
+        "brief": {
+          "calls": 8,
+          "failed": 0,
+          "latency_ms_total": 27814
+        },
+        "extraction": {
+          "calls": 226,
+          "failed": 0,
+          "latency_ms_total": 67
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 228,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 73,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 3,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 7,
+        "upload:uploaded": 24
+      },
+      "steps": 132,
+      "stored": {
+        "commitments": 30,
+        "conflict_groups": 11,
+        "entities": 73,
+        "fact_versions": 114,
+        "facts": 100
+      },
+      "world": "val-01"
+    },
+    {
+      "batches_failed": 0,
+      "briefs": {
+        "diagnostics": {
+          "instances": 8,
+          "unresolved_citations": [],
+          "variants_not_replayed": [
+            "m01/deadline_changed",
+            "m01/gmail_disconnected",
+            "m01/namesake_attendee",
+            "m02/deadline_changed",
+            "m02/gmail_disconnected",
+            "m02/namesake_attendee",
+            "m03/deadline_changed",
+            "m03/gmail_disconnected",
+            "m03/namesake_attendee",
+            "m04/deadline_changed",
+            "m04/gmail_disconnected",
+            "m04/namesake_attendee",
+            "m05/deadline_changed",
+            "m05/gmail_disconnected",
+            "m05/namesake_attendee",
+            "m06/deadline_changed",
+            "m06/gmail_disconnected",
+            "m06/namesake_attendee",
+            "m07/deadline_changed",
+            "m07/gmail_disconnected",
+            "m07/namesake_attendee",
+            "m08/deadline_changed",
+            "m08/gmail_disconnected",
+            "m08/namesake_attendee"
+          ]
+        },
+        "latency_s": {
+          "all": [
+            5.223,
+            3.845,
+            3.956,
+            5.943,
+            4.558,
+            7.894,
+            8.458,
+            5.436
+          ],
+          "briefs": 8,
+          "max": 8.458,
+          "model_call_p95": 7.172,
+          "model_calls": 8,
+          "p50": 5.223,
+          "p95": 8.458
+        },
+        "outputs": {
+          "briefs": {
+            "m01/base": {
+              "changes": [],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-02-10T13:00:00Z",
+              "items": [],
+              "missing_access": [
+                {
+                  "provider": "google_drive",
+                  "reason": "not_connected"
+                },
+                {
+                  "provider": "gmail",
+                  "reason": "not_connected"
+                }
+              ],
+              "sources": [
+                "calendar:harbor-checkin",
+                "harbor-sow@1"
+              ],
+              "text": "The Harborview weekly check-in meeting is for a project topic shared in the SOW document. The Harborview weekly check-in meeting on Tuesday 03 February 2026 at 15:00 (America/New_York) covers a project topic defined in the SOW document, but no other evidence was available due to missing Google Drive and Gmail access. The meeting topic is shared in the SOW document. Which project is this meeting about? Harborview_SOW.pdf: Shares the meeting's topic"
+            },
+            "m02/base": {
+              "changes": [],
+              "commitments": [
+                {
+                  "action": "Kevin Walsh will send the loan data extract by Friday 13 March",
+                  "citations": [
+                    "pinecrest-notes@1"
+                  ],
+                  "commitment_id": "val-02-r024",
+                  "due": "2026-03-13",
+                  "owner": "kevin",
+                  "owner_uncertain": false
+                }
+              ],
+              "conflicts": [],
+              "delivered_at": "2026-02-19T12:30:00Z",
+              "items": [],
+              "missing_access": [
+                {
+                  "provider": "google_drive",
+                  "reason": "not_connected"
+                },
+                {
+                  "provider": "gmail",
+                  "reason": "not_connected"
+                }
+              ],
+              "sources": [
+                "calendar:pinecrest-standup",
+                "pinecrest-notes@1",
+                "pinecrest-proposal@1",
+                "invoice-terms@1",
+                "data-request@1"
+              ],
+              "text": "Pinecrest dashboard stand-up Check on: send the loan data extract Which project is this meeting about? Pinecrest_Data_Request.pdf: Shares the meeting's topic Pinecrest_Kickoff_Notes.docx: Shares the meeting's topic Pinecrest_Invoice_Terms.docx: Shares the meeting's topic Pinecrest_Proposal.docx: Shares the meeting's topic"
+            },
+            "m03/base": {
+              "changes": [
+                {
+                  "after": "Friday 17 April 2026, 17:00",
+                  "before": "Friday 10 April 2026, 17:00",
+                  "citations": [
+                    "lumen-brief@1",
+                    "lumen-brief@2"
+                  ],
+                  "fact_id": "lumen-survey-due"
+                }
+              ],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-03-13T15:00:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "lumen-brief@1",
+                "calendar:lumen-workshop",
+                "lumen-brief@2",
+                "lumen-nda@1",
+                "style-guide@1",
+                "drive:lumen-msa@1",
+                "lumen-notes-2@1"
+              ],
+              "text": "Lumen survey design workshop Go over the change: Survey report deadline changed: Friday 10 April 2026, 17:00 \u2192 Friday 17 April 2026, 17:00 Go over the change: New version of \u201cLumen_Survey_Brief.docx\u201d (version 2) Which project is this meeting about? Survey report deadline changed: Friday 10 April 2026, 17:00 \u2192 Friday 17 April 2026, 17:00 New version of \u201cLumen_Survey_Brief.docx\u201d (version 2) Lumen_Survey_Brief.docx: Version 2 arrived since the last meeting Survey_Style_Guide.docx: Shares the meeting's topic Lumen services agreement.pdf: Shares the meeting's topic Lumen_Notes_2.pdf: Shares the meeting's topic Lumen_NDA.pdf: Shares the meeting's topic"
+            },
+            "m04/base": {
+              "changes": [
+                {
+                  "after": "Daniel Okafor",
+                  "before": "Megan Brooks",
+                  "citations": [
+                    "harbor-sow@1",
+                    "harbor-sow@2"
+                  ],
+                  "fact_id": "harbor-sponsor"
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "I will send you the interview summary by Tuesday 31 March.",
+                  "citations": [
+                    "gmail:interview-summary/m2"
+                  ],
+                  "commitment_id": "val-02-r026",
+                  "due": "2026-03-31",
+                  "owner": "daniel",
+                  "owner_uncertain": false
+                }
+              ],
+              "conflicts": [
+                {
+                  "citations": [
+                    "harbor-sow@2",
+                    "harbor-sow@3"
+                  ],
+                  "disclosed": [
+                    "Daniel Okafor",
+                    "Megan Brooks"
+                  ],
+                  "fact_id": "harbor-sponsor",
+                  "selected": null
+                }
+              ],
+              "delivered_at": "2026-03-24T12:00:00Z",
+              "items": [
+                {
+                  "citations": [
+                    "drive:case-study@1"
+                  ],
+                  "fact_id": "case-study-status",
+                  "section": "context",
+                  "value": "outline agreed"
+                }
+              ],
+              "missing_access": [],
+              "sources": [
+                "harbor-sow@1",
+                "calendar:harbor-checkin",
+                "harbor-sow@2",
+                "harbor-sow@3",
+                "drive:case-study@1",
+                "drive:harbor-journey@1",
+                "change-request@2",
+                "gmail:interview-summary/m2"
+              ],
+              "text": "Weekly check-in for the Harborview project. Harborview: outline agreed Version 2 of key documents has been updated since the last meeting. Version 2 of the Change Request and Statement of Work have arrived since the last meeting. Which supervised by is current: \u201cDaniel Okafor\u201d or \u201cMegan Brooks\u201d? Supervised by changed: Megan Brooks \u2192 Daniel Okafor New version of \u201cHarborview_Change_Request.docx\u201d (version 2) New version of \u201cHarborview_SOW.pdf\u201d (version 2) Harborview case study: States facts about Harborview Harborview_Change_Request.docx: Version 2 arrived since the last meeting Harborview journey map: Shares the meeting's topic Harborview_SOW.pdf: Version 2 arrived since the last meeting"
+            },
+            "m05/base": {
+              "changes": [
+                {
+                  "after": "Thursday 2 April 2026, 14:00",
+                  "before": "Wednesday 1 April 2026, 14:00",
+                  "citations": [
+                    "drive:pinecrest-wireframes@1",
+                    "drive:pinecrest-wireframes@2"
+                  ],
+                  "fact_id": "pinecrest-demo"
+                }
+              ],
+              "commitments": [],
+              "conflicts": [],
+              "delivered_at": "2026-04-09T11:30:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:pinecrest-standup",
+                "drive:pinecrest-wireframes@1",
+                "drive:pinecrest-wireframes@2",
+                "status-report-1@1",
+                "pinecrest-proposal@2",
+                "data-request@1",
+                "invoice-terms@2"
+              ],
+              "text": "Pinecrest dashboard stand-up Go over the change: Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00 Go over the change: New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2) Go over the change: New version of \u201cPinecrest dashboard wireframes\u201d (version 2) Go over the change: New version of \u201cPinecrest_Proposal.docx\u201d (version 2) Which project is this meeting about? Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00 New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2) New version of \u201cPinecrest dashboard wireframes\u201d (version 2) New version of \u201cPinecrest_Proposal.docx\u201d (version 2) Pinecrest_Invoice_Terms.docx: Version 2 arrived since the last meeting Pinecrest dashboard wireframes: Version 2 arrived since the last meeting Pinecrest_Proposal.docx: Version 2 arrived since the last meeting Pinecrest_Status_1.pdf: Shares the meeting's topic Pinecrest_Data_Request.pdf: Shares the meeting's topic"
+            },
+            "m06/base": {
+              "changes": [
+                {
+                  "after": "Thursday 2 April 2026, 14:00",
+                  "before": "Wednesday 1 April 2026, 14:00",
+                  "citations": [
+                    "drive:pinecrest-wireframes@1",
+                    "drive:pinecrest-wireframes@2"
+                  ],
+                  "fact_id": "pinecrest-demo"
+                },
+                {
+                  "after": "USD 21,000 fixed fee",
+                  "before": "USD 18,000 fixed fee",
+                  "citations": [
+                    "pinecrest-proposal@2",
+                    "pinecrest-proposal@3"
+                  ],
+                  "fact_id": "pinecrest-fee"
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "update the plan",
+                  "citations": [
+                    "gmail:launch-check/m3"
+                  ],
+                  "commitment_id": null,
+                  "due": null,
+                  "owner": null,
+                  "owner_uncertain": true
+                },
+                {
+                  "action": "I will send the funding stage definitions by Thursday 9 April.",
+                  "citations": [
+                    "gmail:pinecrest-pages/m2"
+                  ],
+                  "commitment_id": "val-02-r030",
+                  "due": "2026-04-09",
+                  "owner": "kevin",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will share the first dashboard pages by Tuesday 14 April.",
+                  "citations": [
+                    "gmail:pinecrest-pages/m3"
+                  ],
+                  "commitment_id": "val-02-r031",
+                  "due": "2026-04-14",
+                  "owner": "daniel",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "make that a filter",
+                  "citations": [
+                    "gmail:risk-rules/m2"
+                  ],
+                  "commitment_id": null,
+                  "due": null,
+                  "owner": null,
+                  "owner_uncertain": true
+                },
+                {
+                  "action": "I will send the list of risk flags by Friday 10 April.",
+                  "citations": [
+                    "gmail:risk-rules/m3"
+                  ],
+                  "commitment_id": "val-02-r041",
+                  "due": "2026-04-10",
+                  "owner": "chris-pinecrest",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will send a sample data extract by Monday 13 April.",
+                  "citations": [
+                    "gmail:pinecrest-pages/m4"
+                  ],
+                  "commitment_id": "val-02-r053",
+                  "due": "2026-04-13",
+                  "owner": "kevin",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will approve your access to the reporting server by Friday 10 April.",
+                  "citations": [
+                    "gmail:pinecrest-pages/m5"
+                  ],
+                  "commitment_id": "val-02-r054",
+                  "due": "2026-04-10",
+                  "owner": "rachel",
+                  "owner_uncertain": false
+                }
+              ],
+              "conflicts": [],
+              "delivered_at": "2026-04-14T13:00:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:pinecrest-steering",
+                "pinecrest-proposal@2",
+                "drive:pinecrest-wireframes@1",
+                "drive:pinecrest-wireframes@2",
+                "gmail:pinecrest-pages/m5",
+                "pinecrest-proposal@3",
+                "gmail:pinecrest-pages/m3",
+                "status-report-1@1",
+                "gmail:pinecrest-pages/m4",
+                "gmail:launch-check/m3",
+                "gmail:risk-rules/m2",
+                "data-request@1",
+                "invoice-terms@2",
+                "gmail:risk-rules/m3",
+                "gmail:pinecrest-pages/m2"
+              ],
+              "text": "To review the Pinecrest dashboard project status and upcoming deliverables. The Pinecrest dashboard project is moving forward with updated documentation and fee terms. Kevin Walsh supervises the dashboard, while Chris Taylor and Rachel Kim are also involved in the project. New versions of the proposal, invoice terms, and wireframes have arrived since the last meeting. The demo to the lending team has been rescheduled to Thursday 2 April 2026, 14:00. The fee topic is now set at USD 21,000 fixed fee. Who owns \u201cupdate the plan\u201d? Who owns \u201cmake that a filter\u201d? Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00 Fee topic changed: USD 18,000 fixed fee \u2192 USD 21,000 fixed fee New version of \u201cPinecrest_Proposal.docx\u201d (version 3) New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2) New version of \u201cPinecrest dashboard wireframes\u201d (version 2) Pinecrest_Proposal.docx: Version 3 arrived since the last meeting Pinecrest_Invoice_Terms.docx: Version 2 arrived since the last meeting Pinecrest dashboard wireframes: Version 2 arrived since the last meeting Pinecrest_Status_1.pdf: Shares the meeting's topic Pinecrest_Data_Request.pdf: Shares the meeting's topic supervises dashboard"
+            },
+            "m07/base": {
+              "changes": [
+                {
+                  "after": "Daniel Okafor",
+                  "before": "Megan Brooks",
+                  "citations": [
+                    "harbor-sow@1",
+                    "harbor-sow@2"
+                  ],
+                  "fact_id": "harbor-sponsor"
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "I will send you the interview summary by Tuesday 31 March.",
+                  "citations": [
+                    "gmail:interview-summary/m2"
+                  ],
+                  "commitment_id": "val-02-r026",
+                  "due": "2026-03-31",
+                  "owner": "daniel",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will send my comments by Tuesday 7 April.",
+                  "citations": [
+                    "gmail:fwd-interview-feedback/m1",
+                    "gmail:interview-summary/m3"
+                  ],
+                  "commitment_id": "val-02-r027",
+                  "due": "2026-04-07",
+                  "owner": "megan",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "We'll need to update the waiting room signs before the pilot.",
+                  "citations": [
+                    "gmail:harbor-signage/m1"
+                  ],
+                  "commitment_id": "val-02-r037",
+                  "due": null,
+                  "owner": "luis",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will get the consent wording approved by Friday 17 April.",
+                  "citations": [
+                    "gmail:interview-summary/m5"
+                  ],
+                  "commitment_id": "val-02-r042",
+                  "due": "2026-04-17",
+                  "owner": "megan",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "go through the guide",
+                  "citations": [
+                    "gmail:interview-summary/m6"
+                  ],
+                  "commitment_id": null,
+                  "due": null,
+                  "owner": null,
+                  "owner_uncertain": true
+                },
+                {
+                  "action": "I will write the front-desk training guide by Monday 27 April.",
+                  "citations": [
+                    "gmail:interview-summary/m6"
+                  ],
+                  "commitment_id": "val-02-r044",
+                  "due": "2026-04-27",
+                  "owner": "daniel",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will send the revised summary by Monday 13 April.",
+                  "citations": [
+                    "gmail:interview-summary/m6"
+                  ],
+                  "commitment_id": "val-02-r043",
+                  "due": "2026-04-13",
+                  "owner": "daniel",
+                  "owner_uncertain": false
+                },
+                {
+                  "action": "I will book the training room by Friday 24 April.",
+                  "citations": [
+                    "gmail:interview-summary/m7"
+                  ],
+                  "commitment_id": "val-02-r045",
+                  "due": "2026-04-24",
+                  "owner": "daniel",
+                  "owner_uncertain": false
+                }
+              ],
+              "conflicts": [
+                {
+                  "citations": [
+                    "harbor-sow@2",
+                    "harbor-sow@3"
+                  ],
+                  "disclosed": [
+                    "Daniel Okafor",
+                    "Megan Brooks"
+                  ],
+                  "fact_id": "harbor-sponsor",
+                  "selected": null
+                }
+              ],
+              "delivered_at": "2026-04-14T12:00:00Z",
+              "items": [
+                {
+                  "citations": [
+                    "drive:case-study@2"
+                  ],
+                  "fact_id": "case-study-status",
+                  "section": "context",
+                  "value": "first draft written"
+                }
+              ],
+              "missing_access": [],
+              "sources": [
+                "harbor-sow@1",
+                "calendar:harbor-checkin",
+                "harbor-sow@2",
+                "harbor-sow@3",
+                "drive:case-study@2",
+                "change-request@2",
+                "drive:harbor-journey@2",
+                "gmail:harbor-signage/m1",
+                "gmail:interview-summary/m6",
+                "gmail:fwd-interview-feedback/m1",
+                "gmail:interview-summary/m7",
+                "gmail:interview-summary/m2",
+                "gmail:interview-summary/m5",
+                "gmail:interview-summary/m3"
+              ],
+              "text": "To review the Harborview project status and upcoming deliverables. Harborview: Status: first draft written. The Harborview project has reached the first draft stage, and supervision has been reassigned to Daniel Okafor. Several version 2 documents have arrived since the last meeting, including the case study, journey map, change request, and SOW. Daniel Okafor is now listed as the supervisor. Version 2 documents have arrived since the last meeting. Which supervised by is current: \u201cDaniel Okafor\u201d or \u201cMegan Brooks\u201d? Who owns \u201cgo through the guide\u201d? Supervised by changed: Megan Brooks \u2192 Daniel Okafor New version of \u201cHarborview case study\u201d (version 2) New version of \u201cHarborview journey map\u201d (version 2) New version of \u201cHarborview_Change_Request.docx\u201d (version 2) New version of \u201cHarborview_SOW.pdf\u201d (version 2) Harborview case study: Version 2 arrived since the last meeting Harborview journey map: Version 2 arrived since the last meeting Harborview_Change_Request.docx: Version 2 arrived since the last meeting Harborview_SOW.pdf: Version 2 arrived since the last meeting"
+            },
+            "m08/base": {
+              "changes": [
+                {
+                  "after": "Thursday 2 April 2026, 14:00",
+                  "before": "Wednesday 1 April 2026, 14:00",
+                  "citations": [
+                    "drive:pinecrest-wireframes@1",
+                    "drive:pinecrest-wireframes@2"
+                  ],
+                  "fact_id": "pinecrest-demo"
+                },
+                {
+                  "after": "USD 21,000 fixed fee",
+                  "before": "USD 18,000 fixed fee",
+                  "citations": [
+                    "pinecrest-proposal@2",
+                    "pinecrest-proposal@3"
+                  ],
+                  "fact_id": "pinecrest-fee"
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "I will share the first dashboard pages by Tuesday 14 April.",
+                  "citations": [
+                    "gmail:pinecrest-pages/m3"
+                  ],
+                  "commitment_id": "val-02-r031",
+                  "due": "2026-04-14",
+                  "owner": "daniel",
+                  "owner_uncertain": false
+                }
+              ],
+              "conflicts": [],
+              "delivered_at": "2026-04-16T11:30:00Z",
+              "items": [],
+              "missing_access": [],
+              "sources": [
+                "calendar:pinecrest-standup",
+                "pinecrest-proposal@2",
+                "drive:pinecrest-wireframes@1",
+                "drive:pinecrest-wireframes@2",
+                "pinecrest-proposal@3",
+                "gmail:pinecrest-pages/m3",
+                "status-report-1@1",
+                "data-request@1",
+                "invoice-terms@2"
+              ],
+              "text": "Pinecrest dashboard stand-up (about dashboard) Go over the change: Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00 Go over the change: Fee topic changed: USD 18,000 fixed fee \u2192 USD 21,000 fixed fee Go over the change: New version of \u201cPinecrest_Proposal.docx\u201d (version 3) Go over the change: New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2) Go over the change: New version of \u201cPinecrest dashboard wireframes\u201d (version 2) Check on: share the first dashboard pages Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00 Fee topic changed: USD 18,000 fixed fee \u2192 USD 21,000 fixed fee New version of \u201cPinecrest_Proposal.docx\u201d (version 3) New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2) New version of \u201cPinecrest dashboard wireframes\u201d (version 2) Pinecrest_Proposal.docx: Version 3 arrived since the last meeting Pinecrest_Invoice_Terms.docx: Version 2 arrived since the last meeting Pinecrest dashboard wireframes: Version 2 arrived since the last meeting Pinecrest_Status_1.pdf: Shares the meeting's topic Pinecrest_Data_Request.pdf: Shares the meeting's topic"
+            }
+          }
+        },
+        "raw": {
+          "m01/base": {
+            "brief": {
+              "agent_run_id": "019c47a3-2480-7249-a7b0-aac67a439ddb",
+              "brief_id": "019c47a3-2480-7793-ad18-db0857effaff",
+              "calendar_event_id": "019c2095-9580-7769-84dd-a4eba146ac68",
+              "changes_since_last": [],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019c1980-d700-733a-916c-70206baca7e0",
+                  "evidence_ids": [
+                    "ffd35017-2d1a-53c1-8b6d-7c400bccb341"
+                  ],
+                  "why": "Harborview_SOW.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-02-10T13:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2095-9580-7769-84dd-a4eba146ac68",
+                  "ffd35017-2d1a-53c1-8b6d-7c400bccb341"
+                ],
+                "text": "The Harborview weekly check-in meeting is for a project topic shared in the SOW document."
+              },
+              "missing_access": [
+                {
+                  "detail": null,
+                  "effect": "Drive documents not considered",
+                  "reason": "not_connected",
+                  "source_type": "google_drive"
+                },
+                {
+                  "detail": null,
+                  "effect": "email commitments and threads not considered",
+                  "reason": "not_connected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2095-9580-7769-84dd-a4eba146ac68",
+                  "ffd35017-2d1a-53c1-8b6d-7c400bccb341"
+                ],
+                "text": "The Harborview weekly check-in meeting on Tuesday 03 February 2026 at 15:00 (America/New_York) covers a project topic defined in the SOW document, but no other evidence was available due to missing Google Drive and Gmail access."
+              },
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Megan Brooks",
+                  "entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "evidence_ids": [
+                    "019c2095-9580-7769-84dd-a4eba146ac68"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "ffd35017-2d1a-53c1-8b6d-7c400bccb341"
+                  ],
+                  "text": "The meeting topic is shared in the SOW document."
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2095-9580-7769-84dd-a4eba146ac68",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Harborview weekly check-in"
+              },
+              {
+                "evidence_id": "ffd35017-2d1a-53c1-8b6d-7c400bccb341",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview_SOW.pdf"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T15:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Harborview weekly check-in",
+            "window_start": "2026-01-04T15:00:00Z"
+          },
+          "m02/base": {
+            "brief": {
+              "agent_run_id": "019c75e0-e940-70e4-956b-f3dfc3277a08",
+              "brief_id": "019c75e0-e940-7762-a148-1c3e8e155335",
+              "calendar_event_id": "019c2095-9580-749d-9b21-bb2a7e0ae7d6",
+              "changes_since_last": [],
+              "commitments": [
+                {
+                  "action": "send the loan data extract",
+                  "commitment_id": "019c4da5-3a80-74fe-8d78-99a0f43c75de",
+                  "counterparty_entity_id": null,
+                  "due": "2026-03-13",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "33f26cc4-71b8-518d-9d72-320d2fff57f0"
+                  ],
+                  "owner_entity_id": "019c4da5-3a80-72e0-84f3-2142875b1c44",
+                  "status": "open",
+                  "uncertain": false
+                }
+              ],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019c672e-1800-7606-859b-5797bbd5e109",
+                  "evidence_ids": [
+                    "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05"
+                  ],
+                  "why": "Pinecrest_Data_Request.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c4da5-3a80-7844-831c-35cb138fbb38",
+                  "evidence_ids": [
+                    "33f26cc4-71b8-518d-9d72-320d2fff57f0"
+                  ],
+                  "why": "Pinecrest_Kickoff_Notes.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c348a-3a00-7d84-8227-61a02c3c7118",
+                  "evidence_ids": [
+                    "9ae6436d-3594-544c-8ba5-54572ef35187"
+                  ],
+                  "why": "Pinecrest_Invoice_Terms.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c1993-2680-784d-a64b-5a63662924af",
+                  "evidence_ids": [
+                    "908e1cac-d781-5133-8697-1f59fbf5ef51"
+                  ],
+                  "why": "Pinecrest_Proposal.docx: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-02-19T12:30:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2095-9580-749d-9b21-bb2a7e0ae7d6"
+                ],
+                "text": "Pinecrest dashboard stand-up"
+              },
+              "missing_access": [
+                {
+                  "detail": null,
+                  "effect": "Drive documents not considered",
+                  "reason": "not_connected",
+                  "source_type": "google_drive"
+                },
+                {
+                  "detail": null,
+                  "effect": "email commitments and threads not considered",
+                  "reason": "not_connected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Pinecrest Project",
+                  "entity_id": "019c2095-9580-79ff-9488-66d8a93747b5",
+                  "evidence_ids": [
+                    "019c2095-9580-749d-9b21-bb2a7e0ae7d6"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "empty",
+                "commitments": "filled",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "33f26cc4-71b8-518d-9d72-320d2fff57f0"
+                  ],
+                  "text": "Check on: send the loan data extract"
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2095-9580-749d-9b21-bb2a7e0ae7d6",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Pinecrest dashboard stand-up"
+              },
+              {
+                "evidence_id": "33f26cc4-71b8-518d-9d72-320d2fff57f0",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Kickoff_Notes.docx"
+              },
+              {
+                "evidence_id": "908e1cac-d781-5133-8697-1f59fbf5ef51",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "9ae6436d-3594-544c-8ba5-54572ef35187",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Invoice_Terms.docx"
+              },
+              {
+                "evidence_id": "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Data_Request.pdf"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-05T14:30:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Pinecrest dashboard stand-up",
+            "window_start": "2026-01-06T14:30:00Z"
+          },
+          "m03/base": {
+            "brief": {
+              "agent_run_id": "019ce7b6-2580-77f7-933c-81d5c633544f",
+              "brief_id": "019ce7b6-2580-7a55-b36e-64637a025cb3",
+              "calendar_event_id": "019c2095-9580-7be9-8564-41baa0ee063f",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019ce77f-3700-71f6-94fd-add8f1df7b1f",
+                  "before_version_id": "019c1ede-2180-79fc-a387-0075ddcffc58",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-03-13T14:00:00Z",
+                  "description": "Survey report deadline changed: Friday 10 April 2026, 17:00 \u2192 Friday 17 April 2026, 17:00",
+                  "evidence_ids": [
+                    "019c1ede-2180-79fc-a387-0075ddcffc58",
+                    "019ce77f-3700-71f6-94fd-add8f1df7b1f"
+                  ]
+                },
+                {
+                  "after_version_id": "019ce77f-3700-75c1-8e95-be29d57e5398",
+                  "before_version_id": "019c1ede-2180-7cab-ab34-74e06959fadd",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-13T14:00:00Z",
+                  "description": "New version of \u201cLumen_Survey_Brief.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "36377f72-ea87-516c-ae29-92314b4aa27c"
+                  ]
+                }
+              ],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.8,
+                "evidence": 1.0,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019ce77f-3700-75c1-8e95-be29d57e5398",
+                  "evidence_ids": [
+                    "36377f72-ea87-516c-ae29-92314b4aa27c"
+                  ],
+                  "why": "Lumen_Survey_Brief.docx: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019cdcfb-9080-728c-9c43-dd637c80e0cd",
+                  "evidence_ids": [
+                    "955c743a-9ae2-5bba-990f-d4b921a911cb"
+                  ],
+                  "why": "Survey_Style_Guide.docx: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019cd2ca-4fc0-7b7e-b340-b83af33cec4e",
+                  "evidence_ids": [
+                    "c869144c-481d-5858-b1a9-baf9e705ee7b"
+                  ],
+                  "why": "Lumen services agreement.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c9663-0e00-7bb3-9a0b-a82d3a55106e",
+                  "evidence_ids": [
+                    "f61b6eee-37da-58c9-a3a6-6016e2717c22"
+                  ],
+                  "why": "Lumen_Notes_2.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c7b90-9980-7485-bbb9-4fd94ad63648",
+                  "evidence_ids": [
+                    "86bde44f-3cf7-5142-987e-f5aaaf1ab454"
+                  ],
+                  "why": "Lumen_NDA.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-03-13T15:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2095-9580-7be9-8564-41baa0ee063f"
+                ],
+                "text": "Lumen survey design workshop"
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Amara Osei",
+                  "entity_id": "019c2095-9580-759a-9c83-19290e934c04",
+                  "evidence_ids": [
+                    "019c2095-9580-7be9-8564-41baa0ee063f"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                },
+                {
+                  "display_name": "Sofia Marino",
+                  "entity_id": "019c2095-9580-74f5-a0f6-7ed7e148e1f3",
+                  "evidence_ids": [
+                    "019c2095-9580-7be9-8564-41baa0ee063f"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019c1ede-2180-79fc-a387-0075ddcffc58",
+                    "019ce77f-3700-71f6-94fd-add8f1df7b1f"
+                  ],
+                  "text": "Go over the change: Survey report deadline changed: Friday 10 April 2026, 17:00 \u2192 Friday 17 April 2026, 17:00"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "36377f72-ea87-516c-ae29-92314b4aa27c"
+                  ],
+                  "text": "Go over the change: New version of \u201cLumen_Survey_Brief.docx\u201d (version 2)"
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c1ede-2180-79fc-a387-0075ddcffc58",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Lumen_Survey_Brief.docx"
+              },
+              {
+                "evidence_id": "019c2095-9580-7be9-8564-41baa0ee063f",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Lumen survey design workshop"
+              },
+              {
+                "evidence_id": "019ce77f-3700-71f6-94fd-add8f1df7b1f",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Lumen_Survey_Brief.docx"
+              },
+              {
+                "evidence_id": "36377f72-ea87-516c-ae29-92314b4aa27c",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lumen_Survey_Brief.docx"
+              },
+              {
+                "evidence_id": "86bde44f-3cf7-5142-987e-f5aaaf1ab454",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lumen_NDA.pdf"
+              },
+              {
+                "evidence_id": "955c743a-9ae2-5bba-990f-d4b921a911cb",
+                "history": false,
+                "kind": "chunk",
+                "label": "Survey_Style_Guide.docx"
+              },
+              {
+                "evidence_id": "c869144c-481d-5858-b1a9-baf9e705ee7b",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lumen services agreement.pdf"
+              },
+              {
+                "evidence_id": "f61b6eee-37da-58c9-a3a6-6016e2717c22",
+                "history": false,
+                "kind": "chunk",
+                "label": "Lumen_Notes_2.pdf"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-03-13T17:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Lumen survey design workshop",
+            "window_start": "2026-02-11T17:00:00Z"
+          },
+          "m04/base": {
+            "brief": {
+              "agent_run_id": "019d1fb7-4e00-7895-973d-b6a9a5b77196",
+              "brief_id": "019d1fb7-4e00-721c-b507-6611a99b0bc2",
+              "calendar_event_id": "019c2095-9580-7769-84dd-a4eba146ac68",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                  "before_version_id": "019c1980-d700-7964-8767-5b59db381f89",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-02-23T14:00:00Z",
+                  "description": "Supervised by changed: Megan Brooks \u2192 Daniel Okafor",
+                  "evidence_ids": [
+                    "019c1980-d700-7964-8767-5b59db381f89",
+                    "019c8acc-bf00-7702-8ba1-c2e86ba06739"
+                  ]
+                },
+                {
+                  "after_version_id": "019cd2e5-c700-7d93-b0a1-527babb63f54",
+                  "before_version_id": "019c6cf9-3f80-73aa-baac-9508c1e4b563",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-09T14:00:00Z",
+                  "description": "New version of \u201cHarborview_Change_Request.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04"
+                  ]
+                },
+                {
+                  "after_version_id": "019c8acc-bf00-7805-8cc2-e73ec0084463",
+                  "before_version_id": "019c1980-d700-733a-916c-70206baca7e0",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-02-23T14:00:00Z",
+                  "description": "New version of \u201cHarborview_SOW.pdf\u201d (version 2)",
+                  "evidence_ids": [
+                    "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                  ]
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "send you the interview summary",
+                  "commitment_id": "019d0bc2-a980-71c8-81de-056c06d30992",
+                  "counterparty_entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "due": "2026-03-31",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "cda39715-2520-582f-b5b6-8e8512c3dc8c"
+                  ],
+                  "owner_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "status": "open",
+                  "uncertain": false
+                }
+              ],
+              "confidence": {
+                "entity": 0.775,
+                "evidence": 0.863,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019cd2ca-4fc0-701c-aa8e-24f15a9caaec",
+                  "evidence_ids": [
+                    "7ffc8268-94a7-5d84-913f-b39fbe718f92"
+                  ],
+                  "why": "Harborview case study: States facts about Harborview"
+                },
+                {
+                  "document_version_id": "019cd2e5-c700-7d93-b0a1-527babb63f54",
+                  "evidence_ids": [
+                    "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04"
+                  ],
+                  "why": "Harborview_Change_Request.docx: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019cd2ca-4fc0-7fcb-a3c2-298bf15d92ba",
+                  "evidence_ids": [
+                    "19c0b4ed-0ee6-5ce7-a111-719ac1e85a82"
+                  ],
+                  "why": "Harborview journey map: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c8acc-bf00-7805-8cc2-e73ec0084463",
+                  "evidence_ids": [
+                    "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                  ],
+                  "why": "Harborview_SOW.pdf: Version 2 arrived since the last meeting"
+                }
+              ],
+              "generated_at": "2026-03-24T12:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2095-9580-7769-84dd-a4eba146ac68"
+                ],
+                "text": "Weekly check-in for the Harborview project."
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c1980-d700-7964-8767-5b59db381f89",
+                  "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                  "019c8acc-bf00-7f44-8b0f-9027da0243ad",
+                  "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04",
+                  "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                ],
+                "text": "Version 2 of key documents has been updated since the last meeting."
+              },
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Megan Brooks",
+                  "entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "evidence_ids": [
+                    "019c2095-9580-7769-84dd-a4eba146ac68"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": "019cd2ca-4fc0-7209-9139-474844e62aa1",
+              "project_state": {
+                "evidence_ids": [
+                  "019cd2ca-4fc0-73b1-a43e-8b4131981b3c"
+                ],
+                "milestones": [],
+                "project_entity_id": "019cd2ca-4fc0-7209-9139-474844e62aa1",
+                "status": "outline agreed",
+                "summary": "Harborview: outline agreed"
+              },
+              "questions": [
+                {
+                  "evidence_ids": [
+                    "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                    "019c8acc-bf00-7f44-8b0f-9027da0243ad"
+                  ],
+                  "reason": "conflict",
+                  "text": "Which supervised by is current: \u201cDaniel Okafor\u201d or \u201cMegan Brooks\u201d?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "filled",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "filled"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04",
+                    "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                  ],
+                  "text": "Version 2 of the Change Request and Statement of Work have arrived since the last meeting."
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c1980-d700-7964-8767-5b59db381f89",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "019c2095-9580-7769-84dd-a4eba146ac68",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Harborview weekly check-in"
+              },
+              {
+                "evidence_id": "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "019c8acc-bf00-7f44-8b0f-9027da0243ad",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "019cd2ca-4fc0-73b1-a43e-8b4131981b3c",
+                "history": false,
+                "kind": "fact_version",
+                "label": "Harborview case study"
+              },
+              {
+                "evidence_id": "19c0b4ed-0ee6-5ce7-a111-719ac1e85a82",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview journey map"
+              },
+              {
+                "evidence_id": "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview_Change_Request.docx"
+              },
+              {
+                "evidence_id": "7ffc8268-94a7-5d84-913f-b39fbe718f92",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview case study"
+              },
+              {
+                "evidence_id": "adbd7cfe-5df7-5873-9650-80ec57018fb2",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "cda39715-2520-582f-b5b6-8e8512c3dc8c",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Interview summary"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T15:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Harborview weekly check-in",
+            "window_start": "2026-01-04T15:00:00Z"
+          },
+          "m05/base": {
+            "brief": {
+              "agent_run_id": "019d7201-96c0-736d-b45e-a5d6f53d986e",
+              "brief_id": "019d7201-96c0-7fea-8ed7-9094afb1e6d1",
+              "calendar_event_id": "019c2095-9580-749d-9b21-bb2a7e0ae7d6",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019d2aa8-d180-7fca-b067-9539a58101c1",
+                  "before_version_id": "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-03-26T15:00:00Z",
+                  "description": "Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00",
+                  "evidence_ids": [
+                    "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                    "019d2aa8-d180-7fca-b067-9539a58101c1"
+                  ]
+                },
+                {
+                  "after_version_id": "019d4f91-0f80-7aed-b396-b4b29ca30c6b",
+                  "before_version_id": "019c348a-3a00-7d84-8227-61a02c3c7118",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-02T19:00:00Z",
+                  "description": "New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ]
+                },
+                {
+                  "after_version_id": "019d2aa8-d180-79c8-ad81-55109427061f",
+                  "before_version_id": "019cd2ca-4fc0-7091-8026-e158569c2a79",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-26T15:00:00Z",
+                  "description": "New version of \u201cPinecrest dashboard wireframes\u201d (version 2)",
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ]
+                },
+                {
+                  "after_version_id": "019cb46d-7c00-7e80-9e72-a5903069f95f",
+                  "before_version_id": "019c1993-2680-784d-a64b-5a63662924af",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-03T16:00:00Z",
+                  "description": "New version of \u201cPinecrest_Proposal.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "7f2ed21d-dd07-5f89-9d5e-ee5986264378"
+                  ]
+                }
+              ],
+              "commitments": [],
+              "confidence": {
+                "entity": 0.725,
+                "evidence": 0.9,
+                "freshness": 0.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019d4f91-0f80-7aed-b396-b4b29ca30c6b",
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ],
+                  "why": "Pinecrest_Invoice_Terms.docx: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019d2aa8-d180-79c8-ad81-55109427061f",
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ],
+                  "why": "Pinecrest dashboard wireframes: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019cb46d-7c00-7e80-9e72-a5903069f95f",
+                  "evidence_ids": [
+                    "7f2ed21d-dd07-5f89-9d5e-ee5986264378"
+                  ],
+                  "why": "Pinecrest_Proposal.docx: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019ca0e6-b480-7a3f-910f-a949c49a7dea",
+                  "evidence_ids": [
+                    "334b430a-e4fd-55e8-aa03-dabcede4f6e3"
+                  ],
+                  "why": "Pinecrest_Status_1.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c672e-1800-7606-859b-5797bbd5e109",
+                  "evidence_ids": [
+                    "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05"
+                  ],
+                  "why": "Pinecrest_Data_Request.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-04-09T11:30:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2095-9580-749d-9b21-bb2a7e0ae7d6"
+                ],
+                "text": "Pinecrest dashboard stand-up"
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Pinecrest Project",
+                  "entity_id": "019c2095-9580-79ff-9488-66d8a93747b5",
+                  "evidence_ids": [
+                    "019c2095-9580-749d-9b21-bb2a7e0ae7d6"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": null,
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [],
+                  "reason": "missing_evidence",
+                  "text": "Which project is this meeting about?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "empty",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                    "019d2aa8-d180-7fca-b067-9539a58101c1"
+                  ],
+                  "text": "Go over the change: Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ],
+                  "text": "Go over the change: New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2)"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ],
+                  "text": "Go over the change: New version of \u201cPinecrest dashboard wireframes\u201d (version 2)"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "7f2ed21d-dd07-5f89-9d5e-ee5986264378"
+                  ],
+                  "text": "Go over the change: New version of \u201cPinecrest_Proposal.docx\u201d (version 2)"
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2095-9580-749d-9b21-bb2a7e0ae7d6",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Pinecrest dashboard stand-up"
+              },
+              {
+                "evidence_id": "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "019d2aa8-d180-7fca-b067-9539a58101c1",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "334b430a-e4fd-55e8-aa03-dabcede4f6e3",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Status_1.pdf"
+              },
+              {
+                "evidence_id": "658a5e51-e34e-5779-b9ab-ecf4b3d90600",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "7f2ed21d-dd07-5f89-9d5e-ee5986264378",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Data_Request.pdf"
+              },
+              {
+                "evidence_id": "b2f2595f-98ef-5053-853f-cc04f5f862cc",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Invoice_Terms.docx"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-05T14:30:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Pinecrest dashboard stand-up",
+            "window_start": "2026-01-06T14:30:00Z"
+          },
+          "m06/base": {
+            "brief": {
+              "agent_run_id": "019d8c13-c880-7237-9df7-824965f62ec7",
+              "brief_id": "019d8c13-c880-7c8c-8e66-6bb662b1dc48",
+              "calendar_event_id": "019c2095-9580-702b-80bc-b2eb287884fe",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019d2aa8-d180-7fca-b067-9539a58101c1",
+                  "before_version_id": "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-03-26T15:00:00Z",
+                  "description": "Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00",
+                  "evidence_ids": [
+                    "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                    "019d2aa8-d180-7fca-b067-9539a58101c1"
+                  ]
+                },
+                {
+                  "after_version_id": "019d81fd-ff00-7549-aae3-b3b939c6c30e",
+                  "before_version_id": "019cb46d-7c00-7669-998a-7c3904b58f67",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-04-12T14:00:00Z",
+                  "description": "Fee topic changed: USD 18,000 fixed fee \u2192 USD 21,000 fixed fee",
+                  "evidence_ids": [
+                    "019cb46d-7c00-7669-998a-7c3904b58f67",
+                    "019d81fd-ff00-7549-aae3-b3b939c6c30e"
+                  ]
+                },
+                {
+                  "after_version_id": "019d81fd-ff00-7e0b-8f50-a9c78280b4a7",
+                  "before_version_id": "019cb46d-7c00-7e80-9e72-a5903069f95f",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-12T14:00:00Z",
+                  "description": "New version of \u201cPinecrest_Proposal.docx\u201d (version 3)",
+                  "evidence_ids": [
+                    "06f8e775-2855-5230-8e34-4348bcc24e5a"
+                  ]
+                },
+                {
+                  "after_version_id": "019d4f91-0f80-7aed-b396-b4b29ca30c6b",
+                  "before_version_id": "019c348a-3a00-7d84-8227-61a02c3c7118",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-02T19:00:00Z",
+                  "description": "New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ]
+                },
+                {
+                  "after_version_id": "019d2aa8-d180-79c8-ad81-55109427061f",
+                  "before_version_id": "019cd2ca-4fc0-7091-8026-e158569c2a79",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-26T15:00:00Z",
+                  "description": "New version of \u201cPinecrest dashboard wireframes\u201d (version 2)",
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ]
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "update the plan",
+                  "commitment_id": "019cd91e-cb80-7fca-9252-fb68245a94aa",
+                  "counterparty_entity_id": null,
+                  "due": null,
+                  "due_precision": "none",
+                  "evidence_ids": [
+                    "60e347b1-baf6-5f04-a05f-81e6242cb04c"
+                  ],
+                  "owner_entity_id": null,
+                  "status": "open",
+                  "uncertain": true
+                },
+                {
+                  "action": "send the funding stage definitions",
+                  "commitment_id": "019d4973-8240-7745-85ca-d11890c2e798",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-09",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "c7cce4e6-932b-5f37-9f20-fec746611ab3"
+                  ],
+                  "owner_entity_id": "019c2095-9580-7fc0-9ad1-37cb8b6312e7",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "share the first dashboard pages",
+                  "commitment_id": "019d498e-f980-7c1b-867d-670e9866f5a0",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-14",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "331ac7c7-b5ae-55c5-bfa7-6508d96f7a76"
+                  ],
+                  "owner_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "make that a filter",
+                  "commitment_id": "019d62a9-fa00-7aee-8f6d-197331bcad8f",
+                  "counterparty_entity_id": null,
+                  "due": null,
+                  "due_precision": "none",
+                  "evidence_ids": [
+                    "94e34b0e-7246-5008-ba8e-5fad4ca46f48"
+                  ],
+                  "owner_entity_id": null,
+                  "status": "open",
+                  "uncertain": true
+                },
+                {
+                  "action": "send the list of risk flags",
+                  "commitment_id": "019d62a9-fa00-7d13-b93b-38dc3d7453bb",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-10",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "c3dc96f6-a5cc-555a-8186-aca88ffc45d1"
+                  ],
+                  "owner_entity_id": "019c2095-9580-70bd-abc8-c1b559726875",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "send a sample data extract",
+                  "commitment_id": "019d739d-9380-739f-b881-79ce105d07a0",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-13",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "605e0c4d-c8cd-5873-8cc9-90d64d541d04"
+                  ],
+                  "owner_entity_id": "019c2095-9580-7fc0-9ad1-37cb8b6312e7",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "approve Daniel Okafor's access to the reporting server",
+                  "commitment_id": "019d73d4-8200-77a9-80a0-5e6aa5c71d17",
+                  "counterparty_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "due": "2026-04-10",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "e6bc9ca5-465b-5635-b2bd-1877fb381484"
+                  ],
+                  "owner_entity_id": "019c2095-9580-7a9c-8f72-71c265f5525e",
+                  "status": "open",
+                  "uncertain": false
+                }
+              ],
+              "confidence": {
+                "entity": 0.862,
+                "evidence": 0.93,
+                "freshness": 0.6
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019d81fd-ff00-7e0b-8f50-a9c78280b4a7",
+                  "evidence_ids": [
+                    "06f8e775-2855-5230-8e34-4348bcc24e5a"
+                  ],
+                  "why": "Pinecrest_Proposal.docx: Version 3 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019d4f91-0f80-7aed-b396-b4b29ca30c6b",
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ],
+                  "why": "Pinecrest_Invoice_Terms.docx: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019d2aa8-d180-79c8-ad81-55109427061f",
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ],
+                  "why": "Pinecrest dashboard wireframes: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019ca0e6-b480-7a3f-910f-a949c49a7dea",
+                  "evidence_ids": [
+                    "334b430a-e4fd-55e8-aa03-dabcede4f6e3"
+                  ],
+                  "why": "Pinecrest_Status_1.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c672e-1800-7606-859b-5797bbd5e109",
+                  "evidence_ids": [
+                    "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05"
+                  ],
+                  "why": "Pinecrest_Data_Request.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-04-14T13:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2095-9580-702b-80bc-b2eb287884fe"
+                ],
+                "text": "To review the Pinecrest dashboard project status and upcoming deliverables."
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2095-9580-702b-80bc-b2eb287884fe",
+                  "019d73d4-8200-7125-a0cf-87be861c3f9b",
+                  "c3dc96f6-a5cc-555a-8186-aca88ffc45d1",
+                  "e6bc9ca5-465b-5635-b2bd-1877fb381484"
+                ],
+                "text": "The Pinecrest dashboard project is moving forward with updated documentation and fee terms. Kevin Walsh supervises the dashboard, while Chris Taylor and Rachel Kim are also involved in the project."
+              },
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Chris Taylor",
+                  "entity_id": "019c2095-9580-70bd-abc8-c1b559726875",
+                  "evidence_ids": [
+                    "019c2095-9580-702b-80bc-b2eb287884fe"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                },
+                {
+                  "display_name": "Kevin Walsh",
+                  "entity_id": "019c2095-9580-7fc0-9ad1-37cb8b6312e7",
+                  "evidence_ids": [
+                    "019c2095-9580-702b-80bc-b2eb287884fe",
+                    "019d73d4-8200-7125-a0cf-87be861c3f9b"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": "supervises dashboard"
+                },
+                {
+                  "display_name": "Rachel Kim",
+                  "entity_id": "019c2095-9580-7a9c-8f72-71c265f5525e",
+                  "evidence_ids": [
+                    "019c2095-9580-702b-80bc-b2eb287884fe"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": "019d73d4-8200-7f79-baff-8db905a4c1df",
+              "project_state": null,
+              "questions": [
+                {
+                  "evidence_ids": [
+                    "60e347b1-baf6-5f04-a05f-81e6242cb04c"
+                  ],
+                  "reason": "uncertain_owner",
+                  "text": "Who owns \u201cupdate the plan\u201d?"
+                },
+                {
+                  "evidence_ids": [
+                    "94e34b0e-7246-5008-ba8e-5fad4ca46f48"
+                  ],
+                  "reason": "uncertain_owner",
+                  "text": "Who owns \u201cmake that a filter\u201d?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "filled",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "06f8e775-2855-5230-8e34-4348bcc24e5a",
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc",
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ],
+                  "text": "New versions of the proposal, invoice terms, and wireframes have arrived since the last meeting."
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                    "019d2aa8-d180-7fca-b067-9539a58101c1"
+                  ],
+                  "text": "The demo to the lending team has been rescheduled to Thursday 2 April 2026, 14:00."
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019cb46d-7c00-7669-998a-7c3904b58f67",
+                    "019d81fd-ff00-7549-aae3-b3b939c6c30e"
+                  ],
+                  "text": "The fee topic is now set at USD 21,000 fixed fee."
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2095-9580-702b-80bc-b2eb287884fe",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Pinecrest dashboard steering"
+              },
+              {
+                "evidence_id": "019cb46d-7c00-7669-998a-7c3904b58f67",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "019d2aa8-d180-7fca-b067-9539a58101c1",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "019d73d4-8200-7125-a0cf-87be861c3f9b",
+                "history": false,
+                "kind": "fact_version",
+                "label": "Re: Dashboard pages"
+              },
+              {
+                "evidence_id": "019d81fd-ff00-7549-aae3-b3b939c6c30e",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "06f8e775-2855-5230-8e34-4348bcc24e5a",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "331ac7c7-b5ae-55c5-bfa7-6508d96f7a76",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Dashboard pages"
+              },
+              {
+                "evidence_id": "334b430a-e4fd-55e8-aa03-dabcede4f6e3",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Status_1.pdf"
+              },
+              {
+                "evidence_id": "605e0c4d-c8cd-5873-8cc9-90d64d541d04",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Dashboard pages"
+              },
+              {
+                "evidence_id": "60e347b1-baf6-5f04-a05f-81e6242cb04c",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Dashboard launch"
+              },
+              {
+                "evidence_id": "658a5e51-e34e-5779-b9ab-ecf4b3d90600",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "94e34b0e-7246-5008-ba8e-5fad4ca46f48",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Risk rules"
+              },
+              {
+                "evidence_id": "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Data_Request.pdf"
+              },
+              {
+                "evidence_id": "b2f2595f-98ef-5053-853f-cc04f5f862cc",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Invoice_Terms.docx"
+              },
+              {
+                "evidence_id": "c3dc96f6-a5cc-555a-8186-aca88ffc45d1",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Risk rules"
+              },
+              {
+                "evidence_id": "c7cce4e6-932b-5f37-9f20-fec746611ab3",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Dashboard pages"
+              },
+              {
+                "evidence_id": "e6bc9ca5-465b-5635-b2bd-1877fb381484",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Dashboard pages"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-04-14T15:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Pinecrest dashboard steering",
+            "window_start": "2026-03-15T15:00:00Z"
+          },
+          "m07/base": {
+            "brief": {
+              "agent_run_id": "019d8bdc-da00-7fa0-8be2-393199fa8304",
+              "brief_id": "019d8bdc-da00-768b-8290-870082e66836",
+              "calendar_event_id": "019c2095-9580-7769-84dd-a4eba146ac68",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                  "before_version_id": "019c1980-d700-7964-8767-5b59db381f89",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-02-23T14:00:00Z",
+                  "description": "Supervised by changed: Megan Brooks \u2192 Daniel Okafor",
+                  "evidence_ids": [
+                    "019c1980-d700-7964-8767-5b59db381f89",
+                    "019c8acc-bf00-7702-8ba1-c2e86ba06739"
+                  ]
+                },
+                {
+                  "after_version_id": "019d7dea-4b80-7afe-a7cd-d77875b10f1e",
+                  "before_version_id": "019cd2ca-4fc0-701c-aa8e-24f15a9caaec",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-11T19:00:00Z",
+                  "description": "New version of \u201cHarborview case study\u201d (version 2)",
+                  "evidence_ids": [
+                    "a4d2c6bc-025a-5e4d-a379-fbae4cc367c7"
+                  ]
+                },
+                {
+                  "after_version_id": "019d78c3-ef80-7f34-8f8b-98350a2aac8a",
+                  "before_version_id": "019cd2ca-4fc0-7fcb-a3c2-298bf15d92ba",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-10T19:00:00Z",
+                  "description": "New version of \u201cHarborview journey map\u201d (version 2)",
+                  "evidence_ids": [
+                    "61976149-a9dd-5a02-b1ef-c1e755186eac"
+                  ]
+                },
+                {
+                  "after_version_id": "019cd2e5-c700-7d93-b0a1-527babb63f54",
+                  "before_version_id": "019c6cf9-3f80-73aa-baac-9508c1e4b563",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-09T14:00:00Z",
+                  "description": "New version of \u201cHarborview_Change_Request.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04"
+                  ]
+                },
+                {
+                  "after_version_id": "019c8acc-bf00-7805-8cc2-e73ec0084463",
+                  "before_version_id": "019c1980-d700-733a-916c-70206baca7e0",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-02-23T14:00:00Z",
+                  "description": "New version of \u201cHarborview_SOW.pdf\u201d (version 2)",
+                  "evidence_ids": [
+                    "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                  ]
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "send you the interview summary",
+                  "commitment_id": "019d0bc2-a980-71c8-81de-056c06d30992",
+                  "counterparty_entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "due": "2026-03-31",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "cda39715-2520-582f-b5b6-8e8512c3dc8c"
+                  ],
+                  "owner_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "send my comments",
+                  "commitment_id": "019d457b-4600-7236-9bc6-64ef789c947e",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-07",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "a56bc71d-d27c-5c3c-b9ff-65ab2c92e340",
+                    "f32dc868-3aff-53e4-815e-99229fc2a33f"
+                  ],
+                  "owner_entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "update the waiting room signs before the pilot",
+                  "commitment_id": "019d5449-8e80-77b0-993f-45cde4c73304",
+                  "counterparty_entity_id": null,
+                  "due": null,
+                  "due_precision": "none",
+                  "evidence_ids": [
+                    "676eb674-a5a1-54d8-8490-b27914569bfb"
+                  ],
+                  "owner_entity_id": "019ce258-db00-7dda-8606-79452cabae71",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "get the consent wording approved",
+                  "commitment_id": "019d6950-db80-7564-b396-0e9aa27837c3",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-17",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "e4dacc71-d0a5-53ca-85d3-69f93cba0a7e"
+                  ],
+                  "owner_entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "go through the guide",
+                  "commitment_id": "019d69be-b880-7365-b56e-3065c84cff36",
+                  "counterparty_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "due": null,
+                  "due_precision": "none",
+                  "evidence_ids": [
+                    "95d3f919-bded-52a0-865b-88a518588138"
+                  ],
+                  "owner_entity_id": null,
+                  "status": "open",
+                  "uncertain": true
+                },
+                {
+                  "action": "write the front-desk training guide",
+                  "commitment_id": "019d69be-b880-7404-959a-a85ac85ab7f1",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-27",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "95d3f919-bded-52a0-865b-88a518588138"
+                  ],
+                  "owner_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "send the revised summary",
+                  "commitment_id": "019d69be-b880-7966-b981-3e79a39aa6a2",
+                  "counterparty_entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "due": "2026-04-13",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "95d3f919-bded-52a0-865b-88a518588138"
+                  ],
+                  "owner_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "status": "open",
+                  "uncertain": false
+                },
+                {
+                  "action": "book the training room",
+                  "commitment_id": "019d6d2d-a080-7690-b15a-1315e7144fcc",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-24",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "cb3e4cc8-db39-5667-840e-70540dd893a2"
+                  ],
+                  "owner_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "status": "open",
+                  "uncertain": false
+                }
+              ],
+              "confidence": {
+                "entity": 0.775,
+                "evidence": 0.863,
+                "freshness": 1.0
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019d7dea-4b80-7afe-a7cd-d77875b10f1e",
+                  "evidence_ids": [
+                    "a4d2c6bc-025a-5e4d-a379-fbae4cc367c7"
+                  ],
+                  "why": "Harborview case study: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019d78c3-ef80-7f34-8f8b-98350a2aac8a",
+                  "evidence_ids": [
+                    "61976149-a9dd-5a02-b1ef-c1e755186eac"
+                  ],
+                  "why": "Harborview journey map: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019cd2e5-c700-7d93-b0a1-527babb63f54",
+                  "evidence_ids": [
+                    "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04"
+                  ],
+                  "why": "Harborview_Change_Request.docx: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019c8acc-bf00-7805-8cc2-e73ec0084463",
+                  "evidence_ids": [
+                    "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                  ],
+                  "why": "Harborview_SOW.pdf: Version 2 arrived since the last meeting"
+                }
+              ],
+              "generated_at": "2026-04-14T12:00:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2095-9580-7769-84dd-a4eba146ac68"
+                ],
+                "text": "To review the Harborview project status and upcoming deliverables."
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": {
+                "confidence": null,
+                "evidence_ids": [
+                  "019c2095-9580-7769-84dd-a4eba146ac68",
+                  "019d7dea-4b80-70ce-91a1-84fd821a5a41",
+                  "019c1980-d700-7964-8767-5b59db381f89",
+                  "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                  "a4d2c6bc-025a-5e4d-a379-fbae4cc367c7",
+                  "61976149-a9dd-5a02-b1ef-c1e755186eac",
+                  "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04",
+                  "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                ],
+                "text": "The Harborview project has reached the first draft stage, and supervision has been reassigned to Daniel Okafor. Several version 2 documents have arrived since the last meeting, including the case study, journey map, change request, and SOW."
+              },
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Megan Brooks",
+                  "entity_id": "019c2095-9580-7aa8-bef6-1698ae6c10c2",
+                  "evidence_ids": [
+                    "019c2095-9580-7769-84dd-a4eba146ac68"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": "019cd2ca-4fc0-7209-9139-474844e62aa1",
+              "project_state": {
+                "evidence_ids": [
+                  "019d7dea-4b80-70ce-91a1-84fd821a5a41"
+                ],
+                "milestones": [],
+                "project_entity_id": "019cd2ca-4fc0-7209-9139-474844e62aa1",
+                "status": "Status: first draft written.",
+                "summary": "Harborview: Status: first draft written."
+              },
+              "questions": [
+                {
+                  "evidence_ids": [
+                    "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                    "019c8acc-bf00-7f44-8b0f-9027da0243ad"
+                  ],
+                  "reason": "conflict",
+                  "text": "Which supervised by is current: \u201cDaniel Okafor\u201d or \u201cMegan Brooks\u201d?"
+                },
+                {
+                  "evidence_ids": [
+                    "95d3f919-bded-52a0-865b-88a518588138"
+                  ],
+                  "reason": "uncertain_owner",
+                  "text": "Who owns \u201cgo through the guide\u201d?"
+                }
+              ],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "filled",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "filled",
+                "participants": "filled",
+                "project_state": "filled"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019c1980-d700-7964-8767-5b59db381f89",
+                    "019c8acc-bf00-7702-8ba1-c2e86ba06739"
+                  ],
+                  "text": "Daniel Okafor is now listed as the supervisor."
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "a4d2c6bc-025a-5e4d-a379-fbae4cc367c7",
+                    "61976149-a9dd-5a02-b1ef-c1e755186eac",
+                    "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04",
+                    "adbd7cfe-5df7-5873-9650-80ec57018fb2"
+                  ],
+                  "text": "Version 2 documents have arrived since the last meeting."
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c1980-d700-7964-8767-5b59db381f89",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "019c2095-9580-7769-84dd-a4eba146ac68",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Harborview weekly check-in"
+              },
+              {
+                "evidence_id": "019c8acc-bf00-7702-8ba1-c2e86ba06739",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "019c8acc-bf00-7f44-8b0f-9027da0243ad",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "019d7dea-4b80-70ce-91a1-84fd821a5a41",
+                "history": false,
+                "kind": "fact_version",
+                "label": "Harborview case study"
+              },
+              {
+                "evidence_id": "4ac80e10-ce36-5ffd-bd6f-4d663f67fa04",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview_Change_Request.docx"
+              },
+              {
+                "evidence_id": "61976149-a9dd-5a02-b1ef-c1e755186eac",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview journey map"
+              },
+              {
+                "evidence_id": "676eb674-a5a1-54d8-8490-b27914569bfb",
+                "history": true,
+                "kind": "chunk",
+                "label": "Waiting room signs"
+              },
+              {
+                "evidence_id": "95d3f919-bded-52a0-865b-88a518588138",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Interview summary"
+              },
+              {
+                "evidence_id": "a4d2c6bc-025a-5e4d-a379-fbae4cc367c7",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview case study"
+              },
+              {
+                "evidence_id": "a56bc71d-d27c-5c3c-b9ff-65ab2c92e340",
+                "history": true,
+                "kind": "chunk",
+                "label": "Fwd: Re: Interview summary"
+              },
+              {
+                "evidence_id": "adbd7cfe-5df7-5873-9650-80ec57018fb2",
+                "history": false,
+                "kind": "chunk",
+                "label": "Harborview_SOW.pdf"
+              },
+              {
+                "evidence_id": "cb3e4cc8-db39-5667-840e-70540dd893a2",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Interview summary"
+              },
+              {
+                "evidence_id": "cda39715-2520-582f-b5b6-8e8512c3dc8c",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Interview summary"
+              },
+              {
+                "evidence_id": "e4dacc71-d0a5-53ca-85d3-69f93cba0a7e",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Interview summary"
+              },
+              {
+                "evidence_id": "f32dc868-3aff-53e4-815e-99229fc2a33f",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Interview summary"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-03T15:00:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Harborview weekly check-in",
+            "window_start": "2026-01-04T15:00:00Z"
+          },
+          "m08/base": {
+            "brief": {
+              "agent_run_id": "019d960e-1ac0-7761-9413-4898719dc9d3",
+              "brief_id": "019d960e-1ac0-7f80-b52b-03ebe8e4a709",
+              "calendar_event_id": "019c2095-9580-749d-9b21-bb2a7e0ae7d6",
+              "changes_since_last": [
+                {
+                  "after_version_id": "019d2aa8-d180-7fca-b067-9539a58101c1",
+                  "before_version_id": "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-03-26T15:00:00Z",
+                  "description": "Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00",
+                  "evidence_ids": [
+                    "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                    "019d2aa8-d180-7fca-b067-9539a58101c1"
+                  ]
+                },
+                {
+                  "after_version_id": "019d81fd-ff00-7549-aae3-b3b939c6c30e",
+                  "before_version_id": "019cb46d-7c00-7669-998a-7c3904b58f67",
+                  "change_kind": "fact_version",
+                  "changed_at": "2026-04-12T14:00:00Z",
+                  "description": "Fee topic changed: USD 18,000 fixed fee \u2192 USD 21,000 fixed fee",
+                  "evidence_ids": [
+                    "019cb46d-7c00-7669-998a-7c3904b58f67",
+                    "019d81fd-ff00-7549-aae3-b3b939c6c30e"
+                  ]
+                },
+                {
+                  "after_version_id": "019d81fd-ff00-7e0b-8f50-a9c78280b4a7",
+                  "before_version_id": "019cb46d-7c00-7e80-9e72-a5903069f95f",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-12T14:00:00Z",
+                  "description": "New version of \u201cPinecrest_Proposal.docx\u201d (version 3)",
+                  "evidence_ids": [
+                    "06f8e775-2855-5230-8e34-4348bcc24e5a"
+                  ]
+                },
+                {
+                  "after_version_id": "019d4f91-0f80-7aed-b396-b4b29ca30c6b",
+                  "before_version_id": "019c348a-3a00-7d84-8227-61a02c3c7118",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-04-02T19:00:00Z",
+                  "description": "New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2)",
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ]
+                },
+                {
+                  "after_version_id": "019d2aa8-d180-79c8-ad81-55109427061f",
+                  "before_version_id": "019cd2ca-4fc0-7091-8026-e158569c2a79",
+                  "change_kind": "document_version",
+                  "changed_at": "2026-03-26T15:00:00Z",
+                  "description": "New version of \u201cPinecrest dashboard wireframes\u201d (version 2)",
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ]
+                }
+              ],
+              "commitments": [
+                {
+                  "action": "share the first dashboard pages",
+                  "commitment_id": "019d498e-f980-7c1b-867d-670e9866f5a0",
+                  "counterparty_entity_id": null,
+                  "due": "2026-04-14",
+                  "due_precision": "date",
+                  "evidence_ids": [
+                    "331ac7c7-b5ae-55c5-bfa7-6508d96f7a76"
+                  ],
+                  "owner_entity_id": "019c1980-d700-7d87-b5be-20243d6f3b90",
+                  "status": "open",
+                  "uncertain": false
+                }
+              ],
+              "confidence": {
+                "entity": 0.775,
+                "evidence": 0.925,
+                "freshness": 0.5
+              },
+              "config_version": "meeting_brief-3332de955fb54994",
+              "deadlines": [],
+              "documents_to_review": [
+                {
+                  "document_version_id": "019d81fd-ff00-7e0b-8f50-a9c78280b4a7",
+                  "evidence_ids": [
+                    "06f8e775-2855-5230-8e34-4348bcc24e5a"
+                  ],
+                  "why": "Pinecrest_Proposal.docx: Version 3 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019d4f91-0f80-7aed-b396-b4b29ca30c6b",
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ],
+                  "why": "Pinecrest_Invoice_Terms.docx: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019d2aa8-d180-79c8-ad81-55109427061f",
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ],
+                  "why": "Pinecrest dashboard wireframes: Version 2 arrived since the last meeting"
+                },
+                {
+                  "document_version_id": "019ca0e6-b480-7a3f-910f-a949c49a7dea",
+                  "evidence_ids": [
+                    "334b430a-e4fd-55e8-aa03-dabcede4f6e3"
+                  ],
+                  "why": "Pinecrest_Status_1.pdf: Shares the meeting's topic"
+                },
+                {
+                  "document_version_id": "019c672e-1800-7606-859b-5797bbd5e109",
+                  "evidence_ids": [
+                    "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05"
+                  ],
+                  "why": "Pinecrest_Data_Request.pdf: Shares the meeting's topic"
+                }
+              ],
+              "generated_at": "2026-04-16T11:30:00Z",
+              "generation_mode": "model",
+              "meeting_purpose": {
+                "confidence": 1.0,
+                "evidence_ids": [
+                  "019c2095-9580-749d-9b21-bb2a7e0ae7d6"
+                ],
+                "text": "Pinecrest dashboard stand-up (about dashboard)"
+              },
+              "missing_access": [
+                {
+                  "detail": "Gmail label \"Newsletters\"",
+                  "effect": "emails with this label not considered",
+                  "reason": "not_selected",
+                  "source_type": "gmail"
+                }
+              ],
+              "narrative": null,
+              "outdated_at": null,
+              "participants": [
+                {
+                  "display_name": "Pinecrest Project",
+                  "entity_id": "019c2095-9580-79ff-9488-66d8a93747b5",
+                  "evidence_ids": [
+                    "019c2095-9580-749d-9b21-bb2a7e0ae7d6"
+                  ],
+                  "identity_confidence": 0.95,
+                  "last_interaction": null,
+                  "role_context": null
+                }
+              ],
+              "project_entity_id": "019d73d4-8200-7f79-baff-8db905a4c1df",
+              "project_state": null,
+              "questions": [],
+              "schema_version": "1.0",
+              "slot_status": {
+                "changes_since_last": "filled",
+                "commitments": "filled",
+                "deadlines": "empty",
+                "documents": "filled",
+                "meeting": "filled",
+                "open_questions": "empty",
+                "participants": "filled",
+                "project_state": "empty"
+              },
+              "status": "viewed",
+              "talking_points": [
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                    "019d2aa8-d180-7fca-b067-9539a58101c1"
+                  ],
+                  "text": "Go over the change: Demo to lending team time changed: Wednesday 1 April 2026, 14:00 \u2192 Thursday 2 April 2026, 14:00"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "019cb46d-7c00-7669-998a-7c3904b58f67",
+                    "019d81fd-ff00-7549-aae3-b3b939c6c30e"
+                  ],
+                  "text": "Go over the change: Fee topic changed: USD 18,000 fixed fee \u2192 USD 21,000 fixed fee"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "06f8e775-2855-5230-8e34-4348bcc24e5a"
+                  ],
+                  "text": "Go over the change: New version of \u201cPinecrest_Proposal.docx\u201d (version 3)"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "b2f2595f-98ef-5053-853f-cc04f5f862cc"
+                  ],
+                  "text": "Go over the change: New version of \u201cPinecrest_Invoice_Terms.docx\u201d (version 2)"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "658a5e51-e34e-5779-b9ab-ecf4b3d90600"
+                  ],
+                  "text": "Go over the change: New version of \u201cPinecrest dashboard wireframes\u201d (version 2)"
+                },
+                {
+                  "confidence": null,
+                  "evidence_ids": [
+                    "331ac7c7-b5ae-55c5-bfa7-6508d96f7a76"
+                  ],
+                  "text": "Check on: share the first dashboard pages"
+                }
+              ]
+            },
+            "citations": [
+              {
+                "evidence_id": "019c2095-9580-749d-9b21-bb2a7e0ae7d6",
+                "history": false,
+                "kind": "calendar_event",
+                "label": "Pinecrest dashboard stand-up"
+              },
+              {
+                "evidence_id": "019cb46d-7c00-7669-998a-7c3904b58f67",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "019cd2ca-4fc0-79e8-9f48-03b6f7d5a19d",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "019d2aa8-d180-7fca-b067-9539a58101c1",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "019d81fd-ff00-7549-aae3-b3b939c6c30e",
+                "history": true,
+                "kind": "fact_version",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "06f8e775-2855-5230-8e34-4348bcc24e5a",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Proposal.docx"
+              },
+              {
+                "evidence_id": "331ac7c7-b5ae-55c5-bfa7-6508d96f7a76",
+                "history": true,
+                "kind": "chunk",
+                "label": "Re: Dashboard pages"
+              },
+              {
+                "evidence_id": "334b430a-e4fd-55e8-aa03-dabcede4f6e3",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Status_1.pdf"
+              },
+              {
+                "evidence_id": "658a5e51-e34e-5779-b9ab-ecf4b3d90600",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest dashboard wireframes"
+              },
+              {
+                "evidence_id": "ab96a0e0-5043-5cbe-a0dc-ef8e9ee36d05",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Data_Request.pdf"
+              },
+              {
+                "evidence_id": "b2f2595f-98ef-5053-853f-cc04f5f862cc",
+                "history": false,
+                "kind": "chunk",
+                "label": "Pinecrest_Invoice_Terms.docx"
+              }
+            ],
+            "deliver_at": null,
+            "event_start_at": "2026-02-05T14:30:00Z",
+            "feedback": {
+              "citations": {},
+              "convincing": null,
+              "missing_reports": 0,
+              "section_ratings": {}
+            },
+            "outdated_reason": null,
+            "replaced_by": null,
+            "title": "Pinecrest dashboard stand-up",
+            "window_start": "2026-01-06T14:30:00Z"
+          }
+        },
+        "score": {
+          "by_variant": {
+            "base": 0.0
+          },
+          "change_recall": 0.6667,
+          "commitment_f1": 0.3864,
+          "contextual_correctness": 0.0,
+          "contradiction_recall": 0.0,
+          "forbidden_claims": 1,
+          "misattributions": 0,
+          "missing_access_correct": 0.75,
+          "on_time": 1.0,
+          "scenarios": 8,
+          "score": 0.0,
+          "source_precision": 0.4748,
+          "source_recall": 0.7764,
+          "traceability": 0.2535
+        },
+        "statuses": {
+          "ok": 8
+        },
+        "where": {
+          "m01/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "harbor-research-due": [
+                [
+                  "Harborview patient intake redesign",
+                  "has_deadline",
+                  "patient research report"
+                ]
+              ],
+              "harbor-sow-status": [
+                [
+                  "Harborview patient intake redesign: Statement of Work",
+                  "project_status",
+                  null
+                ]
+              ],
+              "harbor-sponsor": [
+                [
+                  "Harborview patient intake redesign",
+                  "supervised_by",
+                  null
+                ]
+              ]
+            }
+          },
+          "m02/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "pinecrest-launch": [],
+              "pinecrest-scope": [],
+              "pinecrest-sponsor": [
+                [
+                  "Pinecrest loan pipeline dashboard",
+                  "supervised_by",
+                  null
+                ]
+              ]
+            }
+          },
+          "m03/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "lumen-sample": [],
+              "lumen-sponsor": [
+                [
+                  "Lumen Books",
+                  "supervised_by",
+                  null
+                ]
+              ]
+            }
+          },
+          "m04/base": {
+            "project_entity": "Harborview",
+            "project_facts": 3,
+            "required": {
+              "harbor-clinics": [],
+              "harbor-research-due": [
+                [
+                  "Patient research report",
+                  "event_time",
+                  null
+                ]
+              ],
+              "interview-method": [
+                [
+                  "Harborview method",
+                  "prefers_format",
+                  "contextual interviews"
+                ]
+              ]
+            }
+          },
+          "m05/base": {
+            "project_entity": null,
+            "project_facts": 0,
+            "required": {
+              "data-extract-format": [],
+              "pinecrest-launch": [
+                [
+                  "Pinecrest loan pipeline dashboard",
+                  "has_deadline",
+                  "launch"
+                ]
+              ],
+              "pinecrest-scope": []
+            }
+          },
+          "m06/base": {
+            "project_entity": "dashboard",
+            "project_facts": 1,
+            "required": {
+              "pinecrest-fee": [
+                [
+                  "Pinecrest loan pipeline dashboard",
+                  "topic_of",
+                  "fee"
+                ]
+              ],
+              "pinecrest-launch": [
+                [
+                  "Pinecrest loan pipeline dashboard",
+                  "has_deadline",
+                  "launch"
+                ]
+              ],
+              "pinecrest-sponsor": [
+                [
+                  "Pinecrest loan pipeline dashboard",
+                  "supervised_by",
+                  null
+                ]
+              ]
+            }
+          },
+          "m07/base": {
+            "project_entity": "Harborview",
+            "project_facts": 5,
+            "required": {
+              "form-platform": [
+                [
+                  "clinics' existing patient portal",
+                  "event_location",
+                  "intake form"
+                ]
+              ],
+              "harbor-final-due": [
+                [
+                  "Final intake design",
+                  "event_time",
+                  null
+                ],
+                [
+                  "Harborview patient intake redesign",
+                  "has_deadline",
+                  "final intake design"
+                ]
+              ],
+              "journey-stages": []
+            }
+          },
+          "m08/base": {
+            "project_entity": "dashboard",
+            "project_facts": 1,
+            "required": {
+              "approval-rate": [],
+              "pinecrest-launch": [
+                [
+                  "Pinecrest loan pipeline dashboard",
+                  "has_deadline",
+                  "launch"
+                ]
+              ],
+              "risk-threshold": [
+                [
+                  "Daniel Okafor",
+                  "prefers_format",
+                  "risk view"
+                ],
+                [
+                  "Daniel Okafor",
+                  "topic_of",
+                  "loans over usd 50 000"
+                ]
+              ]
+            }
+          }
+        }
+      },
+      "cache": {
+        "embeddings": {
+          "hits": 126,
+          "misses": 0,
+          "retries": 0
+        },
+        "provider_retries": {
+          "anthropic": 0,
+          "hosted": 0,
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 248,
+            "misses": 0
+          }
+        }
+      },
+      "extraction_runs": {
+        "combined:succeeded": 119
+      },
+      "model_calls": {
+        "brief": {
+          "calls": 8,
+          "failed": 0,
+          "latency_ms_total": 37618
+        },
+        "extraction": {
+          "calls": 248,
+          "failed": 0,
+          "latency_ms_total": 73
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 252,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 1,
+        "correct:no_fact": 1,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 85,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 3,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 7,
+        "upload:uploaded": 24
+      },
+      "steps": 144,
+      "stored": {
+        "commitments": 49,
+        "conflict_groups": 15,
+        "entities": 90,
+        "fact_versions": 131,
+        "facts": 111
+      },
+      "world": "val-02"
+    }
+  ]
+}

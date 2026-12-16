@@ -16,6 +16,7 @@ Evaluation tools for MVP 1 and MVP 2 (package `autonoetic-eval`).
 | `autonoetic_eval/mvp2_extraction.py`: M11 extraction on a world's email (DS5 email gold) and documents (DS2), through the worker's own email path; model-free replay | M11 | done |
 | `autonoetic_eval/mvp2_relations.py`: M11 relations (subject, predicate, object; wrong owner) and commitment owners against DS5b's relation gold, no model call; the relation call on saved drafts | M11 | done |
 | `autonoetic_eval/brief_scorecard.py`: M13 brief scorecard: `brief` (v2 by default) and `judge_brief` (v1 by default) on the DEV meeting gold through the gateway, E21, latency and VRAM | M13 | done (Qwen3.5-4B; 9B in Z7) |
+| `autonoetic_eval/mvp2/real_model.py`: Z4's real-model world run: the product replayed with the real extraction model, then commitment F1, E11, E21 and answers (E06, E08, E09, E10) read from what it stored, placed in the world by `mvp2/places.py` | Z4 | in progress |
 | `autonoetic_eval/mvp2/conflict_replay.py`: E11 with the product's conflict hierarchy on a real database, oracle extraction, no model | MVP2 2 | done |
 | `autonoetic_eval/adapters/` and `mvp2/real_run.py`: scorer adapters for real outputs (identity tables, the graph, `GET /briefs/{id}`, `GET /why-not`), MVP 2 metrics scored from a real scripted run and recorded in `eval_runs`; `mvp2/coverage.py`: which adapter scores each §12 metric | R10 | done (reranking is R9's; real-model numbers are Z4's) |
 
@@ -136,6 +137,18 @@ uv run --package autonoetic-eval python -m autonoetic_eval.mvp2_relations eval/r
 `--call-commitments` makes the commitments v2 call on a saved report's drafts (the main answers kept, then the deterministic steps and scoring as `--replay`). In a fresh run, the extra call between main calls changes the model server's state and the main answers vary, so commitments v2 is measured this way on DEV (`mvp2-z2-commitments-v2-dev-saved`).
 
 Tests: `tests/test_mvp2_extraction.py` (an oracle of the email gold scores 1.0 through the real email path; a header claim matches nothing; the email section reaches email only; replay), `tests/test_mvp2_relations.py`.
+
+## Real-model runs (Z4)
+
+`mvp2/real_model.py` replays a world through the product as R10's API replay does (documents and the calendar through the API, Gmail and Drive through the connectors against the mock Google provider, the workers after each step), but with the **real model** of the settings: the extraction route, the embedder, and the brief and answer routes. The extraction calls and the embeddings are recorded per world (`mvp2/model_cache.py`, `--cache-dir`, outside git), so a later part replays the same extraction without calling the model again; brief, answer and judge calls always reach it. A failed transport (the tunnel's gateway errors) is sent again after 5, 20 and 60 s and counted.
+
+What the product stored is placed in the world by where its evidence lies (`mvp2/places.py`): a stored excerpt is found in the world text of its item, and a world fact or commitment is the one stated there. A stored value is the gold's value only when it states it (same source, same date or words). The scorers are unchanged; `scorers/commitments.py` (commitment F1 with E21's owner, action and due key) is new.
+
+```powershell
+uv run --env-file z4.env --package autonoetic-eval python -m autonoetic_eval.mvp2.real_model datasets/worlds/dev-01 --server <owner URL> --chroma-url <URL> --cache-dir .local/z4-cache --parts e11,commitments --out-dir eval/reports/<run>
+```
+
+Parts: `e11` (MVP2 2), `commitments` (MVP2 7), `briefs` ("Prepare me" on each base meeting scenario at T−2 h, E21 and latency; MVP2 8), `answers` (`--ask cases,forgetting,longitudinal` under `--conditions`, E06, E08, E09, E10). `z4.env` is a `.env` with the decided settings (D-20). One run at a time per PostgreSQL server: creating a database resets the server-wide login roles. Tests: `tests/test_mvp2_real_model.py` (model-free). Reports: `eval/reports/mvp2-z4-*`.
 
 ## Brief scorecard (M12, M13)
 

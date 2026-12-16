@@ -211,10 +211,23 @@ Neo4j itself was not started in these tests, to save RAM. The graph-down and gra
 paths ran on R5's PostgreSQL fallback. The Neo4j path (`GraphRepository.neighbours`) is
 covered by R5's tests.
 
+## Real-model measurement: E06 and E08 on cross-source cases (Z4, 2026-12-15)
+
+Z4 replays each DEV world through the product with the real model and asks the §5.5 cases at their moments under C, B, B′, C−graph and C−temporal (`autonoetic_eval.mvp2.real_model`, part `answers`). E06 relevance is MVP 1's span rule applied to email and Drive through world places; E08 is the share of the first draft's claims the grounding check passed. Report: [Z4 (c) and (e) on DEV](../../mvp1/eval/reports/mvp2-z4-ce-dev/README.md).
+
+| DEV, 12 cross-source cases | C | B | B′ | C−graph | Target |
+|---|---|---|---|---|---|
+| **E06 Recall@10** | **0.833** | 0.833 | 0.167 | 0.875 | ≥ 0.85 (C ≥ B, B′, C−graph) |
+| **E08 grounded** (first draft) | **0.947** (18/19) | 0.941 | 1.000 | 0.950 | ≥ 0.9 grounded, ≤ 0.05 unsupported |
+
+E06 is at the threshold, not over it (a mean over 12 cases), level with B and below C−graph on these cases; over all 63 cases C is 0.793 against B 0.787 and B′ 0.238. E08 meets the grounded target; unsupported is 0.053, one `not_entailed` claim of 19. Over all 63 cases the first draft grounds 0.765 with C, and 11 of the 20 rejected claims rest only on evidence the injection detector flagged.
+
+**VAL, run once (2026-12-15), 8 cross-source cases:** E06 Recall@10 **1.000** with C (B 0.938, B′ 0.250, C−graph 1.000): met; E08 grounded **0.917** (met), unsupported 0.083 (one `not_entailed` claim of 12, not met). Report: [Z4 (c) and (e) on VAL](../../mvp1/eval/reports/mvp2-z4-ce-val/README.md).
+
 ## What's left
 
-- **E06 and E08 with the real model** (C ≥ C−graph, C ≥ B, Recall@10 ≥ 0.85, grounded
-  ≥ 90 %) are Z4's.
+- **E06 and E08 with the real model**: measured in Z4 (above): Recall@10 DEV 0.833, VAL 1.000;
+  grounded DEV 0.947, VAL 0.917 (met); unsupported DEV 0.053, VAL 0.083 (not met).
 - **The graph ablation on DEV-01.** With stub extraction, DEV-01 has no entities, so there C
   and C−graph differ only in configuration. A real difference needs real (or scripted)
   extraction, which is Z4's run. The difference is shown here on the small scripted world.
