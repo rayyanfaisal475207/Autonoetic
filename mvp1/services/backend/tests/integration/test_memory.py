@@ -737,3 +737,62 @@ def test_a_relation_from_an_entity_to_itself_is_refused(
         u=tenant.user_id,
     )[0][0]
     assert refused == 2
+
+
+def test_a_course_code_and_its_full_name_are_one_subject(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """G2 (R3, E11, E21): the outline names "CS-401", the notice "CS-401 Machine Learning"; the
+    midterm's time from both is one fact, so the change is seen. Another course stays apart."""
+    draft = outline_draft()
+    draft["entities"][0] = entity("e1", "CS-401", "project", "CS-401 Machine Learning")
+    script.on("CS-401 Machine Learning", draft)
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    notice = (
+        "Exam office notice for CS-401 Machine Learning\n\n"
+        "The midterm exam is now on Saturday 21 March 2026, 09:00 in Hall B.\n\n"
+        "CS-403 Software Quality has its quiz on Friday 20 March 2026."
+    )
+    moved = "The midterm exam is now on Saturday 21 March 2026, 09:00 in Hall B."
+    quiz = "CS-403 Software Quality has its quiz on Friday 20 March 2026."
+    script.on(
+        "Exam office notice",
+        {
+            "document_kind": "official",
+            "entities": [
+                entity("e1", "CS-401 Machine Learning", "project", "CS-401 Machine Learning"),
+                entity("e2", "CS-403 Software Quality", "project", quiz),
+            ],
+            "claims": [
+                claim(
+                    "e1",
+                    "event_time",
+                    moved,
+                    qualifier="midterm",
+                    date_text="Saturday 21 March 2026, 09:00",
+                    date_iso="2026-03-21T09:00",
+                ),
+                claim(
+                    "e2",
+                    "event_time",
+                    quiz,
+                    qualifier="quiz",
+                    date_text="Friday 20 March 2026",
+                    date_iso="2026-03-20",
+                ),
+            ],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, notice, "notice.txt")
+
+    rows = owner_rows(
+        pipe.db,
+        "SELECT e.display_name, count(DISTINCT f.id), count(v.id) FROM facts f"
+        " JOIN entities e ON e.id = f.subject_entity_id JOIN fact_versions v ON v.fact_id = f.id"
+        " WHERE f.user_id = :u AND f.predicate = 'event_time' GROUP BY e.display_name"
+        " ORDER BY e.display_name",
+        u=tenant.user_id,
+    )
+    assert [tuple(r) for r in rows] == [("CS-401", 1, 2), ("CS-403 Software Quality", 1, 1)]
