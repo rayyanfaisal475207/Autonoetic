@@ -23,6 +23,7 @@ from autonoetic_contracts.extraction import (
     ClaimProposal,
     CommitmentProposal,
     EntityMentionProposal,
+    EntityType,
     EvidenceSpan,
     ExtractionTask,
     GoalProposal,
@@ -47,6 +48,7 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.email.origin import OriginRange, canonical_from_chunks, origin_at, origin_ranges
+from autonoetic.extraction.anchor import EVENT_PREDICATES, anchored, event_key
 from autonoetic.extraction.commitments import COMMITMENTS_PROMPT_ID
 from autonoetic.extraction.draft import DocumentKind
 from autonoetic.extraction.engine import (
@@ -391,6 +393,12 @@ def _persist_batch(
         )
         accepted += 1
 
+    mentions = {m.ref: m for m in batch.entities}
+    projects = {
+        entities[m.ref]
+        for m in batch.entities
+        if m.entity_type == EntityType.PROJECT and m.ref in entities
+    }
     for claim in batch.claims:
         refs = [claim.subject_ref] + ([claim.object_ref] if claim.object_ref else [])
         if any(ref not in entities for ref in refs):
@@ -431,6 +439,14 @@ def _persist_batch(
         evidence_id = _evidence(
             session, ctx, claim.evidence, claim_authority, claim_reliability, now
         )
+        subject_id, qualifier = entities[claim.subject_ref], claim.qualifier_key
+        about = mentions.get(claim.subject_ref)
+        if about is not None:
+            anchor = anchored(claim.predicate, about.entity_type, about.name, qualifier, projects)
+            if anchor is not None:
+                subject_id, qualifier = anchor
+        if claim.predicate in EVENT_PREDICATES:
+            qualifier = event_key(qualifier)
         value = dict(claim.value)
         if value.get("type") == "entity" and claim.object_ref:
             value["entity_id"] = str(entities[claim.object_ref])
@@ -449,9 +465,9 @@ def _persist_batch(
         )
         claim_input = ClaimInput(
             user_id=ctx.user_id,
-            subject_entity_id=entities[claim.subject_ref],
+            subject_entity_id=subject_id,
             predicate=claim.predicate,
-            qualifier_key=claim.qualifier_key,
+            qualifier_key=qualifier,
             value=value,
             value_display=claim.value_display,
             info_type="asserted_fact",

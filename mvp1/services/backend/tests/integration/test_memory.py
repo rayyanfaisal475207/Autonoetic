@@ -796,3 +796,49 @@ def test_a_course_code_and_its_full_name_are_one_subject(
         u=tenant.user_id,
     )
     assert [tuple(r) for r in rows] == [("CS-401", 1, 2), ("CS-403 Software Quality", 1, 1)]
+
+
+def test_an_event_date_the_model_put_on_the_event_joins_the_projects_fact(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """G2 (R4, E11): the notice's model put the moved midterm on the event "Midterm examination";
+    the notice names one project, so the date is keyed as CS-401's midterm time and the change
+    is a new version of the outline's fact."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    moved = "The CS-401 midterm examination is now on Saturday 21 March 2026, 09:00."
+    script.on(
+        "Exam office notice",
+        {
+            "document_kind": "official",
+            "entities": [
+                entity("e1", "CS-401", "project", moved),
+                entity("e2", "Midterm examination", "event", moved),
+            ],
+            "claims": [
+                claim(
+                    "e2",
+                    "event_time",
+                    moved,
+                    date_text="Saturday 21 March 2026, 09:00",
+                    date_iso="2026-03-21T09:00",
+                )
+            ],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, f"Exam office notice\n\n{moved}", "notice.txt")
+
+    versions = facts(pipe, tenant)[("event_time", "midterm")]
+    assert [v[:2] for v in versions] == [
+        ("Saturday 14 March 2026, 09:00", "superseded"),
+        ("Saturday 21 March 2026, 09:00", "current"),
+    ]
+    subjects = owner_rows(
+        pipe.db,
+        "SELECT DISTINCT e.display_name FROM facts f JOIN entities e ON e.id = f.subject_entity_id"
+        " WHERE f.user_id = :u AND f.predicate = 'event_time'",
+        u=tenant.user_id,
+    )
+    assert [r[0] for r in subjects] == ["CS-401"]
