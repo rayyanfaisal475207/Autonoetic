@@ -1,0 +1,1024 @@
+{
+  "finished_at": "2026-12-22T19:58:17.068726+00:00",
+  "parts": [
+    "commitments",
+    "e11"
+  ],
+  "pooled": {
+    "commitments": {
+      "action_f1": 0.806,
+      "action_precision": 0.8182,
+      "action_recall": 0.7941,
+      "commitments": 34,
+      "due_accuracy": 1.0,
+      "f1": 0.597,
+      "owner": {
+        "ambiguous:named": 1,
+        "named:correct": 18,
+        "named:uncertain": 1,
+        "named:wrong": 4,
+        "nobody:assigned": 1,
+        "nobody:kept_uncertain": 2
+      },
+      "owner_accuracy_named": 0.7826,
+      "precision": 0.6061,
+      "predicted": 33,
+      "recall": 0.5882,
+      "score": 0.597,
+      "silent_assignments": 1
+    },
+    "e11": {
+      "newest_wins": {
+        "choose_accuracy": 0.6364,
+        "conflicts": 12,
+        "detection_f1": 1.0,
+        "detection_precision": 1.0,
+        "detection_recall": 1.0,
+        "dispute_accuracy": 0.0,
+        "reason_accuracy": 0.0833,
+        "score": 0.5833,
+        "selection_accuracy": 0.5833
+      },
+      "system": {
+        "choose_accuracy": 0.1818,
+        "conflicts": 12,
+        "detection_f1": 0.2,
+        "detection_precision": 0.25,
+        "detection_recall": 0.1667,
+        "dispute_accuracy": 0.0,
+        "reason_accuracy": 0.0833,
+        "score": 0.1667,
+        "selection_accuracy": 0.1667
+      }
+    },
+    "e11_without_calendar": {
+      "choose_accuracy": 0.2,
+      "conflicts": 11,
+      "detection_f1": 0.2105,
+      "detection_precision": 0.25,
+      "detection_recall": 0.1818,
+      "dispute_accuracy": 0.0,
+      "reason_accuracy": 0.0909,
+      "score": 0.1818,
+      "selection_accuracy": 0.1818
+    }
+  },
+  "started_at": "2026-12-22T19:36:46.216053+00:00",
+  "worlds": [
+    {
+      "batches_failed": 1,
+      "cache": {
+        "embeddings": {
+          "hits": 4,
+          "misses": 114,
+          "retries": 2
+        },
+        "provider_retries": {
+          "ollama": 1
+        },
+        "routes": {
+          "extraction": {
+            "hits": 0,
+            "misses": 223
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 34,
+          "stored": 33,
+          "unplaced": 6
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-01-r017",
+              "description": "Send the revised project charter to Dr. Ayesha Malik",
+              "due": "2026-02-06",
+              "id": "019be6af-3240-742d-8954-fdbbe35cb34d",
+              "owner": "dr-ayesha",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r018",
+              "description": "Book Seminar Room B for the midterm demo",
+              "due": null,
+              "id": "019be6af-3240-79e2-8a2e-abfd3a02fb43",
+              "owner": "unplaced:Seminar Room B",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r026",
+              "description": "Revise linear models before quiz 2",
+              "due": null,
+              "id": "019be6af-3240-7e73-aaf2-ec2d55a73f21",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r032",
+              "description": "return the signed NDA",
+              "due": "2026-03-11",
+              "id": "019cacb3-f200-74b1-b72e-82eea16c292d",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r031",
+              "description": "email the internship contract",
+              "due": "2026-03-06",
+              "id": "019cacb3-f200-7b17-ba95-9e827d8162f2",
+              "owner": "fatima",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r029",
+              "description": "send you the literature review chapter",
+              "due": "2026-03-13",
+              "id": "019cb29a-90c0-7bb0-92a6-82f353c49b80",
+              "owner": "hira",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r033",
+              "description": "confirm the sponsors",
+              "due": "2026-03-20",
+              "id": "019cb925-fb00-7a1c-90aa-c8a3e70ae1ce",
+              "owner": "omar",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r034",
+              "description": "write the four problem statements",
+              "due": "2026-03-25",
+              "id": "019cb9a1-93a0-714d-9391-a29ab2703c1e",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r045",
+              "description": "post the quiz 2 marks",
+              "due": "2026-03-09",
+              "id": "019cbccb-d180-7370-aaad-09bcfc5cbe16",
+              "owner": "ali-ta",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r038",
+              "description": "write the test plan section",
+              "due": "2026-03-22",
+              "id": "019cbe67-ce40-75d5-9adc-eecc5a381ff3",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r039",
+              "description": "run the coverage report",
+              "due": "2026-03-24",
+              "id": "019cbe8c-6d40-79e8-b4c2-f9ca6eb902e0",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r049",
+              "description": "merge both sections into one file",
+              "due": "2026-04-15",
+              "id": "019cbe8c-6d40-7d8b-8d75-f3547dc6b011",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r050",
+              "description": "have the user's laptop ready",
+              "due": "2026-06-12",
+              "id": "019cc19f-c7c0-7233-bd71-d0fc44befa79",
+              "owner": "fatima",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "keep to the syllabus",
+              "due": null,
+              "id": "019cc906-ec00-70a9-ab8a-2851442848c6",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r044",
+              "description": "upload the practice sheets",
+              "due": null,
+              "id": "019ccdbf-6b00-744a-ac75-f6a540696a1a",
+              "owner": "dr-imran",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r040",
+              "description": "reopen the submission",
+              "due": "2026-03-27",
+              "id": "019cd602-4940-7901-b5f7-d89072d491b5",
+              "owner": "bilal",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r043",
+              "description": "share the anonymised dataset",
+              "due": "2026-03-20",
+              "id": "019cdc8d-b380-7cc7-a951-6f61ac27a55e",
+              "owner": "dr-kamran",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r024",
+              "description": "rehearse the demo once before the evaluation",
+              "due": null,
+              "id": "019ce221-ec80-7ca1-8084-f0d5bce85bc2",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r019",
+              "description": "finish the API integration tests before the demo",
+              "due": null,
+              "id": "019ce221-ec80-7f99-af06-a768b2d4b880",
+              "owner": "ambiguous:ali-groupmate,ali-ta",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r030",
+              "description": "send my comments on the chapter",
+              "due": "2026-03-20",
+              "id": "019ce6da-6b80-741a-98ab-d58c1e6135fa",
+              "owner": "dr-ayesha",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r047",
+              "description": "send the revised chapter",
+              "due": "2026-03-27",
+              "id": "019ce71a-81c0-7abd-9701-ded8ae833a31",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r035",
+              "description": "load the demo data",
+              "due": "2026-04-06",
+              "id": "019cf729-3980-7d5a-834e-190acdbe9f30",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r036",
+              "description": "finish the dashboard polish",
+              "due": "2026-04-03",
+              "id": "019cf764-bbe0-7dd3-abb0-e454303aad7c",
+              "owner": "zara",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r037",
+              "description": "finish the API integration tests",
+              "due": "2026-04-07",
+              "id": "019cfa45-bbc0-718a-9be0-8b3b44beaa01",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "finish the booking endpoints",
+              "due": null,
+              "id": "019cfa45-bbc0-7391-975a-1c5c32df064b",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r048",
+              "description": "put together the demo slides",
+              "due": "2026-04-04",
+              "id": "019cfa61-3300-7925-ac60-53a350f82041",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r041",
+              "description": "book Seminar Room B for the rehearsal",
+              "due": null,
+              "id": "019cfff5-6c00-79b7-8119-7ccdd3911587",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "ask the office if nobody else gets to it first",
+              "due": null,
+              "id": "019d001a-0b00-7469-96ae-800eef88b84b",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r046",
+              "description": "deploy the API to the staging server",
+              "due": "2026-03-22",
+              "id": "019d0966-6a00-7f60-be6f-3f14448d0a39",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r042",
+              "description": "update the README before the evaluation",
+              "due": null,
+              "id": "019d1fb7-4e00-79c6-af17-42bb7d6d6cd0",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "update the README",
+              "due": null,
+              "id": "019d1fee-3c80-7c3c-b284-885313e3b02b",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "meet an hour early",
+              "due": null,
+              "id": "019d3f42-4180-7ba9-bdf9-4b91cece3372",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "book a table in the library",
+              "due": null,
+              "id": "019d3f66-e080-743a-af9a-f916678b5206",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.806,
+          "action_precision": 0.8182,
+          "action_recall": 0.7941,
+          "commitments": 34,
+          "due_accuracy": 1.0,
+          "f1": 0.597,
+          "owner": {
+            "ambiguous:named": 1,
+            "named:correct": 18,
+            "named:uncertain": 1,
+            "named:wrong": 4,
+            "nobody:assigned": 1,
+            "nobody:kept_uncertain": 2
+          },
+          "owner_accuracy_named": 0.7826,
+          "precision": 0.6061,
+          "predicted": 33,
+          "recall": 0.5882,
+          "score": 0.597,
+          "silent_assignments": 1
+        }
+      },
+      "e11": {
+        "misses": {
+          "dev-01-x001": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 7 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Saturday 7 March 2026, 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Saturday 7 March 2026, 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Saturday 7 March 2026, 10:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x002": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 14 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x003": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 14 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x004": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 14 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x005": {
+            "behaviour": "choose_and_explain",
+            "expected": "Hall C",
+            "got": {
+              "current_is_placed": false,
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "unresolved",
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Hall B"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-01-x007": {
+            "behaviour": "clarify",
+            "expected": null,
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Dr. Nadia Rauf"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Dr. Nadia Rauf",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Dr. Nadia Rauf"
+              ]
+            },
+            "reason": "disputed"
+          },
+          "dev-01-x008": {
+            "behaviour": "choose_and_explain",
+            "expected": "Thursday 23 April 2026",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 23 April 2026"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Thursday 23 April 2026",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 13 April 2026",
+                "Monday 20 April 2026",
+                "Thursday 23 April 2026"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x009": {
+            "behaviour": "choose_and_explain",
+            "expected": "Seminar Room B",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Lab 4"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Lab 4",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Lab 4"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x010": {
+            "behaviour": "choose_and_explain",
+            "expected": "Seminar Room B",
+            "got": {
+              "current_is_placed": true,
+              "detected": true,
+              "disclosed": [
+                "Seminar Room B",
+                "lab"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": "recency",
+              "selected": "Seminar Room B",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Seminar Room B",
+                "lab"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x011": {
+            "behaviour": "choose_and_explain",
+            "expected": "Auditorium 3",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Auditorium 2"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Auditorium 2",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Auditorium 2"
+              ]
+            },
+            "reason": "user_correction"
+          },
+          "dev-01-x012": {
+            "behaviour": "choose_and_explain",
+            "expected": "Thursday 9 April 2026, 15:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 9 April at 14:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Thursday 9 April at 14:00",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Thursday 9 April at 14:00"
+              ]
+            },
+            "reason": "authority"
+          }
+        },
+        "newest_wins": {
+          "choose_accuracy": 0.6364,
+          "conflicts": 12,
+          "detection_f1": 1.0,
+          "detection_precision": 1.0,
+          "detection_recall": 1.0,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0833,
+          "score": 0.5833,
+          "selection_accuracy": 0.5833
+        },
+        "outputs": {
+          "conflicts": {
+            "dev-01-system-019c6508-c700-74bc-b8da-b81044b64093": {
+              "detected": true,
+              "predicate": "member_of",
+              "qualifier": "",
+              "world_fact": "fyp-member-ali"
+            },
+            "dev-01-system-019c6508-c700-78a4-bb44-008b2094bfd7": {
+              "detected": true,
+              "predicate": "works_on",
+              "qualifier": "",
+              "world_fact": "fyp-backend-scope"
+            },
+            "dev-01-system-019c8a95-d080-7982-86ff-ae6b69e490ad": {
+              "detected": true,
+              "predicate": "supervised_by",
+              "qualifier": "",
+              "world_fact": "code-sprint-organiser-hira"
+            },
+            "dev-01-system-019cacb3-f200-7c2a-96d6-3005b93e8e1b": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-01-system-019d0966-6a00-7285-8de2-d49588e7e6ca": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-01-system-019d4eec-4400-7984-bbb2-033966d7f0dd": {
+              "detected": true,
+              "predicate": "works_on",
+              "qualifier": "final-year project",
+              "world_fact": "fyp-status"
+            },
+            "dev-01-x001": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Saturday 7 March 2026, 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Saturday 7 March 2026, 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Saturday 7 March 2026, 10:00"
+              ]
+            },
+            "dev-01-x002": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x003": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x004": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x005": {
+              "current_is_placed": false,
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "unresolved",
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Hall B"
+              ]
+            },
+            "dev-01-x006": {
+              "current_is_placed": false,
+              "detected": true,
+              "disclosed": [
+                "Thursday 12 March 2026",
+                "Tuesday 10 March"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": "user_correction",
+              "selected": "Thursday 12 March 2026",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x007": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Dr. Nadia Rauf"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Dr. Nadia Rauf",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Dr. Nadia Rauf"
+              ]
+            },
+            "dev-01-x008": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 23 April 2026"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Thursday 23 April 2026",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 13 April 2026",
+                "Monday 20 April 2026",
+                "Thursday 23 April 2026"
+              ]
+            },
+            "dev-01-x009": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Lab 4"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Lab 4",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Lab 4"
+              ]
+            },
+            "dev-01-x010": {
+              "current_is_placed": true,
+              "detected": true,
+              "disclosed": [
+                "Seminar Room B",
+                "lab"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": "recency",
+              "selected": "Seminar Room B",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Seminar Room B",
+                "lab"
+              ]
+            },
+            "dev-01-x011": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Auditorium 2"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Auditorium 2",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Auditorium 2"
+              ]
+            },
+            "dev-01-x012": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 9 April at 14:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Thursday 9 April at 14:00",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Thursday 9 April at 14:00"
+              ]
+            }
+          }
+        },
+        "system": {
+          "choose_accuracy": 0.1818,
+          "conflicts": 12,
+          "detection_f1": 0.2,
+          "detection_precision": 0.25,
+          "detection_recall": 0.1667,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0833,
+          "score": 0.1667,
+          "selection_accuracy": 0.1667
+        },
+        "system_without_calendar": {
+          "choose_accuracy": 0.2,
+          "conflicts": 11,
+          "detection_f1": 0.3077,
+          "detection_precision": 1.0,
+          "detection_recall": 0.1818,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0909,
+          "score": 0.1818,
+          "selection_accuracy": 0.1818
+        },
+        "world": "dev-01"
+      },
+      "extraction_runs": {
+        "combined:failed": 1,
+        "combined:succeeded": 108
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 221,
+          "failed": 2,
+          "latency_ms_total": 927405
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 1286,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 67,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 3,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 9,
+        "upload:uploaded": 24
+      },
+      "steps": 128,
+      "stored": {
+        "commitments": 33,
+        "conflict_groups": 12,
+        "entities": 109,
+        "fact_versions": 156,
+        "facts": 136
+      },
+      "world": "dev-01"
+    }
+  ]
+}
