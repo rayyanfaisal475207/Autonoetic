@@ -903,3 +903,56 @@ def test_an_event_named_with_a_course_code_joins_that_courses_fact(
 
     versions = facts(pipe, tenant)[("event_location", "midterm")]
     assert [v[0] for v in versions] == ["Hall B", "Hall C"]
+
+
+def test_a_project_the_documents_first_batch_names_anchors_a_date_in_a_later_batch(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """G2: a long outline names CS-401 at the top, and its midterm hall about 3,000 tokens later
+    (another extraction batch, whose model names only the event). The hall is CS-401's."""
+    from uuid import uuid4
+
+    from autonoetic.parsing.chunker import chunk_document
+    from autonoetic.parsing.parsers import parse_txt
+
+    top = "CS-401 Machine Learning outline. Instructor: Dr. Sana Javed."
+    hall = "Mark-B. The midterm exam is held in Hall D."
+    filler = "\n\n".join(
+        f"Week {n}. Lectures cover topic {n} in depth, with readings, worked examples and a "
+        "short practice set that students attempt before the tutorial each week." * 6
+        for n in range(1, 16)
+    )
+    body = f"{top}\n\n{filler}\n\n{hall}\n"
+    chunks = chunk_document(parse_txt(body.encode()), uuid4())
+    label = next(f"C{c.ordinal + 1}" for c in chunks if "Hall D" in c.text)
+    assert label != "C1"
+    script.on(
+        "Mark-B",
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "midterm exam", "event", hall, chunk=label)],
+            "claims": [claim("e1", "event_location", hall, value="Hall D", chunk=label)],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    script.on(
+        "Machine Learning outline",
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "CS-401", "project", top)],
+            "claims": [],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, body, "outline.txt")
+
+    subjects = owner_rows(
+        pipe.db,
+        "SELECT e.display_name, f.qualifier_key FROM facts f"
+        " JOIN entities e ON e.id = f.subject_entity_id"
+        " WHERE f.user_id = :u AND f.predicate = 'event_location'",
+        u=tenant.user_id,
+    )
+    assert [tuple(s) for s in subjects] == [("CS-401", "midterm")]

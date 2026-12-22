@@ -304,8 +304,15 @@ def _identifiers(name: str, email: str | None) -> frozenset[str]:
 
 
 def _persist_batch(
-    session: Session, ctx: _Context, run: ExtractionRun, batch: BatchVerification, now: datetime
+    session: Session,
+    ctx: _Context,
+    run: ExtractionRun,
+    batch: BatchVerification,
+    now: datetime,
+    named: set[UUID] | None = None,
 ) -> tuple[int, int, int]:
+    """``named``: the projects the document's earlier batches named; this batch's are added, so
+    "the document names one project" holds for the whole document, not one 2,500-token batch."""
     accepted = pending = rejected = 0
     authority, reliability = _authority(ctx, batch.document_kind, None, False)
     entities: dict[str, UUID] = {}
@@ -399,6 +406,9 @@ def _persist_batch(
         for m in batch.entities
         if m.entity_type == EntityType.PROJECT and m.ref in entities
     }
+    if named is not None:
+        named |= projects
+        projects = set(named)
     for claim in batch.claims:
         refs = [claim.subject_ref] + ([claim.object_ref] if claim.object_ref else [])
         if any(ref not in entities for ref in refs):
@@ -896,9 +906,10 @@ def extract_document_version(
             finish("failed", "item_deleted", {})
             return ExtractOutcome("failed", run_id, error_code="item_deleted")
         accepted = pending = rejected = 0
+        named: set[UUID] = set()
         for batch in outcome.batches:
             if batch.verification is not None:
-                a, p, r = _persist_batch(session, ctx, run, batch.verification, now)
+                a, p, r = _persist_batch(session, ctx, run, batch.verification, now, named)
                 accepted, pending, rejected = accepted + a, pending + p, rejected + r
         run.status = outcome.status
         run.error_code = outcome.error_code
