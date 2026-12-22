@@ -18,7 +18,8 @@ The goal is to meet the targets that are still open before MVP 3 starts, with ea
 | G5 | built | project by course code or proper name; event dates gathered from the project's documents; E21 to measure |
 | G3 | built | prompt v5 (changed values), measuring on DEV |
 | G8 | built | earlier value never stated as current; to measure |
-| G7, G9 | open | |
+| G7 | diagnosed: no code | the missed pairs are name-only on one side, which REQ-4.8-03 forbids auto-merging (see §1.3) |
+| G9 | open | |
 
 ---
 
@@ -58,6 +59,7 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 - Reviews: the MVP 2 wireframes by both members; `0029_identity` and merge/unmerge shown to the supervisor (OI-11); the pillow waiver of 2026-12-23.
 - Team decisions: E04's F1 target; the c022 event binding default; commitments v2 on or off (D-20, after G4); PERF-03 (G9); prompt v5 as the extraction default (G3, after its DEV number).
 - **E21 forbidden claims and REQ-4.12-07 (found 2026-12-23).** REQ-4.12-07 asks for changes "as before-and-after pairs", so a change's text names the earlier value ("Midterm time changed: 14 March → 21 March"). The E21 adapter scores every rendered sentence, the change text included, so each correct change counts as a forbidden claim: 4 of Z4 (b)'s 6. The scorer itself already exempts a change's before value (it checks only `after`). One of the two has to give: the adapter leaves the change text out of the forbidden check, or the brief stops writing the earlier value in the change text. This is a metric decision for Zarsham and the supervisor; this plan changes neither.
+- **E04's target and REQ-4.8-03 (found 2026-12-23, G7).** In the model-free E04 run every missed true pair has a name-only mention on one side: first names (DEV-01: 1 of 6 joined), initials (0 of 4), nicknames (0 of 4), and cross-source pairs where a header, attendee or Drive owner meets the same full name extracted from a document ("Ali Khan", "Zara Hussain", "Fatima Noor"; 7 of 15 joined). REQ-4.8-03 says a model-extracted name never auto-merges without an exact address, and a display name alone never merges for header sources, so these pairs can at most reach *ask the user*, which E04's pairwise F1 does not count as a merge. Pairwise F1 ≥ 0.85 can't be met without breaking that hard rule. The options for the team: count an *ask* that the user accepts as a merge (a metric change), lower the target to what the rule allows (with precision 1.0 kept), or change REQ-4.8-03 (an SRS change). G7 builds nothing until that is decided.
 
 ---
 
