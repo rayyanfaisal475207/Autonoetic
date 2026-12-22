@@ -34,6 +34,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+import httpx
 from autonoetic.llm_gateway.adapters.base import ModelAdapter
 from autonoetic.llm_gateway.types import (
     Completion,
@@ -86,7 +87,20 @@ class _Store:
                 out.write(json.dumps({"key": key, "value": value}, ensure_ascii=False) + "\n")
 
 
-RETRY_WAIT_S = (5.0, 20.0, 60.0)
+# The model host's tunnel drops for a minute or two at a time (host README §6: retry with
+# growing waits adding up to at least two minutes). 230 s in all.
+RETRY_WAIT_S = (5.0, 15.0, 30.0, 60.0, 120.0)
+
+
+def _refused(exc: BaseException) -> bool:
+    """The host refused the request (401 or 403: a missing or wrong key). Sending it again
+    won't help, and a wrong key must stop the run at once."""
+    seen: BaseException | None = exc
+    while seen is not None:
+        if isinstance(seen, httpx.HTTPStatusError) and seen.response.status_code in (401, 403):
+            return True
+        seen = seen.__cause__
+    return False
 
 
 class Retrying:
@@ -111,8 +125,8 @@ class Retrying:
             try:
                 return call()
             except Exception as exc:  # noqa: BLE001 - a transport failure: wait and send again
-                if "num_ctx" in str(exc):
-                    raise  # the prompt doesn't fit: sending it again won't help
+                if "num_ctx" in str(exc) or _refused(exc):
+                    raise  # too long a prompt, or a wrong key: sending it again will not help
                 self.retries += 1
                 self.sleep(wait)
         return call()

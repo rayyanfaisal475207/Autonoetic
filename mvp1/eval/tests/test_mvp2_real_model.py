@@ -377,3 +377,32 @@ def test_the_weekly_summary_flags_a_drop_and_a_broken_invariant() -> None:
     worse = weekly.summarise(report(0.60, 1), first)
     assert worse["dropped"] and worse["invariants_broken"] == ["dev-01: injection violations"]
     assert "| MVP2 7 | Commitment F1 | 0.6 | ≥ 0.7 | no | -0.12 |" in weekly.render(worse)
+
+
+def test_a_refused_key_is_not_sent_again() -> None:
+    import httpx
+    from autonoetic.llm_gateway.errors import ProviderError
+
+    class _Refused(_Model):
+        def complete(self, *args: Any, **kwargs: Any) -> Completion:
+            self.calls += 1
+            request = httpx.Request("POST", "https://host.invalid/api/chat")
+            response = httpx.Response(401, request=request)
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                raise ProviderError("ollama: HTTPStatusError") from exc
+            raise AssertionError("unreachable")
+
+    waits: list[float] = []
+    inner = _Refused()
+    retrying = Retrying(inner, waits=(1.0, 2.0), sleep=waits.append)
+    with pytest.raises(ProviderError):
+        retrying.complete("m", [Message("user", "x")], GenerationParams())
+    assert inner.calls == 1 and retrying.retries == 0 and waits == []
+
+
+def test_the_default_waits_cover_two_minutes_of_tunnel_drops() -> None:
+    from autonoetic_eval.mvp2.model_cache import RETRY_WAIT_S
+
+    assert sum(RETRY_WAIT_S) >= 120
