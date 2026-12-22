@@ -15,12 +15,21 @@ subject, and so does every claim in a document that names no project or several.
 The event's name is folded the same way for every such claim, anchored or not: "midterm",
 "midterm exam" and "midterm examination" are one event (:func:`event_key`). Other predicates'
 qualifiers are unchanged.
+
+A date for one event is one fact, whichever of these predicates the model chose (G2; DEV-01
+stored the CS-401 midterm's date as ``event_time``, ``has_deadline`` and ``project_status``):
+a date-valued status claim with an event qualifier is a ``has_deadline``, and a date claim
+joins the fact of the same subject and qualifier that ``event_time``, ``has_deadline`` or
+``due_date`` already holds (:func:`when_predicate`).
 """
 
 from uuid import UUID
 
 from autonoetic_contracts.extraction import EntityType, Predicate
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from autonoetic.db.models import Fact
 from autonoetic.extraction.verify import qualifier_key
 
 EVENT_PREDICATES = frozenset(
@@ -58,3 +67,38 @@ def anchored(
     if not event:
         return None
     return next(iter(projects)), event_key(event) or event
+
+
+WHEN_PREDICATES = (Predicate.EVENT_TIME, Predicate.HAS_DEADLINE, Predicate.DUE_DATE)
+_STATUS = frozenset({Predicate.PROJECT_STATUS, Predicate.MILESTONE_STATUS})
+
+
+def when_predicate(
+    session: Session,
+    user_id: UUID,
+    subject_id: UUID,
+    predicate: Predicate,
+    qualifier: str | None,
+    dated: bool,
+) -> Predicate:
+    """The predicate a date claim is stored under (module docstring)."""
+    if (
+        not dated
+        or not qualifier
+        or (predicate not in WHEN_PREDICATES and predicate not in _STATUS)
+    ):
+        return predicate
+    found = session.scalar(
+        select(Fact.predicate)
+        .where(
+            Fact.user_id == user_id,
+            Fact.subject_entity_id == subject_id,
+            Fact.qualifier_key == qualifier,
+            Fact.predicate.in_([p.value for p in WHEN_PREDICATES]),
+        )
+        .order_by(Fact.created_at, Fact.id)
+        .limit(1)
+    )
+    if found is not None:
+        return Predicate(found)
+    return Predicate.HAS_DEADLINE if predicate in _STATUS else predicate

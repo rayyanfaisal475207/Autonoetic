@@ -48,7 +48,7 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.email.origin import OriginRange, canonical_from_chunks, origin_at, origin_ranges
-from autonoetic.extraction.anchor import EVENT_PREDICATES, anchored, event_key
+from autonoetic.extraction.anchor import EVENT_PREDICATES, anchored, event_key, when_predicate
 from autonoetic.extraction.commitments import COMMITMENTS_PROMPT_ID
 from autonoetic.extraction.draft import DocumentKind
 from autonoetic.extraction.engine import (
@@ -445,8 +445,20 @@ def _persist_batch(
             anchor = anchored(claim.predicate, about.entity_type, about.name, qualifier, projects)
             if anchor is not None:
                 subject_id, qualifier = anchor
-        if claim.predicate in EVENT_PREDICATES:
+        predicate = claim.predicate
+        if predicate in EVENT_PREDICATES or predicate in (
+            Predicate.PROJECT_STATUS,
+            Predicate.MILESTONE_STATUS,
+        ):
             qualifier = event_key(qualifier)
+        predicate = when_predicate(
+            session,
+            ctx.user_id,
+            subject_id,
+            predicate,
+            qualifier,
+            claim.value.get("type") == "temporal",
+        )
         value = dict(claim.value)
         if value.get("type") == "entity" and claim.object_ref:
             value["entity_id"] = str(entities[claim.object_ref])
@@ -466,7 +478,7 @@ def _persist_batch(
         claim_input = ClaimInput(
             user_id=ctx.user_id,
             subject_entity_id=subject_id,
-            predicate=claim.predicate,
+            predicate=predicate,
             qualifier_key=qualifier,
             value=value,
             value_display=claim.value_display,

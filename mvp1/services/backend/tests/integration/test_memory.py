@@ -842,3 +842,40 @@ def test_an_event_date_the_model_put_on_the_event_joins_the_projects_fact(
         u=tenant.user_id,
     )
     assert [r[0] for r in subjects] == ["CS-401"]
+
+
+def test_a_date_for_one_event_is_one_fact_whatever_predicate_the_model_chose(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """G2 (E11, DEV-01 x001-x004): the outline gives the midterm's time as event_time; the
+    notice gives the new date as a project_status of "midterm exam". It is the same fact."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    moved = "CS-401 update: midterm exam on Saturday 21 March 2026, 09:00."
+    script.on(
+        "CS-401 update",
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "CS-401", "project", moved)],
+            "claims": [
+                claim(
+                    "e1",
+                    "project_status",
+                    moved,
+                    qualifier="midterm exam",
+                    date_text="Saturday 21 March 2026, 09:00",
+                    date_iso="2026-03-21T09:00",
+                )
+            ],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, moved, "update.txt")
+
+    found = facts(pipe, tenant)
+    assert [v[:2] for v in found[("event_time", "midterm")]] == [
+        ("Saturday 14 March 2026, 09:00", "superseded"),
+        ("Saturday 21 March 2026, 09:00", "current"),
+    ]
+    assert not [k for k in found if k[0] == "project_status"]
