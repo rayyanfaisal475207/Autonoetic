@@ -467,6 +467,18 @@ class RealReplay(IdentityReplay):
 # --- E11 ----------------------------------------------------------------------------------
 
 
+def _fact_keys(session: Session, fact_ids: set[UUID]) -> list[str]:
+    """``subject | predicate | qualifier`` of stored facts, the subject by its display name."""
+    rows = session.execute(
+        text(
+            "SELECT e.display_name, f.predicate, coalesce(f.qualifier_key, '') FROM facts f"
+            " JOIN entities e ON e.id = f.subject_entity_id WHERE f.id = ANY(:ids)"
+        ),
+        {"ids": list(fact_ids)},
+    )
+    return sorted(f"{name} | {predicate} | {qualifier}" for name, predicate, qualifier in rows)
+
+
 def observe(replay: RealReplay, row: dict[str, Any], moment: datetime) -> dict[str, Any]:
     """What the product holds for a gold conflict's fact at its moment (module docstring)."""
     reader = replay.reader
@@ -488,6 +500,11 @@ def observe(replay: RealReplay, row: dict[str, Any], moment: datetime) -> dict[s
             "gold_values_stated": len(anywhere),
             "gold_values": len(gold_values),
             "stored_facts_holding_them": len(set().union(*anywhere.values())) if anywhere else 0,
+            # Diagnostic (G2): the key of each stored fact holding a gold value, to tell a split
+            # by subject from one by qualifier or predicate. Not scored.
+            "holding_keys": _fact_keys(session, set().union(*anywhere.values()))
+            if anywhere
+            else [],
         }
         if not candidates:
             return {
