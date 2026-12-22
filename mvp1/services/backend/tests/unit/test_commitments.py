@@ -120,3 +120,25 @@ def test_an_owner_the_words_do_not_name_stays_a_proposal() -> None:
     assert owner_named("I'll send the slides tonight.", "Ali Khan")  # the speaker
     assert owner_named("Could you book the room?", "Ali Khan")  # the addressee
     assert not owner_named("Dr. to confirm the room.", "Dr. Nadia Rauf")  # a title is no name
+
+
+def test_a_report_a_need_or_a_state_is_not_a_commitment() -> None:
+    """G4 (DEV-02): stored commitments that say what someone did, needs or is."""
+    from autonoetic.extraction.verify import not_an_intention
+
+    for text in (
+        "asked the agency again",
+        "need access",
+        "Needs the test tenant details",
+        "be off sick on Monday",
+    ):
+        assert not_an_intention(text), text
+    for text in (
+        "book the room",
+        "send the export",
+        "be at the venue by 9",
+        "ask the office",
+        "finish the booking endpoints",
+        "Hassan will send it",
+    ):
+        assert not not_an_intention(text), text

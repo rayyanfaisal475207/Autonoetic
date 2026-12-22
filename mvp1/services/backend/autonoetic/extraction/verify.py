@@ -37,6 +37,17 @@ _FOLD = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-
 _TITLES = re.compile(r"^(?:dr|prof|mr|mrs|ms|miss|sir|madam)\.?\s+", re.I)
 _STOP = {"the", "a", "an", "of", "for"}
 HEARSAY_FACTOR = 0.9
+# A commitment says what someone will do (G4). These first words say what someone did, needs or
+# is: "asked the agency again", "need access", "be off sick on Monday" (DEV-02).
+_NOT_INTENTION = re.compile(
+    r"^\s*(?:asked|needed|needs?|wanted|wants|was|were|had|has|is|are|be off|been)\b", re.I
+)
+
+
+def not_an_intention(description: str) -> bool:
+    return bool(_NOT_INTENTION.match(description))
+
+
 # Who can own a commitment: a person, or an organization ("Brightline will send the export").
 _OWNER_TYPES = frozenset({EntityType.PERSON, EntityType.ORGANIZATION})
 DEFAULT_ENTITY_CONFIDENCE = 0.9
@@ -486,6 +497,9 @@ def verify_batch(
 
     for commitment in draft.commitments:
         payload = commitment.model_dump(mode="json")
+        if not_an_intention(commitment.description):
+            result.rejections.append(Rejection("commitment", "not_an_intention", payload))
+            continue
         quote = batch.find_quote(commitment.chunk, commitment.quote, "commitment")
         if quote is None:
             result.rejections.append(Rejection("commitment", "quote_not_found", payload))
