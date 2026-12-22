@@ -879,3 +879,27 @@ def test_a_date_for_one_event_is_one_fact_whatever_predicate_the_model_chose(
         ("Saturday 21 March 2026, 09:00", "current"),
     ]
     assert not [k for k in found if k[0] == "project_status"]
+
+
+def test_an_event_named_with_a_course_code_joins_that_courses_fact(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """G2 (DEV-01 x005): the notice names no project, only the event "CS-401 midterm exam";
+    its new hall is CS-401's midterm location."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    moved = "The CS-401 midterm exam moves to Hall C."
+    script.on(
+        "Hall notice",
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "CS-401 midterm exam", "event", moved)],
+            "claims": [claim("e1", "event_location", moved, value="Hall C")],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, f"Hall notice\n\n{moved}", "hall.txt")
+
+    versions = facts(pipe, tenant)[("event_location", "midterm")]
+    assert [v[0] for v in versions] == ["Hall B", "Hall C"]

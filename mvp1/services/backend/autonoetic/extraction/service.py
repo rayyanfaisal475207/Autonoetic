@@ -73,7 +73,7 @@ from autonoetic.identity.normalize import name_block_key, normalize_email
 from autonoetic.identity.resolver import resolve_mention
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
-from autonoetic.memory.entities import resolve_entity
+from autonoetic.memory.entities import project_by_code, resolve_entity
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
 from autonoetic.safety.injection import injected_spans
@@ -442,7 +442,14 @@ def _persist_batch(
         subject_id, qualifier = entities[claim.subject_ref], claim.qualifier_key
         about = mentions.get(claim.subject_ref)
         if about is not None:
-            anchor = anchored(claim.predicate, about.entity_type, about.name, qualifier, projects)
+            coded = (
+                project_by_code(session, ctx.user_id, about.name)
+                if len(projects) != 1 and claim.predicate in EVENT_PREDICATES
+                else None
+            )
+            anchor = anchored(
+                claim.predicate, about.entity_type, about.name, qualifier, projects, coded
+            )
             if anchor is not None:
                 subject_id, qualifier = anchor
         predicate = claim.predicate

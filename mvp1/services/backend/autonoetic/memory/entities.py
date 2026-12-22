@@ -87,6 +87,14 @@ def self_entity(session: Session, user_id: UUID, now: datetime) -> Entity:
     return entity
 
 
+def project_by_code(session: Session, user_id: UUID, name: str) -> UUID | None:
+    """The existing project whose course code ``name`` holds ("CS-401 midterm exam"), if any."""
+    if course_code(name) is None:
+        return None
+    found = _project_alias(session, user_id, name)
+    return found.id if found is not None else None
+
+
 def resolve_entity(
     session: Session,
     user_id: UUID,

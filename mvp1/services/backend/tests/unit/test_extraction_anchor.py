@@ -40,3 +40,14 @@ def test_midterm_midterm_exam_and_midterm_examination_are_one_event() -> None:
     assert {event_key(q) for q in ("midterm", "midterm exam", "midterm examination")} == {"midterm"}
     assert event_key("exam") == "exam" and event_key(None) is None
     assert event_key("midterm evaluation") == "midterm evaluation"
+
+
+def test_an_event_named_with_a_course_code_goes_to_that_course() -> None:
+    """DEV-01 x005: "CS-401 midterm exam" in a document that names no project entity."""
+    assert anchored(
+        Predicate.EVENT_LOCATION, EntityType.EVENT, "CS-401 midterm exam", None, set(), CS401
+    ) == (CS401, "midterm")
+    assert (
+        anchored(Predicate.EVENT_LOCATION, EntityType.EVENT, "Midterm exam", None, set(), None)
+        is None
+    )
