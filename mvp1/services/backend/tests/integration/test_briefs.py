@@ -477,6 +477,67 @@ def test_a_project_brief_without_an_event(
     assert brief["participants"] == []
 
 
+def test_a_project_brief_lists_the_dates_of_events_its_documents_state(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """G5 (E21): the model stored the demo's date on the event "Demo day", not on StudySync. The
+    plan that states it also states StudySync's status, so the brief lists the demo's date; an
+    event from a document about something else is not listed."""
+    demo = "Demo day is on Thursday 8 January 2026."
+    plan = f"StudySync Plan\n\n{STATUS_LINE}\n\n{demo}"
+    script.on(
+        "StudySync Plan",
+        {
+            "document_kind": "official",
+            "entities": [
+                entity("e1", "StudySync", "project", STATUS_LINE),
+                entity("e2", "Demo day", "event", demo),
+            ],
+            "claims": [
+                claim("e1", "project_status", STATUS_LINE, value="on track"),
+                claim(
+                    "e2",
+                    "event_time",
+                    demo,
+                    date_text="Thursday 8 January 2026",
+                    date_iso="2026-01-08",
+                ),
+            ],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, plan, "StudySync plan.txt")
+    fair = "The careers fair is on Wednesday 7 January 2026."
+    script.on(
+        "Careers",
+        {
+            "document_kind": "official",
+            "entities": [entity("e1", "Careers fair", "event", fair)],
+            "claims": [
+                claim(
+                    "e1",
+                    "event_time",
+                    fair,
+                    date_text="Wednesday 7 January 2026",
+                    date_iso="2026-01-07",
+                )
+            ],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, f"Careers\n\n{fair}", "careers.txt")
+    project = owner_rows(
+        pipe.db,
+        "SELECT id FROM entities WHERE user_id = :u AND display_name = 'StudySync'",
+        u=tenant.user_id,
+    )[0][0]
+    brief = prepare(client, project_id=project).json()["brief"]
+    assert [d["subject"] for d in brief["deadlines"]] == ["demo day time"]
+    assert brief["deadlines"][0]["evidence_ids"]
+
+
 # --- permissions ---------------------------------------------------------------------------------
 
 

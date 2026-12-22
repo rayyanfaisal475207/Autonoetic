@@ -161,6 +161,53 @@ def current_facts(
     return [FactRow(*row) for row in rows]
 
 
+def event_facts(
+    session: Session, ctx: BriefContext, project_id: UUID, predicates: Sequence[str]
+) -> list[FactRow]:
+    """Dated facts the extraction model stored on an event or task ("Final report submission"
+    ``event_time``) in a source item that also states a current fact about the project (G5).
+    The qualifier, when the fact has none, is the event's name, so the label says which."""
+    rows = session.execute(
+        text(
+            "SELECT f.id, v.id, f.predicate, coalesce(f.qualifier_key, lower(s.display_name)),"
+            " coalesce(v.value_display, ''), v.value, v.valid_until, v.confidence,"
+            " v.stale_after, v.created_at"
+            " FROM facts f JOIN fact_versions v ON v.id = f.current_version_id"
+            " JOIN entities s ON s.id = entity_canonical_id(f.subject_entity_id)"
+            " WHERE s.entity_type IN ('event', 'task') AND s.status = 'active'"
+            " AND f.predicate = ANY(CAST(:preds AS text[]))"
+            " AND retrieval_eligible('fact_version', v.id, :purpose, false, :now)"
+            " AND EXISTS (SELECT 1 FROM fact_version_evidence fe"
+            "   JOIN evidence e ON e.id = fe.evidence_id"
+            "   WHERE fe.fact_version_id = v.id AND fe.role = 'supports'"
+            "   AND e.source_item_id IN (SELECT e2.source_item_id FROM facts f2"
+            "     JOIN fact_version_evidence fe2 ON fe2.fact_version_id = f2.current_version_id"
+            "     JOIN evidence e2 ON e2.id = fe2.evidence_id"
+            "     WHERE entity_canonical_id(f2.subject_entity_id) = :p AND fe2.role = 'supports'))"
+            " ORDER BY f.predicate, 4, v.created_at, v.id"
+        ),
+        {
+            "p": project_id,
+            "preds": list(predicates),
+            "purpose": ctx.purpose.value,
+            "now": ctx.now,
+        },
+    ).all()
+    return [FactRow(*row) for row in rows]
+
+
+def project_facts(
+    session: Session, ctx: BriefContext, project_id: UUID, predicates: Sequence[str]
+) -> list[FactRow]:
+    """The project's own current facts, then the dated facts of its documents' events."""
+    own = current_facts(session, ctx, project_id, predicates)
+    dated = [p for p in predicates if p in DATED]
+    if not dated:
+        return own
+    seen = {f.fact_id for f in own}
+    return own + [f for f in event_facts(session, ctx, project_id, dated) if f.fact_id not in seen]
+
+
 # --- meeting and participants --------------------------------------------------------------------
 
 
@@ -240,7 +287,7 @@ def project_state(
     project = meeting.project
     if project is None:
         return None
-    facts = current_facts(
+    facts = project_facts(
         session, ctx, project.entity_id, ("project_status", "milestone_status", *DATED)
     )
     milestones: list[Milestone] = []
@@ -290,7 +337,7 @@ def deadlines(
     if project is None:
         return []
     out = []
-    for fact in current_facts(session, ctx, project.entity_id, DEADLINES):
+    for fact in project_facts(session, ctx, project.entity_id, DEADLINES):
         due, precision = due_of(fact.value, ctx.timezone)
         if due is None or (fact.valid_until is not None and fact.valid_until <= ctx.now):
             continue
