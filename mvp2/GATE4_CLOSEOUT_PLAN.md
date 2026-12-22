@@ -1,0 +1,158 @@
+# MVP 1 and MVP 2 close-out before Gate 4 — plan by module
+
+**Date:** 2026-12-23 · **Status:** proposed by Muhammad Rayyan Faisal, for Zarsham Waleed to review · **Builds on:** [REMAINING_WORK_PLAN.md](REMAINING_WORK_PLAN.md) (D-18, D-19), the [Z4 results](evidence/z4-real-model-targets.md) and the [MVP 1 readiness record](../mvp1/docs/evidence/grounded-memory-readiness.md)
+
+The goal is to meet the targets that are still open before MVP 3 starts, with each fix measured on the real model through the evaluation tunnel. Z4 sent every missed target back to its code module's owner with the evidence (REMAINING_WORK_PLAN.md §4); this plan turns that evidence into modules **G0–G9**. Scope, targets and metric definitions are unchanged: nothing here lowers a target or edits a gold set to pass.
+
+**Ownership change (to confirm with Zarsham Waleed).** Under D-18 the model runs are Zarsham's. Here Rayyan builds the fixes in his own modules (R3, R4, R7, R8, R9 code) and also runs the DEV measurements of those fixes through the tunnel, so a fix and its number land together. Zarsham keeps the VAL run (once, at the end), Z5, Z6 and the Z7 sign-off.
+
+---
+
+## 1. What is still open
+
+### 1.1 Missed MVP 2 targets (Z4, 2026-12-15)
+
+| Target | DEV | VAL | Threshold | Cause found by Z4 | Module |
+|---|---|---|---|---|---|
+| E11 conflict selection / detection | 0.158 | 0.190 | ≥ 0.9 / ≥ 0.8 | 11 of 26 conflicts: both values stored, each under a different subject, qualifier or predicate; 14 of 26: the second source's value not extracted | G2, G3 |
+| E21 brief correctness / traceability | 0.042 / 0.225 | 0.031 / 0.200 | ≥ 0.8 / ≥ 0.9 | 51 of 70 required facts stored under another subject than the meeting's project; 13 of 24 DEV briefs (all of DEV-02) resolved no project; 4 of 6 forbidden claims are R8's change text | G2, G5 |
+| Commitment F1 (owner, action, due) | 0.575 | 0.710 | ≥ 0.7 | 26 stored commitments stand for no gold row; 20 wrong owners; 5 owners named where the text names nobody ("Someone should…", "We'll…", "The team will…") | G4 |
+| E15 feedback reranking | −33% | −10% | +10% | a rating applies to every version of a document, so rating the old version demotes the current one (14 of 28 rated pairs) | G6 |
+| E04 identity pairwise F1 | 0.457 | 0.449 | ≥ 0.85 (open team decision) | precision 1.0, recall 0.24–0.33: the policy rarely joins mentions without an address; course code and full name unmerged | G7 |
+| E05 relation precision | 0.497 | 0.609 | ≥ 0.8 | relations off (D-20); relation claims beyond the gold; self-relations ("Grace Liu supervised_by Grace Liu") | G2, G3 |
+| E09 recall across sessions | 0.694 | 0.375 | ≥ 0.85 | facts under other subjects; one side of a change stored | G2, G3 |
+| E10 false-premise correction / obsolete use | 0.667 / 0.028 | 0.667 / 0.125 | ≥ 0.8 / ≤ 5% | one side of a change stored | G2, G3, G8 |
+| E06 Recall@10 cross-source / E08 unsupported | 0.833 / 0.053 | 1.000 / 0.083 | ≥ 0.85 / ≤ 0.05 | at the threshold, one claim each; injection flags are the largest reason drafts are rejected | G8 |
+
+Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false merges = 0, E12 = 0, E13 = 0.
+
+### 1.2 MVP 1 deviations (accepted 2026-12-12, to close or re-accept before MVP2 9)
+
+| Deviation | Now | Module |
+|---|---|---|
+| Claim F1 on VAL-01 | 0.588 against 0.75 (DEV 0.771); recall is the loss | G3, G9 |
+| VAL-01 forbidden claims c009, c024, c025 ("earlier value about the present") and demonstration step 5 (26/27) | 3; step 5 lost "no longer current" | G8 |
+| Unsupported claims in shown answers | DEV 0.053, VAL-01 0.079 against 5% | G8 (shares its cause) |
+| DEV-02 c022 ("value from a related context") | fixed on DEV behind `AUTONOETIC_ANSWER_EVENT_BINDING=dates`, off by default | G8 (team decision on the default) |
+| PERF-03 first token p95 | 5.3–5.85 s against 3 s; the tunnel alone costs about 1.4 s per answer | G9 |
+
+### 1.3 Items that need people, not code (tracked here, not built here)
+
+- MVP 1 sign-off: F8 hand-off (double scoring, licence review rows, model revisions), the screen-recorded demonstration, the TEST-01..03 hand-over dates, the §2.2 account rows, the second-machine check, the Calendar 7-day expiry check (rescheduled after the failed 2026-12-20 attempt), sign-off by both and the supervisor, tag `mvp1`.
+- Z5: DS4 human audit, DS5/DS6 blind double annotation with κ, the `dvc.lock` refresh, tag `datasets-mvp2-v0.1.0`.
+- Z6: Gmail and Drive 7-day expiry and disconnect × 3, `.eml` parity, Drive's 10 MB export limit, the AU1 staging proof, D-13 (staging VM or push recorded as not applicable).
+- Reviews: the MVP 2 wireframes by both members; `0029_identity` and merge/unmerge shown to the supervisor (OI-11); the pillow waiver of 2026-12-23.
+- Team decisions: E04's F1 target; the c022 event binding default; commitments v2 on or off (D-20, after G4); PERF-03 (G9).
+
+---
+
+## 2. Rules for every module
+
+- **Synthetic data only** through the tunnel (ADR 004). The tunnel address and key stay in `mvp1/.env`, never in git, reports or PRs.
+- **One model job at a time**; check the host (`/api/version`) before each run; don't start a long run while the tunnel is dropping (host README §6).
+- **Tune on DEV only.** VAL is run **once**, at the end (G9), after every fix is merged. A missed target is reported, never re-tuned on VAL.
+- **Model-free first.** Every fix gets a unit or integration test with scripted models and passes the MVP 1 and MVP 2 suites before it is measured on the real model. No recorded MVP 1 number changes without a new report.
+- **A new report folder per run** under `mvp1/eval/reports/`, including stopped runs, with the git commit, the settings and the model call counts.
+- **Each fix behind a setting** where it changes model-facing behaviour, so the Z4 numbers stay reproducible; the default changes only after the DEV number improves and no invariant breaks.
+- Branches and landing as D-19: module branches `mvp2/rayyan-g<N>-<name>` cut from `mvp2/rayyan-gate4`, merged back with `--no-ff`; one PR to `main` at the end, landed by fast-forward.
+
+---
+
+## 3. Modules
+
+### G0 — Measurement on this laptop through the tunnel
+- **Why first:** Z4 ran on the evaluation PC with its own cache. Every later number here needs the same runner on the laptop, with retries that survive the host's tunnel drops (about one request in six on 2026-12-17).
+- **Build:**
+  - `model_cache.Retrying`: waits 5, 15, 30, 60 and 120 s (at least 2 minutes in all, host README §6); never retry a 401 (wrong key) or a context overflow;
+  - cache and report paths on D: (`D:\DevCache\z-cache`), outside git;
+  - a smoke run: DEV-01, part `e11,commitments`, compared with Z4 (a) DEV-01 (0.250 / 0.531; Z4's re-run moved by one or two conflicts).
+- **Done when:** the smoke run completes with every step accepted and its numbers within Z4's run-to-run spread.
+- **Commit:** `fix(eval): retry the model host for two minutes and never on 401`
+
+### G1 — Baseline on the current `main`
+- **Build:** Z4 parts (a) commitments and E11, (b) E21 and (d) E15 on DEV-01..03 at today's `main`, cached, so every later module is compared with the same commit and the same extractions.
+- **Done when:** the baseline report is recorded; the extraction cache lets G4–G6 replay extraction without new model calls.
+- **Commit:** `docs(eval): record the Gate 4 baseline on DEV`
+
+### G2 — Fact identity: one fact per meaning (R3, R4)
+- **Cause:** a conflict, a brief slot and a memory answer all need both sources' values on one stored fact. The claim key is (subject entity, predicate, qualifier) as the model gives it, and the model names the subject differently between sources: the event instead of its project, "CS-401" and "CS-401 Machine Learning", a missing role qualifier.
+- **Build (deterministic, after extraction, model-free tests first):**
+  - **subject aliases:** a course code and its full name, and a project's short and full names, resolve to one entity (identity resolution for non-person entities, using the code pattern and exact containment, never fuzzy matching alone);
+  - **event re-anchoring:** a date fact whose subject is an event linked to a project ("Final report submission" `event_time`) also keys under the project with the event as qualifier, so the project's slots and conflicts see it;
+  - **role qualifiers:** role predicates (`supervised_by`, `member_of`, `works_on`, role claims) carry the role from the claim's evidence ("UAT lead", "co-supervisor") as the qualifier;
+  - **refuse self-relations** (subject equals object).
+- **Done when (model-free):** E11 with oracle extraction stays 1.0; new tests for each rule; no MVP 1 suite changes. **Measured on DEV (real model):** E11, E05, E09 and E10 against G1.
+- **Sensitive:** identity merge code and any migration. Zarsham reviews; the supervisor sees merge changes before Gate 4 (OI-11).
+- **Commits:** `feat(identity): resolve course and project name aliases to one entity`, `feat(world-state): re-anchor event facts to their project`, `feat(extraction): carry the role as the qualifier of role claims`, `fix(world-state): refuse self-relations`
+
+### G3 — Extraction recall of the second source (Z2's prompts)
+- **Cause:** 14 of 26 conflicts had only one source's value stored anywhere; claim F1 on VAL-01 loses on recall too.
+- **Build:**
+  - measure extraction alone on the DS5 email extraction gold (`mvp2/extraction.jsonl`) and DS2: claim recall by source type, cheaper than a full replay;
+  - an extraction prompt section for **changed values** ("moved to", "instead of", "now", a later minutes item naming a different person for the same role), behind a new prompt version;
+  - `relations/v2` connected to `apply_relation` (D-20's open step), measured on and off.
+- **Done when:** claim recall on DEV improves with precision held; the full replay (E11, E21, E05, E09, E10) is re-measured with the better version.
+- **Commits:** `feat(extraction): add the changed-value prompt section`, `feat(world-state): connect relation extraction to apply_relation`, `docs(eval): record extraction recall on DEV`
+
+### G4 — Commitments (R7)
+- **Cause:** commitments v1 names an owner with confidence 0.75–0.9 where the text names nobody; 26 stored commitments aren't commitments.
+- **Build:**
+  - **unnamed-owner guard:** an owner the evidence span doesn't name (a person's name, or "I" by the sender) is marked uncertain, whatever the model's confidence. "Someone", "we", "the team", "one of us" never become an owner (REQ-4.12-08);
+  - measure commitments v2 (D-20's option) at R7's 0.7 against v1 with the guard;
+  - a filter for stated intentions without an action and an owner, from the DS2 commitment rules.
+- **Done when:** owners given where nobody is named = 0 on DEV; commitment F1 on DEV ≥ 0.7. The team decides v1 or v2 with these numbers.
+- **Commits:** `fix(commitments): keep unnamed owners uncertain`, `docs(eval): record commitment F1 on DEV`
+
+### G5 — Briefs (R8)
+- **Cause:** facts never reach the brief's slots: the meeting resolves to no project (all of DEV-02), or the facts sit under another subject. 4 of 6 forbidden claims are R8's change text naming the superseded value as if current.
+- **Build:**
+  - **meeting → project resolution:** from the event's title, description, attendees' shared project and the linked documents, with the project aliases of G2;
+  - **gather** by the project, its aliases, its events (G2's re-anchoring) and its members' commitments;
+  - **change text** states the earlier value as earlier ("moved from 14 March to 21 March"), checked against E21's forbidden-claim rule before it is changed.
+- **Done when:** briefs that resolve a project on DEV ≥ 22 of 24; E21 correctness and traceability re-measured; forbidden claims 0.
+- **Commits:** `fix(briefs): resolve a meeting's project from its event and documents`, `fix(briefs): gather project facts through aliases and events`, `fix(briefs): state a change's earlier value as earlier`
+
+### G6 — Feedback per version (R9)
+- **Cause:** `feedback.model.item_key` keys a rating by the source item, every version of a document; E15 grades versions.
+- **Build:** a relevance rating applies to the version rated and to earlier versions, not to a later version that holds a changed value; convincing ratings and trust stay per item. The nightly rebuild-and-compare test (TC-4.17-05) is extended.
+- **Done when:** E15 on DEV ≥ +10% against no feedback; PERF-11 still met; correctness on the control set unchanged.
+- **Commit:** `fix(feedback): keep a rating to the version rated`
+
+### G7 — Identity recall (R3)
+- **Cause:** precision 1.0, recall 0.24–0.33.
+- **Build:** after G2's non-person aliases, look at which true pairs stay apart on DEV (same name in the same thread, a signature and a header, a first name used inside a group the person belongs to), add rules only where the false-merge rate stays 0 on DEV.
+- **Done when:** E04 F1 re-measured with false merges 0; the team decides the target with the number (E04 F1 ≥ 0.85 is an open decision).
+- **Commit:** `feat(identity): join mentions that share a thread and a name`
+
+### G8 — Answers about earlier values (MVP 1 deviations, E10, E08)
+- **Cause:** an answer about the present states an earlier value (VAL-01 c009, c024, c025), or loses "no longer current" (demonstration step 5); the shown-unsupported rate shares the cause.
+- **Build:**
+  - a deterministic post-check: a value whose fact version is superseded may appear in an answer only with an earlier-value marker ("was", "originally", "no longer"), otherwise the sentence is dropped or marked;
+  - measure `AUTONOETIC_ANSWER_EVENT_BINDING=dates` again on DEV with the other fixes, for the team's default decision.
+- **Done when:** forbidden claims 0 on DEV; shown unsupported ≤ 5% on DEV; the demonstration 27/27.
+- **Commit:** `fix(answers): mark superseded values in answers about the present`
+
+### G9 — Final measurement and records
+- **Build:**
+  - every Z4 part on DEV with the merged fixes;
+  - **VAL once** (Zarsham), every part, then the MVP 2 readiness record: each target met, or re-accepted with its number;
+  - **PERF-03:** measured with the models next to the backend (backend on the model host, or a host that serves requests in parallel) if available; otherwise re-accepted with the split (tunnel versus model);
+  - **Qwen3.5-9B** (Z7): fits the 8 GB host only at Q4 with a smaller context; measured for claim recall on DEV if it loads with `num_ctx` 16384, else recorded as not runnable on this host;
+  - the evidence files and the MVP 2 status tracker (§16).
+- **Done when:** every target in §1 has a recorded DEV and VAL number and a decision; the MVP 1 deviations are closed or re-accepted in the readiness records.
+- **Commits:** `docs(eval): record the Gate 4 close-out on DEV`, `docs(eval): record the Gate 4 close-out on VAL`
+
+---
+
+## 4. Order of work
+
+| Step | Modules | Needs |
+|---|---|---|
+| 1 | G0, then G1 | the tunnel up and stable |
+| 2 | G6 and G4 (independent of extraction, replay G1's cached extraction) | G1 |
+| 3 | G2, then G5 (uses G2's aliases and re-anchoring) | G1 |
+| 4 | G3 (new extraction prompt: new model calls) | G2 |
+| 5 | G7, G8 | G2, G3 |
+| 6 | G9 on DEV, the PR to `main`, then VAL once | everything above |
+
+The people items in §1.3 run alongside. MVP2 9 (Z7) follows G9.
