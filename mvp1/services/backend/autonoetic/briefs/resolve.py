@@ -11,8 +11,11 @@
 
   1. an explicit link: "Prepare me" from a project page (1.0);
   2. a current ``works_on`` relationship shared by at least two participants (0.85);
-  3. a keyword match: every distinctive word of the project's name is in the event title
-     (0.6).
+  3. a keyword match: every distinctive word of the project's name is in the event title, or
+     the title holds the project's course code ("CS401 review" for "CS-401 Machine Learning")
+     (0.6); else the project's proper name, the capitalised first word of its name that no
+     other project's name has ("Brightline steering meeting" for "Brightline portal rebuild"),
+     is in the title (0.5, G5).
 
   No project: the brief is organised by participants and asks "Which project is this meeting
   about?".
@@ -29,11 +32,19 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from autonoetic.briefs.context import BriefContext
+from autonoetic.memory.entities import course_code
 from autonoetic.retrieval.query import terms_of
 from autonoetic.suggestions.detector import GENERIC
 
 ProjectMethod = Literal["explicit", "works_on", "keyword"]
 CONFIDENCE: dict[ProjectMethod, float] = {"explicit": 1.0, "works_on": 0.85, "keyword": 0.6}
+NAME_CONFIDENCE = 0.5  # the keyword match by the project's proper name alone
+# First words of a name that say what kind of thing it is, not which one.
+_COMMON_HEADS = {
+    "final", "project", "course", "team", "new", "annual", "group", "semester", "assignment",
+    "exam", "research", "client", "internal", "general", "university", "department", "msc",
+    "bsc", "phd", "fyp", "module", "capstone", "thesis", "dissertation", "internship", "lab",
+}  # fmt: skip
 MIN_SHARED_WORKS_ON = 2
 EMAIL_IDENTITY = 0.95
 NAME_IDENTITY = 0.75
@@ -93,15 +104,38 @@ def choose_project(candidates: Iterable[Project]) -> Project | None:
     return ranked[0] if ranked else None
 
 
+def _proper_name(name: str) -> str | None:
+    """The capitalised first word of a project's name, when it names this one project."""
+    first = name.split()[0] if name.split() else ""
+    word = first.strip(".,:;()'\"").lower()
+    if not first[:1].isupper() or len(word) < 4 or word in _COMMON_HEADS or word in GENERIC:
+        return None
+    return word if word in distinctive_terms(name) else None
+
+
 def keyword_matches(title: str, projects: Sequence[tuple[UUID, str]]) -> list[Project]:
-    """Projects whose name's distinctive words are all in the title."""
+    """Projects the title names: every distinctive word of the name, or the course code; else,
+    for one project only, its proper name (module docstring)."""
     words = distinctive_terms(title)
+    code = course_code(title)
     found = []
     for entity_id, name in projects:
         name_terms = distinctive_terms(name)
-        if name_terms and name_terms <= words:
+        if (name_terms and name_terms <= words) or (code and course_code(name) == code):
             found.append(Project(entity_id, name, "keyword", CONFIDENCE["keyword"]))
-    return found
+    if found:
+        return found
+    heads: dict[str, list[tuple[UUID, str]]] = {}
+    for entity_id, name in projects:
+        head = _proper_name(name)
+        if head:
+            heads.setdefault(head, []).append((entity_id, name))
+    return [
+        Project(entity_id, name, "keyword", NAME_CONFIDENCE)
+        for head, named in sorted(heads.items())
+        if head in words and len(named) == 1
+        for entity_id, name in named
+    ]
 
 
 def works_on_matches(

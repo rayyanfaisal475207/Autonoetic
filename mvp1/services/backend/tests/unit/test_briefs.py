@@ -30,6 +30,7 @@ from autonoetic.briefs.generate import messages_for, template_draft
 from autonoetic.briefs.grounding import feedback_for, merge, unsupported, without
 from autonoetic.briefs.resolve import (
     CONFIDENCE,
+    NAME_CONFIDENCE,
     Event,
     Meeting,
     Project,
@@ -60,6 +61,24 @@ def test_keyword_match_needs_every_distinctive_word_of_the_name() -> None:
     assert [p.entity_id for p in keyword_matches("StudySync review", projects)] == [STUDYSYNC]
     # "Capstone" alone is not "Capstone Robotics".
     assert keyword_matches("Capstone check-in", projects) == []
+
+
+def test_keyword_match_by_course_code_or_a_proper_name_of_one_project() -> None:
+    """G5 (REQ-4.12-04): DEV-02's "Brightline steering meeting" names "Brightline portal
+    rebuild"; a code names its course; a name two projects share names neither."""
+    portal, nws, cs401, cs403 = UUID(int=20), UUID(int=21), UUID(int=22), UUID(int=23)
+    projects = [
+        (portal, "Brightline portal rebuild"),
+        (nws, "Northwind patient app"),
+        (cs401, "CS-401 Machine Learning"),
+        (cs403, "CS-403 Software Quality"),
+    ]
+    found = keyword_matches("Brightline steering meeting", projects)
+    assert [(p.entity_id, p.confidence) for p in found] == [(portal, NAME_CONFIDENCE)]
+    assert [p.entity_id for p in keyword_matches("CS401 office hours", projects)] == [cs401]
+    assert keyword_matches("Final exam review", projects) == []
+    twins = [(portal, "Brightline portal rebuild"), (nws, "Brightline mobile app")]
+    assert keyword_matches("Brightline go-live", twins) == []
 
 
 def test_works_on_needs_two_participants_on_the_project() -> None:
