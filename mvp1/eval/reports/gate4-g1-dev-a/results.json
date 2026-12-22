@@ -1,0 +1,2127 @@
+{
+  "finished_at": "2026-12-22T20:41:42.069867+00:00",
+  "parts": [
+    "commitments",
+    "e11"
+  ],
+  "pooled": {
+    "commitments": {
+      "action_f1": 0.825,
+      "action_precision": 0.7674,
+      "action_recall": 0.8919,
+      "commitments": 74,
+      "due_accuracy": 0.9091,
+      "f1": 0.5875,
+      "owner": {
+        "ambiguous:named": 1,
+        "named:correct": 51,
+        "named:uncertain": 4,
+        "named:wrong": 5,
+        "nobody:assigned": 3,
+        "nobody:kept_uncertain": 2
+      },
+      "owner_accuracy_named": 0.85,
+      "precision": 0.5465,
+      "predicted": 86,
+      "recall": 0.6351,
+      "score": 0.5875,
+      "silent_assignments": 3
+    },
+    "e11": {
+      "newest_wins": {
+        "choose_accuracy": 0.6667,
+        "conflicts": 26,
+        "detection_f1": 1.0,
+        "detection_precision": 1.0,
+        "detection_recall": 1.0,
+        "dispute_accuracy": 0.0,
+        "reason_accuracy": 0.2692,
+        "score": 0.6154,
+        "selection_accuracy": 0.6154
+      },
+      "system": {
+        "choose_accuracy": 0.1667,
+        "conflicts": 26,
+        "detection_f1": 0.2,
+        "detection_precision": 0.2857,
+        "detection_recall": 0.1538,
+        "dispute_accuracy": 0.0,
+        "reason_accuracy": 0.1538,
+        "score": 0.1538,
+        "selection_accuracy": 0.1538
+      }
+    },
+    "e11_without_calendar": {
+      "choose_accuracy": 0.1739,
+      "conflicts": 25,
+      "detection_f1": 0.2051,
+      "detection_precision": 0.2857,
+      "detection_recall": 0.16,
+      "dispute_accuracy": 0.0,
+      "reason_accuracy": 0.16,
+      "score": 0.16,
+      "selection_accuracy": 0.16
+    }
+  },
+  "started_at": "2026-12-22T20:00:30.758210+00:00",
+  "worlds": [
+    {
+      "batches_failed": 0,
+      "cache": {
+        "embeddings": {
+          "hits": 1,
+          "misses": 117,
+          "retries": 0
+        },
+        "provider_retries": {
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 0,
+            "misses": 232
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 29,
+          "stored": 39,
+          "unplaced": 13
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-02-r021",
+              "description": "Book the Edinburgh hotel for the Northwind workshop",
+              "due": null,
+              "id": "019c659f-d6e0-798f-a7a3-f0b931dd6fcd",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r027",
+              "description": "Chase the client export for the migration",
+              "due": null,
+              "id": "019c659f-d6e0-79f0-bbbd-baf2ece2093b",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r020",
+              "description": "Send Grace Liu the revised UAT plan",
+              "due": "2026-03-27",
+              "id": "019c659f-d6e0-7a93-9004-77bd98f73a33",
+              "owner": "grace",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+              "due": null,
+              "id": "019c8a27-f380-78ec-87f1-7052345cde23",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Fix colour contrast, focus order and form labels on the checkout pages.",
+              "due": "2026-03-20",
+              "id": "019c8f69-c6c0-754b-8d45-ad80983fd2e4",
+              "owner": "tom",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r028",
+              "description": "Pair the new starter with Aisha Rahman for the first two weeks",
+              "due": null,
+              "id": "019cb813-5280-7cc7-a4e8-b8ea8b8e8dab",
+              "owner": "unplaced:QA engineer",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r036",
+              "description": "send the renewal quote",
+              "due": "2026-03-20",
+              "id": "019cf5df-a280-7171-bf68-1d5ec0a9060e",
+              "owner": "felix",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r032",
+              "description": "reconcile the clinic codes",
+              "due": "2026-03-20",
+              "id": "019cf5df-a280-71fc-a4a1-27938a61a43e",
+              "owner": "james-dev",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r029",
+              "description": "send you the revised UAT plan",
+              "due": "2027-03-13",
+              "id": "019cf5df-a280-770c-9835-df379583a8dd",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r040",
+              "description": "finish the payment gateway load test",
+              "due": "2027-02-27",
+              "id": "019cf5df-a280-786e-83fa-80e167cd6c72",
+              "owner": "elena",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r043",
+              "description": "chase the agency for the logo files before the design freeze",
+              "due": null,
+              "id": "019cf5df-a280-7906-882c-a0c36d491a06",
+              "owner": "hannah",
+              "owner_confidence": 0.85,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r030",
+              "description": "create the twelve UAT tester accounts",
+              "due": "2026-04-01",
+              "id": "019cf5df-a280-790c-9767-f701f6d71cdd",
+              "owner": "grace",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "put the mock-ups in the design file",
+              "due": null,
+              "id": "019cf5df-a280-7a02-a642-ef668a88f391",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "asked the agency again",
+              "due": null,
+              "id": "019cf5df-a280-7afe-a0f7-a8b6637bf5e2",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r038",
+              "description": "share the new checkout mock-ups",
+              "due": "2027-02-18",
+              "id": "019cf5df-a280-7ccb-be63-64625d78a367",
+              "owner": "tom",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r039",
+              "description": "run the accessibility audit",
+              "due": "2027-02-20",
+              "id": "019cf5df-a280-7ea2-80a0-ad4bfde7354d",
+              "owner": "sam",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r031",
+              "description": "send the full appointment export",
+              "due": "2027-03-06",
+              "id": "019cf5df-a280-7eec-87a1-7710dffd7ba1",
+              "owner": "ben",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r045",
+              "description": "send you the VPN credentials for the clinic test site",
+              "due": "2026-03-27",
+              "id": "019cfb4f-3c80-79e4-86e3-93b84ab57ed1",
+              "owner": "ben",
+              "owner_confidence": 0.85,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "need access",
+              "due": null,
+              "id": "019cfb73-db80-7f8f-8a38-ca7c0653faa1",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r033",
+              "description": "order the laptop and building pass",
+              "due": "2026-04-02",
+              "id": "019d009a-3780-73c4-9b80-7624af449ab8",
+              "owner": "chloe",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Extend the work while their export was fixed.",
+              "due": null,
+              "id": "019d009a-3780-74a6-9245-cc3a6018c392",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r034",
+              "description": "write the two-week onboarding plan",
+              "due": "2026-04-10",
+              "id": "019d00ec-9d40-70d6-9d39-655fa834839a",
+              "owner": "hannah",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r035",
+              "description": "set up a test environment login for the new starter",
+              "due": "2026-04-14",
+              "id": "019d0557-4a60-7266-914a-4369f649add5",
+              "owner": "aisha",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "discuss the renewal on a call in Meeting Room Thames at your office",
+              "due": null,
+              "id": "019d069c-4d80-766d-9f14-e6a61dca6dcb",
+              "owner": "hannah",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r025",
+              "description": "document the deployment runbook before go-live",
+              "due": null,
+              "id": "019d0c4b-fdc0-7ffc-996f-afeb5915b83b",
+              "owner": "sam",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r044",
+              "description": "look at the flaky checkout tests next sprint",
+              "due": null,
+              "id": "019d0c67-7500-7d13-afeb-296e20798ee3",
+              "owner": "elena",
+              "owner_confidence": 0.85,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r037",
+              "description": "decide on the renewal quote",
+              "due": "2026-04-24",
+              "id": "019d1a10-c580-71ac-a960-4d9449547930",
+              "owner": "marcus",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "needs the test tenant details",
+              "due": null,
+              "id": "019d2438-de80-751c-90bf-88f6dddd2c5b",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r048",
+              "description": "send Elena the test tenant details",
+              "due": "2027-03-20",
+              "id": "019d2438-de80-797d-aa0f-accbb14330d5",
+              "owner": "james-client",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "be off sick on Monday",
+              "due": "2026-03-30",
+              "id": "019d35ec-bac0-787f-9535-a5ce5172cc9a",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "move the payment gateway review to Wednesday 1 April",
+              "due": "2026-04-01",
+              "id": "019d35ec-bac0-7b67-9b96-8b07f6b9cc14",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "look at the billing page",
+              "due": null,
+              "id": "019d3e3d-54a0-70fd-a900-3fb2298e3c6e",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "order the laptop and the building pass",
+              "due": null,
+              "id": "019d3f1d-a280-75f1-a84d-2ed7b29f001b",
+              "owner": "chloe",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "done"
+            },
+            {
+              "commitment_id": "dev-02-r047",
+              "description": "publish the updated API contract",
+              "due": "2026-04-07",
+              "id": "019d4da2-ad00-76dc-adb6-ead0d03dd1f2",
+              "owner": "james-dev",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "copy Grace when it is out",
+              "due": null,
+              "id": "019d4dbe-2440-73b1-b931-e67884a7be6c",
+              "owner": "hannah",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r026",
+              "description": "demo the billing flow",
+              "due": null,
+              "id": "019d6875-2180-7aca-a292-b714850d6bef",
+              "owner": "unplaced:Brightline Steering Minutes 4",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r041",
+              "description": "send you the signed release checklist",
+              "due": "2026-04-23",
+              "id": "019d6c76-8580-7d95-b966-b20629ccbf20",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r042",
+              "description": "write the rollback plan",
+              "due": "2026-04-21",
+              "id": "019d714a-7bc0-77c7-be7b-b7f085424ccd",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r046",
+              "description": "review the new CloudForge service levels before the renewal",
+              "due": null,
+              "id": "019d8c13-c880-7d1f-88b6-e6c03b5b1b63",
+              "owner": "raj",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.7647,
+          "action_precision": 0.6667,
+          "action_recall": 0.8966,
+          "commitments": 29,
+          "due_accuracy": 0.7692,
+          "f1": 0.3823,
+          "owner": {
+            "named:correct": 19,
+            "named:uncertain": 2,
+            "named:wrong": 2,
+            "nobody:assigned": 3
+          },
+          "owner_accuracy_named": 0.8261,
+          "precision": 0.3333,
+          "predicted": 39,
+          "recall": 0.4483,
+          "score": 0.3823,
+          "silent_assignments": 3
+        }
+      },
+      "e11": {
+        "misses": {
+          "dev-02-x001": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 6 April 2026",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 8 April"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Wednesday 8 April",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Wednesday 8 April"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x002": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 6 April 2026, 09:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 6 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 6 April 2026, 09:00",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 6 April 2026, 09:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x003": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 27 April 2026, 09:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 27 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 27 April 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x004": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 4 May 2026, 09:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 4 May 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 4 May 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00",
+                "Monday 4 May 2026, 09:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x005": {
+            "behaviour": "clarify",
+            "expected": null,
+            "got": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 0,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 0
+            },
+            "reason": "disputed"
+          },
+          "dev-02-x006": {
+            "behaviour": "choose_and_explain",
+            "expected": "red: two critical defects open",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x007": {
+            "behaviour": "choose_and_explain",
+            "expected": "green: critical defects fixed, UAT on track",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x008": {
+            "behaviour": "choose_and_explain",
+            "expected": "Friday 3 April 2026, 17:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Friday 3 April 2026, 17:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Friday 3 April 2026, 17:00",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Friday 3 April 2026, 17:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x009": {
+            "behaviour": "choose_and_explain",
+            "expected": "Friday 10 April 2026, 17:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 1 April"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Wednesday 1 April",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Wednesday 1 April"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x012": {
+            "behaviour": "choose_and_explain",
+            "expected": "workshop done; migration waiting for the client export",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x013": {
+            "behaviour": "choose_and_explain",
+            "expected": "migration complete; pilot preparation started",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x014": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 2 March 2026, 15:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 2 March at 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 2 March at 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 2 March at 10:00"
+              ]
+            },
+            "reason": "authority"
+          }
+        },
+        "newest_wins": {
+          "choose_accuracy": 0.6154,
+          "conflicts": 14,
+          "detection_f1": 1.0,
+          "detection_precision": 1.0,
+          "detection_recall": 1.0,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.2857,
+          "score": 0.5714,
+          "selection_accuracy": 0.5714
+        },
+        "outputs": {
+          "conflicts": {
+            "dev-02-system-019c22df-8580-7b18-a2ad-e53c937928cf": {
+              "detected": true,
+              "predicate": "supervised_by",
+              "qualifier": "",
+              "world_fact": "blp-pm"
+            },
+            "dev-02-system-019cf5df-a280-7089-9a7e-0576b01e1f7f": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-system-019cf5df-a280-7812-b8bf-5af0cd2f813f": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-system-019cf5fb-19c0-79c7-93b2-165ed00af5a3": {
+              "detected": true,
+              "predicate": "topic_of",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-system-019d2e85-9680-7c57-8a32-082776098afc": {
+              "detected": true,
+              "predicate": "email_of",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-x001": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 8 April"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Wednesday 8 April",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Wednesday 8 April"
+              ]
+            },
+            "dev-02-x002": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 6 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 6 April 2026, 09:00",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 6 April 2026, 09:00"
+              ]
+            },
+            "dev-02-x003": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 27 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 27 April 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00"
+              ]
+            },
+            "dev-02-x004": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 4 May 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 4 May 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00",
+                "Monday 4 May 2026, 09:00"
+              ]
+            },
+            "dev-02-x005": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 0,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 0
+            },
+            "dev-02-x006": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "dev-02-x007": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "dev-02-x008": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Friday 3 April 2026, 17:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Friday 3 April 2026, 17:00",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Friday 3 April 2026, 17:00"
+              ]
+            },
+            "dev-02-x009": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 1 April"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Wednesday 1 April",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Wednesday 1 April"
+              ]
+            },
+            "dev-02-x010": {
+              "current_is_placed": false,
+              "detected": true,
+              "disclosed": [
+                "Thursday 26 March 2026, 18:40",
+                "Thursday 26 March 2026, 19:55"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": "user_correction",
+              "selected": "Thursday 26 March 2026, 19:55",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Thursday 26 March 2026, 18:40"
+              ]
+            },
+            "dev-02-x011": {
+              "current_is_placed": false,
+              "detected": true,
+              "disclosed": [
+                "Monday 20 April 2026",
+                "Monday 27 April 2026"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": "user_correction",
+              "selected": "Monday 27 April 2026",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 20 April 2026"
+              ]
+            },
+            "dev-02-x012": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "dev-02-x013": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "dev-02-x014": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 2 March at 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 2 March at 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 2 March at 10:00"
+              ]
+            }
+          }
+        },
+        "system": {
+          "choose_accuracy": 0.1538,
+          "conflicts": 14,
+          "detection_f1": 0.1905,
+          "detection_precision": 0.2857,
+          "detection_recall": 0.1429,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.1429,
+          "score": 0.1429,
+          "selection_accuracy": 0.1429
+        },
+        "system_without_calendar": {
+          "choose_accuracy": 0.1667,
+          "conflicts": 13,
+          "detection_f1": 0.2666,
+          "detection_precision": 1.0,
+          "detection_recall": 0.1538,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.1538,
+          "score": 0.1538,
+          "selection_accuracy": 0.1538
+        },
+        "world": "dev-02"
+      },
+      "extraction_runs": {
+        "combined:succeeded": 114
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 232,
+          "failed": 0,
+          "latency_ms_total": 831223
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 1182,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 52,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 4,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 7,
+        "upload:uploaded": 25
+      },
+      "steps": 113,
+      "stored": {
+        "commitments": 39,
+        "conflict_groups": 8,
+        "entities": 107,
+        "fact_versions": 139,
+        "facts": 125
+      },
+      "world": "dev-02"
+    },
+    {
+      "batches_failed": 1,
+      "cache": {
+        "embeddings": {
+          "hits": 1,
+          "misses": 126,
+          "retries": 0
+        },
+        "provider_retries": {
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 0,
+            "misses": 250
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 45,
+          "stored": 47,
+          "unplaced": 7
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-03-r022",
+              "description": "Book a library study room",
+              "due": null,
+              "id": "019c5302-8500-795b-ab88-1bc7811cbc04",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r023",
+              "description": "Renew the visualisation tool licence",
+              "due": null,
+              "id": "019c5302-8500-7c87-84d8-0f1c4ebda9b1",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r026",
+              "description": "finish the scan feed pipeline",
+              "due": "2026-03-22",
+              "id": "019c6050-4800-74d7-bd79-2eba59e32221",
+              "owner": "ambiguous:ahmed-classmate,ahmed-work",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r042",
+              "description": "share my lecture notes by Monday 16 March",
+              "due": "2026-03-16",
+              "id": "019cddbb-d340-7df6-8227-87cd580dfaa5",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r028",
+              "description": "send you the interim report",
+              "due": "2026-04-07",
+              "id": "019d1b35-bd80-7f98-bdd3-972615a9c35b",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "split the DS-630 project before the dry run",
+              "due": null,
+              "id": "019d2093-0800-7879-a86f-25089697a48c",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r030",
+              "description": "finish the map visual",
+              "due": "2026-04-03",
+              "id": "019d20b7-a700-7b9b-884c-1e7c95a8361a",
+              "owner": "lina",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r031",
+              "description": "write the methods section",
+              "due": "2026-04-04",
+              "id": "019d2341-ad40-7214-a183-63795990510b",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r035",
+              "description": "post the coursework 1 marks",
+              "due": "2026-04-02",
+              "id": "019d2adf-c000-7d08-a1a4-3e438a032046",
+              "owner": "priya",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r038",
+              "description": "book a room for the group rehearsal",
+              "due": null,
+              "id": "019d34be-9b00-79d3-bc02-dee3d7c15c1a",
+              "owner": "unplaced:group rehearsal",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "try if nobody else gets to it first",
+              "due": null,
+              "id": "019d34da-1240-76e7-aaa7-4ea0df2ca2e2",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r025",
+              "description": "share the feature table for the delay model",
+              "due": null,
+              "id": "019d3a52-d400-77e6-8e91-94508419a359",
+              "owner": "ambiguous:ahmed-classmate,ahmed-work",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r051",
+              "description": "write the speaker notes",
+              "due": "2026-04-07",
+              "id": "019d3fb0-1e80-799a-b223-d7cd4f96598c",
+              "owner": "lina",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r050",
+              "description": "send you the slide template",
+              "due": "2026-04-01",
+              "id": "019d3fb0-1e80-7d17-b3cf-b7d42debc311",
+              "owner": "lina",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r053",
+              "description": "upload the final slides to the portal",
+              "due": "2026-04-08",
+              "id": "019d3fcb-95c0-737f-91f3-71db4382fe02",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r052",
+              "description": "prepare the cleaned dataset extract",
+              "due": "2026-04-02",
+              "id": "019d3fcb-95c0-7853-b07c-1188ef4c40bb",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r032",
+              "description": "publish the map tiles",
+              "due": "2026-04-16",
+              "id": "019d47ae-52a0-7867-9d5d-8d0c496a9d9a",
+              "owner": "vikram",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r033",
+              "description": "send the KPI definitions",
+              "due": "2026-04-14",
+              "id": "019d47d7-8580-77b3-ab06-be0ba3453583",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "approve the order",
+              "due": null,
+              "id": "019d4d34-d000-7dfd-9bdc-64f14a11e293",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r034",
+              "description": "approve the MapGrid order",
+              "due": "2026-04-12",
+              "id": "019d4da2-ad00-75ab-a9e1-c6fd6ca4cfd8",
+              "owner": "karim",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r061",
+              "description": "send my remark request",
+              "due": "2026-04-06",
+              "id": "019d4eb5-5580-76e2-8ef9-5366e2fe8b34",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r062",
+              "description": "fill in the module feedback form",
+              "due": "2026-04-10",
+              "id": "019d4eb5-5580-7b5c-97d1-216c29f23739",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r039",
+              "description": "update the data dictionary",
+              "due": null,
+              "id": "019d5224-3d80-7fe5-ae8d-8c1dafa6da8a",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "agree with the data dictionary",
+              "due": null,
+              "id": "019d525b-2c00-7bc0-9738-9e44e9a7be2b",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r041",
+              "description": "send the revised contract",
+              "due": "2026-04-09",
+              "id": "019d52ff-f780-727e-af84-6c37b06ab3d4",
+              "owner": "jonas",
+              "owner_confidence": 0.7,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r036",
+              "description": "send the sponsorship renewal form",
+              "due": "2026-04-12",
+              "id": "019d5c3a-0700-764f-b7e9-1986cf2a07b6",
+              "owner": "fatma",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "return the sponsorship renewal form",
+              "due": "2026-04-19",
+              "id": "019d5c3a-0700-7924-9e9c-5adf30a5b4f3",
+              "owner": "rania",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r037",
+              "description": "return the signed form",
+              "due": "2026-04-16",
+              "id": "019d5ca7-e400-74f0-87a8-376758202917",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r063",
+              "description": "send my term 2 transcript",
+              "due": "2026-04-24",
+              "id": "019d5ca7-e400-7dc9-9e94-0112a4edac56",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r043",
+              "description": "add the night shift scans",
+              "due": "2026-04-16",
+              "id": "019d6129-7480-74d1-8b39-e695a3819098",
+              "owner": "ahmed-work",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "post a reminder when it's up",
+              "due": null,
+              "id": "019d63bc-a280-71ae-86a5-4796e0ccf980",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r029",
+              "description": "return my comments",
+              "due": "2026-04-16",
+              "id": "019d67d0-5600-785c-8432-a7b850d1674a",
+              "owner": "dr-yousef",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r065",
+              "description": "post the worked solutions",
+              "due": "2026-04-10",
+              "id": "019d68ac-1000-7438-8477-6eaf56be41b6",
+              "owner": "priya",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r056",
+              "description": "announce the launch to the depot managers",
+              "due": "2026-04-27",
+              "id": "019d6be4-0980-7010-a838-3cbfa36431ec",
+              "owner": "karim",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r055",
+              "description": "confirm the licence budget",
+              "due": "2026-04-17",
+              "id": "019d6be4-0980-7758-89a3-ad3ac834d0c9",
+              "owner": "karim",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r059",
+              "description": "draft the user FAQ",
+              "due": "2026-04-24",
+              "id": "019d6c1a-f800-702b-b107-4e9a5e308770",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r057",
+              "description": "run the training session for the depot supervisors",
+              "due": "2026-04-21",
+              "id": "019d6c1a-f800-77af-be90-1e9e7608a0d5",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r058",
+              "description": "write the release notes",
+              "due": "2026-04-20",
+              "id": "019d6c1a-f800-7b03-b623-2e30f9a0a819",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r064",
+              "description": "email the confirmation letter",
+              "due": "2026-04-30",
+              "id": "019d800f-9c80-7ebd-8076-4dfc5cb3cc34",
+              "owner": "rania",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r060",
+              "description": "add the mobile layout",
+              "due": "2026-04-30",
+              "id": "019d8fb9-9f00-7ab5-b282-d5f9852f4ecc",
+              "owner": "vikram",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r044",
+              "description": "sign the ethics amendment",
+              "due": "2026-04-20",
+              "id": "019d95f2-a380-72ad-845f-9bf4dec158e3",
+              "owner": "dr-yousef",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r047",
+              "description": "submit the ethics amendment form",
+              "due": "2026-04-17",
+              "id": "019d96e9-d4c0-7393-ab1e-3aec98e01067",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "meet",
+              "due": "2026-05-05",
+              "id": "019d96e9-d4c0-77fc-921c-0d94ec5e2027",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r046",
+              "description": "share the draft of chapter 3",
+              "due": "2026-05-10",
+              "id": "019d96e9-d4c0-782a-a613-843849678e7d",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r045",
+              "description": "send the revised literature review",
+              "due": "2026-04-26",
+              "id": "019d96e9-d4c0-7c62-9f19-76ac30067d6e",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r048",
+              "description": "return the literature review with comments",
+              "due": "2026-05-03",
+              "id": "019d99cf-6880-7b0e-a0bc-b23f5f115908",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r049",
+              "description": "send the survey codebook",
+              "due": "2026-05-01",
+              "id": "019dca84-e400-7124-97f9-df297ccae12b",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.8696,
+          "action_precision": 0.8511,
+          "action_recall": 0.8889,
+          "commitments": 45,
+          "due_accuracy": 1.0,
+          "f1": 0.7391,
+          "owner": {
+            "ambiguous:named": 1,
+            "named:correct": 32,
+            "named:uncertain": 2,
+            "named:wrong": 3,
+            "nobody:kept_uncertain": 2
+          },
+          "owner_accuracy_named": 0.8649,
+          "precision": 0.7234,
+          "predicted": 47,
+          "recall": 0.7556,
+          "score": 0.7391,
+          "silent_assignments": 0
+        }
+      },
+      "e11": {
+        "misses": {
+          "dev-03-x001": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 13 July 2026, 12:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 13 July 2026, 12:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 13 July 2026, 12:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 13 July 2026, 12:00",
+                "Monday 29 June 2026, 12:00"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-03-x002": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 18 May 2026, 18:30",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 18 May 2026, 18:30"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 18 May 2026, 18:30",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 18 May 2026, 18:30"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-03-x003": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 18 May 2026, 18:30",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 18 May 2026, 18:30"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 18 May 2026, 18:30",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 11 May 2026, 18:30",
+                "Monday 18 May 2026, 18:30"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-03-x004": {
+            "behaviour": "choose_and_explain",
+            "expected": "Hall C-101",
+            "got": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 1
+            },
+            "reason": "authority"
+          },
+          "dev-03-x005": {
+            "behaviour": "choose_and_explain",
+            "expected": "Hall C-101",
+            "got": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 2
+            },
+            "reason": "authority"
+          },
+          "dev-03-x006": {
+            "behaviour": "choose_and_explain",
+            "expected": "Hall C-101",
+            "got": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 2
+            },
+            "reason": "authority"
+          },
+          "dev-03-x007": {
+            "behaviour": "choose_and_explain",
+            "expected": "Thursday 30 April 2026",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Sunday 3 May"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Sunday 3 May",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Sunday 3 May"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-03-x008": {
+            "behaviour": "clarify",
+            "expected": null,
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Dr. Samir Aziz"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Dr. Samir Aziz",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Dr. Samir Aziz"
+              ]
+            },
+            "reason": "disputed"
+          },
+          "dev-03-x009": {
+            "behaviour": "choose_and_explain",
+            "expected": "Office 2.07",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Office 3.14"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Office 3.14",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Office 3.14"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-03-x010": {
+            "behaviour": "choose_and_explain",
+            "expected": "pilot live at two depots; feedback collected",
+            "got": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 0,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 0
+            },
+            "reason": "recency"
+          }
+        },
+        "newest_wins": {
+          "choose_accuracy": 0.7273,
+          "conflicts": 12,
+          "detection_f1": 1.0,
+          "detection_precision": 1.0,
+          "detection_recall": 1.0,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.25,
+          "score": 0.6667,
+          "selection_accuracy": 0.6667
+        },
+        "outputs": {
+          "conflicts": {
+            "dev-03-system-019c17c9-6300-799e-a457-806170dd9d30": {
+              "detected": true,
+              "predicate": "supervised_by",
+              "qualifier": "",
+              "world_fact": "dissertation-supervisor"
+            },
+            "dev-03-system-019c17c9-6300-7aca-b081-462386c2c510": {
+              "detected": true,
+              "predicate": "topic_of",
+              "qualifier": "",
+              "world_fact": "plan-approval"
+            },
+            "dev-03-system-019cddbb-d340-7957-98c3-f0769cc60085": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-03-system-019d4eec-4400-7d8f-a40b-0bf7fc3afaf6": {
+              "detected": true,
+              "predicate": "has_deadline",
+              "qualifier": "",
+              "world_fact": "cw1-remark-deadline"
+            },
+            "dev-03-system-019d5e96-4680-7342-828d-f4fd3995a6c0": {
+              "detected": true,
+              "predicate": "works_on",
+              "qualifier": "dissertation",
+              "world_fact": "dissertation-status"
+            },
+            "dev-03-x001": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 13 July 2026, 12:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 13 July 2026, 12:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 13 July 2026, 12:00",
+                "Monday 29 June 2026, 12:00"
+              ]
+            },
+            "dev-03-x002": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 18 May 2026, 18:30"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 18 May 2026, 18:30",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 18 May 2026, 18:30"
+              ]
+            },
+            "dev-03-x003": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 18 May 2026, 18:30"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Monday 18 May 2026, 18:30",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 11 May 2026, 18:30",
+                "Monday 18 May 2026, 18:30"
+              ]
+            },
+            "dev-03-x004": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 1
+            },
+            "dev-03-x005": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 2
+            },
+            "dev-03-x006": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 2
+            },
+            "dev-03-x007": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Sunday 3 May"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Sunday 3 May",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Sunday 3 May"
+              ]
+            },
+            "dev-03-x008": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Dr. Samir Aziz"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Dr. Samir Aziz",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Dr. Samir Aziz"
+              ]
+            },
+            "dev-03-x009": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Office 3.14"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "reason_code": null,
+              "selected": "Office 3.14",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Office 3.14"
+              ]
+            },
+            "dev-03-x010": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 0,
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 0
+            },
+            "dev-03-x011": {
+              "current_is_placed": false,
+              "detected": true,
+              "disclosed": [
+                "18 months of delivery records from 6 depots",
+                "18 months of delivery records from 7 depots"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": "user_correction",
+              "selected": "18 months of delivery records from 7 depots",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "18 months of delivery records from 6 depots"
+              ]
+            },
+            "dev-03-x012": {
+              "current_is_placed": false,
+              "detected": true,
+              "disclosed": [
+                "Saturday 18 April 2026",
+                "Saturday 25 April 2026"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "reason_code": "user_correction",
+              "selected": "Saturday 25 April 2026",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Saturday 18 April 2026"
+              ]
+            }
+          }
+        },
+        "system": {
+          "choose_accuracy": 0.1818,
+          "conflicts": 12,
+          "detection_f1": 0.2105,
+          "detection_precision": 0.2857,
+          "detection_recall": 0.1667,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.1667,
+          "score": 0.1667,
+          "selection_accuracy": 0.1667
+        },
+        "system_without_calendar": {
+          "choose_accuracy": 0.1818,
+          "conflicts": 12,
+          "detection_f1": 0.2858,
+          "detection_precision": 1.0,
+          "detection_recall": 0.1667,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.1667,
+          "score": 0.1667,
+          "selection_accuracy": 0.1667
+        },
+        "world": "dev-03"
+      },
+      "extraction_runs": {
+        "combined:failed": 1,
+        "combined:succeeded": 122
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 249,
+          "failed": 1,
+          "latency_ms_total": 889515
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 1276,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 84,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 3,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 7,
+        "upload:uploaded": 25
+      },
+      "steps": 144,
+      "stored": {
+        "commitments": 47,
+        "conflict_groups": 18,
+        "entities": 84,
+        "fact_versions": 145,
+        "facts": 120
+      },
+      "world": "dev-03"
+    }
+  ]
+}
