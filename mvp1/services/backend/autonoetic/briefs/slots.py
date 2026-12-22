@@ -60,7 +60,12 @@ PREDICATE_LABEL = {
     "project_title": "title",
     "course_code": "course code",
     "topic_of": "topic",
+    "supervised_by": "supervisor",
+    "works_on": "works on",
+    "member_of": "member",
 }
+# A role claim's qualifier is the role ("instructor", "external examiner").
+ROLE_PREDICATES = frozenset({"supervised_by", "works_on", "member_of"})
 RELATION_TEXT = {
     "works_on": "works on {}",
     "member_of": "member of {}",
@@ -85,7 +90,9 @@ DOCUMENT_SOURCES = frozenset({"upload", "gdrive_file", "gmail_mailbox", "gmail_l
 
 
 def label(predicate: str, qualifier: str | None) -> str:
-    """'midterm time', 'go-live deadline', 'status'."""
+    """'midterm time', 'go-live deadline', 'status', 'instructor' (a role names itself)."""
+    if predicate in ROLE_PREDICATES and qualifier:
+        return qualifier
     name = PREDICATE_LABEL.get(predicate, predicate.replace("_", " "))
     return f"{qualifier} {name}" if qualifier else name
 
@@ -308,26 +315,59 @@ def project_state(
                 evidence_ids=evidence,
             )
         )
+    details = project_details(session, ctx, project.entity_id)
+    detail_text = "".join(
+        f"; {label(f.predicate, f.qualifier)}: {f.value_display}" for f in details
+    )
+    detail_refs = [index.add(fact_ref(session, f.version_id)) for f in details]
     overall = [f for f in facts if f.predicate == "project_status"]
     if overall:
         main = overall[-1]
+        cited = [index.add(fact_ref(session, main.version_id)), *detail_refs]
         return ProjectState(
             project_entity_id=project.entity_id,
-            summary=f"{project.display_name}: {main.value_display}"[:1000],
+            summary=f"{project.display_name}: {main.value_display}{detail_text}"[:1000],
             status=main.value_display[:50],
             milestones=milestones,
-            evidence_ids=[index.add(fact_ref(session, main.version_id))],
+            evidence_ids=list(dict.fromkeys(cited))[:50],
         )
-    if milestones:
-        cited = list(dict.fromkeys(e for m in milestones for e in m.evidence_ids))[:50]
+    if milestones or details:
+        cited = [*(e for m in milestones for e in m.evidence_ids), *detail_refs]
         noun = "milestone" if len(milestones) == 1 else "milestones"
+        dated = f"{len(milestones)} dated {noun} on record" if milestones else ""
+        summary = f"{project.display_name}: {dated}{detail_text}".replace(": ; ", ": ", 1)
         return ProjectState(
             project_entity_id=project.entity_id,
-            summary=f"{project.display_name}: {len(milestones)} dated {noun} on record",
+            summary=summary[:1000],
             milestones=milestones,
-            evidence_ids=cited,
+            evidence_ids=list(dict.fromkeys(cited))[:50],
         )
     return None
+
+
+# What project state already shows another way, or isn't about the project's own state.
+_NOT_DETAILS = frozenset({"project_status", "milestone_status", "email_of", *DATED})
+DETAIL_LIMIT = 12
+
+
+def project_details(session: Session, ctx: BriefContext, project_id: UUID) -> list[FactRow]:
+    """The project's other current facts (its instructor, a weight, a room), the ones in an open
+    dispute left out: a disputed value is a question (REQ-4.12-09), not a statement."""
+    disputed = {
+        row[0]
+        for row in session.execute(
+            text(
+                "SELECT f.id FROM facts f JOIN fact_versions v ON v.id = f.current_version_id"
+                " WHERE entity_canonical_id(f.subject_entity_id) = :s"
+                " AND (f.group_status = 'disputed' OR v.claim_status = 'disputed')"
+            ),
+            {"s": project_id},
+        )
+    }
+    facts = current_facts(session, ctx, project_id)
+    return [f for f in facts if f.predicate not in _NOT_DETAILS and f.fact_id not in disputed][
+        :DETAIL_LIMIT
+    ]
 
 
 def deadlines(

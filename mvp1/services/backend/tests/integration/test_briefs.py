@@ -990,3 +990,56 @@ def test_a_brief_made_ahead_is_delivered_at_two_hours_before_the_meeting(
     assert card["action_href"] == f"/briefs/{brief_id}"
     assert {c["evidence_kind"] for c in card["citations"]} >= {"calendar_event"}
     assert str(event_id) in {c["evidence_ref"] for c in card["citations"]}
+
+
+def test_project_state_states_the_projects_other_current_facts(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """G5 (E21, DEV-01 m02): CS-777's instructor and midterm weight are stored under CS-777, so
+    the project state states them, each cited. A disputed value (two notes of equal standing
+    name two examiners) is left to the questions (REQ-4.12-09)."""
+    who = "Instructor: Dr. Imran Qureshi."
+    weight = "The midterm exam is worth 25%."
+    outline = f"CS-777 outline\n\n{who}\n\n{weight}"
+    script.on(
+        "CS-777 outline",
+        {
+            "document_kind": "official",
+            "entities": [
+                entity("e1", "CS-777", "project", who),
+                entity("e2", "Dr. Imran Qureshi", "person", who),
+            ],
+            "claims": [
+                claim("e1", "supervised_by", who, object="e2", qualifier="instructor"),
+                claim("e1", "assessment_weight", weight, value="25%", qualifier="midterm exam"),
+            ],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, outline, "outline.txt")
+    for marker, examiner in (("Notes one", "Prof. Naveed Ahmed"), ("Notes two", "Dr. Saba Karim")):
+        line = f"{marker}: the external examiner for CS-777 is {examiner}."
+        script.on(
+            marker,
+            {
+                "document_kind": "participant",
+                "entities": [
+                    entity("e1", "CS-777", "project", line),
+                    entity("e2", examiner, "person", line),
+                ],
+                "claims": [
+                    claim("e1", "supervised_by", line, qualifier="external examiner", object="e2")
+                ],
+            },
+        )
+        upload(pipe, tenant, line, f"{marker}.txt")
+    project = owner_rows(
+        pipe.db,
+        "SELECT id FROM entities WHERE user_id = :u AND display_name = 'CS-777'",
+        u=tenant.user_id,
+    )[0][0]
+
+    state = prepare(client, project_id=project).json()["brief"]["project_state"]
+    assert state["summary"] == "CS-777: midterm exam weight: 25%; instructor: Dr. Imran Qureshi"
+    assert len(state["evidence_ids"]) == 2
