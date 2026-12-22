@@ -405,3 +405,13 @@ def test_acceptance_is_compared_and_never_touches_weights_or_trust() -> None:
     assert state.signatures == before.signatures
     diff = compare(before, state)
     assert diff.tables == {"suggestion_acceptance": 1} and diff.missing == 1
+
+
+def test_a_rating_stays_with_the_version_rated() -> None:
+    """G6 (E15): two versions of one document are two items; an event has no version."""
+    doc, v1, v2, chunk = UUID(int=1), UUID(int=11), UUID(int=12), UUID(int=21)
+    assert item_key("chunk", chunk, doc, v1) == f"item:{doc}@{v1}"
+    assert item_key("chunk", chunk, doc, v1) != item_key("chunk", chunk, doc, v2)
+    assert item_key("fact_version", UUID(int=31), doc, v1) == item_key("chunk", chunk, doc, v1)
+    assert item_key("calendar_event", UUID(int=41), doc) == f"item:{doc}"
+    assert item_key("chunk", chunk, None) == f"chunk:{chunk}"

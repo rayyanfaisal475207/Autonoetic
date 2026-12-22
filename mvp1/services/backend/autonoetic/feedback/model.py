@@ -99,10 +99,21 @@ class CitedItem:
     source_key: str | None = None
 
 
-def item_key(kind: str, ref: UUID, source_item_id: UUID | None) -> str:
-    """The canonical item: the source item (every chunk and version of a document, an email, an
-    event, and facts read from it), or the evidence itself when it has no source item."""
-    return f"item:{source_item_id}" if source_item_id else f"{kind}:{ref}"
+def item_key(
+    kind: str, ref: UUID, source_item_id: UUID | None, version_id: UUID | None = None
+) -> str:
+    """The canonical item a relevance rating applies to: one version of a source item (every
+    chunk of that document version, or one fact version read from it), the source item when the
+    evidence has no version (an email, an event), or the evidence itself when it has no source
+    item.
+
+    A rating stays with the version rated (G6): rating a document's earlier version not relevant
+    must not demote its later version, which may hold the changed value the next question needs
+    (E15 grades versions). A chunk and a fact read from the same document version share the
+    key (:func:`autonoetic.feedback.store.document_versions` finds the version)."""
+    if not source_item_id:
+        return f"{kind}:{ref}"
+    return f"item:{source_item_id}@{version_id}" if version_id else f"item:{source_item_id}"
 
 
 def source_key(source_id: UUID | None, source_type: str | None = None) -> str | None:

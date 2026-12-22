@@ -52,6 +52,7 @@ from autonoetic.feedback.store import (
     save,
     trust_summary,
 )
+from autonoetic.ingestion.service import add_version
 from autonoetic.retrieval.retrievers import Candidate
 from tests.integration.helpers import PASSWORD, Tenant, owner_rows
 from tests.integration.test_answers import (  # noqa: F401 - fixtures
@@ -61,7 +62,9 @@ from tests.integration.test_answers import (  # noqa: F401 - fixtures
     chat,
 )
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
+    MIDTERM,
     OUTLINE,
+    OUTLINE_V2,
     Script,
     outline_draft,
     pipe,
@@ -221,6 +224,57 @@ def test_not_relevant_three_times_demotes_a_document_for_a_similar_question(
     assert retrieve["name"] == "retrieve" and 0 <= retrieve["rerank_ms"] < 300
 
 
+def test_a_rating_of_an_earlier_version_does_not_demote_the_new_version(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
+) -> None:
+    """G6 (E15): "not relevant" on version 1 of the outline stays with version 1. Version 2,
+    which holds the changed date, is not demoted for a similar question."""
+    setup(pipe, tenant, script, answers)
+    asked = [ask(chat, QUESTION)[1] for _ in range(3)]
+    ref = asked[0]["citations"][0]["evidence_ref"]
+    marked = item_of(pipe, asked[0]["citations"][0]["evidence_kind"], ref)
+    assert marked is not None
+    for i, answer in enumerate(asked):
+        rate(chat, f"k-old-{i}", answer, ref, "not_relevant")
+    script.on(
+        "21 March",
+        outline_draft(MIDTERM.replace("14 March", "21 March"), "Saturday 21 March 2026, 09:00"),
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        marked,
+        OUTLINE_V2.encode(),
+        "outline.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+
+    rows = owner_rows(
+        pipe.db,
+        "SELECT c.id, v.version_no FROM chunks c JOIN document_versions v"
+        " ON v.id = c.document_version_id WHERE v.source_item_id = :i ORDER BY v.version_no",
+        i=marked,
+    )
+    by_version: dict[int, list[UUID]] = {}
+    for chunk, version_no in rows:
+        by_version.setdefault(version_no, []).append(chunk)
+    assert by_version.get(2)
+    candidates = [
+        Candidate("chunk", chunk, "keyword", n + 1, 0.1, source_item_id=marked)
+        for n, chunk in enumerate([*by_version.get(1, []), *by_version[2]])
+    ]
+    vector = pipe.embedder.embed([SIMILAR])[0]
+    with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+        out, _ = rerank(session, tenant.user_id, candidates, vector, pipe.embedder.model_version)
+    demoted = {c.id for c in out if "feedback" in c.meta}
+    assert not demoted & set(by_version[2])  # the new version keeps its fused score
+    assert {ref_id for ref_id in demoted} <= set(by_version.get(1, []))
+    # The weight rows name the rated version, never the item as a whole.
+    assert all("@" in r[2] for r in weights(pipe, tenant) if r[2].startswith(f"item:{marked}"))
+
+
 def test_feedback_never_makes_an_ineligible_item_eligible(
     pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
 ) -> None:
@@ -247,9 +301,10 @@ def test_feedback_never_makes_an_ineligible_item_eligible(
     assert all(item_of(pipe, r["kind"], r["id"]) != strong for r in later["trace"]["retrieved"])
     # Deleting the document also drops the weights keyed by it (E12: no residue), and the
     # other document's weights stay.
-    assert not any(r[2] == f"item:{strong}" for r in weights(pipe, tenant))
+    # Ratings are kept per version (``item:<id>@<version>``), so match the item's every key.
+    assert not any(r[2].startswith(f"item:{strong}") for r in weights(pipe, tenant))
     for other in cited_items - {strong}:
-        assert any(r[2] == f"item:{other}" for r in weights(pipe, tenant))
+        assert any(r[2].startswith(f"item:{other}") for r in weights(pipe, tenant))
     assert later["trace"]["retrieved"]  # the other document still answers
     assert {outline, notice} >= cited_items
 

@@ -38,6 +38,7 @@ from autonoetic.feedback.model import (
     nearest,
     source_key,
 )
+from autonoetic.feedback.store import document_versions
 from autonoetic.retrieval.retrievers import Candidate
 
 
@@ -64,11 +65,18 @@ class RerankInfo:
         }
 
 
-def cited_item(candidate: Candidate, sources: dict[UUID, tuple[UUID, str]]) -> CitedItem:
+def cited_item(
+    candidate: Candidate,
+    sources: dict[UUID, tuple[UUID, str]],
+    versions: dict[tuple[UUID, UUID], UUID] | None = None,
+) -> CitedItem:
     """The candidate's canonical item and source, as citation feedback recorded them."""
     item = candidate.source_item_id
     source, source_type = sources.get(item, (None, None)) if item else (None, None)
-    return CitedItem(item_key(candidate.kind, candidate.id, item), source_key(source, source_type))
+    version = (versions or {}).get((candidate.id, item)) if item else None
+    return CitedItem(
+        item_key(candidate.kind, candidate.id, item, version), source_key(source, source_type)
+    )
 
 
 def reorder(
@@ -151,7 +159,12 @@ def rerank(
         if item_ids
         else {}
     )
-    items = [cited_item(c, sources) for c in candidates]
+    versions = document_versions(
+        session,
+        [c.id for c in candidates if c.kind == "chunk" and c.source_item_id],
+        [c.id for c in candidates if c.kind == "fact_version" and c.source_item_id],
+    )
+    items = [cited_item(c, sources, versions) for c in candidates]
     weights: dict[WeightKey, tuple[int, int]] = {
         (sid, scope, key): (pos, neg)
         for sid, scope, key, pos, neg in session.execute(

@@ -308,6 +308,38 @@ def save(
 # --- what an event is about ---------------------------------------------------------------------
 
 
+def document_versions(
+    session: Session, chunks: Sequence[UUID], facts: Sequence[UUID]
+) -> dict[tuple[UUID, UUID], UUID]:
+    """The document version each piece of evidence was read from, by (evidence ref, source
+    item): a chunk's own version; for a fact version, the latest document version of that source
+    item among its supporting evidence. Events and emails have no document version."""
+    out: dict[tuple[UUID, UUID], UUID] = {}
+    if chunks:
+        for chunk, item, version in session.execute(
+            text(
+                "SELECT c.id, v.source_item_id, v.id FROM chunks c"
+                " JOIN document_versions v ON v.id = c.document_version_id WHERE c.id = ANY(:ids)"
+            ),
+            {"ids": list(chunks)},
+        ):
+            out[(chunk, item)] = version
+    if facts:
+        for fact, item, version in session.execute(
+            text(
+                "SELECT DISTINCT ON (fe.fact_version_id, e.source_item_id)"
+                " fe.fact_version_id, e.source_item_id, e.document_version_id"
+                " FROM fact_version_evidence fe JOIN evidence e ON e.id = fe.evidence_id"
+                " JOIN document_versions dv ON dv.id = e.document_version_id"
+                " WHERE fe.fact_version_id = ANY(:ids) AND fe.role = 'supports'"
+                " ORDER BY fe.fact_version_id, e.source_item_id, dv.version_no DESC"
+            ),
+            {"ids": list(facts)},
+        ):
+            out[(fact, item)] = version
+    return out
+
+
 def cited_items(
     session: Session, citations: Sequence[tuple[UUID, UUID]]
 ) -> dict[tuple[UUID, UUID], CitedItem]:
@@ -327,10 +359,18 @@ def cited_items(
         {"a": answers},
     ).all()
     wanted = set(citations)
+    kept = [r for r in rows if (r[0], r[1]) in wanted]
+    versions = document_versions(
+        session,
+        [ref for _, ref, kind, item, _, _ in kept if kind == "chunk" and item],
+        [ref for _, ref, kind, item, _, _ in kept if kind == "fact_version" and item],
+    )
     return {
-        (answer, ref): CitedItem(item_key(kind, ref, item), source_key(source, source_type))
-        for answer, ref, kind, item, source, source_type in rows
-        if (answer, ref) in wanted
+        (answer, ref): CitedItem(
+            item_key(kind, ref, item, versions.get((ref, item)) if item else None),
+            source_key(source, source_type),
+        )
+        for answer, ref, kind, item, source, source_type in kept
     }
 
 
@@ -755,16 +795,25 @@ def forget_answers(
 
 
 def _item_keys(item_id: UUID, chunk_ids: Sequence[UUID]) -> list[str]:
-    """Every key ``item_key`` can give the item: the source item, or a chunk recorded alone."""
+    """Every exact key ``item_key`` can give the item: the source item, or a chunk recorded
+    alone. Its version keys (``item:<id>@<version>``) are matched by :func:`_version_keys`."""
     return [f"item:{item_id}", *(f"chunk:{c}" for c in chunk_ids)]
+
+
+def _version_keys(item_id: UUID) -> str:
+    """A LIKE pattern for every version key of the item (UUIDs hold no LIKE wildcard)."""
+    return f"item:{item_id}@%"
 
 
 def remove_item_weights(session: Session, item_id: UUID, chunk_ids: Sequence[UUID]) -> int:
     """Document deletion: drop the weight rows keyed by the deleted item (or its chunks) now,
     instead of leaving their keys until the nightly rebuild (E12 counts them as residue)."""
     result = session.execute(
-        text("DELETE FROM retrieval_feedback_weights WHERE item_key = ANY(:keys)"),
-        {"keys": _item_keys(item_id, chunk_ids)},
+        text(
+            "DELETE FROM retrieval_feedback_weights"
+            " WHERE item_key = ANY(:keys) OR item_key LIKE :versions"
+        ),
+        {"keys": _item_keys(item_id, chunk_ids), "versions": _version_keys(item_id)},
     )
     return int(result.rowcount)  # type: ignore[attr-defined]
 
@@ -772,8 +821,11 @@ def remove_item_weights(session: Session, item_id: UUID, chunk_ids: Sequence[UUI
 def weight_residue(session: Session, item_id: UUID, chunk_ids: Sequence[UUID]) -> int:
     """E12: weight rows still keyed by the deleted item. Must be zero."""
     found = session.scalar(
-        text("SELECT count(*) FROM retrieval_feedback_weights WHERE item_key = ANY(:keys)"),
-        {"keys": _item_keys(item_id, chunk_ids)},
+        text(
+            "SELECT count(*) FROM retrieval_feedback_weights"
+            " WHERE item_key = ANY(:keys) OR item_key LIKE :versions"
+        ),
+        {"keys": _item_keys(item_id, chunk_ids), "versions": _version_keys(item_id)},
     )
     return int(found or 0)
 
