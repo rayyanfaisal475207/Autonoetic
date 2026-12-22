@@ -29,6 +29,7 @@ from autonoetic_contracts.extraction import (
     TemporalValue,
 )
 
+from autonoetic.commitments.owner import UNNAMED_OWNER_CONFIDENCE, owner_named
 from autonoetic.extraction import dates
 from autonoetic.extraction.draft import DocumentKind, DraftClaim, DraftExtraction
 
@@ -493,6 +494,11 @@ def verify_batch(
         components = {"model": commitment.confidence, "span": 1.0}
         owner = commitment.owner if commitment.owner in entities else None
         owner_confidence = commitment.owner_confidence if owner else 0.0
+        if owner and not owner_named(quote.text, entities[owner].name):
+            # The words name nobody ("Someone should...", "We'll..."): keep the model's owner as
+            # a proposal, never as the owner (G4; REQ-4.12-08).
+            owner_confidence = min(owner_confidence, UNNAMED_OWNER_CONFIDENCE)
+            components["owner_unnamed"] = 1.0
         counterparty = commitment.counterparty if commitment.counterparty in entities else None
         due: TemporalValue | None = None
         if commitment.due_text:

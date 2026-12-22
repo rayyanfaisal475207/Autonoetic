@@ -98,3 +98,25 @@ def test_no_reminder_unless_it_is_the_users_own_confirmed_open_commitment() -> N
     # Not confirmed as a commitment, or no longer open.
     assert not reminder_allowed(commitment(confirmation="proposed"), owner_is_self=True)
     assert not reminder_allowed(commitment(status="done"), owner_is_self=True)
+
+
+def test_an_owner_the_words_do_not_name_stays_a_proposal() -> None:
+    """G4 (REQ-4.12-08): "Someone should...", "We'll..." and "The team will..." name nobody."""
+    from autonoetic.commitments.owner import (
+        OWNER_CONFIDENCE_MIN,
+        UNNAMED_OWNER_CONFIDENCE,
+        owner_named,
+    )
+
+    assert UNNAMED_OWNER_CONFIDENCE < OWNER_CONFIDENCE_MIN
+    for quote in (
+        "Someone should book Seminar Room B for the review.",
+        "We'll update the README before the demo.",
+        "The team will demo the billing flow on Friday.",
+    ):
+        assert not owner_named(quote, "Ayesha Malik")
+    assert owner_named("Ayesha will book Seminar Room B.", "Dr. Ayesha Malik")
+    assert owner_named("Ms Malik to send the minutes.", "Ayesha Malik")
+    assert owner_named("I'll send the slides tonight.", "Ali Khan")  # the speaker
+    assert owner_named("Could you book the room?", "Ali Khan")  # the addressee
+    assert not owner_named("Dr. to confirm the room.", "Dr. Nadia Rauf")  # a title is no name

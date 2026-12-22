@@ -9,11 +9,37 @@ one, the first stays recorded and the commitment becomes uncertain: the disagree
 the user rather than decided by whichever came last.
 """
 
+import re
 from uuid import UUID
 
 # At or above this, the text states the owner clearly enough to show it as the owner. The
 # contract leaves the threshold to world-state policy (CommitmentProposal docstring).
 OWNER_CONFIDENCE_MIN = 0.7
+
+# The owner confidence kept when the commitment's own words name nobody (G4): below the
+# threshold, so the commitment is uncertain until the user confirms an owner.
+UNNAMED_OWNER_CONFIDENCE = 0.5
+
+_TITLES = {"dr", "mr", "mrs", "ms", "miss", "prof", "professor", "sir", "madam", "engr"}
+# A first-person singular speaker or an addressee: the text names who acts, though not by name
+# (the sender of "I'll send it", the reader of "Could you book it?").
+_PERSONAL = re.compile(r"\b(i|i'm|i'll|i've|i'd|me|my|mine|myself|you|your|you'll)\b", re.I)
+
+
+def _words(text: str) -> set[str]:
+    return {w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'-]*", text)}
+
+
+def owner_named(quote: str, owner_name: str) -> bool:
+    """Whether the commitment's own words say who acts (REQ-4.12-08: never silently).
+
+    True when a word of the owner's name (not a title) is in the quote, or the quote speaks in
+    the first person singular or to an addressee. "Someone should book the room", "We'll update
+    the README" and "The team will demo it" name nobody, however sure the model is."""
+    if _PERSONAL.search(quote):
+        return True
+    name = {w for w in _words(owner_name) if w not in _TITLES and len(w) > 1}
+    return bool(name & _words(quote))
 
 
 def owner_uncertain(owner_entity_id: UUID | None, owner_confidence: float) -> bool:
