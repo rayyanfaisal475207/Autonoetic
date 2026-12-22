@@ -6,6 +6,20 @@ The goal is to meet the targets that are still open before MVP 3 starts, with ea
 
 **Ownership change (to confirm with Zarsham Waleed).** Under D-18 the model runs are Zarsham's. Here Rayyan builds the fixes in his own modules (R3, R4, R7, R8, R9 code) and also runs the DEV measurements of those fixes through the tunnel, so a fix and its number land together. Zarsham keeps the VAL run (once, at the end), Z5, Z6 and the Z7 sign-off.
 
+## Progress (updated as modules land)
+
+| Module | State | DEV result so far |
+|---|---|---|
+| G0 | done | DEV-01 within Z4's run-to-run spread ([report](../mvp1/eval/reports/gate4-g0-dev-01-smoke/README.md)) |
+| G1 | done | E11 0.158 (6 of 38), commitment F1 0.590: Z4 reproduced ([report](../mvp1/eval/reports/gate4-g1-dev-a/README.md)) |
+| G6 | built | rating keyed to the version rated; E15 to re-measure |
+| G4 | built | owner given where nobody is named 4 → 1; commitment F1 0.590 → 0.617 ([G2 (a)](../mvp1/eval/reports/gate4-g2-dev-a/README.md)); only a person or organization owns a commitment |
+| G2 | built | self-relations refused; course-code and name-prefix aliases; event facts re-anchored to the document's project; one fact per event date; measuring |
+| G5 | built | project by course code or proper name; event dates gathered from the project's documents; E21 to measure |
+| G3 | built | prompt v5 (changed values), measuring on DEV |
+| G8 | built | earlier value never stated as current; to measure |
+| G7, G9 | open | |
+
 ---
 
 ## 1. What is still open
@@ -42,7 +56,8 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 - Z5: DS4 human audit, DS5/DS6 blind double annotation with κ, the `dvc.lock` refresh, tag `datasets-mvp2-v0.1.0`.
 - Z6: Gmail and Drive 7-day expiry and disconnect × 3, `.eml` parity, Drive's 10 MB export limit, the AU1 staging proof, D-13 (staging VM or push recorded as not applicable).
 - Reviews: the MVP 2 wireframes by both members; `0029_identity` and merge/unmerge shown to the supervisor (OI-11); the pillow waiver of 2026-12-23.
-- Team decisions: E04's F1 target; the c022 event binding default; commitments v2 on or off (D-20, after G4); PERF-03 (G9).
+- Team decisions: E04's F1 target; the c022 event binding default; commitments v2 on or off (D-20, after G4); PERF-03 (G9); prompt v5 as the extraction default (G3, after its DEV number).
+- **E21 forbidden claims and REQ-4.12-07 (found 2026-12-23).** REQ-4.12-07 asks for changes "as before-and-after pairs", so a change's text names the earlier value ("Midterm time changed: 14 March → 21 March"). The E21 adapter scores every rendered sentence, the change text included, so each correct change counts as a forbidden claim: 4 of Z4 (b)'s 6. The scorer itself already exempts a change's before value (it checks only `after`). One of the two has to give: the adapter leaves the change text out of the forbidden check, or the brief stops writing the earlier value in the change text. This is a metric decision for Zarsham and the supervisor; this plan changes neither.
 
 ---
 
