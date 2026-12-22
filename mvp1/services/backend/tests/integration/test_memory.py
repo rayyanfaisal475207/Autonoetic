@@ -711,3 +711,29 @@ def test_commitments_v2_store_the_stated_status_and_an_unclear_owner_as_uncertai
     assert prompts == [
         ({"memory-extraction": PROMPT_VERSION, "memory-commitments": "2"}, OWNER_CONFIDENCE_MIN)
     ]
+
+
+def test_a_relation_from_an_entity_to_itself_is_refused(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """G2 (E05): "Dr. Ayesha Malik supervised_by Dr. Ayesha Malik", whether the model names one
+    mention twice or two mentions of one person, is rejected; the real relation is kept."""
+    draft = outline_draft()
+    draft["entities"].append(
+        entity("e4", "Ayesha Malik", "person", "Instructor: Dr. Ayesha Malik.")
+    )
+    draft["claims"] += [
+        claim("e2", "supervised_by", "Instructor: Dr. Ayesha Malik.", object="e2"),
+        claim("e2", "supervised_by", "Instructor: Dr. Ayesha Malik.", object="e4"),
+    ]
+    script.on("CS-401 Machine Learning", draft)
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+
+    assert [v[0] for v in facts(pipe, tenant)[("supervised_by", None)]] == ["Dr. Ayesha Malik"]
+    refused = owner_rows(
+        pipe.db,
+        "SELECT count(*) FROM extraction_proposals WHERE user_id = :u"
+        " AND reject_reason = 'self_relation'",
+        u=tenant.user_id,
+    )[0][0]
+    assert refused == 2

@@ -408,6 +408,23 @@ def _persist_batch(
             )
             rejected += 1
             continue
+        if claim.object_ref and entities[claim.object_ref] == entities[claim.subject_ref]:
+            # "Grace Liu supervised_by Grace Liu": two mentions of one entity, or the model
+            # naming the subject as its own object. A relation needs two entities (G2, E05).
+            _proposal(
+                session,
+                ctx,
+                run.id,
+                "claim",
+                {"subject_ref": claim.subject_ref, "predicate": claim.predicate.value},
+                now,
+                status="rejected",
+                confidence=claim.confidence,
+                decided_by="rule",
+                reject_reason="self_relation",
+            )
+            rejected += 1
+            continue
         claim_authority, claim_reliability = _authority(
             ctx, batch.document_kind, claim.predicate, claim.hearsay
         )
