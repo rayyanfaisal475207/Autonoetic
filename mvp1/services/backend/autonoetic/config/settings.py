@@ -239,7 +239,7 @@ class Settings(BaseSettings):
     # (role cue words, what is not a claim, whole values) and a second example; "4" also asks
     # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their
     # extraction route needs max_tokens 4096 (2048 cuts a long syllabus's reply).
-    extraction_prompt_version: Literal["2", "3", "4"] = "2"
+    extraction_prompt_version: Literal["2", "3", "4", "5"] = "2"
     # Deterministic steps after the extraction model (M9), each selectable so earlier results
     # can be reproduced. All seven are the default since 2026-12-12 (MC8 team decision; claim
     # F1 on DEV 0.568 -> 0.764); AUTONOETIC_EXTRACTION_STEPS='[]' is the MVP 1 behaviour before

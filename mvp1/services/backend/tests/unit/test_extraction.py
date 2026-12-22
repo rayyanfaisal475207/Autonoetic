@@ -275,6 +275,10 @@ def test_extraction_prompt_v3_adds_rules_and_a_second_example_and_v2_is_unchange
     v4 = system(version="4")
     assert "Dates come first" in v4 and "Dates come first" not in v3
     assert "More rules for claims" in v4 and "Example 2." in v4
+    v5 = system(version="5")
+    # G3: v2 and the changed-value section, nothing else.
+    assert v5.startswith(v2) and "Changed values." in v5 and "Changed values." not in v2
+    assert "More rules for claims" not in v5
 
 
 def test_extract_sends_the_selected_prompt_version() -> None:

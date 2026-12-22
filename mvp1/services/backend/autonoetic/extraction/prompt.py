@@ -14,8 +14,8 @@ from autonoetic_contracts.extraction import Predicate
 from autonoetic.llm_gateway.types import Message
 
 PROMPT_ID = "memory-extraction"
-PROMPT_VERSION = "2"  # the default; AUTONOETIC_EXTRACTION_PROMPT_VERSION selects "3" or "4"
-PROMPT_VERSIONS = ("2", "3", "4")
+PROMPT_VERSION = "2"  # the default; AUTONOETIC_EXTRACTION_PROMPT_VERSION selects "3", "4" or "5"
+PROMPT_VERSIONS = ("2", "3", "4", "5")
 
 PREDICATE_GUIDE: dict[Predicate, str] = {
     Predicate.HAS_DEADLINE: "a deadline or milestone date (submission, application, freeze)",
@@ -233,6 +233,42 @@ This document is an email. How to read it:
   agrees to it ("Sure, I'll send them on Friday") is a commitment of its sender."""
 
 
+# v5 (G3, Gate 4): v2 and a section on changed values. 14 of 26 Z4 conflicts had only one
+# source's value stored: a later document that moves a date, a room or a person was read as
+# news about the move, not as the new value of the same fact. The section asks for the new value
+# as a claim keyed like the old one would be: the course or project as subject, the event or the
+# role as qualifier.
+_CHANGES_V5 = """
+
+Changed values. Documents often change something stated before: "the lab viva moves to 9
+December", "the review is now in Hall K instead of Hall J", "Omar Nadeem takes over as release
+captain from Sana Iqbal", "the deadline is postponed to Friday".
+- Give the new value as a claim of its own, with the same predicate you would use if the
+  document only stated it: event_time for a new date or time, event_location for a new room,
+  supervised_by or works_on for the person who now holds a role, has_deadline or due_date for a
+  new deadline.
+- Its subject is the course or project the event or role belongs to (the entity named with
+  the course code or project name), never the room, the hall, the person or the event itself.
+  Its qualifier names the event or the role ("lab viva", "final exam", "release captain",
+  "co-supervisor").
+- The earlier value, when the sentence states it ("instead of Hall J", "from Sana Iqbal"), is
+  not a second claim: give only the new value.
+- A role stated with a person ("Sana Iqbal, release captain"; "Release captain: Sana Iqbal")
+  gives the role as the qualifier of that person's supervised_by or works_on claim.
+Example:
+  [C1] Update: the MA-150 quiz moves to Wednesday 18 November, 10:00, in Studio 7 instead of Room 5.
+  entities: {"ref": "e1", "name": "MA-150", "type": "project", "chunk": "C1", "quote": "MA-150"}
+  claims:
+    {"subject": "e1", "predicate": "event_time", "qualifier": "quiz",
+     "date_text": "Wednesday 18 November, 10:00", "date_iso": "2026-11-18T10:00",
+     "chunk": "C1", "quote":
+     "the MA-150 quiz moves to Wednesday 18 November, 10:00, in Studio 7 instead of Room 5."}
+    {"subject": "e1", "predicate": "event_location", "qualifier": "quiz", "value": "Studio 7",
+     "chunk": "C1", "quote":
+     "the MA-150 quiz moves to Wednesday 18 November, 10:00, in Studio 7 instead of Room 5."}
+(Other required fields are filled in as usual.)"""
+
+
 GLEAN_REQUEST = """Read the document again. List only what it states that is missing from your
 answer above: claims (check every value, email address, room, person and percentage), entities
 and commitments. Keep the refs of entities you already listed; give a new entity a ref that is
@@ -278,6 +314,8 @@ def build_messages(
         system += rules + _EXAMPLE + _EXAMPLE_V3
     else:
         system += _EXAMPLE
+    if version == "5":
+        system += _CHANGES_V5
     if provenance == "email" and email_section == "1":
         system += _EMAIL_SECTION_V1
     body = "\n\n".join(f"[{c.label}]\n{_neutralise(c.text)}" for c in chunks)
