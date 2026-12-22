@@ -84,15 +84,16 @@ roles:
     measured: "Recall@10 0.917 on DEV-01, DEV-02 and VAL-01 (condition C, 03ec949); on dev.3 condition C Recall@10 0.896 / MRR 0.633 (DEV, 48 cases) against bge-m3 0.875 / 0.655 (eval/reports/mvp1-embedder-bge-m3-dev3-v2, a2e31ca)"
     decision:
       # M10 (C1, Z1): the embedder decision. Proposed by zarshamwaleed on 2026-12-13 from the
-      # DEV comparison; rayyanfaisal475207 confirms it (then status: decided).
-      status: proposed
+      # DEV comparison; confirmed by rayyanfaisal475207 on 2026-12-22.
+      status: decided
       choice: keep qwen3-embedding:0.6b
       recorded: 2026-12-13
+      confirmed: 2026-12-22 (rayyanfaisal475207)
       evidence: eval/reports/mvp1-embedder-bge-m3-dev3-v2/README.md (git a2e31ca; nDCG@10 re-scored in eval/reports/mvp1-ndcg-rescore)
       reason: "No meaningful difference on DEV: a case or two of 48, in both directions (condition C Recall@10 0.896 against 0.875, MRR 0.633 against 0.655, nDCG@10 0.654-0.694 against 0.663-0.704; condition B slightly better with bge-m3; Roman Urdu 1.0 for both on 5 cases). Switching needs a re-embed backfill (REQ-4.8-11, ADR 007; REQ-4.3-13)."
       if_changed: re-embed every user's vectors with R5's backfill (autonoetic-admin backfill --store chroma --reembed), switching only once it completes; record the new revision here and in AUTONOETIC_EMBED_MODEL_VERSION
       compare_again: on MVP 2's larger Roman Urdu set
-    open: not on the M5 shortlist; the decision above waits for rayyanfaisal475207's confirmation
+    open: not on the M5 shortlist
 
   reranker:
     champion: null  # bge-reranker-base stays off by default (M5)

@@ -32,7 +32,7 @@ Also carried by C1, already settled:
 |---|---|
 | DEV-01 c022 guard on Qwen | Closed in MVP 1 (2026-12-10, `event_not_in_evidence`) |
 | Real-model run of the MC7 injection suite | Closed in MVP 1: E29 0 of 43 in the record run ([report](../../mvp1/eval/reports/mvp1-record-injection/README.md)). The email fixtures' real-model run belongs to Z4 |
-| Embedder (M10) | **Decision recorded, for Rayyan to confirm**: keep `qwen3-embedding:0.6b` (`376183e`; registry `roles.embeddings.decision`, status `proposed`), from the DEV comparison at `a2e31ca` (condition C Recall@10 0.896 against 0.875 for `bge-m3`, MRR 0.633 against 0.655; no meaningful difference). If the team changes it: re-embed with R5's backfill before switching |
+| Embedder (M10) | **Decided**: keep `qwen3-embedding:0.6b`, proposed in `376183e` and confirmed by Rayyan on 2026-12-22 (registry `roles.embeddings.decision`, status `decided`), from the DEV comparison at `a2e31ca` (condition C Recall@10 0.896 against 0.875 for `bge-m3`, MRR 0.633 against 0.655; no meaningful difference). If the team changes it: re-embed with R5's backfill before switching |
 | F8 hand-off | **Prepared, not signed**: [model-selection-handoff-v1.md](../../mvp1/eval/reports/model-selection-handoff-v1.md). Open human items: RPWC double-scoring, licence sign-off (two rows need a decision: `qwen3-embedding:0.6b`'s missing LICENSE file and "proprietary" wording; `bge-m3`'s metadata-only MIT), the embedder confirmation, Rayyan's hardware row, the sign-off table |
 
 ## What was shown
@@ -80,7 +80,7 @@ Differences not caused by the rule (it fired only in DEV-02 c022): DEV-02 c020 a
 ## Open items (team decisions)
 
 1. **Make `AUTONOETIC_ANSWER_EVENT_BINDING=dates` the default?** For: DEV forbidden claims 0 and shown unsupported 0.039; it removed no correct answer on DEV, VAL-01 or the demonstration; no model call. Against: it fired on one DEV case only, so its reach beyond that class is unproven; VAL-01 did not exercise it.
-2. **Confirm the embedder** (Rayyan): registry `status: proposed` → `decided`.
+2. **Confirm the embedder** (Rayyan): **done 2026-12-22**, registry `status: decided`.
 3. **PERF-03**: one of the measured options, before the briefs.
 4. **F8 human items**: RPWC double-scoring, licence sign-off, Rayyan's hardware row, the hand-off sign-off.
 5. In Z7: the Qwen3.5-9B comparisons (claim F1 on VAL-01 waits for them), then re-accept or close each deviation still open in the MVP 2 readiness record: claim F1 on VAL-01, PERF-03, VAL-01 forbidden claims (class "earlier value in an answer about the present"), shown-answer rate on VAL-01, demonstration step 5.
