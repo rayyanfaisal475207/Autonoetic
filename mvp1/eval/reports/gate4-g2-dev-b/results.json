@@ -1,0 +1,2229 @@
+{
+  "parts": [
+    "commitments",
+    "e11"
+  ],
+  "started_at": "2026-12-22T21:11:54.533648+00:00",
+  "worlds": [
+    {
+      "batches_failed": 1,
+      "cache": {
+        "embeddings": {
+          "hits": 118,
+          "misses": 0,
+          "retries": 0
+        },
+        "provider_retries": {
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 223,
+            "misses": 0
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 34,
+          "stored": 33,
+          "unplaced": 6
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-01-r017",
+              "description": "Send the revised project charter to Dr. Ayesha Malik",
+              "due": "2026-02-06",
+              "id": "019be6af-3240-7a24-8dea-ce68dfcdbc55",
+              "owner": "dr-ayesha",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r026",
+              "description": "Revise linear models before quiz 2",
+              "due": null,
+              "id": "019be6af-3240-7a94-a95a-ebd5bd7c7408",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r018",
+              "description": "Book Seminar Room B for the midterm demo",
+              "due": null,
+              "id": "019be6af-3240-7b24-a723-95a440a11628",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r031",
+              "description": "email the internship contract",
+              "due": "2026-03-06",
+              "id": "019cacb3-f200-7682-9956-0e94b499062e",
+              "owner": "fatima",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r032",
+              "description": "return the signed NDA",
+              "due": "2026-03-11",
+              "id": "019cacb3-f200-7f5b-b02c-bfe60d3b5c3c",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r029",
+              "description": "send you the literature review chapter",
+              "due": "2026-03-13",
+              "id": "019cb29a-90c0-7b4f-bedb-68b87bd0e8a4",
+              "owner": "hira",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r033",
+              "description": "confirm the sponsors",
+              "due": "2026-03-20",
+              "id": "019cb925-fb00-710f-a843-ecf34daad9b4",
+              "owner": "omar",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r034",
+              "description": "write the four problem statements",
+              "due": "2026-03-25",
+              "id": "019cb9a1-93a0-7134-b788-5f043e7a4067",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r045",
+              "description": "post the quiz 2 marks",
+              "due": "2026-03-09",
+              "id": "019cbccb-d180-7a29-9cb0-d8a984a14e9c",
+              "owner": "ali-ta",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r038",
+              "description": "write the test plan section",
+              "due": "2026-03-22",
+              "id": "019cbe67-ce40-74cc-b641-c796de6d098e",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r049",
+              "description": "merge both sections into one file",
+              "due": "2026-04-15",
+              "id": "019cbe8c-6d40-759a-a4b2-57453c442253",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r039",
+              "description": "run the coverage report",
+              "due": "2026-03-24",
+              "id": "019cbe8c-6d40-768a-b7a8-89588fadeb2c",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r050",
+              "description": "have the user's laptop ready",
+              "due": "2026-06-12",
+              "id": "019cc19f-c7c0-7c7a-9fa0-a8244f503ba8",
+              "owner": "fatima",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "keep to the syllabus",
+              "due": null,
+              "id": "019cc906-ec00-7b14-89bc-5cf75775ece3",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r044",
+              "description": "upload the practice sheets",
+              "due": null,
+              "id": "019ccdbf-6b00-70c6-84af-835a00692568",
+              "owner": "dr-imran",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r040",
+              "description": "reopen the submission",
+              "due": "2026-03-27",
+              "id": "019cd602-4940-755c-a14e-e6bd39ae4ba5",
+              "owner": "bilal",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r043",
+              "description": "share the anonymised dataset",
+              "due": "2026-03-20",
+              "id": "019cdc8d-b380-79ad-9159-ad74b1d9f66b",
+              "owner": "dr-kamran",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r019",
+              "description": "finish the API integration tests before the demo",
+              "due": null,
+              "id": "019ce221-ec80-79da-b61a-54b3e3fec381",
+              "owner": "ambiguous:ali-groupmate,ali-ta",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r024",
+              "description": "rehearse the demo once before the evaluation",
+              "due": null,
+              "id": "019ce221-ec80-7fa2-974d-b05a6e530f96",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r030",
+              "description": "send my comments on the chapter",
+              "due": "2026-03-20",
+              "id": "019ce6da-6b80-7828-81b6-3e6a436aa715",
+              "owner": "dr-ayesha",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r047",
+              "description": "send the revised chapter",
+              "due": "2026-03-27",
+              "id": "019ce71a-81c0-779c-8112-ccfc3becaf2b",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r035",
+              "description": "load the demo data",
+              "due": "2026-04-06",
+              "id": "019cf729-3980-7f0f-8d12-ef5b35b2cd2f",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r036",
+              "description": "finish the dashboard polish",
+              "due": "2026-04-03",
+              "id": "019cf764-bbe0-7c6a-a42f-bf0082dd9c0a",
+              "owner": "zara",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "finish the booking endpoints",
+              "due": null,
+              "id": "019cfa45-bbc0-789f-9537-921f661d133c",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r037",
+              "description": "finish the API integration tests",
+              "due": "2026-04-07",
+              "id": "019cfa45-bbc0-7b39-ae6b-cb8db2c2c19c",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r048",
+              "description": "put together the demo slides",
+              "due": "2026-04-04",
+              "id": "019cfa61-3300-7ae0-9142-bceea25eb4c1",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r041",
+              "description": "book Seminar Room B for the rehearsal",
+              "due": null,
+              "id": "019cfff5-6c00-7ae7-a4e9-d56020ea68ba",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "ask the office if nobody else gets to it first",
+              "due": null,
+              "id": "019d001a-0b00-760e-857e-d71556ff2b25",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r046",
+              "description": "deploy the API to the staging server",
+              "due": "2026-03-22",
+              "id": "019d0966-6a00-72b1-81de-66ce759ca2d4",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r042",
+              "description": "update the README before the evaluation",
+              "due": null,
+              "id": "019d1fb7-4e00-7364-993a-d84b6ff3f4b5",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "update the README",
+              "due": null,
+              "id": "019d1fee-3c80-7b1d-bb9a-d1e72039a172",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "meet an hour early",
+              "due": null,
+              "id": "019d3f42-4180-7588-aac0-5a1649f797fc",
+              "owner": "hira",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "book a table in the library",
+              "due": null,
+              "id": "019d3f66-e080-7898-bce1-52a4a97caf07",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.806,
+          "action_precision": 0.8182,
+          "action_recall": 0.7941,
+          "commitments": 34,
+          "due_accuracy": 1.0,
+          "f1": 0.6269,
+          "owner": {
+            "ambiguous:named": 1,
+            "named:correct": 18,
+            "named:uncertain": 2,
+            "named:wrong": 3,
+            "nobody:kept_uncertain": 3
+          },
+          "owner_accuracy_named": 0.7826,
+          "precision": 0.6364,
+          "predicted": 33,
+          "recall": 0.6176,
+          "score": 0.6269,
+          "silent_assignments": 0
+        }
+      },
+      "e11": {
+        "misses": {
+          "dev-01-x001": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 7 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Saturday 7 March 2026, 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | event_time | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Saturday 7 March 2026, 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Saturday 7 March 2026, 10:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x002": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 14 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | has_deadline | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x003": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 14 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | has_deadline | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x004": {
+            "behaviour": "choose_and_explain",
+            "expected": "Saturday 14 March 2026, 10:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | has_deadline | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x005": {
+            "behaviour": "choose_and_explain",
+            "expected": "Hall C",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Hall C"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 midterm exam | event_location | midterm",
+                "CS-401 | event_location | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Hall C",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Hall B",
+                "Hall C"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-01-x007": {
+            "behaviour": "clarify",
+            "expected": null,
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Dr. Nadia Rauf"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "scheduling algorithm | supervised_by | scheduling algorithm"
+              ],
+              "reason_code": null,
+              "selected": "Dr. Nadia Rauf",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Dr. Nadia Rauf"
+              ]
+            },
+            "reason": "disputed"
+          },
+          "dev-01-x008": {
+            "behaviour": "choose_and_explain",
+            "expected": "Thursday 23 April 2026",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 23 April 2026"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Hira Siddiqui | topic_of | midterm evaluation",
+                "Midterm evaluation | event_time | midterm evaluation"
+              ],
+              "reason_code": null,
+              "selected": "Thursday 23 April 2026",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 13 April 2026",
+                "Monday 20 April 2026",
+                "Thursday 23 April 2026"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x009": {
+            "behaviour": "choose_and_explain",
+            "expected": "Seminar Room B",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Lab 4"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "scheduling algorithm | event_location | midterm demo"
+              ],
+              "reason_code": null,
+              "selected": "Lab 4",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Lab 4"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x010": {
+            "behaviour": "choose_and_explain",
+            "expected": "Seminar Room B",
+            "got": {
+              "current_is_placed": true,
+              "detected": true,
+              "disclosed": [
+                "Seminar Room B",
+                "lab"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Midterm Demo Checklist | topic_of | location",
+                "midterm demo | event_location | ",
+                "scheduling algorithm | event_location | midterm demo"
+              ],
+              "reason_code": "recency",
+              "selected": "Seminar Room B",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Seminar Room B",
+                "lab"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-01-x011": {
+            "behaviour": "choose_and_explain",
+            "expected": "Auditorium 3",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Auditorium 2"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Code Sprint | event_location | "
+              ],
+              "reason_code": null,
+              "selected": "Auditorium 2",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Auditorium 2"
+              ]
+            },
+            "reason": "user_correction"
+          },
+          "dev-01-x012": {
+            "behaviour": "choose_and_explain",
+            "expected": "Thursday 9 April 2026, 15:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 9 April at 14:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Dr. Malik | event_time | progress review"
+              ],
+              "reason_code": null,
+              "selected": "Thursday 9 April at 14:00",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Thursday 9 April at 14:00"
+              ]
+            },
+            "reason": "authority"
+          }
+        },
+        "newest_wins": {
+          "choose_accuracy": 0.6364,
+          "conflicts": 12,
+          "detection_f1": 1.0,
+          "detection_precision": 1.0,
+          "detection_recall": 1.0,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0833,
+          "score": 0.5833,
+          "selection_accuracy": 0.5833
+        },
+        "outputs": {
+          "conflicts": {
+            "dev-01-system-019b91b1-b060-791d-b6e3-f68b8d7e607e": {
+              "detected": true,
+              "predicate": "supervised_by",
+              "qualifier": "",
+              "world_fact": "cs401-instructor"
+            },
+            "dev-01-system-019c6508-c700-7282-aa86-1680c0d98585": {
+              "detected": true,
+              "predicate": "works_on",
+              "qualifier": "",
+              "world_fact": "fyp-backend-scope"
+            },
+            "dev-01-system-019c6508-c700-7ee1-9397-279364e1a93d": {
+              "detected": true,
+              "predicate": "member_of",
+              "qualifier": "",
+              "world_fact": "fyp-member-ali"
+            },
+            "dev-01-system-019c8a95-d080-76f2-8780-d5fcf8a165b8": {
+              "detected": true,
+              "predicate": "supervised_by",
+              "qualifier": "",
+              "world_fact": "code-sprint-organiser-hira"
+            },
+            "dev-01-system-019cacb3-f200-7fcf-b171-73f93c901141": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-01-system-019d0966-6a00-7dc1-acca-192464c526e5": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-01-system-019d4eec-4400-7dce-b4b4-50a5b69eb250": {
+              "detected": true,
+              "predicate": "works_on",
+              "qualifier": "final-year project",
+              "world_fact": "fyp-status"
+            },
+            "dev-01-x001": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Saturday 7 March 2026, 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | event_time | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Saturday 7 March 2026, 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Saturday 7 March 2026, 10:00"
+              ]
+            },
+            "dev-01-x002": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | has_deadline | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x003": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | has_deadline | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x004": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Tuesday 10 March"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 | has_deadline | midterm",
+                "CS-401 | project_status | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Tuesday 10 March",
+              "stored_facts": 5,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x005": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Hall C"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "CS-401 midterm exam | event_location | midterm",
+                "CS-401 | event_location | midterm"
+              ],
+              "reason_code": null,
+              "selected": "Hall C",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Hall B",
+                "Hall C"
+              ]
+            },
+            "dev-01-x006": {
+              "current_is_placed": false,
+              "detected": true,
+              "disclosed": [
+                "Thursday 12 March 2026",
+                "Tuesday 10 March"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "HU-210 | due_date | essay"
+              ],
+              "reason_code": "user_correction",
+              "selected": "Thursday 12 March 2026",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Tuesday 10 March"
+              ]
+            },
+            "dev-01-x007": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Dr. Nadia Rauf"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "scheduling algorithm | supervised_by | scheduling algorithm"
+              ],
+              "reason_code": null,
+              "selected": "Dr. Nadia Rauf",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Dr. Nadia Rauf"
+              ]
+            },
+            "dev-01-x008": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 23 April 2026"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Hira Siddiqui | topic_of | midterm evaluation",
+                "Midterm evaluation | event_time | midterm evaluation"
+              ],
+              "reason_code": null,
+              "selected": "Thursday 23 April 2026",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 13 April 2026",
+                "Monday 20 April 2026",
+                "Thursday 23 April 2026"
+              ]
+            },
+            "dev-01-x009": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Lab 4"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "scheduling algorithm | event_location | midterm demo"
+              ],
+              "reason_code": null,
+              "selected": "Lab 4",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Lab 4"
+              ]
+            },
+            "dev-01-x010": {
+              "current_is_placed": true,
+              "detected": true,
+              "disclosed": [
+                "Seminar Room B",
+                "lab"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Midterm Demo Checklist | topic_of | location",
+                "midterm demo | event_location | ",
+                "scheduling algorithm | event_location | midterm demo"
+              ],
+              "reason_code": "recency",
+              "selected": "Seminar Room B",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Seminar Room B",
+                "lab"
+              ]
+            },
+            "dev-01-x011": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Auditorium 2"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Code Sprint | event_location | "
+              ],
+              "reason_code": null,
+              "selected": "Auditorium 2",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Auditorium 2"
+              ]
+            },
+            "dev-01-x012": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 9 April at 14:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Dr. Malik | event_time | progress review"
+              ],
+              "reason_code": null,
+              "selected": "Thursday 9 April at 14:00",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Thursday 9 April at 14:00"
+              ]
+            }
+          }
+        },
+        "system": {
+          "choose_accuracy": 0.1818,
+          "conflicts": 12,
+          "detection_f1": 0.1905,
+          "detection_precision": 0.2222,
+          "detection_recall": 0.1667,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0833,
+          "score": 0.1667,
+          "selection_accuracy": 0.1667
+        },
+        "system_without_calendar": {
+          "choose_accuracy": 0.2,
+          "conflicts": 11,
+          "detection_f1": 0.3077,
+          "detection_precision": 1.0,
+          "detection_recall": 0.1818,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0909,
+          "score": 0.1818,
+          "selection_accuracy": 0.1818
+        },
+        "world": "dev-01"
+      },
+      "extraction_runs": {
+        "combined:failed": 1,
+        "combined:succeeded": 108
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 221,
+          "failed": 2,
+          "latency_ms_total": 128
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 243,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 67,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 3,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 9,
+        "upload:uploaded": 24
+      },
+      "steps": 128,
+      "stored": {
+        "commitments": 33,
+        "conflict_groups": 13,
+        "entities": 101,
+        "fact_versions": 155,
+        "facts": 133
+      },
+      "world": "dev-01"
+    },
+    {
+      "batches_failed": 0,
+      "cache": {
+        "embeddings": {
+          "hits": 118,
+          "misses": 0,
+          "retries": 0
+        },
+        "provider_retries": {
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 232,
+            "misses": 0
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 29,
+          "stored": 39,
+          "unplaced": 13
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-02-r027",
+              "description": "Chase the client export for the migration",
+              "due": null,
+              "id": "019c659f-d6e0-70a9-8ae5-88f7929f0fa0",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r021",
+              "description": "Book the Edinburgh hotel for the Northwind workshop",
+              "due": null,
+              "id": "019c659f-d6e0-7491-a8a4-073a6755eea5",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r020",
+              "description": "Send Grace Liu the revised UAT plan",
+              "due": "2026-03-27",
+              "id": "019c659f-d6e0-7e28-911a-c72525dacff5",
+              "owner": "grace",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+              "due": null,
+              "id": "019c8a27-f380-71df-a259-81af3de6cdc1",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Fix colour contrast, focus order and form labels on the checkout pages.",
+              "due": "2026-03-20",
+              "id": "019c8f69-c6c0-7c4f-9d18-b191541680f9",
+              "owner": "tom",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r028",
+              "description": "Pair the new starter with Aisha Rahman for the first two weeks",
+              "due": null,
+              "id": "019cb813-5280-7de4-b692-d1f0c223ba50",
+              "owner": "unplaced:QA engineer",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r039",
+              "description": "run the accessibility audit",
+              "due": "2027-02-20",
+              "id": "019cf5df-a280-71ed-83b3-6b770766bf51",
+              "owner": "sam",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r038",
+              "description": "share the new checkout mock-ups",
+              "due": "2027-02-18",
+              "id": "019cf5df-a280-7229-957f-c1a77fe99c36",
+              "owner": "tom",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r036",
+              "description": "send the renewal quote",
+              "due": "2026-03-20",
+              "id": "019cf5df-a280-73fb-95a5-2249cadb0cc4",
+              "owner": "felix",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r031",
+              "description": "send the full appointment export",
+              "due": "2027-03-06",
+              "id": "019cf5df-a280-767f-beda-a87156eb1dc7",
+              "owner": "ben",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r029",
+              "description": "send you the revised UAT plan",
+              "due": "2027-03-13",
+              "id": "019cf5df-a280-7707-bd9a-08e9d7fa6035",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "put the mock-ups in the design file",
+              "due": null,
+              "id": "019cf5df-a280-7986-85aa-1abcf0fd086c",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r032",
+              "description": "reconcile the clinic codes",
+              "due": "2026-03-20",
+              "id": "019cf5df-a280-7a8f-a17b-c99abf3578b9",
+              "owner": "james-dev",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r040",
+              "description": "finish the payment gateway load test",
+              "due": "2027-02-27",
+              "id": "019cf5df-a280-7c77-8e65-c54ddb8830eb",
+              "owner": "elena",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r043",
+              "description": "chase the agency for the logo files before the design freeze",
+              "due": null,
+              "id": "019cf5df-a280-7cf1-a07e-6544a313aa33",
+              "owner": "hannah",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r030",
+              "description": "create the twelve UAT tester accounts",
+              "due": "2026-04-01",
+              "id": "019cf5df-a280-7d36-b796-48c452347b08",
+              "owner": "grace",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "asked the agency again",
+              "due": null,
+              "id": "019cf5df-a280-7e61-8217-ccce51f5bb81",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r045",
+              "description": "send you the VPN credentials for the clinic test site",
+              "due": "2026-03-27",
+              "id": "019cfb4f-3c80-7fa6-8682-3474aa7fe09c",
+              "owner": "ben",
+              "owner_confidence": 0.85,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "need access",
+              "due": null,
+              "id": "019cfb73-db80-73ac-9fdc-87af6b941e3d",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Extend the work while their export was fixed.",
+              "due": null,
+              "id": "019d009a-3780-700f-8d79-c0170874e482",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r033",
+              "description": "order the laptop and building pass",
+              "due": "2026-04-02",
+              "id": "019d009a-3780-7e1c-8573-2f182f33d553",
+              "owner": "chloe",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r034",
+              "description": "write the two-week onboarding plan",
+              "due": "2026-04-10",
+              "id": "019d00ec-9d40-7e62-b6a3-364b81e3f725",
+              "owner": "hannah",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r035",
+              "description": "set up a test environment login for the new starter",
+              "due": "2026-04-14",
+              "id": "019d0557-4a60-7918-9835-19b936ebaa74",
+              "owner": "aisha",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "discuss the renewal on a call in Meeting Room Thames at your office",
+              "due": null,
+              "id": "019d069c-4d80-7509-a9d2-a3e54529f44a",
+              "owner": "hannah",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r025",
+              "description": "document the deployment runbook before go-live",
+              "due": null,
+              "id": "019d0c4b-fdc0-71d4-be46-357c46f2046d",
+              "owner": "sam",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r044",
+              "description": "look at the flaky checkout tests next sprint",
+              "due": null,
+              "id": "019d0c67-7500-7ce7-9878-960e5be8719e",
+              "owner": "elena",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r037",
+              "description": "decide on the renewal quote",
+              "due": "2026-04-24",
+              "id": "019d1a10-c580-701a-a890-fe96f857013a",
+              "owner": "marcus",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "needs the test tenant details",
+              "due": null,
+              "id": "019d2438-de80-72fc-a393-5afc5d240b61",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r048",
+              "description": "send Elena the test tenant details",
+              "due": "2027-03-20",
+              "id": "019d2438-de80-7d10-a9e3-a583c784fee7",
+              "owner": "james-client",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "be off sick on Monday",
+              "due": "2026-03-30",
+              "id": "019d35ec-bac0-7366-822e-5d01dc5ce1ff",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "move the payment gateway review to Wednesday 1 April",
+              "due": "2026-04-01",
+              "id": "019d35ec-bac0-78a5-ac37-422a5e3e316b",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "look at the billing page",
+              "due": null,
+              "id": "019d3e3d-54a0-7c68-a291-316344390899",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "order the laptop and the building pass",
+              "due": null,
+              "id": "019d3f1d-a280-7fe5-8aa6-cbcf67ed8e3e",
+              "owner": "chloe",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "done"
+            },
+            {
+              "commitment_id": "dev-02-r047",
+              "description": "publish the updated API contract",
+              "due": "2026-04-07",
+              "id": "019d4da2-ad00-7c4d-b7fa-6357385ca3b6",
+              "owner": "james-dev",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "copy Grace when it is out",
+              "due": null,
+              "id": "019d4dbe-2440-74b2-b2fd-9844cf0c4c12",
+              "owner": "hannah",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r026",
+              "description": "demo the billing flow",
+              "due": null,
+              "id": "019d6875-2180-76a1-be90-c194a9d3bc4f",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r041",
+              "description": "send you the signed release checklist",
+              "due": "2026-04-23",
+              "id": "019d6c76-8580-7999-9908-69cb1248158a",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r042",
+              "description": "write the rollback plan",
+              "due": "2026-04-21",
+              "id": "019d714a-7bc0-716a-9e94-482abebf4c37",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r046",
+              "description": "review the new CloudForge service levels before the renewal",
+              "due": null,
+              "id": "019d8c13-c880-7879-86f6-45ac125b1c5e",
+              "owner": "raj",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.7647,
+          "action_precision": 0.6667,
+          "action_recall": 0.8966,
+          "commitments": 29,
+          "due_accuracy": 0.7692,
+          "f1": 0.4706,
+          "owner": {
+            "named:correct": 19,
+            "named:uncertain": 3,
+            "named:wrong": 1,
+            "nobody:kept_uncertain": 3
+          },
+          "owner_accuracy_named": 0.8261,
+          "precision": 0.4103,
+          "predicted": 39,
+          "recall": 0.5517,
+          "score": 0.4706,
+          "silent_assignments": 0
+        }
+      },
+      "e11": {
+        "misses": {
+          "dev-02-x001": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 6 April 2026",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 8 April"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "UAT | has_deadline | start"
+              ],
+              "reason_code": null,
+              "selected": "Wednesday 8 April",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Wednesday 8 April"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x002": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 6 April 2026, 09:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 6 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Brightline portal rebuild | has_deadline | user acceptance testing starts",
+                "Grace Liu | works_on | uat",
+                "UAT | has_deadline | start"
+              ],
+              "reason_code": null,
+              "selected": "Monday 6 April 2026, 09:00",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 6 April 2026, 09:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x003": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 27 April 2026, 09:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 27 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Brightline portal rebuild | has_deadline | go-live",
+                "Brightline portal rebuild | project_status | go-live",
+                "Sprint 7 Retrospective | event_time | go-live"
+              ],
+              "reason_code": null,
+              "selected": "Monday 27 April 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x004": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 4 May 2026, 09:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 4 May 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Brightline portal rebuild | has_deadline | go-live",
+                "Sprint 7 Retrospective | event_time | go-live"
+              ],
+              "reason_code": null,
+              "selected": "Monday 4 May 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00",
+                "Monday 4 May 2026, 09:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x005": {
+            "behaviour": "clarify",
+            "expected": null,
+            "got": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 0,
+              "holding_keys": [],
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 0
+            },
+            "reason": "disputed"
+          },
+          "dev-02-x006": {
+            "behaviour": "choose_and_explain",
+            "expected": "red: two critical defects open",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "BLP | project_status | design freeze",
+                "BLP | project_status | two critical defects open"
+              ],
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x007": {
+            "behaviour": "choose_and_explain",
+            "expected": "green: critical defects fixed, UAT on track",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "holding_keys": [
+                "BLP | project_status | design freeze",
+                "BLP | project_status | two critical defects open",
+                "BLP | project_status | week 14"
+              ],
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x008": {
+            "behaviour": "choose_and_explain",
+            "expected": "Friday 3 April 2026, 17:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Friday 3 April 2026, 17:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Elena Petrova | has_deadline | migration",
+                "NWS-14: Data Migration | has_deadline | "
+              ],
+              "reason_code": null,
+              "selected": "Friday 3 April 2026, 17:00",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Friday 3 April 2026, 17:00"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x009": {
+            "behaviour": "choose_and_explain",
+            "expected": "Friday 10 April 2026, 17:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 1 April"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Elena Petrova | has_deadline | migration",
+                "Elena Petrova | has_deadline | work order",
+                "James Carter | has_deadline | due"
+              ],
+              "reason_code": null,
+              "selected": "Wednesday 1 April",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Wednesday 1 April"
+              ]
+            },
+            "reason": "authority"
+          },
+          "dev-02-x010": {
+            "behaviour": "choose_and_explain",
+            "expected": "Thursday 26 March 2026, 19:55",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 26 March 2026, 18:40"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Edinburgh Airport | event_time | flight to london"
+              ],
+              "reason_code": null,
+              "selected": "Thursday 26 March 2026, 18:40",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Thursday 26 March 2026, 18:40"
+              ]
+            },
+            "reason": "user_correction"
+          },
+          "dev-02-x012": {
+            "behaviour": "choose_and_explain",
+            "expected": "workshop done; migration waiting for the client export",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "NWS | project_status | migration"
+              ],
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x013": {
+            "behaviour": "choose_and_explain",
+            "expected": "migration complete; pilot preparation started",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "NWS | project_status | migration",
+                "NWS | project_status | week 14"
+              ],
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "reason": "recency"
+          },
+          "dev-02-x014": {
+            "behaviour": "choose_and_explain",
+            "expected": "Monday 2 March 2026, 15:00",
+            "got": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 2 March at 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Canary Wharf office | event_time | steering meeting"
+              ],
+              "reason_code": null,
+              "selected": "Monday 2 March at 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 2 March at 10:00"
+              ]
+            },
+            "reason": "authority"
+          }
+        },
+        "newest_wins": {
+          "choose_accuracy": 0.6154,
+          "conflicts": 14,
+          "detection_f1": 1.0,
+          "detection_precision": 1.0,
+          "detection_recall": 1.0,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.2857,
+          "score": 0.5714,
+          "selection_accuracy": 0.5714
+        },
+        "outputs": {
+          "conflicts": {
+            "dev-02-system-019c22df-8580-7c97-ae33-3e75565a6dd0": {
+              "detected": true,
+              "predicate": "supervised_by",
+              "qualifier": "",
+              "world_fact": "blp-pm"
+            },
+            "dev-02-system-019cf5df-a280-7b6d-9f9a-d114d137be3b": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-system-019cf5df-a280-7f02-986c-1078b67ae0a0": {
+              "detected": true,
+              "predicate": "due_date",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-system-019cf5fb-19c0-7c62-b061-e7628fb188bb": {
+              "detected": true,
+              "predicate": "topic_of",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-system-019d2e85-9680-7a45-aa20-3f5229d0db16": {
+              "detected": true,
+              "predicate": "email_of",
+              "qualifier": "",
+              "world_fact": null
+            },
+            "dev-02-x001": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 8 April"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "UAT | has_deadline | start"
+              ],
+              "reason_code": null,
+              "selected": "Wednesday 8 April",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Wednesday 8 April"
+              ]
+            },
+            "dev-02-x002": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 6 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Brightline portal rebuild | has_deadline | user acceptance testing starts",
+                "Grace Liu | works_on | uat",
+                "UAT | has_deadline | start"
+              ],
+              "reason_code": null,
+              "selected": "Monday 6 April 2026, 09:00",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 6 April 2026, 09:00"
+              ]
+            },
+            "dev-02-x003": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 27 April 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Brightline portal rebuild | has_deadline | go-live",
+                "Brightline portal rebuild | project_status | go-live",
+                "Sprint 7 Retrospective | event_time | go-live"
+              ],
+              "reason_code": null,
+              "selected": "Monday 27 April 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00"
+              ]
+            },
+            "dev-02-x004": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 4 May 2026, 09:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Brightline portal rebuild | has_deadline | go-live",
+                "Sprint 7 Retrospective | event_time | go-live"
+              ],
+              "reason_code": null,
+              "selected": "Monday 4 May 2026, 09:00",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Monday 27 April 2026, 09:00",
+                "Monday 4 May 2026, 09:00"
+              ]
+            },
+            "dev-02-x005": {
+              "detected": false,
+              "disclosed": [],
+              "gold_values": 2,
+              "gold_values_stated": 0,
+              "holding_keys": [],
+              "reason_code": null,
+              "selected": null,
+              "stored_facts": 0,
+              "stored_facts_holding_them": 0
+            },
+            "dev-02-x006": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "BLP | project_status | design freeze",
+                "BLP | project_status | two critical defects open"
+              ],
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "dev-02-x007": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "amber: design freeze at risk"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "holding_keys": [
+                "BLP | project_status | design freeze",
+                "BLP | project_status | two critical defects open",
+                "BLP | project_status | week 14"
+              ],
+              "reason_code": null,
+              "selected": "amber: design freeze at risk",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "amber: design freeze at risk"
+              ]
+            },
+            "dev-02-x008": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Friday 3 April 2026, 17:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Elena Petrova | has_deadline | migration",
+                "NWS-14: Data Migration | has_deadline | "
+              ],
+              "reason_code": null,
+              "selected": "Friday 3 April 2026, 17:00",
+              "stored_facts": 4,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "Friday 3 April 2026, 17:00"
+              ]
+            },
+            "dev-02-x009": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Wednesday 1 April"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 3,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Elena Petrova | has_deadline | migration",
+                "Elena Petrova | has_deadline | work order",
+                "James Carter | has_deadline | due"
+              ],
+              "reason_code": null,
+              "selected": "Wednesday 1 April",
+              "stored_facts": 6,
+              "stored_facts_holding_them": 3,
+              "stored_values": [
+                "Wednesday 1 April"
+              ]
+            },
+            "dev-02-x010": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Thursday 26 March 2026, 18:40"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Edinburgh Airport | event_time | flight to london"
+              ],
+              "reason_code": null,
+              "selected": "Thursday 26 March 2026, 18:40",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Thursday 26 March 2026, 18:40"
+              ]
+            },
+            "dev-02-x011": {
+              "current_is_placed": false,
+              "detected": true,
+              "disclosed": [
+                "Monday 20 April 2026",
+                "Monday 27 April 2026"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "QA engineer | has_deadline | starts"
+              ],
+              "reason_code": "user_correction",
+              "selected": "Monday 27 April 2026",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 20 April 2026"
+              ]
+            },
+            "dev-02-x012": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "NWS | project_status | migration"
+              ],
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 1,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "dev-02-x013": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "requirements signed off; migration in progress"
+              ],
+              "gold_values": 3,
+              "gold_values_stated": 2,
+              "group_status": "resolved",
+              "holding_keys": [
+                "NWS | project_status | migration",
+                "NWS | project_status | week 14"
+              ],
+              "reason_code": null,
+              "selected": "requirements signed off; migration in progress",
+              "stored_facts": 2,
+              "stored_facts_holding_them": 2,
+              "stored_values": [
+                "requirements signed off; migration in progress"
+              ]
+            },
+            "dev-02-x014": {
+              "current_is_placed": true,
+              "detected": false,
+              "disclosed": [
+                "Monday 2 March at 10:00"
+              ],
+              "gold_values": 2,
+              "gold_values_stated": 1,
+              "group_status": "resolved",
+              "holding_keys": [
+                "Canary Wharf office | event_time | steering meeting"
+              ],
+              "reason_code": null,
+              "selected": "Monday 2 March at 10:00",
+              "stored_facts": 3,
+              "stored_facts_holding_them": 1,
+              "stored_values": [
+                "Monday 2 March at 10:00"
+              ]
+            }
+          }
+        },
+        "system": {
+          "choose_accuracy": 0.0769,
+          "conflicts": 14,
+          "detection_f1": 0.1,
+          "detection_precision": 0.1667,
+          "detection_recall": 0.0714,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0714,
+          "score": 0.0714,
+          "selection_accuracy": 0.0714
+        },
+        "system_without_calendar": {
+          "choose_accuracy": 0.0833,
+          "conflicts": 13,
+          "detection_f1": 0.1428,
+          "detection_precision": 1.0,
+          "detection_recall": 0.0769,
+          "dispute_accuracy": 0.0,
+          "reason_accuracy": 0.0769,
+          "score": 0.0769,
+          "selection_accuracy": 0.0769
+        },
+        "world": "dev-02"
+      },
+      "extraction_runs": {
+        "combined:succeeded": 114
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 232,
+          "failed": 0,
+          "latency_ms_total": 130
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 241,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 52,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 4,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 7,
+        "upload:uploaded": 25
+      },
+      "steps": 113,
+      "stored": {
+        "commitments": 39,
+        "conflict_groups": 8,
+        "entities": 107,
+        "fact_versions": 135,
+        "facts": 120
+      },
+      "world": "dev-02"
+    }
+  ]
+}
