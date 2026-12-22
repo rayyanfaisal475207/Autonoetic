@@ -95,6 +95,23 @@ def test_grounding_checks_numbers_dates_labels_and_currency() -> None:
     assert check_claim(old, package, include_history=True).supported
 
 
+def test_an_earlier_value_is_never_stated_as_the_present_one() -> None:
+    """G8 (VAL-01 c009, c024, c025): citing the current and the superseded version, the answer
+    may give the earlier date only as an earlier one."""
+    package = _package()
+    as_current = AnswerClaim(text="The midterm is on Saturday 7 March 2026.", evidence=["E1", "E2"])
+    check = check_claim(as_current, package, include_history=False)
+    assert check.reason == "earlier_value_as_current"
+    marked = AnswerClaim(
+        text="It was originally on 7 March and is now on Saturday 14 March 2026.",
+        evidence=["E1", "E2"],
+    )
+    assert check_claim(marked, package, include_history=False).supported
+    now = AnswerClaim(text="It is on Saturday 14 March 2026.", evidence=["E1", "E2"])
+    assert check_claim(now, package, include_history=False).supported
+    assert check_claim(as_current, package, include_history=True).supported
+
+
 def test_an_exam_question_is_not_answered_from_the_weekly_class() -> None:
     """DEV-01 c022: the class room (Room 1.02) is not where the final exam is."""
     question = "Which room is the HU-210 final exam in?"

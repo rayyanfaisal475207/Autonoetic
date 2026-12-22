@@ -7,6 +7,10 @@ Deterministic checks (always):
   in the cited evidence;
 * every month or weekday named in the claim appears in the cited evidence;
 * a claim that rests only on superseded evidence is unsupported for a current question;
+* for a current question, a number, month or weekday that only a claim's superseded evidence
+  states is an earlier value: the claim must say so ("was", "originally", "no longer", "moved
+  from", ...), or it is unsupported, so an answer about the present never states the earlier
+  value as current (G8; VAL-01 c009, c024, c025);
 * when the question asks about an exam or a quiz, the cited evidence must mention one: a room
   or time stated for the weekly class never answers where or when the exam is;
 * with event binding on (``AUTONOETIC_ANSWER_EVENT_BINDING=dates``), a date or time answering a
@@ -216,6 +220,29 @@ def _numbers(value: str) -> set[str]:
     return out
 
 
+# Words that say a value is an earlier one, not the present one.
+_EARLIER = re.compile(
+    r"\b(was|were|originally|previously|earlier|formerly|no longer|used to|had been|"
+    r"moved from|changed from|instead of|replaced|superseded|before (?:it|the) (?:was )?"
+    r"(?:moved|changed))\b",
+    re.I,
+)
+
+
+def states_earlier_value_as_current(claim: AnswerClaim, cited: list[EvidenceItem]) -> bool:
+    """The claim states a number or date name only superseded evidence gives, without saying
+    that it is an earlier value."""
+    old = [i for i in cited if i.candidate.meta.get("claim_status") == "superseded"]
+    current = [i for i in cited if i.candidate.meta.get("claim_status") != "superseded"]
+    if not old or not current or _EARLIER.search(claim.text):
+        return False
+    current_text = " ".join(f"{i.source} {i.text}" for i in current)
+    numbers, names = _numbers(current_text), {m.lower() for m in _NAMES.findall(current_text)}
+    return any(n not in numbers for n in _numbers(claim.text)) or any(
+        m.lower() not in names for m in _NAMES.findall(claim.text)
+    )
+
+
 def check_claim(
     claim: AnswerClaim,
     package: EvidencePackage,
@@ -241,6 +268,8 @@ def check_claim(
         i.candidate.meta.get("claim_status") == "superseded" for i in cited
     ):
         return ClaimCheck(claim, False, "superseded_evidence")
+    if not include_history and states_earlier_value_as_current(claim, cited):
+        return ClaimCheck(claim, False, "earlier_value_as_current")
     if question and any(not kind.search(evidence_text) for kind in event_kinds(question)):
         return ClaimCheck(claim, False, "event_not_in_evidence")
     if question and event_binding == "dates" and unbound_date(claim, cited, question):
