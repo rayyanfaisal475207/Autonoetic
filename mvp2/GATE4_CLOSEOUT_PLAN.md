@@ -12,13 +12,13 @@ The goal is to meet the targets that are still open before MVP 3 starts, with ea
 |---|---|---|
 | G0 | done | DEV-01 within Z4's run-to-run spread ([report](../mvp1/eval/reports/gate4-g0-dev-01-smoke/README.md)) |
 | G1 | done | E11 0.158 (6 of 38), commitment F1 0.590: Z4 reproduced ([report](../mvp1/eval/reports/gate4-g1-dev-a/README.md)) |
+| G2 | built, measured | E11 0.158 → **0.289** (DEV-01 0.167 → 0.583) ([G2 (c)](../mvp1/eval/reports/gate4-g2g5-dev-v2/README.md)); the rest are values on another subject no rule can move safely and second-source values never extracted |
+| G3 | measured | prompt v5: E11 0.184, commitment F1 0.595, no clear gain; v2 stays ([report](../mvp1/eval/reports/gate4-g3-dev-v5/README.md)) |
+| G4 | built, measured | commitment F1 0.590 → **0.637**, silent assignments 0, owner accuracy where named 0.831 |
+| G5 | built, measuring | E21 correctness 0.042 → **0.223**, change recall 0.2 → 0.5; project state's other facts measured next; all 12 forbidden claims are REQ-4.12-07 change text (§1.3); brief p95 55 s from two slow briefs, cause being traced |
 | G6 | built | rating keyed to the version rated; E15 to re-measure |
-| G4 | built | owner given where nobody is named 4 → 1; commitment F1 0.590 → 0.617 ([G2 (a)](../mvp1/eval/reports/gate4-g2-dev-a/README.md)); only a person or organization owns a commitment |
-| G2 | built | self-relations refused; course-code and name-prefix aliases; event facts re-anchored to the document's project; one fact per event date; measuring |
-| G5 | built | project by course code or proper name; event dates gathered from the project's documents; E21 to measure |
-| G3 | built | prompt v5 (changed values), measuring on DEV |
-| G8 | built | earlier value never stated as current; to measure |
-| G7 | diagnosed: no code | the missed pairs are name-only on one side, which REQ-4.8-03 forbids auto-merging (see §1.3) |
+| G7 | diagnosed: no code | the missed pairs are name-only on one side, which REQ-4.8-03 forbids auto-merging (§1.3) |
+| G8 | built | earlier value never stated as current; to measure with the answers part |
 | G9 | open | |
 
 ---
