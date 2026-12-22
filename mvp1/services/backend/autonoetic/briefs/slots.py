@@ -176,21 +176,27 @@ def event_facts(
     The qualifier, when the fact has none, is the event's name, so the label says which."""
     rows = session.execute(
         text(
-            "SELECT f.id, v.id, f.predicate, coalesce(f.qualifier_key, lower(s.display_name)),"
+            # The project's source items first, then only their facts, each set computed once:
+            # filtering every fact through the sub-query took 19-70 s on DEV (G5).
+            "WITH items AS MATERIALIZED ("
+            "   SELECT DISTINCT e2.source_item_id FROM facts f2"
+            "   JOIN fact_version_evidence fe2 ON fe2.fact_version_id = f2.current_version_id"
+            "   JOIN evidence e2 ON e2.id = fe2.evidence_id"
+            "   WHERE entity_canonical_id(f2.subject_entity_id) = :p AND fe2.role = 'supports'),"
+            " versions AS MATERIALIZED ("
+            "   SELECT DISTINCT fe.fact_version_id FROM fact_version_evidence fe"
+            "   JOIN evidence e ON e.id = fe.evidence_id"
+            "   WHERE fe.role = 'supports'"
+            "   AND e.source_item_id IN (SELECT source_item_id FROM items))"
+            " SELECT f.id, v.id, f.predicate, coalesce(f.qualifier_key, lower(s.display_name)),"
             " coalesce(v.value_display, ''), v.value, v.valid_until, v.confidence,"
             " v.stale_after, v.created_at"
-            " FROM facts f JOIN fact_versions v ON v.id = f.current_version_id"
+            " FROM versions c JOIN fact_versions v ON v.id = c.fact_version_id"
+            " JOIN facts f ON f.current_version_id = v.id"
             " JOIN entities s ON s.id = entity_canonical_id(f.subject_entity_id)"
             " WHERE s.entity_type IN ('event', 'task') AND s.status = 'active'"
             " AND f.predicate = ANY(CAST(:preds AS text[]))"
             " AND retrieval_eligible('fact_version', v.id, :purpose, false, :now)"
-            " AND EXISTS (SELECT 1 FROM fact_version_evidence fe"
-            "   JOIN evidence e ON e.id = fe.evidence_id"
-            "   WHERE fe.fact_version_id = v.id AND fe.role = 'supports'"
-            "   AND e.source_item_id IN (SELECT e2.source_item_id FROM facts f2"
-            "     JOIN fact_version_evidence fe2 ON fe2.fact_version_id = f2.current_version_id"
-            "     JOIN evidence e2 ON e2.id = fe2.evidence_id"
-            "     WHERE entity_canonical_id(f2.subject_entity_id) = :p AND fe2.role = 'supports'))"
             " ORDER BY f.predicate, 4, v.created_at, v.id"
         ),
         {
