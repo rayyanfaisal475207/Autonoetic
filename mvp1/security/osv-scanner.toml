@@ -421,3 +421,8 @@ reason = "no fixed orjson release exists: every version up to the latest, 3.13.0
 id = "GHSA-x24x-6cph-g679"  # orjson 3.13.0: dumps() heap overflow closing nested arrays
 ignoreUntil = 2027-02-12
 reason = "no fixed orjson release exists: every version up to the latest, 3.13.0, is affected (advisories published 2026-12-08 and 2026-12-10). Not used by our code; a transitive dependency of chromadb-client, which encodes our requests to our own Chroma server (document text and embeddings from user uploads, so dumps() does see user text) and decodes that server's replies. Upgrade with uv lock --upgrade-package orjson as soon as a fixed release ships; short expiry so CI checks again"
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"  # pillow 13.0.0 (CVE-2026-137940): ImageMath integer division and modulo can trigger a hardware exception
+ignoreUntil = 2027-02-22
+reason = "no fixed pillow release exists: every version up to the latest, 13.0.0, is affected (advisory published 2026-12-22). Not reachable: pillow is only a dependency of reportlab, which the world generator uses to render the synthetic dataset PDFs; the backend, mock providers and eval do not import pillow or reportlab, and nothing in the repository calls ImageMath. Upgrade with uv lock --upgrade-package pillow as soon as a fixed release ships; short expiry so CI checks again"
