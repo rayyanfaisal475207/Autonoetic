@@ -37,6 +37,8 @@ _FOLD = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-
 _TITLES = re.compile(r"^(?:dr|prof|mr|mrs|ms|miss|sir|madam)\.?\s+", re.I)
 _STOP = {"the", "a", "an", "of", "for"}
 HEARSAY_FACTOR = 0.9
+# Who can own a commitment: a person, or an organization ("Brightline will send the export").
+_OWNER_TYPES = frozenset({EntityType.PERSON, EntityType.ORGANIZATION})
 DEFAULT_ENTITY_CONFIDENCE = 0.9
 REPAIRED_EVIDENCE_FACTOR = 0.9  # the name was found without the model's quote
 
@@ -493,6 +495,9 @@ def verify_batch(
             continue
         components = {"model": commitment.confidence, "span": 1.0}
         owner = commitment.owner if commitment.owner in entities else None
+        if owner and entities[owner].entity_type not in _OWNER_TYPES:
+            # "Book Seminar Room B": the room is the object, not the owner (G4).
+            owner = None
         owner_confidence = commitment.owner_confidence if owner else 0.0
         if owner and not owner_named(quote.text, entities[owner].name):
             # The words name nobody ("Someone should...", "We'll..."): keep the model's owner as

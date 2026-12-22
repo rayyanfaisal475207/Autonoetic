@@ -215,6 +215,28 @@ def test_commitment_owner_and_due_are_only_kept_when_supported() -> None:
     assert commitment.due is None
 
 
+def test_only_a_person_or_an_organization_owns_a_commitment() -> None:
+    """G4: DEV-01's "Book Seminar Room B" came back with the room as its owner."""
+    hall = {"ref": "e2", "name": "Hall B", "type": "project", "chunk": "C1", "quote": QUOTE}
+    result = _verify(
+        _draft(
+            entities=[CS401, hall],
+            commitments=[
+                {
+                    "description": "Book Hall B",
+                    "owner": "e2",
+                    "chunk": "C1",
+                    "quote": QUOTE,
+                    "confidence": 0.9,
+                    "owner_confidence": 0.9,
+                }
+            ],
+        )
+    )
+    [commitment] = result.commitments
+    assert commitment.owner_ref is None and commitment.owner_confidence == 0.0
+
+
 # --- prompt and batching -----------------------------------------------------------------------------
 
 
