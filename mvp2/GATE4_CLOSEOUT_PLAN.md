@@ -175,6 +175,7 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 
 - **Order of work** (each measured on DEV-01 and DEV-02, and on DEV-03 as the persona not tuned on; VAL once at G9):
   1. **Done:** roles step, from a list of role words to the layout (label before a person) plus DS2's document subject (`d47ad4f`).
+  1b. **Done:** two checks on type and place (a date is not a status, topic or title; a to-do's details are the to-do's): DEV pooled 0.792 → **0.797**, value pass 0.772 → 0.791, no correct claim lost; the value pass stays off.
   2. **`project_status` and `topic_of` by the model:** DEV-03's largest misses (6 and 13). A focused second call for the value predicates raised recall before (0.687 → 0.779) but tripled false positives ([value pass](../mvp1/eval/reports/mvp1-extraction-qwen-v2-valuepass-dev3/README.md)). Next: the same call with the verifier's checks on its claims (located quote, a subject the document names, not inside a commitment), measured for precision first.
   3. **Open phrase lists to the model or the data model, where an existing call can carry it:**
      - **Question time scope:** the planner's history phrasings stay as the fast path, and the sufficiency judge's existing call also returns whether the question is about the present, an earlier value or the history. No added call, no added latency (PERF-03).

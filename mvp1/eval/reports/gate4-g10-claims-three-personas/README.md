@@ -45,6 +45,23 @@ The fix (`d47ad4f`): a working role takes the document's subject. A person after
 
 `topic_of` 13 (what a document or item is about: "a churn model on the course dataset"), `project_status` 6 ("Status: map layer delayed; data feed ready"), `supervised_by` 5, `works_on` 4, `event_location` 2, `email_of` 1. These are about meaning, which is the model's part of the design: next steps in [the plan's G10](../../../../mvp2/GATE4_CLOSEOUT_PLAN.md).
 
+## 4b. Two checks on type and place, and the value pass again (replays, no model call)
+
+The value pass (one more call for the value predicates, [not adopted in MVP 1](../mvp1-extraction-qwen-v2-valuepass-dev3/README.md)) was replayed from its saved drafts with today's steps. Its false positives were grouped, and two groups have a reason that holds for any document:
+
+- **A date is not a status, topic or title** ("Monday 6 April 2026, 09:00" as a `project_status`): a check on the value's type.
+- **A to-do's details are the to-do's** ("Seminar Room B" from "Book Seminar Room B for the midterm demo"): a word or place claim whose quote lies inside a commitment's quote is dropped. Dates are kept (M11 makes an email's commitment due dates due-date claims).
+
+A third group, the document's own heading as `project_title`, has no such rule: the gold marks the StudySync proposal's first line as its title, so a heading rule would drop a correct claim.
+
+| Drafts, DEV-01 + DEV-02 pooled | Before | With the checks |
+|---|---|---|
+| Record (no value pass) | 0.792 (118 / 17 / 45) | **0.797** (118 / 15 / 45), P 0.887 |
+| Value pass | 0.772 (134 / 50 / 29) | 0.791 (134 / 42 / 29), P 0.761, R 0.822 |
+| DEV-03 (no value pass) | 0.667 | 0.667 |
+
+No correct claim is lost. The value pass's recall (0.822) is the highest measured, but most of its remaining false positives are topics the gold does not mark, a matter of judgment, so it stays off: 0.791 against 0.797 without it.
+
 ## 5. Runs not counted
 
 The DEV-01 and DEV-02 model runs of this session lost 8 and 7 documents to the tunnel (`provider_error`, 35 and 28 retries) and are not measurements. Their files are not kept here.
