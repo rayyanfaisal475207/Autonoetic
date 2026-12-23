@@ -307,6 +307,23 @@ def test_event_binding_reads_headings_rows_acronyms_and_the_shared_context() -> 
     )
 
 
+def test_event_binding_ignores_how_a_question_about_a_change_is_put() -> None:
+    # "How has it changed over time" and "before it last changed" say which value is wanted,
+    # not what it is for: a question naming only the document's subject still takes its dates.
+    for asked in (
+        "When does Harbor start, and how has it changed over time?",
+        "When did Harbor start, before it last changed?",
+        "When was Harbor originally meant to start?",
+    ):
+        assert _bound("Tuesday 3 March 2026, 10:00.", asked) == (True, None), asked
+    # The words do not unbind a date stated for something else.
+    asked = "When do the Harbor push notifications launch, and how has it changed?"
+    assert _bound("The beta opens on Tuesday 3 March 2026, 10:00.", asked) == (
+        False,
+        "date_for_other_event",
+    )
+
+
 def test_event_binding_binds_a_fact_to_its_qualifier_not_its_subject() -> None:
     def fact_package(question: str):  # type: ignore[no-untyped-def]
         meta = {

@@ -88,6 +88,10 @@ _FRAME_WORDS = (
     "start starts started starting begin begins began beginning end ends ended ending finish "
     "finishes finished due happen happens happening held hold take takes place scheduled "
     "schedule goes going open opens close closes come comes coming deadline "
+    # How a question about a change is put ("how has it changed over time", "before it last
+    # changed", "originally"): these say which value is wanted, not what it is for.
+    "change changes changed changing over before after since ever originally previously "
+    "earlier formerly moved move moves updated "
     "kab din tareekh baje waqt hai hain hoga hogi ki ka ke ko se kis kya mein"
 )
 _FRAME = frozenset(_FRAME_WORDS.split())
