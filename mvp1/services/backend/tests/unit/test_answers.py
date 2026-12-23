@@ -183,6 +183,68 @@ def test_an_earlier_value_is_never_stated_as_the_present_one() -> None:
     assert check_claim(as_current, package, include_history=True).supported
 
 
+def test_a_document_value_the_user_corrected_is_never_the_present_one() -> None:
+    """G11 (DEV-02 f012): the itinerary still says 18:40 after the user corrected the flight to
+    19:55; a claim quoting the itinerary's time is not the present value, unless it says so."""
+    corrected = fact(
+        2, "Edinburgh Airport — flight to london event time: Thursday 26 March 2026, 19:55"
+    )
+    corrected.meta.update(
+        subject="Edinburgh Airport",
+        qualifier="flight to london",
+        value="Thursday 26 March 2026, 19:55",
+        former_values=["Thursday 26 March 2026, 18:40"],
+    )
+    itinerary = chunk(
+        1,
+        "Item | When | Where\n"
+        "Flight to Edinburgh | Tuesday 24 March 2026, 07:15 | London Heathrow\n"
+        "Flight to London | Thursday 26 March 2026, 18:40 | Edinburgh Airport",
+    )
+    package = build_package([itinerary, corrected], plan("When is my flight back to London?"))
+
+    def check(text: str, *evidence: str):  # type: ignore[no-untyped-def]
+        return check_claim(AnswerClaim(text=text, evidence=list(evidence)), package,
+                           include_history=False)  # fmt: skip
+
+    stale = check("The itinerary lists the flight as Thursday 26 March 2026 at 18:40.", "E1")
+    assert stale.reason == "replaced_value_as_current"
+    assert check("The flight is on Thursday 26 March 2026 at 19:55.", "E2").supported
+    # another row of the same document, and the earlier value said as earlier, still pass
+    assert check("The flight to Edinburgh is on Tuesday 24 March 2026 at 07:15.", "E1").supported
+    assert check("It was 18:40 on Thursday 26 March 2026; you moved it to 19:55.", "E1", "E2")
+    # a history question may give it
+    history = check_claim(
+        AnswerClaim(text="It was at 18:40.", evidence=["E1"]), package, include_history=True
+    )
+    assert history.supported
+
+
+def test_a_work_address_question_is_not_answered_with_a_personal_one() -> None:
+    """G11 (DEV-02 c106, DEV-03 c106): the person's other address is not what was asked."""
+    package = build_package(
+        [
+            chunk(1, "From: Omar Haddad <omar.haddad@quarry.example.org>"),
+            chunk(2, "From: Omar Haddad <omar.h.home@mailbox.example.net>, from home today"),
+        ],
+        plan("What is Omar Haddad's work email address?"),
+    )
+
+    def check(question: str, text: str, label: str) -> str | None:
+        claim = AnswerClaim(text=text, evidence=[label])
+        return check_claim(claim, package, include_history=False, question=question).reason
+
+    work = "What is Omar Haddad's work email address?"
+    assert check(work, "His work email is omar.haddad@quarry.example.org.", "E1") is None
+    extra = "He also has a personal email address: omar.h.home@mailbox.example.net."
+    assert check(work, extra, "E2") == "other_kind_than_asked"
+    # asked the other way round, or with no kind named, both pass
+    assert check("What is Omar's personal email?", extra, "E2") is None
+    assert check("Which email addresses does Omar use?", extra, "E2") is None
+    # a work question that is not about a contact detail is left alone
+    assert check("Where is the office party?", "It is at home.", "E2") is None
+
+
 def test_an_exam_question_is_not_answered_from_the_weekly_class() -> None:
     """DEV-01 c022: the class room (Room 1.02) is not where the final exam is."""
     question = "Which room is the HU-210 final exam in?"
@@ -585,7 +647,7 @@ def test_a_tie_group_at_the_cutoff_is_completed_before_the_cut() -> None:
 
 
 def test_the_entailment_judge_gets_its_evidence_in_one_delimited_block() -> None:
-    from autonoetic.answers.grounding import JUDGE_PROMPT_VERSION, check_claims
+    from autonoetic.answers.grounding import ENTAILMENT_SYSTEMS, JUDGE_PROMPT_VERSION, check_claims
     from autonoetic.llm_gateway import CallContext
 
     package = build_package(
@@ -608,7 +670,8 @@ def test_the_entailment_judge_gets_its_evidence_in_one_delimited_block() -> None
     ((_, messages, _),) = gateway._adapters["local"].requests  # type: ignore[attr-defined]
     system = next(m.content for m in messages if m.content.startswith("For each claim"))
     (user,) = [m.content for m in messages if m.role == "user"]
-    assert "between <evidence> tags" in system and JUDGE_PROMPT_VERSION == "4"
+    assert "between <evidence> tags" in system and JUDGE_PROMPT_VERSION == "5"
+    assert "only against the items it cites" in ENTAILMENT_SYSTEMS["5"]
     # one block, opened first; every cited item inside it, once; no source text escapes it
     assert user.count("<evidence>") == 1 and user.count("</evidence>") == 1
     assert user.startswith("<evidence>\n[E1] ")

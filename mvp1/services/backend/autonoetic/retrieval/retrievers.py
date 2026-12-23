@@ -141,7 +141,10 @@ _FACT_SELECT = (
     "SELECT v.id, f.predicate, coalesce(f.qualifier_key, ''), e.display_name,"
     " v.value_display,"
     " v.claim_status, v.source_authority, v.verification, v.stale_after, v.created_by,"
-    " f.group_status, f.id, f.claim_key FROM fact_versions v JOIN facts f ON f.id = v.fact_id"
+    " f.group_status, f.id, f.claim_key,"
+    " ARRAY(SELECT o.value_display FROM fact_versions o WHERE o.fact_id = f.id"
+    " AND o.claim_status = 'superseded' AND o.value_display IS NOT NULL ORDER BY o.created_at)"
+    " FROM fact_versions v JOIN facts f ON f.id = v.fact_id"
     " JOIN entities e ON e.id = entity_canonical_id(f.subject_entity_id)"
     " WHERE v.claim_status = ANY(:s)"
 )
@@ -169,6 +172,7 @@ def _fact_candidate(row: Any, plan: QueryPlan, retriever: str) -> tuple[int, Can
         group,
         fact_id,
         claim_key,
+        former,
     ) = row
     terms = set(plan.terms)
     about = f"{subject} {qualifier} {predicate.replace('_', ' ')}"
@@ -189,6 +193,9 @@ def _fact_candidate(row: Any, plan: QueryPlan, retriever: str) -> tuple[int, Can
         "group_status": group,
         "fact_id": str(fact_id),
         "claim_key": claim_key,
+        # the values this fact held before (a document's value the user corrected, an
+        # earlier deadline): an answer about the present must not state them as current
+        "former_values": [str(f) for f in former or [] if f != value],
     }
     about_text = f"{qualifier + ' ' if qualifier else ''}{predicate.replace('_', ' ')}"
     label = f"{subject} — {about_text}: {value}"

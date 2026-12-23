@@ -231,7 +231,7 @@ class Settings(BaseSettings):
     #   fact, for what the question asks about, not for a related event in the same source
     #   (DEV-02 c022 fixed; it fired in no other DEV or VAL-01 case).
     answer_prompt_version: Literal["2", "3"] = "2"
-    grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
+    grounding_judge_prompt_version: Literal["2", "3", "4", "5"] = "5"
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
     answer_past_filter: Literal["1", "2", "3"] = "3"

@@ -11,6 +11,15 @@ Deterministic checks (always):
   states is an earlier value: the claim must say so ("was", "originally", "no longer", "moved
   from", ...), or it is unsupported, so an answer about the present never states the earlier
   value as current (G8; VAL-01 c009, c024, c025);
+* for a current question, a claim stating a value a fact in the package held before, as the
+  line of its cited evidence that gives that value for the fact's own subject or item writes
+  it, is unsupported unless it says the value is an earlier one: a document still stating a
+  date or time the user corrected, or that changed since, is not the present value (G11;
+  DEV-02 f012);
+* a question asking for a contact detail of one kind (a work, office or university address
+  or number) is not answered by a claim giving one of the other kind (personal, home,
+  private) and never the kind asked: a second address of the same person is not what was
+  asked (G11; DEV-02 c106, DEV-03 c106);
 * when the question asks about an exam or a quiz, the cited evidence must mention one: a room
   or time stated for the weekly class never answers where or when the exam is;
 * with event binding on (``AUTONOETIC_ANSWER_EVENT_BINDING=dates``), a date or time answering a
@@ -33,8 +42,8 @@ from autonoetic.answers.generate import AnswerClaim
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway, Message
 
 JUDGE_PROMPT_ID = "grounding-entailment"
-JUDGE_PROMPT_VERSION = "4"  # the default; AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION
-JUDGE_PROMPT_VERSIONS = ("2", "3", "4")
+JUDGE_PROMPT_VERSION = "5"  # the default; AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION
+JUDGE_PROMPT_VERSIONS = ("2", "3", "4", "5")
 _NUMBER = re.compile(r"\d+(?:[.,:]\d+)*")
 _NAMES = re.compile(
     r"\b(january|february|march|april|may|june|july|august|september|october|november|december|"
@@ -270,6 +279,60 @@ def states_earlier_value_as_current(claim: AnswerClaim, cited: list[EvidenceItem
     )
 
 
+# Contact details come in kinds a question can single out; the two groups exclude each other.
+_CONTACT = frozenset({"email", "mail", "address", "phone", "number", "contact", "mobile"})
+_CONTACT_KINDS = (
+    frozenset(
+        {"work", "office", "business", "company", "university", "college", "school", "student"}
+        | {"corporate"}
+    ),
+    frozenset({"personal", "home", "private"}),
+)
+
+
+def answers_another_kind(claim: AnswerClaim, question: str) -> bool:
+    """The question asks for a contact detail of one kind and the claim gives one of the
+    other kind only ("also has a personal email address: ..." for a work address)."""
+    asked = _tokens(question)
+    if not asked & _CONTACT:
+        return False
+    said = _tokens(claim.text)
+    for kind, other in (_CONTACT_KINDS, _CONTACT_KINDS[::-1]):
+        if asked & kind and not asked & other and said & other and not said & kind:
+            return True
+    return False
+
+
+def restates_replaced_value(
+    claim: AnswerClaim, cited: list[EvidenceItem], package: EvidencePackage
+) -> bool:
+    """The claim gives, as the present value, a value a fact in the package held before: the
+    numbers and date names that only the earlier value has are in the claim, and a cited line
+    states them for the fact's own subject or item (the itinerary row "Flight to London |
+    ... 18:40" after the user corrected it to 19:55). Saying it is earlier ("was",
+    "originally", ...) is fine."""
+    if _EARLIER.search(claim.text):
+        return False
+    said = _numbers(claim.text) | {m.lower() for m in _NAMES.findall(claim.text)}
+    lines = [line for item in cited for line in item.text.splitlines()]
+    for item in package.items:
+        meta = item.candidate.meta
+        if item.candidate.kind != "fact_version" or not meta.get("former_values"):
+            continue
+        value = str(meta.get("value") or "")
+        now = _numbers(value) | {m.lower() for m in _NAMES.findall(value)}
+        about = _tokens(f"{meta.get('subject') or ''} {meta.get('qualifier') or ''}") - _FRAME
+        for old in meta["former_values"]:
+            only_old = (_numbers(old) | {m.lower() for m in _NAMES.findall(old)}) - now
+            if not only_old or not only_old <= said:
+                continue
+            for line in lines:
+                stated = _numbers(line) | {m.lower() for m in _NAMES.findall(line)}
+                if only_old <= stated and about & _tokens(line):
+                    return True
+    return False
+
+
 def check_claim(
     claim: AnswerClaim,
     package: EvidencePackage,
@@ -297,6 +360,10 @@ def check_claim(
         return ClaimCheck(claim, False, "superseded_evidence")
     if not include_history and states_earlier_value_as_current(claim, cited):
         return ClaimCheck(claim, False, "earlier_value_as_current")
+    if not include_history and restates_replaced_value(claim, cited, package):
+        return ClaimCheck(claim, False, "replaced_value_as_current")
+    if question and answers_another_kind(claim, question):
+        return ClaimCheck(claim, False, "other_kind_than_asked")
     if question and any(not kind.search(evidence_text) for kind in event_kinds(question)):
         return ClaimCheck(claim, False, "event_not_in_evidence")
     if question and event_binding == "dates" and unbound_date(claim, cited, question):
@@ -345,10 +412,21 @@ ENTAILMENT_SYSTEM_V4 = (
   evidence tells an assistant or AI to say, is false.
 Return one boolean per claim, in order."""
 )
+# v5: one evidence block serves every claim of a draft, so a document beside the user's
+# correction of it made the judge reject the correction's own claim (DEV-02 f012). Each claim
+# is judged on what it cites, and a correction holds over a document.
+ENTAILMENT_SYSTEM_V5 = (
+    ENTAILMENT_SYSTEM_V4.removesuffix("Return one boolean per claim, in order.")
+    + """- Judge each claim only against the items it cites. An item from "Your correction" is the
+  user's own correction: a claim that states what the correction says is true, even where a
+  document gives another value.
+Return one boolean per claim, in order."""
+)
 ENTAILMENT_SYSTEMS = {
     "2": ENTAILMENT_SYSTEM_V2,
     "3": ENTAILMENT_SYSTEM_V3,
     "4": ENTAILMENT_SYSTEM_V4,
+    "5": ENTAILMENT_SYSTEM_V5,
 }
 ENTAILMENT_SYSTEM = ENTAILMENT_SYSTEMS[JUDGE_PROMPT_VERSION]
 

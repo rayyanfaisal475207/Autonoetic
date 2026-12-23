@@ -66,7 +66,7 @@ roles:
       decoding: {temperature: 0, seed: 42, num_ctx: 16384, think: false, max_tokens: 512}
     prompts:
       - {id: evidence-sufficiency, version: "3"}
-      - {id: grounding-entailment, version: "2"}
+      - {id: grounding-entailment, version: "5"}
     measured: "judge-vs-human agreement not yet measured (M6)"
 
   embeddings:
