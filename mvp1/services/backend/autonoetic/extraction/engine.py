@@ -15,6 +15,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
+from autonoetic_contracts.extraction import Predicate
+
 from autonoetic.extraction.commitment_dates import add_commitment_dates
 from autonoetic.extraction.commitments import (
     COMMITMENTS_PROMPT_ID,
@@ -197,6 +199,11 @@ def shown_text(chunk: ChunkText) -> str:
     return text
 
 
+# The value pass's claims that are kept. Its project titles are left out: on DEV it gave 1
+# right and 10 wrong (document headings), while the main answer gets titles right (G10).
+VALUE_KEPT = frozenset(VALUE_PREDICATES) - {Predicate.PROJECT_TITLE}
+
+
 def _value_pass(
     gateway: LlmGateway,
     ctx: CallContext,
@@ -220,7 +227,7 @@ def _value_pass(
     claims = [
         c
         for c in extra.claims
-        if c.predicate in VALUE_PREDICATES and c.value and not c.date_text and c.object is None
+        if c.predicate in VALUE_KEPT and c.value and not c.date_text and c.object is None
     ]
     used = {c.subject for c in claims}
     known = {e.ref for e in draft.entities}

@@ -326,6 +326,14 @@ def test_the_value_pass_adds_only_value_claims_and_their_entities() -> None:
                 },
                 {
                     "subject": "e1",
+                    "predicate": "project_title",
+                    "value": "Loom guild plan",
+                    "chunk": "C1",
+                    "quote": "Loom guild plan.",
+                    "confidence": 0.9,
+                },
+                {
+                    "subject": "e1",
                     "predicate": "event_time",
                     "date_text": "a term",
                     "chunk": "C1",
@@ -377,7 +385,7 @@ def test_the_value_pass_adds_only_value_claims_and_their_entities() -> None:
     assert [c.value_display for c in verification.claims] == [
         "warp prep and natural dyes",
         "€20 a term",
-    ]  # the date claim, the commitment and the unused entity are not taken
+    ]  # the title (G10), the date claim, the commitment and the unused entity are not taken
     assert verification.commitments == [] and [e.ref for e in verification.entities] == ["e1"]
     system = stub.requests[-1][1][1].content  # after the gateway's schema instruction
     assert "e1 (organization): Loom guild" in system and "topic_of" in system
