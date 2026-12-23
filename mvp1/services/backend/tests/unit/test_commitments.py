@@ -142,3 +142,17 @@ def test_a_report_a_need_or_a_state_is_not_a_commitment() -> None:
         "Hassan will send it",
     ):
         assert not not_an_intention(text), text
+
+
+def test_an_item_on_the_users_own_list_reads_as_theirs_unless_a_group_acts() -> None:
+    from autonoetic.commitments.owner import own_list_item
+
+    assert own_list_item("Book a library study room for the DS-630 project")
+    assert own_list_item("Pair the new starter with Aisha Rahman for the first two weeks")
+    for text in (
+        "We need to tidy the lab",
+        "The team will demo it",
+        "Someone should book it",
+        "They'll send the export",
+    ):
+        assert not own_list_item(text), text

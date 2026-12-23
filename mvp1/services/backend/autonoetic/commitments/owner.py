@@ -20,6 +20,24 @@ OWNER_CONFIDENCE_MIN = 0.7
 # threshold, so the commitment is uncertain until the user confirms an owner.
 UNNAMED_OWNER_CONFIDENCE = 0.5
 
+# An item on the user's own list (a ``personal`` document: their notes, plans or to-do list) that
+# names no owner is the user's: "Book a library study room" on their to-do list (G4; DEV-01..03
+# todo-list). At the threshold, so it shows as theirs; like every commitment it waits for the
+# user's confirmation.
+OWN_LIST_CONFIDENCE = 0.75
+_GROUP = re.compile(
+    r"\b(we|we'll|we're|us|our|team|group|everyone|everybody|someone|somebody|anyone|they|"
+    r"they'll|he|she|he'll|she'll)\b",
+    re.I,
+)
+
+
+def own_list_item(quote: str) -> bool:
+    """Whether an ownerless commitment in the user's own document reads as the user's own: it
+    names no group, nobody else as the one who acts, and no indefinite someone."""
+    return not _GROUP.search(quote)
+
+
 _TITLES = {"dr", "mr", "mrs", "ms", "miss", "prof", "professor", "sir", "madam", "engr"}
 # A first-person singular speaker or an addressee: the text names who acts, though not by name
 # (the sender of "I'll send it", the reader of "Could you book it?").

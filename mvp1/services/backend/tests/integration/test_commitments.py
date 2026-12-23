@@ -389,3 +389,33 @@ def test_no_outbound_call_and_no_third_party_is_ever_told(
         u=tenant.user_id,
     )
     assert after == before
+
+
+def test_an_ownerless_item_on_the_users_own_list_is_theirs(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """G4 (DEV-01..03 todo-list): "Book a library study room" on the user's own to-do list names
+    no owner, so it is the user's, still waiting for their confirmation. A group's item on the
+    same list ("We need to tidy the lab") stays unclear."""
+    book = "- Book a library study room for the DS-630 project"
+    tidy = "- We need to tidy the lab before Friday"
+    script.on(
+        "To do",
+        {
+            "document_kind": "personal",
+            "entities": [],
+            "claims": [],
+            "commitments": [
+                _commitment("Book a library study room", book, None, 0.0),
+                _commitment("Tidy the lab", tidy, None, 0.0),
+            ],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, f"To do\n{book}\n{tidy}\n", "todo.txt")
+    shown = listed(client)
+    room = shown["Book a library study room"]
+    assert (room["state"], room["owner"]["is_self"], room["uncertain"]) == ("mine", True, False)
+    assert room["confirmation"] == "proposed"
+    lab = shown["Tidy the lab"]
+    assert (lab["state"], lab["owner"], lab["uncertain"]) == ("owner_unclear", None, True)

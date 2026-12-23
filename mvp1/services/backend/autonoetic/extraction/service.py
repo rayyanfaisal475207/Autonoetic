@@ -33,7 +33,7 @@ from autonoetic_contracts.ids import uuid7
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from autonoetic.commitments.owner import OWNER_CONFIDENCE_MIN
+from autonoetic.commitments.owner import OWN_LIST_CONFIDENCE, OWNER_CONFIDENCE_MIN, own_list_item
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
     AgentRun,
@@ -73,7 +73,7 @@ from autonoetic.identity.normalize import name_block_key, normalize_email
 from autonoetic.identity.resolver import resolve_mention
 from autonoetic.llm_gateway import CallContext, LlmGateway, Outcome
 from autonoetic.memory.commitments import upsert_commitment
-from autonoetic.memory.entities import project_by_code, resolve_entity
+from autonoetic.memory.entities import project_by_code, resolve_entity, self_entity
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunSpec, RunUsage, Steps, finish_run, start_run
 from autonoetic.safety.injection import injected_spans
@@ -585,17 +585,26 @@ def _persist_batch(
 
     for commitment in batch.commitments:
         evidence_id = _evidence(session, ctx, commitment.evidence, authority, reliability, now)
+        owner_id = entities.get(commitment.owner_ref) if commitment.owner_ref else None
+        owner_confidence = commitment.owner_confidence
+        if (
+            owner_id is None
+            and batch.document_kind == DocumentKind.PERSONAL
+            and own_list_item(commitment.evidence.text)
+        ):
+            owner_id = self_entity(session, ctx.user_id, now).id
+            owner_confidence = OWN_LIST_CONFIDENCE
         row = upsert_commitment(
             session,
             user_id=ctx.user_id,
             description=commitment.description,
-            owner_entity_id=entities.get(commitment.owner_ref) if commitment.owner_ref else None,
+            owner_entity_id=owner_id,
             counterparty_entity_id=entities.get(commitment.counterparty_ref)
             if commitment.counterparty_ref
             else None,
             due=commitment.due,
             confidence=commitment.confidence,
-            owner_confidence=commitment.owner_confidence,
+            owner_confidence=owner_confidence,
             evidence_id=evidence_id,
             extraction_run_id=run.id,
             now=now,
