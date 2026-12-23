@@ -383,8 +383,8 @@ class Reader:
         }
         return mapped, versions
 
-    def world_value(self, world_fact: str, version: StoredVersion) -> str:
-        """The world statement a stored version states, else its own text."""
+    def world_statement(self, world_fact: str, version: StoredVersion) -> str | None:
+        """The world statement of ``world_fact`` a stored version states, if any."""
         for place in version.places:
             if world_fact not in self.places.facts_at(place):
                 continue
@@ -392,8 +392,32 @@ class Reader:
                 if place.source in statement.stated_in and agrees(
                     statement, version.value, version.display
                 ):
-                    return statement.display
-        return version.display or ""
+                    return str(statement.display)
+        return None
+
+    def world_value(self, world_fact: str, version: StoredVersion) -> str:
+        """The world statement a stored version states, else its own text."""
+        stated = self.world_statement(world_fact, version)
+        return stated if stated is not None else version.display or ""
+
+
+def fact_to_correct(
+    world_fact: str,
+    mapped: dict[UUID, str],
+    versions: list[StoredVersion],
+    states_it: Callable[[StoredVersion], bool],
+) -> UUID | None:
+    """The stored fact the user corrects for ``world_fact``: of the stored facts that stand for
+    it, one with a version stating one of its values first, then the one with most versions.
+
+    One line can give several stored facts the same evidence ("Flight to London | Thursday 26
+    March 2026, 18:40 | Edinburgh Airport" gives the flight's time and its place). The user
+    correcting the flight's time corrects the fact that shows the time, not the place."""
+    counts = Counter(v.fact_id for v in versions if mapped.get(v.fact_id) == world_fact)
+    if not counts:
+        return None
+    stating = {v.fact_id for v in versions if v.fact_id in counts and states_it(v)}
+    return sorted(counts, key=lambda f: (f not in stating, -counts[f], str(f)))[0]
 
 
 # --- the replay ---------------------------------------------------------------------------
@@ -453,10 +477,14 @@ class RealReplay(IdentityReplay):
         assert self.user_id is not None  # noqa: S101 - set by start()
         with tenant_transaction(self.stack.engines.app, self.user_id) as session:
             mapped, versions = self.reader.fact_map(session)
-        counts = Counter(v.fact_id for v in versions if mapped.get(v.fact_id) == fact_id)
-        if not counts:
+        stored = fact_to_correct(
+            fact_id,
+            mapped,
+            versions,
+            lambda v: self.reader.world_statement(fact_id, v) is not None,
+        )
+        if stored is None:
             return "no_fact"
-        stored = sorted(counts.items(), key=lambda kv: (-kv[1], str(kv[0])))[0][0]
         response = self.client.post(
             f"/api/v1/memory/facts/{stored}/corrections",
             json={"value": step["corrected_value"], "note": "world timeline correction"},

@@ -406,3 +406,23 @@ def test_the_default_waits_cover_two_minutes_of_tunnel_drops() -> None:
     from autonoetic_eval.mvp2.model_cache import RETRY_WAIT_S
 
     assert sum(RETRY_WAIT_S) >= 120
+
+
+def test_a_correction_goes_to_the_stored_fact_that_shows_the_corrected_value() -> None:
+    """G9 (DEV-02 f012): the flight's time and its place came from one itinerary line; the
+    correction of the time went to the place, the lower ID, and 18:40 stayed current."""
+    from uuid import UUID
+
+    from autonoetic_eval.mvp2.real_model import StoredVersion, fact_to_correct
+
+    place, time = UUID(int=1), UUID(int=2)
+    versions = [
+        StoredVersion(UUID(int=11), place, "Edinburgh Airport", "Edinburgh Airport", []),
+        StoredVersion(UUID(int=12), time, "2026-03-26T18:40", "Thursday 26 March 2026, 18:40", []),
+    ]
+    mapped = {place: "flight-back", time: "flight-back"}
+    shows_time = {UUID(int=12)}
+    assert fact_to_correct("flight-back", mapped, versions, lambda v: v.id in shows_time) == time
+    # with no version stating the value, the old order: most versions, then the ID
+    assert fact_to_correct("flight-back", mapped, versions, lambda v: False) == place
+    assert fact_to_correct("other", mapped, versions, lambda v: True) is None
