@@ -156,3 +156,14 @@ def test_an_item_on_the_users_own_list_reads_as_theirs_unless_a_group_acts() -> 
         "They'll send the export",
     ):
         assert not own_list_item(text), text
+
+
+def test_who_acts_on_a_list_item_and_in_an_email() -> None:
+    from autonoetic.commitments.owner import begins_with, speaker_promise
+
+    assert begins_with("Ali: finish the backend", "Ali Khan")
+    assert begins_with("- Dr. Malik to sign the form", "Dr. Ayesha Malik")
+    assert not begins_with("Send the charter to Dr. Ayesha Malik", "Dr. Ayesha Malik")
+    assert speaker_promise("I will run the coverage report by Tuesday")
+    assert speaker_promise("I'll send it tonight")
+    assert not speaker_promise("Sara will send the quote, I think")

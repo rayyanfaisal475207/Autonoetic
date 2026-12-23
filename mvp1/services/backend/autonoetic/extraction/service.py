@@ -30,10 +30,16 @@ from autonoetic_contracts.extraction import (
     Predicate,
 )
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
-from autonoetic.commitments.owner import OWN_LIST_CONFIDENCE, OWNER_CONFIDENCE_MIN, own_list_item
+from autonoetic.commitments.owner import (
+    OWN_LIST_CONFIDENCE,
+    OWNER_CONFIDENCE_MIN,
+    begins_with,
+    own_list_item,
+    speaker_promise,
+)
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
     AgentRun,
@@ -301,6 +307,22 @@ def _identifiers(name: str, email: str | None) -> frozenset[str]:
     if address:
         found.add(f"email:{address}")
     return frozenset(found)
+
+
+def _own_text_sender(session: Session, ctx: _Context, offset: int) -> UUID | None:
+    """The person who sent this email, when ``offset`` is in the message's own text (not a
+    forwarded block) and the message has exactly one sender that is a person's own mailbox."""
+    if not ctx.origins or any(o.forwarded and o.start <= offset < o.end for o in ctx.origins):
+        return None
+    senders = session.scalars(
+        text(
+            "SELECT DISTINCT entity_canonical_id(a.entity_id) FROM entity_aliases a"
+            " WHERE a.source_item_id = :item AND a.origin = 'observation'"
+            " AND a.role = 'sender' AND NOT a.is_role_account"
+        ),
+        {"item": ctx.item_id},
+    ).all()
+    return senders[0] if len(senders) == 1 else None
 
 
 def _persist_batch(
@@ -587,21 +609,37 @@ def _persist_batch(
         evidence_id = _evidence(session, ctx, commitment.evidence, authority, reliability, now)
         owner_id = entities.get(commitment.owner_ref) if commitment.owner_ref else None
         owner_confidence = commitment.owner_confidence
-        if (
-            owner_id is None
-            and batch.document_kind == DocumentKind.PERSONAL
-            and own_list_item(commitment.evidence.text)
-        ):
+        counterparty_id = (
+            entities.get(commitment.counterparty_ref) if commitment.counterparty_ref else None
+        )
+        owner_named = mentions.get(commitment.owner_ref) if commitment.owner_ref else None
+        own_list = batch.document_kind == DocumentKind.PERSONAL and own_list_item(
+            commitment.evidence.text
+        )
+        if own_list and owner_id is None:
             owner_id = self_entity(session, ctx.user_id, now).id
             owner_confidence = OWN_LIST_CONFIDENCE
+        elif (
+            own_list
+            and owner_named is not None
+            and not owner_named.is_self
+            and not begins_with(commitment.evidence.text, owner_named.name)
+        ):
+            # "Send the charter to Dr. Ayesha Malik" on the user's list: the user acts, and the
+            # person the model named is the one it is for (G4, DEV-01 and DEV-02 todo-list).
+            counterparty_id = counterparty_id or owner_id
+            owner_id = self_entity(session, ctx.user_id, now).id
+            owner_confidence = OWN_LIST_CONFIDENCE
+        elif owner_id is not None and speaker_promise(commitment.evidence.text):
+            sender = _own_text_sender(session, ctx, commitment.evidence.doc_start)
+            if sender is not None:
+                owner_id = sender
         row = upsert_commitment(
             session,
             user_id=ctx.user_id,
             description=commitment.description,
             owner_entity_id=owner_id,
-            counterparty_entity_id=entities.get(commitment.counterparty_ref)
-            if commitment.counterparty_ref
-            else None,
+            counterparty_entity_id=counterparty_id,
             due=commitment.due,
             confidence=commitment.confidence,
             owner_confidence=owner_confidence,

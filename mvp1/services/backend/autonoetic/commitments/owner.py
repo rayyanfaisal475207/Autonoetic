@@ -38,6 +38,26 @@ def own_list_item(quote: str) -> bool:
     return not _GROUP.search(quote)
 
 
+def begins_with(quote: str, name: str) -> bool:
+    """Whether the item begins with the person ("Ali: finish the backend", "Dr. Malik to sign"),
+    titles and list markers aside: then they are the one who acts."""
+    words = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'-]*", quote)]
+    names = _words(name) - _TITLES
+    while words and words[0] in _TITLES:
+        words.pop(0)
+    return bool(words) and words[0] in names
+
+
+# In an email, "I will …" is the sender's promise (G4: DEV-01 "I will run the coverage report",
+# sent by Maryam, was stored as the user's).
+_SPEAKER_FIRST = re.compile(r"^\W*(i|i'll|i'm|i've|i'd)\b", re.I)
+
+
+def speaker_promise(quote: str) -> bool:
+    """Whether the commitment's own words begin with the speaker: "I will send it"."""
+    return bool(_SPEAKER_FIRST.match(quote))
+
+
 _TITLES = {"dr", "mr", "mrs", "ms", "miss", "prof", "professor", "sir", "madam", "engr"}
 # A first-person singular speaker or an addressee: the text names who acts, though not by name
 # (the sender of "I'll send it", the reader of "Could you book it?").

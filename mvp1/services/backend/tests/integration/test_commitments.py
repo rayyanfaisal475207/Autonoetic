@@ -419,3 +419,54 @@ def test_an_ownerless_item_on_the_users_own_list_is_theirs(
     assert room["confirmation"] == "proposed"
     lab = shown["Tidy the lab"]
     assert (lab["state"], lab["owner"], lab["uncertain"]) == ("owner_unclear", None, True)
+
+
+def test_an_email_senders_i_will_is_the_senders_and_a_to_do_for_someone_is_the_users(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """G4 (DEV-01, DEV-03): the model gave Maryam's "I will run the coverage report" to the user,
+    and the user's "Send the revised charter to Dr. Ayesha Malik" to Dr. Malik. In an email
+    "I" is its sender; on the user's own list the user acts and the person named is the one it
+    is for."""
+    run = "I will run the coverage report by Tuesday 24 March 2026."
+    script.on(
+        "coverage report",
+        {
+            "document_kind": "participant",
+            "entities": [entity("e1", "Ayesha Siddiqui", "person", run, is_self=True)],
+            "claims": [],
+            "commitments": [_commitment("Run the coverage report", run, "e1", 0.95)],
+            "goals": [],
+        },
+    )
+    upload(
+        pipe,
+        tenant,
+        _eml(
+            f"Hi,\n\n{run}\n\nMaryam",
+            subject="coverage report",
+            sender="Maryam Sheikh <maryam@example.edu>",
+            message_id="<cov1@example.edu>",
+        ),
+        "coverage.eml",
+    )
+    send = "- Send the revised project charter to Dr. Ayesha Malik by Friday 6 February 2026"
+    script.on(
+        "My list",
+        {
+            "document_kind": "personal",
+            "entities": [entity("e1", "Dr. Ayesha Malik", "person", send)],
+            "claims": [],
+            "commitments": [_commitment("Send the revised project charter", send, "e1", 0.9)],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, f"My list\n{send}\n", "list.txt")
+
+    shown = listed(client)
+    coverage = shown["Run the coverage report"]
+    assert coverage["owner"]["name"] == "Maryam Sheikh" and not coverage["owner"]["is_self"]
+    assert coverage["state"] == "awaiting_others"
+    charter = shown["Send the revised project charter"]
+    assert (charter["state"], charter["owner"]["is_self"]) == ("mine", True)
+    assert charter["counterparty"]["name"] == "Dr. Ayesha Malik"
