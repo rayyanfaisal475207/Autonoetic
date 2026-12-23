@@ -20,6 +20,7 @@ The goal is to meet the targets that are still open before MVP 3 starts, with ea
 | G7 | diagnosed: no code | the missed pairs are name-only on one side, which REQ-4.8-03 forbids auto-merging (§1.3) |
 | G8 | built, measured | E08 unsupported on cross-source cases 0.053 → **0.000** (met), shown unsupported on all cases 0.091 → 0.051, E09 0.694 → 0.778; E10 history questions 0.333 → 0.556 with the history pattern (`0f60863`); a user's correction kept in the package (`6bea426`): false-premise correction 0.444 → 0.556; trajectory questions planned as history (`9109350`): trajectory 0.111 → 0.556, E10 0.500 → 0.639 ([G9 (e)](../mvp1/eval/reports/gate4-g9-dev-past3-b/README.md)); a history question with the earlier version found needs no judge (`1532fe3`): historical 0.333 → 0.556, E10 0.667 ([G9 (f)](../mvp1/eval/reports/gate4-g9-dev-history-rule/README.md)) |
 | G9 | DEV done; VAL open (Zarsham) | every part on DEV ([G9](../mvp1/eval/reports/gate4-g9-dev-final/README.md), [G9 (b)](../mvp1/eval/reports/gate4-g9-dev-answers-b/README.md)): met on DEV: commitment F1 0.753, cross-source E08 0.000; kept: PERF-04 10.4 s, PERF-11, E29 0, false merges 0, E13 0; not met: E11 0.263, E21 0.317, E04 0.457, E05 0.603, E06 0.833, E09 0.778, E10, E15; PERF-03 5.3–6.2 s through the tunnel |
+| G10 | in progress | DEV-03, a persona MVP 1 never tuned on, scores claim F1 0.584, as VAL-01 did (0.588): the gap is the persona. Roles step generalised (`d47ad4f`): DEV-03 0.584 → **0.667**, DEV pooled 0.771 → **0.792** on the same drafts ([G10 (a)](../mvp1/eval/reports/gate4-g10-claims-three-personas/README.md)) |
 
 ---
 
@@ -45,7 +46,7 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 
 | Deviation | Now | Module |
 |---|---|---|
-| Claim F1 on VAL-01 | 0.588 against 0.75 (DEV 0.771); recall is the loss | G3, G9 |
+| Claim F1 on VAL-01 | 0.588 against 0.75 (DEV 0.771); recall is the loss. DEV-03, also never tuned on, scores 0.584: the gap is a new persona | G10, G9 |
 | VAL-01 forbidden claims c009, c024, c025 ("earlier value about the present") and demonstration step 5 (26/27) | 3; step 5 lost "no longer current" | G8 |
 | Unsupported claims in shown answers | DEV 0.053, VAL-01 0.079 against 5% | G8 (shares its cause) |
 | DEV-02 c022 ("value from a related context") | fixed on DEV behind `AUTONOETIC_ANSWER_EVENT_BINDING=dates`, off by default | G8 (team decision on the default) |
@@ -161,6 +162,28 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 - **Done when:** every target in §1 has a recorded DEV and VAL number and a decision; the MVP 1 deviations are closed or re-accepted in the readiness records.
 - **Commits:** `docs(eval): record the Gate 4 close-out on DEV`, `docs(eval): record the Gate 4 close-out on VAL`
 
+### G10 — Hold for new users: claim F1 on unseen personas (MVP 1 deviation)
+- **Why:** VAL-01 (0.588) and DEV-03 (0.584) are personas the extraction was never tuned on, and both miss 0.75 by the same amount, while DEV-01 and DEV-02 meet it. Whatever closes the gap must hold for a user nobody has seen, so no change may name a persona, a document or a value.
+- **What kind of logic each part is** (checked 2026-12-23; no product code tests a persona's name, document or value):
+
+  | Kind | Examples | Holds for a new user? |
+  |---|---|---|
+  | The model, with a schema | extraction prompt and its sections, commitments, the answer, the sufficiency judge, briefs | Yes; quality is the 4B model's |
+  | Rules on the data model | keep the user's correction in the package; a claim resting only on superseded evidence is unsupported for a present question; one fact per event date; feedback per version; a history question with the earlier version found needs no judge | Yes: they read stored status, provenance and versions, not wording |
+  | Closed English word sets | pronouns ("I", "we", "my"), past and present tense ("is"/"was") | Yes, for English (the SRS scope) |
+  | Open phrase lists | history-question phrasings, the past filters' "previously / moved from …", role words, "not an intention" verbs, the course-code shape | Partly: only the phrasings listed. **This is the risk G10 works on** |
+
+- **Order of work** (each measured on DEV-01 and DEV-02, and on DEV-03 as the persona not tuned on; VAL once at G9):
+  1. **Done:** roles step, from a list of role words to the layout (label before a person) plus DS2's document subject (`d47ad4f`).
+  2. **`project_status` and `topic_of` by the model:** DEV-03's largest misses (6 and 13). A focused second call for the value predicates raised recall before (0.687 → 0.779) but tripled false positives ([value pass](../mvp1/eval/reports/mvp1-extraction-qwen-v2-valuepass-dev3/README.md)). Next: the same call with the verifier's checks on its claims (located quote, a subject the document names, not inside a commitment), measured for precision first.
+  3. **Open phrase lists to the model or the data model, where an existing call can carry it:**
+     - **Question time scope:** the planner's history phrasings stay as the fast path, and the sufficiency judge's existing call also returns whether the question is about the present, an earlier value or the history. No added call, no added latency (PERF-03).
+     - **Past filters:** the grounding check on superseded evidence is the primary guard and reads only stored status. The phrase filters stay as a second layer; past filter 3 compares the answer's own sentences, not a list.
+  4. **Model size:** Qwen3.5-9B at Q4 (Z7) on the advisor's host, if the advisor allows the download. It is the most general lever on recall.
+  5. **A stable host for model runs:** today's DEV-01 and DEV-02 runs lost 7–8 documents each through the tunnel, so model numbers count only from runs with no failed document; deterministic changes are measured by replaying saved drafts.
+- **Done when:** claim F1 ≥ 0.75 on DEV-03 with DEV-01 and DEV-02 not below 0.75, every step's report filed; then VAL-01 and VAL-02 once at G9.
+- **Commits:** `fix(extraction): …` per step, `docs(eval): G10 …` per report
+
 ---
 
 ## 4. Order of work
@@ -172,6 +195,7 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 | 3 | G2, then G5 (uses G2's aliases and re-anchoring) | G1 |
 | 4 | G3 (new extraction prompt: new model calls) | G2 |
 | 5 | G7, G8 | G2, G3 |
-| 6 | G9 on DEV, the PR to `main`, then VAL once | everything above |
+| 6 | G10 (claim F1 on unseen personas), measured on DEV-03 | G9 on DEV |
+| 7 | G9 on VAL once | everything above |
 
 The people items in §1.3 run alongside. MVP2 9 (Z7) follows G9.
