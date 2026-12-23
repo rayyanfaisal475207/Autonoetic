@@ -450,7 +450,9 @@ def test_a_present_question_leaves_out_sentences_about_earlier_values() -> None:
     three = {"include_history": False, "past_filter": "3"}
     assert present_only([green, amber, red, other], **three) == [green, other]  # type: ignore[arg-type]
     assert present_only([amber, red], **three) == [amber, red]  # type: ignore[arg-type]
-    assert present_only([green, amber], include_history=False) == [green, amber]  # "2", the record
+    record = {"include_history": False, "past_filter": "2"}  # MVP 1's record setting
+    assert present_only([green, amber], **record) == [green, amber]  # type: ignore[arg-type]
+    assert present_only([green, amber], include_history=False) == [green]  # "3", the default
 
 
 def test_semantic_hits_at_the_same_distance_are_ordered_by_content() -> None:

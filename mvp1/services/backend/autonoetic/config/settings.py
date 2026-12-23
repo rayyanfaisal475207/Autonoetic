@@ -216,7 +216,9 @@ class Settings(BaseSettings):
     # - unsupported claims "regenerate": any unsupported claim regenerates the answer; "drop":
     #   unsupported claims are dropped, and the answer regenerates only when none is left;
     # - past filter "1": "moved / rescheduled from" sentences only; "2": also corrected,
-    #   updated, revised and replaced values;
+    #   updated, revised and replaced values (MVP 1's record setting); "3" (the default since
+    #   2026-12-23, team decision): also "X was A" when the same answer says "X is B" (on DEV,
+    #   E10 obsolete-value use 0.000 in every run against 0.056 with "2");
     # - release "batch": the answer is sent once every claim is checked; "first_claim" (with
     #   "drop"): the first claim is judged alone and sent as soon as it is grounded, the rest
     #   are judged in a second call (PERF-03);
@@ -231,7 +233,7 @@ class Settings(BaseSettings):
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
-    answer_past_filter: Literal["1", "2", "3"] = "2"
+    answer_past_filter: Literal["1", "2", "3"] = "3"
     answer_release: Literal["batch", "first_claim"] = "batch"
     answer_sufficiency_judge: Literal["on", "off"] = "on"
     answer_event_binding: Literal["off", "dates"] = "off"

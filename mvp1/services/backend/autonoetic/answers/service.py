@@ -163,7 +163,7 @@ class AnswerOptions:
     judge_prompt_version: str = grounding_judge.JUDGE_PROMPT_VERSION
     injection_scan: str = "all"  # every chunk is checked; "email": email chunks only
     unsupported_claims: str = "drop"  # "regenerate": any unsupported claim regenerates
-    past_filter: str = "2"
+    past_filter: str = "3"
     release: str = "batch"  # "first_claim": send the first grounded claim before the rest
     sufficiency_judge: str = "on"  # "off": the rules alone decide whether to generate
     event_binding: str = "off"  # "dates": a "when" answer's date must be stated for its event
@@ -390,7 +390,7 @@ def _earlier_beside_current(claims: list[AnswerClaim]) -> set[int]:
 
 
 def present_only(
-    claims: list[AnswerClaim], *, include_history: bool, past_filter: str = "2"
+    claims: list[AnswerClaim], *, include_history: bool, past_filter: str = "3"
 ) -> list[AnswerClaim]:
     """For a question about the present, leave out sentences about earlier values, unless
     that would leave nothing (then the claims stand as checked)."""
