@@ -18,6 +18,11 @@ value and quote; a claim it doesn't clearly match is kept.
   checklist (the item's own line is read, so a quote without its bullet still counts).
 * **A deadline or due date given as text that states no day or time** ("certification
   delay" as a ``has_deadline``): a fragment, not a date.
+* **A date as the value of a word predicate** ("Monday 6 April 2026, 09:00" as a
+  ``project_status``): the value's type is wrong, whatever the document.
+* **A detail of a to-do as a claim of its own** ("Seminar Room B" as an ``event_location`` from
+  "Book Seminar Room B for the midterm demo"): the commitment holds it. Dates are kept, as an
+  email's commitment due dates are also due-date claims (M11).
 
 Email addresses and dates are never dropped here.
 """
@@ -63,6 +68,47 @@ _STATES_TIME = re.compile(
     re.I,
 )
 
+# A value made only of a date and a time: weekday, day, month, year, clock time.
+_DATE_WORD = re.compile(
+    r"(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov"
+    r"|dec)[a-z]*|\d{1,2}(?:st|nd|rd|th)?|\d{4}|\d{1,2}[:.]\d{2}|[ap]\.?m\.?|at|noon|midnight",
+    re.I,
+)
+_NAMED_DAY = re.compile(
+    r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct"
+    r"|nov|dec)[a-z]*)\b|\d{4}-\d{2}-\d{2}",
+    re.I,
+)
+# Predicates whose value can't be one of a to-do's details: words, and where an event is.
+_NOT_IN_TODO = _WORDS | {Predicate.EVENT_LOCATION}
+
+
+def only_a_date(value: str) -> bool:
+    """``value`` is a date or a time and nothing else ("Friday 13 March 2026, 12:00")."""
+    words = [w for w in re.split(r"[\s,]+", value.strip()) if w]
+    return (
+        bool(words)
+        and bool(_NAMED_DAY.search(value))
+        and all(_DATE_WORD.fullmatch(w) or re.fullmatch(r"\d{4}-\d{2}-\d{2}\S*", w) for w in words)
+    )
+
+
+def _in_a_todo(claim: DraftClaim, draft: DraftExtraction, chunks: Sequence[ChunkText]) -> bool:
+    """The claim's quote lies inside a commitment's quote in the same chunk."""
+    if claim.predicate not in _NOT_IN_TODO:
+        return False
+    chunk = next((c for c in chunks if c.label == claim.chunk), None)
+    where = locate(claim.quote, chunk.text) if chunk is not None else None
+    if chunk is None or where is None:
+        return False
+    for commitment in draft.commitments:
+        if commitment.chunk != claim.chunk:
+            continue
+        span = locate(commitment.quote, chunk.text)
+        if span is not None and span[0] <= where[0] and where[1] <= span[1]:
+            return True
+    return False
+
 
 def excluded(
     claim: DraftClaim, names: dict[str, str], *, checklist: bool = False, line: str | None = None
@@ -72,6 +118,8 @@ def excluded(
     if claim.predicate in _NEVER or claim.date_text:
         return None
     value = (claim.value or "").strip()
+    if claim.predicate in _WORDS and only_a_date(value):
+        return "date_as_words"
     if value and POLICY.search(value):
         return "policy_wording"
     if value and _CHANGE.search(value):
@@ -117,6 +165,7 @@ def drop_excluded(
         c
         for c in draft.claims
         if excluded(c, names, checklist=checklist, line=_line_of(c, chunks)) is None
+        and not _in_a_todo(c, draft, chunks)
     ]
     if len(kept) == len(draft.claims):
         return draft

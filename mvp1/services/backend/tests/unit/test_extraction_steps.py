@@ -7,7 +7,7 @@ from autonoetic_contracts.extraction import Predicate
 
 from autonoetic.extraction.draft import DraftClaim, DraftExtraction
 from autonoetic.extraction.engine import ExtractionInput, finish_batch
-from autonoetic.extraction.exclusions import drop_excluded, excluded
+from autonoetic.extraction.exclusions import drop_excluded, excluded, only_a_date
 from autonoetic.extraction.names import reanchor_dates, reanchor_names
 from autonoetic.extraction.roles import add_role_claims
 from autonoetic.extraction.spans import drop_repeated_values, extend_values, whole_value
@@ -513,3 +513,37 @@ def test_a_person_under_any_short_label_works_on_the_documents_subject() -> None
     assert ("e1", Predicate.SUPERVISED_BY, "e2") in got
     assert ("e3", Predicate.WORKS_ON, "e1") in got
     assert all("e4" not in (c.subject, c.object) for c in out.claims)  # attendance, prose
+
+
+def test_a_date_is_not_a_status_and_a_todos_detail_is_not_a_claim() -> None:
+    """G10: checks on the value's type and on where the quote sits, not on any wording."""
+    assert only_a_date("Friday 13 March 2026, 12:00")
+    assert only_a_date("Monday 6 April 2026, 09:00")
+    assert not only_a_date("pilot live at two depots")
+    assert not only_a_date("the week before the midterm evaluation")
+    names: dict[str, str] = {}
+    status = _claim("project_status", "Monday 6 April 2026, 09:00", "Monday 6 April 2026, 09:00")
+    assert excluded(status, names) == "date_as_words"
+    assert excluded(_claim("project_status", "data feed ready", "data feed ready"), names) is None
+    note = "Book Seminar Room B for the midterm demo.\nThe demo is in Lab 4."
+    draft = DraftExtraction.model_validate(
+        {
+            "document_kind": "official",
+            "entities": [_person("e1", "Ada Lee")],
+            "claims": [
+                _claim("event_location", "Seminar Room B", "Seminar Room B").model_dump(),
+                _claim("event_location", "Lab 4", "The demo is in Lab 4.").model_dump(),
+            ],
+            "commitments": [
+                {
+                    "description": "Book Seminar Room B for the midterm demo",
+                    "chunk": "C1",
+                    "quote": "Book Seminar Room B for the midterm demo.",
+                    "confidence": 0.9,
+                    "owner_confidence": 0.5,
+                }
+            ],
+        }
+    )
+    kept = drop_excluded(draft, [_chunk(note)])
+    assert [c.value for c in kept.claims] == ["Lab 4"]
