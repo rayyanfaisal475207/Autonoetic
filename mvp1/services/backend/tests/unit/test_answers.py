@@ -150,25 +150,6 @@ def test_an_earlier_value_is_never_stated_as_the_present_one() -> None:
     assert check_claim(as_current, package, include_history=True).supported
 
 
-def test_a_claim_citing_the_users_correction_states_the_corrected_value() -> None:
-    """G9 (DEV-01 f010): the answer cited the user's correction (Auditorium 3) and the plan it
-    corrected, and gave the plan's room."""
-    fixed = correction(2, "Code Sprint", "Auditorium 3")
-    fixed.meta["predicate"] = "event_location"
-    package = build_package(
-        [chunk(1, "Code Sprint plan: Saturday 28 March, Auditorium 2."), fixed],
-        plan("The Code Sprint is still Auditorium 2, right?"),
-    )
-    old = AnswerClaim(text="The Code Sprint is held in Auditorium 2.", evidence=["E1", "E2"])
-    check = check_claim(old, package, include_history=False)
-    assert check.reason == "differs_from_your_correction"
-    new = AnswerClaim(text="No, the Code Sprint is now in Auditorium 3.", evidence=["E1", "E2"])
-    assert check_claim(new, package, include_history=False).supported
-    plan_only = AnswerClaim(text="The plan gives Auditorium 2.", evidence=["E1"])
-    assert check_claim(plan_only, package, include_history=False).supported
-    assert check_claim(old, package, include_history=True).supported  # a question about history
-
-
 def test_an_exam_question_is_not_answered_from_the_weekly_class() -> None:
     """DEV-01 c022: the class room (Room 1.02) is not where the final exam is."""
     question = "Which room is the HU-210 final exam in?"

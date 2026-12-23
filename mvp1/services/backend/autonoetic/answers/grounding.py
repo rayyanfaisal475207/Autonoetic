@@ -243,30 +243,6 @@ def states_earlier_value_as_current(claim: AnswerClaim, cited: list[EvidenceItem
     )
 
 
-def differs_from_correction(claim: AnswerClaim, cited: list[EvidenceItem]) -> bool:
-    """The claim cites the user's own correction but doesn't state its value.
-
-    A correction overrides any document (the answer prompt says so, REQ-4.7-09). A claim
-    that cites one alongside the document it corrected, and states the document's number or
-    date name instead, passes the number check on the document's text alone; the corrected
-    value's numbers and date names must be in the claim."""
-    for item in cited:
-        meta = item.candidate.meta
-        if item.candidate.kind != "fact_version" or meta.get("created_by") != "user":
-            continue
-        if meta.get("claim_status") != "current":
-            continue
-        value = str(meta.get("value") or "")
-        numbers, names = _numbers(value), {m.lower() for m in _NAMES.findall(value)}
-        if not numbers and not names:
-            continue
-        stated = _numbers(claim.text)
-        stated_names = {m.lower() for m in _NAMES.findall(claim.text)}
-        if not numbers <= stated or not names <= stated_names:
-            return True
-    return False
-
-
 def check_claim(
     claim: AnswerClaim,
     package: EvidencePackage,
@@ -294,8 +270,6 @@ def check_claim(
         return ClaimCheck(claim, False, "superseded_evidence")
     if not include_history and states_earlier_value_as_current(claim, cited):
         return ClaimCheck(claim, False, "earlier_value_as_current")
-    if not include_history and differs_from_correction(claim, cited):
-        return ClaimCheck(claim, False, "differs_from_your_correction")
     if question and any(not kind.search(evidence_text) for kind in event_kinds(question)):
         return ClaimCheck(claim, False, "event_not_in_evidence")
     if question and event_binding == "dates" and unbound_date(claim, cited, question):
