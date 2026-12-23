@@ -166,7 +166,7 @@ class AnswerOptions:
     past_filter: str = "3"
     release: str = "batch"  # "first_claim": send the first grounded claim before the rest
     sufficiency_judge: str = "on"  # "off": the rules alone decide whether to generate
-    event_binding: str = "off"  # "dates": a "when" answer's date must be stated for its event
+    event_binding: str = "dates"  # a "when" answer's date must be stated for its event; "off"
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AnswerOptions":

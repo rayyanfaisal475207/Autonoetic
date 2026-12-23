@@ -226,9 +226,10 @@ class Settings(BaseSettings):
     #   answer is generated; "off": the rules alone decide, and the answer model abstains itself
     #   (one model call fewer, PERF-03; a team decision, not a default);
     # - event binding "off": the MVP 1 behaviour, where only exam and quiz questions bind a
-    #   value to its event; "dates" (C1, M9): a date or time answering a "when" question must be
-    #   stated, in its paragraph, table row or fact, for what the question asks about, not for
-    #   a related event in the same source (a team decision, not a default).
+    #   value to its event; "dates" (C1, M9; the default since 2026-12-23, team decision): a
+    #   date or time answering a "when" question must be stated, in its paragraph, table row or
+    #   fact, for what the question asks about, not for a related event in the same source
+    #   (DEV-02 c022 fixed; it fired in no other DEV or VAL-01 case).
     answer_prompt_version: Literal["2", "3"] = "2"
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
     injection_scan: Literal["email", "all"] = "all"
@@ -236,7 +237,7 @@ class Settings(BaseSettings):
     answer_past_filter: Literal["1", "2", "3"] = "3"
     answer_release: Literal["batch", "first_claim"] = "batch"
     answer_sufficiency_judge: Literal["on", "off"] = "on"
-    answer_event_binding: Literal["off", "dates"] = "off"
+    answer_event_binding: Literal["off", "dates"] = "dates"
     # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
     # (role cue words, what is not a claim, whole values) and a second example; "4" also asks
     # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their

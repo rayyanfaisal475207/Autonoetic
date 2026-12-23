@@ -356,10 +356,11 @@ def test_event_binding_is_a_setting_recorded_only_when_on() -> None:
     from autonoetic.answers.service import AnswerOptions
     from autonoetic.config.settings import Settings
 
-    assert Settings().answer_event_binding == "off"
-    options = AnswerOptions.from_settings(Settings(answer_event_binding="dates"))
+    assert Settings().answer_event_binding == "dates"  # the default since 2026-12-23
+    options = AnswerOptions.from_settings(Settings())
     assert options.event_binding == "dates" and options.as_dict()["event_binding"] == "dates"
-    assert "event_binding" not in AnswerOptions().as_dict()
+    off = AnswerOptions.from_settings(Settings(answer_event_binding="off"))
+    assert "event_binding" not in off.as_dict()  # "off" keeps earlier runs' configuration
 
 
 # --- calendar evidence and the sufficiency judge -------------------------------------------------
@@ -640,6 +641,7 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
             answer_past_filter="1",
             answer_release="first_claim",
             answer_sufficiency_judge="off",
+            answer_event_binding="off",
         )
     )
     assert prompt_versions(legacy) == {
