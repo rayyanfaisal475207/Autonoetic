@@ -49,4 +49,16 @@ Extraction came from the G1 cache, except for the 14 injection fixtures per worl
 - **Fix (after this run):** a current correction by the user whose subject and attribute share at least two of the question's words keeps a place in the package, at most two. It takes the place of the lowest-ranked other candidate. Nothing else is added or reordered. This follows REQ-4.7-09, where a user correction has the highest authority. It is measured in the next DEV run.
 - dev-02-f012's correct value comes only from the calendar (E11's `x010` timing).
 
+## E06 cross-source: the four misses
+
+Cross-source recall is 0.833 in G9, G9 (b) and G9 (c), with the same hits in all three runs. Four of the 12 cases find one of their two sources:
+- DEV-01 c103 (study group room);
+- DEV-01 c104 (the user's part of StudySync);
+- DEV-03 c101 (dissertation due date);
+- DEV-03 c104 (DS-610 baseline).
+
+One more case found gives 0.875 (target 0.85).
+
+A kept replay of DEV-01 showed c103's second source, Maryam's reply "Same place as before: Library Room 3", is in neither the keyword nor the semantic top 20. It answers "Where are we revising this week?" and names neither CS-401 nor a study group. Extraction stored it as "Library Room 3 — midterm revision event location: Library Room 3", a place located at itself. Linking a reply to what its thread asks is extraction work, not a ranking rule; no change is made here. The other three are not yet traced.
+
 Files: [results.json](results.json). The host's address and key are not in it.
