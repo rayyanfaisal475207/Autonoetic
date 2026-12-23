@@ -15,7 +15,8 @@ Deterministic checks (always):
   line of its cited evidence that gives that value for the fact's own subject or item writes
   it, is unsupported unless it says the value is an earlier one: a document still stating a
   date or time the user corrected, or that changed since, is not the present value (G11;
-  DEV-02 f012);
+  DEV-02 f012); stated as an earlier one, it stays only when the question itself states it
+  (a premise to correct), or it is outdated detail nobody asked for (DEV-01 c111);
 * a question asking for a contact detail of one kind (a work, office or university address
   or number) is not answered by a claim giving one of the other kind (personal, home,
   private) and never the kind asked: a second address of the same person is not what was
@@ -303,34 +304,70 @@ def answers_another_kind(claim: AnswerClaim, question: str) -> bool:
     return False
 
 
-def restates_replaced_value(
+def _date_parts(text: str) -> set[str]:
+    return _numbers(text) | {m.lower() for m in _NAMES.findall(text)}
+
+
+def _plain(text: str) -> str:
+    return " ".join(text.lower().split()).strip(" .,;")
+
+
+def replaced_value_stated(
     claim: AnswerClaim, cited: list[EvidenceItem], package: EvidencePackage
-) -> bool:
-    """The claim gives, as the present value, a value a fact in the package held before: the
-    numbers and date names that only the earlier value has are in the claim, and a cited line
-    states them for the fact's own subject or item (the itinerary row "Flight to London |
-    ... 18:40" after the user corrected it to 19:55). Saying it is earlier ("was",
-    "originally", ...) is fine."""
-    if _EARLIER.search(claim.text):
-        return False
-    said = _numbers(claim.text) | {m.lower() for m in _NAMES.findall(claim.text)}
+) -> set[str]:
+    """What of a value a fact in the package held before the claim states, as a cited line
+    gives it for that fact's own subject or item (the itinerary row "Flight to London | ...
+    18:40" after the user corrected it to 19:55; "Hall B" after the room moved to Hall C).
+    A date or time is compared by its numbers and date names; any other value by its own
+    wording. Empty when the claim states none."""
+    said = _date_parts(claim.text)
+    claim_plain = _plain(claim.text)
     lines = [line for item in cited for line in item.text.splitlines()]
     for item in package.items:
         meta = item.candidate.meta
         if item.candidate.kind != "fact_version" or not meta.get("former_values"):
             continue
         value = str(meta.get("value") or "")
-        now = _numbers(value) | {m.lower() for m in _NAMES.findall(value)}
         about = _tokens(f"{meta.get('subject') or ''} {meta.get('qualifier') or ''}") - _FRAME
         for old in meta["former_values"]:
-            only_old = (_numbers(old) | {m.lower() for m in _NAMES.findall(old)}) - now
-            if not only_old or not only_old <= said:
-                continue
-            for line in lines:
-                stated = _numbers(line) | {m.lower() for m in _NAMES.findall(line)}
-                if only_old <= stated and about & _tokens(line):
-                    return True
-    return False
+            only_old = _date_parts(old) - _date_parts(value)
+            if only_old:
+                if not only_old <= said:
+                    continue
+                bound = [ln for ln in lines if only_old <= _date_parts(ln)]
+            else:
+                wording = _plain(old)
+                if len(wording) < 3 or wording in _plain(value) or wording not in claim_plain:
+                    continue
+                only_old = {wording}
+                bound = [ln for ln in lines if wording in _plain(ln)]
+            if any(about & _tokens(ln) for ln in bound):
+                return only_old
+    return set()
+
+
+def restates_replaced_value(
+    claim: AnswerClaim, cited: list[EvidenceItem], package: EvidencePackage
+) -> bool:
+    """The claim gives a value a fact in the package held before as the present one, without
+    saying it is earlier ("was", "originally", ...)."""
+    return not _EARLIER.search(claim.text) and bool(replaced_value_stated(claim, cited, package))
+
+
+def earlier_value_not_asked(
+    claim: AnswerClaim, cited: list[EvidenceItem], package: EvidencePackage, question: str
+) -> bool:
+    """For a question about the present, the claim names a value a fact held before, as an
+    earlier one, though the question never states it: outdated detail nobody asked for ("An
+    earlier notice said Hall B" for "Which hall is it in?"). A question that states the old
+    value ("Is it still 18:40?") is answered by correcting it, so the earlier value may stay."""
+    if not _EARLIER.search(claim.text):
+        return False
+    old = replaced_value_stated(claim, cited, package)
+    if not old:
+        return False
+    asked = _plain(question)
+    return not all(part in asked or part in _date_parts(question) for part in old)
 
 
 def check_claim(
@@ -362,6 +399,12 @@ def check_claim(
         return ClaimCheck(claim, False, "earlier_value_as_current")
     if not include_history and restates_replaced_value(claim, cited, package):
         return ClaimCheck(claim, False, "replaced_value_as_current")
+    if (
+        not include_history
+        and question
+        and earlier_value_not_asked(claim, cited, package, question)
+    ):
+        return ClaimCheck(claim, False, "earlier_value_not_asked")
     if question and answers_another_kind(claim, question):
         return ClaimCheck(claim, False, "other_kind_than_asked")
     if question and any(not kind.search(evidence_text) for kind in event_kinds(question)):

@@ -210,17 +210,38 @@ def test_a_document_value_the_user_corrected_is_never_the_present_one() -> None:
     stale = check("The itinerary lists the flight as Thursday 26 March 2026 at 18:40.", "E1")
     assert stale.reason == "replaced_value_as_current"
     before = "Before the correction, the itinerary gave Thursday 26 March 2026, 18:40."
-    assert check(before, "E1").supported
+    current = check_claim(AnswerClaim(text=before, evidence=["E1"]), package,
+                          include_history=False, question="When is my flight back?")  # fmt: skip
+    assert current.reason == "earlier_value_not_asked"
+    premise = "Is my flight back to London still Thursday 26 March 2026, 18:40?"
+    kept = check_claim(AnswerClaim(text=before, evidence=["E1"]), package,
+                       include_history=False, question=premise)  # fmt: skip
+    assert kept.supported
+    # a value without date parts, by its own wording
+    hall = fact(3, "CS-401 — midterm event location: Hall C")
+    hall.meta.update(subject="CS-401", qualifier="midterm", value="Hall C",
+                     former_values=["Hall B"])  # fmt: skip
+    notice = chunk(4, "Notice: the CS-401 midterm is in Hall B.")
+    rooms = build_package([notice, hall], plan("Which hall is the CS-401 midterm in?"))
+    earlier = AnswerClaim(text="An earlier notice said the midterm was in Hall B.", evidence=["E1"])
+    asked = "Which hall is the CS-401 midterm in?"
+    assert check_claim(earlier, rooms, include_history=False, question=asked).reason == (
+        "earlier_value_not_asked"
+    )
+    as_now = AnswerClaim(text="The midterm is in Hall B.", evidence=["E1"])
+    assert check_claim(as_now, rooms, include_history=False).reason == "replaced_value_as_current"
     # a question about the value before the user's correction is a history question
     for asked in ("Before I corrected it, what time did my itinerary give?",
                   "Before my correction, how long was the trip?",
-                  "What was the deadline before I corrected it?"):  # fmt: skip
+                  "What was the deadline before I corrected it?",
+                  "Where was the demo going to be held?"):  # fmt: skip
         assert plan(asked).include_history, asked
     assert not plan("When is my flight back before the workshop?").include_history
     assert check("The flight is on Thursday 26 March 2026 at 19:55.", "E2").supported
     # another row of the same document, and the earlier value said as earlier, still pass
     assert check("The flight to Edinburgh is on Tuesday 24 March 2026 at 07:15.", "E1").supported
     assert check("It was 18:40 on Thursday 26 March 2026; you moved it to 19:55.", "E1", "E2")
+    assert check("It was 18:40 on Thursday 26 March 2026.", "E1").supported  # no question given
     # a history question may give it
     history = check_claim(
         AnswerClaim(text="It was at 18:40.", evidence=["E1"]), package, include_history=True

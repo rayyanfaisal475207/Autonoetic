@@ -102,7 +102,9 @@ HISTORY = re.compile(
     r"how (has|have|did)( [\w'-]+){0,6} chang(e|ed)|over time|what (has|have) changed|"
     # "before I corrected it", "before my correction" (G11; DEV-01..03 c113, c114)
     r"before (i|you|we) (last )?(corrected|changed|updated|edited|fixed)|"
-    r"before (my|your|our|the) (last )?(correction|edit))\b",
+    r"before (my|your|our|the) (last )?(correction|edit)|"
+    # "Where was the demo going to be held ...?" (DEV-01 c113)
+    r"(was|were)( [\w'-]+){0,5} (going|supposed|meant) to)\b",
     re.I,
 )
 
