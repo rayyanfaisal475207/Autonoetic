@@ -236,7 +236,7 @@ def test_each_answer_records_its_run_and_configuration_version(
         "verify",
     ]
     assert run["model_calls"] == 1  # the stub answers; the judges are skipped for the stub
-    assert run["limits"] == {"package_limit": 10, "grounding_retries": 1}
+    assert run["limits"] == {"package_limit": 10, "grounding_retries": 1, "judge_second_look": 5}
     # PERF-02 and PERF-03 apart from the whole answer (MC6): retrieval is the first step, and
     # the first answer content is sent after the verified answer is stored.
     assert run["retrieval_ms"] == run["steps"][0]["ms"]

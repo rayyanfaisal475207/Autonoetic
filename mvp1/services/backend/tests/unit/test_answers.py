@@ -519,13 +519,13 @@ def test_calendar_evidence_is_written_in_local_time() -> None:
     assert describe_recurrence(["EXDATE:20260302"]) == "EXDATE:20260302"  # kept as written
 
 
-def _judging_gateway(reply: str):  # type: ignore[no-untyped-def]
+def _judging_gateway(*replies: str):  # type: ignore[no-untyped-def]
     from autonoetic.clock import SimulatedClock
     from autonoetic.llm_gateway import LlmGateway, ModelRoute
     from autonoetic.llm_gateway.adapters.stub import StubAdapter
     from autonoetic.llm_gateway.factory import DEFAULT_ROUTES
 
-    judge = StubAdapter("local", replies=[reply])
+    judge = StubAdapter("local", replies=list(replies))
     routes = {**DEFAULT_ROUTES, "judge": ModelRoute("local", "judge-model")}
     return LlmGateway(
         adapters={"stub": StubAdapter(), "local": judge},
@@ -556,6 +556,41 @@ def test_the_judge_keeps_a_question_answerable_when_it_names_an_answering_item()
     # What the judge said is kept for the trace; a label not in the package is dropped.
     assert contradicted.judge_answering == ["E1"] and contradicted.judge_missing == ["30 March"]
     assert refused.judge_answering == [] and refused.judge_missing == ["the hall"]
+
+
+def test_a_refused_long_package_gets_a_second_look_at_its_top_items() -> None:
+    """DEV-03 f011: the 4B judge refused ten items whose first states the new due date, and
+    accepted the same item among the top five. The second look sees only those five."""
+    from autonoetic.answers.evidence import SECOND_LOOK, judge_sufficiency
+    from autonoetic.llm_gateway import CallContext
+
+    ctx = CallContext.synthetic(purpose="answer", prompt_id="grounded-answer", prompt_version="1")
+    question = "The coursework is still due Thursday 12 March, right?"
+    items = [chunk(1, "Reminder: the coursework is due Thursday 19 March 2026, 23:59.")] + [
+        chunk(n, f"The coursework portal note {n} about due dates.") for n in range(2, 11)
+    ]
+    refuse = '{"answering": [], "sufficient": false, "missing": ["the due date"]}'
+    accept = '{"answering": ["E1"], "sufficient": true, "missing": []}'
+    found = judge_sufficiency(
+        _judging_gateway(refuse, accept), ctx, build_package(items, plan(question)), question
+    )
+    assert found.status == "sufficient" and found.judge_second_look
+    assert found.judge_answering == ["E1"] and found.judge_missing == []
+    # A refusal of the top items stands; a label past them is not taken from the second look.
+    outside = '{"answering": ["E8"], "sufficient": false, "missing": ["the due date"]}'
+    kept = judge_sufficiency(
+        _judging_gateway(refuse, outside), ctx, build_package(items, plan(question)), question
+    )
+    assert kept.status == "insufficient" and kept.reason == "judge_insufficient"
+    assert kept.judge_second_look and kept.judge_answering == []
+    # A short package is judged once.
+    short = judge_sufficiency(
+        _judging_gateway(refuse, accept),
+        ctx,
+        build_package(items[:SECOND_LOOK], plan(question)),
+        question,
+    )
+    assert short.status == "insufficient" and not short.judge_second_look
 
 
 def test_a_present_question_leaves_out_sentences_about_earlier_values() -> None:

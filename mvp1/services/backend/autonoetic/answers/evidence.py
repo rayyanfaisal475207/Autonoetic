@@ -72,6 +72,8 @@ class EvidencePackage:
     # their number, as a trace holds no question text, REQ-4.9-14).
     judge_answering: list[str] = field(default_factory=list)
     judge_missing: list[str] = field(default_factory=list)
+    # True when the judge refused the whole package and was asked again about its top items.
+    judge_second_look: bool = False
 
     def by_label(self) -> dict[str, EvidenceItem]:
         return {item.label: item for item in self.items}
@@ -189,6 +191,13 @@ Questions may be in Roman Urdu (Urdu in Latin letters): "kab" = when, "kahan" = 
 "kaun" = who, "kitna / kitni / kitne" = how much or how many, "hai" = is."""
 
 
+# A refused package longer than this is judged once more on its top items, which rank first
+# because more retrievers found them. The 4B judge finds an item stating the answer among five
+# and loses it among seven or more (DEV-03 f011: a reminder stating the new due date, E1 of
+# ten, refused every time whole and accepted every time in the top five).
+SECOND_LOOK = 5
+
+
 class SufficiencyOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answering: list[str] = Field(default_factory=list, max_length=20)
@@ -221,10 +230,30 @@ def judge_sufficiency(
     package.judged = True
     labels = {item.label for item in package.items}
     answering = [label for label in verdict.answering if label in labels]
+    sufficient = verdict.sufficient
+    if not sufficient and not answering and len(package.items) > SECOND_LOOK:
+        # A second look can only find an answering item the first missed; a refusal of the
+        # top items stands, and the grounding check still checks every claim.
+        top = EvidencePackage(items=package.items[:SECOND_LOOK])
+        second = [
+            Message("system", JUDGE_SYSTEM),
+            Message("user", f"Question: {question}\n\n<evidence>\n{top.render()}\n</evidence>"),
+        ]
+        try:
+            again = gateway.generate_structured(judge_ctx, "judge", second, SufficiencyOut).value
+        except GatewayError:
+            again = None
+        package.judge_second_look = True
+        if again is not None:
+            top_labels = {item.label for item in top.items}
+            answering = [label for label in again.answering if label in top_labels]
+            sufficient = again.sufficient
+            if sufficient or answering:
+                verdict = again
     package.judge_answering = answering
     package.judge_missing = [str(m)[:200] for m in verdict.missing]
     # An item the judge itself names as answering keeps the question answerable: the grounding
     # check still rejects any claim that evidence does not state.
-    if not verdict.sufficient and not answering:
+    if not sufficient and not answering:
         package.status, package.reason = "insufficient", "judge_insufficient"
     return package

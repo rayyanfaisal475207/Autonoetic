@@ -40,6 +40,7 @@ from sqlalchemy import Engine
 from autonoetic.answers import evidence as sufficiency_judge
 from autonoetic.answers import grounding as grounding_judge
 from autonoetic.answers.evidence import (
+    SECOND_LOOK,
     EvidencePackage,
     build_package,
     earlier_value_found,
@@ -78,7 +79,11 @@ from autonoetic.runs.record import RunUsage, Steps
 
 PACKAGE_LIMIT = 10
 GROUNDING_RETRIES = 1  # one regeneration with feedback when a claim is unsupported
-LIMITS = {"package_limit": PACKAGE_LIMIT, "grounding_retries": GROUNDING_RETRIES}
+LIMITS = {
+    "package_limit": PACKAGE_LIMIT,
+    "grounding_retries": GROUNDING_RETRIES,
+    "judge_second_look": SECOND_LOOK,
+}
 ROUTES = ("answer", "judge")
 
 
@@ -598,6 +603,7 @@ def answer_run(
             # the question, and a trace holds no question text (REQ-4.9-14).
             "judge_answering": package.judge_answering,
             "judge_missing": len(package.judge_missing),
+            "judge_second_look": package.judge_second_look,
         }
         if package.status != "sufficient":
             return done("abstained", [], "not_checked", package.reason)
