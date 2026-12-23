@@ -156,3 +156,33 @@ def test_why_not_needs_a_recorded_runner_up_and_no_model_call(world: Mvp2World) 
     assert scored["coverage"] == 1.0
     assert scored["resolved_rate"] < 1 and scored["model_call_free_rate"] < 1
     assert scored["score"] == round((len(rows) - 2) / len(rows), 4)
+
+
+def test_identity_counts_an_ask_about_one_person_as_joined_and_never_as_a_false_merge() -> None:
+    """Team decision of 2026-12-23 (E04 and REQ-4.8-03): a name-only pair can at most reach
+    "ask the user"; the simulated user accepts an ask about one person, declines one about two."""
+
+    def pair(pid: str, a: str, b: str, ea: str, eb: str) -> dict[str, object]:
+        return {
+            "pair_id": pid,
+            "a": {"mention_id": a, "entity": ea},
+            "b": {"mention_id": b, "entity": eb},
+            "entity": ea,
+            "same": ea == eb,
+            "band": "ask_user" if ea == eb else "distinct",
+        }
+
+    rows = [
+        pair("p1", "m1", "m2", "ali", "ali"),  # merged automatically
+        pair("p2", "m3", "m4", "zara", "zara"),  # asked: accepted
+        pair("p3", "m5", "m6", "omar", "omar"),  # neither
+        pair("p4", "m7", "m8", "sara", "sana"),  # two people, asked: declined
+    ]
+    clusters = {"m1": "c1", "m2": "c1", "m3": "c3", "m4": "c4", "m5": "c5", "m6": "c6"}
+    clusters |= {"m7": "c7", "m8": "c8"}
+    got = identity.score(
+        rows, {"clusters": clusters, "bands": {"p1": "merge", "p2": "ask_user", "p4": "ask_user"}}
+    )
+    assert got["accepted_asks"] == 1 and got["false_merges"] == 0
+    assert got["pairwise_recall"] == round(2 / 3, 4) and got["pairwise_precision"] == 1.0
+    assert got["auto_pairwise_recall"] == round(1 / 3, 4) and got["score"] == got["pairwise_f1"]

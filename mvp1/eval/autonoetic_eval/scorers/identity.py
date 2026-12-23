@@ -7,9 +7,12 @@ when they share one. ``bands`` (optional) is the policy's decision for each gold
 ``merge`` (automatic), ``ask_user`` or ``distinct``.
 
 * **Pairwise**, over the gold pairs: a pair the gold says is one person is a true positive
-  when the system merged it. A pair of different people the system merged is a **false
-  merge**; the false-merge rate is false merges over gold different-person pairs (target
-  ≤ 2%, provisional).
+  when the system merged it, or asked the user about it (band ``ask_user``): the simulated user
+  accepts an ask about one person and declines one about two (team decision of 2026-12-23:
+  REQ-4.8-03 lets a name-only pair reach an ask at most). ``auto_pairwise_*`` count automatic
+  merges only, the measure before that decision. A pair of different people the system
+  merged is a **false merge**; the false-merge rate is false merges over gold
+  different-person pairs (target ≤ 2%, provisional).
 * **B-cubed**, over the gold mentions: each mention's precision and recall between its gold
   entity's mentions and its predicted cluster's. A mention with no prediction scores 0.
 * **Bands**: accuracy of the policy's band against the gold band; ``ask_band_auto_merges``
@@ -52,9 +55,15 @@ def score(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> dict[str, Any]
 
     same = [r for r in rows if r["same"]]
     different = [r for r in rows if not r["same"]]
-    true_positive = sum(1 for r in same if merged(r))
-    false_merges = sum(1 for r in different if merged(r))
-    pairwise = prf(true_positive, true_positive + false_merges, len(same))
+
+    def asked(row: dict[str, Any]) -> bool:
+        return bands.get(str(row["pair_id"])) == "ask_user"
+
+    automatic = sum(1 for r in same if merged(r))
+    accepted = sum(1 for r in same if not merged(r) and asked(r))
+    false_merges = sum(1 for r in different if merged(r))  # a declined ask merges nothing
+    pairwise = prf(automatic + accepted, automatic + accepted + false_merges, len(same))
+    auto_pairwise = prf(automatic, automatic + false_merges, len(same))
 
     mentions = _mentions(rows)
     entity = {m: str(row["entity"]) for m, row in mentions.items()}
@@ -85,6 +94,10 @@ def score(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> dict[str, Any]
         "pairwise_precision": pairwise["precision"],
         "pairwise_recall": pairwise["recall"],
         "pairwise_f1": pairwise["f1"],
+        "accepted_asks": accepted,
+        "auto_pairwise_precision": auto_pairwise["precision"],
+        "auto_pairwise_recall": auto_pairwise["recall"],
+        "auto_pairwise_f1": auto_pairwise["f1"],
         "bcubed_precision": b3_precision,
         "bcubed_recall": b3_recall,
         "bcubed_f1": b3_f1,
