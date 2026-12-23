@@ -18,8 +18,8 @@ The goal is to meet the targets that are still open before MVP 3 starts, with ea
 | G5 | built, measured | E21 correctness 0.042 → **0.327**, change recall 0.2 → 0.5, brief p95 **10.8 s** (PERF-04 met) ([G5 (b)](../mvp1/eval/reports/gate4-g5-dev-b/README.md), [G8](../mvp1/eval/reports/gate4-g8-dev-a/README.md)); all 12 forbidden claims are REQ-4.12-07 change text (§1.3) |
 | G6 | built, measured | E15 with feedback 0.217 → 0.376; feedback's effect −33% → **+0.5%** against the product without it; target +10% not met (§1.3) |
 | G7 | diagnosed: no code | the missed pairs are name-only on one side, which REQ-4.8-03 forbids auto-merging (§1.3) |
-| G8 | built, measured | E08 unsupported on cross-source cases 0.053 → **0.000** (met), shown unsupported on all cases 0.091 → 0.051, E09 0.694 → 0.778; E10's history questions were planned as current ones, fixed (`0f60863`), to measure |
-| G9 | open | |
+| G8 | built, measured | E08 unsupported on cross-source cases 0.053 → **0.000** (met), shown unsupported on all cases 0.091 → 0.051, E09 0.694 → 0.778; E10 history questions 0.333 → 0.556 with the history pattern (`0f60863`); a user's correction kept in the package (`6bea426`) and required in a claim that cites it, to measure |
+| G9 | DEV done; VAL open (Zarsham) | every part on DEV ([G9](../mvp1/eval/reports/gate4-g9-dev-final/README.md), [G9 (b)](../mvp1/eval/reports/gate4-g9-dev-answers-b/README.md)): met on DEV: commitment F1 0.753, cross-source E08 0.000; kept: PERF-04 10.4 s, PERF-11, E29 0, false merges 0, E13 0; not met: E11 0.263, E21 0.317, E04 0.457, E05 0.603, E06 0.833, E09 0.778, E10, E15; PERF-03 5.3–6.2 s through the tunnel |
 
 ---
 
