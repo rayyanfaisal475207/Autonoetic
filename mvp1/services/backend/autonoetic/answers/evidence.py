@@ -67,6 +67,10 @@ class EvidencePackage:
     reason: str | None = None
     conflicts: list[str] = field(default_factory=list)  # labels of disputed facts
     judged: bool = False
+    # The sufficiency judge's own words, for the trace: the labels it named as answering and
+    # what it said no item states (model text about the question, never evidence text).
+    judge_answering: list[str] = field(default_factory=list)
+    judge_missing: list[str] = field(default_factory=list)
 
     def by_label(self) -> dict[str, EvidenceItem]:
         return {item.label: item for item in self.items}
@@ -213,6 +217,8 @@ def judge_sufficiency(
     package.judged = True
     labels = {item.label for item in package.items}
     answering = [label for label in verdict.answering if label in labels]
+    package.judge_answering = answering
+    package.judge_missing = [str(m)[:200] for m in verdict.missing]
     # An item the judge itself names as answering keeps the question answerable: the grounding
     # check still rejects any claim that evidence does not state.
     if not verdict.sufficient and not answering:

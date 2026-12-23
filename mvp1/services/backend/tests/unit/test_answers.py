@@ -425,6 +425,9 @@ def test_the_judge_keeps_a_question_answerable_when_it_names_an_answering_item()
         "Which hall?",
     )
     assert refused.status == "insufficient" and refused.reason == "judge_insufficient"
+    # What the judge said is kept for the trace; a label not in the package is dropped.
+    assert contradicted.judge_answering == ["E1"] and contradicted.judge_missing == ["30 March"]
+    assert refused.judge_answering == [] and refused.judge_missing == ["the hall"]
 
 
 def test_a_present_question_leaves_out_sentences_about_earlier_values() -> None:

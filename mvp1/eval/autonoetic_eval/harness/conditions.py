@@ -122,6 +122,7 @@ class CaseOutput:
     grounding_first: list[str] | None = None
     grounding_retry: list[str] | None = None
     switches: dict[str, bool] | None = None  # what the answer run recorded (MVP2 6)
+    sufficiency: dict[str, Any] | None = None  # the evidence check: status, reason, the judge's
 
     def as_json(self) -> dict[str, Any]:
         return {
@@ -135,6 +136,7 @@ class CaseOutput:
             "grounding_first": self.grounding_first,
             "grounding_retry": self.grounding_retry,
             "switches": self.switches,
+            "sufficiency": self.sufficiency,
         }
 
 
@@ -255,4 +257,5 @@ def answer(
         grounding_first=first,
         grounding_retry=trace.get("grounding_retry"),
         switches=trace.get("switches"),
+        sufficiency=trace.get("sufficiency"),
     )

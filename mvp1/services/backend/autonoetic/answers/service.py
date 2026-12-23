@@ -594,6 +594,8 @@ def answer_run(
             "reason": package.reason,
             "judged": package.judged,
             "earlier_value_found": by_rule,
+            "judge_answering": package.judge_answering,
+            "judge_missing": package.judge_missing,
         }
         if package.status != "sufficient":
             return done("abstained", [], "not_checked", package.reason)
