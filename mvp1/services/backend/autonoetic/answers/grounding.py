@@ -132,6 +132,19 @@ _ACRONYM = re.compile(r"\b[A-Z]{3,6}\b")
 _WORD = re.compile(r"[A-Za-z]+")
 
 
+_PROPER = re.compile(r"\b[A-Z][A-Za-z]*\b")
+
+
+def _proper_names(question: str) -> set[str]:
+    """The question's capitalised words and acronyms, lower-cased, past its first word (which
+    is capitalised anyway)."""
+    words = _PROPER.findall(question)
+    first = _WORD.search(question)
+    if words and first and words[0] == first.group(0):
+        words = words[1:]
+    return {w.lower() for w in words}
+
+
 def _spelled_out(acronym: str, passage: str) -> bool:
     """The passage writes the acronym out: "UAT" in "User acceptance testing starts"."""
     initials = "".join(w[0] for w in _WORD.findall(passage)).lower()
@@ -191,10 +204,20 @@ def unbound_date(claim: AnswerClaim, cited: list[EvidenceItem], question: str) -
         return False
     asked = _question_terms(question)
     acronyms = {a.lower(): a for a in _ACRONYM.findall(question)}
+    names_in_question = _proper_names(question)
     located = False
     for item in cited:
         context, passages = _segments(item)
-        about = {t for t in asked if not _mentions(_tokens(context), {t})}
+        stated = _tokens(" ".join([context, *passages]))
+        # A name or acronym the item never states ("BLP", "Larkspur Software") says whose
+        # event it is, which retrieval already matched; it cannot tell the item's passages
+        # apart. What the event is ("reminders", "notifications") still has to be stated.
+        about = {
+            t
+            for t in asked
+            if not _mentions(_tokens(context), {t})
+            and not (t in names_in_question and not _mentions(stated, {t}))
+        }
         for passage in passages:
             words = _tokens(passage)
             if not (names & words or clocks & _clocks(passage)):

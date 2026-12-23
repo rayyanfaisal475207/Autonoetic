@@ -324,6 +324,26 @@ def test_event_binding_ignores_how_a_question_about_a_change_is_put() -> None:
     )
 
 
+def test_event_binding_leaves_out_names_the_item_never_states() -> None:
+    # "BLP" (a project key other documents define) and "Northgate" say whose event it is; a
+    # plan that never states them still dates its own events.
+    # The plan's title names it ("Harbor", "Plan"), so the name is all the question has left.
+    assert _bound("Tuesday 3 March 2026, 10:00.", "When does the Harbor plan for BLP start?") == (
+        True,
+        None,
+    )
+    assert _bound("Tuesday 3 March 2026.", "When does Northgate's Harbor plan start?") == (
+        True,
+        None,
+    )
+    # What the event is still decides: a name the item never states does not unbind it.
+    asked = "When do the Northgate push notifications launch?"
+    assert _bound("The beta opens on Tuesday 3 March 2026, 10:00.", asked) == (
+        False,
+        "date_for_other_event",
+    )
+
+
 def test_event_binding_binds_a_fact_to_its_qualifier_not_its_subject() -> None:
     def fact_package(question: str):  # type: ignore[no-untyped-def]
         meta = {
