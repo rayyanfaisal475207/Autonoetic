@@ -96,7 +96,7 @@ def test_dev01_replays_deterministically_and_runs_are_recorded(
         assert row[1] and row[2] == {"extraction": "stub/stub-v1", "answer": "stub/stub-v1"}
         assert row[3] == {
             "grounded-answer": ANSWER_VERSION,
-            "evidence-sufficiency": "2",
+            "evidence-sufficiency": "3",
             "grounding-entailment": JUDGE_VERSION,
             "memory-extraction": EXTRACTION_VERSION,
         }

@@ -681,7 +681,7 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
     )
     assert prompt_versions(legacy) == {
         "grounded-answer": "2",
-        "evidence-sufficiency": "2",
+        "evidence-sufficiency": "3",
         "grounding-entailment": "2",
     }
     assert legacy.as_dict() == {
