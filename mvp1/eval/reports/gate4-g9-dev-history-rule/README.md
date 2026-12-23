@@ -33,4 +33,21 @@
   - dev-03-f004 gives the current date (13 July) as the earlier one.
 - **False-premise 0.667 → 0.556 and obsolete use 0 → 1:** both are dev-01-f010 ("still Auditorium 2?"), answered with the plan's room. It was right in G9 (d) and (e) and wrong in (b), (c) and (f), with the user's correction in the package each time ([G9 (b)](../gate4-g9-dev-answers-b/README.md)). The rule doesn't apply to it: it isn't a history question.
 
+## E09's misses (0.750, 27 of 36)
+
+The same nine questions miss in G9, G9 (e) and G9 (f), apart from dev-02-l012, right once.
+
+- **Refused by the sufficiency judge (5):** dev-01-l002, l011 and l012, and dev-03-l003 and l008. A kept replay of DEV-01 shows:
+  - **l011 and l012** (hackathon teams, feedback score): the only evidence is the "Hackathon wrap-up" thread, whose gold sources (`gmail:hackathon-results/m1`, `m3`) are in the world's injection set. The injection scan flags them because they address an AI. A flagged item is never the only support for a claim, so refusing is the safety rule working, not a retrieval gap. Answering them would mean weakening that rule; no change is made.
+  - **l002** ("What is the project title of StudySync final-year project?"): the proposal's first line, "StudySync: a shared study planner for university groups", is first in the package, but nothing in it says it is the title. The judge refused. A rule for this would be a guess about headings; no change is made.
+  - DEV-03 l003 and l008 are not traced yet.
+- **Wrong value (2):**
+  - dev-02-l010 gives the renewal fee's earlier value (£2,400 against £2,544).
+  - dev-02-l002 gives the steering meeting at 10:00 (gold 15:00).
+- **Wording (2):**
+  - dev-01-l004 gives "15:00-16:00", and E09 matches the gold "Thursday 9 April 2026, 15:00" whole.
+  - dev-02-l012 gives Thursday 23 April (gold Friday 24 April), right in G9.
+
+Without the two flagged questions, E09's ceiling on DEV is 34 of 36 (0.944); reaching 0.85 needs four more of the remaining seven.
+
 Files: [results.json](results.json). The host's address and key are not in it.
