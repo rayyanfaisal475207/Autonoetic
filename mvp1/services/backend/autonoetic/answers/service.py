@@ -364,7 +364,24 @@ _PAST_V2 = re.compile(
     r"|original|old|initial)\b",
     re.I,
 )
-PAST_FILTERS = {"1": _PAST, "2": _PAST_V2}
+# Past filter "3": "2", and a sentence stating in the past what another states in the present
+# (_earlier_beside_current). Opt-in (MVP 1's record configuration is "2").
+PAST_FILTERS = {"1": _PAST, "2": _PAST_V2, "3": _PAST_V2}
+
+# "BLP status is green ... BLP status was amber ...": the same subject and attribute, stated
+# in the present by one sentence and in the past by another, is a value and its history.
+_IS = re.compile(r"^\W*(?P<about>[^.]{3,60}?)\s+(?:is|are)\b", re.I)
+_WAS = re.compile(r"^\W*(?P<about>[^.]{3,60}?)\s+(?:was|were)\b", re.I)
+
+
+def _earlier_beside_current(claims: list[AnswerClaim]) -> set[int]:
+    """Indexes of claims stating, in the past, what another claim states in the present."""
+    present = {m["about"].casefold() for c in claims if (m := _IS.match(c.text))}
+    return {
+        i
+        for i, c in enumerate(claims)
+        if (m := _WAS.match(c.text)) and m["about"].casefold() in present
+    }
 
 
 def present_only(
@@ -375,7 +392,8 @@ def present_only(
     if include_history:
         return claims
     past = PAST_FILTERS[past_filter]
-    kept = [c for c in claims if not past.search(c.text)]
+    earlier = _earlier_beside_current(claims) if past_filter == "3" else set()
+    kept = [c for i, c in enumerate(claims) if i not in earlier and not past.search(c.text)]
     return kept or claims
 
 

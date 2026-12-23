@@ -404,6 +404,15 @@ def test_a_present_question_leaves_out_sentences_about_earlier_values() -> None:
     assert present_only([now, moved], include_history=False) == [now, moved]  # current news
     assert present_only([now, before], include_history=True) == [now, before]
     assert present_only([before], include_history=False) == [before]  # never empties an answer
+    # G9 (b) DEV-02 f002: the status now, then its history, subject by subject.
+    green = AnswerClaim(text="BLP status is green: critical defects fixed.", evidence=["E1"])
+    amber = AnswerClaim(text="BLP status was amber: design freeze at risk.", evidence=["E1"])
+    red = AnswerClaim(text="BLP status was red: two critical defects open.", evidence=["E1"])
+    other = AnswerClaim(text="The demo was a success.", evidence=["E2"])
+    three = {"include_history": False, "past_filter": "3"}
+    assert present_only([green, amber, red, other], **three) == [green, other]  # type: ignore[arg-type]
+    assert present_only([amber, red], **three) == [amber, red]  # type: ignore[arg-type]
+    assert present_only([green, amber], include_history=False) == [green, amber]  # "2", the record
 
 
 def test_semantic_hits_at_the_same_distance_are_ordered_by_content() -> None:

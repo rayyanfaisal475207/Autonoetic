@@ -231,7 +231,7 @@ class Settings(BaseSettings):
     grounding_judge_prompt_version: Literal["2", "3", "4"] = "4"
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
-    answer_past_filter: Literal["1", "2"] = "2"
+    answer_past_filter: Literal["1", "2", "3"] = "2"
     answer_release: Literal["batch", "first_claim"] = "batch"
     answer_sufficiency_judge: Literal["on", "off"] = "on"
     answer_event_binding: Literal["off", "dates"] = "off"
