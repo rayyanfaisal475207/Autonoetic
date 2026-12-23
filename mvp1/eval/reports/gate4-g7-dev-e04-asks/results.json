@@ -1,0 +1,1596 @@
+{
+  "dataset_version": "datasets-mvp2-v0.1.0-dev.1",
+  "git_sha": "c5626d2858702ed5440d0a349c5ff09e71a67eb9",
+  "metric": "E04",
+  "targets": {
+    "false_merge_rate_max": 0.02,
+    "pairwise_f1_min": 0.85
+  },
+  "worlds": [
+    {
+      "by_reason": {
+        "cross_source": {
+          "asked": 2,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 7,
+          "pairs": 15,
+          "unscored": 0
+        },
+        "different_person": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 12,
+          "unscored": 0
+        },
+        "first_name": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 1,
+          "pairs": 6,
+          "unscored": 0
+        },
+        "initials": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "name_collision": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 9,
+          "unscored": 0
+        },
+        "nickname": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "personal_address": {
+          "asked": 0,
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "role_mailbox": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 6,
+          "unscored": 0
+        }
+      },
+      "diagnostics": {
+        "mentions_found": 43,
+        "mentions_missing": 0,
+        "missing": {},
+        "missing_by_reason": {},
+        "tables": {
+          "aliases_by_origin": {
+            "extraction": 98,
+            "observation": 362
+          },
+          "candidates_by_status": {
+            "needs_review": 394,
+            "separate": 386
+          },
+          "decisions_by_reason": {
+            "create:BELOW_REVIEW_BAND": 6,
+            "create:NAME_ONLY_NO_CONTEXT": 26,
+            "create:NO_CANDIDATE": 16,
+            "create:REVIEW_GMAIL_CALENDAR": 1,
+            "create:REVIEW_LLM_EXTRACTION": 49
+          },
+          "entities_by_status": {
+            "active": 99
+          },
+          "redirects": 0
+        }
+      },
+      "metrics": {
+        "accepted_asks": 2,
+        "ask_band_auto_merges": 0,
+        "auto_pairwise_f1": 0.3902,
+        "auto_pairwise_precision": 1.0,
+        "auto_pairwise_recall": 0.2424,
+        "band_accuracy": 0.5833,
+        "bcubed_f1": 0.6431,
+        "bcubed_precision": 1.0,
+        "bcubed_recall": 0.474,
+        "false_merge_rate": 0.0,
+        "false_merges": 0,
+        "mentions": 43,
+        "pairs": 60,
+        "pairwise_f1": 0.4651,
+        "pairwise_precision": 1.0,
+        "pairwise_recall": 0.303,
+        "score": 0.4651
+      },
+      "name_exact_baseline": {
+        "accepted_asks": 0,
+        "ask_band_auto_merges": 3,
+        "auto_pairwise_f1": 0.6,
+        "auto_pairwise_precision": 0.6667,
+        "auto_pairwise_recall": 0.5455,
+        "band_accuracy": 0.55,
+        "bcubed_f1": 0.792,
+        "bcubed_precision": 0.9302,
+        "bcubed_recall": 0.6895,
+        "false_merge_rate": 0.3333,
+        "false_merges": 9,
+        "mentions": 43,
+        "pairs": 60,
+        "pairwise_f1": 0.6,
+        "pairwise_precision": 0.6667,
+        "pairwise_recall": 0.5455,
+        "score": 0.6
+      },
+      "partition": "development",
+      "rejected_steps": [],
+      "review_reach": {
+        "asked": 2,
+        "merged": 8,
+        "merged_or_asked_rate": 0.303,
+        "same_pairs": 33
+      },
+      "steps": 128,
+      "targets": {
+        "false_merge_rate<=0.02": true,
+        "pairwise_f1>=0.85": false
+      },
+      "world": "dev-01",
+      "wrong_pairs": [
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Zara Hussain"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Zara"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-01-i016",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Zara Hussain"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Zara Hussain"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-01-i017",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Zara Hussain"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Zara Hussain"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-01-i018",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Zara Hussain"
+          },
+          "b": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Zara Hussain"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-01-i019",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Usman Tariq"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Usman"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i020",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Maryam Sheikh"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Maryam"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i021",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Fatima Noor"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Fatima"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i022",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Omar Farooq"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Omar"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i024",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Fatima Noor"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Fatima"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i025",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Bilal Ahmed"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "B. Ahmed"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i026",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Fatima Noor"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "F. Noor"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i027",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Fatima Noor"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "F. Noor"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i028",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Fatima Noor"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "F. Noor"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i029",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Maryam Sheikh"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Mimi"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i030",
+          "reason": "nickname",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Maryam Sheikh"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Mimi"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i031",
+          "reason": "nickname",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Zara Hussain"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Zee"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i032",
+          "reason": "nickname",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Maryam Sheikh"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Mimi"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i033",
+          "reason": "nickname",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "SE Office"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "SE Office"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i034",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Ali Khan"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Ali Khan"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i035",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Zara Hussain"
+          },
+          "b": {
+            "found": true,
+            "kind": "drive",
+            "name": "Zara Hussain"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i036",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "SE Office"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "SE Office"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i040",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Dr. Sana Javed"
+          },
+          "b": {
+            "found": true,
+            "kind": "drive",
+            "name": "Dr. Sana Javed"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i042",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Zara Hussain"
+          },
+          "b": {
+            "found": true,
+            "kind": "drive",
+            "name": "Zara Hussain"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i043",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Fatima Noor"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Fatima Noor"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i045",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Maryam Sheikh"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Maryam Sheikh"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-01-i060",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        }
+      ]
+    },
+    {
+      "by_reason": {
+        "cross_source": {
+          "asked": 2,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 12,
+          "pairs": 18,
+          "unscored": 0
+        },
+        "different_person": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 12,
+          "unscored": 0
+        },
+        "first_name": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 1,
+          "pairs": 6,
+          "unscored": 0
+        },
+        "initials": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "name_collision": {
+          "asked": 2,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 6,
+          "unscored": 0
+        },
+        "nickname": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 3,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "personal_address": {
+          "asked": 0,
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "role_mailbox": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 6,
+          "unscored": 0
+        }
+      },
+      "diagnostics": {
+        "mentions_found": 45,
+        "mentions_missing": 0,
+        "missing": {},
+        "missing_by_reason": {},
+        "tables": {
+          "aliases_by_origin": {
+            "extraction": 171,
+            "observation": 458
+          },
+          "candidates_by_status": {
+            "needs_review": 500,
+            "separate": 392
+          },
+          "decisions_by_reason": {
+            "create:BELOW_REVIEW_BAND": 10,
+            "create:NAME_ONLY_NO_CONTEXT": 19,
+            "create:NO_CANDIDATE": 15,
+            "create:REVIEW_GMAIL_CALENDAR": 3,
+            "create:REVIEW_LLM_EXTRACTION": 57
+          },
+          "entities_by_status": {
+            "active": 105
+          },
+          "redirects": 0
+        }
+      },
+      "metrics": {
+        "accepted_asks": 2,
+        "ask_band_auto_merges": 0,
+        "auto_pairwise_f1": 0.6153,
+        "auto_pairwise_precision": 1.0,
+        "auto_pairwise_recall": 0.4444,
+        "band_accuracy": 0.6333,
+        "bcubed_f1": 0.7442,
+        "bcubed_precision": 1.0,
+        "bcubed_recall": 0.5926,
+        "false_merge_rate": 0.0,
+        "false_merges": 0,
+        "mentions": 45,
+        "pairs": 60,
+        "pairwise_f1": 0.6667,
+        "pairwise_precision": 1.0,
+        "pairwise_recall": 0.5,
+        "score": 0.6667
+      },
+      "name_exact_baseline": {
+        "accepted_asks": 0,
+        "ask_band_auto_merges": 3,
+        "auto_pairwise_f1": 0.6667,
+        "auto_pairwise_precision": 0.7778,
+        "auto_pairwise_recall": 0.5833,
+        "band_accuracy": 0.6,
+        "bcubed_f1": 0.8102,
+        "bcubed_precision": 0.9467,
+        "bcubed_recall": 0.7081,
+        "false_merge_rate": 0.25,
+        "false_merges": 6,
+        "mentions": 45,
+        "pairs": 60,
+        "pairwise_f1": 0.6667,
+        "pairwise_precision": 0.7778,
+        "pairwise_recall": 0.5833,
+        "score": 0.6667
+      },
+      "partition": "development",
+      "rejected_steps": [],
+      "review_reach": {
+        "asked": 2,
+        "merged": 16,
+        "merged_or_asked_rate": 0.5,
+        "same_pairs": 36
+      },
+      "steps": 113,
+      "targets": {
+        "false_merge_rate<=0.02": true,
+        "pairwise_f1>=0.85": false
+      },
+      "world": "dev-02",
+      "wrong_pairs": [
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Elena Petrova"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-02-i013",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Elena Petrova"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-02-i014",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Lena"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-02-i015",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Elena Petrova"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-02-i016",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Marcus Bell"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Marcus"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i017",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Grace Liu"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Grace"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i019",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Felix Moreau"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Felix"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i020",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Elena"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i021",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Grace Liu"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Grace"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i022",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Felix Moreau"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "F. Moreau"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i023",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Felix Moreau"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "F. Moreau"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i024",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Oliver Grant"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "O. Grant"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i025",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Oliver Grant"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "O. Grant"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i026",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Lena"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i028",
+          "reason": "nickname",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Chloe Evans"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Chloe Evans"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i031",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Marcus Bell"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Marcus Bell"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i032",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Aisha Rahman"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Aisha Rahman"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i039",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Elena Petrova"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i041",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Elena Petrova"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Elena Petrova"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i042",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "James Carter"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "James Carter"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-02-i057",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        }
+      ]
+    },
+    {
+      "by_reason": {
+        "cross_source": {
+          "asked": 5,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 12,
+          "pairs": 20,
+          "unscored": 0
+        },
+        "different_person": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 12,
+          "unscored": 0
+        },
+        "first_name": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 2,
+          "pairs": 6,
+          "unscored": 0
+        },
+        "initials": {
+          "asked": 2,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "name_collision": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "nickname": {
+          "asked": 0,
+          "gold_band": "merge",
+          "gold_same": true,
+          "merged": 2,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "personal_address": {
+          "asked": 0,
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "merged": 0,
+          "pairs": 4,
+          "unscored": 0
+        },
+        "role_mailbox": {
+          "asked": 0,
+          "gold_band": "distinct",
+          "gold_same": false,
+          "merged": 0,
+          "pairs": 6,
+          "unscored": 0
+        }
+      },
+      "diagnostics": {
+        "mentions_found": 42,
+        "mentions_missing": 0,
+        "missing": {},
+        "missing_by_reason": {},
+        "tables": {
+          "aliases_by_origin": {
+            "extraction": 171,
+            "observation": 399
+          },
+          "candidates_by_status": {
+            "needs_review": 392,
+            "separate": 219
+          },
+          "decisions_by_reason": {
+            "create:BELOW_REVIEW_BAND": 5,
+            "create:NAME_ONLY_NO_CONTEXT": 24,
+            "create:NO_CANDIDATE": 16,
+            "create:REVIEW_LLM_EXTRACTION": 48
+          },
+          "entities_by_status": {
+            "active": 94
+          },
+          "redirects": 0
+        }
+      },
+      "metrics": {
+        "accepted_asks": 7,
+        "ask_band_auto_merges": 0,
+        "auto_pairwise_f1": 0.5926,
+        "auto_pairwise_precision": 1.0,
+        "auto_pairwise_recall": 0.4211,
+        "band_accuracy": 0.6333,
+        "bcubed_f1": 0.6956,
+        "bcubed_precision": 1.0,
+        "bcubed_recall": 0.5333,
+        "false_merge_rate": 0.0,
+        "false_merges": 0,
+        "mentions": 42,
+        "pairs": 60,
+        "pairwise_f1": 0.7541,
+        "pairwise_precision": 1.0,
+        "pairwise_recall": 0.6053,
+        "score": 0.7541
+      },
+      "name_exact_baseline": {
+        "accepted_asks": 0,
+        "ask_band_auto_merges": 3,
+        "auto_pairwise_f1": 0.7077,
+        "auto_pairwise_precision": 0.8519,
+        "auto_pairwise_recall": 0.6053,
+        "band_accuracy": 0.6333,
+        "bcubed_f1": 0.8055,
+        "bcubed_precision": 0.9619,
+        "bcubed_recall": 0.6929,
+        "false_merge_rate": 0.1818,
+        "false_merges": 4,
+        "mentions": 42,
+        "pairs": 60,
+        "pairwise_f1": 0.7077,
+        "pairwise_precision": 0.8519,
+        "pairwise_recall": 0.6053,
+        "score": 0.7077
+      },
+      "partition": "development",
+      "rejected_steps": [],
+      "review_reach": {
+        "asked": 7,
+        "merged": 16,
+        "merged_or_asked_rate": 0.6053,
+        "same_pairs": 38
+      },
+      "steps": 144,
+      "targets": {
+        "false_merge_rate<=0.02": true,
+        "pairwise_f1>=0.85": false
+      },
+      "world": "dev-03",
+      "wrong_pairs": [
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Lina Saeed"
+          },
+          "b": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Lina Saeed"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-03-i011",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Lina Saeed"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Lina Saeed"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-03-i012",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Lina Saeed"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Lina"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-03-i013",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Lina Saeed"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Lina Saeed"
+          },
+          "gold_band": "ask_user",
+          "gold_same": true,
+          "pair_id": "dev-03-i014",
+          "reason": "personal_address",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Lina Saeed"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Lina"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i015",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Maya Fernandes"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Maya"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i016",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Vikram Iyer"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Vikram"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i018",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Karim Nassar"
+          },
+          "b": {
+            "found": true,
+            "kind": "first_name",
+            "name": "Karim"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i020",
+          "reason": "first_name",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Karim Nassar"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "K. Nassar"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i021",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Maya Fernandes"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "M. Fernandes"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i022",
+          "reason": "initials",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Karim Nassar"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "K. Nassar"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i023",
+          "reason": "initials",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Maya Fernandes"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "M. Fernandes"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i024",
+          "reason": "initials",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "Vikram Iyer"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Vik"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i025",
+          "reason": "nickname",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Vikram Iyer"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "Vik"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i028",
+          "reason": "nickname",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Ahmed Khalil"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Ahmed Khalil"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i031",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "document",
+            "name": "MSc Programme Office"
+          },
+          "b": {
+            "found": true,
+            "kind": "email_body",
+            "name": "MSc Programme Office"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i035",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Lina Saeed"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Lina Saeed"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i037",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Karim Nassar"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Karim Nassar"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i039",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Ahmed Khalil"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Ahmed Khalil"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i041",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "drive_owner",
+            "name": "Dr. Yousef Darwish"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Dr. Yousef Darwish"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i055",
+          "reason": "cross_source",
+          "system_band": "distinct"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "email_header",
+            "name": "Karim Nassar"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Karim Nassar"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i056",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        },
+        {
+          "a": {
+            "found": true,
+            "kind": "calendar_attendee",
+            "name": "Karim Nassar"
+          },
+          "b": {
+            "found": true,
+            "kind": "document",
+            "name": "Karim Nassar"
+          },
+          "gold_band": "merge",
+          "gold_same": true,
+          "pair_id": "dev-03-i057",
+          "reason": "cross_source",
+          "system_band": "ask_user"
+        }
+      ]
+    }
+  ]
+}
