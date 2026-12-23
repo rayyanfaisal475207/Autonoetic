@@ -5,12 +5,14 @@ time order for one simulated user, whose feedback accumulates as a real user's w
 
 1. **First ranking**: the items as retrieval ranked them for the first question
    (``retrieve(row, "first")``: item IDs with their fused scores).
-2. **Feedback on the first answer**: the simulated user, who now knows the new value, marks
-   "not relevant" each item shown in the first answer's top :data:`SHOWN` that no longer states
-   the current value (its graded relevance in the second state is below 2) (:func:`gold_feedback`;
-   another policy can be passed). Each rating goes through the product's rules
-   (``assign_signature`` and ``apply_relevance`` in :mod:`autonoetic.feedback.model`): the first
-   question's signature, Beta-smoothed counts per item.
+2. **Feedback on the first answer**: the simulated user, who now knows the new value, rates
+   each item shown in the first answer's top :data:`SHOWN`: "not relevant" if it no longer
+   states the current value (its graded relevance in the second state is below 2), "relevant"
+   if it still does, as a real user rates both ways (team decision of 2026-12-23: before it,
+   feedback could only demote) (:func:`gold_feedback`; another policy can be passed). Each
+   rating goes through the product's rules (``assign_signature`` and ``apply_relevance`` in
+   :mod:`autonoetic.feedback.model`): the first question's signature, Beta-smoothed counts
+   per item.
 3. **Second ranking**: the second question's fused list (``retrieve(row, "second")``) reordered by
    the product's reranker (:func:`autonoetic.feedback.rerank.reorder` with the one-hop weights of
    :func:`~autonoetic.feedback.model.effective`): ``score * (1 + 0.3 s)``. The reranker only
@@ -63,9 +65,15 @@ def baseline_retrieve(rows: Sequence[Mapping[str, Any]]) -> Retrieve:
 
 
 def gold_feedback(row: Mapping[str, Any], shown: Sequence[str]) -> dict[str, str]:
-    """ "Not relevant" for each shown item that does not state the current value now."""
+    """Each shown item rated: "relevant" if it states the current value now, else "not
+    relevant"."""
     now = {str(i["item_id"]): int(i["relevance"]) for i in row["second"]["items"]}
-    return {item: "not_relevant" for item in shown if now.get(item, 0) < 2}
+    return {item: label(now.get(item, 0)) for item in shown}
+
+
+def label(relevance_now: int) -> str:
+    """The simulated user's rating of an item graded ``relevance_now`` in the second state."""
+    return "relevant" if relevance_now >= 2 else "not_relevant"
 
 
 def _candidates(ranked: Ranked) -> list[Candidate]:

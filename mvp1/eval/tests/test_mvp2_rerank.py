@@ -65,6 +65,18 @@ def test_the_simulated_user_rates_only_what_was_shown() -> None:
     assert "doc@2" not in labels
 
 
+def test_the_simulated_user_rates_an_item_that_still_holds_the_value_relevant() -> None:
+    """Team decision of 2026-12-23: the user rates both ways, so feedback can also promote."""
+    kept = _row(
+        "w-k002",
+        "2026-03-01T09:00:00+00:00",
+        {"doc@1": 2, "mail-a": 2, "mail-b": 0},
+        {"doc@1": 1, "mail-a": 2, "mail-b": 0, "doc@2": 2},
+    )
+    labels = gold_feedback(kept, ["doc@1", "mail-a", "mail-b"])
+    assert labels == {"doc@1": "not_relevant", "mail-a": "relevant", "mail-b": "not_relevant"}
+
+
 @pytest.fixture(scope="module")
 def world(dev01: Path) -> Mvp2World:
     return Mvp2World.load(dev01)

@@ -73,6 +73,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic_eval.adapters import brief as brief_adapter
 from autonoetic_eval.adapters import graph as graph_adapter
+from autonoetic_eval.adapters import rerank as rerank_adapter
 from autonoetic_eval.adapters.refs import DbRefs
 from autonoetic_eval.harness.conditions import RunCondition, answer, flags_for
 from autonoetic_eval.harness.database import Database, fresh_database
@@ -1043,9 +1044,10 @@ def cited_texts(replay: RealReplay, out: Any) -> list[str]:
 def give_feedback(
     replay: RealReplay, session: Session, key: str, out: Any, placed: list[list[Place]]
 ) -> dict[str, Any]:
-    """E15's simulated user (``adapters.rerank.gold_feedback``): after the first answer, "not
-    relevant" on each item the answer cited that no longer states the current value (graded
-    below 2 in the pair's second state), through ``POST /feedback`` as the web app sends it."""
+    """E15's simulated user (``adapters.rerank.gold_feedback``): after the first answer, each
+    item the answer cited is rated, "relevant" if it states the current value (graded 2 in the
+    pair's second state), else "not relevant", through ``POST /feedback`` as the web app sends
+    it."""
     pair = key.rsplit(":", 1)[0]
     row = next(r for r in rerank.gold(replay.mvp2) if str(r["pair_id"]) == pair)
     now = {str(i["item_id"]): int(i["relevance"]) for i in row["second"]["items"]}
@@ -1056,19 +1058,27 @@ def give_feedback(
     for cited in out.citations:
         item, places = by_key.get(cited, (None, []))
         sources = {p.source for p in places}
-        if item is None or not sources or max(now.get(s, 0) for s in sources) >= 2:
+        if item is None or not sources:
             continue
+        rating = rerank_adapter.label(max(now.get(s, 0) for s in sources))
         response = replay.client.post(
             "/api/v1/feedback",
             json={
                 "target_type": "citation",
                 "target_id": str(message_id),
-                "feedback_type": "not_relevant",
+                "feedback_type": rating,
                 "citation_ref": str(item.id),
             },
             headers={"Idempotency-Key": f"z4-e15-{pair}-{item.id}"},
         )
-        given.append({"item": item.id, "sources": sorted(sources), "status": response.status_code})
+        given.append(
+            {
+                "item": item.id,
+                "rating": rating,
+                "sources": sorted(sources),
+                "status": response.status_code,
+            }
+        )
     return {"ratings": given}
 
 
