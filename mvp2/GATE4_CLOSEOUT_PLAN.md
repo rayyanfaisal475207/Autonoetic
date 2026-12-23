@@ -246,7 +246,7 @@ An answers run needs A and B. An extraction-only run (`extraction_eval`) needs o
 
 ### 5.1 Where round 2 left the targets (DEV, 2026-12-24)
 
-All on main at `ac9d6b2`.
+All on main at `ac9d6b2`, except the judge's second look (`cede67d`, [round 3](../mvp1/eval/reports/gate4-r3-dev-second-look/README.md)).
 
 Reports:
 - [round 2, every part](../mvp1/eval/reports/gate4-r2-dev-all/README.md)
@@ -261,8 +261,8 @@ Reports:
 | E11 conflict selection | 0.263 | **0.421** (16 of 38) | not met (≥ 0.9) |
 | E05 relation precision | 0.603 | **0.627** | not met (≥ 0.8) |
 | E21 correctness / traceability | 0.317 / 0.212 | 0.344 / 0.210 | not met (≥ 0.8 / 0.9) |
-| E10 | 0.694 | 0.667 (G11's run at `5f25248`: 0.750) | not met (≥ 0.8); obsolete use 0 throughout |
-| E09 | 0.75 | 0.75 (G11's run: 0.778) | not met (≥ 0.85) |
+| E10 | 0.694 | 0.667; **0.694** with the judge's second look (`cede67d`, false premise 0.889) | not met (≥ 0.8); obsolete use 0 throughout |
+| E09 | 0.75 | 0.75; **0.806** with the second look | not met (≥ 0.85) |
 | E06 cross-source recall | 0.833 | 0.833 | not met (≥ 0.85) |
 | E08 shown unsupported | 0.048 | **0.023** | improved |
 | Answer forbidden claims | 4 | **2** | improved; 0 not reached |
