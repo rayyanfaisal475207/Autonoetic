@@ -202,3 +202,45 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 | 7 | G9 on VAL once | everything above |
 
 The people items in §1.3 run alongside. MVP2 9 (Z7) follows G9.
+
+## 5. Round 2 (from 2026-12-24): the 12 open targets
+
+Where the 17 stand on DEV (2026-12-23): met are commitment F1, E10 obsolete use, cross-source E08 and c022 (binding "dates"); PERF-03 was re-accepted. The 12 below are open. None is confirmed on VAL.
+
+**Rules for round 2** (on top of §2):
+- Every fix is a general rule about how documents, questions or the model behave, never code for one persona's document. It is shown to hold on all three DEV worlds, and on DEV-03 (never tuned on) where it can be.
+- No example, word or value from a dataset goes into a prompt.
+- A rule shown to change nothing is reverted.
+- A one-case difference is within run-to-run spread (G9 (j)), so a fix is kept on a clear gain or on a cause shown case by case.
+
+**Lanes:**
+- A, the model host: one job at a time.
+- B, Postgres model-free replays: one at a time.
+- C, code and unit tests: always free.
+
+An answers run needs A and B. An extraction-only run (`extraction_eval`) needs only A. A model-free E04 or E05 replay needs only B. So an extraction run and a model-free replay can run together.
+
+| Module | Targets | Cause found | General fix to try | Lane |
+|---|---|---|---|---|
+| G11 Answers | E10 false premise 0.778 (≥ 0.8), E09 0.75 (≥ 0.85), extra-value forbidden claims, E08 shown 0.048 | DEV-02 f012: the answer prefers a document over the user's correction; DEV-03 f011: judge refusal; c106 (DEV-02, DEV-03): a second value of the kind asked for that was not asked for; E09: facts under other subjects | the user's confirmed correction outranks a document on the same fact in the answer prompt and the claim check; a claim stating a value of the asked kind for another qualifier than the question's is dropped (generalises binding to addresses and rooms); E09 from G12 | A+B |
+| G12 Subjects and project aliases | E11 0.263 (≥ 0.8/0.9), E21 0.327 / 0.231 (≥ 0.8/0.9), E09, binding's f006 | values stored under another subject than the project's; a project named by a code ("Project code BLP") or the workspace in one source and by its title in another | project aliases learned from the documents that state them ("Project code X", "X (Y)", headings "Y: Plan"), kept as identity aliases with their evidence, and used to re-anchor facts and to match questions; replayed on cached extraction | B, then A+B |
+| G13 Claim F1 on new personas | DEV-03 0.705, VAL-01 0.588 (≥ 0.75) | recall: `topic_of` (amounts, sizes, scope) and `project_status` | a recall pass with the verifier's checks on the same 4B model, measured on DEV-03 first | A |
+| G14 Relations | E05 0.603 (≥ 0.8) | self-relations; relation claims beyond the gold | refuse a relation whose two ends resolve to one entity; keep a relation only with an evidence span naming both ends | B |
+| G15 Identity | E04 0.646 (≥ 0.85) | name-only mentions; personal addresses never asked; 392–500 open questions | the new-address ask (parked, `wip/identity-new-address-ask`, trial 0.695; needs the team, it departs from the main plan's table); one question per name cluster, so asks with context stay few | B |
+| G16 Cross-source retrieval | E06 cross-source recall 0.833 (≥ 0.85) | one case each at the threshold | from G12's aliases (the same project named two ways); re-measured, no own change first | A+B |
+| — | E15 +10% | no first-answer item still holds the current value (G6 (c)): the protocol cannot reach it on this gold | none in code: the team picks the product's own baseline or re-accepts | team |
+
+**Order:**
+1. G11 and G14 together (A+B for G11 runs; G14 code in C, its replay in B between G11 runs).
+2. G12, the largest, since E11, E21, E09 and E06 share its cause.
+3. G13 on lane A, run alongside G14/G15 replays on B.
+4. G15 once the team decides the new-address ask.
+5. Then one full DEV run of every part, and G9 on VAL once (§3 G9: Zarsham's, unless the team says otherwise).
+
+**Honest expectation on Qwen3.5-4B:**
+- E10 false premise, E09, E06, E08 and claim F1 on DEV are within reach.
+- E11 and E21 are far from target (0.26 and 0.33 against 0.8): G12 is the one lever left, and they may stay short.
+- E04 needs a team decision.
+- E15 cannot be reached in code.
+- Whatever is short after round 2 is reported as not met, with its cause, before MVP 3. It is not re-labelled.
+
