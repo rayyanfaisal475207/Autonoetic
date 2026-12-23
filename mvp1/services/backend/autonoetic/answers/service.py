@@ -594,8 +594,10 @@ def answer_run(
             "reason": package.reason,
             "judged": package.judged,
             "earlier_value_found": by_rule,
+            # Labels only, and how many things the judge said are missing: its words are about
+            # the question, and a trace holds no question text (REQ-4.9-14).
             "judge_answering": package.judge_answering,
-            "judge_missing": package.judge_missing,
+            "judge_missing": len(package.judge_missing),
         }
         if package.status != "sufficient":
             return done("abstained", [], "not_checked", package.reason)

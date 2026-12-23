@@ -67,8 +67,9 @@ class EvidencePackage:
     reason: str | None = None
     conflicts: list[str] = field(default_factory=list)  # labels of disputed facts
     judged: bool = False
-    # The sufficiency judge's own words, for the trace: the labels it named as answering and
-    # what it said no item states (model text about the question, never evidence text).
+    # What the sufficiency judge said: the labels it named as answering (the trace keeps them)
+    # and what it said no item states (its own words about the question; the trace keeps only
+    # their number, as a trace holds no question text, REQ-4.9-14).
     judge_answering: list[str] = field(default_factory=list)
     judge_missing: list[str] = field(default_factory=list)
 

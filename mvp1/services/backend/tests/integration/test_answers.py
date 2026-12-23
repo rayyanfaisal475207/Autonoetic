@@ -775,7 +775,10 @@ def test_without_the_sufficiency_judge_the_rules_decide_and_the_answer_is_still_
     def judge(model: str, messages: Sequence[Message], schema: Any) -> str:
         if any(m.content.startswith("You check whether evidence") for m in messages):
             asked.append("sufficiency")
-            return json.dumps({"answering": [], "sufficient": False, "missing": []})
+            # The judge's own words: the trace keeps only how many (REQ-4.9-14).
+            return json.dumps(
+                {"answering": [], "sufficient": False, "missing": ["the midterm exam date"]}
+            )
         asked.append("entailment")
         return json.dumps({"supported": [True]})
 
@@ -809,6 +812,8 @@ def test_without_the_sufficiency_judge_the_rules_decide_and_the_answer_is_still_
     judged = answer("When is the CS-401 midterm exam?", "on")
     assert judged.status == "abstained" and judged.reason_code == "judge_insufficient"
     assert asked == ["sufficiency"]
+    sufficiency = judged.trace["sufficiency"]
+    assert (sufficiency["judge_answering"], sufficiency["judge_missing"]) == ([], 1)
 
     asked.clear()
     ruled = answer("When is the CS-401 midterm exam?", "off")
