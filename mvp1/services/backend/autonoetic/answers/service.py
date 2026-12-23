@@ -42,7 +42,6 @@ from autonoetic.answers import grounding as grounding_judge
 from autonoetic.answers.evidence import (
     EvidencePackage,
     build_package,
-    changed_value_found,
     earlier_value_found,
     judge_sufficiency,
 )
@@ -588,15 +587,13 @@ def answer_run(
         stages.append("checking_evidence")
         with steps.step("check_evidence", usage):
             by_rule = earlier_value_found(package, plan)
-            changed = changed_value_found(package, plan)
-            if options.sufficiency_judge == "on" and not (by_rule or changed):
+            if options.sufficiency_judge == "on" and not by_rule:
                 package = judge_sufficiency(deps.gateway, ctx, package, question)
         trace["sufficiency"] = {
             "status": package.status,
             "reason": package.reason,
             "judged": package.judged,
             "earlier_value_found": by_rule,
-            "changed_value_found": changed,
         }
         if package.status != "sufficient":
             return done("abstained", [], "not_checked", package.reason)

@@ -5,7 +5,7 @@ from uuid import UUID
 
 import pytest
 
-from autonoetic.answers.evidence import build_package, changed_value_found, earlier_value_found
+from autonoetic.answers.evidence import build_package, earlier_value_found
 from autonoetic.answers.generate import AnswerClaim
 from autonoetic.answers.grounding import check_claim
 from autonoetic.retrieval.query import plan_query
@@ -93,37 +93,6 @@ def test_a_history_question_with_the_earlier_version_needs_no_judge() -> None:
     assert not earlier_value_found(build_package([old, new], present), present)
     other = plan("What was the exam room, before it last changed?")
     assert not earlier_value_found(build_package([old, new], other), other)  # another subject
-
-
-def test_a_present_question_with_both_versions_of_a_changed_fact_needs_no_judge() -> None:
-    """G9 (DEV-03 f011): "... still Thursday 12 March, right?" with the deadline current and
-    superseded in the package, refused by the sufficiency judge in every run."""
-
-    def version(n: int, value: str, status: str, fact: int = 7) -> Candidate:
-        meta = {
-            "claim_status": status,
-            "group_status": "resolved",
-            "spans": [],
-            "created_by": "system",
-            "fact_id": str(UUID(int=fact)),
-            "subject": "DS-610 coursework 1",
-            "qualifier": None,
-            "predicate": "has_deadline",
-            "value": value,
-        }
-        return Candidate("fact_version", UUID(int=n), "structured", 1, text=value, meta=meta)
-
-    new, old = version(1, "19 March", "current"), version(2, "12 March", "superseded")
-    still = plan("The coursework 1 for DS-610 is still Thursday 12 March 2026, right?")
-    assert not still.include_history
-    assert changed_value_found(build_package([new, old], still), still)
-    assert not changed_value_found(build_package([new], still), still)  # nothing changed
-    other = version(3, "12 March", "superseded", fact=8)  # another fact's earlier value
-    assert not changed_value_found(build_package([new, other], still), still)
-    history = plan("What was the coursework 1 deadline for DS-610, before it last changed?")
-    assert not changed_value_found(build_package([new, old], history), history)
-    unrelated = plan("Where is the library?")
-    assert not changed_value_found(build_package([new, old], unrelated), unrelated)
 
 
 def test_the_users_matching_correction_keeps_its_place_in_the_package() -> None:
