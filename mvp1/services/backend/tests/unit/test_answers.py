@@ -95,9 +95,10 @@ def test_a_history_question_with_the_earlier_version_needs_no_judge() -> None:
     assert not earlier_value_found(build_package([old, new], other), other)  # another subject
 
 
-def test_the_users_matching_correction_keeps_its_place_in_the_package() -> None:
+def test_the_users_matching_correction_keeps_its_place_in_the_package_and_comes_first() -> None:
     # G9 (DEV-03 f010): chunks found by keyword and semantic retrieval both filled all ten
     # places, and the user's correction of the exam date, found once, was left out.
+    # G9 (DEV-02 f012): kept last, after the chunks with the old time, it was not used.
     question = plan("My cloud certification exam is still Saturday 18 April 2026, right?")
     both = [chunk(n, f"text {n}", "keyword", n) for n in range(1, 13)]
     again = [chunk(n, f"text {n}", "semantic", n) for n in range(1, 13)]
@@ -107,11 +108,15 @@ def test_the_users_matching_correction_keeps_its_place_in_the_package() -> None:
     assert fixed.id not in [c.id for c in fused[:10]]
     package = keep_corrections(fused, question, 10)
     ids = [c.id for c in package]
-    assert len(package) == 10 and ids[-1] == fixed.id and UUID(int=10) not in ids
+    assert len(package) == 10 and ids[0] == fixed.id and UUID(int=10) not in ids
+    assert ids[1:] == [c.id for c in fused[:9]]  # the rest keep their order
     assert other.id not in ids  # a correction about something else is not pulled in
     assert [c.rank for c in package] == list(range(1, 11))
     # Already in the package, or nothing to keep: the package is the first ten unchanged.
     assert [c.id for c in keep_corrections(fused[:10], question, 10)] == [c.id for c in fused[:10]]
+    inside = [*fused[:4], fixed, *fused[4:9]]  # already in the package: moved to the top
+    moved = [c.id for c in keep_corrections(inside, question, 10)]
+    assert moved == [fixed.id, *(c.id for c in fused[:9])]
     superseded = correction(52, "cloud certification exam", "Saturday 18 April 2026")
     superseded.meta["claim_status"] = "superseded"
     assert superseded.id not in [c.id for c in keep_corrections([*fused, superseded], question, 10)]

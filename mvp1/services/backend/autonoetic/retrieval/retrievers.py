@@ -618,7 +618,9 @@ def keep_corrections(fused: Sequence[Candidate], plan: QueryPlan, limit: int) ->
     only the structured retriever finds, so ten such chunks can push out the user's own
     correction while the document it overrides stays in. A correction has the highest
     authority (REQ-4.7-09), so a matching one takes the place of the lowest-ranked other
-    candidate. Nothing else is added or reordered."""
+    candidate, and the matching corrections come first: placed last, after the chunks that
+    state the old value, the answer model gave the old value (G9, DEV-02 f012). Nothing
+    else is added, and the rest keep their order."""
     top = list(fused[:limit])
     kept = sum(1 for c in top if is_matching_correction(c, plan))
     extra = [c for c in fused[limit:] if is_matching_correction(c, plan)]
@@ -631,4 +633,5 @@ def keep_corrections(fused: Sequence[Candidate], plan: QueryPlan, limit: int) ->
         else:
             break
         top.append(correction)
+    top.sort(key=lambda c: not is_matching_correction(c, plan))  # stable: the rest keep order
     return [replace(c, rank=i) for i, c in enumerate(top, start=1)]
