@@ -78,8 +78,11 @@ def test_a_person_with_an_authority_cue_gets_a_supervised_by_claim() -> None:
     # authorship, policy wording and an instruction with no role word give nothing
     assert all(c.object != "e5" for c in out.claims)
     assert [c.object for c in out.claims].count("e2") == 1
-    # the teaching assistant's line doesn't name the course: no works_on without evidence
-    assert all(c.subject != "e3" for c in out.claims)
+    # DS2 rule 2: a teaching assistant works on the document's course, named or not in the
+    # line; "Ask Piet Ruys ..." only refers to them
+    assert [(c.predicate, c.object) for c in out.claims if c.subject == "e3"] == [
+        (Predicate.WORKS_ON, "e1")
+    ]
 
 
 def test_a_working_role_needs_the_project_in_its_line() -> None:
@@ -482,3 +485,31 @@ def test_a_repeated_value_or_a_part_of_one_is_one_claim() -> None:
     draft = DraftExtraction(document_kind="official", claims=[first, part, room, other_place])
     out = drop_repeated_values(draft, [_chunk(text)])
     assert [c.quote for c in out.claims] == [first.quote, room.quote, other_place.quote]
+
+
+def test_a_person_under_any_short_label_works_on_the_documents_subject() -> None:
+    """The label's word is in no list ("Analyst"): the layout marks the role (G10)."""
+    charter = (
+        "Route Board: Project Charter\n\n"
+        "Sponsor: Maya Fern. Analyst: Rina Sal.\n\n"
+        "Attendees: Rina Sal and Omar Ked.\n\n"
+        "Omar Ked asked about the budget."
+    )
+    project = {"ref": "e1", "name": "Route Board", "type": "project", "chunk": "C1"}
+    draft = DraftExtraction.model_validate(
+        {
+            "document_kind": "official",
+            "entities": [
+                {**project, "quote": "Route Board"},
+                _person("e2", "Maya Fern"),
+                _person("e3", "Rina Sal"),
+                _person("e4", "Omar Ked"),
+            ],
+            "claims": [],
+        }
+    )
+    out = add_role_claims(draft, [_chunk(charter)])
+    got = {(c.subject, c.predicate, c.object) for c in out.claims}
+    assert ("e1", Predicate.SUPERVISED_BY, "e2") in got
+    assert ("e3", Predicate.WORKS_ON, "e1") in got
+    assert all("e4" not in (c.subject, c.object) for c in out.claims)  # attendance, prose

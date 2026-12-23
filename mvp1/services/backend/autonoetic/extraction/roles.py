@@ -10,8 +10,8 @@ model's already covers that person there, it adds the claim with the clause as i
   host, chair, lead, reviewed by, "submit ... to", project manager, product owner, ...) give
   ``supervised_by``: the subject is the document's subject, the value is the person.
 * Working roles (teaching assistant, contact, assigned to, account manager, maintainer,
-  "with" after a role) give ``works_on``: the person is the subject and the project the
-  value, so the clause must name the project (the verifier checks it), or nothing is added.
+  "with" after a role, and any other short label before the name: "Analyst: X") give
+  ``works_on``: the person is the subject and the document's subject the value.
 
 Nothing is added where the nearest cue is one the rules exclude (authorship and issuer lines,
 greetings, attendance and address lists, "Ask X", "Questions go to X"), or in policy wording
@@ -113,6 +113,11 @@ _TITLE_DOT = re.compile(r"\b(?:Dr|Prof|Mr|Mrs|Ms|St|No)\.", re.I)
 _QUALIFIER = re.compile(r"^\s*(?:for|of)\s+[\w\s'&-]{1,40}?:\s*$", re.I)
 _FILLER = re.compile(r"^[\s:,\-–]*(?:(?:the|our|a|an)\s+)?$", re.I)
 _LIST = re.compile(r"^[\s:,\-–]*(?:(?:N)(?:\s*\([^)]{0,40}\))?\s*(?:,|and|&)\s*)+$", re.I)
+# A role named by any short label before the person: "Analyst: X", "Student: X". The label's
+# words are not listed: what marks the role is the layout (a label and a colon at the start
+# of its clause), so a role word no rule names still counts. Authority and excluded labels
+# are matched by _CUE first; this is only for a label _CUE does not know.
+_LABEL = re.compile(r"^[\s\-•*]*[A-Z][\w'&/-]*(?:\s+[\w'&/-]+){0,2}\s*:\s*$")
 # A name followed by its role: "X (sponsor)", "X will join as co-supervisor".
 _AFTER = re.compile(
     r"^\s*(?:\(|,\s*(?:the\s+|our\s+)?|(?:will\s+)?(?:join|act|serve)s?\s+as\s+"
@@ -335,6 +340,9 @@ def add_role_claims(
                                 o_start = clause.start + len(lead.rstrip()) - len(other)
                                 if _cue_before(text, clause.start, o_start, others) in ("a", "w"):
                                     kind = "w"
+                lead = text[clause.start : n_start]
+                if kind is None and not _CUE.search(lead) and _LABEL.match(lead):
+                    kind = "w"
                 if kind not in ("a", "w"):
                     continue
                 s_start, s_end = _sentence(text, n_start)
@@ -359,8 +367,8 @@ def add_role_claims(
                     line_start = text.rfind("\n", 0, n_start) + 1
                     line_end = text.find("\n", n_end)
                     line = text[line_start : line_end if line_end >= 0 else len(text)].strip()
-                    if target is None or target.name.strip().lower() not in line.lower():
-                        continue  # the project must be in the quote
+                    if target is None or target.ref == person.ref:
+                        continue  # the document's subject, as for an authority role
                     claim = DraftClaim(
                         subject=person.ref,
                         predicate=Predicate.WORKS_ON,
