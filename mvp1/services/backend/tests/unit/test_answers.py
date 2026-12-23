@@ -5,7 +5,7 @@ from uuid import UUID
 
 import pytest
 
-from autonoetic.answers.evidence import build_package
+from autonoetic.answers.evidence import build_package, earlier_value_found
 from autonoetic.answers.generate import AnswerClaim
 from autonoetic.answers.grounding import check_claim
 from autonoetic.retrieval.query import plan_query
@@ -65,6 +65,34 @@ def correction(n: int, subject: str, value: str, rank: int = 1) -> Candidate:
         "value": value,
     }
     return Candidate("fact_version", UUID(int=n), "structured", rank, text=value, meta=meta)
+
+
+def test_a_history_question_with_the_earlier_version_needs_no_judge() -> None:
+    """G9 (DEV-03 f005, f006): both versions were in the package, the earlier one marked
+    superseded, and the sufficiency judge refused it in every run."""
+
+    def version(n: int, value: str, status: str) -> Candidate:
+        meta = {
+            "claim_status": status,
+            "group_status": "resolved",
+            "spans": [],
+            "created_by": "system",
+            "subject": "Karim Nassar",
+            "qualifier": "study leave",
+            "predicate": "has_deadline",
+            "value": value,
+        }
+        return Candidate("fact_version", UUID(int=n), "structured", 1, text=value, meta=meta)
+
+    old, new = version(1, "5 working days", "superseded"), version(2, "8 working days", "current")
+    history = plan("What was my study leave, before it last changed?")
+    assert history.include_history
+    assert earlier_value_found(build_package([old, new], history), history)
+    assert not earlier_value_found(build_package([new], history), history)  # no earlier one
+    present = plan("How many days of study leave do I have?")
+    assert not earlier_value_found(build_package([old, new], present), present)
+    other = plan("What was the exam room, before it last changed?")
+    assert not earlier_value_found(build_package([old, new], other), other)  # another subject
 
 
 def test_the_users_matching_correction_keeps_its_place_in_the_package() -> None:

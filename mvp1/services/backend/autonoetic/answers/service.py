@@ -39,7 +39,12 @@ from sqlalchemy import Engine
 
 from autonoetic.answers import evidence as sufficiency_judge
 from autonoetic.answers import grounding as grounding_judge
-from autonoetic.answers.evidence import EvidencePackage, build_package, judge_sufficiency
+from autonoetic.answers.evidence import (
+    EvidencePackage,
+    build_package,
+    earlier_value_found,
+    judge_sufficiency,
+)
 from autonoetic.answers.generate import PROMPT_ID, PROMPT_VERSION, AnswerClaim, generate
 from autonoetic.answers.grounding import ClaimCheck, check_claim, check_claims, judge_claims
 from autonoetic.db.engine import tenant_transaction
@@ -581,12 +586,14 @@ def answer_run(
     if condition is not Condition.A:
         stages.append("checking_evidence")
         with steps.step("check_evidence", usage):
-            if options.sufficiency_judge == "on":
+            by_rule = earlier_value_found(package, plan)
+            if options.sufficiency_judge == "on" and not by_rule:
                 package = judge_sufficiency(deps.gateway, ctx, package, question)
         trace["sufficiency"] = {
             "status": package.status,
             "reason": package.reason,
             "judged": package.judged,
+            "earlier_value_found": by_rule,
         }
         if package.status != "sufficient":
             return done("abstained", [], "not_checked", package.reason)
