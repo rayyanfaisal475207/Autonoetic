@@ -19,4 +19,18 @@
 
 As in G10 (a), section 4: `topic_of` (amounts, sizes and scope: "USD 450 a month", "every 15 minutes") and `project_status` are the largest misses. The prompt already defines `topic_of` that way; the model does not find them. Next: a bigger model (Qwen3.5-9B, if the advisor allows the download) or a recall pass with the verifier's checks.
 
+## Tried and not adopted: the subject from the heading (replays, no model call)
+
+This run's drafts lose roles the first run's found: on the charter's version 2 the model listed no "Route Delay Dashboard" entity, so the roles step had no document subject, and "Sponsor: Maya Fernandes" and "Analyst: Rania Saleh" gave nothing. The same model, settings and seed, a different draft: run-to-run variance in which entities the model lists.
+
+| Change, replayed | DEV-03, this run | DEV-03, G10 (a) | DEV-01 record | DEV-02 record |
+|---|---|---|---|---|
+| Today's steps | 0.667 | 0.667 | 0.831 | 0.743 |
+| Subject from the heading ("X: Project Charter"), first chunk only, when the model lists none | 0.689 | 0.667 | 0.831 | 0.730 |
+| and a role claim with no value counts as covering its person | 0.621 | 0.597 | 0.824 | 0.743 |
+
+- **The heading alone:** +0.022 on one DEV-03 run, nothing on the other or on DEV-01, and −0.013 on DEV-02. There, the model wrote a role claim backwards and with no value on `work-order-14` version 3; the scorer matched it to the gold, so the correct claims the heading gave counted as duplicates.
+- **Stopping those duplicates** costs more on DEV-03 (−0.07), where such malformed claims are common and the roles step's correct claims are what score.
+- Neither is adopted: too small and mixed a gain for one more rule. The variance itself points at the model: a stronger extractor lists the document's subject every time.
+
 Files: [extraction-dev-03.json](extraction-dev-03.json). The host's address and key are not in it.
