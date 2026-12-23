@@ -69,7 +69,11 @@ PLAN_V2 = PLAN.replace("Friday 9 January", "Monday 12 January")
 def plan_draft(
     deadline_line: str = DEADLINE_LINE, date: str = "Friday 9 January 2026"
 ) -> dict[str, Any]:
-    iso = {"Friday 9 January 2026": "2026-01-09", "Monday 12 January 2026": "2026-01-12"}[date]
+    iso = {
+        "Friday 9 January 2026": "2026-01-09",
+        "Monday 12 January 2026": "2026-01-12",
+        "Wednesday 14 January 2026": "2026-01-14",
+    }[date]
     return {
         "document_kind": "official",
         "entities": [
@@ -353,6 +357,38 @@ def test_a_complete_brief_from_calendar_and_uploads_only(
     # Opening it marks it viewed.
     again = client.get(f"/api/v1/briefs/{brief['brief_id']}")
     assert again.status_code == 200 and again.json()["brief"]["status"] == "viewed"
+
+
+def test_a_fact_changed_twice_shows_its_net_change(
+    pipe: Pipeline, tenant: Tenant, script: Script, client: TestClient
+) -> None:
+    """REQ-4.12-07: a deadline moved twice since the last meeting is one change, from the first
+    value to the last; the value in between, since left, is not in the brief."""
+    item_id = with_plan(pipe, tenant, script)
+    pipe.clock.advance(timedelta(hours=1))
+    script.on(
+        "Wednesday 14 January",
+        plan_draft(DEADLINE_LINE.replace("Friday 9", "Wednesday 14"), "Wednesday 14 January 2026"),
+    )
+    add_version(
+        pipe.db.app,
+        pipe.objects,
+        pipe.ctx(tenant),
+        item_id,
+        PLAN.replace("Friday 9 January", "Wednesday 14 January").encode(),
+        "StudySync plan.txt",
+        now=pipe.clock.now(),
+    )
+    pipe.drain()
+    pipe.clock.advance(timedelta(minutes=5))
+    response = prepare(client, event_id=add_meeting(pipe, tenant))
+    assert response.status_code == 201, response.text
+    facts = [
+        c["description"]
+        for c in response.json()["brief"]["changes_since_last"]
+        if c["change_kind"] == "fact_version"
+    ]
+    assert facts == ["Go-live deadline changed: Friday 9 January 2026 → Wednesday 14 January 2026"]
 
 
 @pytest.mark.brief_prompt("meeting-brief-v1")  # R8's own prompt, whose answers this checks

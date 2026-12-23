@@ -1,9 +1,11 @@
 """Steps 5–7: changes since the last meeting, commitments and the questions conflicts raise
 (REQ-4.12-07, REQ-4.12-08, REQ-4.12-09).
 
-* **Changes** (step 5): every fact version created in the window that replaced an earlier
-  value of a fact about the project, or of a fact one of the meeting's documents states, as a
-  before → after pair citing both versions; and every new version of a linked document. Both
+* **Changes** (step 5): each fact about the project, or that one of the meeting's documents
+  states, whose value changed in the window, as one before → after pair: the value before its
+  first change in the window and the value after its last, citing both versions (a fact
+  changed twice shows its net change, never a value it has since left; one changed back
+  shows none); and every new version of a linked document. Both
   sides are read as history (the before side is superseded by definition) but must still come
   from a source usable for planning.
 * **Commitments** (step 6): open commitments from the table that involve a participant (owner
@@ -19,6 +21,7 @@
 """
 
 from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
 from autonoetic_contracts.briefs import (
@@ -90,8 +93,15 @@ def fact_changes(
             "now": ctx.now,
         },
     ).all()
+    by_fact: dict[UUID, list[Any]] = {}
+    for row in sorted(rows, key=lambda r: (r[7], str(r[2]))):  # by when the change was made
+        by_fact.setdefault(row[0], []).append(row)
     out = []
-    for _fact, before, after, predicate, qualifier, old, new, at in rows:
+    for steps in by_fact.values():
+        _, before, _, predicate, qualifier, old, _, _ = steps[0]
+        _, _, after, _, _, _, new, at = steps[-1]
+        if old == new:
+            continue  # changed and changed back within the window: no change to report
         what = label(predicate, qualifier)
         evidence = [
             index.add(fact_ref(session, before, history=True)),
