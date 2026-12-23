@@ -419,4 +419,4 @@ def test_a_failed_document_is_retried_for_at_least_two_minutes() -> None:
     from autonoetic_eval.extraction_eval import PROVIDER_RETRIES, RETRY_WAIT_S
 
     assert sum(RETRY_WAIT_S) >= 120
-    assert PROVIDER_RETRIES == len(RETRY_WAIT_S)
+    assert len(RETRY_WAIT_S) == PROVIDER_RETRIES
