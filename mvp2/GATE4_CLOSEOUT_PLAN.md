@@ -157,7 +157,7 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
   - every Z4 part on DEV with the merged fixes;
   - **VAL once** (Zarsham), every part, then the MVP 2 readiness record: each target met, or re-accepted with its number;
   - **PERF-03:** measured with the models next to the backend (backend on the model host, or a host that serves requests in parallel) if available; otherwise re-accepted with the split (tunnel versus model);
-  - **Qwen3.5-9B** (Z7): fits the 8 GB host only at Q4 with a smaller context; measured for claim recall on DEV if it loads with `num_ctx` 16384, else recorded as not runnable on this host;
+  - **Qwen3.5-9B** (Z7): dropped. Decision of 2026-12-23: the deviations are fixed with Qwen3.5-4B;
   - the evidence files and the MVP 2 status tracker (§16).
 - **Done when:** every target in §1 has a recorded DEV and VAL number and a decision; the MVP 1 deviations are closed or re-accepted in the readiness records.
 - **Commits:** `docs(eval): record the Gate 4 close-out on DEV`, `docs(eval): record the Gate 4 close-out on VAL`
@@ -180,7 +180,7 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
   3. **Open phrase lists to the model or the data model, where an existing call can carry it:**
      - **Question time scope:** the planner's history phrasings stay as the fast path, and the sufficiency judge's existing call also returns whether the question is about the present, an earlier value or the history. No added call, no added latency (PERF-03).
      - **Past filters:** the grounding check on superseded evidence is the primary guard and reads only stored status. The phrase filters stay as a second layer; past filter 3 compares the answer's own sentences, not a list.
-  4. **Model size:** Qwen3.5-9B at Q4 (Z7) on the advisor's host, if the advisor allows the download. It is the most general lever on recall.
+  4. **Model size: stay on Qwen3.5-4B** (decision of 2026-12-23). Recall comes from the steps, the prompts and passes the 4B model can do precisely, not a bigger model.
   5. **E03 through the tunnel (team decision):** E03 counts a call that failed at the provider as invalid output, so a dropping tunnel lowers it (0.825 on DEV-03, 130 of 130 in the MVP 1 record). Proposed: count provider failures apart.
   6. **A stable host for model runs:** today's DEV-01 and DEV-02 runs lost 7–8 documents each through the tunnel, so model numbers count only from runs with no failed document; deterministic changes are measured by replaying saved drafts.
 - **Done when:** claim F1 ≥ 0.75 on DEV-03 with DEV-01 and DEV-02 not below 0.75, every step's report filed; then VAL-01 and VAL-02 once at G9.

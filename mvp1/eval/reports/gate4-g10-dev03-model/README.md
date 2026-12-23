@@ -17,7 +17,7 @@
 
 ## What is left on DEV-03 (claims)
 
-As in G10 (a), section 4: `topic_of` (amounts, sizes and scope: "USD 450 a month", "every 15 minutes") and `project_status` are the largest misses. The prompt already defines `topic_of` that way; the model does not find them. Next: a bigger model (Qwen3.5-9B, if the advisor allows the download) or a recall pass with the verifier's checks.
+As in G10 (a), section 4: `topic_of` (amounts, sizes and scope: "USD 450 a month", "every 15 minutes") and `project_status` are the largest misses. The prompt already defines `topic_of` that way; the model does not find them. Next: a recall pass with the verifier's checks, on the same 4B model (the team stays on Qwen3.5-4B, 2026-12-23).
 
 ## Tried and not adopted: the subject from the heading (replays, no model call)
 
@@ -31,6 +31,6 @@ This run's drafts lose roles the first run's found: on the charter's version 2 t
 
 - **The heading alone:** +0.022 on one DEV-03 run, nothing on the other or on DEV-01, and −0.013 on DEV-02. There, the model wrote a role claim backwards and with no value on `work-order-14` version 3; the scorer matched it to the gold, so the correct claims the heading gave counted as duplicates.
 - **Stopping those duplicates** costs more on DEV-03 (−0.07), where such malformed claims are common and the roles step's correct claims are what score.
-- Neither is adopted: too small and mixed a gain for one more rule. The variance itself is the model's: whether it lists the document's subject changes between runs. A stronger extractor (Qwen3.5-9B) is the untested lever for it.
+- Neither is adopted: too small and mixed a gain for one more rule. The variance itself is the model's: whether it lists the document's subject changes between runs. The team stays on Qwen3.5-4B (2026-12-23), so a bigger model is not the fix here.
 
 Files: [extraction-dev-03.json](extraction-dev-03.json). The host's address and key are not in it.
