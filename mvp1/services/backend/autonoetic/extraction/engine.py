@@ -445,8 +445,25 @@ def extract(
 
 
 def schema_validity(usage: Sequence[CallRecord]) -> tuple[int, int, int]:
-    """(structured calls, valid after at most one repair, repaired) for E03."""
-    calls = [r for r in usage if r.operation == "generate_structured" and r.attempts]
+    """(structured calls the model answered, valid after at most one repair, repaired) for E03.
+
+    A call that failed at the provider (``Outcome.ERROR``: the host or the tunnel dropped it)
+    has no output to judge, so it is not counted here but by :func:`provider_failures` (team
+    decision of 2026-12-23)."""
+    calls = [
+        r
+        for r in usage
+        if r.operation == "generate_structured" and r.attempts and r.outcome is not Outcome.ERROR
+    ]
     valid = sum(1 for r in calls if r.outcome in (Outcome.OK, Outcome.REPAIRED))
     repaired = sum(1 for r in calls if r.outcome is Outcome.REPAIRED)
     return len(calls), valid, repaired
+
+
+def provider_failures(usage: Sequence[CallRecord]) -> int:
+    """Structured calls that failed at the provider, reported beside E03."""
+    return sum(
+        1
+        for r in usage
+        if r.operation == "generate_structured" and r.attempts and r.outcome is Outcome.ERROR
+    )

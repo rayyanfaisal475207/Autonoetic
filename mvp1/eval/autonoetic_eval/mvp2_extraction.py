@@ -44,6 +44,7 @@ from autonoetic.extraction.engine import (
     extract,
     finish_batch,
     plan_batches,
+    provider_failures,
     schema_validity,
 )
 from autonoetic.extraction.prompt import EMAIL_SECTION_ID, PROMPT_ID
@@ -334,6 +335,7 @@ def report(
             "valid": valid,
             "repaired": repaired,
             "rate": round(valid / calls, 4) if calls else None,
+            "provider_failed": provider_failures(usage),
         },
         "email_seconds": {
             "messages": len(seconds),

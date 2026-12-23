@@ -508,3 +508,37 @@ def test_a_missing_object_is_the_one_other_party_the_quote_names() -> None:
     assert [(c.object_ref, c.value_display) for c in result.claims] == [("e2", "Marcus Bell")]
     assert result.claims[0].components["object"] < 1.0  # repaired, so less confident
     assert [r.reason for r in result.rejections] == ["no_value"]  # two people: ambiguous
+
+
+def test_a_call_the_provider_dropped_is_not_invalid_output() -> None:
+    """Team decision of 2026-12-23: E03 judges what the model answered; a call the host or
+    the tunnel dropped is counted apart, beside it."""
+    from datetime import UTC, datetime
+
+    from autonoetic.extraction.engine import provider_failures
+    from autonoetic.llm_gateway.types import CallRecord, Outcome, ProviderKind
+
+    def call(outcome: Outcome) -> CallRecord:
+        return CallRecord(
+            at=datetime(2026, 1, 1, tzinfo=UTC),
+            operation="generate_structured",
+            route="extraction",
+            adapter="ollama",
+            provider_kind=ProviderKind.LOCAL,
+            model="qwen3.5:4b",
+            purpose="extraction",
+            prompt_id="p",
+            prompt_version="2",
+            data_class=DataClass.SYNTHETIC,
+            user_id=None,
+            outcome=outcome,
+            attempts=1,
+            input_tokens=0,
+            output_tokens=0,
+            latency_ms=0.0,
+            cost_usd=0.0,
+        )
+
+    usage = [call(Outcome.OK), call(Outcome.REPAIRED), call(Outcome.INVALID), call(Outcome.ERROR)]
+    assert schema_validity(usage) == (3, 2, 1)
+    assert provider_failures(usage) == 1

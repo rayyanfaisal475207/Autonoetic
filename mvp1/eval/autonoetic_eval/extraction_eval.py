@@ -63,6 +63,7 @@ from autonoetic.extraction.engine import (
     extract,
     finish_batch,
     plan_batches,
+    provider_failures,
     schema_validity,
 )
 from autonoetic.extraction.prompt import PROMPT_ID, PROMPT_VERSION
@@ -539,7 +540,13 @@ def evaluate(
         "scorer": {"role_span": ROLE_SPAN},
         "model": {"adapter": route.adapter, "model": route.model},
         "e02": scores,
-        "e03": {"structured_calls": calls, "valid": valid, "repaired": repaired, "rate": validity},
+        "e03": {
+            "structured_calls": calls,
+            "valid": valid,
+            "repaired": repaired,
+            "rate": validity,
+            "provider_failed": provider_failures(usage),
+        },
         "targets": {
             "claim_f1": scores["claim"]["f1"] >= TARGETS["claim"],
             "date_f1": scores["date"]["f1"] >= TARGETS["date"],
