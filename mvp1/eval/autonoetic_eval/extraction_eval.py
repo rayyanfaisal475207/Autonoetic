@@ -77,8 +77,10 @@ from autonoetic_contracts.worlds import ExtractionGoldSpan
 KINDS = ("entity", "claim", "date", "commitment")
 # The worker retries an extraction that failed at the provider (ExtractionRetryError); the
 # evaluation does the same, so it scores what the worker would store, and reports the retries.
-PROVIDER_RETRIES = 2
-RETRY_WAIT_S = (5.0, 20.0)
+# The model host's tunnel drops for a minute or two at a time (host README §6: growing waits
+# adding up to at least two minutes), as the MVP 2 runner waits (mvp2/model_cache.py). 230 s.
+RETRY_WAIT_S = (5.0, 15.0, 30.0, 60.0, 120.0)
+PROVIDER_RETRIES = len(RETRY_WAIT_S)
 TARGETS = {"claim": 0.75, "date": 0.9, "schema_validity": 0.98}
 # Scorer 2 (2026-12-12): role claims about a person are scored on the person's name, as the
 # DS2 rules span them; scorer 1 ("value") scored every claim on its value span.

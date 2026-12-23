@@ -412,3 +412,11 @@ def test_an_unknown_source_is_refused(world: Path) -> None:
         world_documents(world, "drive")
     with pytest.raises(FileNotFoundError, match="build-google"):
         email_documents(world)  # an MVP 1 build has no email transcripts
+
+
+def test_a_failed_document_is_retried_for_at_least_two_minutes() -> None:
+    """The model host's tunnel drops for a minute or two (G10: 7 and 8 documents lost)."""
+    from autonoetic_eval.extraction_eval import PROVIDER_RETRIES, RETRY_WAIT_S
+
+    assert sum(RETRY_WAIT_S) >= 120
+    assert PROVIDER_RETRIES == len(RETRY_WAIT_S)
