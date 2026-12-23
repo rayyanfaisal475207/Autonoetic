@@ -31,6 +31,6 @@ This run's drafts lose roles the first run's found: on the charter's version 2 t
 
 - **The heading alone:** +0.022 on one DEV-03 run, nothing on the other or on DEV-01, and −0.013 on DEV-02. There, the model wrote a role claim backwards and with no value on `work-order-14` version 3; the scorer matched it to the gold, so the correct claims the heading gave counted as duplicates.
 - **Stopping those duplicates** costs more on DEV-03 (−0.07), where such malformed claims are common and the roles step's correct claims are what score.
-- Neither is adopted: too small and mixed a gain for one more rule. The variance itself points at the model: a stronger extractor lists the document's subject every time.
+- Neither is adopted: too small and mixed a gain for one more rule. The variance itself is the model's: whether it lists the document's subject changes between runs. A stronger extractor (Qwen3.5-9B) is the untested lever for it.
 
 Files: [extraction-dev-03.json](extraction-dev-03.json). The host's address and key are not in it.
