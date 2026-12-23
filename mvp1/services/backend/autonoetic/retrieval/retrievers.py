@@ -13,7 +13,7 @@ permissions, consent, deletion and document currency are decided by the database
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
@@ -592,3 +592,43 @@ def fuse(ranked_lists: Sequence[Sequence[Candidate]], limit: int = 12) -> list[C
             )
         )
     return fused
+
+
+CORRECTIONS_KEPT = 2  # at most this many package places go to the user's own corrections
+CORRECTION_TERMS = 2  # question words the corrected fact's subject and attribute must share
+
+
+def is_matching_correction(candidate: Candidate, plan: QueryPlan) -> bool:
+    """A current value the user set by a correction, about what the question names."""
+    meta = candidate.meta
+    if candidate.kind != "fact_version" or meta.get("created_by") != "user":
+        return False
+    if meta.get("claim_status") != "current":
+        return False
+    about = (
+        f"{meta.get('subject') or ''} {meta.get('qualifier') or ''} {meta.get('predicate') or ''}"
+    )
+    return _overlap(set(plan.terms), about.replace("_", " ")) >= CORRECTION_TERMS
+
+
+def keep_corrections(fused: Sequence[Candidate], plan: QueryPlan, limit: int) -> list[Candidate]:
+    """The first ``limit`` fused candidates, with the user's matching corrections kept.
+
+    A chunk that keyword and semantic retrieval both find outscores, under RRF, a fact that
+    only the structured retriever finds, so ten such chunks can push out the user's own
+    correction while the document it overrides stays in. A correction has the highest
+    authority (REQ-4.7-09), so a matching one takes the place of the lowest-ranked other
+    candidate. Nothing else is added or reordered."""
+    top = list(fused[:limit])
+    kept = sum(1 for c in top if is_matching_correction(c, plan))
+    extra = [c for c in fused[limit:] if is_matching_correction(c, plan)]
+    extra = extra[: max(0, CORRECTIONS_KEPT - kept)]
+    for correction in extra:
+        for index in range(len(top) - 1, -1, -1):
+            if not is_matching_correction(top[index], plan):
+                del top[index]
+                break
+        else:
+            break
+        top.append(correction)
+    return [replace(c, rank=i) for i, c in enumerate(top, start=1)]

@@ -59,6 +59,7 @@ from autonoetic.retrieval.retrievers import (
     fact_sources,
     fuse,
     hydrate_chunks,
+    keep_corrections,
     keyword_chunks,
     recency_chunks,
     revalidate,
@@ -323,7 +324,8 @@ def _retrieve(
             for ranked in lists
         ]
         blocked = blocked_counts(session, dropped, include_history=history, now=plan.time_point)
-        fused = fuse(lists, limit=PACKAGE_LIMIT)
+        everything = fuse(lists, limit=sum(len(ranked) for ranked in lists))
+        fused = keep_corrections(everything, plan, PACKAGE_LIMIT)
         fused = fact_sources(session, hydrate_chunks(session, fused))
         reranked: RerankInfo | None = None
         tiers: TierInfo | None = None

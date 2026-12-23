@@ -9,7 +9,7 @@ from autonoetic.answers.evidence import build_package
 from autonoetic.answers.generate import AnswerClaim
 from autonoetic.answers.grounding import check_claim
 from autonoetic.retrieval.query import plan_query
-from autonoetic.retrieval.retrievers import Candidate, fuse
+from autonoetic.retrieval.retrievers import Candidate, fuse, keep_corrections
 
 NOW = datetime(2026, 3, 2, 4, 0, tzinfo=UTC)
 
@@ -48,6 +48,40 @@ def test_rrf_fusion_rewards_agreement_and_breaks_ties_by_order() -> None:
     assert fused[0].score == round(1 / 62 + 1 / 61, 6)
     tie = fuse([[chunk(7, "x", "keyword", 1)], [chunk(5, "y", "semantic", 1)]])
     assert [c.id.int for c in tie] == [7, 5]  # equal scores keep retriever order
+
+
+def correction(n: int, subject: str, value: str, rank: int = 1) -> Candidate:
+    meta = {
+        "claim_status": "current",
+        "created_by": "user",
+        "subject": subject,
+        "qualifier": "",
+        "predicate": "event_time",
+        "value": value,
+    }
+    return Candidate("fact_version", UUID(int=n), "structured", rank, text=value, meta=meta)
+
+
+def test_the_users_matching_correction_keeps_its_place_in_the_package() -> None:
+    # G9 (DEV-03 f010): chunks found by keyword and semantic retrieval both filled all ten
+    # places, and the user's correction of the exam date, found once, was left out.
+    question = plan("My cloud certification exam is still Saturday 18 April 2026, right?")
+    both = [chunk(n, f"text {n}", "keyword", n) for n in range(1, 13)]
+    again = [chunk(n, f"text {n}", "semantic", n) for n in range(1, 13)]
+    fixed = correction(50, "cloud certification exam", "Saturday 25 April 2026")
+    other = correction(51, "library opening", "Monday 9:00")
+    fused = fuse([[fixed, other], both, again], limit=30)
+    assert fixed.id not in [c.id for c in fused[:10]]
+    package = keep_corrections(fused, question, 10)
+    ids = [c.id for c in package]
+    assert len(package) == 10 and ids[-1] == fixed.id and UUID(int=10) not in ids
+    assert other.id not in ids  # a correction about something else is not pulled in
+    assert [c.rank for c in package] == list(range(1, 11))
+    # Already in the package, or nothing to keep: the package is the first ten unchanged.
+    assert [c.id for c in keep_corrections(fused[:10], question, 10)] == [c.id for c in fused[:10]]
+    superseded = correction(52, "cloud certification exam", "Saturday 18 April 2026")
+    superseded.meta["claim_status"] = "superseded"
+    assert superseded.id not in [c.id for c in keep_corrections([*fused, superseded], question, 10)]
 
 
 def test_evidence_packages_need_relevant_evidence_and_fence_their_text() -> None:
