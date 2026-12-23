@@ -244,3 +244,40 @@ An answers run needs A and B. An extraction-only run (`extraction_eval`) needs o
 - E15 cannot be reached in code.
 - Whatever is short after round 2 is reported as not met, with its cause, before MVP 3. It is not re-labelled.
 
+### 5.1 Where round 2 left the targets (DEV, 2026-12-24)
+
+All on main at `ac9d6b2`.
+
+Reports:
+- [round 2, every part](../mvp1/eval/reports/gate4-r2-dev-all/README.md)
+- [G11](../mvp1/eval/reports/gate4-g11-dev-corrections/README.md)
+- [G13](../mvp1/eval/reports/gate4-g13-dev03-status/README.md)
+- [G14](../mvp1/eval/reports/gate4-g14-dev-role-labels-2/README.md)
+
+| Target | Before round 2 | After round 2 | State |
+|---|---|---|---|
+| Claim F1, DEV-03 (the persona never tuned on) | 0.705 | **0.756** (replay of saved drafts) | **met on DEV**; VAL-01 (0.588) is re-measured only at G9 |
+| E21 forbidden claims | 12 (G9) | **0** | **met on DEV** |
+| E11 conflict selection | 0.263 | **0.421** (16 of 38) | not met (≥ 0.9) |
+| E05 relation precision | 0.603 | **0.627** | not met (≥ 0.8) |
+| E21 correctness / traceability | 0.317 / 0.212 | 0.344 / 0.210 | not met (≥ 0.8 / 0.9) |
+| E10 | 0.694 | 0.667 (G11's run at `5f25248`: 0.750) | not met (≥ 0.8); obsolete use 0 throughout |
+| E09 | 0.75 | 0.75 (G11's run: 0.778) | not met (≥ 0.85) |
+| E06 cross-source recall | 0.833 | 0.833 | not met (≥ 0.85) |
+| E08 shown unsupported | 0.048 | **0.023** | improved |
+| Answer forbidden claims | 4 | **2** | improved; 0 not reached |
+| E04 | 0.646 | 0.646 | team decision (new-address ask; asks per cluster) |
+| E15 | +0.4% | — | team decision (G6 (c): unreachable on this gold) |
+| Commitment F1 | 0.753 | 0.753 | met (kept) |
+
+**What was tried and not kept:**
+- **A note for "the value just before the current one"**, for DEV-02 f004. It did not fix f004 ([round 2 (b)](../mvp1/eval/reports/gate4-r2-dev-answers-b/README.md)).
+- **G12's stated project aliases ("Project code BLP").** Only DEV-02 states a code. None of the E11 misses traced turns on it, since they split on other subjects. The answers already resolve "BLP".
+
+**What stays open, and why:**
+- **E11 and E21.** A value is stored under a subject the document's own text gives, such as a meeting whose notes name no project, or a second source's value is never extracted. Joining such a value to a project the document never names means guessing between the user's projects.
+- **E10 and E09.** These move by one or two cases between runs of the same code (G9 (j)). What is left is the 4B model's drafting on history questions: two earlier versions of one fact, or a dated claim judged not entailed.
+- **E05.** Most of what is left is commitments the world model keeps as relations, where DS5b lists fewer.
+
+**VAL.** VAL-01 runs once, at G9, by Zarsham (§3 G9), and is not run on this branch. Round 2's numbers are DEV only.
+
