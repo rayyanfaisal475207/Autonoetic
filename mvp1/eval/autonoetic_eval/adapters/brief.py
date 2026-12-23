@@ -22,7 +22,10 @@ The mapping, section by section:
   ``not_allowed`` sources: choices the user made) are left out;
 * **sources**: every citation in the brief, purpose and participants included;
 * **delivered_at**: ``deliver_at`` for a brief made ahead (T−2 h), else when it was made;
-* **text**: every rendered sentence, for the forbidden-claim check.
+* **text**: every rendered sentence, for the forbidden-claim check. A fact change's text
+  names its earlier value, as REQ-4.12-07's before-and-after pairs ask ("Midterm time
+  changed: 14 March → 21 March"); the earlier value is left out of this check, as the scorer
+  already leaves out a change's ``before`` (team decision of 2026-12-23, G5).
 """
 
 from collections.abc import Iterable, Mapping
@@ -106,6 +109,22 @@ def _fact_items(
     return out
 
 
+CHANGED = " changed: "
+ARROW = " → "
+
+
+def _without_before(change: Mapping[str, Any]) -> str | None:
+    """A change's text for the forbidden-claim check: a fact change ("<what> changed: <before>
+    → <after>", R8's wording) keeps what changed and its new value only."""
+    text = change.get("description")
+    if change.get("change_kind") != "fact_version" or not text:
+        return text
+    what, changed, values = str(text).partition(CHANGED)
+    if not changed or ARROW not in values:
+        return str(text)
+    return f"{what}{CHANGED}{values.rsplit(ARROW, 1)[1]}"
+
+
 def brief_output(out: Mapping[str, Any], refs: WorldRefs) -> dict[str, Any]:
     """The scorer's brief for one ``BriefOut``."""
     b = out["brief"]
@@ -185,7 +204,7 @@ def brief_output(out: Mapping[str, Any], refs: WorldRefs) -> dict[str, Any]:
         (b.get("narrative") or {}).get("text"),
         *[t.get("text") for t in b.get("talking_points") or []],
         *[q.get("text") for q in b.get("questions") or []],
-        *[c.get("description") for c in b.get("changes_since_last") or []],
+        *[_without_before(c) for c in b.get("changes_since_last") or []],
         *[d.get("why") for d in b.get("documents_to_review") or []],
         *[p.get("role_context") for p in b.get("participants") or []],
     ]

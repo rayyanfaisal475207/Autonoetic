@@ -242,3 +242,18 @@ def test_each_mistake_moves_only_its_own_part() -> None:
         {"text": "Go-live is 10 January 2026", "evidence_ids": [GO_V1]}
     ]
     assert _score(stale)["forbidden_claims"] == 1
+
+
+def test_a_changes_earlier_value_is_not_a_forbidden_claim() -> None:
+    """REQ-4.12-07: a change is shown as a before-and-after pair. Its "before" is not the brief
+    stating the old value as current (team decision of 2026-12-23); anywhere else it is."""
+    paired = copy.deepcopy(_stored())
+    paired["brief"]["changes_since_last"][0]["description"] = (
+        "Go-live changed: 10 January 2026 → 2026-01-12"
+    )
+    assert _score(paired)["forbidden_claims"] == 0
+    text = brief_output(paired, REFS)["text"]
+    assert "Go-live changed: 2026-01-12" in text and "10 January 2026" not in text
+    assert "A new version of plan arrived" in text  # a document change is kept as written
+    paired["brief"]["talking_points"] = [{"text": "Go-live is 10 January 2026", "evidence_ids": []}]
+    assert _score(paired)["forbidden_claims"] == 1
