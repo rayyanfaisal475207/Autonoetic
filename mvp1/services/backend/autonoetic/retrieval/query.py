@@ -99,7 +99,10 @@ HISTORY = re.compile(
     r"\b(originally|original|initially|previous(ly)?|used to|before (it|the|they|that) "
     r"((last|most recently) )?(was|were|moved|changed|got)|old (date|value|room|time)|"
     r"first (planned|scheduled)|before (the )?(last )?(change|revision|update)|"
-    r"how (has|have|did)( [\w'-]+){0,6} chang(e|ed)|over time|what (has|have) changed)\b",
+    r"how (has|have|did)( [\w'-]+){0,6} chang(e|ed)|over time|what (has|have) changed|"
+    # "before I corrected it", "before my correction" (G11; DEV-01..03 c113, c114)
+    r"before (i|you|we) (last )?(corrected|changed|updated|edited|fixed)|"
+    r"before (my|your|our|the) (last )?(correction|edit))\b",
     re.I,
 )
 

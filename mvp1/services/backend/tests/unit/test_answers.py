@@ -209,6 +209,14 @@ def test_a_document_value_the_user_corrected_is_never_the_present_one() -> None:
 
     stale = check("The itinerary lists the flight as Thursday 26 March 2026 at 18:40.", "E1")
     assert stale.reason == "replaced_value_as_current"
+    before = "Before the correction, the itinerary gave Thursday 26 March 2026, 18:40."
+    assert check(before, "E1").supported
+    # a question about the value before the user's correction is a history question
+    for asked in ("Before I corrected it, what time did my itinerary give?",
+                  "Before my correction, how long was the trip?",
+                  "What was the deadline before I corrected it?"):  # fmt: skip
+        assert plan(asked).include_history, asked
+    assert not plan("When is my flight back before the workshop?").include_history
     assert check("The flight is on Thursday 26 March 2026 at 19:55.", "E2").supported
     # another row of the same document, and the earlier value said as earlier, still pass
     assert check("The flight to Edinburgh is on Tuesday 24 March 2026 at 07:15.", "E1").supported

@@ -260,7 +260,7 @@ def _numbers(value: str) -> set[str]:
 _EARLIER = re.compile(
     r"\b(was|were|originally|previously|earlier|formerly|no longer|used to|had been|"
     r"moved from|changed from|instead of|replaced|superseded|before (?:it|the) (?:was )?"
-    r"(?:moved|changed))\b",
+    r"(?:moved|changed)|before (?:the|my|your) correction|corrected|before you corrected)\b",
     re.I,
 )
 
