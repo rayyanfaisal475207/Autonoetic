@@ -175,13 +175,14 @@ Met and to be kept: PERF-04 brief p95, PERF-11, E29 = 0, E08 grounded, E04 false
 
 - **Order of work** (each measured on DEV-01 and DEV-02, and on DEV-03 as the persona not tuned on; VAL once at G9):
   1. **Done:** roles step, from a list of role words to the layout (label before a person) plus DS2's document subject (`d47ad4f`).
-  1b. **Done:** two checks on type and place (a date is not a status, topic or title; a to-do's details are the to-do's): DEV pooled 0.792 → **0.797**, value pass 0.772 → 0.791, no correct claim lost; the value pass stays off.
+  1b. **Done:** two checks on type and place (a date is not a status, topic or title; a to-do's details are the to-do's): DEV pooled 0.792 → **0.797**, value pass 0.772 → 0.791, no correct claim lost; the value pass stays off. A new DEV-03 model run with both gives **0.667** ([G10 (b)](../mvp1/eval/reports/gate4-g10-dev03-model/README.md)); the extraction eval now retries the host for 230 s (`88d228a`): 1 failed document instead of 3.
   2. **`project_status` and `topic_of` by the model:** DEV-03's largest misses (6 and 13). A focused second call for the value predicates raised recall before (0.687 → 0.779) but tripled false positives ([value pass](../mvp1/eval/reports/mvp1-extraction-qwen-v2-valuepass-dev3/README.md)). Next: the same call with the verifier's checks on its claims (located quote, a subject the document names, not inside a commitment), measured for precision first.
   3. **Open phrase lists to the model or the data model, where an existing call can carry it:**
      - **Question time scope:** the planner's history phrasings stay as the fast path, and the sufficiency judge's existing call also returns whether the question is about the present, an earlier value or the history. No added call, no added latency (PERF-03).
      - **Past filters:** the grounding check on superseded evidence is the primary guard and reads only stored status. The phrase filters stay as a second layer; past filter 3 compares the answer's own sentences, not a list.
   4. **Model size:** Qwen3.5-9B at Q4 (Z7) on the advisor's host, if the advisor allows the download. It is the most general lever on recall.
-  5. **A stable host for model runs:** today's DEV-01 and DEV-02 runs lost 7–8 documents each through the tunnel, so model numbers count only from runs with no failed document; deterministic changes are measured by replaying saved drafts.
+  5. **E03 through the tunnel (team decision):** E03 counts a call that failed at the provider as invalid output, so a dropping tunnel lowers it (0.825 on DEV-03, 130 of 130 in the MVP 1 record). Proposed: count provider failures apart.
+  6. **A stable host for model runs:** today's DEV-01 and DEV-02 runs lost 7–8 documents each through the tunnel, so model numbers count only from runs with no failed document; deterministic changes are measured by replaying saved drafts.
 - **Done when:** claim F1 ≥ 0.75 on DEV-03 with DEV-01 and DEV-02 not below 0.75, every step's report filed; then VAL-01 and VAL-02 once at G9.
 - **Commits:** `fix(extraction): …` per step, `docs(eval): G10 …` per report
 
