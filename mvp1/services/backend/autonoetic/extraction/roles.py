@@ -238,9 +238,12 @@ def cue_before_name(text: str, name: str, others: Sequence[str]) -> str | None:
 
 
 _SUBJECT_TYPES = (EntityType.PROJECT, EntityType.ORGANIZATION, EntityType.EVENT)
+# Shared with the status step: a role cue is not a project's name, and what a subject can be.
+ROLE_CUE = _CUE
+SUBJECT_TYPES = _SUBJECT_TYPES
 
 
-def _document_subject(draft: DraftExtraction, title: str, first_line: str) -> DraftEntity | None:
+def document_subject(draft: DraftExtraction, title: str, first_line: str) -> DraftEntity | None:
     """The one project, organization or event the document's title or first line names; else
     the document itself, when the model listed it as an entity by that name."""
     where = f"{title}\n{first_line}".lower()
@@ -313,7 +316,7 @@ def add_role_claims(
     for chunk in chunks:
         text = chunk.text
         first_line = next((ln for ln in text.split("\n") if ln.strip()), "")
-        subject = _document_subject(draft, title, first_line)
+        subject = document_subject(draft, title, first_line)
         covered = _covered(draft, chunk, {p.ref for p in people})
         clauses = _boundaries(text)
         lines = text.split("\n")

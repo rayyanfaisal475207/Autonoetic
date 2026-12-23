@@ -9,12 +9,22 @@ added, and the verifier still checks the value against the quote.
 * **Status phrase** (``project_status``, ``milestone_status``): after a short label ending in
   a colon ("Status:", "Current status:", a project code), the phrase runs to the end of the
   sentence, or to a clause that gives a reason or consequence (", so", ", because").
+* **Status by its agent** (``project_status``, ``milestone_status``): a status followed by
+  "by <agent>" runs to the end of that phrase ("approved by the programme director"), before
+  the next clause ("and filed with ...").
 * **Rate**: an amount or percentage followed by "per <unit>", "a <unit>" or "an <unit>" of
   time or count ("per day", "a month", "per person").
 * **Counted place**: a place after "<number> <things> in|at" ("three clinics in X").
 * **List item** (``topic_of``, words only): a value inside a bulleted item extends to the
   whole item, after its label ("- Supplementary: ...").
 * **Title and subtitle** (``project_title``): "Name: subtitle" to the end of the line.
+* **A qualifier is not the value again** (any predicate, after the value is extended): a
+  qualifier whose words all appear in the claim's own value only restates it ("design
+  freeze" on "amber: design freeze at risk"), and a status qualifier that only names a period
+  ("week 14", "this month", "March") says when, not what. Either is dropped, so the statuses
+  of one project share one key and a newer one is seen against the older (E11; DEV-02 x006,
+  x007, x012, x013). A qualifier naming an aspect ("accessibility fixes") stays. Claims with
+  a date are left alone: a dated status is moved to its deadline or event by its qualifier.
 * **A weight is its percentage** (``assessment_weight``): "10%" of "10% of the final grade",
   the DS2 span ("the percentage").
 """
@@ -77,6 +87,16 @@ def _status_phrase(quote: str, start: int, end: int) -> tuple[int, int] | None:
     return (s, e) if e >= end else None
 
 
+# "approved" in "The plan is approved by the programme director and filed ...": the agent is
+# part of the status, up to the clause's end.
+_AGENT = re.compile(r"^\s+by\s+[^,;.\n]{2,60}?(?=\s+and\s|[,;.\n]|$)", re.I)
+
+
+def _by_agent(quote: str, start: int, end: int) -> tuple[int, int] | None:
+    tail = _AGENT.match(quote[end:])
+    return (start, end + tail.end()) if tail else None
+
+
 def _rate(quote: str, start: int, end: int) -> tuple[int, int] | None:
     if not _AMOUNT_END.search(quote[start:end]):
         return None
@@ -133,6 +153,7 @@ def whole_value(claim: DraftClaim) -> str | None:
     spans = []
     if claim.predicate in _STATUS:
         spans.append(_status_phrase(quote, start, end))
+        spans.append(_by_agent(quote, start, end))
     spans.append(_rate(quote, start, end))
     if claim.predicate in (Predicate.TOPIC_OF, Predicate.EVENT_LOCATION):
         spans.append(_counted(quote, start, end))
@@ -202,3 +223,30 @@ def drop_repeated_values(draft: DraftExtraction, chunks: Sequence[ChunkText]) ->
         seen.append((claim.chunk, value, where[0], where[1]))
         kept.append(claim)
     return draft.model_copy(update={"claims": kept}) if changed else draft
+
+
+_WORD = re.compile(r"[a-z0-9]+")
+_PERIOD = re.compile(
+    r"^(?:(?:week|wk|month|quarter|q|day|term|semester)\s*\d{1,2}"
+    r"|(?:this|next|last)\s+(?:week|month|quarter|year|term|semester)"
+    r"|january|february|march|april|may|june|july|august|september|october|november|december)$",
+    re.I,
+)
+
+
+def drop_value_qualifiers(draft: DraftExtraction) -> DraftExtraction:
+    """Qualifiers that only restate the claim's value, or a status qualifier that only names a
+    period, are dropped (module docstring)."""
+    claims = []
+    changed = False
+    for claim in draft.claims:
+        qualifier = (claim.qualifier or "").strip()
+        if qualifier and claim.value and not claim.date_text and not claim.date_iso:
+            words = set(_WORD.findall(qualifier.lower()))
+            restates = bool(words) and words <= set(_WORD.findall(claim.value.lower()))
+            period = claim.predicate in _STATUS and _PERIOD.match(qualifier) is not None
+            if restates or period:
+                claim = claim.model_copy(update={"qualifier": None})
+                changed = True
+        claims.append(claim)
+    return draft.model_copy(update={"claims": claims}) if changed else draft

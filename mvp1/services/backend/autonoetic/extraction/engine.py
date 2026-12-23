@@ -42,7 +42,8 @@ from autonoetic.extraction.relations import (
     verify_relations,
 )
 from autonoetic.extraction.roles import add_role_claims
-from autonoetic.extraction.spans import drop_repeated_values, extend_values
+from autonoetic.extraction.spans import drop_repeated_values, drop_value_qualifiers, extend_values
+from autonoetic.extraction.status import add_status_claims
 from autonoetic.extraction.tables import add_row_events, add_table_dates
 from autonoetic.extraction.verify import BatchVerification, ChunkText, name_key, verify_batch
 from autonoetic.llm_gateway import (
@@ -321,13 +322,15 @@ def finish_batch(
         draft = add_row_events(draft, batch)
     draft = add_table_dates(draft, batch)
     if "spans" in steps:
-        draft = extend_values(draft)
+        draft = drop_value_qualifiers(extend_values(draft))
     if "dedupe" in steps:
         draft = drop_repeated_values(draft, batch)
     if "exclusions" in steps:
         draft = drop_excluded(draft, batch, title=document.title)
     if "roles" in steps:
         draft = add_role_claims(draft, batch, title=document.title)
+    if "status" in steps:
+        draft = add_status_claims(draft, batch, title=document.title)
     return verify_batch(
         draft,
         batch,

@@ -54,7 +54,9 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
 }
 
 
-ExtractionStep = Literal["roles", "spans", "exclusions", "names", "tables", "dates", "dedupe"]
+ExtractionStep = Literal[
+    "roles", "spans", "exclusions", "names", "tables", "dates", "dedupe", "status"
+]
 
 
 class Settings(BaseSettings):
@@ -244,9 +246,10 @@ class Settings(BaseSettings):
     # extraction route needs max_tokens 4096 (2048 cuts a long syllabus's reply).
     extraction_prompt_version: Literal["2", "3", "4", "5"] = "2"
     # Deterministic steps after the extraction model (M9), each selectable so earlier results
-    # can be reproduced. All seven are the default since 2026-12-12 (MC8 team decision; claim
-    # F1 on DEV 0.568 -> 0.764); AUTONOETIC_EXTRACTION_STEPS='[]' is the MVP 1 behaviour before
-    # it. JSON list in the environment, e.g. AUTONOETIC_EXTRACTION_STEPS='["roles","spans"]':
+    # can be reproduced. The first seven are the default since 2026-12-12 (MC8 team decision;
+    # claim F1 on DEV 0.568 -> 0.764), "status" since 2026-12-24 (G13);
+    # AUTONOETIC_EXTRACTION_STEPS='[]' is the MVP 1 behaviour before it. JSON list in the
+    # environment, e.g. AUTONOETIC_EXTRACTION_STEPS='["roles","spans"]':
     # - "roles": a person named with a DS2 role cue word whom no claim links gets the claim;
     # - "spans": a value is extended to the whole phrase the DS2 rules span (a status phrase,
     #   "10% per day", "£2,400 a month");
@@ -260,6 +263,8 @@ class Settings(BaseSettings):
     #   "... 2026, 10:00") takes the quote's own wording, so the verifier keeps it;
     # - "dedupe": a later claim repeating an earlier one's value (or part of it) where their
     #   quotes overlap is dropped (one statement, one claim; for the value pass's merge).
+    # - "status" (G13, 2026-12-24): a "Status:" line, or in a status report a line starting
+    #   with a listed project's name and a colon, gives that project's project_status claim.
     extraction_steps: frozenset[ExtractionStep] = frozenset(get_args(ExtractionStep))
     # One more extraction call per batch for the value predicates (topic_of, weights, places,
     # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. Off

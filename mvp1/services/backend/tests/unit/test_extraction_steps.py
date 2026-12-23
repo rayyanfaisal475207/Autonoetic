@@ -176,6 +176,87 @@ def _claim(predicate: str, value: str, quote: str) -> DraftClaim:
     )
 
 
+def test_a_qualifier_that_restates_the_value_or_names_a_period_is_dropped() -> None:
+    from autonoetic.extraction.spans import drop_value_qualifiers
+
+    def status(qualifier: str, value: str, **more: object) -> DraftClaim:
+        return DraftClaim.model_validate(
+            {"subject": "e1", "predicate": "project_status", "value": value, "chunk": "C1",
+             "quote": value, "confidence": 0.9, "qualifier": qualifier, **more}
+        )  # fmt: skip
+
+    cases = [
+        (status("kiln repair", "amber: kiln repair pending"), None),
+        (status("week 14", "green: glaze tests passed"), None),
+        (status("this month", "green: glaze tests passed"), None),
+        # an aspect of the project stays, and so does a dated claim
+        (status("glazing", "amber: kiln repair pending"), "glazing"),
+        (status("kiln repair", "amber: kiln repair pending", date_text="Friday 6 March"),
+         "kiln repair"),
+    ]  # fmt: skip
+    for claim, expected in cases:
+        out = drop_value_qualifiers(_draft(COURSE, claims=[claim.model_dump()]))
+        assert out.claims[0].qualifier == expected, (claim.qualifier, claim.value)
+    # a period on another predicate names which one ("the week 14 review"): it stays
+    review = status("week 14", "the glaze review").model_copy(
+        update={"predicate": Predicate.TOPIC_OF}
+    )
+    out = drop_value_qualifiers(_draft(COURSE, claims=[review.model_dump()]))
+    assert out.claims[0].qualifier == "week 14"
+
+
+def test_status_lines_become_status_claims() -> None:
+    from autonoetic.extraction.status import add_status_claims
+
+    # a "Status:" line in a report whose title names the project, which the model never listed
+    report = "Kiln Rebuild Status Report 3\n\nStatus: firing tests passed; shelving delayed."
+    out = add_status_claims(_draft(), [_chunk(report)], title="Kiln Rebuild Status Report 3")
+    assert [(e.name, e.type.value) for e in out.entities] == [("Kiln Rebuild", "project")]
+    assert [(c.subject, c.predicate, c.value, c.quote) for c in out.claims] == [
+        ("s1", Predicate.PROJECT_STATUS, "firing tests passed; shelving delayed",
+         "Status: firing tests passed; shelving delayed."),
+    ]  # fmt: skip
+    # in a status update, a line led by a listed project's name; other labels give nothing
+    update = (
+        "# Studio Status Update\n\nGE-150 Glass Etching: portfolios marked; two resits.\n"
+        "Next meeting: Friday 6 March 2026.\nOwner: Mara Quill"
+    )
+    out = add_status_claims(_draft(COURSE), [_chunk(update)])
+    assert [(c.subject, c.value) for c in out.claims] == [("e1", "portfolios marked; two resits")]
+    # outside a status report a project line is not a status, and a line the model already
+    # gave a status for is left alone
+    notes = "GE-150 Glass Etching: portfolios marked; two resits."
+    assert add_status_claims(_draft(COURSE), [_chunk(notes)]).claims == []
+    claim = {"subject": "e1", "predicate": "project_status", "value": "portfolios marked",
+             "chunk": "C1", "quote": "GE-150 Glass Etching: portfolios marked; two resits.",
+             "confidence": 0.9}  # fmt: skip
+    kept = add_status_claims(_draft(COURSE, claims=[claim]), [_chunk(update)])
+    assert len(kept.claims) == 1
+    # a report's project lines: a name the model never listed, a listed name's last word, a
+    # project "with" a listed person; report headers and role labels are not projects
+    lines = (
+        "Status Report 4\n\nFurnace: relined; first firing booked.\n"
+        "Etching with Dr. Lena Kovac: acid bath replaced.\n"
+        "Risks: supplier delay.\nSupervisor: Dr. Lena Kovac"
+    )
+    out = add_status_claims(_draft(COURSE, _person("e2", "Dr. Lena Kovac")), [_chunk(lines)])
+    names = {e.ref: e.name for e in out.entities}
+    assert [(names[c.subject], c.value) for c in out.claims] == [
+        ("Furnace", "relined; first firing booked"),
+        ("GE-150 Glass Etching", "acid bath replaced"),
+    ]
+
+
+def test_a_status_runs_through_its_agent() -> None:
+    from autonoetic.extraction.spans import extend_values
+
+    quote = "The plan is approved by the studio head and filed with the office."
+    claim = {"subject": "e1", "predicate": "project_status", "value": "approved", "chunk": "C1",
+             "quote": quote, "confidence": 0.9}  # fmt: skip
+    out = extend_values(_draft(COURSE, claims=[claim]))
+    assert out.claims[0].value == "approved by the studio head"
+
+
 def test_a_status_word_becomes_the_whole_status_phrase() -> None:
     quote = "KMR status: yellow: kiln delivery at risk."
     assert whole_value(_claim("project_status", "yellow", quote)) == "yellow: kiln delivery at risk"
