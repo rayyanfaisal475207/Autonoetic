@@ -37,6 +37,11 @@ def test_query_plans_find_terms_history_and_dates() -> None:
     assert plan("When was the final exam for CS-403, before it last changed?").include_history
     assert plan("What was the room before the last change?").include_history
     assert not plan("Did the room change last week?").include_history
+    # G9 (DEV E10 trajectory questions): how a value changed needs its earlier values.
+    assert plan("When is the CS-403 final exam, and how has it changed over time?").include_history
+    assert plan("How did the deadline change?").include_history
+    assert plan("What has changed about the go-live?").include_history
+    assert not plan("How do I change my password?").include_history
     assert date(2026, 4, 7) in plan("Is the lab meeting on 7 April happening?").dates
 
 

@@ -98,7 +98,8 @@ STOPWORDS = frozenset(
 HISTORY = re.compile(
     r"\b(originally|original|initially|previous(ly)?|used to|before (it|the|they|that) "
     r"((last|most recently) )?(was|were|moved|changed|got)|old (date|value|room|time)|"
-    r"first (planned|scheduled)|before (the )?(last )?(change|revision|update))\b",
+    r"first (planned|scheduled)|before (the )?(last )?(change|revision|update)|"
+    r"how (has|have|did)( [\w'-]+){0,6} chang(e|ed)|over time|what (has|have) changed)\b",
     re.I,
 )
 
