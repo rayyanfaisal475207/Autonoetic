@@ -33,6 +33,10 @@ def test_query_plans_find_terms_history_and_dates() -> None:
     assert current.terms == ["cs-401", "midterm", "exam"] and not current.include_history
     assert plan("When was the midterm originally?").include_history
     assert plan("What was the grant before it was revised?").include_history
+    # G8 (DEV E10 history questions): "last" between the subject and the verb.
+    assert plan("When was the final exam for CS-403, before it last changed?").include_history
+    assert plan("What was the room before the last change?").include_history
+    assert not plan("Did the room change last week?").include_history
     assert date(2026, 4, 7) in plan("Is the lab meeting on 7 April happening?").dates
 
 

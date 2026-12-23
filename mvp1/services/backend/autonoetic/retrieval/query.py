@@ -97,8 +97,8 @@ STOPWORDS = frozenset(
 # Asking about the past: "originally", "before it was revised", "used to", "the old date".
 HISTORY = re.compile(
     r"\b(originally|original|initially|previous(ly)?|used to|before (it|the|they|that) "
-    r"(was|were|moved|changed|got)|old (date|value|room|time)|first (planned|scheduled)|"
-    r"before (the )?(change|revision|update))\b",
+    r"((last|most recently) )?(was|were|moved|changed|got)|old (date|value|room|time)|"
+    r"first (planned|scheduled)|before (the )?(last )?(change|revision|update))\b",
     re.I,
 )
 
