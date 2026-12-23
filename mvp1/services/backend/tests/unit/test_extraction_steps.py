@@ -95,6 +95,41 @@ def test_a_working_role_needs_the_project_in_its_line() -> None:
     assert got == {("e2", Predicate.WORKS_ON, "e1"), ("e1", Predicate.SUPERVISED_BY, "e3")}
 
 
+def test_a_role_claim_takes_the_label_written_before_the_person() -> None:
+    from autonoetic.extraction.roles import label_qualifiers
+
+    text = "Kestrel Mill retrofit. Site contact: Ines Varga; sponsor: Tobi Ash."
+    mill = {**COURSE, "name": "Kestrel Mill", "quote": "Kestrel Mill retrofit."}
+    out = add_role_claims(
+        _draft(mill, _person("e2", "Ines Varga"), _person("e3", "Tobi Ash")), [_chunk(text)]
+    )
+    assert {(c.predicate, c.qualifier) for c in out.claims} == {
+        (Predicate.WORKS_ON, "site contact"),
+        (Predicate.SUPERVISED_BY, "sponsor"),
+    }
+
+    # The model's own role claim gets it too; a qualifier it gave, a list label, a label on
+    # another line and a role with no label are left as they are.
+    def role(qualifier: str | None, quote: str) -> DraftClaim:
+        return DraftClaim.model_validate(
+            {"subject": "e1", "predicate": "supervised_by", "object": "e2", "chunk": "C1",
+             "quote": quote, "confidence": 0.9, "qualifier": qualifier}
+        )  # fmt: skip
+
+    people = _draft(COURSE, _person("e2", "Dr. Lena Kovac"))
+    cases = [
+        (role(None, "Second reader: Dr. Lena Kovac"), "second reader"),
+        (role("examiner", "Second reader: Dr. Lena Kovac"), "examiner"),
+        (role(None, "Attendees: Dr. Lena Kovac, Odo Brink"), None),
+        (role(None, "Supervisor: Dr. Lena Kovac"), None),
+        (role(None, "Glass Etching\nDr. Lena Kovac leads the studio"), None),
+        (role(None, "The studio is led by Dr. Lena Kovac."), None),
+    ]
+    for claim, expected in cases:
+        got = label_qualifiers(people.model_copy(update={"claims": [claim]}))
+        assert got.claims[0].qualifier == expected, claim.quote
+
+
 def test_a_person_the_model_already_linked_there_is_left_alone() -> None:
     claim = {
         "subject": "e1",

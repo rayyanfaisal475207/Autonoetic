@@ -379,6 +379,58 @@ def add_role_claims(
                     )
                 covered.add((person.ref, s_start))
                 added.append(claim)
-    if not added:
-        return draft
-    return draft.model_copy(update={"claims": [*draft.claims, *added][:200]})
+    claims = [*draft.claims, *added][:200]
+    return label_qualifiers(draft.model_copy(update={"claims": claims}))
+
+
+# "Client sponsor: Oliver Grant", "- UAT lead for the client side: Grace Liu": a label at the
+# start of its line, sentence, clause or cell, then a colon, then the person. Up to six words
+# on one line, so a sentence is not one.
+_ROLE_LABEL = re.compile(
+    r"(?:^|\n|[.;|][ \t]+)[ \t\-•*]*"
+    r"(?P<label>[A-Za-z][\w'&/-]*(?:[ \t]+[\w'&/-]+){0,5}?)[ \t]*:[ \t]*$"
+)
+# Labels that name a list or a header line, not a role.
+_NOT_ROLES = re.compile(
+    r"^(?:attendees|present|apologies|from|to|cc|bcc|subject|date|re|fw|fwd|note|notes|"
+    r"agenda|members|team|people|participants)$",
+    re.I,
+)
+
+# A label that only says what the predicate already says ("Supervisor: X" on supervised_by)
+# names no particular role: the claim keeps no qualifier, as for the main role of a subject.
+_PLAIN = re.compile(r"^(?:supervisor|supervised\s+by)$", re.I)
+
+
+def label_qualifiers(draft: DraftExtraction) -> DraftExtraction:
+    """A role claim with no qualifier takes the role label its quote writes before the person
+    ("Instructor: Dr. Imran Qureshi" gives "instructor"): the label says which role it is, as
+    DS2's relations keep it, so two roles of one person on one subject stay apart. A label
+    that names a list ("Attendees:") is not a role, and a claim with a qualifier keeps it."""
+    names = {e.ref: e.name.strip() for e in draft.entities if e.type is EntityType.PERSON}
+    claims = []
+    changed = False
+    for claim in draft.claims:
+        if claim.qualifier is None and claim.predicate in (
+            Predicate.SUPERVISED_BY,
+            Predicate.WORKS_ON,
+        ):
+            person = claim.object if claim.predicate is Predicate.SUPERVISED_BY else claim.subject
+            name = names.get(person or "")
+            label = _label_before(claim.quote, name) if name else None
+            if label:
+                claim = claim.model_copy(update={"qualifier": label[:100]})
+                changed = True
+        claims.append(claim)
+    return draft.model_copy(update={"claims": claims}) if changed else draft
+
+
+def _label_before(quote: str, name: str) -> str | None:
+    found = re.search(re.escape(name), quote, re.I)
+    if found is None:
+        return None
+    label = _ROLE_LABEL.search(quote[: found.start()])
+    if label is None:
+        return None
+    text = " ".join(label.group("label").split()).strip(" .,-").lower()
+    return None if not text or _NOT_ROLES.match(text) or _PLAIN.match(text) else text
