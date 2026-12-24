@@ -304,7 +304,16 @@ Reports:
 
 ### 5.2 Decisions waiting (2026-12-25)
 
-What is left of the open targets turns on these. Each was measured on DEV and is described in §5.1. Nothing below is changed on this branch until it is decided.
+What is left of the open targets turned on these. Each was measured on DEV and is described in §5.1. All eight were decided by Rayyan on 2026-12-25:
+
+- **D1:** Claude runs VAL-01 once, on main, after D2–D8 land. This replaces §3 G9's "by Zarsham"; Zarsham is told.
+- **D2:** a retrieved fact whose evidence is the gold email's header counts as finding that gold.
+- **D3:** each project-state fact item cites only its own fact version.
+- **D4:** a `member_of` that two attendees share links a meeting to its project, as `works_on` does (0.85).
+- **D5:** relations are built person-first by entity type in the graph only; claims stay as extracted, so claim F1 and DS2's gold are unchanged.
+- **D6:** the flagged-excerpt rule stays; DEV-01 l011 is a correct, policy-bound refusal.
+- **D7:** E04 is left for the team, reported as not met and policy-bound (REQ-4.8-03).
+- **D8:** E15 keeps its target and is reported as not met (+0.4%), the gold to be revisited in MVP 3.
 
 | # | Decision | What it changes | Measured on DEV |
 |---|---|---|---|
