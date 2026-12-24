@@ -294,6 +294,9 @@ Reports:
   - it would help briefs only if `member_of` also counted for the brief's project, which changes the plan's rule.
 
   Both are team decisions.
+- **E21 traceability and the adapter's citations.** The brief cites its project state as one list of fact versions. The E21 adapter makes each of those facts an item carrying the whole list, and an item is traced only if every citation is among the scenario's sources. So none of the 121 such items in round 2 is traced; of the 85 items with their own citations, 40 are.
+
+  With each item citing only its own fact version, a DEV brief run gives traceability 0.332 instead of 0.210. Every other E21 part is unchanged: correctness 0.344, source precision 0.361, source recall 0.712, forbidden claims 0. This changes how E21 is measured, so it is the team's decision, and the adapter was left as it is. Most of what remains is citations of sources the scenario does not list.
 - **E10 and E09.** These move by one or two cases between runs of the same code (G9 (j)). What is left is the 4B model's drafting on history questions: two earlier versions of one fact, or a dated claim judged not entailed.
 - **E05.** Most of what is left is commitments the world model keeps as relations, where DS5b lists fewer.
 
