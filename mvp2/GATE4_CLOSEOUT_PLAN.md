@@ -385,3 +385,21 @@ What is left of the open targets turned on these. Each was measured on DEV and i
 | D8 | E15: kept, re-defined or dropped | E15's target | G6 (c): unreachable on this gold |
 
 
+
+## 6. Round 4: what the 4B model can still gain, then the 9B test (from 2026-12-25)
+
+Rayyan asked, on 2026-12-25, for two things: improve on the 4B model whatever isn't bound by the model, then test everything on Qwen3.5-9B. The 9B model is being pulled onto the model host, an RTX 2070 with 8 GB of VRAM. This replaces "stay on the 4B model" for this test only. Which model MVP 3 uses is decided after it.
+
+**Rules for this round:**
+1. **4B fixes first, then freeze, then 9B.** The 9B run uses the same code as the 4B baseline it is compared with, so a change in score is the model's, not the code's.
+2. **DEV is the comparison.** Both VAL worlds are spent. A VAL-02 run on 9B is reported only as a second look, labelled as such. The held-out check is MVP 3's locked test worlds.
+3. **Speed beside quality.** On 8 GB of VRAM the 9B model is slower. PERF-03 (first token) and PERF-04 (brief p95) are reported with every score. The context is kept small enough that the whole model stays on the GPU.
+
+| Step | Work | State |
+|---|---|---|
+| 4.1 | E05: no relationship from a person-to-person `works_on`; an uncertain commitment owner is no owner ([round 7](../mvp1/eval/reports/gate4-r7-dev-e05/README.md)) | **done**: DEV precision 0.574/0.551/0.737 → 0.630/0.630/0.778 |
+| 4.2 | Answer forbidden claims (DEV-01 c112, DEV-03 c112): the answer takes the wrong side of a conflict | open; cause is E11's conflict resolution |
+| 4.3 | Decisions for the team: E05 qualifier matched by its words; E10/E09 answers matched by value, not exact text ("41.2" for "41.2 F1") | to ask |
+| 4.4 | Freeze; check the 9B model loads fully on the GPU and answers | after the pull |
+| 4.5 | DEV, all three worlds, all parts and claim F1, on 9B with a fresh cache, against the frozen 4B numbers | after 4.4 |
+| 4.6 | Report which model meets which of the 17 targets, at what speed | after 4.5 |
