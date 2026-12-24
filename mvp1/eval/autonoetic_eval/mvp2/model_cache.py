@@ -176,6 +176,40 @@ class CachedAdapter:
         return self.inner.embed(model, texts)
 
 
+class RecordingAdapter:
+    """A :class:`ModelAdapter` that writes every request and its reply to a JSONL file and
+    never replays one, so the route's latency is still measured. For reading why a model
+    answered as it did (``AUTONOETIC_EVAL_RECORD_DIR``); the file stays outside git."""
+
+    def __init__(self, inner: ModelAdapter, path: Path, *, name: str) -> None:
+        self.inner = inner
+        self.name = name
+        self.kind: ProviderKind = inner.kind
+        self.path = path
+        self.lock = threading.Lock()
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+    def complete(
+        self,
+        model: str,
+        messages: Sequence[Message],
+        params: GenerationParams,
+        json_schema: dict[str, Any] | None = None,
+    ) -> Completion:
+        completion = self.inner.complete(model, messages, params, json_schema)
+        row = {
+            "model": model,
+            "messages": [[m.role, m.content] for m in messages],
+            "completion": asdict(completion),
+        }
+        with self.lock, self.path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+        return completion
+
+    def embed(self, model: str, texts: Sequence[str]) -> EmbeddingBatch:
+        return self.inner.embed(model, texts)
+
+
 class CachedEmbedder:
     """An :class:`Embedder` that answers texts it embedded before from the cache."""
 

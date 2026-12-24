@@ -1,6 +1,7 @@
 """Z4's real-model run, model-free: the commitment scorer, world places, value agreement and
 the model cache. The run itself needs the model host (Z4's reports)."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +9,12 @@ import pytest
 from autonoetic.llm_gateway.types import Completion, GenerationParams, Message, ProviderKind
 
 from autonoetic_eval.mvp2.conflict_replay import Statement
-from autonoetic_eval.mvp2.model_cache import CachedAdapter, CachedEmbedder, Retrying
+from autonoetic_eval.mvp2.model_cache import (
+    CachedAdapter,
+    CachedEmbedder,
+    RecordingAdapter,
+    Retrying,
+)
 from autonoetic_eval.mvp2.places import WorldPlaces
 from autonoetic_eval.mvp2.real_model import agrees
 from autonoetic_eval.mvp2.world import Mvp2World
@@ -206,6 +212,19 @@ def test_a_recorded_request_is_answered_from_the_cache(tmp_path: Path) -> None:
     assert (again.hits, again.misses, inner.calls) == (1, 0, 1)
     other = again.complete("m", [Message("user", "something else")], params)
     assert other.text == "reply 2" and again.misses == 1
+
+
+def test_a_recorded_route_writes_each_call_and_never_replays(tmp_path: Path) -> None:
+    inner = _Model()
+    messages = [Message("system", "answer"), Message("user", "when is it?")]
+    params = GenerationParams(max_tokens=10, temperature=0, seed=42)
+    recorder = RecordingAdapter(inner, tmp_path / "w" / "answer.jsonl", name="recorded")
+    assert recorder.complete("m", messages, params).text == "reply 1"
+    assert recorder.complete("m", messages, params).text == "reply 2"
+    rows = [json.loads(line) for line in (tmp_path / "w" / "answer.jsonl").read_text().splitlines()]
+    assert inner.calls == 2
+    assert rows[0]["messages"] == [["system", "answer"], ["user", "when is it?"]]
+    assert [r["completion"]["text"] for r in rows] == ["reply 1", "reply 2"]
 
 
 def test_a_failed_transport_is_sent_again_and_counted() -> None:

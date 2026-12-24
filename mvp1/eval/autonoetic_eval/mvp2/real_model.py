@@ -40,6 +40,7 @@ Each run writes ``results.json`` (scores, outputs, diagnostics) and prints one l
 
 import argparse
 import json
+import os
 import re
 import sys
 import tempfile
@@ -84,7 +85,12 @@ from autonoetic_eval.harness.stack import Engines, harness_settings
 from autonoetic_eval.mvp2 import conflict_replay, real_injection
 from autonoetic_eval.mvp2.conflict_replay import Statement, statements
 from autonoetic_eval.mvp2.identity_replay import GoogleStack, IdentityReplay
-from autonoetic_eval.mvp2.model_cache import CachedAdapter, CachedEmbedder, Retrying
+from autonoetic_eval.mvp2.model_cache import (
+    CachedAdapter,
+    CachedEmbedder,
+    RecordingAdapter,
+    Retrying,
+)
 from autonoetic_eval.mvp2.places import Place, WorldPlaces
 from autonoetic_eval.mvp2.real_answers import Placer, gold_spans
 from autonoetic_eval.mvp2.real_answers import score_case as score_answer
@@ -115,6 +121,9 @@ SET_CONDITIONS: dict[str, tuple[str, ...]] = {
 }
 BASE = "base"
 CACHED_ROUTES = ("extraction",)
+# Routes written to AUTONOETIC_EVAL_RECORD_DIR when it is set: what the model was asked and
+# what it answered, to read why. Never replayed.
+RECORDED_ROUTES = ("answer", "judge")
 _ISO = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ](\d{2}:\d{2}))?")
 
 
@@ -185,6 +194,17 @@ def real_model(
         adapters[adapter.name] = adapter
         routes[name] = ModelRoute(adapter.name, route.model, route.params)
         cached[name] = adapter
+    record_dir = os.environ.get("AUTONOETIC_EVAL_RECORD_DIR")
+    if record_dir:
+        for name in RECORDED_ROUTES:
+            route = routes[name]
+            recorder = RecordingAdapter(
+                adapters[route.adapter],
+                Path(record_dir) / world_id / f"{name}.jsonl",
+                name=f"recorded-{name}",
+            )
+            adapters[recorder.name] = recorder
+            routes[name] = ModelRoute(recorder.name, route.model, route.params)
     calls = Calls()
     gateway = LlmGateway(
         adapters=adapters,
