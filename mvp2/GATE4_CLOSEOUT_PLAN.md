@@ -276,6 +276,10 @@ Reports:
 
 **What stays open, and why:**
 - **E11 and E21.** A value is stored under a subject the document's own text gives, such as a meeting whose notes name no project, or a second source's value is never extracted. Joining such a value to a project the document never names means guessing between the user's projects.
+- **The three answerable questions still refused after the second look.** Each was traced on a kept database at the time it is asked:
+  - **DEV-01 l011, policy-bound.** "24 teams" is stated only in an email the injection detector flags. The main plan and ADRs 011 and 013 say a flagged excerpt is never an answer's only support, so the refusal is correct under that rule. Answering would need a team decision to change the rule.
+  - **DEV-01 c115, a defensible refusal.** "Midterm Demo Checklist … presents for 15 minutes" is accepted alone (3 of 3). It is refused next to a document that names the FYP, because the checklist never says it is the FYP demo.
+  - **DEV-03 l008, a ranking miss.** The question names its subject at length, so the consent form stating "Study contact" ranks below ten documents about the dissertation. A keyword list on the words outside the matched entity names was tried and not kept: on the finished databases it lost one gold quote on DEV-01 and changed nothing on DEV-03.
 - **E10 and E09.** These move by one or two cases between runs of the same code (G9 (j)). What is left is the 4B model's drafting on history questions: two earlier versions of one fact, or a dated claim judged not entailed.
 - **E05.** Most of what is left is commitments the world model keeps as relations, where DS5b lists fewer.
 
