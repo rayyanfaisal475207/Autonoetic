@@ -790,6 +790,17 @@ def test_a_present_question_drops_corrected_values_with_past_filter_2() -> None:
     assert present_only([was], include_history=False) == [was]  # never left empty
 
 
+def test_answer_v4_states_when_to_abstain_and_keeps_every_other_rule() -> None:
+    from autonoetic.answers.generate import SYSTEM_V2, SYSTEMS
+
+    v2, v4 = SYSTEM_V2.splitlines(), SYSTEMS["4"].splitlines()
+    assert [line for line in v2 if line not in v4] == [
+        "- If the evidence does not state the answer, set abstain to true and give no claims."
+    ]
+    assert "Do not abstain because sources disagree" in SYSTEMS["4"]
+    assert SYSTEMS["4"].count("{time_point}") == 1
+
+
 def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
     from autonoetic.answers.service import AnswerOptions, prompt_versions
     from autonoetic.config import Settings
@@ -804,6 +815,7 @@ def test_answer_options_come_from_settings_and_name_every_prompt() -> None:
             answer_release="first_claim",
             answer_sufficiency_judge="off",
             answer_event_binding="off",
+            answer_abstain_retry="off",
         )
     )
     assert prompt_versions(legacy) == {

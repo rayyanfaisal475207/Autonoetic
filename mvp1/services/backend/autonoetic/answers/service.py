@@ -161,8 +161,8 @@ class AnswerOptions:
     AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION, AUTONOETIC_INJECTION_SCAN,
     AUTONOETIC_ANSWER_UNSUPPORTED_CLAIMS, AUTONOETIC_ANSWER_PAST_FILTER,
     AUTONOETIC_ANSWER_RELEASE, AUTONOETIC_ANSWER_SUFFICIENCY_JUDGE,
-    AUTONOETIC_ANSWER_EVENT_BINDING). Recorded in every run's configuration, so a result names
-    the behaviour that produced it."""
+    AUTONOETIC_ANSWER_EVENT_BINDING, AUTONOETIC_ANSWER_ABSTAIN_RETRY). Recorded in every run's
+    configuration, so a result names the behaviour that produced it."""
 
     prompt_version: str = PROMPT_VERSION
     judge_prompt_version: str = grounding_judge.JUDGE_PROMPT_VERSION
@@ -172,6 +172,7 @@ class AnswerOptions:
     release: str = "batch"  # "first_claim": send the first grounded claim before the rest
     sufficiency_judge: str = "on"  # "off": the rules alone decide whether to generate
     event_binding: str = "dates"  # a "when" answer's date must be stated for its event; "off"
+    abstain_retry: str = "judged"  # an abstention the judge contradicts is asked again; "off"
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AnswerOptions":
@@ -184,6 +185,7 @@ class AnswerOptions:
             release=settings.answer_release,
             sufficiency_judge=settings.answer_sufficiency_judge,
             event_binding=settings.answer_event_binding,
+            abstain_retry=settings.answer_abstain_retry,
         )
 
     def as_dict(self) -> dict[str, str]:
@@ -198,6 +200,8 @@ class AnswerOptions:
             # Recorded only when on, so the configuration version of every earlier run, made
             # before the option existed, stays the same.
             out["event_binding"] = self.event_binding
+        if self.abstain_retry != "off":
+            out["abstain_retry"] = self.abstain_retry
         return out
 
 
@@ -419,6 +423,17 @@ def _citations(claims: list[AnswerClaim], package: EvidencePackage) -> list[Cita
     return out
 
 
+def _abstain_feedback(answering: list[str]) -> str:
+    """Asked when the answer model abstained but the sufficiency judge named ``answering``."""
+    labels = ", ".join(answering)
+    return (
+        f"You abstained, but a check of the evidence found that {labels} state the answer to "
+        "this question. Read them again and answer from them, citing their labels. If they "
+        "disagree, say so and name both values. If the question assumes something they "
+        "contradict, correct it. Abstain only if none of them states what was asked."
+    )
+
+
 def _feedback(checks: list[ClaimCheck]) -> str:
     failing = [f'- "{c.claim.text}" ({c.reason})' for c in checks if not c.supported]
     return (
@@ -622,6 +637,25 @@ def answer_run(
             )
     except GatewayError as exc:
         return done("error", [], "not_checked", type(exc).__name__)
+    if (draft.abstain or not draft.claims) and (
+        options.abstain_retry == "judged" and package.judge_answering
+    ):
+        # The judge found items that answer: a model that abstains by itself is asked once
+        # more, told which. Grounding checks the new claims like any others.
+        trace["abstain_retry"] = draft.abstain_reason or "not_stated"
+        try:
+            with steps.step("generate_again", usage):
+                draft = generate(
+                    deps.gateway,
+                    ctx,
+                    question,
+                    package,
+                    time_point=time_point,
+                    feedback=_abstain_feedback(package.judge_answering),
+                    version=options.prompt_version,
+                )
+        except GatewayError as exc:
+            return done("error", [], "not_checked", type(exc).__name__)
     if draft.abstain or not draft.claims:
         return done("abstained", [], "not_checked", draft.abstain_reason or "not_stated")
     # Off-question sentences about earlier values leave the draft before it is verified, so

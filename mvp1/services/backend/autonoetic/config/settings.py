@@ -232,7 +232,11 @@ class Settings(BaseSettings):
     #   date or time answering a "when" question must be stated, in its paragraph, table row or
     #   fact, for what the question asks about, not for a related event in the same source
     #   (DEV-02 c022 fixed; it fired in no other DEV or VAL-01 case).
-    answer_prompt_version: Literal["2", "3"] = "2"
+    # - abstain retry "judged" (R8, 2026-12-25): when the answer model abstains although the
+    #   sufficiency judge named the items that answer, it is asked once more, told which items
+    #   those are; grounding checks the new claims as any other. "off": the abstention stands.
+    #   A model that abstains by itself (qwen3.5:9b did in 31 DEV answers, 4B in none) needs it.
+    answer_prompt_version: Literal["2", "3", "4"] = "2"
     grounding_judge_prompt_version: Literal["2", "3", "4", "5"] = "5"
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
@@ -240,6 +244,7 @@ class Settings(BaseSettings):
     answer_release: Literal["batch", "first_claim"] = "batch"
     answer_sufficiency_judge: Literal["on", "off"] = "on"
     answer_event_binding: Literal["off", "dates"] = "dates"
+    answer_abstain_retry: Literal["off", "judged"] = "judged"
     # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
     # (role cue words, what is not a claim, whole values) and a second example; "4" also asks
     # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their

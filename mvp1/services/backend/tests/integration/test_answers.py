@@ -822,6 +822,67 @@ def test_without_the_sufficiency_judge_the_rules_decide_and_the_answer_is_still_
     assert answer("Who won the 1998 chess olympiad?", "off").reason_code == ("no_relevant_evidence")
 
 
+def test_an_abstention_the_judge_contradicts_is_asked_again(
+    pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers
+) -> None:
+    """``abstain_retry`` "judged" (R8): an answer model that abstains by itself although the
+    sufficiency judge named an answering item is asked once more, told which item; the new
+    claims are grounded as any others. "off": the abstention stands."""
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    answers.on(
+        "When is the CS-401 midterm",
+        {"abstain": True},
+        {
+            "claims": [
+                {"text": "The CS-401 midterm is on Saturday 14 March 2026.", "cite": "14 March"}
+            ]
+        },
+    )
+
+    def judge(model: str, messages: Sequence[Message], schema: Any) -> str:
+        if any(m.content.startswith("You check whether evidence") for m in messages):
+            return json.dumps({"answering": ["E1"], "sufficient": True, "missing": []})
+        return json.dumps({"supported": [True]})
+
+    gateway = LlmGateway(
+        adapters={
+            "stub": StubAdapter(responder=both(script, answers)),
+            "local": StubAdapter("local", responder=judge),
+        },
+        routes={**DEFAULT_ROUTES, "judge": ModelRoute("local", "judge-model")},
+        clock=pipe.clock,
+    )
+
+    def answer(retry: str) -> Any:
+        answers.calls.clear()
+        deps = AnswerDeps(
+            engine=pipe.db.app,
+            gateway=gateway,
+            vectors=pipe.vectors,
+            embedder=pipe.embedder,
+            options=AnswerOptions(abstain_retry=retry),
+        )
+        return answer_question(
+            deps,
+            user_id=tenant.user_id,
+            data_class=DataClass.SYNTHETIC,
+            timezone="Asia/Karachi",
+            question="When is the CS-401 midterm exam?",
+            condition=Condition.C,
+            now=pipe.clock.now(),
+        )
+
+    stood = answer("off")
+    assert stood.status == "abstained" and stood.reason_code == "not_stated"
+    assert len(answers.calls) == 1 and "abstain_retry" not in stood.trace
+    asked = answer("judged")
+    assert asked.status == "answered" and "14 March" in asked.text
+    assert asked.trace["abstain_retry"] == "not_stated" and len(answers.calls) == 2
+    assert "found that E1 state the answer" in answers.calls[1][-1].content
+    assert "generate_again" in [s["name"] for s in asked.steps.items]
+
+
 def test_event_binding_drops_a_date_stated_for_a_related_event(
     pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers
 ) -> None:
