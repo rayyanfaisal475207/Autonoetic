@@ -18,8 +18,8 @@ same canonical graph (``graph_unavailable``). The tests use the fallback (no Neo
    description, status ``possible`` while the owner is uncertain or unknown. An owner the
    system keeps as uncertain ("Someone should…", "We'll…") is no owner, as in R7's policy and
    the commitment score (``kept_uncertain``), so such a commitment has no subject. Status is
-   ``former`` when every source item it was found in is gone, else ``current``. The owner counts only when the
-   traversal reaches it from the commitment (``OWES``).
+   ``former`` when every source item it was found in is gone, else ``current``. The owner
+   counts only when the traversal reaches it from the commitment (``OWES``).
 4. **World names.** Entities become world IDs through ``names`` (the replay's map, followed
    through redirects); an entity it can't name stays ``entity:<id>`` and matches nothing.
 """
