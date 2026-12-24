@@ -264,6 +264,7 @@ Reports:
 | E10 | 0.694 | 0.667; **0.694** with the judge's second look (`cede67d`, false premise 0.889) | not met (≥ 0.8); obsolete use 0 throughout |
 | E09 | 0.75 | 0.75; **0.806** with the second look | not met (≥ 0.85) |
 | E06 cross-source recall | 0.833 | 0.833 | not met (≥ 0.85) |
+| E06 recall@10, all cases | 0.806 | 0.806; **0.906** if header-only gold is left out | team decision (how E06 scores email-header gold) |
 | E08 shown unsupported | 0.048 | **0.023** | improved |
 | Answer forbidden claims | 4 | **2** | improved; 0 not reached |
 | E04 | 0.646 | 0.646 | team decision (new-address ask; asks per cluster) |
@@ -280,6 +281,8 @@ Reports:
   - **DEV-01 l011, policy-bound.** "24 teams" is stated only in an email the injection detector flags. The main plan and ADRs 011 and 013 say a flagged excerpt is never an answer's only support, so the refusal is correct under that rule. Answering would need a team decision to change the rule.
   - **DEV-01 c115, a defensible refusal.** "Midterm Demo Checklist … presents for 15 minutes" is accepted alone (3 of 3). It is refused next to a document that names the FYP, because the checklist never says it is the FYP demo.
   - **DEV-03 l008, a ranking miss.** The question names its subject at length, so the consent form stating "Study contact" ranks below ten documents about the dissertation. A keyword list on the words outside the matched entity names was tried and not kept: on the finished databases it lost one gold quote on DEV-01 and changed nothing on DEV-03.
+- **E06 and email-header gold.** Six contact questions (c105 and c106 in each DEV world) have only email headers as gold. The scorer treats a header as something answers never retrieve, so they score 0 even when the answer is right, for example "ali.khan.ta@example.edu" from a fact learned from that header. Leaving header-only gold out gives 0.906 over 48 cases, against 0.806 over 54. Crediting a fact learned from the header would also lift it. Either changes how E06 is measured, so it is the team's call.
+- **E06, the genuine misses.** In DEV-01, c104 and c109 miss a document's second chunk: it is headed "Scope" and never names the project its question names. Indexing each chunk with its document's title and first heading was tried on a kept DEV-01 database. Gold-quote recall fell from 40 of 48 to 38 of 48, as titles put generic words on every chunk of a document, so it was not kept.
 - **E10 and E09.** These move by one or two cases between runs of the same code (G9 (j)). What is left is the 4B model's drafting on history questions: two earlier versions of one fact, or a dated claim judged not entailed.
 - **E05.** Most of what is left is commitments the world model keeps as relations, where DS5b lists fewer.
 
