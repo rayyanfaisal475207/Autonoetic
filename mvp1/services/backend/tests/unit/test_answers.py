@@ -870,3 +870,23 @@ def test_the_questions_embedding_starts_early_and_other_texts_embed_as_usual() -
         assert early.embed(["other"]) == HashingEmbedder().embed(["other"])
     assert inner.calls == [["When is the midterm?"], ["other"]]
     assert early.model_version == inner.model_version
+
+
+def test_a_number_in_a_name_the_question_uses_needs_no_evidence() -> None:
+    # "CS-201" and "WNLPR 2026" are the question's own names; amounts, dates and times stay
+    # checked, so a false premise ("still PKR 120,000?") is never let through.
+    from autonoetic.answers.grounding import named_numbers
+
+    assert named_numbers("What are the grading hours this term for CS-201?") == {"201"}
+    assert named_numbers("Is the WNLPR 2026 paper still due Friday 17 April?") == {"2026"}
+    assert named_numbers("Is the budget still PKR 120,000?") == set()
+    assert named_numbers("Is it still in Room 2.14 at 09:00 on 14 March?") == set()
+    package = build_package([chunk(1, "Item | Value\n\nGrading hours | 38 hours")], plan("Q"))
+    claim = AnswerClaim(text="The grading hours for CS-201 are 38 hours.", evidence=["E1"])
+    question = "What are the grading hours this term for CS-201?"
+    assert check_claim(claim, package, include_history=False, question=question).supported
+    assert not check_claim(
+        claim, package, include_history=False, question="Grading hours?"
+    ).supported
+    wrong = AnswerClaim(text="The grading hours for CS-201 are 40 hours.", evidence=["E1"])
+    assert not check_claim(wrong, package, include_history=False, question=question).supported

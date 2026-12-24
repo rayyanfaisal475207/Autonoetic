@@ -51,6 +51,26 @@ _NAMES = re.compile(
     r"monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b",
     re.I,
 )
+# A number that is part of a name: a capitalised word or code joined to it ("CS-201", "WNLPR
+# 2026", "Lab 3", "Batch 5"). Calendar words, currencies and longer numbers are not names
+# ("Friday 17", "PKR 120,000", "Room 2.14").
+_LABELLED = re.compile(r"\b([A-Z][A-Za-z]*)[- ]?(\d+)(?![.,:]?\d)\b")
+_CURRENCY = {"pkr", "rs", "usd", "eur", "gbp", "inr", "aed", "sar"}
+
+
+def named_numbers(question: str | None) -> set[str]:
+    """The numbers that are part of a name the question uses. A claim repeating the question's
+    "CS-201" or "WNLPR 2026" adds no value, so its evidence need not state the number: the row
+    "Grading hours | 38 hours" grounds "The grading hours for CS-201 are 38 hours" (VAL-01, where
+    the check dropped such claims and the answer kept only their neighbours). Dates, times and
+    amounts the question states stay checked, so a false premise is never let through."""
+    if not question:
+        return set()
+    return {
+        str(int(number))
+        for word, number in _LABELLED.findall(question)
+        if not _NAMES.fullmatch(word) and word.lower() not in _CURRENCY
+    }
 
 
 # Events a question can single out, and the words that name each. The answer and entailment
@@ -385,7 +405,8 @@ def check_claim(
     evidence_text = " ".join(f"{i.source} {i.text}" for i in cited)
     evidence_numbers = _numbers(evidence_text)
     claim_numbers = _numbers(claim.text)
-    missing_numbers = [n for n in claim_numbers if n not in evidence_numbers]
+    named = named_numbers(question)
+    missing_numbers = [n for n in claim_numbers if n not in evidence_numbers and n not in named]
     if missing_numbers:
         return ClaimCheck(claim, False, "number_not_in_evidence")
     evidence_names = {m.lower() for m in _NAMES.findall(evidence_text)}
