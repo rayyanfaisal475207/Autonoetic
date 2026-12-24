@@ -302,3 +302,19 @@ Reports:
 
 **VAL.** VAL-01 runs once, at G9, by Zarsham (§3 G9), and is not run on this branch. Round 2's numbers are DEV only.
 
+### 5.2 Decisions waiting (2026-12-25)
+
+What is left of the open targets turns on these. Each was measured on DEV and is described in §5.1. Nothing below is changed on this branch until it is decided.
+
+| # | Decision | What it changes | Measured on DEV |
+|---|---|---|---|
+| D1 | Who runs VAL-01, and when | The one VAL run (§3 G9) | — |
+| D2 | E06: credit a fact learned from an email header for header-only gold, or leave such gold out | How E06 is scored | 0.806 → 0.906 with that gold left out (48 cases) |
+| D3 | E21: each project-state fact cites its own fact version in the adapter | How E21 traceability is scored | 0.210 → 0.332; other parts unchanged |
+| D4 | Briefs: a `member_of` the attendees share also links a meeting to its project, beside `works_on` | The plan's brief step 2 | Not run alone; DEV-01's 4 FYP meetings depend on it, together with D5 |
+| D5 | Claim F1: score a `member_of` claim with the person as subject, which lets relations be turned round by type | DS2's `member_of` span convention | Turning round alone: E05 precision 0.627 → 0.636, DEV-01 claim F1 0.831 → 0.791 |
+| D6 | A flagged email's facts may answer once the injected text is removed | The rule in the main plan and ADRs 011 and 013 | DEV-01 l011 |
+| D7 | E04: asks per cluster, and the new-address rule on `wip/identity-new-address-ask` | REQ-4.8-03 | E04 0.646 |
+| D8 | E15: kept, re-defined or dropped | E15's target | G6 (c): unreachable on this gold |
+
+
