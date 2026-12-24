@@ -1,0 +1,4256 @@
+{
+  "documents": [
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 3
+        }
+      },
+      "doc_id": "harbor-sow",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "This statement of work is signed by both parties.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Lead consultant: Daniel Okafor.",
+                "subject": "e3",
+                "value": "Harborview patient intake redesign"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Client sponsor: Megan Brooks.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The final design workshop takes place in the Harborview board room.",
+                "subject": "e4",
+                "value": "Harborview board room"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-02-10T10:00",
+                "date_text": "Tuesday 10 February 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Kickoff workshop",
+                "quote": "Kickoff workshop | Tuesday 10 February 2026, 10:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-03-20T17:00",
+                "date_text": "Friday 20 March 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Patient research report",
+                "quote": "Patient research report | Friday 20 March 2026, 17:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-05-29T17:00",
+                "date_text": "Friday 29 May 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Final intake design",
+                "quote": "Final intake design | Friday 29 May 2026, 17:00",
+                "subject": "e3",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview patient intake redesign",
+                "quote": "Harborview patient intake redesign: Statement of Work",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Megan Brooks",
+                "quote": "Client sponsor: Megan Brooks.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Daniel Okafor",
+                "quote": "Lead consultant: Daniel Okafor.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview board room",
+                "quote": "The final design workshop takes place in the Harborview board room.",
+                "ref": "e4",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 83,
+          "kind": "entity",
+          "predicate": null,
+          "start": 71,
+          "value": null
+        },
+        {
+          "end": 115,
+          "kind": "entity",
+          "predicate": null,
+          "start": 102,
+          "value": null
+        },
+        {
+          "end": 358,
+          "kind": "entity",
+          "predicate": null,
+          "start": 337,
+          "value": null
+        },
+        {
+          "end": 358,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 337,
+          "value": null
+        },
+        {
+          "end": 186,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 155,
+          "value": "2026-02-10T10:00:00-05:00"
+        },
+        {
+          "end": 241,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 214,
+          "value": "2026-03-20T17:00:00-04:00"
+        },
+        {
+          "end": 290,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 265,
+          "value": "2026-05-29T17:00:00-04:00"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "pinecrest-proposal",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-04-24",
+                "date_text": "Friday 24 April 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Launch",
+                "quote": "- Launch: Friday 24 April 2026\n- Fee: USD 18,000 fixed fee",
+                "subject": "e1",
+                "value": "Friday 24 April 2026"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "Fee",
+                "quote": "- Launch: Friday 24 April 2026\n- Fee: USD 18,000 fixed fee",
+                "subject": "e1",
+                "value": "USD 18,000 fixed fee"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Pinecrest loan pipeline dashboard",
+                "quote": "Pinecrest loan pipeline dashboard: Proposal",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Rachel Kim",
+                "quote": "Sponsor: Rachel Kim.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Kevin Walsh",
+                "quote": "Data contact: Kevin Walsh.",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 33,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 64,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 80,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 169,
+          "value": "2026-04-24"
+        },
+        {
+          "end": 218,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 198,
+          "value": null
+        },
+        {
+          "end": 64,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 91,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 80,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "lumen-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-04-10T17:00",
+                "date_text": "Friday 10 April 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "survey report",
+                "quote": "The survey report is due by Friday 10 April 2026, 17:00.",
+                "subject": "e1",
+                "value": "Friday 10 April 2026, 17:00"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Lumen Books",
+                "quote": "Lumen Books reader survey: Brief",
+                "ref": "e1",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sofia Marino",
+                "quote": "Sponsor: Sofia Marino.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 11,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 88,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 146,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 119,
+          "value": "2026-04-10T17:00:00-04:00"
+        },
+        {
+          "end": 88,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 76,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 2,
+          "tp": 4
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "coworking-schedule",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": "Tuesday and Thursday",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Desk | Tuesday and Thursday | Desk 14, fourth floor",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "Desk | Tuesday and Thursday | Desk 14, fourth floor",
+                "subject": "e3",
+                "value": "fourth floor"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": "Monday to Friday, 09:00-11:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Call room | Monday to Friday, 09:00-11:00 | Phone booth B",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "Call room | Monday to Friday, 09:00-11:00 | Phone booth B",
+                "subject": "e2",
+                "value": "Phone booth B"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": "07:00-22:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "The building is open 07:00-22:00 on weekdays.",
+                "subject": "e4",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The building is open 07:00-22:00 on weekdays.",
+                "subject": "e4",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Desk",
+                "quote": "Desk | Tuesday and Thursday | Desk 14, fourth floor",
+                "ref": "e1",
+                "type": "resource"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Call room",
+                "quote": "Call room | Monday to Friday, 09:00-11:00 | Phone booth B",
+                "ref": "e2",
+                "type": "resource"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Desk 14",
+                "quote": "Desk | Tuesday and Thursday | Desk 14, fourth floor",
+                "ref": "e3",
+                "type": "resource"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Phone booth B",
+                "quote": "Call room | Monday to Friday, 09:00-11:00 | Phone booth B",
+                "ref": "e4",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 59,
+          "kind": "entity",
+          "predicate": null,
+          "start": 55,
+          "value": null
+        },
+        {
+          "end": 117,
+          "kind": "entity",
+          "predicate": null,
+          "start": 108,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "entity",
+          "predicate": null,
+          "start": 85,
+          "value": null
+        },
+        {
+          "end": 165,
+          "kind": "entity",
+          "predicate": null,
+          "start": 152,
+          "value": null
+        },
+        {
+          "end": 82,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 62,
+          "value": null
+        },
+        {
+          "end": 106,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 94,
+          "value": null
+        },
+        {
+          "end": 149,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 120,
+          "value": null
+        },
+        {
+          "end": 165,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 152,
+          "value": null
+        },
+        {
+          "end": 199,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 188,
+          "value": null
+        },
+        {
+          "end": 106,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 85,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "tax-note",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "invoice",
+                "quote": "Set aside 30% of every invoice for estimated taxes.",
+                "subject": "every",
+                "value": "30%"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "personal",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "subcontract",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "The designer Chris Taylor joins the Harborview work at USD 650 a day.",
+                "subject": "e2",
+                "value": "USD 650 a day"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-06-26",
+                "date_text": "Friday 26 June 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "The subcontract ends on Friday 26 June 2026.",
+                "subject": "e2",
+                "value": "Friday 26 June 2026"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Design Subcontract",
+                "quote": "Design Subcontract",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Chris Taylor",
+                "quote": "The designer Chris Taylor joins the Harborview work at USD 650 a day.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview",
+                "quote": "The designer Chris Taylor joins the Harborview work at USD 650 a day.",
+                "ref": "e3",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 18,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 45,
+          "kind": "entity",
+          "predicate": null,
+          "start": 33,
+          "value": null
+        },
+        {
+          "end": 66,
+          "kind": "entity",
+          "predicate": null,
+          "start": 56,
+          "value": null
+        },
+        {
+          "end": 88,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 134,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 115,
+          "value": "2026-06-26"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "invoice-terms",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": "payment approval",
+                "quote": "as approved by Patricia Novak.",
+                "subject": "e1",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Patricia Novak",
+                "quote": "as approved by Patricia Novak.",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 89,
+          "kind": "entity",
+          "predicate": null,
+          "start": 75,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 0
+        }
+      },
+      "doc_id": "research-note",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "The Harborview method is contextual interviews in the waiting room.",
+                "subject": "e1",
+                "value": "contextual interviews"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The Harborview method is contextual interviews in the waiting room.",
+                "subject": "e2",
+                "value": "waiting room"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview method",
+                "quote": "The Harborview method is contextual interviews in the waiting room.",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "waiting room",
+                "quote": "The Harborview method is contextual interviews in the waiting room.",
+                "ref": "e2",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 48,
+          "kind": "entity",
+          "predicate": null,
+          "start": 31,
+          "value": null
+        },
+        {
+          "end": 93,
+          "kind": "entity",
+          "predicate": null,
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 73,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 93,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 81,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "planning-note",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-06-12",
+                "date_text": "Friday 12 June 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "second quarter estimated tax payment",
+                "quote": "The second quarter estimated tax payment is due on Friday 12 June 2026.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Nina Alvarez",
+                "quote": "Ask Nina Alvarez whether the home office deduction applies",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "home office deduction",
+                "quote": "Ask Nina Alvarez whether the home office deduction applies",
+                "ref": "e2",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 106,
+          "kind": "entity",
+          "predicate": null,
+          "start": 94,
+          "value": null
+        },
+        {
+          "end": 140,
+          "kind": "entity",
+          "predicate": null,
+          "start": 119,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 66,
+          "value": "2026-06-12"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "pinecrest-notes",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-03-13T00:00",
+                "date_text": "Friday 13 March",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "loan data extract",
+                "quote": "- Kevin Walsh will send the loan data extract by Friday 13 March",
+                "subject": "e2",
+                "value": "Friday 13 March"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "- Kevin Walsh will send the loan data extract by Friday 13 March",
+                "subject": "e4",
+                "value": "loan data extract"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "send the loan data extract",
+                "due_iso": "2026-03-13T00:00",
+                "due_text": "Friday 13 March",
+                "owner": "e2",
+                "owner_confidence": 0.9,
+                "quote": "- Kevin Walsh will send the loan data extract by Friday 13 March",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Rachel Kim",
+                "quote": "Attendees: Rachel Kim, Kevin Walsh, Chris Taylor and Daniel Okafor.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Kevin Walsh",
+                "quote": "Attendees: Rachel Kim, Kevin Walsh, Chris Taylor and Daniel Okafor.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Chris Taylor",
+                "quote": "Attendees: Rachel Kim, Kevin Walsh, Chris Taylor and Daniel Okafor.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Daniel Okafor",
+                "quote": "Attendees: Rachel Kim, Kevin Walsh, Chris Taylor and Daniel Okafor.",
+                "ref": "e4",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 46,
+          "kind": "entity",
+          "predicate": null,
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 59,
+          "kind": "entity",
+          "predicate": null,
+          "start": 48,
+          "value": null
+        },
+        {
+          "end": 73,
+          "kind": "entity",
+          "predicate": null,
+          "start": 61,
+          "value": null
+        },
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 78,
+          "value": null
+        },
+        {
+          "end": 158,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 143,
+          "value": "2026-03-13"
+        },
+        {
+          "end": 158,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 94,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "todo-list",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-03-27",
+                "date_text": "Friday 27 March",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "draft journey map",
+                "quote": "Send Megan Brooks the draft journey map by Friday 27 March",
+                "subject": "e1",
+                "value": "Friday 27 March"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": "before it lapses",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Renew the company domain before it lapses",
+                "subject": "e2",
+                "value": "before it lapses"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Send the Lumen deposit invoice",
+                "subject": "e3",
+                "value": null
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "Send Megan Brooks the draft journey map by Friday 27 March",
+                "due_iso": "2026-03-27T00:00",
+                "due_text": "Friday 27 March",
+                "owner": "e1",
+                "owner_confidence": 0.9,
+                "quote": "Send Megan Brooks the draft journey map by Friday 27 March",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "Renew the company domain before it lapses",
+                "due_iso": null,
+                "due_text": "before it lapses",
+                "owner": null,
+                "owner_confidence": 0.9,
+                "quote": "Renew the company domain before it lapses",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "Send the Lumen deposit invoice",
+                "due_iso": null,
+                "due_text": null,
+                "owner": null,
+                "owner_confidence": 0.9,
+                "quote": "Send the Lumen deposit invoice",
+                "status": "open"
+              }
+            ],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Megan Brooks",
+                "quote": "Send Megan Brooks the draft journey map by Friday 27 March",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "company domain",
+                "quote": "Renew the company domain before it lapses",
+                "ref": "e2",
+                "type": "resource"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Lumen deposit invoice",
+                "quote": "Send the Lumen deposit invoice",
+                "ref": "e3",
+                "type": "document"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 26,
+          "kind": "entity",
+          "predicate": null,
+          "start": 14,
+          "value": null
+        },
+        {
+          "end": 95,
+          "kind": "entity",
+          "predicate": null,
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 146,
+          "kind": "entity",
+          "predicate": null,
+          "start": 125,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 52,
+          "value": "2026-03-27"
+        },
+        {
+          "end": 112,
+          "kind": "claim",
+          "predicate": "has_deadline",
+          "start": 96,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 9,
+          "value": null
+        },
+        {
+          "end": 112,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 71,
+          "value": null
+        },
+        {
+          "end": 146,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 116,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "insurance-certificate",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-12-31",
+                "date_text": "Thursday 31 December 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Policy PL-88213 covers professional liability until Thursday 31 December 2026.",
+                "subject": "PL-88213",
+                "value": "Thursday 31 December 2026"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "data-request",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-03-13T12:00",
+                "date_text": "Friday 13 March 2026, 12:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Pinecrest provides anonymised CSV files over SFTP by Friday 13 March 2026, 12:00.",
+                "subject": "Pinecrest",
+                "value": "Friday 13 March 2026, 12:00"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 0
+        }
+      },
+      "doc_id": "change-request",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": "redesign",
+                "quote": "- Printed intake checklist for the front desk\n- a chatbot pilot for appointment questions",
+                "subject": "e1",
+                "value": "Printed intake checklist for the front desk"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": "redesign",
+                "quote": "- Printed intake checklist for the front desk\n- a chatbot pilot for appointment questions",
+                "subject": "e2",
+                "value": "a chatbot pilot for appointment questions"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Riverside",
+                "quote": "The redesign is piloted at the Riverside and Northgate clinics.",
+                "ref": "e1",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Northgate",
+                "quote": "The redesign is piloted at the Riverside and Northgate clinics.",
+                "ref": "e2",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 56,
+          "kind": "entity",
+          "predicate": null,
+          "start": 47,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 61,
+          "value": null
+        },
+        {
+          "end": 137,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 94,
+          "value": null
+        },
+        {
+          "end": 182,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 141,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "lumen-notes-1",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Present: Sofia Marino, Ethan Clarke and Daniel Okafor.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "We meet in the Lumen loft.",
+                "subject": "e4",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "The survey report will be reviewed by Ethan Clarke.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sofia Marino",
+                "quote": "Present: Sofia Marino, Ethan Clarke and Daniel Okafor.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ethan Clarke",
+                "quote": "Present: Sofia Marino, Ethan Clarke and Daniel Okafor.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "daniel@okafor-advisory.example.com",
+                "is_self": true,
+                "name": "Daniel Okafor",
+                "quote": "Present: Sofia Marino, Ethan Clarke and Daniel Okafor.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Lumen loft",
+                "quote": "We meet in the Lumen loft.",
+                "ref": "e4",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 44,
+          "kind": "entity",
+          "predicate": null,
+          "start": 32,
+          "value": null
+        },
+        {
+          "end": 58,
+          "kind": "entity",
+          "predicate": null,
+          "start": 46,
+          "value": null
+        },
+        {
+          "end": 76,
+          "kind": "entity",
+          "predicate": null,
+          "start": 63,
+          "value": null
+        },
+        {
+          "end": 104,
+          "kind": "entity",
+          "predicate": null,
+          "start": 94,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "lumen-nda",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "agreement duration",
+                "quote": "The agreement lasts three years from signing.",
+                "subject": "e1",
+                "value": "three years from signing"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": "signing",
+                "quote": "Signed for Lumen Books by Sofia Marino.",
+                "subject": "e2",
+                "value": "Lumen Books"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Lumen Books",
+                "quote": "Signed for Lumen Books by Sofia Marino.",
+                "ref": "e1",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sofia Marino",
+                "quote": "Signed for Lumen Books by Sofia Marino.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 48,
+          "kind": "entity",
+          "predicate": null,
+          "start": 37,
+          "value": null
+        },
+        {
+          "end": 64,
+          "kind": "entity",
+          "predicate": null,
+          "start": 52,
+          "value": null
+        },
+        {
+          "end": 48,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 37,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 3
+        }
+      },
+      "doc_id": "harbor-sow",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Lead consultant: Daniel Okafor.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-02-10T10:00",
+                "date_text": "Tuesday 10 February 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Kickoff workshop",
+                "quote": "Kickoff workshop | Tuesday 10 February 2026, 10:00",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-04-03T17:00",
+                "date_text": "Friday 3 April 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Patient research report",
+                "quote": "Patient research report | Friday 3 April 2026, 17:00",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-05-29T17:00",
+                "date_text": "Friday 29 May 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Final intake design",
+                "quote": "Final intake design | Friday 29 May 2026, 17:00",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": "final design workshop",
+                "quote": "The final design workshop takes place in the Harborview board room.",
+                "subject": "e4",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.8,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "Amendment",
+                "quote": "the research report moves after two clinics asked for more interview days.",
+                "subject": "e1",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview patient intake redesign",
+                "quote": "Harborview patient intake redesign: Statement of Work",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Megan Brooks",
+                "quote": "Client sponsor: Megan Brooks.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Daniel Okafor",
+                "quote": "Lead consultant: Daniel Okafor.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview board room",
+                "quote": "The final design workshop takes place in the Harborview board room.",
+                "ref": "e4",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 83,
+          "kind": "entity",
+          "predicate": null,
+          "start": 71,
+          "value": null
+        },
+        {
+          "end": 115,
+          "kind": "entity",
+          "predicate": null,
+          "start": 102,
+          "value": null
+        },
+        {
+          "end": 357,
+          "kind": "entity",
+          "predicate": null,
+          "start": 336,
+          "value": null
+        },
+        {
+          "end": 186,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 155,
+          "value": "2026-02-10T10:00:00-05:00"
+        },
+        {
+          "end": 240,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 214,
+          "value": "2026-04-03T17:00:00-04:00"
+        },
+        {
+          "end": 289,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 264,
+          "value": "2026-05-29T17:00:00-04:00"
+        },
+        {
+          "end": 83,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 71,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "lumen-notes-2",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Present: Sofia Marino, Amara Osei and Daniel Okafor.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Report reviewer: Amara Osei.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Incentive: a 20% discount code.",
+                "subject": "e3",
+                "value": "a 20% discount code"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sofia Marino",
+                "quote": "Present: Sofia Marino, Amara Osei and Daniel Okafor.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Amara Osei",
+                "quote": "Report reviewer: Amara Osei.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "daniel@okafor-advisory.example.com",
+                "is_self": true,
+                "name": "Daniel Okafor",
+                "quote": "Present: Sofia Marino, Amara Osei and Daniel Okafor.",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 44,
+          "kind": "entity",
+          "predicate": null,
+          "start": 32,
+          "value": null
+        },
+        {
+          "end": 104,
+          "kind": "entity",
+          "predicate": null,
+          "start": 94,
+          "value": null
+        },
+        {
+          "end": 74,
+          "kind": "entity",
+          "predicate": null,
+          "start": 61,
+          "value": null
+        },
+        {
+          "end": 137,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 118,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        }
+      },
+      "doc_id": "status-report-1",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": "model",
+                "quote": "Status: data model drafted; waiting for the loan extract.",
+                "subject": "data",
+                "value": "drafted"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 39,
+          "kind": "entity",
+          "predicate": null,
+          "start": 35,
+          "value": null
+        },
+        {
+          "end": 83,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 35,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "pinecrest-proposal",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-05-08",
+                "date_text": "Friday 8 May 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Launch",
+                "quote": "- Launch: Friday 8 May 2026",
+                "subject": "e1",
+                "value": "Friday 8 May 2026"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "Fee",
+                "quote": "- Fee: USD 18,000 fixed fee",
+                "subject": "e1",
+                "value": "USD 18,000 fixed fee"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Pinecrest loan pipeline dashboard",
+                "quote": "Pinecrest loan pipeline dashboard: Proposal",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Rachel Kim",
+                "quote": "Sponsor: Rachel Kim.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Kevin Walsh",
+                "quote": "Data contact: Kevin Walsh.",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 33,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 64,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 80,
+          "value": null
+        },
+        {
+          "end": 186,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 169,
+          "value": "2026-05-08"
+        },
+        {
+          "end": 215,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 195,
+          "value": null
+        },
+        {
+          "end": 64,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 91,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 80,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "meetup-flyer",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-03-27T08:00",
+                "date_text": "Friday 27 March 2026, 08:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "Founders breakfast",
+                "quote": "Founders breakfast on Friday 27 March 2026, 08:00, hosted by Jordan Lee.",
+                "subject": "e1",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Jordan Lee",
+                "quote": "hosted by Jordan Lee.",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 42,
+          "value": "2026-03-27T08:00:00-04:00"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "hallway-note",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.5,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": true,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "Someone at the clinic said the final design workshop will be in the cafeteria annex; I didn't check.",
+                "subject": "final_design_workshop",
+                "value": "cafeteria annex"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "hearsay",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        }
+      },
+      "doc_id": "change-request",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": "chatbot pilot",
+                "quote": "Scope change: the chatbot pilot is withdrawn until the IT review.",
+                "subject": "e1",
+                "value": "withdrawn until the IT review"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": "chatbot pilot",
+                "quote": "Scope change: the chatbot pilot is withdrawn until the IT review.",
+                "subject": "e2",
+                "value": "withdrawn until the IT review"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Riverside clinics",
+                "quote": "The redesign is piloted at the Riverside and Northgate clinics.",
+                "ref": "e1",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Northgate clinics",
+                "quote": "The redesign is piloted at the Riverside and Northgate clinics.",
+                "ref": "e2",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 78,
+          "kind": "entity",
+          "predicate": null,
+          "start": 61,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "status-report-2",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": "first dashboard pages",
+                "quote": "Pinecrest: first dashboard pages in review with the lending team.",
+                "subject": "e1",
+                "value": "in review with the lending team"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "twelve patient interviews",
+                "quote": "Harborview, for Megan Brooks: twelve patient interviews done; journey map in progress.",
+                "subject": "e2",
+                "value": "done"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "journey map",
+                "quote": "Harborview, for Megan Brooks: twelve patient interviews done; journey map in progress.",
+                "subject": "e2",
+                "value": "in progress"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Pinecrest",
+                "quote": "Pinecrest: first dashboard pages in review with the lending team.",
+                "ref": "e1",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview",
+                "quote": "Harborview, for Megan Brooks: twelve patient interviews done; journey map in progress.",
+                "ref": "e2",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Megan Brooks",
+                "quote": "Harborview, for Megan Brooks: twelve patient interviews done; journey map in progress.",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 33,
+          "kind": "entity",
+          "predicate": null,
+          "start": 24,
+          "value": null
+        },
+        {
+          "end": 101,
+          "kind": "entity",
+          "predicate": null,
+          "start": 91,
+          "value": null
+        },
+        {
+          "end": 119,
+          "kind": "entity",
+          "predicate": null,
+          "start": 107,
+          "value": null
+        },
+        {
+          "end": 88,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 35,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "style-guide",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "prefers_format",
+                "qualifier": "tone",
+                "quote": "Keep the tone warm and plain, with no jargon.",
+                "subject": "Survey",
+                "value": "warm and plain, with no jargon"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "prefers_format",
+                "qualifier": "length",
+                "quote": "Ask at most 12 questions.",
+                "subject": "Survey",
+                "value": "at most 12 questions"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "personal",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "lumen-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-04-17T17:00",
+                "date_text": "Friday 17 April 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "survey report",
+                "quote": "The survey report is due by Friday 17 April 2026, 17:00.",
+                "subject": "e1",
+                "value": "Friday 17 April 2026, 17:00"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "newsletter send",
+                "quote": "Extended: the newsletter send was delayed by a week.",
+                "subject": "e1",
+                "value": "delayed by a week"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Lumen Books",
+                "quote": "Lumen Books reader survey: Brief",
+                "ref": "e1",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sofia Marino",
+                "quote": "Sponsor: Sofia Marino.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 11,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 88,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 146,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 119,
+          "value": "2026-04-17T17:00:00-04:00"
+        },
+        {
+          "end": 88,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 76,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "workshop-notes",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-04-17",
+                "date_text": "17 April",
+                "hearsay": false,
+                "object": null,
+                "predicate": "due_date",
+                "qualifier": null,
+                "quote": "Amara Osei reminded everyone that the report is due on 17 April.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Amara will prepare the discount codes for the survey",
+                "subject": "e1",
+                "value": "the discount codes for the survey"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "prepare the discount codes for the survey",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e1",
+                "owner_confidence": 0.9,
+                "quote": "Amara will prepare the discount codes for the survey",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Amara Osei",
+                "quote": "Amara Osei reminded everyone that the report is due on 17 April.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "the report",
+                "quote": "Amara Osei reminded everyone that the report is due on 17 April.",
+                "ref": "e2",
+                "type": "document"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 33,
+          "kind": "entity",
+          "predicate": null,
+          "start": 23,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "entity",
+          "predicate": null,
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 86,
+          "kind": "date",
+          "predicate": "due_date",
+          "start": 78,
+          "value": "2026-04-17"
+        },
+        {
+          "end": 143,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 91,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "lumen-notes-3",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": "screen designs",
+                "quote": "- Chris will share the screen designs with the panel",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": "meetings",
+                "quote": "Meetings stay in the Lumen loft.",
+                "subject": "e4",
+                "value": "Lumen loft"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "share the screen designs with the panel",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e3",
+                "owner_confidence": 0.9,
+                "quote": "- Chris will share the screen designs with the panel",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sofia Marino",
+                "quote": "Present: Sofia Marino, Daniel Okafor and Chris Taylor.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Daniel Okafor",
+                "quote": "Present: Sofia Marino, Daniel Okafor and Chris Taylor.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Chris Taylor",
+                "quote": "Present: Sofia Marino, Daniel Okafor and Chris Taylor.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Lumen loft",
+                "quote": "Meetings stay in the Lumen loft.",
+                "ref": "e4",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 44,
+          "kind": "entity",
+          "predicate": null,
+          "start": 32,
+          "value": null
+        },
+        {
+          "end": 59,
+          "kind": "entity",
+          "predicate": null,
+          "start": 46,
+          "value": null
+        },
+        {
+          "end": 76,
+          "kind": "entity",
+          "predicate": null,
+          "start": 64,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "entity",
+          "predicate": null,
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 165,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 113,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "invoice-terms",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": "payment approval",
+                "quote": "as approved by Patricia Novak.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "payment terms",
+                "quote": "Invoices are paid net 45 days after receipt, as approved by Patricia Novak.",
+                "subject": "e1",
+                "value": "net 45 days after receipt"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Patricia Novak",
+                "quote": "as approved by Patricia Novak.",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 89,
+          "kind": "entity",
+          "predicate": null,
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 58,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 33,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "pinecrest-proposal",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-05-08",
+                "date_text": "Friday 8 May 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Launch",
+                "quote": "- Launch: Friday 8 May 2026",
+                "subject": "e1",
+                "value": "Friday 8 May 2026"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "Fee",
+                "quote": "- Fee: USD 21,000 fixed fee",
+                "subject": "e1",
+                "value": "USD 21,000 fixed fee"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Pinecrest loan pipeline dashboard",
+                "quote": "Pinecrest loan pipeline dashboard: Proposal",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Rachel Kim",
+                "quote": "Sponsor: Rachel Kim.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Kevin Walsh",
+                "quote": "Data contact: Kevin Walsh.",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 33,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 64,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 80,
+          "value": null
+        },
+        {
+          "end": 186,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 169,
+          "value": "2026-05-08"
+        },
+        {
+          "end": 215,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 195,
+          "value": null
+        },
+        {
+          "end": 64,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 91,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 80,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 2,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 5,
+          "tp": 3
+        }
+      },
+      "doc_id": "harbor-sow",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "Harborview patient intake redesign: Statement of Work",
+                "subject": "e3",
+                "value": "Statement of Work"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e2",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Lead consultant: Daniel Okafor.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e8",
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Harborview patient intake redesign: Statement of Work",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-02-10T10:00",
+                "date_text": "Tuesday 10 February 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Kickoff workshop | Tuesday 10 February 2026, 10:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-02-10T10:00",
+                "date_text": "Tuesday 10 February 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Kickoff workshop | Tuesday 10 February 2026, 10:00",
+                "subject": "e4",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-03T17:00",
+                "date_text": "Friday 3 April 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Patient research report | Friday 3 April 2026, 17:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-03T17:00",
+                "date_text": "Friday 3 April 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Patient research report | Friday 3 April 2026, 17:00",
+                "subject": "e5",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-06-12T17:00",
+                "date_text": "Friday 12 June 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Final intake design | Friday 12 June 2026, 17:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-06-12T17:00",
+                "date_text": "Friday 12 June 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Final intake design | Friday 12 June 2026, 17:00",
+                "subject": "e6",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The final design workshop takes place in the Harborview board room.",
+                "subject": "e6",
+                "value": "Harborview board room"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Megan Brooks",
+                "quote": "Client sponsor: Megan Brooks.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Daniel Okafor",
+                "quote": "Lead consultant: Daniel Okafor.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview patient intake redesign",
+                "quote": "Harborview patient intake redesign: Statement of Work",
+                "ref": "e3",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Kickoff workshop",
+                "quote": "Kickoff workshop | Tuesday 10 February 2026, 10:00",
+                "ref": "e4",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Patient research report",
+                "quote": "Patient research report | Friday 3 April 2026, 17:00",
+                "ref": "e5",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Final intake design",
+                "quote": "Final intake design | Friday 12 June 2026, 17:00",
+                "ref": "e6",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview board room",
+                "quote": "The final design workshop takes place in the Harborview board room.",
+                "ref": "e7",
+                "type": "resource"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harborview",
+                "quote": "Harborview patient intake redesign: Statement of Work",
+                "ref": "e8",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 83,
+          "kind": "entity",
+          "predicate": null,
+          "start": 71,
+          "value": null
+        },
+        {
+          "end": 115,
+          "kind": "entity",
+          "predicate": null,
+          "start": 102,
+          "value": null
+        },
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 152,
+          "kind": "entity",
+          "predicate": null,
+          "start": 136,
+          "value": null
+        },
+        {
+          "end": 211,
+          "kind": "entity",
+          "predicate": null,
+          "start": 188,
+          "value": null
+        },
+        {
+          "end": 261,
+          "kind": "entity",
+          "predicate": null,
+          "start": 242,
+          "value": null
+        },
+        {
+          "end": 358,
+          "kind": "entity",
+          "predicate": null,
+          "start": 337,
+          "value": null
+        },
+        {
+          "end": 10,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 53,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 115,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 102,
+          "value": null
+        },
+        {
+          "end": 10,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 186,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 155,
+          "value": "2026-02-10T10:00:00-05:00"
+        },
+        {
+          "end": 186,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 155,
+          "value": "2026-02-10T10:00:00-05:00"
+        },
+        {
+          "end": 240,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 214,
+          "value": "2026-04-03T17:00:00-04:00"
+        },
+        {
+          "end": 240,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 214,
+          "value": "2026-04-03T17:00:00-04:00"
+        },
+        {
+          "end": 290,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 264,
+          "value": "2026-06-12T17:00:00-04:00"
+        },
+        {
+          "end": 290,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 264,
+          "value": "2026-06-12T17:00:00-04:00"
+        },
+        {
+          "end": 358,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 337,
+          "value": null
+        },
+        {
+          "end": 83,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 71,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    }
+  ],
+  "e02": {
+    "claim": {
+      "f1": 0.5567,
+      "fn": 34,
+      "fp": 9,
+      "precision": 0.75,
+      "recall": 0.4426,
+      "tp": 27
+    },
+    "commitment": {
+      "f1": 0.9231,
+      "fn": 1,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.8571,
+      "tp": 6
+    },
+    "date": {
+      "f1": 0.8444,
+      "fn": 3,
+      "fp": 4,
+      "precision": 0.8261,
+      "recall": 0.8636,
+      "tp": 19
+    },
+    "entity": {
+      "f1": 0.5556,
+      "fn": 6,
+      "fp": 42,
+      "precision": 0.4167,
+      "recall": 0.8333,
+      "tp": 30
+    }
+  },
+  "e03": {
+    "provider_failed": 0,
+    "rate": 1.0,
+    "repaired": 0,
+    "structured_calls": 62,
+    "valid": 62
+  },
+  "failed_documents": [],
+  "injection_scan": "all",
+  "model": {
+    "adapter": "ollama",
+    "model": "qwen3.5:4b"
+  },
+  "prompt": {
+    "id": "memory-extraction",
+    "version": "2"
+  },
+  "provider_retries": 0,
+  "scorer": {
+    "role_span": "person"
+  },
+  "source": "documents",
+  "steps": [
+    "dates",
+    "dedupe",
+    "exclusions",
+    "names",
+    "roles",
+    "spans",
+    "status",
+    "tables"
+  ],
+  "targets": {
+    "claim_f1": false,
+    "date_f1": false,
+    "schema_validity": true
+  },
+  "usage": {
+    "cost_usd": 0.0,
+    "tokens_in": 240126,
+    "tokens_out": 14216
+  },
+  "value_pass": false,
+  "world_id": "val-02"
+}

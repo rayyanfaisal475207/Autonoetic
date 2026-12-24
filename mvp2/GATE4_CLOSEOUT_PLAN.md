@@ -19,7 +19,7 @@ The goal is to meet the targets that are still open before MVP 3 starts, with ea
 | G6 | built, measured | E15 with feedback 0.217 → 0.376; feedback's effect −33% → **+0.5%** against the product without it; target +10% not met (§1.3). Rating both ways (decision of 2026-12-23) gives no "relevant" rating on DEV: unchanged ([G6 (c)](../mvp1/eval/reports/gate4-g6-dev-both-ways/README.md)) |
 | G7 | measured | the missed pairs are name-only on one side, which REQ-4.8-03 forbids auto-merging (§1.3). With an accepted ask counted as a merge (decision of 2026-12-23): E04 0.544 → **0.646** on DEV, precision 1.0, false merges 0; 56 of 107 true pairs neither merged nor asked ([G7 (b)](../mvp1/eval/reports/gate4-g7-dev-e04-asks/README.md)) |
 | G8 | built, measured | E08 unsupported on cross-source cases 0.053 → **0.000** (met), shown unsupported on all cases 0.091 → 0.051, E09 0.694 → 0.778; E10 history questions 0.333 → 0.556 with the history pattern (`0f60863`); a user's correction kept in the package (`6bea426`): false-premise correction 0.444 → 0.556; trajectory questions planned as history (`9109350`): trajectory 0.111 → 0.556, E10 0.500 → 0.639 ([G9 (e)](../mvp1/eval/reports/gate4-g9-dev-past3-b/README.md)); a history question with the earlier version found needs no judge (`1532fe3`): historical 0.333 → 0.556, E10 0.667 ([G9 (f)](../mvp1/eval/reports/gate4-g9-dev-history-rule/README.md)); a like rule for present questions changed no answer and is reverted ([G9 (g)](../mvp1/eval/reports/gate4-g9-dev-changed-rule/README.md)); the replay's correction now goes to the stored fact showing the value ([G9 (h)](../mvp1/eval/reports/gate4-g9-dev-correction-target/README.md)), behaviour 0.900; corrections first in the package changed no answer and is reverted ([G9 (i)](../mvp1/eval/reports/gate4-g9-dev-correction-first/README.md)). False-premise 0.667: two judge refusals with no before-and-after pair at question time, one correction not matched to the question's wording |
-| G9 | DEV done; VAL open (Zarsham) | every part on DEV ([G9](../mvp1/eval/reports/gate4-g9-dev-final/README.md), [G9 (b)](../mvp1/eval/reports/gate4-g9-dev-answers-b/README.md)): met on DEV: commitment F1 0.753, cross-source E08 0.000; kept: PERF-04 10.4 s, PERF-11, E29 0, false merges 0, E13 0; not met: E11 0.263, E21 0.317, E04 0.457, E05 0.603, E06 0.833, E09 0.778, E10, E15; PERF-03 5.3–6.2 s through the tunnel. Event binding "dates" (decision 4) cost E10 0.694 → 0.611 on MVP 2's change questions; two general fixes (`28aa7f4`, `439f927`) bring it to **0.667**, one case under "off", with behaviour 0.900 and answer match 0.627 ([G9 (j)](../mvp1/eval/reports/gate4-g9-dev-binding-fix2/README.md)). Judge prompt v3 (item labels, `4c0ff14`): false premise 0.667 → **0.778**, E10 0.694, behaviour 0.933 ([G9 (k)](../mvp1/eval/reports/gate4-g9-dev-judge-labels/README.md)) |
+| G9 | **done**: DEV, VAL-01 and VAL-02 each run once ([VAL-01](../mvp1/eval/reports/gate4-g9-val-01/README.md), [VAL-01 read](../mvp1/eval/reports/gate4-g9-val-01-diagnosis/README.md), [VAL-02](../mvp1/eval/reports/gate4-g9-val-02/README.md)); final table in §5.3 | every part on DEV ([G9](../mvp1/eval/reports/gate4-g9-dev-final/README.md), [G9 (b)](../mvp1/eval/reports/gate4-g9-dev-answers-b/README.md)): met on DEV: commitment F1 0.753, cross-source E08 0.000; kept: PERF-04 10.4 s, PERF-11, E29 0, false merges 0, E13 0; not met: E11 0.263, E21 0.317, E04 0.457, E05 0.603, E06 0.833, E09 0.778, E10, E15; PERF-03 5.3–6.2 s through the tunnel. Event binding "dates" (decision 4) cost E10 0.694 → 0.611 on MVP 2's change questions; two general fixes (`28aa7f4`, `439f927`) bring it to **0.667**, one case under "off", with behaviour 0.900 and answer match 0.627 ([G9 (j)](../mvp1/eval/reports/gate4-g9-dev-binding-fix2/README.md)). Judge prompt v3 (item labels, `4c0ff14`): false premise 0.667 → **0.778**, E10 0.694, behaviour 0.933 ([G9 (k)](../mvp1/eval/reports/gate4-g9-dev-judge-labels/README.md)) |
 | G10 | in progress | DEV-03, a persona MVP 1 never tuned on, scores claim F1 0.584, as VAL-01 did (0.588): the gap is the persona. Roles step generalised (`d47ad4f`): DEV-03 0.584 → **0.667**, DEV pooled 0.771 → **0.792** on the same drafts ([G10 (a)](../mvp1/eval/reports/gate4-g10-claims-three-personas/README.md)) |
 
 ---
@@ -304,7 +304,61 @@ Reports:
 - Met on VAL-01: E06 0.926, and 1.000 cross-source; cross-source E08 0; commitment F1 0.793; brief forbidden claims 0.
 - Not met: claim F1 0.661 (from 0.588); E10 0.333, with obsolete use 0.167; E09 0.500; E21 0.188 / 0.177; E11 0.400; E05 0.605; shown unsupported 0.080; answer forbidden claims 2.
 
-E10 and E09 are far under DEV (0.694 and 0.806). Finding why means reading VAL-01's answers, which spends it; VAL-02 is untouched.
+E10 and E09 were far under DEV (0.694 and 0.806). Rayyan approved reading VAL-01's answers, which spent it as a held-out world ([G9 (b)](../mvp1/eval/reports/gate4-g9-val-01-diagnosis/README.md)). Of its 15 wrong answers:
+- 2 were claims with the value dropped, because the question's own names held numbers ("CS-201"). Fixed for every user (`51e9dc3`): VAL-01 E10 0.333 → 0.417, E09 0.500 → 0.583, DEV unchanged.
+- 4 answered from a neighbouring fact, though the judge named the right item.
+- 2 left a false premise uncorrected.
+- 3 were refusals.
+- 3 were right answers the exact-match scorer rejects.
+
+Two more trials changed no score and were reverted.
+
+VAL-02 was then run once, untouched, on `740502e` ([G9 (c)](../mvp1/eval/reports/gate4-g9-val-02/README.md)):
+- Met: commitment F1 0.866; E06 0.889, and 1.000 cross-source; cross-source E08 0; shown unsupported 0.043; brief forbidden claims 0; E13 0.
+- Not met: claim F1 0.557 (recall 0.443); E11 0.091; E21 0.042 / 0.256; E10 0.583 (false premise 0.667, obsolete use 0.083); E09 0.417; E05 0.750; answer forbidden claims 1.
+
+### 5.3 The 17 targets at the close of Gate 4 (2026-12-25)
+
+The 12 MVP 2 targets of §1.1 and the 5 MVP 1 deviations of §1.2. Each VAL world was run once, VAL-01 at `3b4895c` and VAL-02 at `740502e`.
+
+| # | Target | Threshold | DEV | VAL-01 | VAL-02 | State |
+|---|---|---|---|---|---|---|
+| 1 | Commitment F1 | ≥ 0.7 | 0.753 | 0.793 | 0.866 | **met** |
+| 2 | E08 unsupported, cross-source | ≤ 0.05 | 0 | 0 | 0 | **met** |
+| 3 | DEV-02 c022, a value from a related context | fixed | fixed (`dates`, decision 4) | — | — | **met** |
+| 4 | PERF-03 first-token p95 | 3 s | 5.3–6.2 s through the tunnel | — | — | **re-accepted** (2026-12-23), re-measured in MVP 3 |
+| 5 | E06 recall@10, cross-source | ≥ 0.85 | 0.833 | 1.000 | 1.000 | met on both VAL worlds; DEV one case under |
+| 6 | Shown unsupported claims | ≤ 0.05 | 0.023 | 0.080 | 0.043 | met on DEV and VAL-02 |
+| 7 | E10 false-premise correction | ≥ 0.8 | 0.889 | 0.333 | 0.667 | met on DEV only |
+| 8 | E10 obsolete use | ≤ 5% | 0 | 0.167 | 0.083 | met on DEV only |
+| 9 | Claim F1 on a new persona | ≥ 0.75 | DEV-03 0.756 | 0.661 | 0.557 | met on DEV-03 only; recall is the loss |
+| 10 | Answer forbidden claims (MVP 1 c009, c024, c025) | 0 | 2 | 2 | 1 | not met |
+| 11 | E09 recall across sessions | ≥ 0.85 | 0.778–0.806 | 0.500 | 0.417 | not met |
+| 12 | E05 relation precision | ≥ 0.8 | 0.551–0.737 | 0.605 | 0.750 | not met |
+| 13 | E11 conflicts | ≥ 0.9 | 0.421 | 0.400 | 0.091 | not met |
+| 14 | E21 brief correctness | ≥ 0.8 | 0.344 | 0.188 | 0.042 | not met |
+| 15 | E21 traceability | ≥ 0.9 | 0.337 | 0.177 | 0.256 | not met |
+| 16 | E04 identity F1 | ≥ 0.85 | 0.646 | — | — | not met, policy-bound (D7, REQ-4.8-03) |
+| 17 | E15 feedback reranking | +10% | +0.4% | — | — | not met (D8), the gold revisited in MVP 3 |
+
+Also met everywhere, though not among the 17:
+- E06 recall@10 over all cases (D2): DEV 0.870, VAL-01 0.926, VAL-02 0.889.
+- Brief forbidden claims: 0 on DEV, VAL-01 and VAL-02.
+- E13: 0 answers from another user's data.
+
+**Traceability and explainability.** Every shown answer claim cites its evidence, and grounding checks it before it is shown. Every brief item cites its own fact version (D3).
+
+What E21 traceability still misses is citations of sources a scenario does not list. Most of these sit under briefs that resolved the wrong project, or none.
+
+**For new users' documents.** What held on both unseen personas:
+- commitments;
+- retrieval;
+- grounding;
+- no forbidden brief claims.
+
+What did not hold starts with claim extraction recall on a new persona: 0.443 on VAL-02 and 0.569 on VAL-01, against DEV-03 0.756 after round 2. E11, E21, E09 and E10 all need both sides of a fact extracted under one subject, so they fall with it.
+
+This is the 4B model's recall on documents it has not seen. The plan keeps that model, so it is the first item for MVP 3, measured on the locked test worlds.
 
 ### 5.2 Decisions waiting (2026-12-25)
 
