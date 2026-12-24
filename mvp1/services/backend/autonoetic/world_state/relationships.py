@@ -26,7 +26,10 @@ relationships ("Zara works on the web client", "Hira is a member of StudySync").
 states them the other way round ("web client works_on Zara"), so when such a fact's subject is
 not a person and the entity it names is one, its relationship is stored with the person as
 subject (and owner). This is decided by the two entities' types alone, in the graph only: the
-fact and its claims stay as extracted.
+fact and its claims stay as extracted. Such a fact holds one value per person ("StudySync
+member_of Hira", "... Zara"), which the world state reads as values disputing one fact; turned
+round they are separate relationships, one per person, so a version disputed only that way is
+``current``. A hedged version stays ``possible``.
 
 :func:`apply_relation` applies a ``RelationProposal``'s status: ``current`` is an ordinary
 claim; ``possible`` is a hedged claim; ``former`` ends the current relationship when the source
@@ -247,6 +250,8 @@ def sync(session: Session, fact: Fact, now: datetime) -> list[Relationship]:
             session.execute(delete(Relationship).where(Relationship.relationship_key == key))
             continue
         status = STATUS_OF_VERSION.get(best.claim_status)
+        if best.claim_status == "disputed" and ends[0] != fact.subject_entity_id:
+            status = RelationStatus.CURRENT.value  # one relationship per person, no dispute
         if status is None:  # historical
             if best.selection_reason_code == "STATED_FORMER" or _ever_current(session, key):
                 status = RelationStatus.FORMER.value

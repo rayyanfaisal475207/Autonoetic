@@ -201,13 +201,19 @@ def test_a_membership_stated_from_the_project_is_stored_person_first(
             "entities": [
                 entity("e1", "StudySync", "project", GROUP),
                 entity("e2", "Hira Siddiqui", "person", GROUP),
+                entity("e3", "Zara Hussain", "person", GROUP),
             ],
-            "claims": [claim("e1", "member_of", GROUP, object="e2")],
+            "claims": [
+                claim("e1", "member_of", GROUP, object="e2"),
+                claim("e1", "member_of", GROUP, object="e3"),
+            ],
         },
     )
     upload(pipe, tenant, GROUP, "group.txt")
-    assert [r[:6] for r in _rows(pipe, tenant)] == [
-        ("StudySync", "current", 1, True, True, "Hira Siddiqui")
+    # Two members are two relationships, both current: not a dispute between them.
+    assert sorted(r[:6] for r in _rows(pipe, tenant)) == [
+        ("StudySync", "current", 1, True, True, "Hira Siddiqui"),
+        ("StudySync", "current", 1, True, True, "Zara Hussain"),
     ]
     subject = owner_rows(
         pipe.db,
@@ -215,4 +221,4 @@ def test_a_membership_stated_from_the_project_is_stored_person_first(
         " WHERE f.user_id = :u AND f.predicate = 'member_of'",
         u=tenant.user_id,
     )
-    assert [r[0] for r in subject] == ["StudySync"]
+    assert {r[0] for r in subject} == {"StudySync"}
