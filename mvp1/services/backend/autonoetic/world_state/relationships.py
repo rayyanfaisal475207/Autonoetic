@@ -83,10 +83,12 @@ def _object_of(version: FactVersion) -> UUID | None:
     return UUID(str(entity)) if entity else None
 
 
-def _ends(session: Session, fact: Fact, named: UUID) -> tuple[UUID, UUID]:
+def _ends(session: Session, fact: Fact, named: UUID) -> tuple[UUID, UUID] | None:
     """The relationship's (subject, object) for a fact naming ``named``: the fact's own
     direction, or the person first for a ``works_on`` or ``member_of`` stated from a thing to a
-    person."""
+    person. ``None`` for a ``works_on`` between two people: a person works on a project, course
+    or organisation, never on a person ("Priya works_on Dr. Hana" for a teaching assistant),
+    so such a claim stays a fact and makes no relationship."""
     if fact.predicate in PERSON_SUBJECT:
         rows = session.execute(
             select(Entity.id, Entity.entity_type).where(
@@ -94,7 +96,10 @@ def _ends(session: Session, fact: Fact, named: UUID) -> tuple[UUID, UUID]:
             )
         ).all()
         types = {row[0]: row[1] for row in rows}
-        if types.get(fact.subject_entity_id) != "person" and types.get(named) == "person":
+        people = (types.get(fact.subject_entity_id) == "person", types.get(named) == "person")
+        if fact.predicate == "works_on" and all(people):
+            return None
+        if not people[0] and people[1]:
             return named, fact.subject_entity_id
     return fact.subject_entity_id, named
 
@@ -241,6 +246,15 @@ def sync(session: Session, fact: Fact, now: datetime) -> list[Relationship]:
         previous = latest.get(obj)
         best = _best(by_object.get(obj, []))
         ends = _ends(session, fact, obj)
+        if ends is None:
+            if previous is not None:
+                # One stored before this rule, in the fact's own direction: it goes.
+                session.execute(
+                    delete(Relationship).where(
+                        Relationship.relationship_key == previous.relationship_key
+                    )
+                )
+            continue
         key = relationship_key(ends[0], fact.predicate, fact.qualifier_key, ends[1])
         if best is None:
             # No version names the object any more (its evidence was deleted).

@@ -222,3 +222,36 @@ def test_a_membership_stated_from_the_project_is_stored_person_first(
         u=tenant.user_id,
     )
     assert {r[0] for r in subject} == {"StudySync"}
+
+
+TEAM = "Teaching team: Priya Nair is the teaching assistant for DS-610 with Dr. Hana Saleh."
+
+
+def test_works_on_between_two_people_makes_no_relationship(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    # "Priya works_on Dr. Hana (teaching assistant)": a person works on a project, course or
+    # organisation, never on a person. The claim stays a fact; no relationship is made.
+    script.on(
+        "Teaching team",
+        {
+            "document_kind": "participant",
+            "entities": [
+                entity("e1", "Priya Nair", "person", TEAM),
+                entity("e2", "Dr. Hana Saleh", "person", TEAM),
+                entity("e3", "DS-610", "project", TEAM),
+            ],
+            "claims": [
+                claim("e1", "works_on", TEAM, object="e2"),
+                claim("e1", "works_on", TEAM, object="e3"),
+            ],
+        },
+    )
+    upload(pipe, tenant, TEAM, "team.txt")
+    assert [(r[0], r[5]) for r in _rows(pipe, tenant)] == [("DS-610", "Priya Nair")]
+    facts = owner_rows(
+        pipe.db,
+        "SELECT count(*) FROM facts f WHERE f.user_id = :u AND f.predicate = 'works_on'",
+        u=tenant.user_id,
+    )
+    assert facts[0][0] >= 1
