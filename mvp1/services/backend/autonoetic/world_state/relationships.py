@@ -88,15 +88,12 @@ def _ends(session: Session, fact: Fact, named: UUID) -> tuple[UUID, UUID]:
     direction, or the person first for a ``works_on`` or ``member_of`` stated from a thing to a
     person."""
     if fact.predicate in PERSON_SUBJECT:
-        types = dict(
-            session.execute(
-                select(Entity.id, Entity.entity_type).where(
-                    Entity.id.in_((fact.subject_entity_id, named))
-                )
+        rows = session.execute(
+            select(Entity.id, Entity.entity_type).where(
+                Entity.id.in_((fact.subject_entity_id, named))
             )
-            .tuples()
-            .all()
-        )
+        ).all()
+        types = {row[0]: row[1] for row in rows}
         if types.get(fact.subject_entity_id) != "person" and types.get(named) == "person":
             return named, fact.subject_entity_id
     return fact.subject_entity_id, named
