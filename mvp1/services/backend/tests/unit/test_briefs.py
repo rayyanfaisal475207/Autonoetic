@@ -82,10 +82,28 @@ def test_keyword_match_by_course_code_or_a_proper_name_of_one_project() -> None:
 
 
 def test_works_on_needs_two_participants_on_the_project() -> None:
-    pairs = [(SARA, STUDYSYNC, "StudySync"), (ALI, STUDYSYNC, "StudySync"), (SARA, CAPSTONE, "C")]
+    pairs = [
+        (SARA, STUDYSYNC, "StudySync", "works_on"),
+        (ALI, STUDYSYNC, "StudySync", "works_on"),
+        (SARA, CAPSTONE, "C", "works_on"),
+    ]
     found = works_on_matches(pairs, {SARA, ALI})
     assert [(p.entity_id, p.method) for p in found] == [(STUDYSYNC, "works_on")]
     assert works_on_matches(pairs, {SARA}) == []
+
+
+def test_a_shared_membership_also_names_the_meeting_s_project() -> None:
+    # Two group members (or one member and one who works on it) share the project (D4).
+    members = [
+        (SARA, STUDYSYNC, "StudySync", "member_of"),
+        (ALI, STUDYSYNC, "StudySync", "member_of"),
+    ]
+    assert [
+        (p.entity_id, p.method, p.confidence) for p in works_on_matches(members, {SARA, ALI})
+    ] == [(STUDYSYNC, "member_of", CONFIDENCE["member_of"])]
+    mixed = [(SARA, STUDYSYNC, "StudySync", "works_on"), (ALI, STUDYSYNC, "StudySync", "member_of")]
+    assert [p.method for p in works_on_matches(mixed, {SARA, ALI})] == ["member_of"]
+    assert works_on_matches(members, {SARA}) == []
 
 
 def test_project_choice_is_most_confident_then_deterministic() -> None:

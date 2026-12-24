@@ -722,7 +722,7 @@ Each epic lists: **objective · depends on · lane · size · build · done when
 
 - Build, in new `briefs/`, as a **typed pipeline** (ADR 005, A22) following the main plan's 12-step processing sequence:
   1. authorize sources per purpose (none allowed → refuse with a reason);
-  2. resolve the meeting: event, organizer, attendees → canonical entities; linked project by explicit link, shared `WORKS_ON` of ≥ 2 participants, or keyword match, each with a confidence; unresolved → organise by participants and ask "Which project is this meeting about?";
+  2. resolve the meeting: event, organizer, attendees → canonical entities; linked project by explicit link, shared `WORKS_ON` or `MEMBER_OF` of ≥ 2 participants (`MEMBER_OF` from Gate 4 decision D4, 2026-12-25), or keyword match, each with a confidence; unresolved → organise by participants and ask "Which project is this meeting about?";
   3. previous-meeting window (series instance, or ≥ 50% participant overlap and same project within 60 days; else 30 days);
   4. slot retrieval (`meeting`, `participants`, `project_state`, `changes_since_last`, `commitments`, `deadlines`, `documents`, `open_questions`);
   5. change detection from fact versions created in the window (before → after);

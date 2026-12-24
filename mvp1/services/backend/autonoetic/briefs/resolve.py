@@ -10,7 +10,9 @@
 * **Project**, the first that applies, with its confidence:
 
   1. an explicit link: "Prepare me" from a project page (1.0);
-  2. a current ``works_on`` relationship shared by at least two participants (0.85);
+  2. a current ``works_on`` or ``member_of`` relationship shared by at least two participants
+     (0.85): a meeting of three FYP group members is about their project whether the sources say
+     they work on it or are members of it (decision D4, 2026-12-25);
   3. a keyword match: every distinctive word of the project's name is in the event title, or
      the title holds the project's course code ("CS401 review" for "CS-401 Machine Learning")
      (0.6); else the project's proper name, the capitalised first word of its name that no
@@ -36,8 +38,14 @@ from autonoetic.memory.entities import course_code
 from autonoetic.retrieval.query import terms_of
 from autonoetic.suggestions.detector import GENERIC
 
-ProjectMethod = Literal["explicit", "works_on", "keyword"]
-CONFIDENCE: dict[ProjectMethod, float] = {"explicit": 1.0, "works_on": 0.85, "keyword": 0.6}
+ProjectMethod = Literal["explicit", "works_on", "member_of", "keyword"]
+CONFIDENCE: dict[ProjectMethod, float] = {
+    "explicit": 1.0,
+    "works_on": 0.85,
+    "member_of": 0.85,
+    "keyword": 0.6,
+}
+SHARED_PREDICATES = ("works_on", "member_of")
 NAME_CONFIDENCE = 0.5  # the keyword match by the project's proper name alone
 # First words of a name that say what kind of thing it is, not which one.
 _COMMON_HEADS = {
@@ -139,21 +147,29 @@ def keyword_matches(title: str, projects: Sequence[tuple[UUID, str]]) -> list[Pr
 
 
 def works_on_matches(
-    pairs: Iterable[tuple[UUID, UUID, str]], participants: set[UUID]
+    pairs: Iterable[tuple[UUID, UUID, str, str]], participants: set[UUID]
 ) -> list[Project]:
-    """Projects at least two participants currently work on; ``pairs`` are (person, project,
-    project name) from current ``works_on`` relationships."""
+    """Projects at least two participants currently work on or are members of; ``pairs`` are
+    (person, project, project name, predicate) from current ``works_on`` and ``member_of``
+    relationships. The method is ``works_on`` when two participants share that alone."""
     names: dict[UUID, str] = {}
     people: dict[UUID, set[UUID]] = {}
-    for person, project, name in pairs:
+    working: dict[UUID, set[UUID]] = {}
+    for person, project, name, predicate in pairs:
         if person in participants:
             names[project] = name
             people.setdefault(project, set()).add(person)
-    return [
-        Project(project, names[project], "works_on", CONFIDENCE["works_on"])
-        for project, who in people.items()
-        if len(who) >= MIN_SHARED_WORKS_ON
-    ]
+            if predicate == "works_on":
+                working.setdefault(project, set()).add(person)
+    found = []
+    for project, who in people.items():
+        if len(who) < MIN_SHARED_WORKS_ON:
+            continue
+        method: ProjectMethod = (
+            "works_on" if len(working.get(project, ())) >= MIN_SHARED_WORKS_ON else "member_of"
+        )
+        found.append(Project(project, names[project], method, CONFIDENCE[method]))
+    return found
 
 
 def load_event(session: Session, ctx: BriefContext, event_id: UUID) -> Event:
@@ -214,20 +230,21 @@ def _projects(session: Session, ctx: BriefContext) -> list[tuple[UUID, str]]:
     return [(r[0], r[1]) for r in rows]
 
 
-def _works_on(session: Session, ctx: BriefContext) -> list[tuple[UUID, UUID, str]]:
+def _works_on(session: Session, ctx: BriefContext) -> list[tuple[UUID, UUID, str, str]]:
     rows = session.execute(
         text(
-            "SELECT entity_canonical_id(r.subject_entity_id), p.id, p.display_name"
+            "SELECT entity_canonical_id(r.subject_entity_id), p.id, p.display_name, r.predicate"
             " FROM relationships r"
             " JOIN entities p ON p.id = entity_canonical_id(r.object_entity_id)"
-            " WHERE r.predicate = 'works_on' AND r.rel_status = 'current' AND r.is_latest"
+            " WHERE r.predicate IN ('works_on', 'member_of') AND r.rel_status = 'current'"
+            " AND r.is_latest"
             " AND p.entity_type = 'project' AND p.status = 'active'"
             " AND r.fact_version_id IS NOT NULL"
             " AND retrieval_eligible('fact_version', r.fact_version_id, :purpose, false, :now)"
         ),
         {"purpose": ctx.purpose.value, "now": ctx.now},
     ).all()
-    return [(r[0], r[1], r[2]) for r in rows]
+    return [(r[0], r[1], r[2], r[3]) for r in rows]
 
 
 def load_project(session: Session, project_id: UUID) -> Project:
@@ -246,7 +263,8 @@ def load_project(session: Session, project_id: UUID) -> Project:
 def project_for(
     session: Session, ctx: BriefContext, title: str, participants: Sequence[Participant]
 ) -> Project | None:
-    """The project a meeting is about, by shared ``works_on`` or keyword (step 2)."""
+    """The project a meeting is about, by shared ``works_on`` or ``member_of``, or keyword
+    (step 2)."""
     people = {p.entity_id for p in participants}
     return choose_project(
         works_on_matches(_works_on(session, ctx), people)

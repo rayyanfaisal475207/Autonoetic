@@ -184,3 +184,35 @@ def test_relationship_versions_are_owned_by_their_subject_and_keep_history(
     # Deleting the fact deletes its relationships.
     assert client.delete(f"/api/v1/memory/facts/{fact['id']}").status_code in (200, 202, 204)
     assert _rows(pipe, tenant) == []
+
+
+GROUP = "FYP group: StudySync members are Hira Siddiqui and Zara Hussain."
+
+
+def test_a_membership_stated_from_the_project_is_stored_person_first(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    # The model wrote "StudySync member_of Hira" (D5): the relationship is Hira's, the fact
+    # stays as extracted.
+    script.on(
+        "FYP group",
+        {
+            "document_kind": "participant",
+            "entities": [
+                entity("e1", "StudySync", "project", GROUP),
+                entity("e2", "Hira Siddiqui", "person", GROUP),
+            ],
+            "claims": [claim("e1", "member_of", GROUP, object="e2")],
+        },
+    )
+    upload(pipe, tenant, GROUP, "group.txt")
+    assert [r[:6] for r in _rows(pipe, tenant)] == [
+        ("StudySync", "current", 1, True, True, "Hira Siddiqui")
+    ]
+    subject = owner_rows(
+        pipe.db,
+        "SELECT s.display_name FROM facts f JOIN entities s ON s.id = f.subject_entity_id"
+        " WHERE f.user_id = :u AND f.predicate = 'member_of'",
+        u=tenant.user_id,
+    )
+    assert [r[0] for r in subject] == ["StudySync"]

@@ -21,6 +21,13 @@ change. Each new version emits ``relationship.version_created`` (IDs and enums o
 
 Identity merges do not re-key relationships: readers follow the entity redirect.
 
+**Person first** (decision D5, 2026-12-25): ``works_on`` and ``member_of`` are a person's
+relationships ("Zara works on the web client", "Hira is a member of StudySync"). A model often
+states them the other way round ("web client works_on Zara"), so when such a fact's subject is
+not a person and the entity it names is one, its relationship is stored with the person as
+subject (and owner). This is decided by the two entities' types alone, in the graph only: the
+fact and its claims stay as extracted.
+
 :func:`apply_relation` applies a ``RelationProposal``'s status: ``current`` is an ordinary
 claim; ``possible`` is a hedged claim; ``former`` ends the current relationship when the source
 may (not below the current version's authority, never over the user's own value), or records
@@ -41,6 +48,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import (
+    Entity,
     Fact,
     FactVersion,
     FactVersionEvidence,
@@ -53,6 +61,7 @@ from autonoetic.world_state.hierarchy import rank
 from autonoetic.world_state.versions import Applied, ClaimInput, attach, fact_event
 
 RELATION = {p.value for p in RELATION_PREDICATES}
+PERSON_SUBJECT = frozenset({"works_on", "member_of"})
 STATUS_OF_VERSION = {
     "current": RelationStatus.CURRENT.value,
     "disputed": RelationStatus.POSSIBLE.value,
@@ -71,11 +80,36 @@ def _object_of(version: FactVersion) -> UUID | None:
     return UUID(str(entity)) if entity else None
 
 
-def _latest(session: Session, fact_id: UUID) -> dict[UUID, Relationship]:
+def _ends(session: Session, fact: Fact, named: UUID) -> tuple[UUID, UUID]:
+    """The relationship's (subject, object) for a fact naming ``named``: the fact's own
+    direction, or the person first for a ``works_on`` or ``member_of`` stated from a thing to a
+    person."""
+    if fact.predicate in PERSON_SUBJECT:
+        types = dict(
+            session.execute(
+                select(Entity.id, Entity.entity_type).where(
+                    Entity.id.in_((fact.subject_entity_id, named))
+                )
+            )
+            .tuples()
+            .all()
+        )
+        if types.get(fact.subject_entity_id) != "person" and types.get(named) == "person":
+            return named, fact.subject_entity_id
+    return fact.subject_entity_id, named
+
+
+def _latest(session: Session, fact: Fact) -> dict[UUID, Relationship]:
+    """The fact's latest relationships, by the entity the fact names (whichever end it is)."""
     rows = session.scalars(
-        select(Relationship).where(Relationship.fact_id == fact_id, Relationship.is_latest)
+        select(Relationship).where(Relationship.fact_id == fact.id, Relationship.is_latest)
     ).all()
-    return {row.object_entity_id: row for row in rows}
+    return {
+        row.object_entity_id
+        if row.subject_entity_id == fact.subject_entity_id
+        else row.subject_entity_id: row
+        for row in rows
+    }
 
 
 def _ever_current(session: Session, key: str) -> bool:
@@ -121,7 +155,7 @@ def _event(row: Relationship, now: datetime) -> EventEnvelope:
 def _new_version(
     session: Session,
     fact: Fact,
-    obj: UUID,
+    ends: tuple[UUID, UUID],
     status: str,
     version: FactVersion,
     previous: Relationship | None,
@@ -142,14 +176,13 @@ def _new_version(
             else (version.valid_until or version.evidence_time)
         )
         valid_until = max(ended, valid_from) if valid_from is not None else ended
+    subject, obj = ends
     row = Relationship(
         id=uuid7(now),
         user_id=fact.user_id,
-        relationship_key=relationship_key(
-            fact.subject_entity_id, fact.predicate, fact.qualifier_key, obj
-        ),
-        owner_entity_id=fact.subject_entity_id,
-        subject_entity_id=fact.subject_entity_id,
+        relationship_key=relationship_key(subject, fact.predicate, fact.qualifier_key, obj),
+        owner_entity_id=subject,
+        subject_entity_id=subject,
         predicate=fact.predicate,
         qualifier_key=fact.qualifier_key,
         object_entity_id=obj,
@@ -202,12 +235,13 @@ def sync(session: Session, fact: Fact, now: datetime) -> list[Relationship]:
         obj = _object_of(version)
         if obj is not None and obj != fact.subject_entity_id:
             by_object.setdefault(obj, []).append(version)
-    latest = _latest(session, fact.id)
+    latest = _latest(session, fact)
     created = []
     for obj in sorted(set(by_object) | set(latest), key=str):
         previous = latest.get(obj)
         best = _best(by_object.get(obj, []))
-        key = relationship_key(fact.subject_entity_id, fact.predicate, fact.qualifier_key, obj)
+        ends = _ends(session, fact, obj)
+        key = relationship_key(ends[0], fact.predicate, fact.qualifier_key, ends[1])
         if best is None:
             # No version names the object any more (its evidence was deleted).
             session.execute(delete(Relationship).where(Relationship.relationship_key == key))
@@ -224,7 +258,7 @@ def sync(session: Session, fact: Fact, now: datetime) -> list[Relationship]:
                 continue
         if previous is not None and previous.rel_status == status:
             continue
-        created.append(_new_version(session, fact, obj, status, best, previous, now))
+        created.append(_new_version(session, fact, ends, status, best, previous, now))
     return created
 
 

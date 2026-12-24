@@ -2719,7 +2719,7 @@ Missing or disconnected sources are **disclosed** in `missing_access`; the workf
 | Step | Component | Output | Failure behaviour |
 |---|---|---|---|
 | 1 Authorize | C04 | Allowed sources per purpose | None allowed → refuse with a reason |
-| 2 Resolve meeting | Orchestrator + C36/SQL | Event, organizer, attendees → canonical entities (C12); linked project by (a) explicit link, (b) shared `WORKS_ON` of ≥ 2 participants, or (c) keyword match on title/description, each with a confidence | Project unresolved → brief is organised by participants; `questions` includes "Which project is this meeting about?" |
+| 2 Resolve meeting | Orchestrator + C36/SQL | Event, organizer, attendees → canonical entities (C12); linked project by (a) explicit link, (b) shared `WORKS_ON` or `MEMBER_OF` of ≥ 2 participants (`MEMBER_OF` added 2026-12-25, Gate 4 decision D4), or (c) keyword match on title/description, each with a confidence | Project unresolved → brief is organised by participants; `questions` includes "Which project is this meeting about?" |
 | 3 Previous-meeting window | SQL | `last_meeting_at` = previous instance of the series, or the last event with ≥ 50% participant overlap plus the same project within 60 days | None → window = 30 days |
 | 4 Slot retrieval | Memory Agent (C16/C17) | Slots: `meeting`, `participants`, `project_state`, `changes_since_last`, `commitments`, `deadlines`, `documents`, `open_questions` | Per-slot status recorded |
 | 5 Change detection | C13 temporal query | Fact versions with `created_at` in (last_meeting_at, now]; superseded versions (before → after); new document versions; closed/opened issues | — |
