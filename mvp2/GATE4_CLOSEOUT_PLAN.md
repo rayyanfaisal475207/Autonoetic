@@ -300,7 +300,11 @@ Reports:
 - **E10 and E09.** These move by one or two cases between runs of the same code (G9 (j)). What is left is the 4B model's drafting on history questions: two earlier versions of one fact, or a dated claim judged not entailed.
 - **E05.** Most of what is left is commitments the world model keeps as relations, where DS5b lists fewer.
 
-**VAL.** VAL-01 runs once, at G9, by Zarsham (§3 G9), and is not run on this branch. Round 2's numbers are DEV only.
+**VAL.** VAL-01 was run once on 2026-12-25 at `3b4895c`, by Claude (decision D1); only its scores were read ([G9 on VAL-01](../mvp1/eval/reports/gate4-g9-val-01/README.md)).
+- Met on VAL-01: E06 0.926, and 1.000 cross-source; cross-source E08 0; commitment F1 0.793; brief forbidden claims 0.
+- Not met: claim F1 0.661 (from 0.588); E10 0.333, with obsolete use 0.167; E09 0.500; E21 0.188 / 0.177; E11 0.400; E05 0.605; shown unsupported 0.080; answer forbidden claims 2.
+
+E10 and E09 are far under DEV (0.694 and 0.806). Finding why means reading VAL-01's answers, which spends it; VAL-02 is untouched.
 
 ### 5.2 Decisions waiting (2026-12-25)
 
