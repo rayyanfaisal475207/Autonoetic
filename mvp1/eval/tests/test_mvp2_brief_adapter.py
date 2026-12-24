@@ -257,3 +257,14 @@ def test_a_changes_earlier_value_is_not_a_forbidden_claim() -> None:
     assert "A new version of plan arrived" in text  # a document change is kept as written
     paired["brief"]["talking_points"] = [{"text": "Go-live is 10 January 2026", "evidence_ids": []}]
     assert _score(paired)["forbidden_claims"] == 1
+
+
+def test_each_fact_item_is_cited_by_its_own_version() -> None:
+    # Project state cites two fact versions as one list: each item keeps only its own.
+    stored = _stored()
+    stored["brief"]["project_state"] = {"evidence_ids": [GO_V2, BUDGET_B], "milestones": []}
+    items = [i for i in brief_output(stored, REFS)["items"] if i["section"] == "context"]
+    assert {(i["fact_id"], tuple(i["citations"])) for i in items} >= {
+        ("f-golive", ("plan@2",)),
+        ("f-budget", ("gmail:t1/m1",)),
+    }

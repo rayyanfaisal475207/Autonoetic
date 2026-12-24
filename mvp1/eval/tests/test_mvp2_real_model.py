@@ -244,16 +244,19 @@ def test_embeddings_are_cached_per_text(tmp_path: Path) -> None:
 
 
 def test_gold_evidence_of_every_case_is_a_world_span_or_a_key(world: Mvp2World) -> None:
-    from autonoetic_eval.mvp2.real_answers import GoldSpan, gold_spans
+    from autonoetic_eval.mvp2.real_answers import HEADER, GoldSpan, gold_spans
 
     for case in world.cases():
         for gold in gold_spans(case, world):
-            if isinstance(gold, GoldSpan):
+            if isinstance(gold, GoldSpan) and HEADER in gold.source:
+                message, address = gold.source.split(HEADER)
+                assert message.startswith("gmail:") and "@" in address, (case.case_id, gold)
+            elif isinstance(gold, GoldSpan):
                 body = WorldPlaces(world).text(gold.source)
                 assert body is not None, (case.case_id, gold)
                 assert 0 <= gold.start < gold.end <= len(body)
             else:
-                assert gold in ("correction", "header") or gold.startswith("calendar:")
+                assert gold == "correction" or gold.startswith("calendar:")
 
 
 def test_a_retrieved_item_is_relevant_when_its_place_overlaps_a_gold_span() -> None:
@@ -270,6 +273,20 @@ def test_a_retrieved_item_is_relevant_when_its_place_overlaps_a_gold_span() -> N
     assert relevant(event, [], "calendar:m1") and not relevant(event, [], "calendar:m2")
     fixed = Retrieved("E3", "fact_version", "z", {"type": "fact", "user_correction": True}, True)
     assert relevant(fixed, [], "correction") and not relevant(chunk, [], "correction")
+
+
+def test_an_email_header_is_found_by_its_message_holding_the_address() -> None:
+    # D2: a chunk of the gold message (or a fact learned from it) holding the address.
+    from autonoetic_eval.harness.conditions import Retrieved
+    from autonoetic_eval.mvp2.real_answers import HEADER, GoldSpan, header_places, relevant
+
+    chunk = Retrieved("E1", "chunk", "x", {"type": "chunk"}, True)
+    gold = GoldSpan(f"gmail:t1/m1{HEADER}ali.khan@example.edu", 0, 1)
+    text = "From: Ali Khan <Ali.Khan@example.edu>\nTo: Sara <sara@example.edu>"
+    assert relevant(chunk, header_places("gmail:t1/m1", text), gold)
+    assert not relevant(chunk, header_places("gmail:t1/m2", text), gold)  # another message
+    assert not relevant(chunk, header_places("gmail:t1/m1", "To: sara@example.edu"), gold)
+    assert header_places("plan@1", text) == []  # only email has headers
 
 
 # --- the question sets ----------------------------------------------------------------------

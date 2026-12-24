@@ -10,7 +10,9 @@ The mapping, section by section:
 
 * **items**: the fact versions the purpose, project state and its milestones cite are
   ``context`` items; the fact versions each deadline cites are ``deadlines`` items. Each
-  carries the cited version's world fact and value, and every citation of its brief item;
+  carries the cited version's world fact and value, and that version as its one citation: a
+  brief section cites its facts as one list, and an item is traced by the source of the
+  value it states, not by its neighbours' (decision D3, 2026-12-25);
 * **changes**: each ``fact_version`` change, its before and after version resolved to the
   world fact and values (a document-version change has no fact and is not scored here);
 * **commitments**: owner as a world person (an uncertain owner stays uncertain), action, due;
@@ -103,7 +105,7 @@ def _fact_items(
                     "section": section,
                     "fact_id": found[0],
                     "value": found[1],
-                    "citations": _cites(refs, ids),
+                    "citations": _cites(refs, [i]),
                 }
             )
     return out

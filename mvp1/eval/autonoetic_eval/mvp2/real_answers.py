@@ -16,9 +16,16 @@ the same document and version) is applied to every source kind through world pla
 version through its evidence; it is relevant when a placed span overlaps a gold span of the same
 world source. A calendar event is relevant when it is the gold event; a user-corrected fact
 when the gold is that correction.
+
+**An email header** (decision D2, 2026-12-25): a header address is gold for identity questions
+("What is Ali Khan's email address?"). An email's text holds its From, To and Cc lines in its
+header paragraph, so the header is found by a retrieved chunk of that message whose text holds
+the address, or by a fact version supported by evidence in that message whose excerpt or value
+holds it (a fact learned from the header). Each is placed at ``<message>#header:<address>``.
 """
 
 import math
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -30,6 +37,7 @@ from autonoetic_contracts.worlds import (
     DocumentEvidence,
     DriveEvidence,
     EmailEvidence,
+    EmailHeaderEvidence,
     EvalCase,
 )
 from sqlalchemy import text
@@ -40,6 +48,16 @@ from autonoetic_eval.harness.scoring import behaviour_scores, shown_unsupported
 from autonoetic_eval.mvp2.places import Place
 
 MIN_LINE = 12  # shorter chunk lines are too common to place
+HEADER = "#header:"
+ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def header_places(source: str | None, text: str) -> list[Place]:
+    """The header places of a message's text: one per address it holds (D2)."""
+    if not source or not source.startswith("gmail:"):
+        return []
+    found = {a.lower().rstrip(".") for a in ADDRESS.findall(text)}
+    return [Place(f"{source}{HEADER}{a}", 0, 1) for a in sorted(found)]
 
 
 @dataclass(frozen=True)
@@ -72,8 +90,11 @@ def gold_spans(case: EvalCase, world: Any) -> list[GoldSpan | str]:
             out.append(f"calendar:{g.event_id}")
         elif isinstance(g, CorrectionEvidence):
             out.append("correction")
-        else:  # an email header: not something answers retrieve
-            out.append("header")
+        elif isinstance(g, EmailHeaderEvidence):
+            source = g.source or by_message.get(g.message_id, "")
+            out.append(GoldSpan(f"{source}{HEADER}{g.email.lower()}", 0, 1))
+        else:
+            out.append("unscored")
     return out
 
 
@@ -109,6 +130,8 @@ class Placer:
                         if place is not None:
                             places.append(place)
                         offset += len(line) + 1
+                    source = self.reader.world_source(session, row[3], int(row[2]))
+                    places += header_places(source, str(row[0]))
             self._chunks[chunk_id] = places
         return self._chunks[chunk_id]
 
@@ -123,7 +146,23 @@ class Placer:
                 {"v": UUID(version_id)},
             ).all()
         ]
-        return [p for p in self.reader.evidence_places(session, evidence).values() if p]
+        places = [p for p in self.reader.evidence_places(session, evidence).values() if p]
+        for item_id, version_no, excerpt, value in session.execute(
+            text(
+                "SELECT e.source_item_id, d.version_no,"
+                " substr(c.text, e.span_start + 1, e.span_end - e.span_start),"
+                " coalesce(fv.value_display, '') || ' ' || coalesce(fv.value::text, '')"
+                " FROM fact_version_evidence fe JOIN evidence e ON e.id = fe.evidence_id"
+                " JOIN chunks c ON c.id = e.chunk_id"
+                " JOIN document_versions d ON d.id = e.document_version_id"
+                " JOIN fact_versions fv ON fv.id = fe.fact_version_id"
+                " WHERE fe.fact_version_id = :v AND fe.role = 'supports'"
+            ),
+            {"v": UUID(version_id)},
+        ).all():
+            source = self.reader.world_source(session, item_id, int(version_no))
+            places += header_places(source, f"{excerpt} {value}")
+        return places
 
     def places(self, session: Session, item: Retrieved) -> list[Place]:
         if item.kind == "chunk":
