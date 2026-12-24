@@ -14,10 +14,11 @@ same canonical graph (``graph_unavailable``). The tests use the fallback (no Neo
    what Neo4j returns and an edge the store lost is missing, never filled in from PostgreSQL.
 3. **Rows.** Each kept relation edge is its ``relationships`` version (predicate as the subject
    states it, qualifier, ``rel_status``, ``valid_from``/``valid_until``, owner); each commitment
-   is its ``commitments`` row: subject and owner are the owner (also while ``uncertain``), the
-   object its description, status ``possible`` while the owner is uncertain or unknown,
-   ``former`` when
-   every source item it was found in is gone, else ``current``. The owner counts only when the
+   is its ``commitments`` row: subject and owner are the owner once established, the object its
+   description, status ``possible`` while the owner is uncertain or unknown. An owner the
+   system keeps as uncertain ("Someone should…", "We'll…") is no owner, as in R7's policy and
+   the commitment score (``kept_uncertain``), so such a commitment has no subject. Status is
+   ``former`` when every source item it was found in is gone, else ``current``. The owner counts only when the
    traversal reaches it from the commitment (``OWES``).
 4. **World names.** Entities become world IDs through ``names`` (the replay's map, followed
    through redirects); an entity it can't name stays ``entity:<id>`` and matches nothing.
@@ -179,6 +180,8 @@ def _commitments(
             if owner is None or row.uncertain
             else ("former" if statuses and "active" not in statuses else "current")
         )
+        if row.uncertain:
+            owner = None  # R7: an uncertain owner is not stated as the owner
         if owner is not None and owner.startswith("entity:"):
             read.unnamed += 1
         out.append(

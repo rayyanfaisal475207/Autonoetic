@@ -1,0 +1,3043 @@
+{
+  "finished_at": "2026-12-24T17:47:28.081456+00:00",
+  "parts": [
+    "commitments",
+    "graph"
+  ],
+  "pooled": {
+    "commitments": {
+      "action_f1": 0.8341,
+      "action_precision": 0.8087,
+      "action_recall": 0.8611,
+      "commitments": 108,
+      "due_accuracy": 0.9355,
+      "f1": 0.7534,
+      "owner": {
+        "ambiguous:named": 2,
+        "named:correct": 82,
+        "named:wrong": 1,
+        "nobody:kept_uncertain": 8
+      },
+      "owner_accuracy_named": 0.988,
+      "precision": 0.7304,
+      "predicted": 115,
+      "recall": 0.7778,
+      "score": 0.7534,
+      "silent_assignments": 0
+    },
+    "graph": {
+      "dev-01": {
+        "f1": 0.6042,
+        "owner_accuracy": 0.58,
+        "precision": 0.6304,
+        "predicted": 46,
+        "recall": 0.58,
+        "relations": 50,
+        "score": 0.6042,
+        "status_accuracy": 0.56,
+        "validity_accuracy": 0.52
+      },
+      "dev-02": {
+        "f1": 0.617,
+        "owner_accuracy": 0.6042,
+        "precision": 0.6304,
+        "predicted": 46,
+        "recall": 0.6042,
+        "relations": 48,
+        "score": 0.617,
+        "status_accuracy": 0.5625,
+        "validity_accuracy": 0.5
+      },
+      "dev-03": {
+        "f1": 0.7059,
+        "owner_accuracy": 0.6462,
+        "precision": 0.7778,
+        "predicted": 54,
+        "recall": 0.6462,
+        "relations": 65,
+        "score": 0.7059,
+        "status_accuracy": 0.6462,
+        "validity_accuracy": 0.6308
+      }
+    }
+  },
+  "started_at": "2026-12-24T17:34:43.895949+00:00",
+  "worlds": [
+    {
+      "batches_failed": 1,
+      "cache": {
+        "embeddings": {
+          "hits": 118,
+          "misses": 0,
+          "retries": 0
+        },
+        "provider_retries": {
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 223,
+            "misses": 0
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 34,
+          "stored": 33,
+          "unplaced": 6
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-01-r026",
+              "description": "Revise linear models before quiz 2",
+              "due": null,
+              "id": "019be6af-3240-71f2-9351-c22006c87270",
+              "owner": "hira",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r017",
+              "description": "Send the revised project charter to Dr. Ayesha Malik",
+              "due": "2026-02-06",
+              "id": "019be6af-3240-75f0-9523-da3cd26dc69e",
+              "owner": "hira",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r018",
+              "description": "Book Seminar Room B for the midterm demo",
+              "due": null,
+              "id": "019be6af-3240-7eaf-b25d-ec3f8befef48",
+              "owner": "hira",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r031",
+              "description": "email the internship contract",
+              "due": "2026-03-06",
+              "id": "019cacb3-f200-75a9-b56a-dae05446de9a",
+              "owner": "fatima",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r032",
+              "description": "return the signed NDA",
+              "due": "2026-03-11",
+              "id": "019cacb3-f200-7d04-a1f0-fda31167acf3",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r029",
+              "description": "send you the literature review chapter",
+              "due": "2026-03-13",
+              "id": "019cb29a-90c0-7316-8b67-db1159f0058e",
+              "owner": "hira",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r033",
+              "description": "confirm the sponsors",
+              "due": "2026-03-20",
+              "id": "019cb925-fb00-75a5-a127-ee7d98d7e17b",
+              "owner": "omar",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r034",
+              "description": "write the four problem statements",
+              "due": "2026-03-25",
+              "id": "019cb9a1-93a0-7c7c-a0a1-b791f3c228ca",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r045",
+              "description": "post the quiz 2 marks",
+              "due": "2026-03-09",
+              "id": "019cbccb-d180-7040-adea-b9055585ca02",
+              "owner": "ali-ta",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r038",
+              "description": "write the test plan section",
+              "due": "2026-03-22",
+              "id": "019cbe67-ce40-7570-bb1d-4b74c669c614",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r049",
+              "description": "merge both sections into one file",
+              "due": "2026-04-15",
+              "id": "019cbe8c-6d40-76ef-af7f-60cddc66ceee",
+              "owner": "maryam",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r039",
+              "description": "run the coverage report",
+              "due": "2026-03-24",
+              "id": "019cbe8c-6d40-7cee-9697-10a4a7abfa78",
+              "owner": "maryam",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r050",
+              "description": "have the user's laptop ready",
+              "due": "2026-06-12",
+              "id": "019cc19f-c7c0-7426-a94d-b6b511bb8417",
+              "owner": "fatima",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "keep to the syllabus",
+              "due": null,
+              "id": "019cc906-ec00-7e1c-8933-a17d0f6bf29f",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r044",
+              "description": "upload the practice sheets",
+              "due": null,
+              "id": "019ccdbf-6b00-700e-b963-56ef8932a508",
+              "owner": "dr-imran",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r040",
+              "description": "reopen the submission",
+              "due": "2026-03-27",
+              "id": "019cd602-4940-7055-9f1b-d51f8c49048c",
+              "owner": "bilal",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r043",
+              "description": "share the anonymised dataset",
+              "due": "2026-03-20",
+              "id": "019cdc8d-b380-70eb-9344-ff84303ef39c",
+              "owner": "dr-kamran",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r019",
+              "description": "finish the API integration tests before the demo",
+              "due": null,
+              "id": "019ce221-ec80-775c-a0bb-2aaf3ff32d48",
+              "owner": "ambiguous:ali-groupmate,ali-ta",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r024",
+              "description": "rehearse the demo once before the evaluation",
+              "due": null,
+              "id": "019ce221-ec80-7ab5-836a-190c24555745",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r030",
+              "description": "send my comments on the chapter",
+              "due": "2026-03-20",
+              "id": "019ce6da-6b80-7e8a-94fc-d223ea08ec32",
+              "owner": "dr-ayesha",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r047",
+              "description": "send the revised chapter",
+              "due": "2026-03-27",
+              "id": "019ce71a-81c0-7626-8c49-b68c49c3fed0",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r035",
+              "description": "load the demo data",
+              "due": "2026-04-06",
+              "id": "019cf729-3980-746c-a8bc-9d4df9f1e92f",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r036",
+              "description": "finish the dashboard polish",
+              "due": "2026-04-03",
+              "id": "019cf764-bbe0-7eb7-8313-f609896b345b",
+              "owner": "zara",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "finish the booking endpoints",
+              "due": null,
+              "id": "019cfa45-bbc0-783b-a4d6-3e727fc66095",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r037",
+              "description": "finish the API integration tests",
+              "due": "2026-04-07",
+              "id": "019cfa45-bbc0-7993-b040-9de8dc72da62",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r048",
+              "description": "put together the demo slides",
+              "due": "2026-04-04",
+              "id": "019cfa61-3300-729f-89e7-dc8792bced1f",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r041",
+              "description": "book Seminar Room B for the rehearsal",
+              "due": null,
+              "id": "019cfff5-6c00-7020-b702-ab680b42c376",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "ask the office if nobody else gets to it first",
+              "due": null,
+              "id": "019d001a-0b00-739b-9ab2-c50becd326df",
+              "owner": "hira",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r046",
+              "description": "deploy the API to the staging server",
+              "due": "2026-03-22",
+              "id": "019d0966-6a00-743b-94a2-b7a7e2afa803",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-01-r042",
+              "description": "update the README before the evaluation",
+              "due": null,
+              "id": "019d1fb7-4e00-779d-b17a-6ab925cb741f",
+              "owner": "ali-groupmate",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "update the README",
+              "due": null,
+              "id": "019d1fee-3c80-771c-9463-c8137a80007d",
+              "owner": "hira",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "meet an hour early",
+              "due": null,
+              "id": "019d3f42-4180-71d3-8232-f690f3b6ab10",
+              "owner": "hira",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "book a table in the library",
+              "due": null,
+              "id": "019d3f66-e080-7c00-90f8-928fb79aa616",
+              "owner": "hira",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.806,
+          "action_precision": 0.8182,
+          "action_recall": 0.7941,
+          "commitments": 34,
+          "due_accuracy": 1.0,
+          "f1": 0.7761,
+          "owner": {
+            "ambiguous:named": 1,
+            "named:correct": 23,
+            "nobody:kept_uncertain": 3
+          },
+          "owner_accuracy_named": 1.0,
+          "precision": 0.7879,
+          "predicted": 33,
+          "recall": 0.7647,
+          "score": 0.7761,
+          "silent_assignments": 0
+        }
+      },
+      "extraction_runs": {
+        "combined:failed": 1,
+        "combined:succeeded": 108
+      },
+      "graph": {
+        "diagnostics": {
+          "named_entities": 51,
+          "relations": 47,
+          "unnamed": 7,
+          "unreached": 0,
+          "via": [
+            "postgres"
+          ]
+        },
+        "outputs": {
+          "relations": [
+            {
+              "object": "fyp",
+              "owner": "hira",
+              "predicate": "member_of",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-02-16T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "fyp",
+              "owner": "zara",
+              "predicate": "member_of",
+              "qualifier": null,
+              "status": "current",
+              "subject": "zara",
+              "valid_from": "2026-02-16T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "fyp",
+              "owner": "entity:019ba37c-7000-7fc0-9df9-8060d7504225",
+              "predicate": "member_of",
+              "qualifier": null,
+              "status": "current",
+              "subject": "entity:019ba37c-7000-7fc0-9df9-8060d7504225",
+              "valid_from": "2026-02-16T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "dr-imran",
+              "owner": "cs401",
+              "predicate": "supervised_by",
+              "qualifier": "instructor",
+              "status": "current",
+              "subject": "cs401",
+              "valid_from": "2026-01-06T05:05:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "dr-ayesha",
+              "owner": "fyp",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "current",
+              "subject": "fyp",
+              "valid_from": "2026-01-09T16:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "dr-nadia",
+              "owner": "entity:019c09d6-d480-7355-86f2-f369df68bce3",
+              "predicate": "supervised_by",
+              "qualifier": "scheduling algorithm",
+              "status": "current",
+              "subject": "entity:019c09d6-d480-7355-86f2-f369df68bce3",
+              "valid_from": "2026-01-29T13:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "bilal",
+              "owner": "cs405",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "current",
+              "subject": "cs405",
+              "valid_from": "2026-02-02T12:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "entity:019bdb0f-bb80-7f04-95f8-9f12b714cd69",
+              "owner": "cs401",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "current",
+              "subject": "cs401",
+              "valid_from": "2026-02-09T05:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "dr-ayesha",
+              "owner": "se-office",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "former",
+              "subject": "se-office",
+              "valid_from": "2026-01-12T07:00:00+00:00",
+              "valid_to": "2026-01-12T07:00:00+00:00"
+            },
+            {
+              "object": "dr-sana",
+              "owner": "cs403",
+              "predicate": "supervised_by",
+              "qualifier": "instructor",
+              "status": "former",
+              "subject": "cs403",
+              "valid_from": "2026-01-07T04:30:00+00:00",
+              "valid_to": "2026-03-16T05:00:00+00:00"
+            },
+            {
+              "object": "dr-sana",
+              "owner": "cs403",
+              "predicate": "supervised_by",
+              "qualifier": "instructor",
+              "status": "current",
+              "subject": "cs403",
+              "valid_from": "2026-03-16T05:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "zara",
+              "owner": "entity:019caccf-6940-753c-bc0a-a77c660f8de4",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "former",
+              "subject": "entity:019caccf-6940-753c-bc0a-a77c660f8de4",
+              "valid_from": "2026-03-02T04:30:00+00:00",
+              "valid_to": "2026-03-02T04:30:00+00:00"
+            },
+            {
+              "object": "hira",
+              "owner": "entity:019caccf-6940-714b-9fe4-2beb7df59637",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "former",
+              "subject": "entity:019caccf-6940-714b-9fe4-2beb7df59637",
+              "valid_from": "2026-03-02T04:30:00+00:00",
+              "valid_to": "2026-03-02T04:30:00+00:00"
+            },
+            {
+              "object": "entity:019caccf-6940-753c-bc0a-a77c660f8de4",
+              "owner": "zara",
+              "predicate": "works_on",
+              "qualifier": null,
+              "status": "current",
+              "subject": "zara",
+              "valid_from": "2026-03-23T16:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Revise linear models before quiz 2",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-01-22T17:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Send the revised project charter to Dr. Ayesha Malik by Friday 6 February",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-01-22T17:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Book Seminar Room B for the midterm demo",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-01-22T17:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will email the internship contract by Friday 6 March.",
+              "owner": "fatima",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "fatima",
+              "valid_from": "2026-03-02T04:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will return the signed NDA by Wednesday 11 March.",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-02T04:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send you the literature review chapter by Friday 13 March.",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-03T07:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will confirm the sponsors by Friday 20 March.",
+              "owner": "omar",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "former",
+              "subject": "omar",
+              "valid_from": "2026-03-04T14:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will write the four problem statements by Wednesday 25 March.",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "former",
+              "subject": "hira",
+              "valid_from": "2026-03-04T16:15:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will post the quiz 2 marks by Monday 9 March.",
+              "owner": "ali-ta",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "ali-ta",
+              "valid_from": "2026-03-05T07:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will write the test plan section by Sunday 22 March.",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-05T14:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will merge both sections into one file by Wednesday 15 April.",
+              "owner": "maryam",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "maryam",
+              "valid_from": "2026-03-05T15:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will run the coverage report by Tuesday 24 March.",
+              "owner": "maryam",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "maryam",
+              "valid_from": "2026-03-05T15:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will have your laptop ready by Friday 12 June.",
+              "owner": "fatima",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "fatima",
+              "valid_from": "2026-03-06T05:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "keep to the syllabus",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-07T16:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Dr. Imran will upload the practice sheets before the midterm.",
+              "owner": "dr-imran",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "dr-imran",
+              "valid_from": "2026-03-08T14:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will reopen the submission until Friday 27 March.",
+              "owner": "bilal",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "bilal",
+              "valid_from": "2026-03-10T04:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Dr. Kamran will share the anonymised dataset by Friday 20 March.",
+              "owner": "dr-kamran",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "dr-kamran",
+              "valid_from": "2026-03-11T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Ali will finish the API integration tests before the demo",
+              "owner": "entity:019ce221-ec80-734d-8065-5c4f7680c7ac",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "entity:019ce221-ec80-734d-8065-5c4f7680c7ac",
+              "valid_from": "2026-03-12T13:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "The group will rehearse the demo once before the evaluation",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-12T13:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send my comments on the chapter by Friday 20 March.",
+              "owner": "dr-ayesha",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "dr-ayesha",
+              "valid_from": "2026-03-13T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send the revised chapter by Friday 27 March.",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-13T12:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will load the demo data by Monday 6 April.",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-16T15:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will finish the dashboard polish by Friday 3 April.",
+              "owner": "zara",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "zara",
+              "valid_from": "2026-03-16T16:05:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "finish the booking endpoints",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-17T05:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will finish the API integration tests by Tuesday 7 April.",
+              "owner": "ali-groupmate",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "ali-groupmate",
+              "valid_from": "2026-03-17T05:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will put together the demo slides by Saturday 4 April.",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-17T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Someone should book Seminar Room B for the rehearsal.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-18T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "ask the office if nobody else gets to it first",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-18T08:40:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will deploy the API to the staging server by Sunday 22 March.",
+              "owner": "ali-groupmate",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "ali-groupmate",
+              "valid_from": "2026-03-20T04:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "We'll update the README before the evaluation.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-24T12:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "update the README",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-24T13:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "meet an hour early",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-30T15:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "book a table in the library",
+              "owner": "hira",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hira",
+              "valid_from": "2026-03-30T15:40:00+00:00",
+              "valid_to": null
+            }
+          ]
+        },
+        "score": {
+          "f1": 0.6042,
+          "owner_accuracy": 0.58,
+          "precision": 0.6304,
+          "predicted": 46,
+          "recall": 0.58,
+          "relations": 50,
+          "score": 0.6042,
+          "status_accuracy": 0.56,
+          "validity_accuracy": 0.52
+        }
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 221,
+          "failed": 2,
+          "latency_ms_total": 112
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 250,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 67,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 3,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 9,
+        "upload:uploaded": 24
+      },
+      "steps": 128,
+      "stored": {
+        "commitments": 33,
+        "conflict_groups": 14,
+        "entities": 101,
+        "fact_versions": 146,
+        "facts": 123
+      },
+      "world": "dev-01"
+    },
+    {
+      "batches_failed": 0,
+      "cache": {
+        "embeddings": {
+          "hits": 118,
+          "misses": 0,
+          "retries": 0
+        },
+        "provider_retries": {
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 232,
+            "misses": 0
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 29,
+          "stored": 35,
+          "unplaced": 9
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-02-r021",
+              "description": "Book the Edinburgh hotel for the Northwind workshop",
+              "due": null,
+              "id": "019c659f-d6e0-71a7-baca-cc79369380a5",
+              "owner": "hannah",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r020",
+              "description": "Send Grace Liu the revised UAT plan",
+              "due": "2026-03-27",
+              "id": "019c659f-d6e0-74cd-aba9-a8c0b6822fbc",
+              "owner": "hannah",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r027",
+              "description": "Chase the client export for the migration",
+              "due": null,
+              "id": "019c659f-d6e0-7edc-99ab-009d3911effa",
+              "owner": "hannah",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+              "due": null,
+              "id": "019c8a27-f380-7636-b7cd-67c4b0038601",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Fix colour contrast, focus order and form labels on the checkout pages.",
+              "due": "2026-03-20",
+              "id": "019c8f69-c6c0-79b8-9883-fab638c57545",
+              "owner": "tom",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r028",
+              "description": "Pair the new starter with Aisha Rahman for the first two weeks",
+              "due": null,
+              "id": "019cb813-5280-72be-a0ca-d1fd122ba759",
+              "owner": "hannah",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r036",
+              "description": "send the renewal quote",
+              "due": "2026-03-20",
+              "id": "019cf5df-a280-7171-b7be-ba38f98bddf5",
+              "owner": "felix",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r043",
+              "description": "chase the agency for the logo files before the design freeze",
+              "due": null,
+              "id": "019cf5df-a280-7450-a9e6-70ddc3b60f93",
+              "owner": "hannah",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r030",
+              "description": "create the twelve UAT tester accounts",
+              "due": "2026-04-01",
+              "id": "019cf5df-a280-7494-aeb5-18ed5f411ac8",
+              "owner": "grace",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r032",
+              "description": "reconcile the clinic codes",
+              "due": "2026-03-20",
+              "id": "019cf5df-a280-7688-a494-6146b057a037",
+              "owner": "james-dev",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "put the mock-ups in the design file",
+              "due": null,
+              "id": "019cf5df-a280-7770-81e6-7eb2089a07a4",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r031",
+              "description": "send the full appointment export",
+              "due": "2027-03-06",
+              "id": "019cf5df-a280-77cb-a942-2093ec584bda",
+              "owner": "ben",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r039",
+              "description": "run the accessibility audit",
+              "due": "2027-02-20",
+              "id": "019cf5df-a280-79fb-b40d-186fc0dc7027",
+              "owner": "sam",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r038",
+              "description": "share the new checkout mock-ups",
+              "due": "2027-02-18",
+              "id": "019cf5df-a280-7c51-9e20-9f9776377353",
+              "owner": "tom",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r040",
+              "description": "finish the payment gateway load test",
+              "due": "2027-02-27",
+              "id": "019cf5df-a280-7cee-8f4c-f0abb28cd7c6",
+              "owner": "elena",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r029",
+              "description": "send you the revised UAT plan",
+              "due": "2027-03-13",
+              "id": "019cf5df-a280-7fcd-b793-3295669564ec",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r045",
+              "description": "send you the VPN credentials for the clinic test site",
+              "due": "2026-03-27",
+              "id": "019cfb4f-3c80-7bea-8325-44dd48b7cf1b",
+              "owner": "ben",
+              "owner_confidence": 0.85,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "Extend the work while their export was fixed.",
+              "due": null,
+              "id": "019d009a-3780-7062-986c-f1d78ac2acb2",
+              "owner": "ambiguous:james-client,james-dev",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r033",
+              "description": "order the laptop and building pass",
+              "due": "2026-04-02",
+              "id": "019d009a-3780-7e07-a0b7-a9a09627b778",
+              "owner": "chloe",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r034",
+              "description": "write the two-week onboarding plan",
+              "due": "2026-04-10",
+              "id": "019d00ec-9d40-78f5-9c6b-2d83d24e8ac9",
+              "owner": "hannah",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r035",
+              "description": "set up a test environment login for the new starter",
+              "due": "2026-04-14",
+              "id": "019d0557-4a60-7ceb-bf1d-3e80653f83bc",
+              "owner": "aisha",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "discuss the renewal on a call in Meeting Room Thames at your office",
+              "due": null,
+              "id": "019d069c-4d80-7be9-9d92-2308638ce583",
+              "owner": "hannah",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r025",
+              "description": "document the deployment runbook before go-live",
+              "due": null,
+              "id": "019d0c4b-fdc0-78b3-8304-b8c857562fa4",
+              "owner": "sam",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r044",
+              "description": "look at the flaky checkout tests next sprint",
+              "due": null,
+              "id": "019d0c67-7500-7617-8cee-c7742a74f140",
+              "owner": "elena",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r037",
+              "description": "decide on the renewal quote",
+              "due": "2026-04-24",
+              "id": "019d1a10-c580-7c28-aff4-ce09c5e4d4fa",
+              "owner": "marcus",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r048",
+              "description": "send Elena the test tenant details",
+              "due": "2027-03-20",
+              "id": "019d2438-de80-72ef-b81d-f2599f16ad03",
+              "owner": "james-client",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "move the payment gateway review to Wednesday 1 April",
+              "due": "2026-04-01",
+              "id": "019d35ec-bac0-738f-aba5-269e8c88fdb6",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "look at the billing page",
+              "due": null,
+              "id": "019d3e3d-54a0-76f5-8880-641248c844c9",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "order the laptop and the building pass",
+              "due": null,
+              "id": "019d3f1d-a280-7c37-b8c7-39e465f08b06",
+              "owner": "chloe",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "done"
+            },
+            {
+              "commitment_id": "dev-02-r047",
+              "description": "publish the updated API contract",
+              "due": "2026-04-07",
+              "id": "019d4da2-ad00-7a13-af76-84c33aebf729",
+              "owner": "james-dev",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "copy Grace when it is out",
+              "due": null,
+              "id": "019d4dbe-2440-7088-aa99-43fbcd77fa5e",
+              "owner": "hannah",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r026",
+              "description": "demo the billing flow",
+              "due": null,
+              "id": "019d6875-2180-774d-8741-d40934a17b17",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r041",
+              "description": "send you the signed release checklist",
+              "due": "2026-04-23",
+              "id": "019d6c76-8580-7a06-9c40-6d8f155534a9",
+              "owner": "hannah",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r042",
+              "description": "write the rollback plan",
+              "due": "2026-04-21",
+              "id": "019d714a-7bc0-72ff-a50b-d588088ac973",
+              "owner": "elena",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-02-r046",
+              "description": "review the new CloudForge service levels before the renewal",
+              "due": null,
+              "id": "019d8c13-c880-7e63-9087-f72486c6a995",
+              "owner": "raj",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.8125,
+          "action_precision": 0.7429,
+          "action_recall": 0.8966,
+          "commitments": 29,
+          "due_accuracy": 0.7692,
+          "f1": 0.625,
+          "owner": {
+            "named:correct": 23,
+            "nobody:kept_uncertain": 3
+          },
+          "owner_accuracy_named": 1.0,
+          "precision": 0.5714,
+          "predicted": 35,
+          "recall": 0.6897,
+          "score": 0.625,
+          "silent_assignments": 0
+        }
+      },
+      "extraction_runs": {
+        "combined:succeeded": 114
+      },
+      "graph": {
+        "diagnostics": {
+          "named_entities": 58,
+          "relations": 46,
+          "unnamed": 5,
+          "unreached": 0,
+          "via": [
+            "postgres"
+          ]
+        },
+        "outputs": {
+          "relations": [
+            {
+              "object": "entity:019d206e-6900-7010-b219-bbb2114cc114",
+              "owner": "james-client",
+              "predicate": "member_of",
+              "qualifier": "testers",
+              "status": "current",
+              "subject": "james-client",
+              "valid_from": "2026-03-24T15:20:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "oliver",
+              "owner": "northwind",
+              "predicate": "supervised_by",
+              "qualifier": "client sponsor",
+              "status": "current",
+              "subject": "northwind",
+              "valid_from": "2026-02-04T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "tom",
+              "owner": "brightline",
+              "predicate": "supervised_by",
+              "qualifier": "owner",
+              "status": "current",
+              "subject": "brightline",
+              "valid_from": "2026-02-24T11:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "hannah",
+              "owner": "brightline",
+              "predicate": "supervised_by",
+              "qualifier": "project manager",
+              "status": "former",
+              "subject": "brightline",
+              "valid_from": "2026-02-03T09:40:00+00:00",
+              "valid_to": "2026-02-03T09:40:00+00:00"
+            },
+            {
+              "object": "grace",
+              "owner": "brightline",
+              "predicate": "supervised_by",
+              "qualifier": "client product owner",
+              "status": "former",
+              "subject": "brightline",
+              "valid_from": "2026-02-03T09:40:00+00:00",
+              "valid_to": "2026-02-03T09:40:00+00:00"
+            },
+            {
+              "object": "elena",
+              "owner": "entity:019c8a27-f380-7e24-954e-aa9d6a24b475",
+              "predicate": "supervised_by",
+              "qualifier": "data migration",
+              "status": "former",
+              "subject": "entity:019c8a27-f380-7e24-954e-aa9d6a24b475",
+              "valid_from": "2026-02-23T11:00:00+00:00",
+              "valid_to": "2026-02-23T11:00:00+00:00"
+            },
+            {
+              "object": "elena",
+              "owner": "northwind",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "former",
+              "subject": "northwind",
+              "valid_from": "2026-03-18T11:00:00+00:00",
+              "valid_to": "2026-03-18T11:00:00+00:00"
+            },
+            {
+              "object": "entity:019c8a27-f380-7e24-954e-aa9d6a24b475",
+              "owner": "elena",
+              "predicate": "supervised_by",
+              "qualifier": "reviewed by",
+              "status": "current",
+              "subject": "elena",
+              "valid_from": "2026-04-03T08:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "elena",
+              "owner": "entity:019c8a27-f380-7e24-954e-aa9d6a24b475",
+              "predicate": "supervised_by",
+              "qualifier": "assigned to",
+              "status": "current",
+              "subject": "entity:019c8a27-f380-7e24-954e-aa9d6a24b475",
+              "valid_from": "2026-04-03T08:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "brightline",
+              "owner": "entity:019c22d6-5dc0-7cab-a465-56b43e4475c2",
+              "predicate": "works_on",
+              "qualifier": "it contact",
+              "status": "current",
+              "subject": "entity:019c22d6-5dc0-7cab-a465-56b43e4475c2",
+              "valid_from": "2026-02-03T09:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "cloudforge",
+              "owner": "felix",
+              "predicate": "works_on",
+              "qualifier": "account manager",
+              "status": "current",
+              "subject": "felix",
+              "valid_from": "2026-02-10T14:20:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Book the Edinburgh hotel for the Northwind workshop",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-02-16T08:45:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Send Grace Liu the revised UAT plan by Friday 27 March",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-02-16T08:45:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Chase the client export for the migration",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-02-16T08:45:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-02-23T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Fix colour contrast, focus order and form labels on the checkout pages.",
+              "owner": "tom",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "tom",
+              "valid_from": "2026-02-24T11:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Pair the new starter with Aisha Rahman for the first two weeks",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-03-04T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send the renewal quote by Friday 20 March.",
+              "owner": "felix",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "felix",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Someone should chase the agency for the logo files before the design freeze.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will create the twelve UAT tester accounts by Wednesday 1 April.",
+              "owner": "grace",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "grace",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will reconcile the clinic codes by Friday 20 March.",
+              "owner": "james-dev",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "james-dev",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "put the mock-ups in the design file",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send the full appointment export by Friday 6 March.",
+              "owner": "ben",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "ben",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Sam will run the accessibility audit by Friday 20 February.",
+              "owner": "sam",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "former",
+              "subject": "sam",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Tom will share the new checkout mock-ups by Wednesday 18 February.",
+              "owner": "tom",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "former",
+              "subject": "tom",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will finish the payment gateway load test by Friday 27 February.",
+              "owner": "elena",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "former",
+              "subject": "elena",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send you the revised UAT plan by Friday 13 March.",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-03-16T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Ben will send you the VPN credentials for the clinic test site by Friday 27 March.",
+              "owner": "ben",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "ben",
+              "valid_from": "2026-03-17T10:20:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Extend the work while their export was fixed.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-18T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will order the laptop and building pass by Thursday 2 April.",
+              "owner": "chloe",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "chloe",
+              "valid_from": "2026-03-18T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will write the two-week onboarding plan by Friday 10 April.",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-03-18T12:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will set up a test environment login for the new starter by Tuesday 14 April.",
+              "owner": "aisha",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "aisha",
+              "valid_from": "2026-03-19T09:05:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "discuss the renewal on a call in Meeting Room Thames at your office",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-03-19T15:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Sam will document the deployment runbook before go-live",
+              "owner": "sam",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "sam",
+              "valid_from": "2026-03-20T17:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "We'll look at the flaky checkout tests next sprint.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-20T18:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will decide on the renewal quote by Friday 24 April.",
+              "owner": "marcus",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "marcus",
+              "valid_from": "2026-03-23T09:40:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send Elena the test tenant details by Friday 20 March.",
+              "owner": "james-client",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "james-client",
+              "valid_from": "2026-03-25T09:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "move the payment gateway review to Wednesday 1 April",
+              "owner": "elena",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "elena",
+              "valid_from": "2026-03-28T19:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "look at the billing page",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-03-30T10:15:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "order the laptop and the building pass",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-30T14:20:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will publish the updated API contract by Tuesday 7 April.",
+              "owner": "james-dev",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "james-dev",
+              "valid_from": "2026-04-02T10:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "copy Grace when it is out",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-04-02T10:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "The team will demo the billing flow at the next steering meeting",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-04-07T15:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send you the signed release checklist by Thursday 23 April.",
+              "owner": "hannah",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "hannah",
+              "valid_from": "2026-04-08T09:40:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will write the rollback plan by Tuesday 21 April.",
+              "owner": "elena",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "elena",
+              "valid_from": "2026-04-09T08:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Raj will review the new CloudForge service levels before the renewal.",
+              "owner": "raj",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "raj",
+              "valid_from": "2026-04-14T13:00:00+00:00",
+              "valid_to": null
+            }
+          ]
+        },
+        "score": {
+          "f1": 0.617,
+          "owner_accuracy": 0.6042,
+          "precision": 0.6304,
+          "predicted": 46,
+          "recall": 0.6042,
+          "relations": 48,
+          "score": 0.617,
+          "status_accuracy": 0.5625,
+          "validity_accuracy": 0.5
+        }
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 232,
+          "failed": 0,
+          "latency_ms_total": 111
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 235,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 52,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 4,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 7,
+        "upload:uploaded": 25
+      },
+      "steps": 113,
+      "stored": {
+        "commitments": 35,
+        "conflict_groups": 10,
+        "entities": 107,
+        "fact_versions": 131,
+        "facts": 113
+      },
+      "world": "dev-02"
+    },
+    {
+      "batches_failed": 1,
+      "cache": {
+        "embeddings": {
+          "hits": 127,
+          "misses": 0,
+          "retries": 0
+        },
+        "provider_retries": {
+          "ollama": 0
+        },
+        "routes": {
+          "extraction": {
+            "hits": 250,
+            "misses": 0
+          }
+        }
+      },
+      "commitments": {
+        "diagnostics": {
+          "drive_only_rows": 0,
+          "gold_rows": 45,
+          "stored": 47,
+          "unplaced": 7
+        },
+        "outputs": {
+          "commitments": [
+            {
+              "commitment_id": "dev-03-r022",
+              "description": "Book a library study room",
+              "due": null,
+              "id": "019c5302-8500-7a9f-b6ab-5be15b7dab7f",
+              "owner": "rania",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r023",
+              "description": "Renew the visualisation tool licence",
+              "due": null,
+              "id": "019c5302-8500-7dc0-9af2-51c7f63750c3",
+              "owner": "rania",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r026",
+              "description": "finish the scan feed pipeline",
+              "due": "2026-03-22",
+              "id": "019c6050-4800-7ecd-b4fc-8e8640ef2220",
+              "owner": "ambiguous:ahmed-classmate,ahmed-work",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r042",
+              "description": "share my lecture notes by Monday 16 March",
+              "due": "2026-03-16",
+              "id": "019cddbb-d340-774c-84dc-e0dff505134b",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r028",
+              "description": "send you the interim report",
+              "due": "2026-04-07",
+              "id": "019d1b35-bd80-7652-b3dc-c9eda3a8a72e",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "split the DS-630 project before the dry run",
+              "due": null,
+              "id": "019d2093-0800-7ca2-9e9d-933b3fb1cc84",
+              "owner": "rania",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r030",
+              "description": "finish the map visual",
+              "due": "2026-04-03",
+              "id": "019d20b7-a700-7819-8db1-8c1c0332c6a8",
+              "owner": "lina",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r031",
+              "description": "write the methods section",
+              "due": "2026-04-04",
+              "id": "019d2341-ad40-7cff-b0db-b8adca16c991",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r035",
+              "description": "post the coursework 1 marks",
+              "due": "2026-04-02",
+              "id": "019d2adf-c000-76b6-b734-6d188c91782f",
+              "owner": "priya",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r038",
+              "description": "book a room for the group rehearsal",
+              "due": null,
+              "id": "019d34be-9b00-73b9-b980-dc60fc7e391c",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "try if nobody else gets to it first",
+              "due": null,
+              "id": "019d34da-1240-7176-8db4-76410dd632f2",
+              "owner": "rania",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r025",
+              "description": "share the feature table for the delay model",
+              "due": null,
+              "id": "019d3a52-d400-7c68-8d13-1c7538d0ae2e",
+              "owner": "ambiguous:ahmed-classmate,ahmed-work",
+              "owner_confidence": 0.8,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r051",
+              "description": "write the speaker notes",
+              "due": "2026-04-07",
+              "id": "019d3fb0-1e80-76c2-b86c-4be7cca336b7",
+              "owner": "lina",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r050",
+              "description": "send you the slide template",
+              "due": "2026-04-01",
+              "id": "019d3fb0-1e80-78ea-b3d9-423de66127a3",
+              "owner": "lina",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r052",
+              "description": "prepare the cleaned dataset extract",
+              "due": "2026-04-02",
+              "id": "019d3fcb-95c0-7376-b936-9c51d7bddd1f",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r053",
+              "description": "upload the final slides to the portal",
+              "due": "2026-04-08",
+              "id": "019d3fcb-95c0-7e0c-86ea-29653ce3a2cb",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r032",
+              "description": "publish the map tiles",
+              "due": "2026-04-16",
+              "id": "019d47ae-52a0-7e08-ace4-7c8849c685cf",
+              "owner": "vikram",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r033",
+              "description": "send the KPI definitions",
+              "due": "2026-04-14",
+              "id": "019d47d7-8580-7bf0-b0be-052f87d335e0",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "approve the order",
+              "due": null,
+              "id": "019d4d34-d000-7f48-907c-df3702af8c1f",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r034",
+              "description": "approve the MapGrid order",
+              "due": "2026-04-12",
+              "id": "019d4da2-ad00-7a26-b1e0-0a05c945834f",
+              "owner": "karim",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r061",
+              "description": "send my remark request",
+              "due": "2026-04-06",
+              "id": "019d4eb5-5580-72b8-a574-b6881e242f2a",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r062",
+              "description": "fill in the module feedback form",
+              "due": "2026-04-10",
+              "id": "019d4eb5-5580-7b81-9781-763943cad29b",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r039",
+              "description": "update the data dictionary",
+              "due": null,
+              "id": "019d5224-3d80-7cad-a823-de6ffd782a53",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "agree with the data dictionary",
+              "due": null,
+              "id": "019d525b-2c00-7a5e-9491-0fc4a6f49972",
+              "owner": "rania",
+              "owner_confidence": 0.75,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r041",
+              "description": "send the revised contract",
+              "due": "2026-04-09",
+              "id": "019d52ff-f780-7b2a-b627-086086517795",
+              "owner": "jonas",
+              "owner_confidence": 0.7,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "return the sponsorship renewal form",
+              "due": "2026-04-19",
+              "id": "019d5c3a-0700-70fb-97ad-8f67b9742a40",
+              "owner": "rania",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r036",
+              "description": "send the sponsorship renewal form",
+              "due": "2026-04-12",
+              "id": "019d5c3a-0700-7247-be6d-a7637fde4cc7",
+              "owner": "fatma",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r037",
+              "description": "return the signed form",
+              "due": "2026-04-16",
+              "id": "019d5ca7-e400-7474-b688-89733ba2f170",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r063",
+              "description": "send my term 2 transcript",
+              "due": "2026-04-24",
+              "id": "019d5ca7-e400-7e68-8c88-5bdbe5f3cc0e",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r043",
+              "description": "add the night shift scans",
+              "due": "2026-04-16",
+              "id": "019d6129-7480-7cc3-8f51-0d4d68046540",
+              "owner": "ahmed-work",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "post a reminder when it's up",
+              "due": null,
+              "id": "019d63bc-a280-7011-9f41-bef21314f6a3",
+              "owner": null,
+              "owner_confidence": 0.0,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r029",
+              "description": "return my comments",
+              "due": "2026-04-16",
+              "id": "019d67d0-5600-7cad-b6c8-133047899dee",
+              "owner": "dr-yousef",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r065",
+              "description": "post the worked solutions",
+              "due": "2026-04-10",
+              "id": "019d68ac-1000-7dbd-b9a6-bfd8fb7abe6e",
+              "owner": "priya",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r056",
+              "description": "announce the launch to the depot managers",
+              "due": "2026-04-27",
+              "id": "019d6be4-0980-72f6-921e-a77ae970a993",
+              "owner": "karim",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r055",
+              "description": "confirm the licence budget",
+              "due": "2026-04-17",
+              "id": "019d6be4-0980-73a7-8a63-4b72ceef3ead",
+              "owner": "karim",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r057",
+              "description": "run the training session for the depot supervisors",
+              "due": "2026-04-21",
+              "id": "019d6c1a-f800-7627-a7b2-e6c83f1cb54c",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r059",
+              "description": "draft the user FAQ",
+              "due": "2026-04-24",
+              "id": "019d6c1a-f800-79fa-ac23-5c156fb14ed0",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r058",
+              "description": "write the release notes",
+              "due": "2026-04-20",
+              "id": "019d6c1a-f800-7f23-8ce3-66c7155ff992",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r064",
+              "description": "email the confirmation letter",
+              "due": "2026-04-30",
+              "id": "019d800f-9c80-7576-9a83-b1219c8ccfda",
+              "owner": "fatma",
+              "owner_confidence": 0.9,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r060",
+              "description": "add the mobile layout",
+              "due": "2026-04-30",
+              "id": "019d8fb9-9f00-7382-81b4-f7e23a16f5ab",
+              "owner": "vikram",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r044",
+              "description": "sign the ethics amendment",
+              "due": "2026-04-20",
+              "id": "019d95f2-a380-799e-ab5b-ab02187c0dc0",
+              "owner": "dr-yousef",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r045",
+              "description": "send the revised literature review",
+              "due": "2026-04-26",
+              "id": "019d96e9-d4c0-71bb-abb8-4d687f7d7368",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r046",
+              "description": "share the draft of chapter 3",
+              "due": "2026-05-10",
+              "id": "019d96e9-d4c0-76ea-8193-55b58080e323",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": null,
+              "description": "meet",
+              "due": "2026-05-05",
+              "id": "019d96e9-d4c0-7854-b5fa-83575b10aa58",
+              "owner": "rania",
+              "owner_confidence": 0.5,
+              "owner_uncertain": true,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r047",
+              "description": "submit the ethics amendment form",
+              "due": "2026-04-17",
+              "id": "019d96e9-d4c0-785a-9054-0db69523b485",
+              "owner": "rania",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r048",
+              "description": "return the literature review with comments",
+              "due": "2026-05-03",
+              "id": "019d99cf-6880-72a3-8818-e404ef54a24d",
+              "owner": "dr-yousef",
+              "owner_confidence": 0.95,
+              "owner_uncertain": false,
+              "status": "open"
+            },
+            {
+              "commitment_id": "dev-03-r049",
+              "description": "send the survey codebook",
+              "due": "2026-05-01",
+              "id": "019dca84-e400-7f9a-87e9-dd4297617b8a",
+              "owner": "rania",
+              "owner_confidence": 1.0,
+              "owner_uncertain": false,
+              "status": "open"
+            }
+          ]
+        },
+        "owner_confidence_min": 0.7,
+        "score": {
+          "action_f1": 0.8696,
+          "action_precision": 0.8511,
+          "action_recall": 0.8889,
+          "commitments": 45,
+          "due_accuracy": 1.0,
+          "f1": 0.8261,
+          "owner": {
+            "ambiguous:named": 1,
+            "named:correct": 36,
+            "named:wrong": 1,
+            "nobody:kept_uncertain": 2
+          },
+          "owner_accuracy_named": 0.973,
+          "precision": 0.8085,
+          "predicted": 47,
+          "recall": 0.8444,
+          "score": 0.8261,
+          "silent_assignments": 0
+        }
+      },
+      "extraction_runs": {
+        "combined:failed": 1,
+        "combined:succeeded": 122
+      },
+      "graph": {
+        "diagnostics": {
+          "named_entities": 48,
+          "relations": 54,
+          "unnamed": 4,
+          "unreached": 0,
+          "via": [
+            "postgres"
+          ]
+        },
+        "outputs": {
+          "relations": [
+            {
+              "object": "entity:019c3c0c-d580-7e73-bd0e-f18d4f09b322",
+              "owner": "entity:019c3c0c-d580-7db5-865e-a2e63a091e34",
+              "predicate": "member_of",
+              "qualifier": "pilot",
+              "status": "current",
+              "subject": "entity:019c3c0c-d580-7db5-865e-a2e63a091e34",
+              "valid_from": "2026-03-25T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "dashboard",
+              "owner": "rania",
+              "predicate": "member_of",
+              "qualifier": null,
+              "status": "former",
+              "subject": "rania",
+              "valid_from": "2026-02-08T07:00:00+00:00",
+              "valid_to": "2026-02-08T07:00:00+00:00"
+            },
+            {
+              "object": "entity:019c3c0c-d580-7db5-865e-a2e63a091e34",
+              "owner": "entity:019c3c0c-d580-7e73-bd0e-f18d4f09b322",
+              "predicate": "member_of",
+              "qualifier": "pilot",
+              "status": "current",
+              "subject": "entity:019c3c0c-d580-7e73-bd0e-f18d4f09b322",
+              "valid_from": "2026-03-25T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "dr-hana",
+              "owner": "ds610",
+              "predicate": "supervised_by",
+              "qualifier": "instructor",
+              "status": "current",
+              "subject": "ds610",
+              "valid_from": "2026-02-01T06:10:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "prof-elias",
+              "owner": "ds630",
+              "predicate": "supervised_by",
+              "qualifier": "instructor",
+              "status": "current",
+              "subject": "ds630",
+              "valid_from": "2026-02-02T05:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "maya",
+              "owner": "dashboard",
+              "predicate": "supervised_by",
+              "qualifier": "sponsor",
+              "status": "current",
+              "subject": "dashboard",
+              "valid_from": "2026-02-08T07:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "dr-yousef",
+              "owner": "dissertation",
+              "predicate": "supervised_by",
+              "qualifier": null,
+              "status": "current",
+              "subject": "dissertation",
+              "valid_from": "2026-02-01T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Book a library study room for the DS-630 project",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-02-12T18:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Renew the visualisation tool licence before the portfolio is due",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-02-12T18:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Ahmed Khalil will finish the scan feed pipeline by Sunday 22 March",
+              "owner": "entity:019c6050-4800-750b-8c35-8c36ea8556e7",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "entity:019c6050-4800-750b-8c35-8c36ea8556e7",
+              "valid_from": "2026-02-15T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will share my lecture notes by Monday 16 March.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-03-11T16:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send you the interim report by Tuesday 7 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-03-23T15:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "split the DS-630 project before the dry run",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-24T16:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will finish the map visual by Friday 3 April.",
+              "owner": "lina",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "lina",
+              "valid_from": "2026-03-24T16:40:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will write the methods section by Saturday 4 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-03-25T04:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will post the coursework 1 marks by Thursday 2 April.",
+              "owner": "priya",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "priya",
+              "valid_from": "2026-03-26T16:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Someone should book a room for the group rehearsal.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-03-28T14:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "try if nobody else gets to it first",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-03-28T14:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Ahmed will share the feature table for the delay model",
+              "owner": "entity:019d3a52-d400-7600-beda-38f07a25860b",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "entity:019d3a52-d400-7600-beda-38f07a25860b",
+              "valid_from": "2026-03-29T16:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will write the speaker notes by Tuesday 7 April.",
+              "owner": "lina",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "lina",
+              "valid_from": "2026-03-30T17:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send you the slide template by Wednesday 1 April.",
+              "owner": "lina",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "lina",
+              "valid_from": "2026-03-30T17:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will prepare the cleaned dataset extract by Thursday 2 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-03-30T17:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will upload the final slides to the portal by Wednesday 8 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-03-30T17:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will publish the map tiles by Thursday 16 April.",
+              "owner": "vikram",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "vikram",
+              "valid_from": "2026-04-01T06:15:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send the KPI definitions by Tuesday 14 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-01T07:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "approve the order",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-04-02T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will approve the MapGrid order by Sunday 12 April.",
+              "owner": "karim",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "former",
+              "subject": "karim",
+              "valid_from": "2026-04-02T10:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send my remark request by Monday 6 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-02T15:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will fill in the module feedback form by Friday 10 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-02T15:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "We'll need to update the data dictionary before the launch.",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-04-03T07:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "agree with the data dictionary",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-03T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "Jonas will send the revised contract by Thursday 9 April.",
+              "owner": "jonas",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "jonas",
+              "valid_from": "2026-04-03T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "return the sponsorship renewal form",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-04-05T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send the sponsorship renewal form by Sunday 12 April.",
+              "owner": "fatma",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "fatma",
+              "valid_from": "2026-04-05T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will return the signed form by Thursday 16 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-05T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send my term 2 transcript by Friday 24 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-05T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will add the night shift scans by Thursday 16 April.",
+              "owner": "ahmed-work",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "ahmed-work",
+              "valid_from": "2026-04-06T05:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "post a reminder when it's up",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-04-06T17:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will return my comments by Thursday 16 April.",
+              "owner": "dr-yousef",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "dr-yousef",
+              "valid_from": "2026-04-07T12:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will post the worked solutions by Friday 10 April.",
+              "owner": "priya",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "priya",
+              "valid_from": "2026-04-07T16:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will announce the launch to the depot managers by Monday 27 April.",
+              "owner": "karim",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "karim",
+              "valid_from": "2026-04-08T07:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will confirm the licence budget by Friday 17 April.",
+              "owner": "karim",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "karim",
+              "valid_from": "2026-04-08T07:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will run the training session for the depot supervisors by Tuesday 21 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-08T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will draft the user FAQ by Friday 24 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-08T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will write the release notes by Monday 20 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-08T08:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will email the confirmation letter by Thursday 30 April.",
+              "owner": "fatma",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "fatma",
+              "valid_from": "2026-04-12T05:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will add the mobile layout by Thursday 30 April.",
+              "owner": "vikram",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "vikram",
+              "valid_from": "2026-04-15T06:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will sign the ethics amendment by Monday 20 April.",
+              "owner": "dr-yousef",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "dr-yousef",
+              "valid_from": "2026-04-16T11:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send the revised literature review by Sunday 26 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-16T15:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will share the draft of chapter 3 by Sunday 10 May.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-16T15:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "meet",
+              "owner": null,
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "possible",
+              "subject": null,
+              "valid_from": "2026-04-16T15:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will submit the ethics amendment form by Friday 17 April.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-16T15:30:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will return the literature review with comments by Sunday 3 May.",
+              "owner": "dr-yousef",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "dr-yousef",
+              "valid_from": "2026-04-17T05:00:00+00:00",
+              "valid_to": null
+            },
+            {
+              "object": "I will send the survey codebook by Friday 1 May.",
+              "owner": "rania",
+              "predicate": "commitment",
+              "qualifier": null,
+              "status": "current",
+              "subject": "rania",
+              "valid_from": "2026-04-26T16:00:00+00:00",
+              "valid_to": null
+            }
+          ]
+        },
+        "score": {
+          "f1": 0.7059,
+          "owner_accuracy": 0.6462,
+          "precision": 0.7778,
+          "predicted": 54,
+          "recall": 0.6462,
+          "relations": 65,
+          "score": 0.7059,
+          "status_accuracy": 0.6462,
+          "validity_accuracy": 0.6308
+        }
+      },
+      "model_calls": {
+        "extraction": {
+          "calls": 249,
+          "failed": 1,
+          "latency_ms_total": 132
+        }
+      },
+      "rejected_steps": [],
+      "seconds": 262,
+      "step_outcomes": {
+        "calendar_change:synced": 4,
+        "connect_calendar:connected": 1,
+        "connect_drive:connected": 1,
+        "connect_gmail:connected": 1,
+        "correct:corrected": 2,
+        "delete:deleted": 2,
+        "drive_edit:succeeded": 3,
+        "drive_restore:succeeded": 1,
+        "drive_trash:succeeded": 2,
+        "drive_unshare:succeeded": 1,
+        "gmail_add:succeeded": 84,
+        "gmail_delete:succeeded": 1,
+        "gmail_invalidate_history:succeeded": 1,
+        "gmail_label_add:succeeded": 3,
+        "gmail_label_remove:succeeded": 3,
+        "goal_change:not_applicable": 2,
+        "replace:replaced": 7,
+        "upload:uploaded": 25
+      },
+      "steps": 144,
+      "stored": {
+        "commitments": 47,
+        "conflict_groups": 19,
+        "entities": 79,
+        "fact_versions": 144,
+        "facts": 118
+      },
+      "world": "dev-03"
+    }
+  ]
+}
