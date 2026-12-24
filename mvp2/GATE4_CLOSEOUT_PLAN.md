@@ -283,6 +283,17 @@ Reports:
   - **DEV-03 l008, a ranking miss.** The question names its subject at length, so the consent form stating "Study contact" ranks below ten documents about the dissertation. A keyword list on the words outside the matched entity names was tried and not kept: on the finished databases it lost one gold quote on DEV-01 and changed nothing on DEV-03.
 - **E06 and email-header gold.** Six contact questions (c105 and c106 in each DEV world) have only email headers as gold. The scorer treats a header as something answers never retrieve, so they score 0 even when the answer is right, for example "ali.khan.ta@example.edu" from a fact learned from that header. Leaving header-only gold out gives 0.906 over 48 cases, against 0.806 over 54. Crediting a fact learned from the header would also lift it. Either changes how E06 is measured, so it is the team's call.
 - **E06, the genuine misses.** In DEV-01, c104 and c109 miss a document's second chunk: it is headed "Scope" and never names the project its question names. Indexing each chunk with its document's title and first heading was tried on a kept DEV-01 database. Gold-quote recall fell from 40 of 48 to 38 of 48, as titles put generic words on every chunk of a document, so it was not kept.
+- **E21 and meetings with no project.** 6 of 24 DEV meetings resolve to no project, and their briefs only ask "Which project is this meeting about?":
+  - DEV-01's four "FYP …" meetings;
+  - DEV-02's CloudForge renewal call and team stand-up.
+
+  The plan's rule (main plan, brief step 2) links a meeting's project through a `works_on` relationship that two attendees share. DEV-01's three students attend every FYP meeting, but no `works_on` links them to StudySync. The 4B model writes these relations backwards ("web client works_on Zara Hussain"), and their membership as "StudySync member_of Hira Siddiqui".
+
+  A type-level step turning such claims round, person first, was tried. On the model-free DEV parts it raised E05 precision from 0.627 to 0.636 and changed nothing else. It was not kept, for two reasons:
+  - it lowers DEV-01 claim F1 from 0.831 to 0.791, because DS2's `member_of` gold marks the person's name as the claim's span, which matches the model's direction;
+  - it would help briefs only if `member_of` also counted for the brief's project, which changes the plan's rule.
+
+  Both are team decisions.
 - **E10 and E09.** These move by one or two cases between runs of the same code (G9 (j)). What is left is the 4B model's drafting on history questions: two earlier versions of one fact, or a dated claim judged not entailed.
 - **E05.** Most of what is left is commitments the world model keeps as relations, where DS5b lists fewer.
 
