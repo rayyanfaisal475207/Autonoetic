@@ -1019,6 +1019,13 @@ def ask_one(
         result["rerank_ms"] = [
             s["rerank_ms"] for s in out.steps if isinstance(s, dict) and "rerank_ms" in s
         ]
+    if kind in ("forgetting", "longitudinal"):
+        # The world sources of the top 10 items, so a miss can be told apart: retrieval that
+        # did not find the gold source, or an answer that did not use it.
+        placer = Placer(replay.reader)
+        with tenant_transaction(replay.stack.engines.app, replay.user_id) as session:
+            top = [placer.places(session, r) for r in out.retrieved[:10]]
+        result["sources_top10"] = [sorted({p.source for p in places}) for places in top]
     if kind == "cases":
         case = next(c for c in replay.mvp2.cases() if c.case_id == key)
         placer = Placer(replay.reader)
