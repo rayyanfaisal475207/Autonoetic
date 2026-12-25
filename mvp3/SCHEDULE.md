@@ -12,6 +12,23 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 - **Model lane A runs one model job at a time.** M3-21, M3-22 and M3-24 run in the coordinating session, not in module sessions.
 - **Commits** are made as rayyanfaisal475207, as Conventional Commits ending `Refs: MVP3 <module>`, with no AI attribution.
 
+- **The model stays Qwen3.5-4B** for extraction, answers and the judge (Gate 4 rounds 8 and 9). Every module that touches extraction, answers, briefs or conflicts measures its change on the three DEV worlds with 4B and reports the Gate 4 targets it moves.
+
+### 1.1 Rules for worlds, connections and the graph (Rayyan, 2026-12-26)
+
+- **Every world must pass the audit.** Each DEV and VAL world, old or new, passes `check`, `check-google`, `verify`, `verify-google`, `coverage` and the new `audit-gold`. The `audit-gold` command checks every gold item against the world's own sources:
+  - each quoted span is exactly its source text;
+  - no source appears after the question is asked;
+  - every value in a gold answer is in its evidence or its question;
+  - every relation names entities of the persona.
+
+  On 2026-12-26, all five worlds passed every check. DEV-01, DEV-02, DEV-03, VAL-01 and VAL-02 together hold 715 gold items, with 0 problems. VAL was audited by counts only, and its content was not read.
+- **Every world has the connections its MVP needs.** Every world already has Gmail, Drive, Calendar and uploaded documents. M3-19 adds Google Tasks, Contacts and GitHub fixtures to every DEV and VAL world, including the two new VAL worlds. Each world must sync through the mock providers end to end, as `test_google_e2e.py` does for Gmail and Drive.
+- **Neo4j does its job.** Neo4j is the derived graph store (ADR 006, OI-17): it is optional, and the PostgreSQL traversal is its fallback. The Gate 4 evals ran with the graph off, so on the fallback. In MVP 3:
+  - every module that reads the graph (M3-06, M3-09, M3-10, M3-11 and M3-17) reads it through `retrieval.graph.neighbours`, never through PostgreSQL directly;
+  - their integration tests run with Neo4j both on and off;
+  - lane A runs E05 and E21 on DEV once with `graph_enabled` and a Neo4j container. Its results must match the fallback, so the two paths agree before M3-25.
+
 ## 2. Wave 1 (started 2026-12-26)
 
 | Module | State | Branch / PR |
@@ -74,4 +91,5 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | Date | Event |
 |---|---|
 | 2026-12-26 | Gate 4 closed (round 9 merged). Wave 1 started: M3-00, M3-01 and M3-16. |
+| 2026-12-26 | Rayyan asked for: 4B kept; the worlds checked for faults; the connections every world needs built; Neo4j used for its purpose. Added `audit-gold`, which all five worlds pass. Wrote the rules in §1.1. |
 | 2026-12-26 | Rayyan approved waves 2 to 5 and the later waves, decided M3-D1 (two new VAL worlds), and asked that the MVP 3 screens follow Zarsham's MVP 2 redesign. RAM was 0.9 GB free with three sessions running, so M3-19 waits for a free slot. |
