@@ -13,16 +13,39 @@ from typing import Any
 from pydantic import TypeAdapter
 
 from autonoetic_contracts import CONTRACTS_VERSION
+from autonoetic_contracts.behaviour import ActivityEvent, BehaviourFeature, Observation
 from autonoetic_contracts.briefs import MeetingBrief, MeetingBriefDraft
 from autonoetic_contracts.connectors import SourceItemEnvelope
 from autonoetic_contracts.errors import ProblemDetails
 from autonoetic_contracts.events import (
+    ActivityEventCreatedPayload,
+    CheckpointReportedPayload,
     ConflictOpenedPayload,
     ConflictResolvedPayload,
     EventEnvelope,
+    GoalCreatedPayload,
+    GoalStatusChangedPayload,
+    MilestoneChangedPayload,
+    NotificationCancelledPayload,
+    NotificationReceiptPayload,
+    NotificationScheduledPayload,
+    ObservationChangedPayload,
+    PlanProposedPayload,
+    PlanSessionDecidedPayload,
+    PlanStatusChangedPayload,
+    TaskChangedPayload,
 )
 from autonoetic_contracts.extraction import ExtractionResult
 from autonoetic_contracts.facts import FactProposal
+from autonoetic_contracts.goals import Checkpoint, Goal, GoalMilestone, Task
+from autonoetic_contracts.notifications import NotificationSchedule
+from autonoetic_contracts.planning import PlanProposal, PlanSession
+from autonoetic_contracts.proactive import (
+    CandidateSet,
+    NeedPrediction,
+    SuggestionCandidate,
+    TimingDecision,
+)
 from autonoetic_contracts.sse import SseEvent
 from autonoetic_contracts.worlds import (
     EvalCase,
@@ -52,7 +75,54 @@ PUBLIC_CONTRACTS: dict[str, Any] = {
     "split-manifest": SplitManifest,
     "meeting-brief": MeetingBrief,
     "meeting-brief-draft": MeetingBriefDraft,
+    # 1.7.0 (MVP 3, M3-00)
+    "goal": Goal,
+    "goal-milestone": GoalMilestone,
+    "checkpoint": Checkpoint,
+    "task": Task,
+    "plan-proposal": PlanProposal,
+    "plan-session": PlanSession,
+    "activity-event": ActivityEvent,
+    "behaviour-feature": BehaviourFeature,
+    "observation": Observation,
+    "need-prediction": NeedPrediction,
+    "suggestion-candidate": SuggestionCandidate,
+    "candidate-set": CandidateSet,
+    "timing-decision": TimingDecision,
+    "notification-schedule": NotificationSchedule,
+    "goal-created-payload": GoalCreatedPayload,
+    "goal-status-changed-payload": GoalStatusChangedPayload,
+    "milestone-changed-payload": MilestoneChangedPayload,
+    "checkpoint-reported-payload": CheckpointReportedPayload,
+    "plan-proposed-payload": PlanProposedPayload,
+    "plan-session-decided-payload": PlanSessionDecidedPayload,
+    "plan-status-changed-payload": PlanStatusChangedPayload,
+    "task-changed-payload": TaskChangedPayload,
+    "activity-event-created-payload": ActivityEventCreatedPayload,
+    "observation-changed-payload": ObservationChangedPayload,
+    "notification-scheduled-payload": NotificationScheduledPayload,
+    "notification-cancelled-payload": NotificationCancelledPayload,
+    "notification-receipt-payload": NotificationReceiptPayload,
 }
+
+MVP3_API_COMPONENTS: tuple[Any, ...] = (
+    Goal,
+    GoalMilestone,
+    Checkpoint,
+    Task,
+    PlanProposal,
+    PlanSession,
+    ActivityEvent,
+    BehaviourFeature,
+    Observation,
+    NeedPrediction,
+    SuggestionCandidate,
+    CandidateSet,
+    TimingDecision,
+    NotificationSchedule,
+)
+"""MVP 3 contracts the API's OpenAPI document carries as components before any route serves
+them, so the generated TypeScript client has their types (``api.openapi_contracts``)."""
 
 
 def render() -> dict[str, str]:

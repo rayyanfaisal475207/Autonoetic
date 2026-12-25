@@ -1,6 +1,265 @@
 {
   "components": {
     "schemas": {
+      "ActionAffordance": {
+        "description": "REQ-4.15-05. Drafts write nothing to a provider; an external write is a separate\nconfirmed action (4.18, MVP 4).",
+        "enum": [
+          "none",
+          "open_brief",
+          "accept_plan",
+          "draft_calendar_event",
+          "draft_task"
+        ],
+        "title": "ActionAffordance",
+        "type": "string"
+      },
+      "ActivityEvent": {
+        "additionalProperties": false,
+        "description": "``activity_events``: one normalized activity, without content text (REQ-4.14-01).",
+        "properties": {
+          "activity_event_id": {
+            "format": "uuid",
+            "title": "Activity Event Id",
+            "type": "string"
+          },
+          "attributes": {
+            "maxProperties": 20,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "title": "Attributes",
+            "type": "object"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "dedup_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Dedup Key",
+            "type": "string"
+          },
+          "duration_kind": {
+            "$ref": "#/components/schemas/DurationKind",
+            "default": "none"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "maximum": 604800,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duration S"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/ActivityType"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Goal Id"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "occurred_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Occurred Until"
+          },
+          "privacy_level": {
+            "enum": [
+              "metadata_only",
+              "full"
+            ],
+            "title": "Privacy Level",
+            "type": "string"
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Entity Id"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Id"
+          },
+          "source_item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Item Id"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/ActivitySource"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Task Id"
+          },
+          "user_tz": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z][A-Za-z0-9_+\\-]*(/[A-Za-z0-9_+\\-]+)*$",
+            "title": "User Tz",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity_event_id",
+          "source_type",
+          "event_type",
+          "occurred_at",
+          "observed_at",
+          "user_tz",
+          "privacy_level",
+          "evidence_id",
+          "dedup_key",
+          "config_version"
+        ],
+        "title": "ActivityEvent",
+        "type": "object"
+      },
+      "ActivitySource": {
+        "enum": [
+          "calendar",
+          "tasks",
+          "drive",
+          "gmail",
+          "github",
+          "jira",
+          "upload",
+          "app",
+          "extension"
+        ],
+        "title": "ActivitySource",
+        "type": "string"
+      },
+      "ActivityType": {
+        "description": "The initial allow-list of activity event types (main plan).",
+        "enum": [
+          "calendar.event_scheduled",
+          "calendar.event_rescheduled",
+          "calendar.event_cancelled",
+          "calendar.event_elapsed",
+          "task.created",
+          "task.due_changed",
+          "task.completed",
+          "task.reopened",
+          "doc.revised",
+          "mail.thread_active",
+          "mail.sent_reply",
+          "code.commit_pushed",
+          "code.pr_opened",
+          "code.pr_merged",
+          "code.issue_closed",
+          "app.session",
+          "app.goal_updated",
+          "app.checkpoint_reported",
+          "app.work_session_reported",
+          "app.suggestion_shown",
+          "app.suggestion_accepted",
+          "app.suggestion_rejected",
+          "app.suggestion_dismissed",
+          "app.suggestion_snoozed",
+          "app.suggestion_ignored",
+          "app.notification_delivered",
+          "app.notification_opened",
+          "app.format_preference_stated",
+          "browser.visit_session"
+        ],
+        "title": "ActivityType",
+        "type": "string"
+      },
       "AgentRunOut": {
         "description": "The run that produced an answer (REQ-4.22-13): what ran, under which configuration.",
         "properties": {
@@ -362,6 +621,151 @@
         ],
         "title": "BatchUploadOut",
         "type": "object"
+      },
+      "BehaviourFeature": {
+        "additionalProperties": false,
+        "description": "``behaviour_features``: one windowed feature value (REQ-4.14-02).",
+        "properties": {
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "duration_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DurationKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "feature_id": {
+            "format": "uuid",
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "feature_key": {
+            "$ref": "#/components/schemas/FeatureKey"
+          },
+          "source_event_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Source Event Ids",
+            "type": "array"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BehaviourSubject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "support_count": {
+            "minimum": 0,
+            "title": "Support Count",
+            "type": "integer"
+          },
+          "value": {
+            "maxProperties": 50,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 168,
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "title": "Value",
+            "type": "object"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature_id",
+          "feature_key",
+          "window_start",
+          "window_end",
+          "value",
+          "support_count",
+          "computed_at",
+          "config_version"
+        ],
+        "title": "BehaviourFeature",
+        "type": "object"
+      },
+      "BehaviourSubject": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BehaviourSubjectKind"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "BehaviourSubject",
+        "type": "object"
+      },
+      "BehaviourSubjectKind": {
+        "description": "What a feature or observation may be about: the user (no subject), or the user's own\ngoal or project. Never a person (REQ-4.14-09).",
+        "enum": [
+          "goal",
+          "project"
+        ],
+        "title": "BehaviourSubjectKind",
+        "type": "string"
       },
       "BlockedOut": {
         "properties": {
@@ -1191,6 +1595,80 @@
         "title": "CalendarOut",
         "type": "object"
       },
+      "CandidateField": {
+        "additionalProperties": false,
+        "description": "One natural-language field, filled only from the evidence package.",
+        "properties": {
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text",
+          "evidence_ids"
+        ],
+        "title": "CandidateField",
+        "type": "object"
+      },
+      "CandidateSet": {
+        "additionalProperties": false,
+        "description": "One need's candidates: 1 to 3, ranked 1..n, the runner-ups pointing at rank 1.",
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionCandidate"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Candidates",
+            "type": "array"
+          },
+          "need_id": {
+            "format": "uuid",
+            "title": "Need Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "need_id",
+          "candidates"
+        ],
+        "title": "CandidateSet",
+        "type": "object"
+      },
+      "CandidateType": {
+        "description": "The typed templates (main plan, *Suggestion generation*).",
+        "enum": [
+          "review_documents",
+          "prepare_brief",
+          "schedule_session",
+          "resolve_conflict",
+          "confirm_deadline",
+          "follow_up_commitment",
+          "read_catchup"
+        ],
+        "title": "CandidateType",
+        "type": "string"
+      },
       "CardEpisode": {
         "properties": {
           "id": {
@@ -1939,6 +2417,154 @@
         ],
         "title": "CheckOut",
         "type": "object"
+      },
+      "Checkpoint": {
+        "additionalProperties": false,
+        "description": "``checkpoints``: progress asked at a session end or a milestone due date (REQ-4.13-12).",
+        "properties": {
+          "checkpoint_id": {
+            "format": "uuid",
+            "title": "Checkpoint Id",
+            "type": "string"
+          },
+          "evidence_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Evidence Id"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Milestone Id"
+          },
+          "planned_for": {
+            "format": "date-time",
+            "title": "Planned For",
+            "type": "string"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckpointReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "report_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckpointSource"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reported At"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckpointStatus",
+            "default": "pending"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/CheckpointTrigger"
+          }
+        },
+        "required": [
+          "checkpoint_id",
+          "goal_id",
+          "trigger",
+          "planned_for"
+        ],
+        "title": "Checkpoint",
+        "type": "object"
+      },
+      "CheckpointReport": {
+        "description": "The user's answer (REQ-4.13-12): done, partly, not done, skip.",
+        "enum": [
+          "done",
+          "partly",
+          "not_done",
+          "skip"
+        ],
+        "title": "CheckpointReport",
+        "type": "string"
+      },
+      "CheckpointSource": {
+        "enum": [
+          "user",
+          "provider_verified"
+        ],
+        "title": "CheckpointSource",
+        "type": "string"
+      },
+      "CheckpointStatus": {
+        "enum": [
+          "pending",
+          "met",
+          "partially_met",
+          "missed",
+          "not_applicable"
+        ],
+        "title": "CheckpointStatus",
+        "type": "string"
+      },
+      "CheckpointTrigger": {
+        "enum": [
+          "session_end",
+          "milestone_due"
+        ],
+        "title": "CheckpointTrigger",
+        "type": "string"
       },
       "CitedItemOut": {
         "properties": {
@@ -3069,6 +3695,21 @@
         "title": "DeletionTaskOut",
         "type": "object"
       },
+      "DeliveryGate": {
+        "description": "The delivery policy's gates, in evaluation order (REQ-4.15-07).",
+        "enum": [
+          "AUTH",
+          "FRESH",
+          "CONFLICT",
+          "UNRESOLVED",
+          "NOT_DUPLICATE",
+          "NOT_BLOCKED",
+          "BUDGET",
+          "REVALIDATE_AT_DELIVERY"
+        ],
+        "title": "DeliveryGate",
+        "type": "string"
+      },
       "DisconnectChoiceIn": {
         "enum": [
           "stop_collection",
@@ -3350,6 +3991,16 @@
         },
         "title": "DriveStartIn",
         "type": "object"
+      },
+      "DurationKind": {
+        "enum": [
+          "scheduled",
+          "measured_active",
+          "user_reported",
+          "none"
+        ],
+        "title": "DurationKind",
+        "type": "string"
       },
       "EntityDetailOut": {
         "properties": {
@@ -3764,6 +4415,15 @@
         ],
         "title": "EvidenceOut",
         "type": "object"
+      },
+      "EvidencePackageStatus": {
+        "enum": [
+          "sufficient",
+          "partial",
+          "insufficient"
+        ],
+        "title": "EvidencePackageStatus",
+        "type": "string"
       },
       "ExplainedClaimOut": {
         "properties": {
@@ -4321,6 +4981,26 @@
         "title": "FactVersionOut",
         "type": "object"
       },
+      "FeatureKey": {
+        "description": "The feature catalogue (main plan, *Feature schema and catalogue*).",
+        "enum": [
+          "work_window_hist",
+          "project_session_count",
+          "project_inactivity_days",
+          "task_completion_lead",
+          "deadline_start_lead",
+          "planned_vs_actual_ratio",
+          "revisit_projects",
+          "suggestion_outcome_rate",
+          "notification_receptiveness",
+          "format_preference",
+          "calendar_load",
+          "open_commitments",
+          "checkpoint_progress"
+        ],
+        "title": "FeatureKey",
+        "type": "string"
+      },
       "FeedOut": {
         "properties": {
           "items": {
@@ -4847,6 +5527,284 @@
         "title": "GmailStartIn",
         "type": "object"
       },
+      "Goal": {
+        "additionalProperties": false,
+        "description": "``goals``: a user's goal and its completion condition (REQ-4.13-01, -02).",
+        "properties": {
+          "completion_condition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completion Condition"
+          },
+          "completion_condition_confirmed": {
+            "default": false,
+            "title": "Completion Condition Confirmed",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "goal_type": {
+            "$ref": "#/components/schemas/GoalType",
+            "default": "one_off"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/GoalOrigin"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/GoalPriority",
+            "default": "normal"
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Entity Id"
+          },
+          "row_version": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GoalStatus",
+            "default": "draft"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Date"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "title",
+          "origin",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Goal",
+        "type": "object"
+      },
+      "GoalMilestone": {
+        "additionalProperties": false,
+        "description": "``milestones``: one step of a goal (REQ-4.13-03).",
+        "properties": {
+          "completion_condition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completion Condition"
+          },
+          "depends_on": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Depends On",
+            "type": "array"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Due"
+          },
+          "due_precision": {
+            "$ref": "#/components/schemas/TemporalPrecision",
+            "default": "none"
+          },
+          "estimate_hours": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Estimate Hours"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "order_index": {
+            "minimum": 0,
+            "title": "Order Index",
+            "type": "integer"
+          },
+          "row_version": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MilestoneStatus",
+            "default": "proposed"
+          },
+          "status_actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatusActor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "goal_id",
+          "order_index",
+          "title"
+        ],
+        "title": "GoalMilestone",
+        "type": "object"
+      },
+      "GoalOrigin": {
+        "enum": [
+          "user",
+          "onboarding",
+          "extraction_confirmed"
+        ],
+        "title": "GoalOrigin",
+        "type": "string"
+      },
+      "GoalPriority": {
+        "enum": [
+          "low",
+          "normal",
+          "high"
+        ],
+        "title": "GoalPriority",
+        "type": "string"
+      },
+      "GoalStatus": {
+        "description": "REQ-4.13-01.",
+        "enum": [
+          "draft",
+          "active",
+          "paused",
+          "completed",
+          "changed",
+          "abandoned"
+        ],
+        "title": "GoalStatus",
+        "type": "string"
+      },
+      "GoalType": {
+        "enum": [
+          "one_off",
+          "recurring"
+        ],
+        "title": "GoalType",
+        "type": "string"
+      },
       "GoogleCallbackIn": {
         "additionalProperties": false,
         "properties": {
@@ -5166,6 +6124,54 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "InfeasibleMilestone": {
+        "additionalProperties": false,
+        "description": "A milestone the scheduler could not fit before its due date (REQ-4.13-10).",
+        "properties": {
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ResolutionOption"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Options",
+            "type": "array"
+          },
+          "shortfall_hours": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000.0,
+            "title": "Shortfall Hours",
+            "type": "number"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "goal_id",
+          "shortfall_hours",
+          "options"
+        ],
+        "title": "InfeasibleMilestone",
+        "type": "object"
+      },
       "InspectedEvidenceOut": {
         "properties": {
           "calendar": {
@@ -5376,6 +6382,65 @@
           "highlight_end"
         ],
         "title": "InspectedSpanOut",
+        "type": "object"
+      },
+      "InterventionComponents": {
+        "additionalProperties": false,
+        "description": "The terms of the intervention score P (REQ-4.15-06), each stored.",
+        "properties": {
+          "actionability": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Actionability",
+            "type": "number"
+          },
+          "context": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Context",
+            "type": "number"
+          },
+          "evidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Evidence",
+            "type": "number"
+          },
+          "impact": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Impact",
+            "type": "number"
+          },
+          "relevance": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Relevance",
+            "type": "number"
+          },
+          "urgency": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Urgency",
+            "type": "number"
+          },
+          "usefulness": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Usefulness",
+            "type": "number"
+          }
+        },
+        "required": [
+          "evidence",
+          "context",
+          "relevance",
+          "usefulness",
+          "actionability",
+          "urgency",
+          "impact"
+        ],
+        "title": "InterventionComponents",
         "type": "object"
       },
       "JobProgress": {
@@ -5784,6 +6849,18 @@
         "title": "Milestone",
         "type": "object"
       },
+      "MilestoneStatus": {
+        "enum": [
+          "proposed",
+          "planned",
+          "in_progress",
+          "done",
+          "skipped",
+          "obsolete"
+        ],
+        "title": "MilestoneStatus",
+        "type": "string"
+      },
       "MissingAccess": {
         "additionalProperties": false,
         "properties": {
@@ -5861,6 +6938,174 @@
         ],
         "title": "ModeOut",
         "type": "object"
+      },
+      "NeedComponents": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Entity Confidence",
+            "type": "number"
+          },
+          "evidence_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Evidence Confidence",
+            "type": "number"
+          },
+          "rule_strength": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Rule Strength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rule_strength",
+          "evidence_confidence",
+          "entity_confidence"
+        ],
+        "title": "NeedComponents",
+        "type": "object"
+      },
+      "NeedPrediction": {
+        "additionalProperties": false,
+        "description": "``NeedPrediction`` v1 (``need_predictions``).",
+        "properties": {
+          "components": {
+            "$ref": "#/components/schemas/NeedComponents"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "detected_at": {
+            "format": "date-time",
+            "title": "Detected At",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "need_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Need Confidence",
+            "type": "number"
+          },
+          "need_id": {
+            "format": "uuid",
+            "title": "Need Id",
+            "type": "string"
+          },
+          "need_type": {
+            "$ref": "#/components/schemas/NeedType"
+          },
+          "reason_codes": {
+            "items": {
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Id"
+          },
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NeedStatus"
+          },
+          "subject_refs": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectRef"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Subject Refs",
+            "type": "array"
+          },
+          "valid_until": {
+            "format": "date-time",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "need_id",
+          "need_type",
+          "subject_refs",
+          "need_confidence",
+          "components",
+          "reason_codes",
+          "status",
+          "detected_at",
+          "valid_until",
+          "config_version"
+        ],
+        "title": "NeedPrediction",
+        "type": "object"
+      },
+      "NeedStatus": {
+        "enum": [
+          "detected",
+          "no_need",
+          "uncertain",
+          "resolved",
+          "expired"
+        ],
+        "title": "NeedStatus",
+        "type": "string"
+      },
+      "NeedType": {
+        "description": "REQ-4.15-01. MVP 1's v0 detector uses the first, second and sixth.",
+        "enum": [
+          "meeting_prep_due",
+          "deadline_at_risk",
+          "goal_stalled",
+          "missing_milestone",
+          "schedule_conflict",
+          "commitment_due",
+          "deadline_changed",
+          "catchup_due",
+          "contradiction_detected"
+        ],
+        "title": "NeedType",
+        "type": "string"
+      },
+      "NotificationChannel": {
+        "enum": [
+          "in_app",
+          "email"
+        ],
+        "title": "NotificationChannel",
+        "type": "string"
       },
       "NotificationOut": {
         "properties": {
@@ -5967,6 +7212,336 @@
         ],
         "title": "NotificationOut",
         "type": "object"
+      },
+      "NotificationSchedule": {
+        "additionalProperties": false,
+        "description": "``scheduled_notifications``: one durable scheduled delivery.",
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cancel Reason"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/NotificationChannel"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failed_gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryGate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "notification_id": {
+            "format": "uuid",
+            "title": "Notification Id",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sent At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScheduleStatus",
+            "default": "pending"
+          },
+          "suggestion_id": {
+            "format": "uuid",
+            "title": "Suggestion Id",
+            "type": "string"
+          },
+          "timing_decision_id": {
+            "format": "uuid",
+            "title": "Timing Decision Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notification_id",
+          "suggestion_id",
+          "timing_decision_id",
+          "channel",
+          "scheduled_for",
+          "created_at"
+        ],
+        "title": "NotificationSchedule",
+        "type": "object"
+      },
+      "Observation": {
+        "additionalProperties": false,
+        "description": "``behaviour_observations``: a neutral, time-bounded description of a pattern.",
+        "properties": {
+          "claim_stability": {
+            "const": "behavioural",
+            "default": "behavioural",
+            "title": "Claim Stability",
+            "type": "string"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "confidence_components": {
+            "$ref": "#/components/schemas/ObservationConfidence"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "display_text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Display Text",
+            "type": "string"
+          },
+          "distinct_periods": {
+            "minimum": 0,
+            "title": "Distinct Periods",
+            "type": "integer"
+          },
+          "feature_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Feature Ids",
+            "type": "array"
+          },
+          "first_observed_at": {
+            "format": "date-time",
+            "title": "First Observed At",
+            "type": "string"
+          },
+          "last_reinforced_at": {
+            "format": "date-time",
+            "title": "Last Reinforced At",
+            "type": "string"
+          },
+          "observation_id": {
+            "format": "uuid",
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "observation_type": {
+            "$ref": "#/components/schemas/ObservationType"
+          },
+          "parameters": {
+            "maxProperties": 20,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "reactivation_blocked_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reactivation Blocked Until"
+          },
+          "retention_tier": {
+            "$ref": "#/components/schemas/RetentionTier",
+            "default": "durable"
+          },
+          "statement_template_id": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}/v[0-9]{1,3}$",
+            "title": "Statement Template Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ObservationStatus",
+            "default": "candidate"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BehaviourSubject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "supersedes_observation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Supersedes Observation Id"
+          },
+          "support_count": {
+            "minimum": 0,
+            "title": "Support Count",
+            "type": "integer"
+          },
+          "verification": {
+            "default": "unverified",
+            "enum": [
+              "unverified",
+              "user_confirmed"
+            ],
+            "title": "Verification",
+            "type": "string"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "observation_id",
+          "observation_type",
+          "statement_template_id",
+          "display_text",
+          "support_count",
+          "distinct_periods",
+          "window_start",
+          "window_end",
+          "confidence",
+          "confidence_components",
+          "first_observed_at",
+          "last_reinforced_at",
+          "config_version"
+        ],
+        "title": "Observation",
+        "type": "object"
+      },
+      "ObservationConfidence": {
+        "additionalProperties": false,
+        "properties": {
+          "consistency": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Consistency",
+            "type": "number"
+          },
+          "recency": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Recency",
+            "type": "number"
+          },
+          "support": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Support",
+            "type": "number"
+          }
+        },
+        "required": [
+          "support",
+          "consistency",
+          "recency"
+        ],
+        "title": "ObservationConfidence",
+        "type": "object"
+      },
+      "ObservationStatus": {
+        "description": "REQ-4.14-05: only ``active`` observations are used for scheduling.",
+        "enum": [
+          "candidate",
+          "active",
+          "weakening",
+          "stale",
+          "expired",
+          "user_corrected",
+          "deleted"
+        ],
+        "title": "ObservationStatus",
+        "type": "string"
+      },
+      "ObservationType": {
+        "description": "The observation allow-list (REQ-4.14-08; a CHECK constraint in the database).",
+        "enum": [
+          "preferred_work_window",
+          "recurring_project_sessions",
+          "deadline_start_pattern",
+          "task_completion_pattern",
+          "session_duration_calibration",
+          "project_inactivity",
+          "project_revisit",
+          "suggestion_type_receptiveness",
+          "notification_receptive_window",
+          "explicit_format_preference",
+          "browser_interest"
+        ],
+        "title": "ObservationType",
+        "type": "string"
       },
       "PathNodeOut": {
         "properties": {
@@ -6175,6 +7750,419 @@
         ],
         "title": "PickerConfigOut",
         "type": "object"
+      },
+      "PlanAssumption": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PlanAssumption",
+        "type": "object"
+      },
+      "PlanConflict": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_event_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Calendar Event Ids",
+            "type": "array"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "goal_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Goal Ids",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlanConflictKind"
+          },
+          "session_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Session Ids",
+            "type": "array"
+          },
+          "shortfall_hours": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Shortfall Hours"
+          },
+          "suggested_resolution": {
+            "$ref": "#/components/schemas/ResolutionOption"
+          }
+        },
+        "required": [
+          "kind",
+          "goal_ids",
+          "suggested_resolution",
+          "evidence_ids"
+        ],
+        "title": "PlanConflict",
+        "type": "object"
+      },
+      "PlanConflictKind": {
+        "enum": [
+          "goal_competition",
+          "session_overlap"
+        ],
+        "title": "PlanConflictKind",
+        "type": "string"
+      },
+      "PlanProposal": {
+        "additionalProperties": false,
+        "description": "``PlanProposal v1`` (REQ-4.13-17), stored in ``plan_proposals``.",
+        "properties": {
+          "agent_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Agent Run Id"
+          },
+          "assumptions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanAssumption"
+            },
+            "maxItems": 20,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/PlanConflict"
+            },
+            "maxItems": 50,
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "goals_considered": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Goals Considered",
+            "type": "array"
+          },
+          "horizon": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date-time",
+                "type": "string"
+              }
+            ],
+            "title": "Horizon",
+            "type": "array"
+          },
+          "infeasible": {
+            "items": {
+              "$ref": "#/components/schemas/InfeasibleMilestone"
+            },
+            "maxItems": 100,
+            "title": "Infeasible",
+            "type": "array"
+          },
+          "proposal_id": {
+            "format": "uuid",
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "runner_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanRunnerUp"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSession"
+            },
+            "maxItems": 100,
+            "title": "Sessions",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus",
+            "default": "proposed"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/PlanTrigger"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "trigger",
+          "horizon",
+          "goals_considered",
+          "generated_at",
+          "config_version"
+        ],
+        "title": "PlanProposal",
+        "type": "object"
+      },
+      "PlanRunnerUp": {
+        "additionalProperties": false,
+        "description": "The second-best plan, kept for \"Why not X\" (REQ-4.13-08, REQ-4.10-05).",
+        "properties": {
+          "losing_factors": {
+            "maxProperties": 20,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "type": "number"
+              }
+            },
+            "title": "Losing Factors",
+            "type": "object"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSession"
+            },
+            "maxItems": 100,
+            "title": "Sessions",
+            "type": "array"
+          },
+          "summary": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "losing_factors"
+        ],
+        "title": "PlanRunnerUp",
+        "type": "object"
+      },
+      "PlanSession": {
+        "additionalProperties": false,
+        "description": "``plan_sessions``: one proposed work session (REQ-4.13-08, -09, -11).",
+        "properties": {
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Decided At"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionDecision"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Milestone Id"
+          },
+          "observation_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Observation Ids",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanSessionStatus",
+            "default": "proposed"
+          }
+        },
+        "required": [
+          "session_id",
+          "goal_id",
+          "start",
+          "end",
+          "reason_codes",
+          "evidence_ids"
+        ],
+        "title": "PlanSession",
+        "type": "object"
+      },
+      "PlanSessionStatus": {
+        "enum": [
+          "proposed",
+          "scheduled",
+          "rejected",
+          "done",
+          "missed",
+          "cancelled"
+        ],
+        "title": "PlanSessionStatus",
+        "type": "string"
+      },
+      "PlanStatus": {
+        "enum": [
+          "proposed",
+          "accepted",
+          "partially_accepted",
+          "rejected",
+          "superseded",
+          "expired"
+        ],
+        "title": "PlanStatus",
+        "type": "string"
+      },
+      "PlanTrigger": {
+        "description": "What started the planning run (REQ-4.13-05).",
+        "enum": [
+          "weekly_window",
+          "daily_check",
+          "deadline_changed",
+          "goal_stalled",
+          "missing_milestone",
+          "schedule_conflict",
+          "free_time",
+          "user_request"
+        ],
+        "title": "PlanTrigger",
+        "type": "string"
       },
       "ProfileOut": {
         "properties": {
@@ -6590,6 +8578,25 @@
         "title": "RelationshipOut",
         "type": "object"
       },
+      "ResolutionOption": {
+        "enum": [
+          "extend",
+          "reduce_scope",
+          "defer_other",
+          "move_session"
+        ],
+        "title": "ResolutionOption",
+        "type": "string"
+      },
+      "RetentionTier": {
+        "enum": [
+          "temporary",
+          "possible_interest",
+          "durable"
+        ],
+        "title": "RetentionTier",
+        "type": "string"
+      },
       "ReviewAnswerIn": {
         "properties": {
           "decision": {
@@ -6958,6 +8965,16 @@
         "title": "RunOut",
         "type": "object"
       },
+      "ScheduleStatus": {
+        "enum": [
+          "pending",
+          "sent",
+          "cancelled",
+          "failed"
+        ],
+        "title": "ScheduleStatus",
+        "type": "string"
+      },
       "SelectCalendars": {
         "additionalProperties": false,
         "properties": {
@@ -7017,6 +9034,16 @@
         ],
         "title": "SelectLabels",
         "type": "object"
+      },
+      "SessionDecision": {
+        "description": "The user's decision on one session (REQ-4.13-11).",
+        "enum": [
+          "accept",
+          "edit",
+          "reject"
+        ],
+        "title": "SessionDecision",
+        "type": "string"
       },
       "SessionOut": {
         "properties": {
@@ -7255,6 +9282,212 @@
           "authorization_url"
         ],
         "title": "StartOut",
+        "type": "object"
+      },
+      "StatusActor": {
+        "description": "Who may change a goal's or milestone's status (REQ-4.13-02).",
+        "enum": [
+          "user",
+          "provider_verified"
+        ],
+        "title": "StatusActor",
+        "type": "string"
+      },
+      "SubjectKind": {
+        "description": "What a need, candidate or notification is about (``subject_refs``).",
+        "enum": [
+          "goal",
+          "milestone",
+          "task",
+          "plan",
+          "calendar_event",
+          "commitment",
+          "fact",
+          "project",
+          "source"
+        ],
+        "title": "SubjectKind",
+        "type": "string"
+      },
+      "SubjectRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SubjectKind"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "SubjectRef",
+        "type": "object"
+      },
+      "SuggestionCandidate": {
+        "additionalProperties": false,
+        "description": "``SuggestionCandidate`` v1 (``suggestion_candidates``).",
+        "properties": {
+          "action_affordance": {
+            "$ref": "#/components/schemas/ActionAffordance",
+            "default": "none"
+          },
+          "action_safety_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Action Safety Confidence",
+            "type": "number"
+          },
+          "action_target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "agent_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Agent Run Id"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_type": {
+            "$ref": "#/components/schemas/CandidateType"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duplicate_risk": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Duplicate Risk",
+            "type": "number"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateField"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Fields",
+            "type": "array"
+          },
+          "losing_factors": {
+            "maxProperties": 20,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "type": "number"
+              }
+            },
+            "title": "Losing Factors",
+            "type": "object"
+          },
+          "need_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Need Confidence",
+            "type": "number"
+          },
+          "need_id": {
+            "format": "uuid",
+            "title": "Need Id",
+            "type": "string"
+          },
+          "p_components": {
+            "$ref": "#/components/schemas/InterventionComponents"
+          },
+          "p_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P Score",
+            "type": "number"
+          },
+          "package_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Package Id"
+          },
+          "package_status": {
+            "$ref": "#/components/schemas/EvidencePackageStatus"
+          },
+          "rank": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "runner_up_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Runner Up Of"
+          },
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "need_id",
+          "candidate_type",
+          "fields",
+          "rank",
+          "p_score",
+          "p_components",
+          "need_confidence",
+          "duplicate_risk",
+          "action_safety_confidence",
+          "package_status",
+          "created_at",
+          "config_version"
+        ],
+        "title": "SuggestionCandidate",
         "type": "object"
       },
       "SuggestionCitationOut": {
@@ -7507,6 +9740,161 @@
         "title": "SyncStatusOut",
         "type": "object"
       },
+      "Task": {
+        "additionalProperties": false,
+        "description": "``tasks``: the canonical task, provider-linked when synced from Google Tasks.\n\nCompletion, reopening, cancellation and due changes create new versions (main plan,\n*Temporal tasks*); ``row_version`` counts them.",
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Due"
+          },
+          "due_precision": {
+            "$ref": "#/components/schemas/TemporalPrecision",
+            "default": "none"
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Goal Id"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Milestone Id"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Notes"
+          },
+          "provider_task_id": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Provider Task Id"
+          },
+          "row_version": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "source_item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Item Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus",
+            "default": "open"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "title",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Task",
+        "type": "object"
+      },
+      "TaskStatus": {
+        "enum": [
+          "open",
+          "done",
+          "cancelled"
+        ],
+        "title": "TaskStatus",
+        "type": "string"
+      },
       "TemporalPrecision": {
         "enum": [
           "date",
@@ -7514,6 +9902,172 @@
           "none"
         ],
         "title": "TemporalPrecision",
+        "type": "string"
+      },
+      "TimingComponents": {
+        "additionalProperties": false,
+        "properties": {
+          "conflict_penalty": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Conflict Penalty",
+            "type": "number"
+          },
+          "receptiveness_prior": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Receptiveness Prior",
+            "type": "number"
+          },
+          "window_fit": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Window Fit",
+            "type": "number"
+          }
+        },
+        "required": [
+          "window_fit",
+          "receptiveness_prior",
+          "conflict_penalty"
+        ],
+        "title": "TimingComponents",
+        "type": "object"
+      },
+      "TimingDecision": {
+        "additionalProperties": false,
+        "description": "``TimingDecision`` v1 (``timing_decisions``).\n\nThe receptiveness adjustment is MVP 4 (REQ-4.15-09); its hook is\n``receptiveness_applied``, false until then.",
+        "properties": {
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "components": {
+            "$ref": "#/components/schemas/TimingComponents"
+          },
+          "config_version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Config Version",
+            "type": "string"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "decision_id": {
+            "format": "uuid",
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "digest_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Digest Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TimingKind"
+          },
+          "latest_useful_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latest Useful At"
+          },
+          "reason_codes": {
+            "items": {
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Reason Codes",
+            "type": "array"
+          },
+          "receptiveness_applied": {
+            "default": false,
+            "title": "Receptiveness Applied",
+            "type": "boolean"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scheduled For"
+          },
+          "schema_version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "suppress_reason": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Suppress Reason"
+          },
+          "timing_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Timing Confidence",
+            "type": "number"
+          }
+        },
+        "required": [
+          "decision_id",
+          "candidate_id",
+          "kind",
+          "timing_confidence",
+          "components",
+          "reason_codes",
+          "decided_at",
+          "config_version"
+        ],
+        "title": "TimingDecision",
+        "type": "object"
+      },
+      "TimingKind": {
+        "description": "REQ-4.15-09.",
+        "enum": [
+          "deliver_now",
+          "schedule_at",
+          "bundle_into",
+          "in_app_only",
+          "suppress"
+        ],
+        "title": "TimingKind",
         "type": "string"
       },
       "TrustOut": {

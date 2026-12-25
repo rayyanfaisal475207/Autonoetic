@@ -11,7 +11,12 @@ from autonoetic_contracts.errors import (
     ProblemDetails,
     classify_http_status,
 )
-from autonoetic_contracts.events import EventEnvelope, EventType, event_idempotency_key
+from autonoetic_contracts.events import (
+    EVENT_SCHEMA_VERSION,
+    EventEnvelope,
+    EventType,
+    event_idempotency_key,
+)
 from autonoetic_contracts.sse import AnswerAbstained, RunStage, RunStatus, SseEvent
 
 USER = UUID("0190f5c9-0000-7000-8000-000000000001")
@@ -86,7 +91,7 @@ def _event(**overrides: object) -> EventEnvelope:
 def test_event_create_sets_idempotency_key() -> None:
     event = _event()
     assert event.idempotency_key == f"fact.version_created:{AGG}:7"
-    assert event.schema_version == "1.0"
+    assert event.schema_version == EVENT_SCHEMA_VERSION == "1.1"
 
 
 def test_event_rejects_wrong_idempotency_key() -> None:

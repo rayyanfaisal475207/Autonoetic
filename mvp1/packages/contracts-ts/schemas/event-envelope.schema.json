@@ -33,13 +33,21 @@
         "deletion.completed",
         "config.frozen",
         "conflict.opened",
-        "conflict.resolved"
+        "conflict.resolved",
+        "goal.created",
+        "plan.proposed",
+        "plan.session_decided",
+        "plan.status_changed",
+        "task.changed",
+        "notification.scheduled",
+        "notification.cancelled",
+        "notification.receipt"
       ],
       "title": "EventType",
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.6.0:event-envelope",
+  "$id": "urn:autonoetic:contracts:1.7.0:event-envelope",
   "additionalProperties": false,
   "properties": {
     "aggregate_id": {
@@ -121,7 +129,7 @@
       "type": "object"
     },
     "schema_version": {
-      "default": "1.0",
+      "default": "1.1",
       "title": "Schema Version",
       "type": "string"
     },

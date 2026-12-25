@@ -1,0 +1,354 @@
+{
+  "$defs": {
+    "ActionAffordance": {
+      "description": "REQ-4.15-05. Drafts write nothing to a provider; an external write is a separate\nconfirmed action (4.18, MVP 4).",
+      "enum": [
+        "none",
+        "open_brief",
+        "accept_plan",
+        "draft_calendar_event",
+        "draft_task"
+      ],
+      "title": "ActionAffordance",
+      "type": "string"
+    },
+    "CandidateField": {
+      "additionalProperties": false,
+      "description": "One natural-language field, filled only from the evidence package.",
+      "properties": {
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "text",
+        "evidence_ids"
+      ],
+      "title": "CandidateField",
+      "type": "object"
+    },
+    "CandidateType": {
+      "description": "The typed templates (main plan, *Suggestion generation*).",
+      "enum": [
+        "review_documents",
+        "prepare_brief",
+        "schedule_session",
+        "resolve_conflict",
+        "confirm_deadline",
+        "follow_up_commitment",
+        "read_catchup"
+      ],
+      "title": "CandidateType",
+      "type": "string"
+    },
+    "EvidencePackageStatus": {
+      "enum": [
+        "sufficient",
+        "partial",
+        "insufficient"
+      ],
+      "title": "EvidencePackageStatus",
+      "type": "string"
+    },
+    "InterventionComponents": {
+      "additionalProperties": false,
+      "description": "The terms of the intervention score P (REQ-4.15-06), each stored.",
+      "properties": {
+        "actionability": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Actionability",
+          "type": "number"
+        },
+        "context": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Context",
+          "type": "number"
+        },
+        "evidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Evidence",
+          "type": "number"
+        },
+        "impact": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Impact",
+          "type": "number"
+        },
+        "relevance": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Relevance",
+          "type": "number"
+        },
+        "urgency": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Urgency",
+          "type": "number"
+        },
+        "usefulness": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Usefulness",
+          "type": "number"
+        }
+      },
+      "required": [
+        "evidence",
+        "context",
+        "relevance",
+        "usefulness",
+        "actionability",
+        "urgency",
+        "impact"
+      ],
+      "title": "InterventionComponents",
+      "type": "object"
+    },
+    "SubjectKind": {
+      "description": "What a need, candidate or notification is about (``subject_refs``).",
+      "enum": [
+        "goal",
+        "milestone",
+        "task",
+        "plan",
+        "calendar_event",
+        "commitment",
+        "fact",
+        "project",
+        "source"
+      ],
+      "title": "SubjectKind",
+      "type": "string"
+    },
+    "SubjectRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SubjectKind"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "SubjectRef",
+      "type": "object"
+    },
+    "SuggestionCandidate": {
+      "additionalProperties": false,
+      "description": "``SuggestionCandidate`` v1 (``suggestion_candidates``).",
+      "properties": {
+        "action_affordance": {
+          "$ref": "#/$defs/ActionAffordance",
+          "default": "none"
+        },
+        "action_safety_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Action Safety Confidence",
+          "type": "number"
+        },
+        "action_target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SubjectRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "agent_run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Run Id"
+        },
+        "candidate_id": {
+          "format": "uuid",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "candidate_type": {
+          "$ref": "#/$defs/CandidateType"
+        },
+        "config_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Config Version",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "duplicate_risk": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Duplicate Risk",
+          "type": "number"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/CandidateField"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Fields",
+          "type": "array"
+        },
+        "losing_factors": {
+          "maxProperties": 20,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,63}$": {
+              "type": "number"
+            }
+          },
+          "title": "Losing Factors",
+          "type": "object"
+        },
+        "need_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Need Confidence",
+          "type": "number"
+        },
+        "need_id": {
+          "format": "uuid",
+          "title": "Need Id",
+          "type": "string"
+        },
+        "p_components": {
+          "$ref": "#/$defs/InterventionComponents"
+        },
+        "p_score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "P Score",
+          "type": "number"
+        },
+        "package_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Package Id"
+        },
+        "package_status": {
+          "$ref": "#/$defs/EvidencePackageStatus"
+        },
+        "rank": {
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "runner_up_of": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runner Up Of"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "need_id",
+        "candidate_type",
+        "fields",
+        "rank",
+        "p_score",
+        "p_components",
+        "need_confidence",
+        "duplicate_risk",
+        "action_safety_confidence",
+        "package_status",
+        "created_at",
+        "config_version"
+      ],
+      "title": "SuggestionCandidate",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:candidate-set",
+  "additionalProperties": false,
+  "description": "One need's candidates: 1 to 3, ranked 1..n, the runner-ups pointing at rank 1.",
+  "properties": {
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/SuggestionCandidate"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "need_id": {
+      "format": "uuid",
+      "title": "Need Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "need_id",
+    "candidates"
+  ],
+  "title": "CandidateSet",
+  "type": "object"
+}

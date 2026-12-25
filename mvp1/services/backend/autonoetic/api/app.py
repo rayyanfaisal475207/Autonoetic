@@ -1,7 +1,7 @@
 """FastAPI application entry point."""
 
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from fastapi import APIRouter, FastAPI, Response
@@ -39,6 +39,7 @@ from autonoetic.api.csrf import install_csrf_protection
 from autonoetic.api.errors import install_error_handlers
 from autonoetic.api.idempotency import install_idempotency
 from autonoetic.api.observability import install_observability
+from autonoetic.api.openapi_contracts import add_contract_components
 from autonoetic.api.rate_limits import RateLimitStore, store_from
 from autonoetic.api.security_headers import install_security_headers
 from autonoetic.calendar.service import CalendarRuntime
@@ -236,7 +237,20 @@ def create_app(
     install_csrf_protection(application)
     install_security_headers(application)  # also covers CSRF refusals
     install_observability(application)  # outermost: times and counts every response
+    install_contract_components(application)  # MVP 3 contracts in the client (M3-00)
     return application
+
+
+def install_contract_components(application: FastAPI) -> None:
+    """Add the shared MVP 3 contracts to the app's OpenAPI document (``openapi_contracts``)."""
+    routes_only = application.openapi
+
+    def openapi() -> dict[str, Any]:
+        if application.openapi_schema is None:
+            application.openapi_schema = add_contract_components(routes_only())
+        return application.openapi_schema
+
+    application.openapi = openapi  # type: ignore[method-assign]
 
 
 app = create_app()

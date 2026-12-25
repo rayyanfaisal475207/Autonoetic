@@ -1,0 +1,198 @@
+{
+  "$defs": {
+    "NeedComponents": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Entity Confidence",
+          "type": "number"
+        },
+        "evidence_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Evidence Confidence",
+          "type": "number"
+        },
+        "rule_strength": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Rule Strength",
+          "type": "number"
+        }
+      },
+      "required": [
+        "rule_strength",
+        "evidence_confidence",
+        "entity_confidence"
+      ],
+      "title": "NeedComponents",
+      "type": "object"
+    },
+    "NeedStatus": {
+      "enum": [
+        "detected",
+        "no_need",
+        "uncertain",
+        "resolved",
+        "expired"
+      ],
+      "title": "NeedStatus",
+      "type": "string"
+    },
+    "NeedType": {
+      "description": "REQ-4.15-01. MVP 1's v0 detector uses the first, second and sixth.",
+      "enum": [
+        "meeting_prep_due",
+        "deadline_at_risk",
+        "goal_stalled",
+        "missing_milestone",
+        "schedule_conflict",
+        "commitment_due",
+        "deadline_changed",
+        "catchup_due",
+        "contradiction_detected"
+      ],
+      "title": "NeedType",
+      "type": "string"
+    },
+    "SubjectKind": {
+      "description": "What a need, candidate or notification is about (``subject_refs``).",
+      "enum": [
+        "goal",
+        "milestone",
+        "task",
+        "plan",
+        "calendar_event",
+        "commitment",
+        "fact",
+        "project",
+        "source"
+      ],
+      "title": "SubjectKind",
+      "type": "string"
+    },
+    "SubjectRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SubjectKind"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "SubjectRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:need-prediction",
+  "additionalProperties": false,
+  "description": "``NeedPrediction`` v1 (``need_predictions``).",
+  "properties": {
+    "components": {
+      "$ref": "#/$defs/NeedComponents"
+    },
+    "config_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Config Version",
+      "type": "string"
+    },
+    "detected_at": {
+      "format": "date-time",
+      "title": "Detected At",
+      "type": "string"
+    },
+    "evidence_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "need_confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Need Confidence",
+      "type": "number"
+    },
+    "need_id": {
+      "format": "uuid",
+      "title": "Need Id",
+      "type": "string"
+    },
+    "need_type": {
+      "$ref": "#/$defs/NeedType"
+    },
+    "reason_codes": {
+      "items": {
+        "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+        "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Reason Codes",
+      "type": "array"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/NeedStatus"
+    },
+    "subject_refs": {
+      "items": {
+        "$ref": "#/$defs/SubjectRef"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Subject Refs",
+      "type": "array"
+    },
+    "valid_until": {
+      "format": "date-time",
+      "title": "Valid Until",
+      "type": "string"
+    }
+  },
+  "required": [
+    "need_id",
+    "need_type",
+    "subject_refs",
+    "need_confidence",
+    "components",
+    "reason_codes",
+    "status",
+    "detected_at",
+    "valid_until",
+    "config_version"
+  ],
+  "title": "NeedPrediction",
+  "type": "object"
+}

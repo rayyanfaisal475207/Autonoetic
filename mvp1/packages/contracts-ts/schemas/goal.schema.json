@@ -1,0 +1,167 @@
+{
+  "$defs": {
+    "GoalOrigin": {
+      "enum": [
+        "user",
+        "onboarding",
+        "extraction_confirmed"
+      ],
+      "title": "GoalOrigin",
+      "type": "string"
+    },
+    "GoalPriority": {
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ],
+      "title": "GoalPriority",
+      "type": "string"
+    },
+    "GoalStatus": {
+      "description": "REQ-4.13-01.",
+      "enum": [
+        "draft",
+        "active",
+        "paused",
+        "completed",
+        "changed",
+        "abandoned"
+      ],
+      "title": "GoalStatus",
+      "type": "string"
+    },
+    "GoalType": {
+      "enum": [
+        "one_off",
+        "recurring"
+      ],
+      "title": "GoalType",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:goal",
+  "additionalProperties": false,
+  "description": "``goals``: a user's goal and its completion condition (REQ-4.13-01, -02).",
+  "properties": {
+    "completion_condition": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completion Condition"
+    },
+    "completion_condition_confirmed": {
+      "default": false,
+      "title": "Completion Condition Confirmed",
+      "type": "boolean"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "evidence_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "goal_id": {
+      "format": "uuid",
+      "title": "Goal Id",
+      "type": "string"
+    },
+    "goal_type": {
+      "$ref": "#/$defs/GoalType",
+      "default": "one_off"
+    },
+    "origin": {
+      "$ref": "#/$defs/GoalOrigin"
+    },
+    "priority": {
+      "$ref": "#/$defs/GoalPriority",
+      "default": "normal"
+    },
+    "project_entity_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project Entity Id"
+    },
+    "row_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Row Version",
+      "type": "integer"
+    },
+    "status": {
+      "$ref": "#/$defs/GoalStatus",
+      "default": "draft"
+    },
+    "target_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Date"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "goal_id",
+    "title",
+    "origin",
+    "created_at",
+    "updated_at"
+  ],
+  "title": "Goal",
+  "type": "object"
+}

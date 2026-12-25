@@ -75,10 +75,8 @@ def _envelope(event_type: EventType, payload: dict[str, Any], version: int = 1) 
 def test_the_event_types_are_in_the_catalogue() -> None:
     assert EventType("conflict.opened") is EventType.CONFLICT_OPENED
     assert EventType("conflict.resolved") is EventType.CONFLICT_RESOLVED
-    assert {
-        EventType.CONFLICT_OPENED: ConflictOpenedPayload,
-        EventType.CONFLICT_RESOLVED: ConflictResolvedPayload,
-    } == EVENT_PAYLOADS
+    assert EVENT_PAYLOADS[EventType.CONFLICT_OPENED] is ConflictOpenedPayload
+    assert EVENT_PAYLOADS[EventType.CONFLICT_RESOLVED] is ConflictResolvedPayload
 
 
 def test_payloads_round_trip_through_the_envelope() -> None:

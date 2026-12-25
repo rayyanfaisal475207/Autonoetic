@@ -4,4 +4,4 @@ Generated JSON Schemas live in ``mvp1/packages/contracts-ts/schemas`` and must m
 models; CI fails on drift. See this package's README for the versioning rules.
 """
 
-CONTRACTS_VERSION = "1.6.0"
+CONTRACTS_VERSION = "1.7.0"

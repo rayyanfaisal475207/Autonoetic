@@ -34,7 +34,11 @@ from types import FrameType
 from typing import Any
 from uuid import UUID
 
-from autonoetic_contracts.events import EventEnvelope
+from autonoetic_contracts.events import (
+    EventEnvelope,
+    UnsupportedSchemaVersionError,
+    accept_event,
+)
 from celery import Celery
 from celery.signals import after_setup_logger, task_failure, worker_init
 from redis import Redis
@@ -185,13 +189,16 @@ celery_app.conf.update(
     name=TASK,
     bind=True,
     autoretry_for=(Exception,),
+    dont_autoretry_for=(UnsupportedSchemaVersionError,),
     retry_backoff=True,
     retry_backoff_max=64,
     retry_jitter=True,
     max_retries=5,
 )
 def handle_event(self: Any, envelope_json: str) -> list[str]:
-    return dispatch(worker_deps(), EventEnvelope.model_validate_json(envelope_json))
+    # N and N−1 accepted, an unknown major refused without retries (SDS 8.4, TC-QUAL-01).
+    event = accept_event(envelope_json)
+    return dispatch(worker_deps(), event)
 
 
 @celery_app.task(  # type: ignore[untyped-decorator]
@@ -228,13 +235,15 @@ def request_reconciliation(user_id: UUID) -> None:
     name=GRAPH_TASK,
     bind=True,
     autoretry_for=(Exception,),
+    dont_autoretry_for=(UnsupportedSchemaVersionError,),
     retry_backoff=True,
     retry_backoff_max=64,
     retry_jitter=True,
     max_retries=5,
 )
 def handle_graph_event(self: Any, envelope_json: str) -> list[str]:
-    return dispatch_graph(worker_deps(), EventEnvelope.model_validate_json(envelope_json))
+    event = accept_event(envelope_json)
+    return dispatch_graph(worker_deps(), event)
 
 
 @celery_app.task(  # type: ignore[untyped-decorator]
