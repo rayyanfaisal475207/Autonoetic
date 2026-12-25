@@ -1,0 +1,74 @@
+# MVP 3 — Running schedule
+
+This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are running, merged or queued, and what each queued module waits for. The work plan stays the plan. This file is the state.
+
+**Last updated:** 2026-12-26
+
+## 1. How modules run
+
+- **One session per module.** Each session runs in its own git worktree and branch, cut from `main`. It ends with a pull request that it does not merge. A module lands on `main` only after its checks pass and its diff is reviewed. Landing follows the same steps as MVP 2.
+- **At most three code sessions at once.** The limit is the laptop: 16 GB of RAM, 8 logical CPUs, and about 8.6 GB free on D:. A session's worktree, environments and test containers take about 0.5–1 GB of disk. A fourth session starts only when one of the three has merged.
+- **Each session has its own Postgres port.** The eval uses 15432; sessions get 15440 and up. A session removes its containers when it is done.
+- **Model lane A runs one model job at a time.** M3-21, M3-22 and M3-24 run in the coordinating session, not in module sessions.
+- **Commits** are made as rayyanfaisal475207, as Conventional Commits ending `Refs: MVP3 <module>`, with no AI attribution.
+
+## 2. Wave 1 (started 2026-12-26)
+
+| Module | State | Branch / PR |
+|---|---|---|
+| M3-00 Contracts and event catalogue | running | its own worktree |
+| M3-01 `proactivity` profile and scheduler | running | its own worktree |
+| M3-16 UX wireframes | running | its own worktree |
+| M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); the decision pages are queued | — |
+| M3-03 Google Contacts | queued: starts when a slot frees | — |
+| M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
+| M3-19 Datasets and gold | queued: its prerequisite, the gold fix, is merged | — |
+| M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
+| M3-22 Conflicts, subjects, briefs and answers | queued: lane A, after M3-21's first steps | — |
+| M3-24 PERF-03 next to the model | **blocked**: it needs the backend on the model host (OI-01) | — |
+
+The order for the next free slot is M3-19, then M3-03, then M3-04. M3-19 comes first because it is the largest module on the path to M3-20 and M3-25.
+
+## 3. Later waves: what each waits for
+
+A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a slot is free.
+
+| Wave | Module | Starts when merged | Notes |
+|---|---|---|---|
+| 2 | M3-02 Google Tasks | M3-00 | edits `mock-providers`, so it never runs beside M3-03 or M3-04 |
+| 2 | M3-05 Goals, milestones, checkpoints | M3-00 | critical path |
+| 2 | M3-10 Need Detector v1 | M3-00 | critical path |
+| 2 | M3-12 Timing Engine | M3-00, M3-01 | |
+| 2 | M3-07 Behaviour observation | M3-00, M3-01 | |
+| 2 | M3-20 Evaluation harness | M3-00, M3-19 | |
+| 3 | M3-06 Planning engine | M3-05 | critical path |
+| 3 | M3-11 Generator, ranker, gates | M3-10 | |
+| 3 | M3-15 Feedback handlers | M3-01, M3-12 | |
+| 4 | M3-08 Planning Agent | M3-06 | critical path |
+| 4 | M3-09 Drift and goal needs | M3-01, M3-06, M3-10 | |
+| 4 | M3-13 Notifications | M3-01, M3-11, M3-12 | |
+| 5 | M3-17 Web screens | M3-05, M3-07, M3-08, M3-13, M3-16 | |
+| 5 | M3-18 Briefing and commitments | M3-05, M3-10, M3-13 | |
+| 5 | M3-14 Email digest | M3-13 | cut first under BR-13 if time runs short |
+| 6 | M3-25 Held-out run | M3-07, M3-08, M3-09, M3-13, M3-18, M3-19, M3-20, M3-21, M3-22 | runs once on the held-out worlds |
+| 7 | M3-26 Proactivity Readiness | every other module | the gate |
+
+The wave 2 order, once M3-00 and M3-01 merge, is M3-05, M3-10, M3-12, then M3-07, M3-02 and M3-20.
+
+## 4. Decisions in force
+
+These are the plan's recommended defaults. They apply until the team decides otherwise (WORK_PLAN §7).
+
+| ID | Default used |
+|---|---|
+| M3-D1 | Two new VAL worlds with MVP 3 parts serve as the held-out check. The locked TEST worlds stay locked. |
+| M3-D2 | Module owners as proposed in WORK_PLAN §3. |
+| M3-D3 | Parallel sessions, with the Gate 4 carry-over (M3-21 to M3-24) beside MVP 3. BR-13 cuts happen only if SRS 6.8's triggers fire. |
+| M3-D4 | The defaults in WORK_PLAN §6.2. |
+| M3-D5 | Each Gate 4 decision is presented with its DEV number. Nothing is changed in the SRS until the team approves it. |
+
+## 5. Log
+
+| Date | Event |
+|---|---|
+| 2026-12-26 | Gate 4 closed (round 9 merged). Wave 1 started: M3-00, M3-01 and M3-16. |
