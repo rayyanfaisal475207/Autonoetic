@@ -161,8 +161,9 @@ class AnswerOptions:
     AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION, AUTONOETIC_INJECTION_SCAN,
     AUTONOETIC_ANSWER_UNSUPPORTED_CLAIMS, AUTONOETIC_ANSWER_PAST_FILTER,
     AUTONOETIC_ANSWER_RELEASE, AUTONOETIC_ANSWER_SUFFICIENCY_JUDGE,
-    AUTONOETIC_ANSWER_EVENT_BINDING, AUTONOETIC_ANSWER_ABSTAIN_RETRY). Recorded in every run's
-    configuration, so a result names the behaviour that produced it."""
+    AUTONOETIC_ANSWER_EVENT_BINDING, AUTONOETIC_ANSWER_ABSTAIN_RETRY,
+    AUTONOETIC_RETRIEVAL_KEYWORD_RANK). Recorded in every run's configuration, so a result
+    names the behaviour that produced it."""
 
     prompt_version: str = PROMPT_VERSION
     judge_prompt_version: str = grounding_judge.JUDGE_PROMPT_VERSION
@@ -173,6 +174,7 @@ class AnswerOptions:
     sufficiency_judge: str = "on"  # "off": the rules alone decide whether to generate
     event_binding: str = "dates"  # a "when" answer's date must be stated for its event; "off"
     abstain_retry: str = "judged"  # an abstention the judge contradicts is asked again; "off"
+    keyword_rank: str = "cover"  # keyword chunks by ts_rank_cd; "idf": rarer terms weigh more
 
     @classmethod
     def from_settings(cls, settings: Any) -> "AnswerOptions":
@@ -186,6 +188,7 @@ class AnswerOptions:
             sufficiency_judge=settings.answer_sufficiency_judge,
             event_binding=settings.answer_event_binding,
             abstain_retry=settings.answer_abstain_retry,
+            keyword_rank=settings.retrieval_keyword_rank,
         )
 
     def as_dict(self) -> dict[str, str]:
@@ -202,6 +205,8 @@ class AnswerOptions:
             out["event_binding"] = self.event_binding
         if self.abstain_retry != "off":
             out["abstain_retry"] = self.abstain_retry
+        if self.keyword_rank != "cover":
+            out["keyword_rank"] = self.keyword_rank
         return out
 
 
@@ -317,7 +322,7 @@ def _retrieve(
             lists = [
                 structured_facts(session, plan),
                 structured_events(session, plan),
-                keyword_chunks(session, plan),
+                keyword_chunks(session, plan, rank=deps.options.keyword_rank),
                 semantic_chunks(deps.vectors, deps.embedder, user_id, plan, session=session),
             ]
             if switches.graph:

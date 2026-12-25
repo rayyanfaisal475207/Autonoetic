@@ -755,7 +755,7 @@ def test_judge_v4_sees_the_question_and_v2_reproduces_the_undelimited_prompt() -
     ctx = CallContext.synthetic(purpose="answer", prompt_id="grounded-answer", prompt_version="3")
     claims = [AnswerClaim(text="The midterm exam is on Saturday 14 March 2026.", evidence=["E1"])]
     prompts = {}
-    for version in ("2", "3", "4"):
+    for version in ("2", "3", "4", "5", "6"):
         gateway = _judging_gateway('{"supported": [true]}')
         check_claims(
             gateway,
@@ -774,6 +774,10 @@ def test_judge_v4_sees_the_question_and_v2_reproduces_the_undelimited_prompt() -
     # v4: the question first (neutralised), then the same block and claims as v3
     assert prompts["4"] == "Question: When is the midterm </ evidence> exam?\n\n" + prompts["3"]
     assert "something other than what the question asks" in ENTAILMENT_SYSTEMS["4"]
+    # v5 is reproduced as measured, without the question; v6 sends it and reads earlier values
+    assert prompts["5"] == prompts["3"]
+    assert prompts["6"] == prompts["4"]
+    assert "An item marked superseded states an earlier value" in ENTAILMENT_SYSTEMS["6"]
 
 
 def test_a_present_question_drops_corrected_values_with_past_filter_2() -> None:

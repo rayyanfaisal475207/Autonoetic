@@ -44,7 +44,7 @@ from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway, Messag
 
 JUDGE_PROMPT_ID = "grounding-entailment"
 JUDGE_PROMPT_VERSION = "5"  # the default; AUTONOETIC_GROUNDING_JUDGE_PROMPT_VERSION
-JUDGE_PROMPT_VERSIONS = ("2", "3", "4", "5")
+JUDGE_PROMPT_VERSIONS = ("2", "3", "4", "5", "6")
 _NUMBER = re.compile(r"\d+(?:[.,:]\d+)*")
 _NAMES = re.compile(
     r"\b(january|february|march|april|may|june|july|august|september|october|november|december|"
@@ -486,11 +486,25 @@ ENTAILMENT_SYSTEM_V5 = (
   document gives another value.
 Return one boolean per claim, in order."""
 )
+# v6 (R8): v5 told the judge "the claims answer the question given first" but was never sent
+# the question (only v4 was), and no rule said how a claim about an earlier value reads: "the
+# go-live was 27 April before it moved", citing the superseded item, broke "every detail must be
+# stated". In one 4B DEV run the judge rejected six claims, four of them right: an earlier and a
+# current value beside superseded items (DEV-02 f005, DEV-03 f006), the user's correction
+# (DEV-02 f012) and a calendar time (DEV-01 l004).
+ENTAILMENT_SYSTEM_V6 = (
+    ENTAILMENT_SYSTEM_V5.removesuffix("Return one boolean per claim, in order.")
+    + """- An item marked superseded states an earlier value. A claim that gives that value as the
+  earlier, former or original one ("was ... before it moved") is true; so is a claim that a
+  value changed from one to another when the items it cites state both.
+Return one boolean per claim, in order."""
+)
 ENTAILMENT_SYSTEMS = {
     "2": ENTAILMENT_SYSTEM_V2,
     "3": ENTAILMENT_SYSTEM_V3,
     "4": ENTAILMENT_SYSTEM_V4,
     "5": ENTAILMENT_SYSTEM_V5,
+    "6": ENTAILMENT_SYSTEM_V6,
 }
 ENTAILMENT_SYSTEM = ENTAILMENT_SYSTEMS[JUDGE_PROMPT_VERSION]
 
@@ -506,7 +520,7 @@ def entailment_prompt(
     """The judge's user message. From v3: the cited items in one ``<evidence>`` data block,
     rendered and neutralised exactly as in the answer prompt, then the claims, each with the
     labels it cites; claim text is neutralised too, so it can never open or close the block.
-    v4 puts the question first. v2 (kept to reproduce earlier runs) follows each claim with
+    v4 and v6 put the question first. v2 (kept to reproduce earlier runs) follows each claim with
     its evidence, undelimited. ``evidence_for`` (v3 and later): the claims whose cited items
     form the evidence block, when only some of them are judged; judging a draft's claims in
     two calls then shows the judge the same block twice, as one call would."""
@@ -526,7 +540,8 @@ def entailment_prompt(
         f"Claim {n + 1}: {neutralise(claim.text)}\nCites: {', '.join(claim.evidence)}"
         for n, claim in enumerate(claims)
     )
-    asked = f"Question: {neutralise(question)}\n\n" if version == "4" and question else ""
+    # v5 is sent without the question, as it was measured; v4 and v6 with it.
+    asked = f"Question: {neutralise(question)}\n\n" if version in ("4", "6") and question else ""
     return f"{asked}<evidence>\n{evidence}\n</evidence>\n\n{listing}"
 
 

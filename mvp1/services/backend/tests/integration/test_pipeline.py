@@ -194,6 +194,40 @@ def test_keyword_index_finds_chunks_for_the_tenant_only(
     assert pipe.collection(tenant) != pipe.collection(other)
 
 
+def test_idf_keyword_rank_lets_rarer_words_outrank_a_repeated_name(
+    pipe: Pipeline, tenant: Tenant, database: Database
+) -> None:
+    """``keyword_rank`` "idf" (R8): a project name the question repeats from many chunks no
+    longer outranks the one chunk with the rarer words asked about. Made-up text; the failure
+    class is DEV-03 l008's (the consent form never names the dissertation)."""
+    from autonoetic.retrieval.query import plan_query
+    from autonoetic.retrieval.retrievers import keyword_chunks
+
+    name = "Harbor booking app: a shared ferry planner"
+    notes = [
+        f"{name}\n\n{name} sprint notes: the {name} backlog is groomed on Mondays.",
+        f"{name}\n\nRisks for the {name}: the payment provider may slip.",
+        f"{name}\n\nThe {name} demo is in the main hall.",
+        "Rider Survey Consent\n\nSigned forms are kept for two years. Study contact: Dr. Lina Park.",
+    ]
+    for i, body in enumerate(notes):
+        upload_document(
+            pipe.db.app, pipe.objects, pipe.ctx(tenant), body.encode(), f"n{i}.txt", now=START
+        )
+    pipe.drain()
+    plan = plan_query(
+        f"Who is the rider survey contact for {name}?", now=START, timezone="Asia/Karachi"
+    )
+    with tenant_transaction(database.app, tenant.user_id) as session:
+        consent = session.execute(
+            text("SELECT id FROM chunks WHERE text LIKE '%Rider Survey%'")
+        ).scalar_one()
+        cover = [c.id for c in keyword_chunks(session, plan)]
+        idf = [c.id for c in keyword_chunks(session, plan, rank="idf")]
+    assert idf[0] == consent and cover.index(consent) > 0
+    assert sorted(map(str, idf)) == sorted(map(str, cover))  # the same chunks, reordered
+
+
 def test_roman_urdu_uses_the_simple_dictionary(pipe: Pipeline, tenant: Tenant) -> None:
     upload_document(pipe.db.app, pipe.objects, pipe.ctx(tenant), f.TXT_UTF16, "ur.txt", now=START)
     pipe.drain()

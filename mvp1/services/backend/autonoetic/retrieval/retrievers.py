@@ -47,7 +47,17 @@ def _overlap(terms: set[str], value: str) -> int:
     return len(terms & set(terms_of(value)))
 
 
-def keyword_chunks(session: Session, plan: QueryPlan, k: int = 20) -> list[Candidate]:
+def keyword_chunks(
+    session: Session, plan: QueryPlan, k: int = 20, *, rank: str = "cover"
+) -> list[Candidate]:
+    """Chunks holding any of the question's terms, best first.
+
+    ``rank`` "cover" orders them by ``ts_rank_cd`` over all the terms, which counts every term
+    alike. "idf" (R8) weights each term by how rare it is among the user's chunks (BM25's
+    inverse document frequency) and orders by the sum over the terms a chunk holds, then by
+    ``ts_rank_cd``: a long name the question repeats from many chunks ("MSc dissertation:
+    forecasting late deliveries") no longer outranks the one chunk that holds the rarer words
+    asked about ("driver survey contact")."""
     if not plan.terms:
         return []
     params: dict[str, Any] = {"k": k}
@@ -56,6 +66,24 @@ def keyword_chunks(session: Session, plan: QueryPlan, k: int = 20) -> list[Candi
         params[f"t{i}"] = term
         parts.append(f"plainto_tsquery('english', :t{i}) || plainto_tsquery('simple', :t{i})")
     query = " || ".join(parts)
+    if rank == "idf":
+        terms = ", ".join(f"({i}, {part})" for i, part in enumerate(parts))
+        sql = (
+            f"WITH t(i, query) AS (VALUES {terms}),"  # noqa: S608 - placeholders only
+            " n AS (SELECT count(*)::float AS total FROM chunks),"
+            " df AS (SELECT t.i, t.query, count(c.id)::float AS hits FROM t"
+            " LEFT JOIN chunks c ON c.tsv @@ t.query GROUP BY t.i, t.query),"
+            " w AS (SELECT df.query, ln(1 + (n.total - df.hits + 0.5) / (df.hits + 0.5)) AS idf"
+            " FROM df, n)"
+            " SELECT c.id, sum(w.idf) AS weight,"
+            f" ts_rank_cd(c.tsv, {query}) AS rank"
+            " FROM chunks c JOIN document_versions v ON v.id = c.document_version_id"
+            " JOIN w ON c.tsv @@ w.query"
+            " GROUP BY c.id, v.created_at"
+            f" ORDER BY weight DESC, rank DESC, {_TIE_ORDER} LIMIT :k"
+        )
+        rows = session.execute(text(sql), params).all()
+        return [Candidate("chunk", r[0], "keyword", i + 1) for i, r in enumerate(rows)]
     rows = session.execute(
         text(
             f"SELECT c.id, ts_rank_cd(c.tsv, q.query) AS rank FROM chunks c"  # noqa: S608 - placeholders only

@@ -237,7 +237,7 @@ class Settings(BaseSettings):
     #   those are; grounding checks the new claims as any other. "off": the abstention stands.
     #   A model that abstains by itself (qwen3.5:9b did in 31 DEV answers, 4B in none) needs it.
     answer_prompt_version: Literal["2", "3", "4"] = "2"
-    grounding_judge_prompt_version: Literal["2", "3", "4", "5"] = "5"
+    grounding_judge_prompt_version: Literal["2", "3", "4", "5", "6"] = "5"
     injection_scan: Literal["email", "all"] = "all"
     answer_unsupported_claims: Literal["regenerate", "drop"] = "drop"
     answer_past_filter: Literal["1", "2", "3"] = "3"
@@ -245,6 +245,10 @@ class Settings(BaseSettings):
     answer_sufficiency_judge: Literal["on", "off"] = "on"
     answer_event_binding: Literal["off", "dates"] = "dates"
     answer_abstain_retry: Literal["off", "judged"] = "judged"
+    # Keyword retrieval rank (R8): "cover" is ts_rank_cd over all the question's terms; "idf"
+    # weights each term by its rarity among the user's chunks, so a name repeated in many
+    # chunks does not drown the rarer words asked about.
+    retrieval_keyword_rank: Literal["cover", "idf"] = "cover"
     # Extraction prompt (M9): "2" is the MVP 1 prompt; "3" adds the DS2 annotation rules
     # (role cue words, what is not a claim, whole values) and a second example; "4" also asks
     # for every stated date first (v3 lost dates). Prompts 3 and 4 write more claims: their
