@@ -33,13 +33,13 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 
 | Module | State | Branch / PR |
 |---|---|---|
-| M3-00 Contracts and event catalogue | running | its own worktree |
-| M3-01 `proactivity` profile and scheduler | running | its own worktree |
-| M3-16 UX wireframes | PR #83, landing with #84 (draft for review by both members); told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
+| M3-00 Contracts and event catalogue | **done**: contracts 1.7.0 (goals, plans, behaviour, needs, suggestions, timing, notifications, event envelope 1.1, TC-QUAL-01); landing with M3-01. Contracts are a sensitive path: Zarsham to review after landing | PR #85 |
+| M3-01 `proactivity` profile and scheduler | **done**: migration 0038 `scheduled_jobs`, DST-aware runs, `maintenance` queue, `/healthz` and `/readyz`, `proactivity` profile; schedule values the SRS does not give are marked proposed. Landing with M3-00 | PR #86 |
+| M3-16 UX wireframes | **merged** (`f355d96`): PR #83, landed with #84 (draft for review by both members); told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
 | M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); decision pages drafted in [decisions/M3-23.md](decisions/M3-23.md), for the team | this branch |
 | M3-03 Google Contacts | queued: starts when a slot frees | — |
 | M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
-| M3-19 Datasets and gold | queued for the next free slot; its prerequisite, the gold fix, is merged. Builds the two new VAL worlds (M3-D1, decided) | — |
+| M3-19 Datasets and gold | ready to start (a session card is up); its prerequisite, the gold fix, is merged. Builds the two new VAL worlds (M3-D1, decided) | — |
 | M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
 | M3-22 Conflicts, subjects, briefs and answers | queued: lane A, after M3-21's first steps | — |
 | M3-24 PERF-03 next to the model | **blocked**: it needs the backend on the model host (OI-01) | — |
@@ -91,5 +91,6 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | Date | Event |
 |---|---|
 | 2026-12-26 | Gate 4 closed (round 9 merged). Wave 1 started: M3-00, M3-01 and M3-16. |
+| 2026-12-26 | M3-16 merged with PR #84 (`f355d96`). M3-00 (PR #85) and M3-01 (PR #86) done, every check green; both land together on one branch, merged with main without conflicts (backend unit 786 passed, schemas and OpenAPI unchanged after the merge). Wave 2 opens when they land. |
 | 2026-12-26 | Rayyan asked for: 4B kept; the worlds checked for faults; the connections every world needs built; Neo4j used for its purpose. Added `audit-gold`, which all five worlds pass. Wrote the rules in §1.1. |
 | 2026-12-26 | Rayyan approved waves 2 to 5 and the later waves, decided M3-D1 (two new VAL worlds), and asked that the MVP 3 screens follow Zarsham's MVP 2 redesign. RAM was 0.9 GB free with three sessions running, so M3-19 waits for a free slot. |
