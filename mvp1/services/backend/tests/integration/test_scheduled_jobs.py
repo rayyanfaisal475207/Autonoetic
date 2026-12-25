@@ -49,7 +49,14 @@ from autonoetic.scheduling.jobs import (
 from autonoetic.scheduling.registry import JobContext, JobRegistry
 from autonoetic.scheduling.scheduler import JobScheduler
 from autonoetic.workers.runtime import MAINTENANCE_QUEUE, send_job_run
-from tests.integration.helpers import START, Database, Tenant, make_tenant, owner_rows
+from tests.integration.helpers import (
+    PASSWORD,
+    START,
+    Database,
+    Tenant,
+    make_tenant,
+    owner_rows,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -158,6 +165,24 @@ def test_a_zone_change_moves_local_times(database: Database, tenant: Tenant) -> 
     assert {j.time_zone for j in jobs.values()} == {NEW_YORK}
     # 04:15 EST on 5 January: the briefing is at 08:00 EST the same day.
     assert jobs["daily_briefing"].next_run_at == utc(2026, 1, 5, 13)
+
+
+def test_a_zone_change_through_the_profile_moves_local_times_at_once(
+    database: Database, tenant: Tenant
+) -> None:
+    scheduler(database, [tenant], send=lambda d: None).provision(START)
+    app = create_app(Settings(environment="test"), engine=database.app, clock=SimulatedClock(START))
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/v1/auth/login", json={"email": tenant.email, "password": PASSWORD}
+        )
+        assert login.status_code == 204
+        response = client.patch("/api/v1/profile", json={"timezone": NEW_YORK})
+        assert response.status_code == 200, response.text
+    jobs = jobs_of(database, tenant)
+    assert {j.time_zone for j in jobs.values()} == {NEW_YORK}  # no wait for provisioning
+    assert jobs["daily_briefing"].next_run_at == utc(2026, 1, 5, 13)  # 08:00 EST
+    assert jobs["weekly_planning"].next_run_at == utc(2026, 1, 11, 23)  # Sunday 18:00 EST
 
 
 def test_set_schedule_and_a_manual_run(database: Database, tenant: Tenant) -> None:
