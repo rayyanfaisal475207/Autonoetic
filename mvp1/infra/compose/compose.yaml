@@ -5,6 +5,10 @@
 #                          calendar sync scheduler (MVP1 7)
 #   --profile world-model  memory + Neo4j 5 Community (MVP2 3), the derived graph store; the
 #                          API and worker use it only when AUTONOETIC_GRAPH_ENABLED=true
+#   --profile proactivity  world-model + the maintenance worker (MVP3 M3-01, SRS Table 6):
+#                          durable per-user scheduled jobs claimed by the scheduler every 60 s
+#                          and run from Celery queue "maintenance"; health checks on the API
+#                          (/healthz, /readyz) and the scheduler (its heartbeat)
 #   --profile observability Prometheus and Grafana (MC6); start it with "memory" so there is
 #                          something to scrape: --profile memory --profile observability
 # Later profiles add services here as their epics start.
@@ -84,7 +88,7 @@ x-graph-env: &graph-env
 services:
   postgres:
     image: postgres:16-alpine
-    profiles: ["foundation", "memory", "world-model"]
+    profiles: ["foundation", "memory", "world-model", "proactivity"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-autonoetic}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in mvp1/.env}
@@ -98,7 +102,7 @@ services:
 
   redis:
     image: redis:7
-    profiles: ["foundation", "memory", "world-model"]
+    profiles: ["foundation", "memory", "world-model", "proactivity"]
     command: ["redis-server", "--appendonly", "no"]
     ports: ["127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"]
 
@@ -107,7 +111,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["foundation", "memory", "world-model"]
+    profiles: ["foundation", "memory", "world-model", "proactivity"]
     command: ["/app/.venv/bin/python", "-m", "autonoetic.db.bootstrap"]
     environment:
       AUTONOETIC_OWNER_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autonoetic}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
@@ -124,7 +128,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["foundation", "memory", "world-model"]
+    profiles: ["foundation", "memory", "world-model", "proactivity"]
     environment:
       AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
       AUTONOETIC_ALLOW_REAL_DATA: ${AUTONOETIC_ALLOW_REAL_DATA:-false}
@@ -136,6 +140,13 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]  # reach a mock provider on the host
     volumes: ["objects:/data/objects"]  # uploaded documents (ADR 003: filesystem object store)
     ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
+    # Liveness only (/healthz); /readyz reports the database, Redis and the scheduler.
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
@@ -148,7 +159,7 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         AUTONOETIC_API_ORIGIN: http://api:8000
-    profiles: ["foundation", "memory", "world-model"]
+    profiles: ["foundation", "memory", "world-model", "proactivity"]
     ports: ["127.0.0.1:${WEB_HOST_PORT:-3000}:3000"]
     environment:
       # Read at run time by src/proxy.ts: HSTS is sent outside local and test.
@@ -159,7 +170,7 @@ services:
   # Derived vector index (rebuildable from PostgreSQL). Telemetry off.
   chroma:
     image: chromadb/chroma:1.5.9
-    profiles: ["memory", "world-model"]
+    profiles: ["memory", "world-model", "proactivity"]
     environment:
       ANONYMIZED_TELEMETRY: "FALSE"
       IS_PERSISTENT: "TRUE"
@@ -175,7 +186,7 @@ services:
   neo4j:
     # Pinned by digest (multi-arch index) and scanned in CI with the project images (SEC-14).
     image: neo4j:5.26.35-community-ubi10@sha256:2f1ba7b2ae6a443b337d1bb2667f2d508972b051d8545bd43232be25e51b924c
-    profiles: ["world-model"]
+    profiles: ["world-model", "proactivity"]
     entrypoint:
       - tini
       - -g
@@ -201,14 +212,15 @@ services:
       retries: 10
 
   # Celery worker: parses documents, projects chunks, deletes, and syncs Google Calendar
-  # (consumers of outbox events).
+  # (consumers of outbox events, queue "celery"); also runs scheduled job runs (queue
+  # "maintenance", MVP3 M3-01), so they are run in every profile with a scheduler.
   # Connects as autonoetic_sync (app_rw + connector_rw); RLS uses each event's user.
   worker:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["memory", "world-model"]
-    command: ["/app/.venv/bin/celery", "-A", "autonoetic.workers.runtime", "worker", "--loglevel=info", "--concurrency=2"]
+    profiles: ["memory", "world-model", "proactivity"]
+    command: ["/app/.venv/bin/celery", "-A", "autonoetic.workers.runtime", "worker", "-Q", "celery,maintenance", "--loglevel=info", "--concurrency=2"]
     environment:
       AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
       # Metrics from the prefork children, merged and served by the parent on :9101 (MC6).
@@ -238,8 +250,33 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["world-model"]
+    profiles: ["world-model", "proactivity"]
     command: ["/app/.venv/bin/celery", "-A", "autonoetic.workers.runtime", "worker", "-Q", "graph", "--hostname=graph@%h", "--loglevel=info", "--concurrency=1"]
+    environment:
+      AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
+      AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
+      AUTONOETIC_REDIS_URL: redis://redis:6379/0
+      AUTONOETIC_CHROMA_URL: http://chroma:8000
+      AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
+      <<: [*google-env, *model-env, *graph-env]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["objects:/data/objects"]
+    tmpfs: ["/tmp/prometheus:mode=1777"]  # mode stated: see the worker
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  # Maintenance worker (MVP3 M3-01; the plan's worker-maint, SRS Table 6 "scheduler and
+  # maintenance workers, notification processing"): Celery queue "maintenance" only, one at a
+  # time. Each run is a row in PostgreSQL (scheduled_job_runs); a message lost with Redis or
+  # with a worker is sent again by the scheduler, and a run is never started twice.
+  maintenance-worker:
+    build:
+      context: ../..
+      dockerfile: services/backend/Dockerfile
+    profiles: ["proactivity"]
+    command: ["/app/.venv/bin/celery", "-A", "autonoetic.workers.runtime", "worker", "-Q", "maintenance", "--hostname=maint@%h", "--loglevel=info", "--concurrency=1"]
     environment:
       AUTONOETIC_ENVIRONMENT: ${AUTONOETIC_ENVIRONMENT:-local}
       PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
@@ -261,7 +298,7 @@ services:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["memory", "world-model"]
+    profiles: ["memory", "world-model", "proactivity"]
     command: ["/app/.venv/bin/python", "-m", "autonoetic.workers.runtime", "relay"]
     environment:
       AUTONOETIC_RELAY_DATABASE_URL: postgresql+psycopg://autonoetic_relay:${AUTONOETIC_RELAY_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
@@ -273,12 +310,14 @@ services:
 
   # Calendar sync scheduler (A5): every 30 s claims due 15-minute polls and hourly
   # reconciliations (claim_due_syncs, sync role only) and requests them through the outbox;
-  # once a night it requests each user's derived-store reconciliation (MVP2 3).
+  # once a night it requests each user's derived-store reconciliation (MVP2 3). Every 60 s it
+  # claims the due per-user scheduled jobs (claim_due_jobs, SKIP LOCKED; MVP3 M3-01) and
+  # sends their runs to queue "maintenance"; its heartbeat is its health check and /readyz's.
   scheduler:
     build:
       context: ../..
       dockerfile: services/backend/Dockerfile
-    profiles: ["memory", "world-model"]
+    profiles: ["memory", "world-model", "proactivity"]
     command: ["/app/.venv/bin/python", "-m", "autonoetic.workers.runtime", "scheduler"]
     environment:
       AUTONOETIC_SYNC_DATABASE_URL: postgresql+psycopg://autonoetic_sync:${AUTONOETIC_SYNC_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-autonoetic}
@@ -289,6 +328,15 @@ services:
       # With the graph on, every poll requests a drain for each user with a graph backlog
       # (projection_pending_users, sync role only) and sets the backlog gauge.
       AUTONOETIC_GRAPH_ENABLED: ${AUTONOETIC_GRAPH_ENABLED:-false}
+      # Scheduled jobs (MVP3 M3-01); the schedules are config/scheduling/schedules-v1.yaml.
+      AUTONOETIC_SCHEDULED_JOBS_ENABLED: ${AUTONOETIC_SCHEDULED_JOBS_ENABLED:-true}
+    # Healthy while this container's scheduler beat within heartbeat_stale_s (180 s).
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-m", "autonoetic.scheduling.status"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
     depends_on:
       migrate: { condition: service_completed_successfully }
 

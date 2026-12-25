@@ -8,6 +8,7 @@ login roles with random passwords. Tests then connect exactly as the services do
 
 import os
 import secrets
+import time
 from collections.abc import Iterator
 
 import pytest
@@ -161,3 +162,37 @@ def graph(neo4j_server: Neo4jServer) -> Iterator[GraphRepository]:
         yield repository
     finally:
         repository.close()
+
+
+REDIS_IMAGE = "redis:7"
+
+
+@pytest.fixture(scope="session")
+def redis_url() -> Iterator[str]:
+    """A Redis server: ``AUTONOETIC_TEST_REDIS_URL`` or a throwaway container."""
+    configured = os.environ.get("AUTONOETIC_TEST_REDIS_URL")
+    if configured:
+        yield configured
+        return
+    os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
+    from redis import Redis
+    from redis.exceptions import ConnectionError as RedisConnectionError
+    from testcontainers.core.container import DockerContainer
+
+    container = DockerContainer(REDIS_IMAGE).with_exposed_ports(6379)
+    container.start()
+    try:
+        url = f"redis://{container.get_container_host_ip()}:{container.get_exposed_port(6379)}/0"
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                if Redis.from_url(url).ping():
+                    break
+            except RedisConnectionError:
+                pass
+            if time.monotonic() > deadline:
+                raise RuntimeError("Redis did not start")
+            time.sleep(0.3)
+        yield url
+    finally:
+        container.stop()

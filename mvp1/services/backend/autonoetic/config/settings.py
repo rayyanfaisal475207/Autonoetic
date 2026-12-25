@@ -194,6 +194,10 @@ class Settings(BaseSettings):
     # Nightly reconciliation of the derived stores (REQ-4.8-10, MVP2 3): the scheduler
     # requests one per user at this UTC hour, listing them with sync_user_ids() (0032).
     reconcile_nightly_hour_utc: int = Field(default=2, ge=0, le=23)
+    # Durable per-user scheduled jobs (MVP3 M3-01): the scheduler claims due jobs every 60 s
+    # and sends their runs to queue "maintenance". The schedules themselves are versioned
+    # configuration, config/scheduling/schedules-v1.yaml (AUTONOETIC_SCHEDULING_CONFIG).
+    scheduled_jobs_enabled: bool = True
     # "ollama" (POST /api/embed), "openai" (an OpenAI-compatible /embeddings, e.g. Gemini),
     # or "http" (Hugging Face text-embeddings-inference). "openai" sends text off the machine,
     # so it is refused while real data is allowed.

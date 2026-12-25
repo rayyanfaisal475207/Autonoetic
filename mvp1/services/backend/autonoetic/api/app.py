@@ -10,6 +10,7 @@ from sqlalchemy import Engine
 
 from autonoetic import __version__
 from autonoetic.answers.service import AnswerDeps, AnswerOptions
+from autonoetic.api import health as health_routes
 from autonoetic.api import (
     routes_auth,
     routes_briefs,
@@ -198,6 +199,9 @@ def create_app(
         return HealthResponse(status="ok", version=__version__, environment=resolved.environment)
 
     application.include_router(health_router)
+    # Liveness and readiness at the root (TC-QUAL-06; MVP3 M3-01). Tests replace the ping.
+    application.state.redis_ping = health_routes.redis_ping_from(resolved.redis_url)
+    application.include_router(health_routes.router)
 
     @application.get("/metrics", include_in_schema=False)
     def metrics() -> Response:

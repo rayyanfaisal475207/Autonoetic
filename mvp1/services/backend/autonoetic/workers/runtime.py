@@ -1,8 +1,13 @@
 """Celery app, worker dependencies from settings, and the outbox relay process.
 
-* Worker (in Docker; Celery does not support Windows natively)::
+* Worker (in Docker; Celery does not support Windows natively). Queues ``celery`` (outbox
+  events) and ``maintenance`` (scheduled job runs, MVP3 M3-01)::
 
-      celery -A autonoetic.workers.runtime worker --loglevel=info --concurrency=2
+      celery -A autonoetic.workers.runtime worker -Q celery,maintenance --concurrency=2
+
+* Maintenance worker (the ``proactivity`` profile, MVP3 M3-01): scheduled job runs only::
+
+      celery -A autonoetic.workers.runtime worker -Q maintenance --loglevel=info --concurrency=1
 
 * Graph worker (MVP2 3; queue ``graph``: graph-relevant events and backlog drains)::
 
@@ -14,18 +19,21 @@
 
 * Scheduler (claims due polls and reconciliations, A5; when push is on, push channels due
   for renewal, MVP2 11; once a night, one derived-store reconciliation per user, MVP2 3;
-  with the graph on, a drain for each user with a graph backlog, MVP2 3)::
+  with the graph on, a drain for each user with a graph backlog, MVP2 3; every 60 s, the due
+  per-user scheduled jobs, sent to queue ``maintenance``, MVP3 M3-01)::
 
       python -m autonoetic.workers.runtime scheduler
 
-Durable state lives in PostgreSQL (outbox, offsets), so losing Redis loses no work: unpublished
-or unacknowledged events are published again.
+Durable state lives in PostgreSQL (outbox, offsets, scheduled job runs), so losing Redis loses
+no work: unpublished or unacknowledged events are published again, and a scheduled run that
+was sent but not started is sent again.
 """
 
 import argparse
 import contextlib
 import logging
 import signal
+import threading
 import time
 from collections.abc import Callable
 from functools import cache
@@ -83,6 +91,12 @@ from autonoetic.projection.nightly import (
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
 from autonoetic.push.channels import PushConfig, claim_and_request_renewals
+from autonoetic.scheduling.config import default_config as scheduling_config
+from autonoetic.scheduling.handlers import default_registry
+from autonoetic.scheduling.jobs import Dispatch, execute_run
+from autonoetic.scheduling.registry import JobRegistry
+from autonoetic.scheduling.scheduler import JobScheduler, sync_user_ids
+from autonoetic.scheduling.status import instance_name
 from autonoetic.workers.dispatch import GRAPH_EVENTS, WorkerDeps, dispatch, dispatch_graph
 
 TASK = "autonoetic.handle_event"
@@ -93,6 +107,11 @@ GRAPH_TASK = "autonoetic.handle_graph_event"
 GRAPH_DRAIN_TASK = "autonoetic.drain_graph"
 GRAPH_QUEUE = "graph"
 BRIEF_TASK = "autonoetic.pregenerate_briefs"  # background meeting briefs (MVP2 8)
+# Scheduled job runs (MVP3 M3-01): the queue of the proactivity profile's maintenance worker,
+# also consumed by the main worker. The run rows in PostgreSQL are the record; a message here
+# is only a copy, sent again by the scheduler when it is lost.
+JOB_TASK = "autonoetic.run_scheduled_job"
+MAINTENANCE_QUEUE = "maintenance"
 
 
 def make_embedder(settings: Settings) -> Embedder:
@@ -167,6 +186,8 @@ def _count_dead_letter(sender: Any = None, args: Any = None, **_: Any) -> None:
         event_type = "drain_graph"
     elif getattr(sender, "name", None) == BRIEF_TASK:
         event_type = "pregenerate_briefs"
+    elif getattr(sender, "name", None) == JOB_TASK:
+        event_type = "scheduled_job"
     elif getattr(sender, "name", None) in (TASK, GRAPH_TASK) and args:
         with contextlib.suppress(ValueError):
             event_type = EventEnvelope.model_validate_json(args[0]).event_type.value
@@ -181,7 +202,11 @@ celery_app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     broker_connection_retry_on_startup=True,
-    task_routes={GRAPH_TASK: {"queue": GRAPH_QUEUE}, GRAPH_DRAIN_TASK: {"queue": GRAPH_QUEUE}},
+    task_routes={
+        GRAPH_TASK: {"queue": GRAPH_QUEUE},
+        GRAPH_DRAIN_TASK: {"queue": GRAPH_QUEUE},
+        JOB_TASK: {"queue": MAINTENANCE_QUEUE},
+    },
 )
 
 
@@ -288,6 +313,43 @@ def pregenerate_briefs_task(self: Any, user_id: str) -> list[str]:
     return [str(b) for b in made]
 
 
+@cache
+def job_registry() -> JobRegistry:
+    return default_registry()
+
+
+@celery_app.task(name=JOB_TASK, bind=True)  # type: ignore[untyped-decorator]
+def run_scheduled_job(self: Any, user_id: str, run_id: str) -> str:
+    """One scheduled job run, at most one attempt at a time. No Celery retries: a failed
+    attempt goes back to ``queued`` in PostgreSQL and the scheduler sends it again."""
+    deps = worker_deps()
+    return execute_run(
+        deps.engine,
+        job_registry(),
+        deps.clock,
+        scheduling_config(),
+        user_id=UUID(user_id),
+        run_id=UUID(run_id),
+    )
+
+
+def send_job_run(send_task: Any) -> Callable[[Dispatch], None]:
+    def send(item: Dispatch) -> None:
+        send_task(JOB_TASK, args=[str(item.user_id), str(item.run_id)], queue=MAINTENANCE_QUEUE)
+
+    return send
+
+
+def job_scheduler_from(engine: Engine, send_task: Any) -> JobScheduler:
+    return JobScheduler(
+        engine=engine,
+        config=scheduling_config(),
+        send=send_job_run(send_task),
+        instance=instance_name(),
+        user_ids=lambda: sync_user_ids(engine),
+    )
+
+
 def request_briefs(user_id: UUID) -> None:
     celery_app.send_task(BRIEF_TASK, args=[str(user_id)])
 
@@ -330,7 +392,7 @@ def observe_outbox(engine: Any, *, now: Any, redis: Redis | None = None) -> None
     OUTBOX_BACKLOG.set(count)
     OUTBOX_OLDEST_SECONDS.set(max((now - oldest).total_seconds(), 0.0) if oldest else 0.0)
     if redis is not None:
-        for queue in (QUEUE, GRAPH_QUEUE):
+        for queue in (QUEUE, GRAPH_QUEUE, MAINTENANCE_QUEUE):
             QUEUE_DEPTH.labels(queue).set(int(redis.llen(queue)))
 
 
@@ -370,15 +432,23 @@ def run_scheduler(poll_s: float = 30.0) -> None:
         else None
     )
     briefs = BriefSchedule(SyncUserDirectory(engine).user_ids, request_briefs)
-    stopping = False
+    jobs = (
+        job_scheduler_from(engine, celery_app.send_task)
+        if settings.scheduled_jobs_enabled
+        else None
+    )
+    # An event, not a flag: a stop wakes the wait at once, so the heartbeat is removed before
+    # Docker's stop timeout (10 s) ends the process.
+    stopping = threading.Event()
 
     def stop(_signum: int, _frame: FrameType | None) -> None:
-        nonlocal stopping
-        stopping = True
+        stopping.set()
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
-    while not stopping:
+    while not stopping.is_set():
+        if jobs is not None:
+            jobs.tick(system_clock.now())  # never raises: failures go in the heartbeat
         claim_and_request(engine, now=system_clock.now())
         try:
             briefs.tick(system_clock.now())  # background briefs, hourly (MVP2 8)
@@ -404,7 +474,9 @@ def run_scheduler(poll_s: float = 30.0) -> None:
                 logging.getLogger(__name__).warning(
                     "push renewal scan failed: %s", type(exc).__name__
                 )
-        time.sleep(poll_s)
+        stopping.wait(poll_s)
+    if jobs is not None:
+        jobs.stop()
 
 
 def main() -> int:

@@ -1,0 +1,83 @@
+# Scheduled jobs v1 (MVP3 M3-01; SRS Table 6 `proactivity` profile, REQ-4.16-04, OTH-08).
+#
+# Every value is provisional (P) unless the SRS gives it: calibrated with the modules that own
+# each job and frozen at the Configuration Freeze. Every job row and run records
+# `config_version`, so a later version can be compared with this one (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/scheduling/config.py strips the comment
+# lines and parses the rest as JSON; a unit test checks PyYAML reads the same values).
+#
+# Scheduler:
+#   claim_interval_s     how often due jobs are claimed; REQ-4.16-04 says every 60 seconds.
+#   claim_limit          jobs claimed per round; dispatch_limit runs sent per round.
+#   lease_s              how long a running attempt holds its run before it may be sent again.
+#   redispatch_after_s   a run sent but not started (Redis or the worker lost it) is sent again
+#                        after this long. Proposed, not in SRS.
+#   max_attempts         attempts before a run is `failed` (a dead letter). Proposed.
+#   provision_interval_s how often every active user's per-user jobs are created or re-aligned
+#                        with their IANA zone. Proposed.
+#   heartbeat_stale_s    /readyz reports the scheduler stale after this long without a beat.
+#   lag_degraded_s       /readyz reports the scheduler lagging when a due job waits this long.
+#
+# Kinds: `per` is "user" (one row per active user, created by the scheduler) or "source" (one
+# row per connection, created by the module that owns the connector). `recurrence` "daily" or
+# "weekly" fires at `local_time` (HH:MM) in the user's IANA zone, on ISO `weekday` (1 = Monday,
+# 7 = Sunday) for weekly; "interval" every `interval_s` seconds. `misfire_grace_s`: a run found
+# later than this is recorded `missed` and not run (null: always run once on catch-up).
+# `enabled` is the default for a new row; a user may change it later. `owner` is the module
+# that registers the job's handler: until it does, a run is recorded `skipped` (`no_handler`).
+#
+#   weekly_planning        REQ-4.13-05, Sunday 18:00 local (P), from the main plan.
+#   daily_check            REQ-4.13-05, "optional daily morning check": off by default; 07:30 is
+#                          proposed, not in SRS.
+#   nightly_features       REQ-4.14-02, "nightly": 03:00 local is proposed, not in SRS.
+#   notification_reconcile REQ-4.16-07, hourly; the 24 h unknown and 14-day archive rules are
+#                          the handler's (M3-13).
+#   daily_briefing         REQ-4.19-01, the user's configured time, default 08:00.
+#   github_reconcile       REQ-4.6-07, "on a configured interval": 6 hours is proposed, not in
+#                          SRS.
+#   job_runs_prune         this module's own maintenance: finished runs older than `keep_days`
+#                          (30, proposed) are removed. The schedules themselves are kept.
+{
+  "config_version": "scheduling-v1",
+  "claim_interval_s": 60,
+  "claim_limit": 200,
+  "dispatch_limit": 500,
+  "lease_s": 600,
+  "redispatch_after_s": 300,
+  "max_attempts": 5,
+  "provision_interval_s": 900,
+  "heartbeat_stale_s": 180,
+  "lag_degraded_s": 300,
+  "kinds": {
+    "weekly_planning": {
+      "per": "user", "recurrence": "weekly", "weekday": 7, "local_time": "18:00",
+      "enabled": true, "misfire_grace_s": 21600, "owner": "M3-08"
+    },
+    "daily_check": {
+      "per": "user", "recurrence": "daily", "local_time": "07:30",
+      "enabled": false, "misfire_grace_s": 7200, "owner": "M3-08"
+    },
+    "nightly_features": {
+      "per": "user", "recurrence": "daily", "local_time": "03:00",
+      "enabled": true, "misfire_grace_s": 43200, "owner": "M3-07"
+    },
+    "notification_reconcile": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-13"
+    },
+    "daily_briefing": {
+      "per": "user", "recurrence": "daily", "local_time": "08:00",
+      "enabled": true, "misfire_grace_s": 7200, "owner": "M3-18"
+    },
+    "github_reconcile": {
+      "per": "source", "recurrence": "interval", "interval_s": 21600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-04"
+    },
+    "job_runs_prune": {
+      "per": "user", "recurrence": "daily", "local_time": "04:00",
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-01", "keep_days": 30
+    }
+  }
+}

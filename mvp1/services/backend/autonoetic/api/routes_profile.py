@@ -22,6 +22,7 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import AppSession, User, UserProfile
 from autonoetic.policy.audit import Actor, write_audit
+from autonoetic.scheduling.jobs import realign_user
 
 router = APIRouter(prefix="/api/v1")
 
@@ -145,6 +146,9 @@ def update_profile(
             setattr(target, field, value)
         if any(f in USER_FIELDS for f in changes):
             user.row_version += 1
+        if "timezone" in changes:
+            # Scheduled jobs fire at local times in the user's zone (MVP3 M3-01, AS-12).
+            realign_user(session, user_id=ctx.user_id, time_zone=user.timezone, now=clock.now())
         if any(f not in USER_FIELDS for f in changes):
             profile.row_version += 1
         write_audit(

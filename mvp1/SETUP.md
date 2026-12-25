@@ -76,6 +76,7 @@ docker compose --env-file .env -f infra/compose/compose.yaml --profile foundatio
 | `foundation` | PostgreSQL, Redis, migrations, API (`:8000`), web app (`:3000`) |
 | `memory` | `foundation` + Chroma, Celery worker, outbox relay, calendar scheduler |
 | `world-model` | `memory` + Neo4j 5 Community (MVP2 3); the graph is used only with `AUTONOETIC_GRAPH_ENABLED=true` |
+| `proactivity` | `world-model` + the maintenance worker (MVP3 M3-01): durable per-user scheduled jobs, run from Celery queue `maintenance`; see [scheduled jobs](docs/operations/scheduled-jobs.md) |
 
 Open <http://localhost:3000> and create a synthetic account. The browser only talks to `:3000`, which proxies `/api` to the API.
 
@@ -100,6 +101,16 @@ docker compose --env-file .env -f infra/compose/compose.yaml --profile world-mod
 ```
 
    `autonoetic-admin backfill --store chroma --reembed` re-embeds every chunk after an embedding model change. Runbook: `docs/runbooks/neo4j-rebuild-and-reconciliation.md`.
+
+### Proactivity profile (MVP 3)
+
+Everything `world-model` needs (including `NEO4J_PASSWORD`), plus nothing new in `.env`:
+
+```powershell
+docker compose --env-file .env -f infra/compose/compose.yaml --profile proactivity up --build
+```
+
+The scheduler claims each user's due scheduled jobs every 60 seconds and sends them to the `maintenance` queue, which the `maintenance-worker` service runs (the main worker runs it too). `GET http://localhost:8000/readyz` reports the database, Redis and the scheduler; `docker compose ps` shows the API and scheduler health checks. Schedules and what each job does: [docs/operations/scheduled-jobs.md](docs/operations/scheduled-jobs.md).
 
 On Windows, check that `57474` and `57687` are outside the reserved ranges (`netsh interface ipv4 show excludedportrange protocol=tcp`); if not, set `NEO4J_HTTP_HOST_PORT` and `NEO4J_BOLT_HOST_PORT` in `.env`.
 

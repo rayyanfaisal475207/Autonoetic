@@ -101,7 +101,13 @@ DEAD_LETTERS = Counter(
 # Every series exists at 0 from the start: a series first seen at 1 has no increase(), so the
 # DeadLetters alert would miss the first dead letter of each event type after a restart. The
 # names besides the event types are the worker's own tasks (workers/runtime.py).
-DEAD_LETTER_TASKS = ("reconcile_nightly", "drain_graph", "pregenerate_briefs", "unknown")
+DEAD_LETTER_TASKS = (
+    "reconcile_nightly",
+    "drain_graph",
+    "pregenerate_briefs",
+    "scheduled_job",
+    "unknown",
+)
 for _event_type in (*(e.value for e in EventType), *DEAD_LETTER_TASKS):
     DEAD_LETTERS.labels(_event_type)
 OUTBOX_BACKLOG = Gauge(
@@ -122,6 +128,23 @@ QUEUE_DEPTH = Gauge(
     "autonoetic_queue_depth",
     "Tasks waiting in the worker queue.",
     ["queue"],
+    multiprocess_mode="max",
+)
+SCHEDULED_JOB_RUNS = Counter(
+    "autonoetic_scheduled_job_runs",
+    "Scheduled job runs by job kind and outcome: queued or missed when claimed (MVP3 M3-01);"
+    " succeeded, skipped (no handler), retried, failed or duplicate when the worker ran it.",
+    ["kind", "status"],
+)
+SCHEDULED_JOB_DISPATCHES = Counter(
+    "autonoetic_scheduled_job_dispatches",
+    "Runs the scheduler sent to the maintenance queue (sent) or could not (send_failed; the"
+    " run stays in PostgreSQL and is sent again).",
+    ["outcome"],
+)
+SCHEDULER_DUE_LAG = Gauge(
+    "autonoetic_scheduler_due_lag_seconds",
+    "Age of the oldest due, unclaimed scheduled job after the scheduler's round (0 when none).",
     multiprocess_mode="max",
 )
 WEBHOOK_DELIVERIES = Counter(

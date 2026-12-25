@@ -119,6 +119,8 @@ EMPTY_TENANT_TABLES = (
     "retrieval_feedback_weights",
     "explanation_trust",
     "suggestion_acceptance",
+    "scheduled_jobs",
+    "scheduled_job_runs",
 )
 DOCUMENT_TABLES = (
     "source_items",
