@@ -21,9 +21,10 @@ RUN uv sync --frozen --no-dev --package autonoetic-backend --no-install-workspac
 COPY packages/contracts-py/autonoetic_contracts packages/contracts-py/autonoetic_contracts
 COPY services/backend/autonoetic services/backend/autonoetic
 # Versioned policy configuration read at runtime (identity policy v1, MVP2 1; authority map
-# v1, MVP2 2).
+# v1, MVP2 2; scheduled jobs v1, MVP3 M3-01).
 COPY config/identity config/identity
 COPY config/authority config/authority
+COPY config/scheduling config/scheduling
 RUN uv sync --frozen --no-dev --package autonoetic-backend --no-editable
 
 FROM python:3.12-slim
@@ -37,6 +38,7 @@ COPY --from=build /app/.venv /app/.venv
 COPY --from=build /app/config /app/config
 ENV AUTONOETIC_IDENTITY_POLICY=/app/config/identity/policy-v1.yaml
 ENV AUTONOETIC_AUTHORITY_MAP=/app/config/authority/map-v1.yaml
+ENV AUTONOETIC_SCHEDULING_CONFIG=/app/config/scheduling/schedules-v1.yaml
 WORKDIR /app
 USER app
 

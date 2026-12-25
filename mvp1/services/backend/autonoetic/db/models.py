@@ -4,7 +4,7 @@ The migration is the source of truth for constraints, grants and RLS policies; t
 describe the columns the application reads and writes.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Any
 from uuid import UUID
 
@@ -17,7 +17,9 @@ from sqlalchemy import (
     Identity,
     Integer,
     LargeBinary,
+    SmallInteger,
     Text,
+    Time,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -1406,3 +1408,65 @@ class BriefFeedback(Base):
     convincing: Mapped[bool | None] = mapped_column(Boolean, default=None)
     note: Mapped[str | None] = mapped_column(Text, default=None)
     created_at: Mapped[datetime]
+
+
+# --- Scheduled jobs (migration 0038, MVP3 M3-01) ------------------------------------------------
+
+
+class ScheduledJob(Base):
+    """One user's durable schedule of one job kind (``job_key`` '' or a source ID)."""
+
+    __tablename__ = "scheduled_jobs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    job_kind: Mapped[str] = mapped_column(Text)
+    job_key: Mapped[str] = mapped_column(Text, default="")
+    source_id: Mapped[UUID | None] = mapped_column(default=None)
+    recurrence: Mapped[str] = mapped_column(Text)  # daily | weekly | interval
+    local_time: Mapped[time | None] = mapped_column(Time, default=None)
+    weekday: Mapped[int | None] = mapped_column(SmallInteger, default=None)  # ISO, 1 = Monday
+    interval_s: Mapped[int | None] = mapped_column(Integer, default=None)
+    time_zone: Mapped[str] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean)
+    next_run_at: Mapped[datetime | None]
+    last_scheduled_for: Mapped[datetime | None] = mapped_column(default=None)
+    last_claimed_at: Mapped[datetime | None] = mapped_column(default=None)
+    config_version: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+
+
+class ScheduledJobRun(Base):
+    """One run of a scheduled job; the ID is derived from the job, trigger and time."""
+
+    __tablename__ = "scheduled_job_runs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    job_id: Mapped[UUID]
+    job_kind: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(Text)  # schedule | manual
+    scheduled_for: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    dispatched_at: Mapped[datetime | None] = mapped_column(default=None)
+    started_at: Mapped[datetime | None] = mapped_column(default=None)
+    lease_until: Mapped[datetime | None] = mapped_column(default=None)
+    finished_at: Mapped[datetime | None] = mapped_column(default=None)
+    outcome: Mapped[str | None] = mapped_column(Text, default=None)
+    config_version: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+
+
+class SchedulerHeartbeat(Base):
+    """One running scheduler process; no user data (sync role only)."""
+
+    __tablename__ = "scheduler_heartbeats"
+
+    instance: Mapped[str] = mapped_column(Text, primary_key=True)
+    started_at: Mapped[datetime]
+    beat_at: Mapped[datetime]
+    version: Mapped[str] = mapped_column(Text)
+    config_version: Mapped[str] = mapped_column(Text)
+    last_error: Mapped[str | None] = mapped_column(Text, default=None)
