@@ -1,0 +1,95 @@
+# MVP 3 — Running schedule
+
+This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are running, merged or queued, and what each queued module waits for. The work plan stays the plan. This file is the state.
+
+**Last updated:** 2026-12-26
+
+## 1. How modules run
+
+- **One session per module.** Each session runs in its own git worktree and branch, cut from `main`. It ends with a pull request that it does not merge. A module lands on `main` only after its checks pass and its diff is reviewed. Landing follows the same steps as MVP 2.
+- **At most three code sessions at once.** The limit is the laptop: 16 GB of RAM, 8 logical CPUs, and about 8.6 GB free on D:. A session's worktree, environments and test containers take about 0.5–1 GB of disk. A fourth session starts only when one of the three has merged.
+- **Each session has its own Postgres port.** The eval uses 15432; sessions get 15440 and up. A session removes its containers when it is done.
+- **Model lane A runs one model job at a time.** M3-21, M3-22 and M3-24 run in the coordinating session, not in module sessions.
+- **Commits** are made as rayyanfaisal475207, as Conventional Commits ending `Refs: MVP3 <module>`, with no AI attribution.
+
+- **The model stays Qwen3.5-4B** for extraction, answers and the judge (Gate 4 rounds 8 and 9). Every module that touches extraction, answers, briefs or conflicts measures its change on the three DEV worlds with 4B and reports the Gate 4 targets it moves.
+
+### 1.1 Rules for worlds, connections and the graph (Rayyan, 2026-12-26)
+
+- **Every world must pass the audit.** Each DEV and VAL world, old or new, passes `check`, `check-google`, `verify`, `verify-google`, `coverage` and the new `audit-gold`. The `audit-gold` command checks every gold item against the world's own sources:
+  - each quoted span is exactly its source text;
+  - no source appears after the question is asked;
+  - every value in a gold answer is in its evidence or its question;
+  - every relation names entities of the persona.
+
+  On 2026-12-26, all five worlds passed every check. DEV-01, DEV-02, DEV-03, VAL-01 and VAL-02 together hold 715 gold items, with 0 problems. VAL was audited by counts only, and its content was not read.
+- **Every world has the connections its MVP needs.** Every world already has Gmail, Drive, Calendar and uploaded documents. M3-19 adds Google Tasks, Contacts and GitHub fixtures to every DEV and VAL world, including the two new VAL worlds. Each world must sync through the mock providers end to end, as `test_google_e2e.py` does for Gmail and Drive.
+- **Neo4j does its job.** Neo4j is the derived graph store (ADR 006, OI-17): it is optional, and the PostgreSQL traversal is its fallback. The Gate 4 evals ran with the graph off, so on the fallback. In MVP 3:
+  - every module that reads the graph (M3-06, M3-09, M3-10, M3-11 and M3-17) reads it through `retrieval.graph.neighbours`, never through PostgreSQL directly;
+  - their integration tests run with Neo4j both on and off;
+  - lane A runs E05 and E21 on DEV once with `graph_enabled` and a Neo4j container. Its results must match the fallback, so the two paths agree before M3-25.
+
+## 2. Wave 1 (started 2026-12-26)
+
+| Module | State | Branch / PR |
+|---|---|---|
+| M3-00 Contracts and event catalogue | running | its own worktree |
+| M3-01 `proactivity` profile and scheduler | running | its own worktree |
+| M3-16 UX wireframes | PR #83, landing with #84 (draft for review by both members); told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
+| M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); decision pages drafted in [decisions/M3-23.md](decisions/M3-23.md), for the team | this branch |
+| M3-03 Google Contacts | queued: starts when a slot frees | — |
+| M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
+| M3-19 Datasets and gold | queued for the next free slot; its prerequisite, the gold fix, is merged. Builds the two new VAL worlds (M3-D1, decided) | — |
+| M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
+| M3-22 Conflicts, subjects, briefs and answers | queued: lane A, after M3-21's first steps | — |
+| M3-24 PERF-03 next to the model | **blocked**: it needs the backend on the model host (OI-01) | — |
+
+The order for the next free slot is M3-19, then M3-03, then M3-04. M3-19 comes first because it is the largest module on the path to M3-20 and M3-25.
+
+## 3. Later waves: what each waits for
+
+A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a slot is free.
+
+| Wave | Module | Starts when merged | Notes |
+|---|---|---|---|
+| 2 | M3-02 Google Tasks | M3-00 | edits `mock-providers`, so it never runs beside M3-03 or M3-04 |
+| 2 | M3-05 Goals, milestones, checkpoints | M3-00 | critical path |
+| 2 | M3-10 Need Detector v1 | M3-00 | critical path |
+| 2 | M3-12 Timing Engine | M3-00, M3-01 | |
+| 2 | M3-07 Behaviour observation | M3-00, M3-01 | |
+| 2 | M3-20 Evaluation harness | M3-00, M3-19 | |
+| 3 | M3-06 Planning engine | M3-05 | critical path |
+| 3 | M3-11 Generator, ranker, gates | M3-10 | |
+| 3 | M3-15 Feedback handlers | M3-01, M3-12 | |
+| 4 | M3-08 Planning Agent | M3-06 | critical path |
+| 4 | M3-09 Drift and goal needs | M3-01, M3-06, M3-10 | |
+| 4 | M3-13 Notifications | M3-01, M3-11, M3-12 | |
+| 5 | M3-17 Web screens | M3-05, M3-07, M3-08, M3-13, M3-16 | |
+| 5 | M3-18 Briefing and commitments | M3-05, M3-10, M3-13 | |
+| 5 | M3-14 Email digest | M3-13 | cut first under BR-13 if time runs short |
+| 6 | M3-25 Held-out run | M3-07, M3-08, M3-09, M3-13, M3-18, M3-19, M3-20, M3-21, M3-22 | runs once on the held-out worlds |
+| 7 | M3-26 Proactivity Readiness | every other module | the gate |
+
+The wave 2 order, once M3-00 and M3-01 merge, is M3-05, M3-10, M3-12, then M3-07, M3-02 and M3-20.
+
+## 4. Decisions in force
+
+**Approved by Rayyan on 2026-12-26:** waves 2 to 5, and the later waves, start without a further ask as each module's dependencies merge. Rayyan also decided M3-D1: two new VAL worlds. M3-25 still runs only once, when everything it depends on has merged.
+
+The other rows are the plan's recommended defaults. They apply until the team decides otherwise (WORK_PLAN §7).
+
+| ID | Default used |
+|---|---|
+| M3-D1 | **Decided (Rayyan, 2026-12-26):** two new VAL worlds with MVP 3 parts serve as the held-out check. That makes ten worlds, the top of OTH-24's range. The locked TEST worlds stay locked. |
+| M3-D2 | Module owners as proposed in WORK_PLAN §3. |
+| M3-D3 | Parallel sessions, with the Gate 4 carry-over (M3-21 to M3-24) beside MVP 3. BR-13 cuts happen only if SRS 6.8's triggers fire. |
+| M3-D4 | The defaults in WORK_PLAN §6.2. |
+| M3-D5 | Each Gate 4 decision is presented with its DEV number. Nothing is changed in the SRS until the team approves it. |
+
+## 5. Log
+
+| Date | Event |
+|---|---|
+| 2026-12-26 | Gate 4 closed (round 9 merged). Wave 1 started: M3-00, M3-01 and M3-16. |
+| 2026-12-26 | Rayyan asked for: 4B kept; the worlds checked for faults; the connections every world needs built; Neo4j used for its purpose. Added `audit-gold`, which all five worlds pass. Wrote the rules in §1.1. |
+| 2026-12-26 | Rayyan approved waves 2 to 5 and the later waves, decided M3-D1 (two new VAL worlds), and asked that the MVP 3 screens follow Zarsham's MVP 2 redesign. RAM was 0.9 GB free with three sessions running, so M3-19 waits for a free slot. |
