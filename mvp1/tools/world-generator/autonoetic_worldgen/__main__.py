@@ -4,6 +4,7 @@ python -m autonoetic_worldgen check  datasets/worlds/dev-01     # specification 
 python -m autonoetic_worldgen build  datasets/worlds/dev-01     # write the package
 python -m autonoetic_worldgen verify datasets/worlds/dev-01     # files match manifest.json
 python -m autonoetic_worldgen coverage datasets/worlds/dev-01   # DS2 statements without gold
+python -m autonoetic_worldgen audit-gold <built world>          # gold agrees with its sources
 python -m autonoetic_worldgen audit-sheets datasets/worlds/dev-01  # human audit worksheets
 python -m autonoetic_worldgen audit-score  datasets/worlds/dev-01  # score the filled worksheets
 python -m autonoetic_worldgen check-google  datasets/worlds/dev-02  # MVP 2 input only (F12)
@@ -27,6 +28,7 @@ from autonoetic_worldgen.audit import AuditError, score_sheets, write_sheets
 from autonoetic_worldgen.audit_mvp2 import score_mvp2_sheets, write_mvp2_sheets
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
 from autonoetic_worldgen.coverage import check_coverage
+from autonoetic_worldgen.gold_audit import audit_gold
 from autonoetic_worldgen.google_build import build_google, check_google, verify_google
 from autonoetic_worldgen.layout import LockedPartitionError
 
@@ -61,6 +63,22 @@ def _coverage(world_dir: Path) -> int:
         f"not facts, {len(report.unused)} unused review entr(y/ies)"
     )
     return 1 if report.open or report.unused else 0
+
+
+def _audit_gold(world_dir: Path) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr] # quotes on Windows
+    try:
+        audit = audit_gold(world_dir)
+    except LockedPartitionError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    for problem in audit.problems:
+        print(f"- {problem}")
+    print(
+        f"{audit.world_id}: {audit.items} gold items, {len(audit.problems)} problem(s), "
+        f"{audit.unjudged} answer(s) from sources without a quote not judged"
+    )
+    return 1 if audit.problems else 0
 
 
 def _audit(command: str, world_dir: Path) -> int:
@@ -145,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
             "build",
             "verify",
             "coverage",
+            "audit-gold",
             "audit-sheets",
             "audit-score",
             "audit-sheets-google",
@@ -158,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "coverage":
         return _coverage(args.world_dir)
+    if args.command == "audit-gold":
+        return _audit_gold(args.world_dir)
     if args.command.startswith("audit-"):
         return _audit(args.command, args.world_dir)
     if args.command.endswith("-google"):
