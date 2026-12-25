@@ -1199,7 +1199,9 @@ def rankings(world: Mvp2World, found: dict[str, Any]) -> dict[str, Any]:
 
 def world_names(replay: RealReplay, session: Session) -> dict[UUID, str]:
     """Stored entity → world person or project ID, through the persona (by address, then by
-    name; a project by its ID, code or title). An entity it can't name is left out."""
+    name; a project by its ID, code or title). Any other entity (a component, a topic: "the
+    web client") is named by its display name, as gold names such an object in words; a
+    person or project it can't name is left out."""
     registry = Registry.of(replay.mvp2)
     names: dict[UUID, str] = {}
     for entity_id, name, email, is_self, kind in session.execute(
@@ -1213,6 +1215,8 @@ def world_names(replay: RealReplay, session: Session) -> dict[UUID, str]:
         projects = registry._project(str(name or ""))
         if len(projects) == 1:
             names[entity_id] = next(iter(projects))
+        elif kind not in ("person", "organization", "project") and not is_self and name:
+            names[entity_id] = str(name)
     return names
 
 

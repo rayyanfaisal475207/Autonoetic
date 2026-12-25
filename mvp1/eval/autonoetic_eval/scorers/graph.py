@@ -7,8 +7,9 @@ world. A relation matches gold on (subject, predicate, object), each predicted r
 most one gold relation. The qualifier is a free-text label ("co-supervisor", "StudySync FYP
 group") no extraction says word for word, so it only decides which of two gold relations
 with the same subject, predicate and object a prediction is (``client sponsor`` or ``UAT
-lead``). The object of a commitment is its action text: it matches when one side's content
-words are all in the other's ("share the revision schedule" in "Maryam will share the
+lead``). The object of a commitment is its action text, and an object gold names in words
+("the web client") is text too: it matches when one side's content words are all in the
+other's ("share the revision schedule" in "Maryam will share the
 revision schedule with the study group").
 
 * precision, recall, F1 over those keys (target P ≥ 0.8, provisional);
@@ -72,8 +73,8 @@ def _words(value: object) -> set[str]:
 def _same_object(gold: dict[str, Any], given: dict[str, Any]) -> bool:
     if norm(gold["object"]) == norm(given["object"]):
         return True
-    if gold["predicate"] != "commitment":
-        return False
+    if gold["predicate"] != "commitment" and " " not in str(gold["object"]).strip():
+        return False  # a world ID (a person, a project) is matched exactly
     a, b = _words(gold["object"]), _words(given["object"])
     return bool(a) and bool(b) and (a <= b or b <= a)
 
