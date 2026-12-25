@@ -47,7 +47,7 @@ from autonoetic_worldgen import GENERATOR_VERSION
 from autonoetic_worldgen.build import BuildError, render_all
 from autonoetic_worldgen.cases_mvp2 import CasesSpec, derive_cases, permission_problems
 from autonoetic_worldgen.cases_mvp2 import answer_facts as case_answer_facts
-from autonoetic_worldgen.checks import check_ledger
+from autonoetic_worldgen.checks import check_calendar, check_ledger
 from autonoetic_worldgen.drive_render import (
     RenderedFile,
     change_steps,
@@ -458,6 +458,7 @@ def check(built: Built) -> list[str]:
     items = [*built.mailbox.items(), *drive_items(built.drive)]
     return [
         *check_ledger(built.merged),
+        *check_calendar(built.merged),
         *check_sources(built),
         *check_spans(items),
         *check_aliases(built.merged, items),

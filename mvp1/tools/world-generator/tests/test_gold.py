@@ -386,3 +386,49 @@ def test_the_alias_check_catches_shared_second_and_taken_aliases(built: Any) -> 
     ):
         problems = check_aliases(built.merged, [*items, *planted])
         assert any(expected in p for p in problems), problems
+
+
+# --- a moved calendar event --------------------------------------------------------------------
+
+
+def test_a_calendar_statement_holds_only_while_the_event_shows_it(built: Any) -> None:
+    """DEV-02's steering meeting is at 10:00 on the organiser's calendar until it moves to 15:00
+    at timeline step 15: gold asked before the move follows the calendar's 10:00 (DEV-02
+    l002), and after it the 15:00."""
+    state = built.world().state()
+    move = next(s.at for s in state.steps if s.calendar_change == "move-steering")
+    before = state.resolve("steering-0302-time", move - timedelta(minutes=1))
+    after = state.resolve("steering-0302-time", move)
+    assert before.display == "Monday 2 March 2026, 10:00"
+    assert any(s.startswith("calendar:") for _, src in before.current for s in src)
+    assert after.display == "Monday 2 March 2026, 15:00"
+    history = [r.display for _, r in state.history("steering-0302-time")]
+    assert "Monday 2 March 2026, 10:00" in history and history[-1] == "Monday 2 March 2026, 15:00"
+
+
+def test_the_calendar_check_wants_every_value_an_event_shows() -> None:
+    """Without the calendar's earlier value in the ledger, gold would have nothing from the
+    calendar before the move: the spec check says so."""
+    from autonoetic_worldgen.checks import check_calendar  # noqa: PLC0415
+
+    found, problems = assemble(DATASETS / "worlds" / "dev-02" / "spec")
+    assert found is not None and problems == []
+    bundle = found.merged
+    assert check_calendar(bundle) == []
+    fact = bundle.fact("steering-0302-time")
+    earlier = [
+        s
+        for s in fact.statements
+        if "calendar:steering-0302" in s.stated_in and s.display.endswith("10:00")
+    ]
+    trimmed = fact.model_copy(
+        update={"statements": [s for s in fact.statements if s not in earlier]}
+    )
+    ledger = bundle.ledger.model_copy(
+        update={"facts": [trimmed if f.fact_id == fact.fact_id else f for f in bundle.ledger.facts]}
+    )
+    problems = check_calendar(bundle.model_copy(update={"ledger": ledger}))
+    assert problems == [
+        "steering-0302-time: calendar:steering-0302 shows 2026-03-02T10:00:00+00:00 from step 0,"
+        " which no statement from it states"
+    ]

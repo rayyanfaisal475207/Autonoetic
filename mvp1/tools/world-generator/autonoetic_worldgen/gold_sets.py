@@ -834,6 +834,14 @@ def _ranked(world: World, state: Mvp2State, fact_id: str, at: datetime) -> list[
     return items
 
 
+def _decided_by_an_item(state: Mvp2State, fact_id: str, at: datetime) -> bool:
+    return any(
+        not source.startswith("calendar:")
+        for _, sources in state.resolve(fact_id, at).current
+        for source in sources
+    )
+
+
 def rerank(world: World, state: Mvp2State) -> list[dict[str, Any]]:
     candidates: list[tuple[str, datetime, datetime, Resolution, Resolution]] = []
     for fact in state.bundle.ledger.facts:
@@ -845,6 +853,8 @@ def rerank(world: World, state: Mvp2State) -> list[dict[str, Any]]:
         earlier = _ask_after(state, before)
         if earlier >= after:
             earlier = before
+        if not all(_decided_by_an_item(state, fact.fact_id, at) for at in (earlier, later)):
+            continue  # ranked items leave the calendar out, so a calendar-only side has none
         candidates.append((fact.fact_id, earlier, later, old, new))
     seeded = Seeded(world.bundle.world.seed)
     seeded.rng("rerank").shuffle(candidates)

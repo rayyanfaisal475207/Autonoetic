@@ -192,6 +192,27 @@ def check_timeline(bundle: WorldSpecBundle) -> list[str]:
     return problems
 
 
+def check_calendar(bundle: WorldSpecBundle) -> list[str]:
+    """A calendar statement of an event's time or place holds only while the event shows it,
+    so every value the event shows along the timeline (before and after each change) needs a
+    statement from that event; otherwise gold has nothing from the calendar while it shows the
+    other value."""
+    state = WorldState(bundle)
+    problems: list[str] = []
+    for fact in bundle.ledger.facts:
+        for source in sorted(
+            {s for st in fact.statements for s in st.stated_in if s.startswith("calendar:")}
+        ):
+            stated = [st for st in fact.statements if source in st.stated_in]
+            for step, shown in state.calendar_values(fact.predicate, source):
+                if shown is not None and not any(state.shows(st, shown) for st in stated):
+                    problems.append(
+                        f"{fact.fact_id}: {source} shows {shown} from step {step}, "
+                        "which no statement from it states"
+                    )
+    return problems
+
+
 def check_ledger(bundle: WorldSpecBundle) -> list[str]:
     problems: list[str] = []
     zone = ZoneInfo(bundle.world.timezone)
@@ -287,6 +308,7 @@ def run_checks(bundle: WorldSpecBundle, transcripts: Transcripts, state: WorldSt
         *check_ledger(bundle),
         *check_timeline(bundle),
         *check_statements(bundle, transcripts),
+        *check_calendar(bundle),
         *check_versions(bundle, transcripts),
         *check_text(bundle, transcripts),
         *check_cases(bundle, state),

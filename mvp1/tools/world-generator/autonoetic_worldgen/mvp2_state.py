@@ -236,8 +236,11 @@ class Mvp2State:
         current: list[tuple[FactStatement, list[str]]] = []
         previous: list[tuple[FactStatement, list[str]]] = []
         learned: dict[int, datetime] = {}
+        step = self.step_at(at)
         for statement in fact.statements:
-            states = {s: self.known(s, at) for s in statement.stated_in}
+            states = {
+                s: self._stated(fact.predicate, statement, s, at, step) for s in statement.stated_in
+            }
             live = [s for s, k in states.items() if k.state == "current"]
             older = [s for s, k in states.items() if k.state == "older"]
             times = [k.since for k in states.values() if k.since is not None]
@@ -248,7 +251,6 @@ class Mvp2State:
             elif older:
                 previous.append((statement, older))
         previous.sort(key=lambda item: learned[id(item[0])], reverse=True)
-        step = self.step_at(at)
         corrections = [
             s
             for s in self.steps
@@ -277,6 +279,21 @@ class Mvp2State:
             rest = [item for item in top if not same_value(item[0].value, newest)]
             return Resolution("current", winners, rest + losers, previous, None, "recency")
         return Resolution("disputed", top, losers, previous, None, "disputed")
+
+    def _stated(
+        self, predicate: object, statement: FactStatement, source: str, at: datetime, step: int
+    ) -> Known:
+        """``known``; a calendar statement of an event's time or place holds only while the
+        event, with the timeline's calendar changes applied, shows it (``WorldState``)."""
+        known = self.known(source, at)
+        if known.state != "current" or not source.startswith("calendar:"):
+            return known
+        since = self.mvp1.calendar_since(predicate, statement, source, step)
+        if since is None:
+            return known
+        if since < 0:
+            return Known("absent", why="not_yet")
+        return Known("current", self._step_time(since) if since else known.since)
 
     def why_unknown(self, fact_id: str, at: datetime) -> list[tuple[str, Unreadable]]:
         """Every source of a fact and why it can't be read at ``at``."""
