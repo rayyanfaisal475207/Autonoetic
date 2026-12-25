@@ -1,0 +1,484 @@
+{
+  "$defs": {
+    "InfeasibleMilestone": {
+      "additionalProperties": false,
+      "description": "A milestone the scheduler could not fit before its due date (REQ-4.13-10).",
+      "properties": {
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "goal_id": {
+          "format": "uuid",
+          "title": "Goal Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "format": "uuid",
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/ResolutionOption"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Options",
+          "type": "array"
+        },
+        "shortfall_hours": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 10000.0,
+          "title": "Shortfall Hours",
+          "type": "number"
+        }
+      },
+      "required": [
+        "milestone_id",
+        "goal_id",
+        "shortfall_hours",
+        "options"
+      ],
+      "title": "InfeasibleMilestone",
+      "type": "object"
+    },
+    "PlanAssumption": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "text": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "PlanAssumption",
+      "type": "object"
+    },
+    "PlanConflict": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar_event_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Calendar Event Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "goal_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Goal Ids",
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/PlanConflictKind"
+        },
+        "session_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Session Ids",
+          "type": "array"
+        },
+        "shortfall_hours": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 10000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shortfall Hours"
+        },
+        "suggested_resolution": {
+          "$ref": "#/$defs/ResolutionOption"
+        }
+      },
+      "required": [
+        "kind",
+        "goal_ids",
+        "suggested_resolution",
+        "evidence_ids"
+      ],
+      "title": "PlanConflict",
+      "type": "object"
+    },
+    "PlanConflictKind": {
+      "enum": [
+        "goal_competition",
+        "session_overlap"
+      ],
+      "title": "PlanConflictKind",
+      "type": "string"
+    },
+    "PlanRunnerUp": {
+      "additionalProperties": false,
+      "description": "The second-best plan, kept for \"Why not X\" (REQ-4.13-08, REQ-4.10-05).",
+      "properties": {
+        "losing_factors": {
+          "maxProperties": 20,
+          "minProperties": 1,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,63}$": {
+              "type": "number"
+            }
+          },
+          "title": "Losing Factors",
+          "type": "object"
+        },
+        "sessions": {
+          "items": {
+            "$ref": "#/$defs/PlanSession"
+          },
+          "maxItems": 100,
+          "title": "Sessions",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "losing_factors"
+      ],
+      "title": "PlanRunnerUp",
+      "type": "object"
+    },
+    "PlanSession": {
+      "additionalProperties": false,
+      "description": "``plan_sessions``: one proposed work session (REQ-4.13-08, -09, -11).",
+      "properties": {
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionDecision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "end": {
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "goal_id": {
+          "format": "uuid",
+          "title": "Goal Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Milestone Id"
+        },
+        "observation_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Observation Ids",
+          "type": "array"
+        },
+        "reason_codes": {
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "session_id": {
+          "format": "uuid",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "start": {
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/PlanSessionStatus",
+          "default": "proposed"
+        }
+      },
+      "required": [
+        "session_id",
+        "goal_id",
+        "start",
+        "end",
+        "reason_codes",
+        "evidence_ids"
+      ],
+      "title": "PlanSession",
+      "type": "object"
+    },
+    "PlanSessionStatus": {
+      "enum": [
+        "proposed",
+        "scheduled",
+        "rejected",
+        "done",
+        "missed",
+        "cancelled"
+      ],
+      "title": "PlanSessionStatus",
+      "type": "string"
+    },
+    "PlanStatus": {
+      "enum": [
+        "proposed",
+        "accepted",
+        "partially_accepted",
+        "rejected",
+        "superseded",
+        "expired"
+      ],
+      "title": "PlanStatus",
+      "type": "string"
+    },
+    "PlanTrigger": {
+      "description": "What started the planning run (REQ-4.13-05).",
+      "enum": [
+        "weekly_window",
+        "daily_check",
+        "deadline_changed",
+        "goal_stalled",
+        "missing_milestone",
+        "schedule_conflict",
+        "free_time",
+        "user_request"
+      ],
+      "title": "PlanTrigger",
+      "type": "string"
+    },
+    "ResolutionOption": {
+      "enum": [
+        "extend",
+        "reduce_scope",
+        "defer_other",
+        "move_session"
+      ],
+      "title": "ResolutionOption",
+      "type": "string"
+    },
+    "SessionDecision": {
+      "description": "The user's decision on one session (REQ-4.13-11).",
+      "enum": [
+        "accept",
+        "edit",
+        "reject"
+      ],
+      "title": "SessionDecision",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:plan-proposal",
+  "additionalProperties": false,
+  "description": "``PlanProposal v1`` (REQ-4.13-17), stored in ``plan_proposals``.",
+  "properties": {
+    "agent_run_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Agent Run Id"
+    },
+    "assumptions": {
+      "items": {
+        "$ref": "#/$defs/PlanAssumption"
+      },
+      "maxItems": 20,
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "config_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Config Version",
+      "type": "string"
+    },
+    "conflicts": {
+      "items": {
+        "$ref": "#/$defs/PlanConflict"
+      },
+      "maxItems": 50,
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "goals_considered": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "title": "Goals Considered",
+      "type": "array"
+    },
+    "horizon": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "format": "date-time",
+          "type": "string"
+        }
+      ],
+      "title": "Horizon",
+      "type": "array"
+    },
+    "infeasible": {
+      "items": {
+        "$ref": "#/$defs/InfeasibleMilestone"
+      },
+      "maxItems": 100,
+      "title": "Infeasible",
+      "type": "array"
+    },
+    "proposal_id": {
+      "format": "uuid",
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "runner_up": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PlanRunnerUp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sessions": {
+      "items": {
+        "$ref": "#/$defs/PlanSession"
+      },
+      "maxItems": 100,
+      "title": "Sessions",
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/PlanStatus",
+      "default": "proposed"
+    },
+    "trigger": {
+      "$ref": "#/$defs/PlanTrigger"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "trigger",
+    "horizon",
+    "goals_considered",
+    "generated_at",
+    "config_version"
+  ],
+  "title": "PlanProposal",
+  "type": "object"
+}

@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "DeliveryGate": {
+      "description": "The delivery policy's gates, in evaluation order (REQ-4.15-07).",
+      "enum": [
+        "AUTH",
+        "FRESH",
+        "CONFLICT",
+        "UNRESOLVED",
+        "NOT_DUPLICATE",
+        "NOT_BLOCKED",
+        "BUDGET",
+        "REVALIDATE_AT_DELIVERY"
+      ],
+      "title": "DeliveryGate",
+      "type": "string"
+    },
+    "NotificationChannel": {
+      "enum": [
+        "in_app",
+        "email"
+      ],
+      "title": "NotificationChannel",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:notification-cancelled-payload",
+  "additionalProperties": false,
+  "description": "``notification.cancelled``: e.g. ``STATE_CHANGED`` (REQ-4.16-06) or a gate that failed\nat delivery (REQ-4.15-07, ``REVALIDATE_AT_DELIVERY``).",
+  "properties": {
+    "channel": {
+      "$ref": "#/$defs/NotificationChannel"
+    },
+    "failed_gate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeliveryGate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "notification_id": {
+      "format": "uuid",
+      "title": "Notification Id",
+      "type": "string"
+    },
+    "reason_code": {
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+      "title": "Reason Code",
+      "type": "string"
+    },
+    "subject_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 1000,
+      "title": "Subject Ids",
+      "type": "array"
+    },
+    "suggestion_id": {
+      "format": "uuid",
+      "title": "Suggestion Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "notification_id",
+    "suggestion_id",
+    "channel",
+    "reason_code"
+  ],
+  "title": "NotificationCancelledPayload",
+  "type": "object"
+}

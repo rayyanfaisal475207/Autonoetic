@@ -1,0 +1,52 @@
+{
+  "$defs": {
+    "PlanStatus": {
+      "enum": [
+        "proposed",
+        "accepted",
+        "partially_accepted",
+        "rejected",
+        "superseded",
+        "expired"
+      ],
+      "title": "PlanStatus",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:plan-status-changed-payload",
+  "additionalProperties": false,
+  "description": "``plan.status_changed``: accepted, partially accepted, rejected, superseded (a state\nchange refreshed it) or expired.",
+  "properties": {
+    "from_status": {
+      "$ref": "#/$defs/PlanStatus"
+    },
+    "plan_id": {
+      "format": "uuid",
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "superseded_by": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Superseded By"
+    },
+    "to_status": {
+      "$ref": "#/$defs/PlanStatus"
+    }
+  },
+  "required": [
+    "plan_id",
+    "from_status",
+    "to_status"
+  ],
+  "title": "PlanStatusChangedPayload",
+  "type": "object"
+}

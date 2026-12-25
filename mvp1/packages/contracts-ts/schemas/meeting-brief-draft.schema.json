@@ -525,7 +525,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.6.0:meeting-brief-draft",
+  "$id": "urn:autonoetic:contracts:1.7.0:meeting-brief-draft",
   "additionalProperties": false,
   "description": "The brief's sections, as the generation step returns them (prompt ``brief/v1``).",
   "properties": {

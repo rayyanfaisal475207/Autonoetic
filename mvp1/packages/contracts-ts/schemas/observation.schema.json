@@ -1,0 +1,285 @@
+{
+  "$defs": {
+    "BehaviourSubject": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/BehaviourSubjectKind"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "BehaviourSubject",
+      "type": "object"
+    },
+    "BehaviourSubjectKind": {
+      "description": "What a feature or observation may be about: the user (no subject), or the user's own\ngoal or project. Never a person (REQ-4.14-09).",
+      "enum": [
+        "goal",
+        "project"
+      ],
+      "title": "BehaviourSubjectKind",
+      "type": "string"
+    },
+    "ObservationConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "consistency": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Consistency",
+          "type": "number"
+        },
+        "recency": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Recency",
+          "type": "number"
+        },
+        "support": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Support",
+          "type": "number"
+        }
+      },
+      "required": [
+        "support",
+        "consistency",
+        "recency"
+      ],
+      "title": "ObservationConfidence",
+      "type": "object"
+    },
+    "ObservationStatus": {
+      "description": "REQ-4.14-05: only ``active`` observations are used for scheduling.",
+      "enum": [
+        "candidate",
+        "active",
+        "weakening",
+        "stale",
+        "expired",
+        "user_corrected",
+        "deleted"
+      ],
+      "title": "ObservationStatus",
+      "type": "string"
+    },
+    "ObservationType": {
+      "description": "The observation allow-list (REQ-4.14-08; a CHECK constraint in the database).",
+      "enum": [
+        "preferred_work_window",
+        "recurring_project_sessions",
+        "deadline_start_pattern",
+        "task_completion_pattern",
+        "session_duration_calibration",
+        "project_inactivity",
+        "project_revisit",
+        "suggestion_type_receptiveness",
+        "notification_receptive_window",
+        "explicit_format_preference",
+        "browser_interest"
+      ],
+      "title": "ObservationType",
+      "type": "string"
+    },
+    "RetentionTier": {
+      "enum": [
+        "temporary",
+        "possible_interest",
+        "durable"
+      ],
+      "title": "RetentionTier",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:observation",
+  "additionalProperties": false,
+  "description": "``behaviour_observations``: a neutral, time-bounded description of a pattern.",
+  "properties": {
+    "claim_stability": {
+      "const": "behavioural",
+      "default": "behavioural",
+      "title": "Claim Stability",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "confidence_components": {
+      "$ref": "#/$defs/ObservationConfidence"
+    },
+    "config_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Config Version",
+      "type": "string"
+    },
+    "display_text": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Display Text",
+      "type": "string"
+    },
+    "distinct_periods": {
+      "minimum": 0,
+      "title": "Distinct Periods",
+      "type": "integer"
+    },
+    "feature_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Feature Ids",
+      "type": "array"
+    },
+    "first_observed_at": {
+      "format": "date-time",
+      "title": "First Observed At",
+      "type": "string"
+    },
+    "last_reinforced_at": {
+      "format": "date-time",
+      "title": "Last Reinforced At",
+      "type": "string"
+    },
+    "observation_id": {
+      "format": "uuid",
+      "title": "Observation Id",
+      "type": "string"
+    },
+    "observation_type": {
+      "$ref": "#/$defs/ObservationType"
+    },
+    "parameters": {
+      "maxProperties": 20,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,63}$": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "Parameters",
+      "type": "object"
+    },
+    "reactivation_blocked_until": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reactivation Blocked Until"
+    },
+    "retention_tier": {
+      "$ref": "#/$defs/RetentionTier",
+      "default": "durable"
+    },
+    "statement_template_id": {
+      "pattern": "^[a-z][a-z0-9_]{0,63}/v[0-9]{1,3}$",
+      "title": "Statement Template Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/ObservationStatus",
+      "default": "candidate"
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BehaviourSubject"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "supersedes_observation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes Observation Id"
+    },
+    "support_count": {
+      "minimum": 0,
+      "title": "Support Count",
+      "type": "integer"
+    },
+    "verification": {
+      "default": "unverified",
+      "enum": [
+        "unverified",
+        "user_confirmed"
+      ],
+      "title": "Verification",
+      "type": "string"
+    },
+    "window_end": {
+      "format": "date-time",
+      "title": "Window End",
+      "type": "string"
+    },
+    "window_start": {
+      "format": "date-time",
+      "title": "Window Start",
+      "type": "string"
+    }
+  },
+  "required": [
+    "observation_id",
+    "observation_type",
+    "statement_template_id",
+    "display_text",
+    "support_count",
+    "distinct_periods",
+    "window_start",
+    "window_end",
+    "confidence",
+    "confidence_components",
+    "first_observed_at",
+    "last_reinforced_at",
+    "config_version"
+  ],
+  "title": "Observation",
+  "type": "object"
+}

@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "PlanSessionStatus": {
+      "enum": [
+        "proposed",
+        "scheduled",
+        "rejected",
+        "done",
+        "missed",
+        "cancelled"
+      ],
+      "title": "PlanSessionStatus",
+      "type": "string"
+    },
+    "SessionDecision": {
+      "description": "The user's decision on one session (REQ-4.13-11).",
+      "enum": [
+        "accept",
+        "edit",
+        "reject"
+      ],
+      "title": "SessionDecision",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:plan-session",
+  "additionalProperties": false,
+  "description": "``plan_sessions``: one proposed work session (REQ-4.13-08, -09, -11).",
+  "properties": {
+    "decided_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decided At"
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SessionDecision"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "end": {
+      "format": "date-time",
+      "title": "End",
+      "type": "string"
+    },
+    "evidence_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "goal_id": {
+      "format": "uuid",
+      "title": "Goal Id",
+      "type": "string"
+    },
+    "milestone_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Milestone Id"
+    },
+    "observation_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Observation Ids",
+      "type": "array"
+    },
+    "reason_codes": {
+      "items": {
+        "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+        "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Reason Codes",
+      "type": "array"
+    },
+    "session_id": {
+      "format": "uuid",
+      "title": "Session Id",
+      "type": "string"
+    },
+    "start": {
+      "format": "date-time",
+      "title": "Start",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/PlanSessionStatus",
+      "default": "proposed"
+    }
+  },
+  "required": [
+    "session_id",
+    "goal_id",
+    "start",
+    "end",
+    "reason_codes",
+    "evidence_ids"
+  ],
+  "title": "PlanSession",
+  "type": "object"
+}

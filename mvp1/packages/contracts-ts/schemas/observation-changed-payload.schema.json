@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "ObservationChange": {
+      "enum": [
+        "created",
+        "reinforced",
+        "status_changed",
+        "corrected",
+        "suppressed",
+        "deleted"
+      ],
+      "title": "ObservationChange",
+      "type": "string"
+    },
+    "ObservationStatus": {
+      "description": "REQ-4.14-05: only ``active`` observations are used for scheduling.",
+      "enum": [
+        "candidate",
+        "active",
+        "weakening",
+        "stale",
+        "expired",
+        "user_corrected",
+        "deleted"
+      ],
+      "title": "ObservationStatus",
+      "type": "string"
+    },
+    "ObservationType": {
+      "description": "The observation allow-list (REQ-4.14-08; a CHECK constraint in the database).",
+      "enum": [
+        "preferred_work_window",
+        "recurring_project_sessions",
+        "deadline_start_pattern",
+        "task_completion_pattern",
+        "session_duration_calibration",
+        "project_inactivity",
+        "project_revisit",
+        "suggestion_type_receptiveness",
+        "notification_receptive_window",
+        "explicit_format_preference",
+        "browser_interest"
+      ],
+      "title": "ObservationType",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:observation-changed-payload",
+  "additionalProperties": false,
+  "description": "``observation.changed`` (reserved since 1.0.0, typed in 1.7.0).",
+  "properties": {
+    "change": {
+      "$ref": "#/$defs/ObservationChange"
+    },
+    "observation_id": {
+      "format": "uuid",
+      "title": "Observation Id",
+      "type": "string"
+    },
+    "observation_type": {
+      "$ref": "#/$defs/ObservationType"
+    },
+    "previous_status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ObservationStatus"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "status": {
+      "$ref": "#/$defs/ObservationStatus"
+    }
+  },
+  "required": [
+    "observation_id",
+    "observation_type",
+    "change",
+    "status"
+  ],
+  "title": "ObservationChangedPayload",
+  "type": "object"
+}

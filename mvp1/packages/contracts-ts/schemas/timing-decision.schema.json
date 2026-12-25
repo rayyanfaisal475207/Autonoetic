@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "TimingComponents": {
+      "additionalProperties": false,
+      "properties": {
+        "conflict_penalty": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Conflict Penalty",
+          "type": "number"
+        },
+        "receptiveness_prior": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Receptiveness Prior",
+          "type": "number"
+        },
+        "window_fit": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Window Fit",
+          "type": "number"
+        }
+      },
+      "required": [
+        "window_fit",
+        "receptiveness_prior",
+        "conflict_penalty"
+      ],
+      "title": "TimingComponents",
+      "type": "object"
+    },
+    "TimingKind": {
+      "description": "REQ-4.15-09.",
+      "enum": [
+        "deliver_now",
+        "schedule_at",
+        "bundle_into",
+        "in_app_only",
+        "suppress"
+      ],
+      "title": "TimingKind",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:timing-decision",
+  "additionalProperties": false,
+  "description": "``TimingDecision`` v1 (``timing_decisions``).\n\nThe receptiveness adjustment is MVP 4 (REQ-4.15-09); its hook is\n``receptiveness_applied``, false until then.",
+  "properties": {
+    "candidate_id": {
+      "format": "uuid",
+      "title": "Candidate Id",
+      "type": "string"
+    },
+    "components": {
+      "$ref": "#/$defs/TimingComponents"
+    },
+    "config_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Config Version",
+      "type": "string"
+    },
+    "decided_at": {
+      "format": "date-time",
+      "title": "Decided At",
+      "type": "string"
+    },
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "digest_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Digest Id"
+    },
+    "kind": {
+      "$ref": "#/$defs/TimingKind"
+    },
+    "latest_useful_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Latest Useful At"
+    },
+    "reason_codes": {
+      "items": {
+        "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+        "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Reason Codes",
+      "type": "array"
+    },
+    "receptiveness_applied": {
+      "default": false,
+      "title": "Receptiveness Applied",
+      "type": "boolean"
+    },
+    "scheduled_for": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scheduled For"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "suppress_reason": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Suppress Reason"
+    },
+    "timing_confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Timing Confidence",
+      "type": "number"
+    }
+  },
+  "required": [
+    "decision_id",
+    "candidate_id",
+    "kind",
+    "timing_confidence",
+    "components",
+    "reason_codes",
+    "decided_at",
+    "config_version"
+  ],
+  "title": "TimingDecision",
+  "type": "object"
+}

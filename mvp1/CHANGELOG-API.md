@@ -2,6 +2,10 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-26 — MVP 3 M3-00 contracts in the client
+
+No route changes. The OpenAPI document gains the MVP 3 contracts (contracts 1.7.0) as `components.schemas`, so `@autonoetic/api-client` has their TypeScript types before the routes that will serve them exist: `Goal`, `GoalMilestone`, `Checkpoint`, `Task`, `PlanProposal` (v1), `PlanSession`, `ActivityEvent`, `BehaviourFeature`, `Observation`, `NeedPrediction` (v1), `SuggestionCandidate` (v1), `CandidateSet`, `TimingDecision` (v1) and `NotificationSchedule`, with the enums and parts they reference (60 components). Every existing component is unchanged. A route that later returns one of these reuses the same component; a different schema under one of these names fails the export (`autonoetic.api.openapi_contracts`).
+
 ## 2026-12-15 — MVP2 10 explanation trust (REQ-4.17-09)
 
 **Added**

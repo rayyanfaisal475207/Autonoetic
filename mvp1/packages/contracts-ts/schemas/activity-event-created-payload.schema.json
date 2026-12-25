@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "ActivitySource": {
+      "enum": [
+        "calendar",
+        "tasks",
+        "drive",
+        "gmail",
+        "github",
+        "jira",
+        "upload",
+        "app",
+        "extension"
+      ],
+      "title": "ActivitySource",
+      "type": "string"
+    },
+    "ActivityType": {
+      "description": "The initial allow-list of activity event types (main plan).",
+      "enum": [
+        "calendar.event_scheduled",
+        "calendar.event_rescheduled",
+        "calendar.event_cancelled",
+        "calendar.event_elapsed",
+        "task.created",
+        "task.due_changed",
+        "task.completed",
+        "task.reopened",
+        "doc.revised",
+        "mail.thread_active",
+        "mail.sent_reply",
+        "code.commit_pushed",
+        "code.pr_opened",
+        "code.pr_merged",
+        "code.issue_closed",
+        "app.session",
+        "app.goal_updated",
+        "app.checkpoint_reported",
+        "app.work_session_reported",
+        "app.suggestion_shown",
+        "app.suggestion_accepted",
+        "app.suggestion_rejected",
+        "app.suggestion_dismissed",
+        "app.suggestion_snoozed",
+        "app.suggestion_ignored",
+        "app.notification_delivered",
+        "app.notification_opened",
+        "app.format_preference_stated",
+        "browser.visit_session"
+      ],
+      "title": "ActivityType",
+      "type": "string"
+    },
+    "DurationKind": {
+      "enum": [
+        "scheduled",
+        "measured_active",
+        "user_reported",
+        "none"
+      ],
+      "title": "DurationKind",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:activity-event-created-payload",
+  "additionalProperties": false,
+  "description": "``activity_event.created`` (reserved since 1.0.0, typed in 1.7.0): consumed by the\nfeature service (C21) to recompute within 5 minutes (REQ-4.14-02).",
+  "properties": {
+    "activity_event_id": {
+      "format": "uuid",
+      "title": "Activity Event Id",
+      "type": "string"
+    },
+    "activity_type": {
+      "$ref": "#/$defs/ActivityType"
+    },
+    "duration_kind": {
+      "$ref": "#/$defs/DurationKind"
+    },
+    "goal_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Goal Id"
+    },
+    "project_entity_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project Entity Id"
+    },
+    "source_type": {
+      "$ref": "#/$defs/ActivitySource"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    }
+  },
+  "required": [
+    "activity_event_id",
+    "source_type",
+    "activity_type",
+    "duration_kind"
+  ],
+  "title": "ActivityEventCreatedPayload",
+  "type": "object"
+}

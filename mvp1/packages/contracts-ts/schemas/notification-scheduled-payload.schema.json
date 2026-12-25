@@ -1,0 +1,59 @@
+{
+  "$defs": {
+    "NotificationChannel": {
+      "enum": [
+        "in_app",
+        "email"
+      ],
+      "title": "NotificationChannel",
+      "type": "string"
+    },
+    "TimingKind": {
+      "description": "REQ-4.15-09.",
+      "enum": [
+        "deliver_now",
+        "schedule_at",
+        "bundle_into",
+        "in_app_only",
+        "suppress"
+      ],
+      "title": "TimingKind",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:notification-scheduled-payload",
+  "additionalProperties": false,
+  "description": "``notification.scheduled``: a durable scheduled delivery was stored (REQ-4.16-04).",
+  "properties": {
+    "channel": {
+      "$ref": "#/$defs/NotificationChannel"
+    },
+    "notification_id": {
+      "format": "uuid",
+      "title": "Notification Id",
+      "type": "string"
+    },
+    "suggestion_id": {
+      "format": "uuid",
+      "title": "Suggestion Id",
+      "type": "string"
+    },
+    "timing_decision_id": {
+      "format": "uuid",
+      "title": "Timing Decision Id",
+      "type": "string"
+    },
+    "timing_kind": {
+      "$ref": "#/$defs/TimingKind"
+    }
+  },
+  "required": [
+    "notification_id",
+    "suggestion_id",
+    "timing_decision_id",
+    "channel",
+    "timing_kind"
+  ],
+  "title": "NotificationScheduledPayload",
+  "type": "object"
+}

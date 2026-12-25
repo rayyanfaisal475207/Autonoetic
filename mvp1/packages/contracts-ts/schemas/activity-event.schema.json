@@ -1,0 +1,260 @@
+{
+  "$defs": {
+    "ActivitySource": {
+      "enum": [
+        "calendar",
+        "tasks",
+        "drive",
+        "gmail",
+        "github",
+        "jira",
+        "upload",
+        "app",
+        "extension"
+      ],
+      "title": "ActivitySource",
+      "type": "string"
+    },
+    "ActivityType": {
+      "description": "The initial allow-list of activity event types (main plan).",
+      "enum": [
+        "calendar.event_scheduled",
+        "calendar.event_rescheduled",
+        "calendar.event_cancelled",
+        "calendar.event_elapsed",
+        "task.created",
+        "task.due_changed",
+        "task.completed",
+        "task.reopened",
+        "doc.revised",
+        "mail.thread_active",
+        "mail.sent_reply",
+        "code.commit_pushed",
+        "code.pr_opened",
+        "code.pr_merged",
+        "code.issue_closed",
+        "app.session",
+        "app.goal_updated",
+        "app.checkpoint_reported",
+        "app.work_session_reported",
+        "app.suggestion_shown",
+        "app.suggestion_accepted",
+        "app.suggestion_rejected",
+        "app.suggestion_dismissed",
+        "app.suggestion_snoozed",
+        "app.suggestion_ignored",
+        "app.notification_delivered",
+        "app.notification_opened",
+        "app.format_preference_stated",
+        "browser.visit_session"
+      ],
+      "title": "ActivityType",
+      "type": "string"
+    },
+    "DurationKind": {
+      "enum": [
+        "scheduled",
+        "measured_active",
+        "user_reported",
+        "none"
+      ],
+      "title": "DurationKind",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:activity-event",
+  "additionalProperties": false,
+  "description": "``activity_events``: one normalized activity, without content text (REQ-4.14-01).",
+  "properties": {
+    "activity_event_id": {
+      "format": "uuid",
+      "title": "Activity Event Id",
+      "type": "string"
+    },
+    "attributes": {
+      "maxProperties": 20,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,63}$": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "Attributes",
+      "type": "object"
+    },
+    "config_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Config Version",
+      "type": "string"
+    },
+    "dedup_key": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Dedup Key",
+      "type": "string"
+    },
+    "duration_kind": {
+      "$ref": "#/$defs/DurationKind",
+      "default": "none"
+    },
+    "duration_s": {
+      "anyOf": [
+        {
+          "maximum": 604800,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duration S"
+    },
+    "event_type": {
+      "$ref": "#/$defs/ActivityType"
+    },
+    "evidence_id": {
+      "format": "uuid",
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "goal_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Goal Id"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "occurred_until": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Occurred Until"
+    },
+    "privacy_level": {
+      "enum": [
+        "metadata_only",
+        "full"
+      ],
+      "title": "Privacy Level",
+      "type": "string"
+    },
+    "project_entity_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project Entity Id"
+    },
+    "source_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Id"
+    },
+    "source_item_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Item Id"
+    },
+    "source_type": {
+      "$ref": "#/$defs/ActivitySource"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    },
+    "user_tz": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z][A-Za-z0-9_+\\-]*(/[A-Za-z0-9_+\\-]+)*$",
+      "title": "User Tz",
+      "type": "string"
+    }
+  },
+  "required": [
+    "activity_event_id",
+    "source_type",
+    "event_type",
+    "occurred_at",
+    "observed_at",
+    "user_tz",
+    "privacy_level",
+    "evidence_id",
+    "dedup_key",
+    "config_version"
+  ],
+  "title": "ActivityEvent",
+  "type": "object"
+}

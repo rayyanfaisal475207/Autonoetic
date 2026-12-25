@@ -1,0 +1,79 @@
+{
+  "$defs": {
+    "TaskChange": {
+      "enum": [
+        "created",
+        "completed",
+        "reopened",
+        "cancelled",
+        "due_changed",
+        "updated"
+      ],
+      "title": "TaskChange",
+      "type": "string"
+    },
+    "TaskStatus": {
+      "enum": [
+        "open",
+        "done",
+        "cancelled"
+      ],
+      "title": "TaskStatus",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:task-changed-payload",
+  "additionalProperties": false,
+  "description": "``task.changed``: a new version of a canonical task. A completion cancels pending\nnotifications about it (REQ-4.16-06).",
+  "properties": {
+    "change": {
+      "$ref": "#/$defs/TaskChange"
+    },
+    "goal_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Goal Id"
+    },
+    "milestone_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Milestone Id"
+    },
+    "provider_verified": {
+      "title": "Provider Verified",
+      "type": "boolean"
+    },
+    "status": {
+      "$ref": "#/$defs/TaskStatus"
+    },
+    "task_id": {
+      "format": "uuid",
+      "title": "Task Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "change",
+    "status",
+    "provider_verified"
+  ],
+  "title": "TaskChangedPayload",
+  "type": "object"
+}

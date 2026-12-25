@@ -1,0 +1,71 @@
+{
+  "$defs": {
+    "NotificationChannel": {
+      "enum": [
+        "in_app",
+        "email"
+      ],
+      "title": "NotificationChannel",
+      "type": "string"
+    },
+    "ReceiptStatus": {
+      "description": "Delivery receipts (REQ-4.16-07).",
+      "enum": [
+        "queued",
+        "sent",
+        "delivered",
+        "opened",
+        "acted",
+        "failed",
+        "cancelled",
+        "unknown"
+      ],
+      "title": "ReceiptStatus",
+      "type": "string"
+    },
+    "ScheduleStatus": {
+      "enum": [
+        "pending",
+        "sent",
+        "cancelled",
+        "failed"
+      ],
+      "title": "ScheduleStatus",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:notification-receipt-payload",
+  "additionalProperties": false,
+  "description": "``notification.receipt``: a delivery receipt was recorded (REQ-4.16-07).",
+  "properties": {
+    "channel": {
+      "$ref": "#/$defs/NotificationChannel"
+    },
+    "notification_id": {
+      "format": "uuid",
+      "title": "Notification Id",
+      "type": "string"
+    },
+    "receipt_status": {
+      "$ref": "#/$defs/ReceiptStatus"
+    },
+    "schedule_status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScheduleStatus"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "notification_id",
+    "channel",
+    "receipt_status"
+  ],
+  "title": "NotificationReceiptPayload",
+  "type": "object"
+}

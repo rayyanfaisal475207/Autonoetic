@@ -15,6 +15,12 @@ Shared Pydantic contracts for every Autonoetic service, tool and test (Foundatio
 | `extraction` (MVP 2) | `RelationProposal` with owner and status (`relations/v1`); commitment fields v2 with `status` (`commitments/v2`) |
 | `briefs` | `MeetingBrief` v1 and `MeetingBriefDraft` for the primary workflow (MVP2 8, prompt `brief/v1`) |
 | `facts` | `FactProposal` and the `claim_key` rule |
+| `goals` (MVP 3) | `Goal`, `GoalMilestone`, `Checkpoint`, the canonical `Task` with `due_precision`, the goal state machine and `check_milestones` |
+| `planning` (MVP 3) | `PlanProposal` v1 with `PlanSession`, conflicts, infeasible milestones, the runner-up and assumptions |
+| `behaviour` (MVP 3) | `ActivityEvent`, `BehaviourFeature` and `Observation` with their allow-lists |
+| `proactive` (MVP 3) | `NeedPrediction` v1, `SuggestionCandidate` v1 (`CandidateSet`) and `TimingDecision` v1: one record per stage |
+| `notifications` (MVP 3) | `NotificationSchedule` with its deterministic ID, modes, delivery levels, gates and receipt states |
+| `events` (MVP 3) | Envelope 1.1: goal, milestone, checkpoint, plan, task, activity, observation and notification events with typed payloads; `accept_event` (N and N−1 accepted, an unknown major refused) |
 | `compat` | `MAJOR.MINOR` schema versions and the N / N−1 rule |
 
 ## Rules

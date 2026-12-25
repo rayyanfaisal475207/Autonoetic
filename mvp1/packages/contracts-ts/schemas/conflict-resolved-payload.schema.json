@@ -25,7 +25,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.6.0:conflict-resolved-payload",
+  "$id": "urn:autonoetic:contracts:1.7.0:conflict-resolved-payload",
   "additionalProperties": false,
   "description": "``conflict.resolved``: the group closed, with how and why, and what is current now.",
   "properties": {

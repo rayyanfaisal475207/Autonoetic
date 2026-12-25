@@ -1,0 +1,121 @@
+{
+  "$defs": {
+    "DeliveryGate": {
+      "description": "The delivery policy's gates, in evaluation order (REQ-4.15-07).",
+      "enum": [
+        "AUTH",
+        "FRESH",
+        "CONFLICT",
+        "UNRESOLVED",
+        "NOT_DUPLICATE",
+        "NOT_BLOCKED",
+        "BUDGET",
+        "REVALIDATE_AT_DELIVERY"
+      ],
+      "title": "DeliveryGate",
+      "type": "string"
+    },
+    "NotificationChannel": {
+      "enum": [
+        "in_app",
+        "email"
+      ],
+      "title": "NotificationChannel",
+      "type": "string"
+    },
+    "ScheduleStatus": {
+      "enum": [
+        "pending",
+        "sent",
+        "cancelled",
+        "failed"
+      ],
+      "title": "ScheduleStatus",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:notification-schedule",
+  "additionalProperties": false,
+  "description": "``scheduled_notifications``: one durable scheduled delivery.",
+  "properties": {
+    "cancel_reason": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cancel Reason"
+    },
+    "channel": {
+      "$ref": "#/$defs/NotificationChannel"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "failed_gate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeliveryGate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "notification_id": {
+      "format": "uuid",
+      "title": "Notification Id",
+      "type": "string"
+    },
+    "scheduled_for": {
+      "format": "date-time",
+      "title": "Scheduled For",
+      "type": "string"
+    },
+    "sent_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sent At"
+    },
+    "status": {
+      "$ref": "#/$defs/ScheduleStatus",
+      "default": "pending"
+    },
+    "suggestion_id": {
+      "format": "uuid",
+      "title": "Suggestion Id",
+      "type": "string"
+    },
+    "timing_decision_id": {
+      "format": "uuid",
+      "title": "Timing Decision Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "notification_id",
+    "suggestion_id",
+    "timing_decision_id",
+    "channel",
+    "scheduled_for",
+    "created_at"
+  ],
+  "title": "NotificationSchedule",
+  "type": "object"
+}

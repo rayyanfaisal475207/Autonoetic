@@ -12,7 +12,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.6.0:conflict-opened-payload",
+  "$id": "urn:autonoetic:contracts:1.7.0:conflict-opened-payload",
   "additionalProperties": false,
   "description": "``conflict.opened``: a fact's values disagree and a conflict group started. A group the\nhierarchy decided at once is opened and resolved in the same transaction.",
   "properties": {

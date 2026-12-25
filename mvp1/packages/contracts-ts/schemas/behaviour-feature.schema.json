@@ -1,0 +1,178 @@
+{
+  "$defs": {
+    "BehaviourSubject": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/BehaviourSubjectKind"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "BehaviourSubject",
+      "type": "object"
+    },
+    "BehaviourSubjectKind": {
+      "description": "What a feature or observation may be about: the user (no subject), or the user's own\ngoal or project. Never a person (REQ-4.14-09).",
+      "enum": [
+        "goal",
+        "project"
+      ],
+      "title": "BehaviourSubjectKind",
+      "type": "string"
+    },
+    "DurationKind": {
+      "enum": [
+        "scheduled",
+        "measured_active",
+        "user_reported",
+        "none"
+      ],
+      "title": "DurationKind",
+      "type": "string"
+    },
+    "FeatureKey": {
+      "description": "The feature catalogue (main plan, *Feature schema and catalogue*).",
+      "enum": [
+        "work_window_hist",
+        "project_session_count",
+        "project_inactivity_days",
+        "task_completion_lead",
+        "deadline_start_lead",
+        "planned_vs_actual_ratio",
+        "revisit_projects",
+        "suggestion_outcome_rate",
+        "notification_receptiveness",
+        "format_preference",
+        "calendar_load",
+        "open_commitments",
+        "checkpoint_progress"
+      ],
+      "title": "FeatureKey",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:behaviour-feature",
+  "additionalProperties": false,
+  "description": "``behaviour_features``: one windowed feature value (REQ-4.14-02).",
+  "properties": {
+    "computed_at": {
+      "format": "date-time",
+      "title": "Computed At",
+      "type": "string"
+    },
+    "config_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Config Version",
+      "type": "string"
+    },
+    "duration_kind": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DurationKind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "feature_id": {
+      "format": "uuid",
+      "title": "Feature Id",
+      "type": "string"
+    },
+    "feature_key": {
+      "$ref": "#/$defs/FeatureKey"
+    },
+    "source_event_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 200,
+      "title": "Source Event Ids",
+      "type": "array"
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BehaviourSubject"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "support_count": {
+      "minimum": 0,
+      "title": "Support Count",
+      "type": "integer"
+    },
+    "value": {
+      "maxProperties": 50,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,63}$": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 168,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "Value",
+      "type": "object"
+    },
+    "window_end": {
+      "format": "date-time",
+      "title": "Window End",
+      "type": "string"
+    },
+    "window_start": {
+      "format": "date-time",
+      "title": "Window Start",
+      "type": "string"
+    }
+  },
+  "required": [
+    "feature_id",
+    "feature_key",
+    "window_start",
+    "window_end",
+    "value",
+    "support_count",
+    "computed_at",
+    "config_version"
+  ],
+  "title": "BehaviourFeature",
+  "type": "object"
+}

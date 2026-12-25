@@ -1,0 +1,71 @@
+{
+  "$defs": {
+    "PlanTrigger": {
+      "description": "What started the planning run (REQ-4.13-05).",
+      "enum": [
+        "weekly_window",
+        "daily_check",
+        "deadline_changed",
+        "goal_stalled",
+        "missing_milestone",
+        "schedule_conflict",
+        "free_time",
+        "user_request"
+      ],
+      "title": "PlanTrigger",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.7.0:plan-proposed-payload",
+  "additionalProperties": false,
+  "description": "``plan.proposed``: a ``PlanProposal`` v1 was stored as proposed (REQ-4.13-17).",
+  "properties": {
+    "conflict_count": {
+      "minimum": 0,
+      "title": "Conflict Count",
+      "type": "integer"
+    },
+    "goal_ids": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "maxItems": 1000,
+      "title": "Goal Ids",
+      "type": "array"
+    },
+    "has_runner_up": {
+      "title": "Has Runner Up",
+      "type": "boolean"
+    },
+    "infeasible_count": {
+      "minimum": 0,
+      "title": "Infeasible Count",
+      "type": "integer"
+    },
+    "plan_id": {
+      "format": "uuid",
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "session_count": {
+      "minimum": 0,
+      "title": "Session Count",
+      "type": "integer"
+    },
+    "trigger": {
+      "$ref": "#/$defs/PlanTrigger"
+    }
+  },
+  "required": [
+    "plan_id",
+    "trigger",
+    "goal_ids",
+    "session_count",
+    "conflict_count",
+    "infeasible_count",
+    "has_runner_up"
+  ],
+  "title": "PlanProposedPayload",
+  "type": "object"
+}

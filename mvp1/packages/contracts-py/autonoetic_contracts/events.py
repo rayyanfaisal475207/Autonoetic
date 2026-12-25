@@ -2,8 +2,14 @@
 
 The canonical change and its outbox event are written in the same PostgreSQL transaction.
 Payloads carry IDs and small enum values only, never content text.
+
+Schema versions (``compat``): the envelope is ``1.1`` since contracts 1.7.0 (MVP 3: new event
+types and typed payloads, additive). A consumer accepts its own major and the one before and
+refuses any other major (``accept_event``, TC-QUAL-01).
 """
 
+import json
+from collections.abc import Mapping
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
@@ -11,9 +17,40 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from autonoetic_contracts.compat import SchemaVersion
+from autonoetic_contracts.behaviour import (
+    ActivitySource,
+    ActivityType,
+    DurationKind,
+    ObservationStatus,
+    ObservationType,
+)
+from autonoetic_contracts.compat import SchemaVersion, consumer_accepts
+from autonoetic_contracts.goals import (
+    CheckpointReport,
+    CheckpointSource,
+    CheckpointStatus,
+    GoalOrigin,
+    GoalStatus,
+    MilestoneStatus,
+    StatusActor,
+    TaskStatus,
+)
+from autonoetic_contracts.notifications import (
+    DeliveryGate,
+    NotificationChannel,
+    ReceiptStatus,
+    ScheduleStatus,
+)
+from autonoetic_contracts.planning import (
+    PlanSessionStatus,
+    PlanStatus,
+    PlanTrigger,
+    SessionDecision,
+)
+from autonoetic_contracts.proactive import TimingKind
 
-EVENT_SCHEMA_VERSION = "1.0"
+EVENT_SCHEMA_VERSION = "1.1"
+EVENT_SCHEMA_MAJOR = SchemaVersion.parse(EVENT_SCHEMA_VERSION).major
 
 # Longest string a payload value may hold. Enough for IDs, enum values and reason codes;
 # far too short for content text.
@@ -55,6 +92,15 @@ class EventType(StrEnum):
     # 1.6.0 (MVP2 2): a conflict group opened and resolved; payloads below.
     CONFLICT_OPENED = "conflict.opened"
     CONFLICT_RESOLVED = "conflict.resolved"
+    # 1.7.0 (MVP 3, M3-00): goals, plans, tasks and notifications; payloads below.
+    GOAL_CREATED = "goal.created"
+    PLAN_PROPOSED = "plan.proposed"
+    PLAN_SESSION_DECIDED = "plan.session_decided"
+    PLAN_STATUS_CHANGED = "plan.status_changed"
+    TASK_CHANGED = "task.changed"
+    NOTIFICATION_SCHEDULED = "notification.scheduled"
+    NOTIFICATION_CANCELLED = "notification.cancelled"
+    NOTIFICATION_RECEIPT = "notification.receipt"
 
 
 PayloadScalar = str | int | float | bool | None
@@ -88,11 +134,20 @@ PredicateName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 ConflictVersionIds = Annotated[list[UUID], Field(min_length=1, max_length=64)]
 
 
-class _ConflictPayload(BaseModel):
-    """IDs, the claim key (a SHA-256), the predicate and codes only: no value or excerpt
-    text. The values involved are named by their fact version IDs."""
+class _Payload(BaseModel):
+    """A typed event payload: IDs, counts, flags and small enums only, never content text."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+    def to_payload(self) -> dict[str, PayloadValue]:
+        """The envelope's payload: UUIDs as strings, enums as their values."""
+        data: dict[str, PayloadValue] = self.model_dump(mode="json")
+        return data
+
+
+class _ConflictPayload(_Payload):
+    """IDs, the claim key (a SHA-256), the predicate and codes only: no value or excerpt
+    text. The values involved are named by their fact version IDs."""
 
     group_id: UUID
     fact_id: UUID
@@ -100,11 +155,6 @@ class _ConflictPayload(BaseModel):
     predicate: PredicateName
     kind: ConflictGroupKind
     version_ids: ConflictVersionIds
-
-    def to_payload(self) -> dict[str, PayloadValue]:
-        """The envelope's payload: UUIDs as strings, enums as their values."""
-        data: dict[str, PayloadValue] = self.model_dump(mode="json")
-        return data
 
 
 class ConflictOpenedPayload(_ConflictPayload):
@@ -124,9 +174,198 @@ class ConflictResolvedPayload(_ConflictPayload):
     selected_version_id: UUID | None
 
 
-EVENT_PAYLOADS: dict[EventType, type[_ConflictPayload]] = {
+# --- MVP 3 payloads (contracts 1.7.0, M3-00) -------------------------------------------------
+# Aggregates: ``goal`` (goal.*), ``milestone``, ``checkpoint``, ``plan`` (plan.*), ``task``,
+# ``activity_event``, ``observation`` and ``scheduled_notification`` (notification.*); the
+# aggregate version is the row's ``row_version`` (1 for an append-only row).
+
+IdList = Annotated[list[UUID], Field(max_length=MAX_PAYLOAD_LIST)]
+Counter = Annotated[int, Field(ge=0)]
+
+
+class GoalCreatedPayload(_Payload):
+    """``goal.created``: a goal was created, as a draft unless the user confirmed it at once."""
+
+    goal_id: UUID
+    status: GoalStatus
+    origin: GoalOrigin
+
+
+class GoalStatusChangedPayload(_Payload):
+    """``goal.status_changed`` (reserved since 1.0.0, typed in 1.7.0): only the user or
+    verified provider state changes a goal's status (REQ-4.13-02). Consumed by the Need
+    Detector and by notification cancellation (REQ-4.16-06)."""
+
+    goal_id: UUID
+    from_status: GoalStatus
+    to_status: GoalStatus
+    actor: StatusActor
+
+
+class MilestoneChange(StrEnum):
+    PROPOSED = "proposed"
+    CONFIRMED = "confirmed"
+    STATUS_CHANGED = "status_changed"
+    DUE_CHANGED = "due_changed"
+    ESTIMATE_CHANGED = "estimate_changed"
+    DEPENDENCIES_CHANGED = "dependencies_changed"
+
+
+class MilestoneChangedPayload(_Payload):
+    """``milestone.changed`` (reserved since 1.0.0, typed in 1.7.0)."""
+
+    milestone_id: UUID
+    goal_id: UUID
+    change: MilestoneChange
+    status: MilestoneStatus
+    actor: StatusActor | None = None
+
+
+class CheckpointReportedPayload(_Payload):
+    """``checkpoint.reported`` (reserved since 1.0.0, typed in 1.7.0, REQ-4.13-12)."""
+
+    checkpoint_id: UUID
+    goal_id: UUID
+    milestone_id: UUID | None = None
+    session_id: UUID | None = None
+    report: CheckpointReport
+    status: CheckpointStatus
+    report_source: CheckpointSource
+
+
+class PlanProposedPayload(_Payload):
+    """``plan.proposed``: a ``PlanProposal`` v1 was stored as proposed (REQ-4.13-17)."""
+
+    plan_id: UUID
+    trigger: PlanTrigger
+    goal_ids: IdList
+    session_count: Counter
+    conflict_count: Counter
+    infeasible_count: Counter
+    has_runner_up: bool
+
+
+class PlanSessionDecidedPayload(_Payload):
+    """``plan.session_decided``: the user accepted, edited or rejected one session
+    (REQ-4.13-11). Nothing reaches a calendar from this event."""
+
+    plan_id: UUID
+    session_id: UUID
+    goal_id: UUID
+    decision: SessionDecision
+    session_status: PlanSessionStatus
+
+
+class PlanStatusChangedPayload(_Payload):
+    """``plan.status_changed``: accepted, partially accepted, rejected, superseded (a state
+    change refreshed it) or expired."""
+
+    plan_id: UUID
+    from_status: PlanStatus
+    to_status: PlanStatus
+    superseded_by: UUID | None = None
+
+
+class TaskChange(StrEnum):
+    CREATED = "created"
+    COMPLETED = "completed"
+    REOPENED = "reopened"
+    CANCELLED = "cancelled"  # also deleted at the provider (REQ-4.6-03)
+    DUE_CHANGED = "due_changed"
+    UPDATED = "updated"
+
+
+class TaskChangedPayload(_Payload):
+    """``task.changed``: a new version of a canonical task. A completion cancels pending
+    notifications about it (REQ-4.16-06)."""
+
+    task_id: UUID
+    change: TaskChange
+    status: TaskStatus
+    goal_id: UUID | None = None
+    milestone_id: UUID | None = None
+    provider_verified: bool
+
+
+class ActivityEventCreatedPayload(_Payload):
+    """``activity_event.created`` (reserved since 1.0.0, typed in 1.7.0): consumed by the
+    feature service (C21) to recompute within 5 minutes (REQ-4.14-02)."""
+
+    activity_event_id: UUID
+    source_type: ActivitySource
+    activity_type: ActivityType
+    duration_kind: DurationKind
+    goal_id: UUID | None = None
+    task_id: UUID | None = None
+    project_entity_id: UUID | None = None
+
+
+class ObservationChange(StrEnum):
+    CREATED = "created"
+    REINFORCED = "reinforced"
+    STATUS_CHANGED = "status_changed"
+    CORRECTED = "corrected"
+    SUPPRESSED = "suppressed"
+    DELETED = "deleted"
+
+
+class ObservationChangedPayload(_Payload):
+    """``observation.changed`` (reserved since 1.0.0, typed in 1.7.0)."""
+
+    observation_id: UUID
+    observation_type: ObservationType
+    change: ObservationChange
+    status: ObservationStatus
+    previous_status: ObservationStatus | None = None
+
+
+class NotificationScheduledPayload(_Payload):
+    """``notification.scheduled``: a durable scheduled delivery was stored (REQ-4.16-04)."""
+
+    notification_id: UUID
+    suggestion_id: UUID
+    timing_decision_id: UUID
+    channel: NotificationChannel
+    timing_kind: TimingKind
+
+
+class NotificationCancelledPayload(_Payload):
+    """``notification.cancelled``: e.g. ``STATE_CHANGED`` (REQ-4.16-06) or a gate that failed
+    at delivery (REQ-4.15-07, ``REVALIDATE_AT_DELIVERY``)."""
+
+    notification_id: UUID
+    suggestion_id: UUID
+    channel: NotificationChannel
+    reason_code: ReasonCode
+    failed_gate: DeliveryGate | None = None
+    subject_ids: IdList = Field(default_factory=list)
+
+
+class NotificationReceiptPayload(_Payload):
+    """``notification.receipt``: a delivery receipt was recorded (REQ-4.16-07)."""
+
+    notification_id: UUID
+    channel: NotificationChannel
+    receipt_status: ReceiptStatus
+    schedule_status: ScheduleStatus | None = None
+
+
+EVENT_PAYLOADS: dict[EventType, type[_Payload]] = {
     EventType.CONFLICT_OPENED: ConflictOpenedPayload,
     EventType.CONFLICT_RESOLVED: ConflictResolvedPayload,
+    EventType.GOAL_CREATED: GoalCreatedPayload,
+    EventType.GOAL_STATUS_CHANGED: GoalStatusChangedPayload,
+    EventType.MILESTONE_CHANGED: MilestoneChangedPayload,
+    EventType.CHECKPOINT_REPORTED: CheckpointReportedPayload,
+    EventType.PLAN_PROPOSED: PlanProposedPayload,
+    EventType.PLAN_SESSION_DECIDED: PlanSessionDecidedPayload,
+    EventType.PLAN_STATUS_CHANGED: PlanStatusChangedPayload,
+    EventType.TASK_CHANGED: TaskChangedPayload,
+    EventType.ACTIVITY_EVENT_CREATED: ActivityEventCreatedPayload,
+    EventType.OBSERVATION_CHANGED: ObservationChangedPayload,
+    EventType.NOTIFICATION_SCHEDULED: NotificationScheduledPayload,
+    EventType.NOTIFICATION_CANCELLED: NotificationCancelledPayload,
+    EventType.NOTIFICATION_RECEIPT: NotificationReceiptPayload,
 }
 """Event types whose payload has a typed model (1.6.0+). The envelope checks these payloads;
 every other type keeps the generic IDs-and-enums payload."""
@@ -212,3 +451,30 @@ class EventEnvelope(BaseModel):
             idempotency_key=event_idempotency_key(event_type, aggregate_id, aggregate_version),
             payload=payload or {},
         )
+
+
+class UnsupportedSchemaVersionError(ValueError):
+    """An event whose major schema version this consumer does not accept (N and N−1 only)."""
+
+
+def accept_event(
+    data: str | bytes | Mapping[str, Any], *, consumer_major: int = EVENT_SCHEMA_MAJOR
+) -> EventEnvelope:
+    """Parse an event for a consumer built for ``consumer_major`` (SDS 8.4, TC-QUAL-01).
+
+    The version is checked before the body: an event of an unknown major is refused with
+    ``UnsupportedSchemaVersionError`` even when its shape is one this consumer cannot read. N and
+    N−1 events are then validated as usual.
+    """
+    raw: Any = json.loads(data) if isinstance(data, str | bytes) else data
+    if not isinstance(raw, Mapping):
+        raise ValueError("an event is a JSON object")
+    version = raw.get("schema_version", EVENT_SCHEMA_VERSION)
+    if not isinstance(version, str):
+        raise ValueError("schema_version must be a MAJOR.MINOR string")
+    if not consumer_accepts(consumer_major, version):
+        raise UnsupportedSchemaVersionError(
+            f"schema version {version} is not accepted by a major-{consumer_major} consumer "
+            f"(accepts {consumer_major} and {consumer_major - 1})"
+        )
+    return EventEnvelope.model_validate(raw)

@@ -1903,6 +1903,104 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ActionAffordance
+         * @description REQ-4.15-05. Drafts write nothing to a provider; an external write is a separate
+         *     confirmed action (4.18, MVP 4).
+         * @enum {string}
+         */
+        ActionAffordance: "none" | "open_brief" | "accept_plan" | "draft_calendar_event" | "draft_task";
+        /**
+         * ActivityEvent
+         * @description ``activity_events``: one normalized activity, without content text (REQ-4.14-01).
+         */
+        ActivityEvent: {
+            /**
+             * Activity Event Id
+             * Format: uuid
+             */
+            activity_event_id: string;
+            /** Attributes */
+            attributes?: {
+                [key: string]: string | number | boolean | null;
+            };
+            /** Config Version */
+            config_version: string;
+            /** Dedup Key */
+            dedup_key: string;
+            /** @default none */
+            duration_kind?: components["schemas"]["DurationKind"];
+            /**
+             * Duration S
+             * @default null
+             */
+            duration_s?: number | null;
+            event_type: components["schemas"]["ActivityType"];
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id: string;
+            /**
+             * Goal Id
+             * @default null
+             */
+            goal_id?: string | null;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Occurred Until
+             * @default null
+             */
+            occurred_until?: string | null;
+            /**
+             * Privacy Level
+             * @enum {string}
+             */
+            privacy_level: "metadata_only" | "full";
+            /**
+             * Project Entity Id
+             * @default null
+             */
+            project_entity_id?: string | null;
+            /**
+             * Source Id
+             * @default null
+             */
+            source_id?: string | null;
+            /**
+             * Source Item Id
+             * @default null
+             */
+            source_item_id?: string | null;
+            source_type: components["schemas"]["ActivitySource"];
+            /**
+             * Task Id
+             * @default null
+             */
+            task_id?: string | null;
+            /** User Tz */
+            user_tz: string;
+        };
+        /**
+         * ActivitySource
+         * @enum {string}
+         */
+        ActivitySource: "calendar" | "tasks" | "drive" | "gmail" | "github" | "jira" | "upload" | "app" | "extension";
+        /**
+         * ActivityType
+         * @description The initial allow-list of activity event types (main plan).
+         * @enum {string}
+         */
+        ActivityType: "calendar.event_scheduled" | "calendar.event_rescheduled" | "calendar.event_cancelled" | "calendar.event_elapsed" | "task.created" | "task.due_changed" | "task.completed" | "task.reopened" | "doc.revised" | "mail.thread_active" | "mail.sent_reply" | "code.commit_pushed" | "code.pr_opened" | "code.pr_merged" | "code.issue_closed" | "app.session" | "app.goal_updated" | "app.checkpoint_reported" | "app.work_session_reported" | "app.suggestion_shown" | "app.suggestion_accepted" | "app.suggestion_rejected" | "app.suggestion_dismissed" | "app.suggestion_snoozed" | "app.suggestion_ignored" | "app.notification_delivered" | "app.notification_opened" | "app.format_preference_stated" | "browser.visit_session";
+        /**
          * AgentRunOut
          * @description The run that produced an answer (REQ-4.22-13): what ran, under which configuration.
          */
@@ -2029,6 +2127,63 @@ export interface components {
             /** Rejected */
             rejected: number;
         };
+        /**
+         * BehaviourFeature
+         * @description ``behaviour_features``: one windowed feature value (REQ-4.14-02).
+         */
+        BehaviourFeature: {
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Config Version */
+            config_version: string;
+            /** @default null */
+            duration_kind?: components["schemas"]["DurationKind"] | null;
+            /**
+             * Feature Id
+             * Format: uuid
+             */
+            feature_id: string;
+            feature_key: components["schemas"]["FeatureKey"];
+            /** Source Event Ids */
+            source_event_ids?: string[];
+            /** @default null */
+            subject?: components["schemas"]["BehaviourSubject"] | null;
+            /** Support Count */
+            support_count: number;
+            /** Value */
+            value: {
+                [key: string]: string | number | boolean | number[] | null;
+            };
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
+        /** BehaviourSubject */
+        BehaviourSubject: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["BehaviourSubjectKind"];
+        };
+        /**
+         * BehaviourSubjectKind
+         * @description What a feature or observation may be about: the user (no subject), or the user's own
+         *     goal or project. Never a person (REQ-4.14-09).
+         * @enum {string}
+         */
+        BehaviourSubjectKind: "goal" | "project";
         /** BlockedOut */
         BlockedOut: {
             /** Count */
@@ -2274,6 +2429,37 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /**
+         * CandidateField
+         * @description One natural-language field, filled only from the evidence package.
+         */
+        CandidateField: {
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * CandidateSet
+         * @description One need's candidates: 1 to 3, ranked 1..n, the runner-ups pointing at rank 1.
+         */
+        CandidateSet: {
+            /** Candidates */
+            candidates: components["schemas"]["SuggestionCandidate"][];
+            /**
+             * Need Id
+             * Format: uuid
+             */
+            need_id: string;
+        };
+        /**
+         * CandidateType
+         * @description The typed templates (main plan, *Suggestion generation*).
+         * @enum {string}
+         */
+        CandidateType: "review_documents" | "prepare_brief" | "schedule_session" | "resolve_conflict" | "confirm_deadline" | "follow_up_commitment" | "read_catchup";
         /** CardEpisode */
         CardEpisode: {
             /**
@@ -2557,6 +2743,75 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /**
+         * Checkpoint
+         * @description ``checkpoints``: progress asked at a session end or a milestone due date (REQ-4.13-12).
+         */
+        Checkpoint: {
+            /**
+             * Checkpoint Id
+             * Format: uuid
+             */
+            checkpoint_id: string;
+            /**
+             * Evidence Id
+             * @default null
+             */
+            evidence_id?: string | null;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /**
+             * Milestone Id
+             * @default null
+             */
+            milestone_id?: string | null;
+            /**
+             * Planned For
+             * Format: date-time
+             */
+            planned_for: string;
+            /** @default null */
+            report?: components["schemas"]["CheckpointReport"] | null;
+            /** @default null */
+            report_source?: components["schemas"]["CheckpointSource"] | null;
+            /**
+             * Reported At
+             * @default null
+             */
+            reported_at?: string | null;
+            /**
+             * Session Id
+             * @default null
+             */
+            session_id?: string | null;
+            /** @default pending */
+            status?: components["schemas"]["CheckpointStatus"];
+            trigger: components["schemas"]["CheckpointTrigger"];
+        };
+        /**
+         * CheckpointReport
+         * @description The user's answer (REQ-4.13-12): done, partly, not done, skip.
+         * @enum {string}
+         */
+        CheckpointReport: "done" | "partly" | "not_done" | "skip";
+        /**
+         * CheckpointSource
+         * @enum {string}
+         */
+        CheckpointSource: "user" | "provider_verified";
+        /**
+         * CheckpointStatus
+         * @enum {string}
+         */
+        CheckpointStatus: "pending" | "met" | "partially_met" | "missed" | "not_applicable";
+        /**
+         * CheckpointTrigger
+         * @enum {string}
+         */
+        CheckpointTrigger: "session_end" | "milestone_due";
         /** CitedItemOut */
         CitedItemOut: {
             /**
@@ -2925,6 +3180,12 @@ export interface components {
             verified: boolean;
         };
         /**
+         * DeliveryGate
+         * @description The delivery policy's gates, in evaluation order (REQ-4.15-07).
+         * @enum {string}
+         */
+        DeliveryGate: "AUTH" | "FRESH" | "CONFLICT" | "UNRESOLVED" | "NOT_DUPLICATE" | "NOT_BLOCKED" | "BUDGET" | "REVALIDATE_AT_DELIVERY";
+        /**
          * DisconnectChoiceIn
          * @enum {string}
          */
@@ -3022,6 +3283,11 @@ export interface components {
             /** Account Id */
             account_id?: string | null;
         };
+        /**
+         * DurationKind
+         * @enum {string}
+         */
+        DurationKind: "scheduled" | "measured_active" | "user_reported" | "none";
         /** EntityDetailOut */
         EntityDetailOut: {
             /** Aliases */
@@ -3164,6 +3430,11 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /**
+         * EvidencePackageStatus
+         * @enum {string}
+         */
+        EvidencePackageStatus: "sufficient" | "partial" | "insufficient";
         /** ExplainedClaimOut */
         ExplainedClaimOut: {
             /** Flagged Only */
@@ -3349,6 +3620,12 @@ export interface components {
             /** Verification */
             verification: string;
         };
+        /**
+         * FeatureKey
+         * @description The feature catalogue (main plan, *Feature schema and catalogue*).
+         * @enum {string}
+         */
+        FeatureKey: "work_window_hist" | "project_session_count" | "project_inactivity_days" | "task_completion_lead" | "deadline_start_lead" | "planned_vs_actual_ratio" | "revisit_projects" | "suggestion_outcome_rate" | "notification_receptiveness" | "format_preference" | "calendar_load" | "open_commitments" | "checkpoint_progress";
         /** FeedOut */
         FeedOut: {
             /** Items */
@@ -3522,6 +3799,137 @@ export interface components {
             /** Account Id */
             account_id?: string | null;
         };
+        /**
+         * Goal
+         * @description ``goals``: a user's goal and its completion condition (REQ-4.13-01, -02).
+         */
+        Goal: {
+            /**
+             * Completion Condition
+             * @default null
+             */
+            completion_condition?: string | null;
+            /**
+             * Completion Condition Confirmed
+             * @default false
+             */
+            completion_condition_confirmed?: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Description
+             * @default null
+             */
+            description?: string | null;
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /** @default one_off */
+            goal_type?: components["schemas"]["GoalType"];
+            origin: components["schemas"]["GoalOrigin"];
+            /** @default normal */
+            priority?: components["schemas"]["GoalPriority"];
+            /**
+             * Project Entity Id
+             * @default null
+             */
+            project_entity_id?: string | null;
+            /**
+             * Row Version
+             * @default 1
+             */
+            row_version?: number;
+            /** @default draft */
+            status?: components["schemas"]["GoalStatus"];
+            /**
+             * Target Date
+             * @default null
+             */
+            target_date?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * GoalMilestone
+         * @description ``milestones``: one step of a goal (REQ-4.13-03).
+         */
+        GoalMilestone: {
+            /**
+             * Completion Condition
+             * @default null
+             */
+            completion_condition?: string | null;
+            /** Depends On */
+            depends_on?: string[];
+            /**
+             * Due
+             * @default null
+             */
+            due?: string | null;
+            /** @default none */
+            due_precision?: components["schemas"]["TemporalPrecision"];
+            /**
+             * Estimate Hours
+             * @default null
+             */
+            estimate_hours?: number | null;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /**
+             * Milestone Id
+             * Format: uuid
+             */
+            milestone_id: string;
+            /** Order Index */
+            order_index: number;
+            /**
+             * Row Version
+             * @default 1
+             */
+            row_version?: number;
+            /** @default proposed */
+            status?: components["schemas"]["MilestoneStatus"];
+            /** @default null */
+            status_actor?: components["schemas"]["StatusActor"] | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * GoalOrigin
+         * @enum {string}
+         */
+        GoalOrigin: "user" | "onboarding" | "extraction_confirmed";
+        /**
+         * GoalPriority
+         * @enum {string}
+         */
+        GoalPriority: "low" | "normal" | "high";
+        /**
+         * GoalStatus
+         * @description REQ-4.13-01.
+         * @enum {string}
+         */
+        GoalStatus: "draft" | "active" | "paused" | "completed" | "changed" | "abandoned";
+        /**
+         * GoalType
+         * @enum {string}
+         */
+        GoalType: "one_off" | "recurring";
         /** GoogleCallbackIn */
         GoogleCallbackIn: {
             /** Code */
@@ -3638,6 +4046,28 @@ export interface components {
             /** Version */
             version: string;
         };
+        /**
+         * InfeasibleMilestone
+         * @description A milestone the scheduler could not fit before its due date (REQ-4.13-10).
+         */
+        InfeasibleMilestone: {
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /**
+             * Milestone Id
+             * Format: uuid
+             */
+            milestone_id: string;
+            /** Options */
+            options: components["schemas"]["ResolutionOption"][];
+            /** Shortfall Hours */
+            shortfall_hours: number;
+        };
         /** InspectedEvidenceOut */
         InspectedEvidenceOut: {
             /** Calendar */
@@ -3707,6 +4137,26 @@ export interface components {
             title: string;
             /** Version No */
             version_no: number;
+        };
+        /**
+         * InterventionComponents
+         * @description The terms of the intervention score P (REQ-4.15-06), each stored.
+         */
+        InterventionComponents: {
+            /** Actionability */
+            actionability: number;
+            /** Context */
+            context: number;
+            /** Evidence */
+            evidence: number;
+            /** Impact */
+            impact: number;
+            /** Relevance */
+            relevance: number;
+            /** Urgency */
+            urgency: number;
+            /** Usefulness */
+            usefulness: number;
         };
         /** JobProgress */
         JobProgress: {
@@ -3850,6 +4300,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * MilestoneStatus
+         * @enum {string}
+         */
+        MilestoneStatus: "proposed" | "planned" | "in_progress" | "done" | "skipped" | "obsolete";
         /** MissingAccess */
         MissingAccess: {
             /** Detail */
@@ -3877,6 +4332,76 @@ export interface components {
              */
             notification_mode: "off" | "minimal" | "balanced" | "high";
         };
+        /** NeedComponents */
+        NeedComponents: {
+            /** Entity Confidence */
+            entity_confidence: number;
+            /** Evidence Confidence */
+            evidence_confidence: number;
+            /** Rule Strength */
+            rule_strength: number;
+        };
+        /**
+         * NeedPrediction
+         * @description ``NeedPrediction`` v1 (``need_predictions``).
+         */
+        NeedPrediction: {
+            components: components["schemas"]["NeedComponents"];
+            /** Config Version */
+            config_version: string;
+            /**
+             * Detected At
+             * Format: date-time
+             */
+            detected_at: string;
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Need Confidence */
+            need_confidence: number;
+            /**
+             * Need Id
+             * Format: uuid
+             */
+            need_id: string;
+            need_type: components["schemas"]["NeedType"];
+            /** Reason Codes */
+            reason_codes: string[];
+            /**
+             * Run Id
+             * @default null
+             */
+            run_id?: string | null;
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version?: "1.0";
+            status: components["schemas"]["NeedStatus"];
+            /** Subject Refs */
+            subject_refs: components["schemas"]["SubjectRef"][];
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+        };
+        /**
+         * NeedStatus
+         * @enum {string}
+         */
+        NeedStatus: "detected" | "no_need" | "uncertain" | "resolved" | "expired";
+        /**
+         * NeedType
+         * @description REQ-4.15-01. MVP 1's v0 detector uses the first, second and sixth.
+         * @enum {string}
+         */
+        NeedType: "meeting_prep_due" | "deadline_at_risk" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "commitment_due" | "deadline_changed" | "catchup_due" | "contradiction_detected";
+        /**
+         * NotificationChannel
+         * @enum {string}
+         */
+        NotificationChannel: "in_app" | "email";
         /** NotificationOut */
         NotificationOut: {
             /** Body */
@@ -3917,6 +4442,152 @@ export interface components {
             /** Topic Key */
             topic_key: string;
         };
+        /**
+         * NotificationSchedule
+         * @description ``scheduled_notifications``: one durable scheduled delivery.
+         */
+        NotificationSchedule: {
+            /**
+             * Cancel Reason
+             * @default null
+             */
+            cancel_reason?: string | null;
+            channel: components["schemas"]["NotificationChannel"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @default null */
+            failed_gate?: components["schemas"]["DeliveryGate"] | null;
+            /**
+             * Notification Id
+             * Format: uuid
+             */
+            notification_id: string;
+            /**
+             * Scheduled For
+             * Format: date-time
+             */
+            scheduled_for: string;
+            /**
+             * Sent At
+             * @default null
+             */
+            sent_at?: string | null;
+            /** @default pending */
+            status?: components["schemas"]["ScheduleStatus"];
+            /**
+             * Suggestion Id
+             * Format: uuid
+             */
+            suggestion_id: string;
+            /**
+             * Timing Decision Id
+             * Format: uuid
+             */
+            timing_decision_id: string;
+        };
+        /**
+         * Observation
+         * @description ``behaviour_observations``: a neutral, time-bounded description of a pattern.
+         */
+        Observation: {
+            /**
+             * Claim Stability
+             * @default behavioural
+             * @constant
+             */
+            claim_stability?: "behavioural";
+            /** Confidence */
+            confidence: number;
+            confidence_components: components["schemas"]["ObservationConfidence"];
+            /** Config Version */
+            config_version: string;
+            /** Display Text */
+            display_text: string;
+            /** Distinct Periods */
+            distinct_periods: number;
+            /** Feature Ids */
+            feature_ids?: string[];
+            /**
+             * First Observed At
+             * Format: date-time
+             */
+            first_observed_at: string;
+            /**
+             * Last Reinforced At
+             * Format: date-time
+             */
+            last_reinforced_at: string;
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            observation_type: components["schemas"]["ObservationType"];
+            /** Parameters */
+            parameters?: {
+                [key: string]: string | number | boolean | null;
+            };
+            /**
+             * Reactivation Blocked Until
+             * @default null
+             */
+            reactivation_blocked_until?: string | null;
+            /** @default durable */
+            retention_tier?: components["schemas"]["RetentionTier"];
+            /** Statement Template Id */
+            statement_template_id: string;
+            /** @default candidate */
+            status?: components["schemas"]["ObservationStatus"];
+            /** @default null */
+            subject?: components["schemas"]["BehaviourSubject"] | null;
+            /**
+             * Supersedes Observation Id
+             * @default null
+             */
+            supersedes_observation_id?: string | null;
+            /** Support Count */
+            support_count: number;
+            /**
+             * Verification
+             * @default unverified
+             * @enum {string}
+             */
+            verification?: "unverified" | "user_confirmed";
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
+        /** ObservationConfidence */
+        ObservationConfidence: {
+            /** Consistency */
+            consistency: number;
+            /** Recency */
+            recency: number;
+            /** Support */
+            support: number;
+        };
+        /**
+         * ObservationStatus
+         * @description REQ-4.14-05: only ``active`` observations are used for scheduling.
+         * @enum {string}
+         */
+        ObservationStatus: "candidate" | "active" | "weakening" | "stale" | "expired" | "user_corrected" | "deleted";
+        /**
+         * ObservationType
+         * @description The observation allow-list (REQ-4.14-08; a CHECK constraint in the database).
+         * @enum {string}
+         */
+        ObservationType: "preferred_work_window" | "recurring_project_sessions" | "deadline_start_pattern" | "task_completion_pattern" | "session_duration_calibration" | "project_inactivity" | "project_revisit" | "suggestion_type_receptiveness" | "notification_receptive_window" | "explicit_format_preference" | "browser_interest";
         /** PathNodeOut */
         PathNodeOut: {
             /**
@@ -3985,6 +4656,161 @@ export interface components {
             /** Scope */
             scope: string;
         };
+        /** PlanAssumption */
+        PlanAssumption: {
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Text */
+            text: string;
+        };
+        /** PlanConflict */
+        PlanConflict: {
+            /** Calendar Event Ids */
+            calendar_event_ids?: string[];
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Goal Ids */
+            goal_ids: string[];
+            kind: components["schemas"]["PlanConflictKind"];
+            /** Session Ids */
+            session_ids?: string[];
+            /**
+             * Shortfall Hours
+             * @default null
+             */
+            shortfall_hours?: number | null;
+            suggested_resolution: components["schemas"]["ResolutionOption"];
+        };
+        /**
+         * PlanConflictKind
+         * @enum {string}
+         */
+        PlanConflictKind: "goal_competition" | "session_overlap";
+        /**
+         * PlanProposal
+         * @description ``PlanProposal v1`` (REQ-4.13-17), stored in ``plan_proposals``.
+         */
+        PlanProposal: {
+            /**
+             * Agent Run Id
+             * @default null
+             */
+            agent_run_id?: string | null;
+            /** Assumptions */
+            assumptions?: components["schemas"]["PlanAssumption"][];
+            /** Config Version */
+            config_version: string;
+            /** Conflicts */
+            conflicts?: components["schemas"]["PlanConflict"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Goals Considered */
+            goals_considered: string[];
+            /** Horizon */
+            horizon: [
+                string,
+                string
+            ];
+            /** Infeasible */
+            infeasible?: components["schemas"]["InfeasibleMilestone"][];
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
+            /** @default null */
+            runner_up?: components["schemas"]["PlanRunnerUp"] | null;
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version?: "1.0";
+            /** Sessions */
+            sessions?: components["schemas"]["PlanSession"][];
+            /** @default proposed */
+            status?: components["schemas"]["PlanStatus"];
+            trigger: components["schemas"]["PlanTrigger"];
+        };
+        /**
+         * PlanRunnerUp
+         * @description The second-best plan, kept for "Why not X" (REQ-4.13-08, REQ-4.10-05).
+         */
+        PlanRunnerUp: {
+            /** Losing Factors */
+            losing_factors: {
+                [key: string]: number;
+            };
+            /** Sessions */
+            sessions?: components["schemas"]["PlanSession"][];
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * PlanSession
+         * @description ``plan_sessions``: one proposed work session (REQ-4.13-08, -09, -11).
+         */
+        PlanSession: {
+            /**
+             * Decided At
+             * @default null
+             */
+            decided_at?: string | null;
+            /** @default null */
+            decision?: components["schemas"]["SessionDecision"] | null;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /**
+             * Milestone Id
+             * @default null
+             */
+            milestone_id?: string | null;
+            /** Observation Ids */
+            observation_ids?: string[];
+            /** Reason Codes */
+            reason_codes: string[];
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** @default proposed */
+            status?: components["schemas"]["PlanSessionStatus"];
+        };
+        /**
+         * PlanSessionStatus
+         * @enum {string}
+         */
+        PlanSessionStatus: "proposed" | "scheduled" | "rejected" | "done" | "missed" | "cancelled";
+        /**
+         * PlanStatus
+         * @enum {string}
+         */
+        PlanStatus: "proposed" | "accepted" | "partially_accepted" | "rejected" | "superseded" | "expired";
+        /**
+         * PlanTrigger
+         * @description What started the planning run (REQ-4.13-05).
+         * @enum {string}
+         */
+        PlanTrigger: "weekly_window" | "daily_check" | "deadline_changed" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "free_time" | "user_request";
         /** ProfileOut */
         ProfileOut: {
             /** Critical Opt In */
@@ -4113,6 +4939,16 @@ export interface components {
             /** Predicate */
             predicate: string;
         };
+        /**
+         * ResolutionOption
+         * @enum {string}
+         */
+        ResolutionOption: "extend" | "reduce_scope" | "defer_other" | "move_session";
+        /**
+         * RetentionTier
+         * @enum {string}
+         */
+        RetentionTier: "temporary" | "possible_interest" | "durable";
         /** ReviewAnswerIn */
         ReviewAnswerIn: {
             /** Decision */
@@ -4255,6 +5091,11 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * ScheduleStatus
+         * @enum {string}
+         */
+        ScheduleStatus: "pending" | "sent" | "cancelled" | "failed";
         /** SelectCalendars */
         SelectCalendars: {
             /**
@@ -4272,6 +5113,12 @@ export interface components {
             /** Label Ids */
             label_ids: string[];
         };
+        /**
+         * SessionDecision
+         * @description The user's decision on one session (REQ-4.13-11).
+         * @enum {string}
+         */
+        SessionDecision: "accept" | "edit" | "reject";
         /** SessionOut */
         SessionOut: {
             /**
@@ -4388,6 +5235,94 @@ export interface components {
             /** Authorization Url */
             authorization_url: string;
         };
+        /**
+         * StatusActor
+         * @description Who may change a goal's or milestone's status (REQ-4.13-02).
+         * @enum {string}
+         */
+        StatusActor: "user" | "provider_verified";
+        /**
+         * SubjectKind
+         * @description What a need, candidate or notification is about (``subject_refs``).
+         * @enum {string}
+         */
+        SubjectKind: "goal" | "milestone" | "task" | "plan" | "calendar_event" | "commitment" | "fact" | "project" | "source";
+        /** SubjectRef */
+        SubjectRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["SubjectKind"];
+        };
+        /**
+         * SuggestionCandidate
+         * @description ``SuggestionCandidate`` v1 (``suggestion_candidates``).
+         */
+        SuggestionCandidate: {
+            /** @default none */
+            action_affordance?: components["schemas"]["ActionAffordance"];
+            /** Action Safety Confidence */
+            action_safety_confidence: number;
+            /** @default null */
+            action_target?: components["schemas"]["SubjectRef"] | null;
+            /**
+             * Agent Run Id
+             * @default null
+             */
+            agent_run_id?: string | null;
+            /**
+             * Candidate Id
+             * Format: uuid
+             */
+            candidate_id: string;
+            candidate_type: components["schemas"]["CandidateType"];
+            /** Config Version */
+            config_version: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duplicate Risk */
+            duplicate_risk: number;
+            /** Fields */
+            fields: components["schemas"]["CandidateField"][];
+            /** Losing Factors */
+            losing_factors?: {
+                [key: string]: number;
+            };
+            /** Need Confidence */
+            need_confidence: number;
+            /**
+             * Need Id
+             * Format: uuid
+             */
+            need_id: string;
+            p_components: components["schemas"]["InterventionComponents"];
+            /** P Score */
+            p_score: number;
+            /**
+             * Package Id
+             * @default null
+             */
+            package_id?: string | null;
+            package_status: components["schemas"]["EvidencePackageStatus"];
+            /** Rank */
+            rank: number;
+            /**
+             * Runner Up Of
+             * @default null
+             */
+            runner_up_of?: string | null;
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version?: "1.0";
+        };
         /** SuggestionCitationOut */
         SuggestionCitationOut: {
             /**
@@ -4476,10 +5411,163 @@ export interface components {
             state: string;
         };
         /**
+         * Task
+         * @description ``tasks``: the canonical task, provider-linked when synced from Google Tasks.
+         *
+         *     Completion, reopening, cancellation and due changes create new versions (main plan,
+         *     *Temporal tasks*); ``row_version`` counts them.
+         */
+        Task: {
+            /**
+             * Completed At
+             * @default null
+             */
+            completed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Due
+             * @default null
+             */
+            due?: string | null;
+            /** @default none */
+            due_precision?: components["schemas"]["TemporalPrecision"];
+            /**
+             * Goal Id
+             * @default null
+             */
+            goal_id?: string | null;
+            /**
+             * Milestone Id
+             * @default null
+             */
+            milestone_id?: string | null;
+            /**
+             * Notes
+             * @default null
+             */
+            notes?: string | null;
+            /**
+             * Provider Task Id
+             * @default null
+             */
+            provider_task_id?: string | null;
+            /**
+             * Row Version
+             * @default 1
+             */
+            row_version?: number;
+            /**
+             * Source Item Id
+             * @default null
+             */
+            source_item_id?: string | null;
+            /** @default open */
+            status?: components["schemas"]["TaskStatus"];
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * TaskStatus
+         * @enum {string}
+         */
+        TaskStatus: "open" | "done" | "cancelled";
+        /**
          * TemporalPrecision
          * @enum {string}
          */
         TemporalPrecision: "date" | "datetime" | "none";
+        /** TimingComponents */
+        TimingComponents: {
+            /** Conflict Penalty */
+            conflict_penalty: number;
+            /** Receptiveness Prior */
+            receptiveness_prior: number;
+            /** Window Fit */
+            window_fit: number;
+        };
+        /**
+         * TimingDecision
+         * @description ``TimingDecision`` v1 (``timing_decisions``).
+         *
+         *     The receptiveness adjustment is MVP 4 (REQ-4.15-09); its hook is
+         *     ``receptiveness_applied``, false until then.
+         */
+        TimingDecision: {
+            /**
+             * Candidate Id
+             * Format: uuid
+             */
+            candidate_id: string;
+            components: components["schemas"]["TimingComponents"];
+            /** Config Version */
+            config_version: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id: string;
+            /**
+             * Digest Id
+             * @default null
+             */
+            digest_id?: string | null;
+            kind: components["schemas"]["TimingKind"];
+            /**
+             * Latest Useful At
+             * @default null
+             */
+            latest_useful_at?: string | null;
+            /** Reason Codes */
+            reason_codes: string[];
+            /**
+             * Receptiveness Applied
+             * @default false
+             */
+            receptiveness_applied?: boolean;
+            /**
+             * Scheduled For
+             * @default null
+             */
+            scheduled_for?: string | null;
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version?: "1.0";
+            /**
+             * Suppress Reason
+             * @default null
+             */
+            suppress_reason?: string | null;
+            /** Timing Confidence */
+            timing_confidence: number;
+        };
+        /**
+         * TimingKind
+         * @description REQ-4.15-09.
+         * @enum {string}
+         */
+        TimingKind: "deliver_now" | "schedule_at" | "bundle_into" | "in_app_only" | "suppress";
         /** TrustOut */
         TrustOut: {
             /** Explanation Types */
