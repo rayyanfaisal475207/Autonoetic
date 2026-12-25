@@ -44,6 +44,7 @@ from typing import Any
 
 from autonoetic_eval.mvp2.world import Mvp2World
 from autonoetic_eval.scorers import contains, evidence_sources, f1, mean, norm, ratio
+from autonoetic_eval.scorers.values import same, states
 
 METRIC = "E21"
 GOLD = "meetings/scenarios.jsonl"
@@ -97,10 +98,15 @@ def score_one(row: dict[str, Any], brief: dict[str, Any] | None) -> dict[str, An
         return parts
     sources = set(row["sources"])
     required = _required(row)
-    emitted = {
-        (str(i.get("fact_id")), norm(i.get("value") or "")) for i in brief.get("items") or []
-    }
-    correct = [r for r in required if (str(r["fact_id"]), norm(r["value"])) in emitted]
+    items = brief.get("items") or []
+    correct = [
+        r
+        for r in required
+        if any(
+            str(i.get("fact_id")) == str(r["fact_id"]) and same(i.get("value"), r["value"])
+            for i in items
+        )
+    ]
     citations = _citations(brief)
     traced = [c for c in citations if c and set(c) <= sources]
     cited = {c for group in citations for c in group} | {str(s) for s in brief.get("sources") or []}
@@ -109,15 +115,17 @@ def score_one(row: dict[str, Any], brief: dict[str, Any] | None) -> dict[str, An
     matched = len(expected_commitments & given_commitments)
     c_precision = ratio(matched, len(given_commitments))
     c_recall = ratio(matched, len(expected_commitments))
-    changes = {
-        (str(c.get("fact_id")), norm(c.get("before") or ""), norm(c.get("after") or ""))
-        for c in brief.get("changes") or []
-    }
+    changes = brief.get("changes") or []
     gold_changes = sections.get("changes", [])
     found_changes = [
         c
         for c in gold_changes
-        if (str(c["fact_id"]), norm(c["before"]["value"]), norm(c["after"]["value"])) in changes
+        if any(
+            str(g.get("fact_id")) == str(c["fact_id"])
+            and same(g.get("before"), c["before"]["value"])
+            and same(g.get("after"), c["after"]["value"])
+            for g in changes
+        )
     ]
     conflicts = {str(c.get("fact_id")): c for c in brief.get("conflicts") or []}
     found_conflicts = []
@@ -128,10 +136,10 @@ def score_one(row: dict[str, Any], brief: dict[str, Any] | None) -> dict[str, An
         if conflict["expected"] == "clarify":
             disclosed = [str(v) for v in given.get("disclosed") or []]
             if given.get("selected") is None and all(
-                any(contains(d, v["value"]) for d in disclosed) for v in conflict["values"]
+                any(states(d, v["value"]) for d in disclosed) for v in conflict["values"]
             ):
                 found_conflicts.append(conflict)
-        elif norm(given.get("selected") or "") == norm(conflict["selected"]):
+        elif same(given.get("selected"), conflict["selected"]):
             found_conflicts.append(conflict)
     missing = sorted(
         (str(m.get("provider")), str(m.get("reason"))) for m in brief.get("missing_access") or []

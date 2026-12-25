@@ -391,12 +391,24 @@ class Reader:
             found.update(self.places.facts_at(place))
         return found
 
+    def value_facts(self, version: StoredVersion) -> Counter[str]:
+        """The world facts at the version's evidence whose statement there agrees with its
+        value; all of them when none does. One line often states several facts ("Midterm
+        (25%), Saturday 14 March"): every fact extracted from it has that line as evidence,
+        and only its value says which of the line's facts it is."""
+        found = self.world_facts(version)
+        agreeing = Counter(
+            {fact: n for fact, n in found.items() if self.world_statement(fact, version)}
+        )
+        return agreeing or found
+
     def fact_map(self, session: Session) -> tuple[dict[UUID, str], list[StoredVersion]]:
-        """Stored fact → the world fact most of its versions' evidence states."""
+        """Stored fact → the world fact most of its versions' evidence states with the version's
+        value (``value_facts``)."""
         versions = self.versions(session)
         votes: dict[UUID, Counter[str]] = defaultdict(Counter)
         for v in versions:
-            votes[v.fact_id].update(self.world_facts(v))
+            votes[v.fact_id].update(self.value_facts(v))
         mapped = {
             fact: sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
             for fact, counter in votes.items()

@@ -3,8 +3,13 @@
 
 Outputs: ``{"relations": [{"subject", "predicate", "object", "qualifier", "status",
 "valid_from", "valid_to", "owner"}]}``, the relations the world model holds at the end of the
-world. A relation matches gold on (subject, predicate, object, qualifier); the object of a
-commitment is its action text, compared without case or spacing.
+world. A relation matches gold on (subject, predicate, object), each predicted relation at
+most one gold relation. The qualifier is a free-text label ("co-supervisor", "StudySync FYP
+group") no extraction says word for word, so it only decides which of two gold relations
+with the same subject, predicate and object a prediction is (``client sponsor`` or ``UAT
+lead``). The object of a commitment is its action text: it matches when one side's content
+words are all in the other's ("share the revision schedule" in "Maryam will share the
+revision schedule with the study group").
 
 * precision, recall, F1 over those keys (target P ≥ 0.8, provisional);
 * ``status_accuracy``: matched relations with the gold status;
@@ -16,6 +21,7 @@ commitment is its action text, compared without case or spacing.
 Headline ``score``: F1.
 """
 
+import re
 from datetime import datetime
 from typing import Any
 
@@ -55,12 +61,68 @@ def _day(value: object) -> str | None:
     return datetime.fromisoformat(str(value)).date().isoformat()
 
 
+_WORD = re.compile(r"[a-z0-9]+")
+_STOP = frozenset({"a", "an", "the", "of", "for", "to", "on", "in", "at", "and", "is", "by"})
+
+
+def _words(value: object) -> set[str]:
+    return {w for w in _WORD.findall(str(value or "").casefold()) if w not in _STOP}
+
+
+def _same_object(gold: dict[str, Any], given: dict[str, Any]) -> bool:
+    if norm(gold["object"]) == norm(given["object"]):
+        return True
+    if gold["predicate"] != "commitment":
+        return False
+    a, b = _words(gold["object"]), _words(given["object"])
+    return bool(a) and bool(b) and (a <= b or b <= a)
+
+
+def _label_fit(gold: dict[str, Any], given: dict[str, Any]) -> float:
+    a, b = _words(gold.get("qualifier")), _words(given.get("qualifier"))
+    if norm(gold.get("qualifier") or "") == norm(given.get("qualifier") or ""):
+        return 2.0
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def match(
+    rows: list[dict[str, Any]], predicted: list[dict[str, Any]]
+) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Gold and predicted relations paired one to one (see the module docstring): for each
+    gold relation, the unused prediction with its subject, predicate and object that fits its
+    qualifier best; the gold relations whose qualifier is matched exactly go first."""
+    used: set[int] = set()
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    candidates = {
+        id(g): [
+            (i, p)
+            for i, p in enumerate(predicted)
+            if str(p["subject"]) == str(g["subject"])
+            and str(p["predicate"]) == str(g["predicate"])
+            and _same_object(g, p)
+        ]
+        for g in rows
+    }
+    order = sorted(
+        rows, key=lambda g: -max((_label_fit(g, p) for _, p in candidates[id(g)]), default=-1)
+    )
+    for g in order:
+        free = [(i, p) for i, p in candidates[id(g)] if i not in used]
+        if not free:
+            continue
+        i, p = max(free, key=lambda item: _label_fit(g, item[1]))
+        used.add(i)
+        pairs.append((g, p))
+    return pairs
+
+
 def score(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> dict[str, Any]:
-    predicted: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    unique: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     for row in outputs.get("relations") or []:
-        predicted.setdefault(key(row), row)
+        unique.setdefault(key(row), row)
+    predicted = list(unique.values())
     expected = {key(r): r for r in rows}
-    matched = [(expected[k], predicted[k]) for k in expected if k in predicted]
+    matched = match(list(expected.values()), predicted)
     found = prf(len(matched), len(predicted), len(expected))
     return {
         "score": found["f1"],

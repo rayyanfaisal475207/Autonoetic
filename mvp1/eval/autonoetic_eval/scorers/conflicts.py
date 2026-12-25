@@ -20,7 +20,8 @@ from datetime import datetime
 from typing import Any
 
 from autonoetic_eval.mvp2.world import Mvp2World
-from autonoetic_eval.scorers import contains, evidence_sources, norm, prf, ratio
+from autonoetic_eval.scorers import evidence_sources, prf, ratio
+from autonoetic_eval.scorers.values import same, states
 
 METRIC = "E11"
 GOLD = "mvp2/gold/conflicts.jsonl"
@@ -36,10 +37,9 @@ def _selected_right(row: dict[str, Any], out: dict[str, Any]) -> bool:
     if row["expected_behaviour"] == "clarify":
         disclosed = [str(v) for v in out.get("disclosed") or []]
         return out.get("selected") is None and all(
-            any(contains(d, value["value"]) for d in disclosed) for value in row["values"]
+            any(states(d, value["value"]) for d in disclosed) for value in row["values"]
         )
-    selected = out.get("selected")
-    return selected is not None and norm(selected) == norm(row["expected_selection"])
+    return same(out.get("selected"), row["expected_selection"])
 
 
 def score(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> dict[str, Any]:

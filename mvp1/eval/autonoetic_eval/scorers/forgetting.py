@@ -3,8 +3,10 @@ obsolete-memory use rate and false-premise correction.
 
 Outputs: ``{"answers": {case_id: {"answer": text, "abstained": bool}}}``.
 
-* A case expecting an answer is right when the system answered and the gold answer is in it;
-  a trajectory (``A → B → C``) needs every value, in order. A case expecting abstention (the
+* A case expecting an answer is right when the system answered and states the gold answer,
+  read as a value (``values.states``: the same date written another way counts); a
+  trajectory (``A → B → C``) needs every value, oldest first, or the current one first and
+  the earlier ones marked as past (``values.states_in_order``). A case expecting abstention (the
   value vanished) is right when the system abstained.
 * **Obsolete use**: an answer that states a forbidden (superseded or vanished) value, or, for a
   false premise, repeats the premise without the current value (target ≤ 5%, provisional).
@@ -16,7 +18,8 @@ Headline ``score``: accuracy over every case.
 from typing import Any
 
 from autonoetic_eval.mvp2.world import Mvp2World
-from autonoetic_eval.scorers import contains, norm, ratio
+from autonoetic_eval.scorers import contains, ratio
+from autonoetic_eval.scorers.values import states, states_in_order
 
 METRIC = "E10"
 GOLD = "mvp2/gold/forgetting.jsonl"
@@ -37,15 +40,9 @@ def answer_right(row: dict[str, Any], out: dict[str, Any] | None) -> bool:
         return abstained
     if abstained:
         return False
-    answer = norm(out.get("answer") or "")
-    parts = [norm(p) for p in str(row["gold_answer"]).split(ARROW)]
-    position = 0
-    for part in parts:
-        found = answer.find(part, position)
-        if found < 0:
-            return False
-        position = found + len(part)
-    return True
+    answer = str(out.get("answer") or "")
+    parts = str(row["gold_answer"]).split(ARROW)
+    return states(answer, parts[0]) if len(parts) == 1 else states_in_order(answer, parts)
 
 
 def obsolete(row: dict[str, Any], out: dict[str, Any] | None) -> bool:
