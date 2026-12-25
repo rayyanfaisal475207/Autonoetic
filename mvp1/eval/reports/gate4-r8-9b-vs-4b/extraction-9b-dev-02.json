@@ -1,0 +1,4842 @@
+{
+  "documents": [
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "client-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "Brightline Client Brief",
+                "subject": "e1",
+                "value": "Brightline Client Brief"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "Brightline wants a faster customer portal with self-service billing.",
+                "subject": "e1",
+                "value": "faster customer portal with self-service billing"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Sponsor: Grace Liu",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "IT contact: James Carter",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Agreed budget: \u00a384,000, fixed price.",
+                "subject": "e1",
+                "value": "\u00a384,000"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Brightline",
+                "quote": "Brightline wants a faster customer portal with self-service billing.",
+                "ref": "e1",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Sponsor: Grace Liu",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "James Carter",
+                "quote": "IT contact: James Carter",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 25,
+          "value": null
+        },
+        {
+          "end": 112,
+          "kind": "entity",
+          "predicate": null,
+          "start": 103,
+          "value": null
+        },
+        {
+          "end": 138,
+          "kind": "entity",
+          "predicate": null,
+          "start": 126,
+          "value": null
+        },
+        {
+          "end": 23,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 44,
+          "value": null
+        },
+        {
+          "end": 163,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 156,
+          "value": null
+        },
+        {
+          "end": 112,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 103,
+          "value": null
+        },
+        {
+          "end": 138,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 126,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "project-plan",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "Brightline portal rebuild: Project Plan",
+                "subject": "e3",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "Project code BLP.",
+                "subject": "e3",
+                "value": "BLP"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Project manager: Hannah Whitfield.",
+                "subject": "e1",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Client product owner: Grace Liu.",
+                "subject": "e2",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-13T12:00",
+                "date_text": "Friday 13 March 2026, 12:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "design freeze",
+                "quote": "Design freeze | Friday 13 March 2026, 12:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-30T09:00",
+                "date_text": "Monday 30 March 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "user acceptance testing starts",
+                "quote": "User acceptance testing starts | Monday 30 March 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-27T09:00",
+                "date_text": "Monday 27 April 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "go-live",
+                "quote": "Go-live | Monday 27 April 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "All changes to milestones need sign-off from both product owners.",
+                "subject": "e3",
+                "value": "All changes to milestones need sign-off from both product owners."
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "hannah.whitfield@larkspur.example.com",
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Project manager: Hannah Whitfield.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Client product owner: Grace Liu.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Brightline portal rebuild",
+                "quote": "Brightline portal rebuild: Project Plan",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 92,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "entity",
+          "predicate": null,
+          "start": 116,
+          "value": null
+        },
+        {
+          "end": 25,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 39,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 57,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 162,
+          "value": "2026-03-13T12:00:00+00:00"
+        },
+        {
+          "end": 251,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 224,
+          "value": "2026-03-30T09:00:00+01:00"
+        },
+        {
+          "end": 290,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 263,
+          "value": "2026-04-27T09:00:00+01:00"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 0,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 3
+        }
+      },
+      "doc_id": "requirements-spec",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-06-01T09:00",
+                "date_text": "Monday 1 June 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "The pilot runs at three clinics in Leith and starts on Monday 1 June 2026, 09:00.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The pilot runs at three clinics in Leith and starts on Monday 1 June 2026, 09:00.",
+                "subject": "e3",
+                "value": "Leith"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Oliver Grant",
+                "quote": "Client sponsor: Oliver Grant.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ben Adeyemi",
+                "quote": "Technical contact: Ben Adeyemi.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Northwind patient scheduling pilot",
+                "quote": "Northwind patient scheduling pilot: Requirements",
+                "ref": "e3",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Leith",
+                "quote": "The pilot runs at three clinics in Leith and starts on Monday 1 June 2026, 09:00.",
+                "ref": "e4",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 78,
+          "kind": "entity",
+          "predicate": null,
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "entity",
+          "predicate": null,
+          "start": 99,
+          "value": null
+        },
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 153,
+          "kind": "entity",
+          "predicate": null,
+          "start": 148,
+          "value": null
+        },
+        {
+          "end": 193,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 168,
+          "value": "2026-06-01T09:00:00+01:00"
+        },
+        {
+          "end": 153,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 131,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 99,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "expenses-policy",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Claims above \u00a3500 need approval from a director before the money is spent.",
+                "subject": "null",
+                "value": "\u00a3500"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Rail travel is booked in standard class.",
+                "subject": "null",
+                "value": "standard class"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Send receipts to the Finance Team at finance@larkspur.example.com.",
+                "subject": "null",
+                "value": "finance@larkspur.example.com"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "finance@larkspur.example.com",
+                "is_self": false,
+                "name": "Finance Team",
+                "quote": "Send receipts to the Finance Team at finance@larkspur.example.com.",
+                "ref": "e1",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 167,
+          "kind": "entity",
+          "predicate": null,
+          "start": 155,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 0
+        },
+        "date": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "brightline-sow",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Hannah Whitfield <hannah.whitfield@larkspur.example.com>.",
+                "subject": "e2",
+                "value": "hannah.whitfield@larkspur.example.com"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "First payment, 50%",
+                "due_iso": "2026-05-15",
+                "due_text": "Friday 15 May 2026",
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "First payment, 50% on UAT sign-off | Friday 15 May 2026",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Final payment, 50%",
+                "due_iso": "2026-06-30",
+                "due_text": "Tuesday 30 June 2026",
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "Final payment, 50% after go-live | Tuesday 30 June 2026",
+                "status": "open"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Raj Patel",
+                "quote": "Prepared by Raj Patel for Hannah Whitfield.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "hannah.whitfield@larkspur.example.com",
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Prepared by Raj Patel for Hannah Whitfield.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Finance Team",
+                "quote": "Invoices are issued by the Finance Team.",
+                "ref": "e3",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 60,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 252,
+          "kind": "entity",
+          "predicate": null,
+          "start": 240,
+          "value": null
+        },
+        {
+          "end": 154,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 99,
+          "value": null
+        },
+        {
+          "end": 211,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 156,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 0
+        },
+        "date": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "vendor-contract",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "CloudForge hosting contract: Key Terms",
+                "subject": "e2",
+                "value": "active"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Account manager: Felix Moreau (felix.moreau@cloudforge.example.com).",
+                "subject": "e1",
+                "value": "felix.moreau@cloudforge.example.com"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": "e2",
+                "description": "cancel the agreement",
+                "due_iso": "2026-06-01",
+                "due_text": "Monday 1 June 2026",
+                "owner": null,
+                "owner_confidence": 0.5,
+                "quote": "Cancellation notice must be given by Monday 1 June 2026",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": "e2",
+                "description": "renew the agreement",
+                "due_iso": "2026-07-01",
+                "due_text": "Wednesday 1 July 2026",
+                "owner": null,
+                "owner_confidence": 0.5,
+                "quote": "The agreement renews automatically on Wednesday 1 July 2026",
+                "status": "open"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "felix.moreau@cloudforge.example.com",
+                "is_self": false,
+                "name": "Felix Moreau",
+                "quote": "Account manager: Felix Moreau (felix.moreau@cloudforge.example.com).",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CloudForge",
+                "quote": "CloudForge hosting contract: Key Terms",
+                "ref": "e2",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 69,
+          "kind": "entity",
+          "predicate": null,
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 10,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 106,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 71,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 253,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 198,
+          "value": null
+        },
+        {
+          "end": 194,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 135,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-1",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "subject": "e1",
+                "value": "Brightline Steering Minutes 1"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "subject": "e2",
+                "value": "Brightline Steering Minutes 1"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "subject": "e3",
+                "value": "Brightline Steering Minutes 1"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "subject": "e4",
+                "value": "Brightline Steering Minutes 1"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "James Carter",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Marcus Bell",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Marcus Bell.",
+                "ref": "e4",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 49,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "entity",
+          "predicate": null,
+          "start": 86,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "todo-list",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": "e1",
+                "description": "send the revised UAT plan to Grace Liu",
+                "due_iso": "2026-03-27",
+                "due_text": "Friday 27 March",
+                "owner": null,
+                "owner_confidence": 0.95,
+                "quote": "Send Grace Liu the revised UAT plan by Friday 27 March",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "book the Edinburgh hotel for the Northwind workshop",
+                "due_iso": null,
+                "due_text": null,
+                "owner": null,
+                "owner_confidence": 0.95,
+                "quote": "Book the Edinburgh hotel for the Northwind workshop",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "chase the client export for the migration",
+                "due_iso": null,
+                "due_text": null,
+                "owner": null,
+                "owner_confidence": 0.95,
+                "quote": "Chase the client export for the migration",
+                "status": "open"
+              }
+            ],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Send Grace Liu the revised UAT plan by Friday 27 March",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 23,
+          "kind": "entity",
+          "predicate": null,
+          "start": 14,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 9,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 67,
+          "value": null
+        },
+        {
+          "end": 163,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 122,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "status-week-10",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "BLP status: amber: design freeze at risk.",
+                "subject": "e1",
+                "value": "amber: design freeze at risk."
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "BLP",
+                "quote": "Weekly Status: Week 10",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "NWS",
+                "quote": "Weekly Status: Week 10",
+                "ref": "e2",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 27,
+          "kind": "entity",
+          "predicate": null,
+          "start": 24,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 67,
+          "value": null
+        },
+        {
+          "end": 65,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 36,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "standup-notes",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-03-13",
+                "date_text": "Friday 13 March",
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "design freeze",
+                "quote": "Elena Petrova reminded the team that the design freeze is on Friday 13 March.",
+                "subject": "e1",
+                "value": "Friday 13 March"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Elena Petrova",
+                "quote": "Elena Petrova reminded the team that the design freeze is on Friday 13 March.",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 29,
+          "kind": "entity",
+          "predicate": null,
+          "start": 16,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "date",
+          "predicate": "topic_of",
+          "start": 77,
+          "value": "2026-03-13"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "work-order-14",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "NWS-14: Data Migration",
+                "subject": "e3",
+                "value": "Data Migration"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+                "subject": "e3",
+                "value": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-27T17:00",
+                "date_text": "Friday 27 March 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Due: Friday 27 March 2026, 17:00. Assigned to James Carter; reviewed by Elena Petrova.",
+                "subject": "e3",
+                "value": "Friday 27 March 2026, 17:00"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Assigned to James Carter; reviewed by Elena Petrova.",
+                "subject": "e1",
+                "value": "NWS-14"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "reviewed by Elena Petrova.",
+                "subject": "e2",
+                "value": "Elena Petrova"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+                "due_iso": "2026-03-27T17:00",
+                "due_text": "Friday 27 March 2026, 17:00",
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "Due: Friday 27 March 2026, 17:00. Assigned to James Carter; reviewed by Elena Petrova.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "James Carter",
+                "quote": "Assigned to James Carter",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Elena Petrova",
+                "quote": "reviewed by Elena Petrova",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "NWS-14",
+                "quote": "NWS-14: Data Migration",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 189,
+          "kind": "entity",
+          "predicate": null,
+          "start": 177,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "entity",
+          "predicate": null,
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 22,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 8,
+          "value": null
+        },
+        {
+          "end": 163,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 136,
+          "value": "2026-03-27T17:00:00+00:00"
+        },
+        {
+          "end": 216,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 177,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 217,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 131,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "work-order-31",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Fix colour contrast, focus order and form labels on the checkout pages.",
+                "due_iso": "2026-03-20T17:00",
+                "due_text": "Friday 20 March 2026, 17:00",
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "Due: Friday 20 March 2026, 17:00. Owner: Tom Fletcher with Sam O'Brien.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Tom Fletcher",
+                "quote": "Owner: Tom Fletcher with Sam O'Brien.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sam O'Brien",
+                "quote": "Owner: Tom Fletcher with Sam O'Brien.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "BLP-31",
+                "quote": "BLP-31: Accessibility Fixes",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 155,
+          "kind": "entity",
+          "predicate": null,
+          "start": 143,
+          "value": null
+        },
+        {
+          "end": 172,
+          "kind": "entity",
+          "predicate": null,
+          "start": 161,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 155,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 143,
+          "value": null
+        },
+        {
+          "end": 172,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 161,
+          "value": null
+        },
+        {
+          "end": 173,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 102,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-2",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "lead user acceptance testing",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "User acceptance testing will be led by Grace Liu.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Present: Grace Liu, Hannah Whitfield and Elena Petrova.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Present: Grace Liu, Hannah Whitfield and Elena Petrova.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Elena Petrova",
+                "quote": "Present: Grace Liu, Hannah Whitfield and Elena Petrova.",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 49,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "entity",
+          "predicate": null,
+          "start": 72,
+          "value": null
+        },
+        {
+          "end": 137,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 88,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 4
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 8,
+          "tp": 0
+        }
+      },
+      "doc_id": "travel-itinerary",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-24T07:15",
+                "date_text": "Tuesday 24 March 2026, 07:15",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Flight to Edinburgh | Tuesday 24 March 2026, 07:15 | London Heathrow",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "Flight to Edinburgh | Tuesday 24 March 2026, 07:15 | London Heathrow",
+                "subject": "e1",
+                "value": "London Heathrow"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-25T10:00",
+                "date_text": "Wednesday 25 March 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Northwind requirements workshop | Wednesday 25 March 2026, 10:00 | Northwind Health, Leith",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "Northwind requirements workshop | Wednesday 25 March 2026, 10:00 | Northwind Health, Leith",
+                "subject": "e3",
+                "value": "Northwind Health, Leith"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-26T18:40",
+                "date_text": "Thursday 26 March 2026, 18:40",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Flight to London | Thursday 26 March 2026, 18:40 | Edinburgh Airport",
+                "subject": "e6",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "Flight to London | Thursday 26 March 2026, 18:40 | Edinburgh Airport",
+                "subject": "e6",
+                "value": "Edinburgh Airport"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Flight to Edinburgh",
+                "quote": "Flight to Edinburgh | Tuesday 24 March 2026, 07:15 | London Heathrow",
+                "ref": "e1",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "London Heathrow",
+                "quote": "Flight to Edinburgh | Tuesday 24 March 2026, 07:15 | London Heathrow",
+                "ref": "e2",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Northwind requirements workshop",
+                "quote": "Northwind requirements workshop | Wednesday 25 March 2026, 10:00 | Northwind Health, Leith",
+                "ref": "e3",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Northwind Health",
+                "quote": "Northwind requirements workshop | Wednesday 25 March 2026, 10:00 | Northwind Health, Leith",
+                "ref": "e4",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Harbour View Hotel",
+                "quote": "Hotel | Two nights | Harbour View Hotel, Leith",
+                "ref": "e5",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Flight to London",
+                "quote": "Flight to London | Thursday 26 March 2026, 18:40 | Edinburgh Airport",
+                "ref": "e6",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Edinburgh Airport",
+                "quote": "Flight to London | Thursday 26 March 2026, 18:40 | Edinburgh Airport",
+                "ref": "e7",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 66,
+          "kind": "entity",
+          "predicate": null,
+          "start": 47,
+          "value": null
+        },
+        {
+          "end": 115,
+          "kind": "entity",
+          "predicate": null,
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 148,
+          "kind": "entity",
+          "predicate": null,
+          "start": 117,
+          "value": null
+        },
+        {
+          "end": 200,
+          "kind": "entity",
+          "predicate": null,
+          "start": 184,
+          "value": null
+        },
+        {
+          "end": 248,
+          "kind": "entity",
+          "predicate": null,
+          "start": 230,
+          "value": null
+        },
+        {
+          "end": 273,
+          "kind": "entity",
+          "predicate": null,
+          "start": 257,
+          "value": null
+        },
+        {
+          "end": 325,
+          "kind": "entity",
+          "predicate": null,
+          "start": 308,
+          "value": null
+        },
+        {
+          "end": 214,
+          "kind": "entity",
+          "predicate": null,
+          "start": 209,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 69,
+          "value": "2026-03-24T07:15:00+00:00"
+        },
+        {
+          "end": 115,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 181,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 151,
+          "value": "2026-03-25T10:00:00+00:00"
+        },
+        {
+          "end": 207,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 184,
+          "value": null
+        },
+        {
+          "end": 305,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 276,
+          "value": "2026-03-26T18:40:00+00:00"
+        },
+        {
+          "end": 325,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 308,
+          "value": null
+        },
+        {
+          "end": 255,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 230,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "hiring-note",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "The new QA engineer starts on Monday 20 April 2026.",
+                "subject": "e1",
+                "value": "the new QA engineer role"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "prepare the contract",
+                "due_iso": "2026-04-20",
+                "due_text": "Monday 20 April 2026",
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "Chloe Evans is preparing the contract.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Chloe Evans",
+                "quote": "Chloe Evans is preparing the contract.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Aisha Rahman",
+                "quote": "Pair the new starter with Aisha Rahman for the first two weeks.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "pair the new starter with Aisha Rahman",
+                "owner": null,
+                "quote": "Pair the new starter with Aisha Rahman for the first two weeks.",
+                "target_iso": null,
+                "target_text": "first two weeks"
+              }
+            ]
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 76,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 143,
+          "kind": "entity",
+          "predicate": null,
+          "start": 131,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "project-plan",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "Brightline portal rebuild: Project Plan",
+                "subject": "e3",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "Project code BLP.",
+                "subject": "e3",
+                "value": "BLP"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Project manager: Hannah Whitfield.",
+                "subject": "e1",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Client product owner: Grace Liu.",
+                "subject": "e2",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-13T12:00",
+                "date_text": "Friday 13 March 2026, 12:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "design freeze",
+                "quote": "Design freeze | Friday 13 March 2026, 12:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-06T09:00",
+                "date_text": "Monday 6 April 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "UAT starts",
+                "quote": "User acceptance testing starts | Monday 6 April 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-27T09:00",
+                "date_text": "Monday 27 April 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "go-live",
+                "quote": "Go-live | Monday 27 April 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Change log: UAT moved one week to absorb the design-freeze slip.",
+                "subject": "e3",
+                "value": "UAT moved one week to absorb the design-freeze slip."
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "All changes to milestones need sign-off from both product owners.",
+                "subject": "e3",
+                "value": "All changes to milestones need sign-off from both product owners."
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "hannah.whitfield@larkspur.example.com",
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Project manager: Hannah Whitfield.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Client product owner: Grace Liu.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Brightline portal rebuild",
+                "quote": "Brightline portal rebuild: Project Plan",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 92,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "entity",
+          "predicate": null,
+          "start": 116,
+          "value": null
+        },
+        {
+          "end": 25,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 39,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 57,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 162,
+          "value": "2026-03-13T12:00:00+00:00"
+        },
+        {
+          "end": 250,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 224,
+          "value": "2026-04-06T09:00:00+01:00"
+        },
+        {
+          "end": 289,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 262,
+          "value": "2026-04-27T09:00:00+01:00"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "offsite-invite",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Organised by Chloe Evans.",
+                "subject": "e1",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Chloe Evans",
+                "quote": "Organised by Chloe Evans.",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 94,
+          "kind": "entity",
+          "predicate": null,
+          "start": 83,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "team-chat-note",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "- Aisha regression report Peer tak bhejegi",
+                "subject": "e1",
+                "value": "Peer"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "Regression testing Jumma 20 March, shaam 5 baje tak mukammal hogi",
+                "due_iso": "2026-03-20T17:00",
+                "due_text": "Jumma 20 March, shaam 5 baje tak",
+                "owner": null,
+                "owner_confidence": 0.9,
+                "quote": "Regression testing Jumma 20 March, shaam 5 baje tak mukammal hogi.",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "send regression report to Peer",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e1",
+                "owner_confidence": 0.9,
+                "quote": "- Aisha regression report Peer tak bhejegi",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Aisha",
+                "quote": "- Aisha regression report Peer tak bhejegi",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 94,
+          "kind": "entity",
+          "predicate": null,
+          "start": 89,
+          "value": null
+        },
+        {
+          "end": 117,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 113,
+          "value": null
+        },
+        {
+          "end": 85,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 19,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 87,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 3
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 3
+        }
+      },
+      "doc_id": "requirements-spec",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-06-01T09:00",
+                "date_text": "Monday 1 June 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "The pilot runs at three clinics in Leith and starts on Monday 1 June 2026, 09:00.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The pilot runs at three clinics in Leith and starts on Monday 1 June 2026, 09:00.",
+                "subject": "e3",
+                "value": "Leith"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Client sponsor: Oliver Grant.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Technical contact: Ben Adeyemi.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Oliver Grant",
+                "quote": "Client sponsor: Oliver Grant.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ben Adeyemi",
+                "quote": "Technical contact: Ben Adeyemi.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Northwind patient scheduling pilot",
+                "quote": "Northwind patient scheduling pilot: Requirements",
+                "ref": "e3",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Leith",
+                "quote": "The pilot runs at three clinics in Leith and starts on Monday 1 June 2026, 09:00.",
+                "ref": "e4",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 78,
+          "kind": "entity",
+          "predicate": null,
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "entity",
+          "predicate": null,
+          "start": 99,
+          "value": null
+        },
+        {
+          "end": 34,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 153,
+          "kind": "entity",
+          "predicate": null,
+          "start": 148,
+          "value": null
+        },
+        {
+          "end": 193,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 168,
+          "value": "2026-06-01T09:00:00+01:00"
+        },
+        {
+          "end": 153,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 131,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 66,
+          "value": null
+        },
+        {
+          "end": 110,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 99,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-3",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e4",
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "UAT lead for the client side: James Carter from Brightline.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "UAT lead for the client side: James Carter from Brightline.",
+                "subject": "e1",
+                "value": "client side"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "James Carter",
+                "quote": "Present: James Carter, Hannah Whitfield and Aisha Rahman.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Present: James Carter, Hannah Whitfield and Aisha Rahman.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Aisha Rahman",
+                "quote": "Present: James Carter, Hannah Whitfield and Aisha Rahman.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Brightline",
+                "quote": "UAT lead for the client side: James Carter from Brightline.",
+                "ref": "e4",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 52,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "entity",
+          "predicate": null,
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 148,
+          "kind": "entity",
+          "predicate": null,
+          "start": 138,
+          "value": null
+        },
+        {
+          "end": 118,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 107,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "status-week-12",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "BLP status: red: two critical defects open.",
+                "subject": "e1",
+                "value": "red: two critical defects open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "NWS: workshop done; migration waiting for the client export.",
+                "subject": "e2",
+                "value": "migration waiting for the client export"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "work-order-14",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "NWS-14: Data Migration\n\nMigrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+                "subject": "e1",
+                "value": "Data Migration Work Order NWS-14"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes",
+                "due_iso": "2026-04-03T17:00",
+                "due_text": "Friday 3 April 2026, 17:00",
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.\n\nDue: Friday 3 April 2026, 17:00. Assigned to James Carter; reviewed by Elena Petrova.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "James Carter",
+                "quote": "Assigned to James Carter",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Elena Petrova",
+                "quote": "reviewed by Elena Petrova",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 188,
+          "kind": "entity",
+          "predicate": null,
+          "start": 176,
+          "value": null
+        },
+        {
+          "end": 215,
+          "kind": "entity",
+          "predicate": null,
+          "start": 202,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 24,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 1
+        }
+      },
+      "doc_id": "vendor-email",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "From Felix Moreau to Hannah Whitfield",
+                "subject": "e2",
+                "value": "larkspur.example.com"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Hannah Whitfield <hannah.whitfield@larkspur.example.com>",
+                "subject": "e2",
+                "value": "hannah.whitfield@larkspur.example.com"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Raise the CloudForge renewal decision with Marcus",
+                "due_iso": null,
+                "due_text": "before the notice date",
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "Raise the CloudForge renewal decision with Marcus before the notice date",
+                "status": "open"
+              }
+            ],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Felix Moreau",
+                "quote": "From Felix Moreau to Hannah Whitfield",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "hannah.whitfield@larkspur.example.com",
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "From Felix Moreau to Hannah Whitfield",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Marcus",
+                "quote": "Raise the CloudForge renewal decision with Marcus",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CloudForge",
+                "quote": "Raise the CloudForge renewal decision",
+                "ref": "e4",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Meeting Room Thames",
+                "quote": "in Meeting Room Thames",
+                "ref": "e5",
+                "type": "event"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 51,
+          "kind": "entity",
+          "predicate": null,
+          "start": 39,
+          "value": null
+        },
+        {
+          "end": 71,
+          "kind": "entity",
+          "predicate": null,
+          "start": 55,
+          "value": null
+        },
+        {
+          "end": 203,
+          "kind": "entity",
+          "predicate": null,
+          "start": 197,
+          "value": null
+        },
+        {
+          "end": 174,
+          "kind": "entity",
+          "predicate": null,
+          "start": 164,
+          "value": null
+        },
+        {
+          "end": 134,
+          "kind": "entity",
+          "predicate": null,
+          "start": 115,
+          "value": null
+        },
+        {
+          "end": 226,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 154,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "retro-notes",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.8,
+                "date_iso": "2026-05-11",
+                "date_text": "Monday 11 May",
+                "hearsay": true,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "rumour",
+                "quote": "Rumour from the client side: go-live could slip to Monday 11 May.",
+                "subject": "e3",
+                "value": "go-live could slip to Monday 11 May"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "document the deployment runbook before go-live",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "Sam will document the deployment runbook before go-live",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Tom Fletcher",
+                "quote": "pairing between Tom Fletcher and Sam O'Brien on the accessibility fixes.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Sam O'Brien",
+                "quote": "pairing between Tom Fletcher and Sam O'Brien on the accessibility fixes.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "client side",
+                "quote": "Rumour from the client side: go-live could slip to Monday 11 May.",
+                "ref": "e3",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 79,
+          "kind": "entity",
+          "predicate": null,
+          "start": 68,
+          "value": null
+        },
+        {
+          "end": 136,
+          "kind": "entity",
+          "predicate": null,
+          "start": 125,
+          "value": null
+        },
+        {
+          "end": 173,
+          "kind": "date",
+          "predicate": "topic_of",
+          "start": 160,
+          "value": "2026-05-11"
+        },
+        {
+          "end": 233,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 178,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "work-order-14",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.",
+                "subject": "e1",
+                "value": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "reviewed by Elena Petrova.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes",
+                "due_iso": "2026-04-10T17:00",
+                "due_text": "Friday 10 April 2026, 17:00",
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "Migrate the existing appointment records into the new scheduling database and reconcile the clinic codes.\n\nDue: Friday 10 April 2026, 17:00. Assigned to James Carter; reviewed by Elena Petrova.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "James Carter",
+                "quote": "Assigned to James Carter",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Elena Petrova",
+                "quote": "reviewed by Elena Petrova",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 189,
+          "kind": "entity",
+          "predicate": null,
+          "start": 177,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "entity",
+          "predicate": null,
+          "start": 203,
+          "value": null
+        },
+        {
+          "end": 217,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 24,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "release-checklist",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Release approver",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "- Release approver: Marcus Bell",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Rollback plan tested in staging",
+                "due_iso": null,
+                "due_text": null,
+                "owner": null,
+                "owner_confidence": 0.95,
+                "quote": "- Rollback plan tested in staging",
+                "status": "done"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Support rota agreed with the client",
+                "due_iso": null,
+                "due_text": null,
+                "owner": null,
+                "owner_confidence": 0.95,
+                "quote": "- Support rota agreed with the client",
+                "status": "done"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Marcus Bell",
+                "quote": "- Release approver: Marcus Bell",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 61,
+          "kind": "entity",
+          "predicate": null,
+          "start": 50,
+          "value": null
+        },
+        {
+          "end": 61,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 30,
+          "value": null
+        },
+        {
+          "end": 96,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 63,
+          "value": null
+        },
+        {
+          "end": 135,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 98,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "minutes-4",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "update the API contract before UAT starts",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "James will update the API contract before UAT starts",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "demo the billing flow at the next steering meeting",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "The team will demo the billing flow at the next steering meeting.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Elena Petrova.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "James Carter",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Elena Petrova.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Elena Petrova.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Elena Petrova",
+                "quote": "Present: Grace Liu, James Carter, Hannah Whitfield and Elena Petrova.",
+                "ref": "e4",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 49,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 99,
+          "kind": "entity",
+          "predicate": null,
+          "start": 86,
+          "value": null
+        },
+        {
+          "end": 156,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 104,
+          "value": null
+        },
+        {
+          "end": 223,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 158,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 2,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "risk-register",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Payment gateway certification delay | Elena Petrova",
+                "subject": "e1",
+                "value": "Payment gateway certification delay"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Client data export quality | Hannah Whitfield",
+                "subject": "e2",
+                "value": "Client data export quality"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Elena Petrova",
+                "quote": "Payment gateway certification delay | Elena Petrova",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Client data export quality | Hannah Whitfield",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 91,
+          "kind": "entity",
+          "predicate": null,
+          "start": 78,
+          "value": null
+        },
+        {
+          "end": 138,
+          "kind": "entity",
+          "predicate": null,
+          "start": 122,
+          "value": null
+        },
+        {
+          "end": 75,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 119,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 93,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "expenses-policy",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Claims above \u00a3750 need approval from a director before the money is spent.",
+                "subject": "null",
+                "value": "\u00a3750"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Rail travel is booked in standard class.",
+                "subject": "null",
+                "value": "standard class"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Send receipts to the Finance Team at finance@larkspur.example.com.",
+                "subject": "null",
+                "value": "finance@larkspur.example.com"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "finance@larkspur.example.com",
+                "is_self": false,
+                "name": "Finance Team",
+                "quote": "Send receipts to the Finance Team at finance@larkspur.example.com.",
+                "ref": "e1",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 167,
+          "kind": "entity",
+          "predicate": null,
+          "start": 155,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "status-week-14",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "BLP status: green: critical defects fixed, UAT on track.",
+                "subject": "e1",
+                "value": "green: critical defects fixed, UAT on track."
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "NWS: migration complete; pilot preparation started.",
+                "subject": "e2",
+                "value": "migration complete; pilot preparation started."
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "project-plan",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "Brightline portal rebuild: Project Plan",
+                "subject": "e3",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "Project code BLP.",
+                "subject": "e3",
+                "value": "BLP"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Project manager: Hannah Whitfield.",
+                "subject": "e1",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Client product owner: Grace Liu.",
+                "subject": "e2",
+                "value": "Brightline portal rebuild"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-13T12:00",
+                "date_text": "Friday 13 March 2026, 12:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "milestone_status",
+                "qualifier": "design freeze",
+                "quote": "Design freeze | Friday 13 March 2026, 12:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-06T09:00",
+                "date_text": "Monday 6 April 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "milestone_status",
+                "qualifier": "user acceptance testing starts",
+                "quote": "User acceptance testing starts | Monday 6 April 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-05-04T09:00",
+                "date_text": "Monday 4 May 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "milestone_status",
+                "qualifier": "go-live",
+                "quote": "Go-live | Monday 4 May 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Change log: UAT moved one week to absorb the design-freeze slip.",
+                "subject": "e3",
+                "value": "UAT moved one week to absorb the design-freeze slip."
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Change log: go-live moved one week after the critical defects in UAT.",
+                "subject": "e3",
+                "value": "go-live moved one week after the critical defects in UAT."
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "All changes to milestones need sign-off from both product owners.",
+                "subject": "e3",
+                "value": "All changes to milestones need sign-off from both product owners."
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "hannah.whitfield@larkspur.example.com",
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Project manager: Hannah Whitfield.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Grace Liu",
+                "quote": "Client product owner: Grace Liu.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Brightline portal rebuild",
+                "quote": "Brightline portal rebuild: Project Plan",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 92,
+          "kind": "entity",
+          "predicate": null,
+          "start": 76,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "entity",
+          "predicate": null,
+          "start": 116,
+          "value": null
+        },
+        {
+          "end": 25,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 39,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 57,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "date",
+          "predicate": "milestone_status",
+          "start": 162,
+          "value": "2026-03-13T12:00:00+00:00"
+        },
+        {
+          "end": 250,
+          "kind": "date",
+          "predicate": "milestone_status",
+          "start": 224,
+          "value": "2026-04-06T09:00:00+01:00"
+        },
+        {
+          "end": 286,
+          "kind": "date",
+          "predicate": "milestone_status",
+          "start": 262,
+          "value": "2026-05-04T09:00:00+01:00"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 0
+        },
+        "date": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 0
+        }
+      },
+      "doc_id": "brightline-sow",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Prepared by Raj Patel for Hannah Whitfield.",
+                "subject": "e2",
+                "value": "Brightline Statement of Work: Summary"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Invoices are issued by the Finance Team.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Prepared by Raj Patel for Hannah Whitfield.",
+                "subject": "e1",
+                "value": null
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "First payment, 50%",
+                "due_iso": "2026-05-22",
+                "due_text": "Friday 22 May 2026",
+                "owner": "e3",
+                "owner_confidence": 0.95,
+                "quote": "First payment, 50% on UAT sign-off | Friday 22 May 2026",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Final payment, 50%",
+                "due_iso": "2026-06-30",
+                "due_text": "Tuesday 30 June 2026",
+                "owner": "e3",
+                "owner_confidence": 0.95,
+                "quote": "Final payment, 50% after go-live | Tuesday 30 June 2026",
+                "status": "open"
+              }
+            ],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Raj Patel",
+                "quote": "Prepared by Raj Patel for Hannah Whitfield.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "hannah.whitfield@larkspur.example.com",
+                "is_self": true,
+                "name": "Hannah Whitfield",
+                "quote": "Prepared by Raj Patel for Hannah Whitfield.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Finance Team",
+                "quote": "Invoices are issued by the Finance Team.",
+                "ref": "e3",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 60,
+          "kind": "entity",
+          "predicate": null,
+          "start": 51,
+          "value": null
+        },
+        {
+          "end": 81,
+          "kind": "entity",
+          "predicate": null,
+          "start": 65,
+          "value": null
+        },
+        {
+          "end": 316,
+          "kind": "entity",
+          "predicate": null,
+          "start": 304,
+          "value": null
+        },
+        {
+          "end": 154,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 99,
+          "value": null
+        },
+        {
+          "end": 211,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 156,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    }
+  ],
+  "e02": {
+    "claim": {
+      "f1": 0.4646,
+      "fn": 42,
+      "fp": 11,
+      "precision": 0.6765,
+      "recall": 0.3538,
+      "tp": 23
+    },
+    "commitment": {
+      "f1": 0.4848,
+      "fn": 1,
+      "fp": 16,
+      "precision": 0.3333,
+      "recall": 0.8889,
+      "tp": 8
+    },
+    "date": {
+      "f1": 0.7234,
+      "fn": 13,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.5667,
+      "tp": 17
+    },
+    "entity": {
+      "f1": 0.6286,
+      "fn": 14,
+      "fp": 38,
+      "precision": 0.5366,
+      "recall": 0.7586,
+      "tp": 44
+    }
+  },
+  "e03": {
+    "provider_failed": 0,
+    "rate": 1.0,
+    "repaired": 0,
+    "structured_calls": 64,
+    "valid": 64
+  },
+  "failed_documents": [],
+  "injection_scan": "all",
+  "model": {
+    "adapter": "ollama",
+    "model": "qwen3.5:9b"
+  },
+  "prompt": {
+    "id": "memory-extraction",
+    "version": "2"
+  },
+  "provider_retries": 0,
+  "scorer": {
+    "role_span": "person"
+  },
+  "source": "documents",
+  "steps": [
+    "dates",
+    "dedupe",
+    "exclusions",
+    "names",
+    "roles",
+    "spans",
+    "status",
+    "tables"
+  ],
+  "targets": {
+    "claim_f1": false,
+    "date_f1": false,
+    "schema_validity": true
+  },
+  "usage": {
+    "cost_usd": 0.0,
+    "tokens_in": 248667,
+    "tokens_out": 21298
+  },
+  "value_pass": false,
+  "world_id": "dev-02"
+}

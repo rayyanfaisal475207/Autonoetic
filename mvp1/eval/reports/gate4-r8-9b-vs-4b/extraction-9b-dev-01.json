@@ -1,0 +1,6133 @@
+{
+  "documents": [
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 8
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 4
+        }
+      },
+      "doc_id": "class-timetable",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-01-05T09:00/2026-01-05T10:30",
+                "date_text": "Monday 09:00-10:30",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "CS-401 | Monday 09:00-10:30 | Room 2.14",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "CS-401 | Monday 09:00-10:30 | Room 2.14",
+                "subject": "e1",
+                "value": "Room 2.14"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-01-07T11:00/2026-01-07T12:30",
+                "date_text": "Wednesday 11:00-12:30",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "CS-403 | Wednesday 11:00-12:30 | Room 3.05",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "CS-403 | Wednesday 11:00-12:30 | Room 3.05",
+                "subject": "e2",
+                "value": "Room 3.05"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-01-06T14:00/2026-01-06T17:00",
+                "date_text": "Tuesday 14:00-17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "CS-405 | Tuesday 14:00-17:00 | Security Lab",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "CS-405 | Tuesday 14:00-17:00 | Security Lab",
+                "subject": "e3",
+                "value": "Security Lab"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-01-08T08:30/2026-01-08T10:00",
+                "date_text": "Thursday 08:30-10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "HU-210 | Thursday 08:30-10:00 | Room 1.02",
+                "subject": "e4",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "HU-210 | Thursday 08:30-10:00 | Room 1.02",
+                "subject": "e4",
+                "value": "Room 1.02"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 | Monday 09:00-10:30 | Room 2.14",
+                "subject": "e1",
+                "value": "CS-401"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-403 | Wednesday 11:00-12:30 | Room 3.05",
+                "subject": "e2",
+                "value": "CS-403"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-405 | Tuesday 14:00-17:00 | Security Lab",
+                "subject": "e3",
+                "value": "CS-405"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "HU-210 | Thursday 08:30-10:00 | Room 1.02",
+                "subject": "e4",
+                "value": "HU-210"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401",
+                "quote": "CS-401 | Monday 09:00-10:30 | Room 2.14",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-403",
+                "quote": "CS-403 | Wednesday 11:00-12:30 | Room 3.05",
+                "ref": "e2",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-405",
+                "quote": "CS-405 | Tuesday 14:00-17:00 | Security Lab",
+                "ref": "e3",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "HU-210",
+                "quote": "HU-210 | Thursday 08:30-10:00 | Room 1.02",
+                "ref": "e4",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 46,
+          "kind": "entity",
+          "predicate": null,
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "entity",
+          "predicate": null,
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 131,
+          "kind": "entity",
+          "predicate": null,
+          "start": 125,
+          "value": null
+        },
+        {
+          "end": 176,
+          "kind": "entity",
+          "predicate": null,
+          "start": 170,
+          "value": null
+        },
+        {
+          "end": 67,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 49,
+          "value": null
+        },
+        {
+          "end": 79,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 70,
+          "value": null
+        },
+        {
+          "end": 111,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 90,
+          "value": null
+        },
+        {
+          "end": 123,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 114,
+          "value": null
+        },
+        {
+          "end": 153,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 134,
+          "value": null
+        },
+        {
+          "end": 168,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 156,
+          "value": null
+        },
+        {
+          "end": 199,
+          "kind": "claim",
+          "predicate": "event_time",
+          "start": 179,
+          "value": null
+        },
+        {
+          "end": 211,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 202,
+          "value": null
+        },
+        {
+          "end": 46,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 40,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 131,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 125,
+          "value": null
+        },
+        {
+          "end": 176,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 170,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 9
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "cs401-syllabus",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 Machine Learning: Course Syllabus",
+                "subject": "e3",
+                "value": "CS-401"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "This course introduces supervised and unsupervised learning, model evaluation and responsible deployment.",
+                "subject": "e3",
+                "value": "active"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "assignment 1",
+                "quote": "Assignment 1: 10% of the final grade",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-02-19",
+                "date_text": "Thursday 19 February 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "quiz 2",
+                "quote": "Quiz 2 on Thursday 19 February 2026",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-07T10:00",
+                "date_text": "Saturday 7 March 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "midterm examination",
+                "quote": "Midterm examination: 25%, held on Saturday 7 March 2026, 10:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-05-18T09:00",
+                "date_text": "Monday 18 May 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "final examination",
+                "quote": "Final examination: 45%, held on Monday 18 May 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": null,
+                "quote": "Assignment 1: 10% of the final grade",
+                "subject": "e3",
+                "value": "10%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": null,
+                "quote": "Midterm examination: 25%, held on Saturday 7 March 2026, 10:00",
+                "subject": "e3",
+                "value": "25%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": null,
+                "quote": "Final examination: 45%, held on Monday 18 May 2026, 09:00",
+                "subject": "e3",
+                "value": "45%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": null,
+                "quote": "Quizzes and labs: 20%",
+                "subject": "e3",
+                "value": "20%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "This course introduces supervised and unsupervised learning, model evaluation and responsible deployment.",
+                "subject": "e3",
+                "value": "supervised and unsupervised learning, model evaluation and responsible deployment"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Instructor: Dr. Imran Qureshi (imran.qureshi@example.edu).",
+                "subject": "e1",
+                "value": "imran.qureshi@example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Teaching assistant: Ali Khan (ali.khan.ta@example.edu).",
+                "subject": "e2",
+                "value": "ali.khan.ta@example.edu"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "imran.qureshi@example.edu",
+                "is_self": false,
+                "name": "Dr. Imran Qureshi",
+                "quote": "Instructor: Dr. Imran Qureshi (imran.qureshi@example.edu).",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "ali.khan.ta@example.edu",
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Teaching assistant: Ali Khan (ali.khan.ta@example.edu).",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401 Machine Learning",
+                "quote": "CS-401 Machine Learning: Course Syllabus",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 71,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "entity",
+          "predicate": null,
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 23,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 400,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 375,
+          "value": "2026-02-19"
+        },
+        {
+          "end": 466,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 438,
+          "value": "2026-03-07T10:00:00+05:00"
+        },
+        {
+          "end": 527,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 502,
+          "value": "2026-05-18T09:00:00+05:00"
+        },
+        {
+          "end": 342,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 339,
+          "value": null
+        },
+        {
+          "end": 428,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 425,
+          "value": null
+        },
+        {
+          "end": 492,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 489,
+          "value": null
+        },
+        {
+          "end": 552,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 549,
+          "value": null
+        },
+        {
+          "end": 262,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 181,
+          "value": null
+        },
+        {
+          "end": 98,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 73,
+          "value": null
+        },
+        {
+          "end": 154,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 131,
+          "value": null
+        },
+        {
+          "end": 71,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 121,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 5
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "cs403-syllabus",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-403 Software Quality Engineering",
+                "subject": "e2",
+                "value": "CS-403"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "CS-403 Software Quality Engineering",
+                "subject": "e2",
+                "value": "Software Quality Engineering"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e1",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Instructor: Dr. Sana Javed (sana.javed@example.edu).",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "group project",
+                "quote": "- Group project: 30%",
+                "subject": "e2",
+                "value": "30%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-05-21T14:00",
+                "date_text": "Thursday 21 May 2026, 14:00 in the main examination hall",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "final examination",
+                "quote": "- Final examination on Thursday 21 May 2026, 14:00 in the main examination hall",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": "final examination",
+                "quote": "- Final examination on Thursday 21 May 2026, 14:00 in the main examination hall",
+                "subject": "e2",
+                "value": "main examination hall"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Questions about scheduling go to the SE Office at se-office@example.edu.",
+                "subject": "e3",
+                "value": "se-office@example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "The course covers test design, code review, static analysis and quality metrics.",
+                "subject": "e2",
+                "value": "test design, code review, static analysis and quality metrics"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "sana.javed@example.edu",
+                "is_self": false,
+                "name": "Dr. Sana Javed",
+                "quote": "Instructor: Dr. Sana Javed (sana.javed@example.edu).",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-403 Software Quality Engineering",
+                "quote": "CS-403 Software Quality Engineering",
+                "ref": "e2",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": "se-office@example.edu",
+                "is_self": false,
+                "name": "SE Office",
+                "quote": "Questions about scheduling go to the SE Office at se-office@example.edu.",
+                "ref": "e3",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 49,
+          "value": null
+        },
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 334,
+          "kind": "entity",
+          "predicate": null,
+          "start": 325,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 35,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 7,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 49,
+          "value": null
+        },
+        {
+          "end": 205,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 202,
+          "value": null
+        },
+        {
+          "end": 286,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 230,
+          "value": "2026-05-21T14:00:00+05:00"
+        },
+        {
+          "end": 286,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 265,
+          "value": null
+        },
+        {
+          "end": 359,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 338,
+          "value": null
+        },
+        {
+          "end": 170,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 109,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 65,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "reading-list",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 Reading List",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "Core text: Foundations of Learning Systems (course reader)",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.5,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Ask Ali Khan for printed copies.",
+                "subject": "e3",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401",
+                "quote": "CS-401 Reading List",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Foundations of Learning Systems",
+                "quote": "Core text: Foundations of Learning Systems (course reader)",
+                "ref": "e2",
+                "type": "document"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Ask Ali Khan for printed copies.",
+                "ref": "e3",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 65,
+          "kind": "entity",
+          "predicate": null,
+          "start": 34,
+          "value": null
+        },
+        {
+          "end": 159,
+          "kind": "entity",
+          "predicate": null,
+          "start": 151,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 6,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 3,
+          "fp": 1,
+          "tp": 4
+        }
+      },
+      "doc_id": "fyp-proposal",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "StudySync: a shared study planner for university groups",
+                "subject": "e5",
+                "value": "a shared study planner for university groups"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "StudySync: FYP Proposal",
+                "subject": "e5",
+                "value": "proposal"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "build the Android mobile client",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "Ali Khan will build the Android mobile client.",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "build the web client",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e3",
+                "owner_confidence": 0.95,
+                "quote": "Zara Hussain will build the web client",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "build the backend API and the scheduling service",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "Hira Siddiqui will build the backend API and the scheduling service.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "hira.siddiqui@student.example.edu",
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Group members: Hira Siddiqui, Ali Khan and Zara Hussain.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Group members: Hira Siddiqui, Ali Khan and Zara Hussain.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Zara Hussain",
+                "quote": "Group members: Hira Siddiqui, Ali Khan and Zara Hussain.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "Supervisor: Dr. Ayesha Malik.",
+                "ref": "e4",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "StudySync",
+                "quote": "StudySync: a shared study planner for university groups",
+                "ref": "e5",
+                "type": "project"
+              }
+            ],
+            "goals": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "plan sessions",
+                "owner": null,
+                "quote": "StudySync lets a study group plan sessions",
+                "target_iso": null,
+                "target_text": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "share notes",
+                "owner": null,
+                "quote": "StudySync lets a study group share notes",
+                "target_iso": null,
+                "target_text": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "track deadlines",
+                "owner": null,
+                "quote": "StudySync lets a study group track deadlines in one place.",
+                "target_iso": null,
+                "target_text": null
+              }
+            ]
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 85,
+          "kind": "entity",
+          "predicate": null,
+          "start": 72,
+          "value": null
+        },
+        {
+          "end": 95,
+          "kind": "entity",
+          "predicate": null,
+          "start": 87,
+          "value": null
+        },
+        {
+          "end": 112,
+          "kind": "entity",
+          "predicate": null,
+          "start": 100,
+          "value": null
+        },
+        {
+          "end": 142,
+          "kind": "entity",
+          "predicate": null,
+          "start": 126,
+          "value": null
+        },
+        {
+          "end": 9,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 55,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 11,
+          "value": null
+        },
+        {
+          "end": 142,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 126,
+          "value": null
+        },
+        {
+          "end": 289,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 243,
+          "value": null
+        },
+        {
+          "end": 329,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 291,
+          "value": null
+        },
+        {
+          "end": 403,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 335,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 3,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "fyp-schedule",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Contact se-office@example.edu with any questions.",
+                "subject": "e2",
+                "value": "se-office@example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e1",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Issued by the SE Office for the group supervised by Dr. Ayesha Malik.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "group supervised by Dr. Ayesha Malik.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "SE Office",
+                "quote": "Issued by the SE Office for the group supervised by Dr. Ayesha Malik.",
+                "ref": "e2",
+                "type": "organization"
+              }
+            ],
+            "goals": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "Proposal defence",
+                "owner": null,
+                "quote": "Proposal defence | Wednesday 4 February 2026, 11:00",
+                "target_iso": null,
+                "target_text": "Wednesday 4 February 2026, 11:00"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "Midterm evaluation",
+                "owner": null,
+                "quote": "Midterm evaluation | Monday 13 April 2026",
+                "target_iso": null,
+                "target_text": "Monday 13 April 2026"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "Final report submission",
+                "owner": null,
+                "quote": "Final report submission | Friday 12 June 2026, 17:00",
+                "target_iso": null,
+                "target_text": "Friday 12 June 2026, 17:00"
+              }
+            ]
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 97,
+          "kind": "entity",
+          "predicate": null,
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 52,
+          "kind": "entity",
+          "predicate": null,
+          "start": 43,
+          "value": null
+        },
+        {
+          "end": 297,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 276,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 81,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 4,
+          "tp": 1
+        }
+      },
+      "doc_id": "meeting-notes-1",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "join as co-supervisor for the machine-learning component",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e5",
+                "owner_confidence": 0.95,
+                "quote": "Dr. Kamran Aslam will join as co-supervisor for the machine-learning component.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui, Ali Khan and Zara Hussain.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui, Ali Khan and Zara Hussain.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui, Ali Khan and Zara Hussain.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Zara Hussain",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui, Ali Khan and Zara Hussain.",
+                "ref": "e4",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Kamran Aslam",
+                "quote": "Dr. Kamran Aslam will join as co-supervisor for the machine-learning component.",
+                "ref": "e5",
+                "type": "person"
+              }
+            ],
+            "goals": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "revise the project charter",
+                "owner": null,
+                "quote": "Next step: revise the project charter.",
+                "target_iso": null,
+                "target_text": null
+              }
+            ]
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 55,
+          "kind": "entity",
+          "predicate": null,
+          "start": 39,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 80,
+          "kind": "entity",
+          "predicate": null,
+          "start": 72,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "entity",
+          "predicate": null,
+          "start": 85,
+          "value": null
+        },
+        {
+          "end": 153,
+          "kind": "entity",
+          "predicate": null,
+          "start": 137,
+          "value": null
+        },
+        {
+          "end": 216,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 137,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 2,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "cs401-a1-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 Assignment 1: Linear Models",
+                "subject": "e1",
+                "value": "CS-401"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "CS-401 Assignment 1: Linear Models",
+                "subject": "e1",
+                "value": "Linear Models"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-02-13T23:59",
+                "date_text": "Friday 13 February 2026, 23:59",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Submit a single notebook and a two-page report through the course portal by Friday 13 February 2026, 23:59.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e2",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Questions go to the teaching assistant, Ali Khan.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401",
+                "quote": "CS-401 Assignment 1: Linear Models",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Questions go to the teaching assistant, Ali Khan.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 314,
+          "kind": "entity",
+          "predicate": null,
+          "start": 306,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 34,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 21,
+          "value": null
+        },
+        {
+          "end": 263,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 233,
+          "value": "2026-02-13T23:59:00+05:00"
+        },
+        {
+          "end": 314,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 306,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "todo-list",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Send the revised project charter to Dr. Ayesha Malik by Friday 6 February",
+                "subject": "e1",
+                "value": null
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": "e1",
+                "description": "send the revised project charter",
+                "due_iso": "2026-02-06",
+                "due_text": "Friday 6 February",
+                "owner": null,
+                "owner_confidence": 0.5,
+                "quote": "Send the revised project charter to Dr. Ayesha Malik by Friday 6 February",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "book seminar room b for the midterm demo",
+                "due_iso": null,
+                "due_text": null,
+                "owner": null,
+                "owner_confidence": 0.5,
+                "quote": "Book Seminar Room B for the midterm demo",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "counterparty": null,
+                "description": "revise linear models before quiz 2",
+                "due_iso": null,
+                "due_text": "before quiz 2",
+                "owner": null,
+                "owner_confidence": 0.5,
+                "quote": "Revise linear models before quiz 2",
+                "status": "open"
+              }
+            ],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "Send the revised project charter to Dr. Ayesha Malik by Friday 6 February",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 61,
+          "kind": "entity",
+          "predicate": null,
+          "start": 45,
+          "value": null
+        },
+        {
+          "end": 82,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 9,
+          "value": null
+        },
+        {
+          "end": 126,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 86,
+          "value": null
+        },
+        {
+          "end": 164,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 130,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 1
+        }
+      },
+      "doc_id": "internship-offer",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e3",
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "We are pleased to offer you a summer internship with the Data Platform team",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "We are pleased to offer you a summer internship with the Data Platform team",
+                "subject": "e1",
+                "value": "summer internship"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-02-27",
+                "date_text": "Friday 27 February 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": null,
+                "quote": "Please confirm your acceptance by Friday 27 February 2026 by writing to Fatima Noor at fatima.noor@nexalabs.example.com.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Dear Hira Siddiqui,",
+                "subject": "e1",
+                "value": "hira.siddiqui@student.example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Please confirm your acceptance by Friday 27 February 2026 by writing to Fatima Noor at fatima.noor@nexalabs.example.com.",
+                "subject": "e2",
+                "value": "fatima.noor@nexalabs.example.com"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "hira.siddiqui@student.example.edu",
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Dear Hira Siddiqui,",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "fatima.noor@nexalabs.example.com",
+                "is_self": false,
+                "name": "Nexa Labs",
+                "quote": "fatima.noor@nexalabs.example.com",
+                "ref": "e2",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Data Platform team",
+                "quote": "We are pleased to offer you a summer internship with the Data Platform team",
+                "ref": "e3",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": "fatima.noor@nexalabs.example.com",
+                "is_self": false,
+                "name": "Fatima Noor",
+                "quote": "Please confirm your acceptance by Friday 27 February 2026 by writing to Fatima Noor at fatima.noor@nexalabs.example.com.",
+                "ref": "e4",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 57,
+          "kind": "entity",
+          "predicate": null,
+          "start": 44,
+          "value": null
+        },
+        {
+          "end": 9,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 135,
+          "kind": "entity",
+          "predicate": null,
+          "start": 117,
+          "value": null
+        },
+        {
+          "end": 254,
+          "kind": "entity",
+          "predicate": null,
+          "start": 243,
+          "value": null
+        },
+        {
+          "end": 135,
+          "kind": "claim",
+          "predicate": "member_of",
+          "start": 117,
+          "value": null
+        },
+        {
+          "end": 107,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 90,
+          "value": null
+        },
+        {
+          "end": 228,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 205,
+          "value": "2026-02-27"
+        },
+        {
+          "end": 290,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 258,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "planning-note",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-10",
+                "date_text": "Tuesday 10 March",
+                "hearsay": false,
+                "object": null,
+                "predicate": "due_date",
+                "qualifier": null,
+                "quote": "The essay for HU-210 is due Tuesday 10 March.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-02-27",
+                "date_text": "before 27 February",
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Reply to Nexa Labs about the internship offer before 27 February",
+                "subject": "e2",
+                "value": "internship offer"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "The essay for HU-210 is due Tuesday 10 March.",
+                "subject": "e1",
+                "value": "essay"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "Keep evenings free for FYP work in the week before the midterm evaluation.",
+                "due_iso": null,
+                "due_text": null,
+                "owner": null,
+                "owner_confidence": 0.95,
+                "quote": "Keep evenings free for FYP work in the week before the midterm evaluation.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "personal",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "HU-210",
+                "quote": "The essay for HU-210 is due Tuesday 10 March.",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Nexa Labs",
+                "quote": "Reply to Nexa Labs about the internship offer before 27 February",
+                "ref": "e2",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "FYP",
+                "quote": "Keep evenings free for FYP work in the week before the midterm evaluation.",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 29,
+          "value": null
+        },
+        {
+          "end": 82,
+          "kind": "entity",
+          "predicate": null,
+          "start": 73,
+          "value": null
+        },
+        {
+          "end": 156,
+          "kind": "entity",
+          "predicate": null,
+          "start": 153,
+          "value": null
+        },
+        {
+          "end": 59,
+          "kind": "date",
+          "predicate": "due_date",
+          "start": 43,
+          "value": "2026-03-10"
+        },
+        {
+          "end": 128,
+          "kind": "date",
+          "predicate": "topic_of",
+          "start": 110,
+          "value": "2026-02-27"
+        },
+        {
+          "end": 204,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 130,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 3,
+          "tp": 1
+        }
+      },
+      "doc_id": "meeting-notes-2",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Co-supervisor for the scheduling algorithm: Dr. Nadia Rauf.",
+                "subject": "e4",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Zara Hussain.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Zara Hussain.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Zara Hussain.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Co-supervisor for the scheduling algorithm: Dr. Nadia Rauf.",
+                "subject": "e4",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Co-supervisor for the scheduling algorithm: Dr. Nadia Rauf.",
+                "subject": "e2",
+                "value": "the scheduling algorithm"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Zara Hussain.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Zara Hussain.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Zara Hussain",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Zara Hussain.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Nadia Rauf",
+                "quote": "Co-supervisor for the scheduling algorithm: Dr. Nadia Rauf.",
+                "ref": "e4",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 55,
+          "kind": "entity",
+          "predicate": null,
+          "start": 39,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "entity",
+          "predicate": null,
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 148,
+          "kind": "entity",
+          "predicate": null,
+          "start": 134,
+          "value": null
+        },
+        {
+          "end": 132,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 108,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "cs405-lab-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Submit the report to Bilal Ahmed by Wednesday 25 February 2026, 17:00.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Compare plain hashing, salted hashing and a memory-hard key derivation function, and measure the cost of each.",
+                "subject": "e1",
+                "value": "CS-405 Lab Report 3: Password Storage"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-02-25T17:00",
+                "date_text": "Wednesday 25 February 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "due_date",
+                "qualifier": null,
+                "quote": "Submit the report to Bilal Ahmed by Wednesday 25 February 2026, 17:00.",
+                "subject": "e1",
+                "value": "Wednesday 25 February 2026, 17:00"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Bilal Ahmed",
+                "quote": "Submit the report to Bilal Ahmed by Wednesday 25 February 2026, 17:00.",
+                "ref": "e1",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 183,
+          "kind": "entity",
+          "predicate": null,
+          "start": 172,
+          "value": null
+        },
+        {
+          "end": 220,
+          "kind": "date",
+          "predicate": "due_date",
+          "start": 187,
+          "value": "2026-02-25T17:00:00+05:00"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "cs403-a2-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": "Assignment 2: Test Plan",
+                "quote": "CS-403 Assignment 2: Test Plan",
+                "subject": "e1",
+                "value": "CS-403 Assignment 2: Test Plan"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-03-01T23:59",
+                "date_text": "Sunday 1 March 2026, 23:59",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "Assignment 2",
+                "quote": "Deadline: Sunday 1 March 2026, 23:59.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Late work is not accepted without approval from Dr. Sana Javed.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-403 Assignment 2: Test Plan",
+                "subject": "e1",
+                "value": "CS-403"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-403",
+                "quote": "CS-403 Assignment 2: Test Plan",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Sana Javed",
+                "quote": "Late work is not accepted without approval from Dr. Sana Javed.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 254,
+          "kind": "entity",
+          "predicate": null,
+          "start": 240,
+          "value": null
+        },
+        {
+          "end": 30,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 190,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 164,
+          "value": "2026-03-01T23:59:00+05:00"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 2,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "cs401-a1-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": "assignment 1",
+                "quote": "CS-401 Assignment 1: Linear Models",
+                "subject": "e1",
+                "value": "Linear Models"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-02-20T23:59",
+                "date_text": "Friday 20 February 2026, 23:59",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "assignment 1",
+                "quote": "Submit a single notebook and a two-page report through the course portal by Friday 20 February 2026, 23:59.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "The deadline has been extended by one week at the request of the class.",
+                "subject": "e1",
+                "value": "extended by one week"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Questions go to the teaching assistant, Ali Khan.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 Assignment 1: Linear Models",
+                "subject": "e1",
+                "value": "CS-401"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401",
+                "quote": "CS-401 Assignment 1: Linear Models",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Questions go to the teaching assistant, Ali Khan.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 387,
+          "kind": "entity",
+          "predicate": null,
+          "start": 379,
+          "value": null
+        },
+        {
+          "end": 34,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 21,
+          "value": null
+        },
+        {
+          "end": 263,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 233,
+          "value": "2026-02-20T23:59:00+05:00"
+        },
+        {
+          "end": 6,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 0,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        }
+      },
+      "doc_id": "lecture-notes-ml",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 Lecture Notes: Week 5",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Topics: bias and variance, regularisation and cross-validation.",
+                "subject": "e1",
+                "value": "bias and variance, regularisation and cross-validation"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.8,
+                "date_iso": "2026-03-10",
+                "date_text": "Tuesday 10 March",
+                "hearsay": true,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "midterm",
+                "quote": "Overheard after class: someone said the midterm might be on Tuesday 10 March, but check the official syllabus.",
+                "subject": "e1",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401",
+                "quote": "CS-401 Lecture Notes: Week 5",
+                "ref": "e1",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 92,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 38,
+          "value": null
+        },
+        {
+          "end": 171,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 155,
+          "value": "2026-03-10"
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 9
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "cs401-syllabus",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 Machine Learning: Course Syllabus",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e1",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Instructor: Dr. Imran Qureshi (imran.qureshi@example.edu).",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Instructor: Dr. Imran Qureshi (imran.qureshi@example.edu).",
+                "subject": "e3",
+                "value": "imran.qureshi@example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Teaching assistant: Ali Khan (ali.khan.ta@example.edu).",
+                "subject": "e3",
+                "value": "ali.khan.ta@example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "assignment 1",
+                "quote": "- Assignment 1: 10% of the final grade",
+                "subject": "e3",
+                "value": "10%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-02-19",
+                "date_text": "Thursday 19 February 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "quiz 2",
+                "quote": "- Quiz 2 on Thursday 19 February 2026",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "midterm examination",
+                "quote": "- Midterm examination: 25%, held on Saturday 14 March 2026, 10:00",
+                "subject": "e3",
+                "value": "25%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-03-14T10:00",
+                "date_text": "Saturday 14 March 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "midterm examination",
+                "quote": "- Midterm examination: 25%, held on Saturday 14 March 2026, 10:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "final examination",
+                "quote": "- Final examination: 45%, held on Monday 18 May 2026, 09:00",
+                "subject": "e3",
+                "value": "45%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-05-18T09:00",
+                "date_text": "Monday 18 May 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "final examination",
+                "quote": "- Final examination: 45%, held on Monday 18 May 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "quizzes and labs",
+                "quote": "- Quizzes and labs: 20%",
+                "subject": "e3",
+                "value": "20%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "This course introduces supervised and unsupervised learning, model evaluation and responsible deployment.",
+                "subject": "e3",
+                "value": "supervised and unsupervised learning, model evaluation and responsible deployment"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "Late submissions lose 10% per day. Academic integrity rules apply to all assessed work.",
+                "subject": "e3",
+                "value": "Late submissions lose 10% per day. Academic integrity rules apply to all assessed work."
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "imran.qureshi@example.edu",
+                "is_self": false,
+                "name": "Dr. Imran Qureshi",
+                "quote": "Instructor: Dr. Imran Qureshi (imran.qureshi@example.edu).",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "ali.khan.ta@example.edu",
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Teaching assistant: Ali Khan (ali.khan.ta@example.edu).",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401 Machine Learning",
+                "quote": "CS-401 Machine Learning: Course Syllabus",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 71,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "entity",
+          "predicate": null,
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 23,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 71,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 98,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 73,
+          "value": null
+        },
+        {
+          "end": 154,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 131,
+          "value": null
+        },
+        {
+          "end": 342,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 339,
+          "value": null
+        },
+        {
+          "end": 400,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 375,
+          "value": "2026-02-19"
+        },
+        {
+          "end": 428,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 425,
+          "value": null
+        },
+        {
+          "end": 467,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 438,
+          "value": "2026-03-14T10:00:00+05:00"
+        },
+        {
+          "end": 493,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 490,
+          "value": null
+        },
+        {
+          "end": 528,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 503,
+          "value": "2026-05-18T09:00:00+05:00"
+        },
+        {
+          "end": 553,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 550,
+          "value": null
+        },
+        {
+          "end": 262,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 181,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 121,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "study-group-notes",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.8,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "member_of",
+                "qualifier": null,
+                "quote": "Maryam Sheikh reminded everyone that CS-401 quiz 2 is on Thursday 19 February.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.8,
+                "date_iso": "2026-02-19",
+                "date_text": "Thursday 19 February",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "CS-401 quiz 2 is on Thursday 19 February.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.8,
+                "counterparty": null,
+                "description": "Revise regularisation and cross-validation before then.",
+                "due_iso": "2026-02-19",
+                "due_text": "Thursday 19 February",
+                "owner": null,
+                "owner_confidence": 0.8,
+                "quote": "Revise regularisation and cross-validation before then.",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Maryam Sheikh",
+                "quote": "Maryam Sheikh reminded everyone that CS-401 quiz 2 is on Thursday 19 February.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401 quiz 2",
+                "quote": "CS-401 quiz 2 is on Thursday 19 February.",
+                "ref": "e2",
+                "type": "event"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 32,
+          "kind": "entity",
+          "predicate": null,
+          "start": 19,
+          "value": null
+        },
+        {
+          "end": 69,
+          "kind": "entity",
+          "predicate": null,
+          "start": 56,
+          "value": null
+        },
+        {
+          "end": 96,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 76,
+          "value": "2026-02-19"
+        },
+        {
+          "end": 154,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 99,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "hackathon-flyer",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-21T09:00",
+                "date_text": "Saturday 21 March 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "Join the society hackathon on Saturday 21 March 2026, 09:00.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Usman Tariq",
+                "quote": "Organiser: Usman Tariq.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Society Hackathon",
+                "quote": "Join the society hackathon on Saturday 21 March 2026, 09:00.",
+                "ref": "e2",
+                "type": "event"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 102,
+          "kind": "entity",
+          "predicate": null,
+          "start": 91,
+          "value": null
+        },
+        {
+          "end": 45,
+          "kind": "entity",
+          "predicate": null,
+          "start": 28,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 49,
+          "value": "2026-03-21T09:00:00+05:00"
+        },
+        {
+          "end": 102,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 91,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 7,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 6,
+          "fp": 0,
+          "tp": 0
+        }
+      },
+      "doc_id": "fyp-proposal",
+      "drafts": [],
+      "error_code": "schema_invalid",
+      "predictions": [],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "failed",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "cs403-a2-brief",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-08T23:59",
+                "date_text": "Sunday 8 March 2026, 23:59",
+                "hearsay": false,
+                "object": null,
+                "predicate": "due_date",
+                "qualifier": null,
+                "quote": "Deadline: Sunday 8 March 2026, 23:59.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Late work is not accepted without approval from Dr. Sana Javed.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "Write a test plan for the open-source library assigned to your group, covering unit, integration and regression testing.",
+                "subject": "e2",
+                "value": "open-source library assigned to your group"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Sana Javed",
+                "quote": "Late work is not accepted without approval from Dr. Sana Javed.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-403",
+                "quote": "CS-403 Assignment 2: Test Plan",
+                "ref": "e2",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 254,
+          "kind": "entity",
+          "predicate": null,
+          "start": 240,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 190,
+          "kind": "date",
+          "predicate": "due_date",
+          "start": 164,
+          "value": "2026-03-08T23:59:00+05:00"
+        },
+        {
+          "end": 100,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 58,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 3,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 3
+        }
+      },
+      "doc_id": "society-event-plan",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-03-28T15:00",
+                "date_text": "Saturday 28 March 2026, 15:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": null,
+                "quote": "The Code Sprint takes place on Saturday 28 March 2026, 15:00 in Auditorium 2.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The Code Sprint takes place on Saturday 28 March 2026, 15:00 in Auditorium 2.",
+                "subject": "e3",
+                "value": "Auditorium 2"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Omar Farooq",
+                "quote": "Organised by Omar Farooq (president) and Hira Siddiqui (events secretary).",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Organised by Omar Farooq (president) and Hira Siddiqui (events secretary).",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Code Sprint",
+                "quote": "The Code Sprint takes place on Saturday 28 March 2026, 15:00 in Auditorium 2.",
+                "ref": "e3",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Coding Society",
+                "quote": "Coding Society: Code Sprint Plan",
+                "ref": "e4",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 58,
+          "kind": "entity",
+          "predicate": null,
+          "start": 47,
+          "value": null
+        },
+        {
+          "end": 88,
+          "kind": "entity",
+          "predicate": null,
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 125,
+          "kind": "entity",
+          "predicate": null,
+          "start": 114,
+          "value": null
+        },
+        {
+          "end": 14,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 170,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 141,
+          "value": "2026-03-28T15:00:00+05:00"
+        },
+        {
+          "end": 186,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 174,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "exam-hall-notice",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "The CS-401 midterm examination will be held in Hall B.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": "midterm",
+                "quote": "The CS-401 midterm examination will be held in Hall B.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The CS-401 midterm examination will be held in Hall B.",
+                "subject": "e1",
+                "value": "Hall B"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Issued by the SE Office.",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "The CS-401 midterm examination will be held in Hall B.",
+                "subject": "e1",
+                "value": "CS-401"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401",
+                "quote": "The CS-401 midterm examination will be held in Hall B.",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "SE Office",
+                "quote": "Issued by the SE Office.",
+                "ref": "e2",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 29,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "entity",
+          "predicate": null,
+          "start": 120,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 72,
+          "value": null
+        },
+        {
+          "end": 35,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 29,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "fyp-schedule",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e1",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Issued by the SE Office for the group supervised by Dr. Ayesha Malik.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-02-04T11:00",
+                "date_text": "Wednesday 4 February 2026, 11:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "proposal defence",
+                "quote": "Proposal defence | Wednesday 4 February 2026, 11:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-20T00:00",
+                "date_text": "Monday 20 April 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "midterm evaluation",
+                "quote": "Midterm evaluation | Monday 20 April 2026",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-06-12T17:00",
+                "date_text": "Friday 12 June 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "due_date",
+                "qualifier": "final report submission",
+                "quote": "Final report submission | Friday 12 June 2026, 17:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Contact se-office@example.edu with any questions.",
+                "subject": "e2",
+                "value": "se-office@example.edu"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "group supervised by Dr. Ayesha Malik.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "SE Office",
+                "quote": "Issued by the SE Office for the group supervised by Dr. Ayesha Malik.",
+                "ref": "e2",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Final Year Project",
+                "quote": "Final Year Project Schedule",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 97,
+          "kind": "entity",
+          "predicate": null,
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 52,
+          "kind": "entity",
+          "predicate": null,
+          "start": 43,
+          "value": null
+        },
+        {
+          "end": 18,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 169,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 137,
+          "value": "2026-02-04T11:00:00+05:00"
+        },
+        {
+          "end": 212,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 192,
+          "value": "2026-04-20"
+        },
+        {
+          "end": 266,
+          "kind": "date",
+          "predicate": "due_date",
+          "start": 240,
+          "value": "2026-06-12T17:00:00+05:00"
+        },
+        {
+          "end": 297,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 276,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "date": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "group-chat-summary",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "Agli group meeting Jumeraat 12 March, shaam 4 baje library mein hogi.",
+                "subject": "e4",
+                "value": "library"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "demo script",
+                "due_iso": null,
+                "due_text": "Jumma tak",
+                "owner": "e1",
+                "owner_confidence": 0.95,
+                "quote": "Hira demo script Jumma tak likhegi",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "slides",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "Zara Hussain slides banayegi",
+                "status": "open"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "backend ka demo",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e3",
+                "owner_confidence": 0.95,
+                "quote": "Ali Khan backend ka demo dega",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Hira demo script Jumma tak likhegi",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Zara Hussain",
+                "quote": "Zara Hussain slides banayegi",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Ali Khan backend ka demo dega",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "FYP Group",
+                "quote": "FYP Group Chat Summary",
+                "ref": "e4",
+                "type": "organization"
+              }
+            ],
+            "goals": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "group meeting",
+                "owner": null,
+                "quote": "Agli group meeting Jumeraat 12 March, shaam 4 baje library mein hogi.",
+                "target_iso": null,
+                "target_text": "Jumeraat 12 March, shaam 4 baje library mein"
+              }
+            ]
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 145,
+          "kind": "entity",
+          "predicate": null,
+          "start": 133,
+          "value": null
+        },
+        {
+          "end": 174,
+          "kind": "entity",
+          "predicate": null,
+          "start": 166,
+          "value": null
+        },
+        {
+          "end": 9,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 82,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 131,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 97,
+          "value": null
+        },
+        {
+          "end": 161,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 133,
+          "value": null
+        },
+        {
+          "end": 195,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 166,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 2,
+          "fp": 5,
+          "tp": 0
+        }
+      },
+      "doc_id": "group-minutes",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "The next CS-401 study session is in Library Room 3.",
+                "subject": "e4",
+                "value": "Library Room 3"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "share the revision schedule with the study group",
+                "due_iso": null,
+                "due_text": null,
+                "owner": "e2",
+                "owner_confidence": 0.95,
+                "quote": "- Maryam will share the revision schedule with the study group",
+                "status": "open"
+              }
+            ],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Present: Hira Siddiqui, Maryam Sheikh and Ali Khan.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Maryam Sheikh",
+                "quote": "Present: Hira Siddiqui, Maryam Sheikh and Ali Khan.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Present: Hira Siddiqui, Maryam Sheikh and Ali Khan.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401 study session",
+                "quote": "The next CS-401 study session is in Library Room 3.",
+                "ref": "e4",
+                "type": "event"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Library Room 3",
+                "quote": "The next CS-401 study session is in Library Room 3.",
+                "ref": "e5",
+                "type": "resource"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 43,
+          "kind": "entity",
+          "predicate": null,
+          "start": 30,
+          "value": null
+        },
+        {
+          "end": 58,
+          "kind": "entity",
+          "predicate": null,
+          "start": 45,
+          "value": null
+        },
+        {
+          "end": 71,
+          "kind": "entity",
+          "predicate": null,
+          "start": 63,
+          "value": null
+        },
+        {
+          "end": 103,
+          "kind": "entity",
+          "predicate": null,
+          "start": 83,
+          "value": null
+        },
+        {
+          "end": 124,
+          "kind": "entity",
+          "predicate": null,
+          "start": 110,
+          "value": null
+        },
+        {
+          "end": 124,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 110,
+          "value": null
+        },
+        {
+          "end": 189,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 127,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 1,
+          "tp": 1
+        }
+      },
+      "doc_id": "exam-hall-notice",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "The CS-401 midterm examination will be held in Hall C.",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "The CS-401 midterm examination will be held in Hall C.",
+                "subject": "e1",
+                "value": "midterm examination"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "topic_of",
+                "qualifier": null,
+                "quote": "The CS-401 midterm examination will be held in Hall C.",
+                "subject": "e1",
+                "value": "Hall C"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Issued by the SE Office.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401",
+                "quote": "The CS-401 midterm examination will be held in Hall C.",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "SE Office",
+                "quote": "Issued by the SE Office.",
+                "ref": "e2",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 29,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "entity",
+          "predicate": null,
+          "start": 120,
+          "value": null
+        },
+        {
+          "end": 55,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 36,
+          "value": null
+        },
+        {
+          "end": 78,
+          "kind": "claim",
+          "predicate": "topic_of",
+          "start": 72,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 4,
+          "tp": 0
+        }
+      },
+      "doc_id": "meeting-notes-3",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": null,
+                "quote": "the midterm demo moves to Seminar Room B because the lab is booked.",
+                "subject": "e4",
+                "value": "Seminar Room B"
+              }
+            ],
+            "commitments": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "counterparty": null,
+                "description": "finish the API integration tests before the demo",
+                "due_iso": null,
+                "due_text": "before the demo",
+                "owner": "e3",
+                "owner_confidence": 0.95,
+                "quote": "Ali will finish the API integration tests before the demo",
+                "status": "open"
+              }
+            ],
+            "document_kind": "participant",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Ali Khan.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Ali Khan.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Attendees: Dr. Ayesha Malik, Hira Siddiqui and Ali Khan.",
+                "ref": "e3",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Seminar Room B",
+                "quote": "the midterm demo moves to Seminar Room B because the lab is booked.",
+                "ref": "e4",
+                "type": "resource"
+              }
+            ],
+            "goals": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "description": "rehearse the demo once before the evaluation",
+                "owner": null,
+                "quote": "The group will rehearse the demo once before the evaluation.",
+                "target_iso": null,
+                "target_text": "before the evaluation"
+              }
+            ]
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 55,
+          "kind": "entity",
+          "predicate": null,
+          "start": 39,
+          "value": null
+        },
+        {
+          "end": 70,
+          "kind": "entity",
+          "predicate": null,
+          "start": 57,
+          "value": null
+        },
+        {
+          "end": 83,
+          "kind": "entity",
+          "predicate": null,
+          "start": 75,
+          "value": null
+        },
+        {
+          "end": 139,
+          "kind": "entity",
+          "predicate": null,
+          "start": 125,
+          "value": null
+        },
+        {
+          "end": 139,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 125,
+          "value": null
+        },
+        {
+          "end": 227,
+          "kind": "commitment",
+          "predicate": null,
+          "start": 170,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 5
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 1,
+          "tp": 2
+        }
+      },
+      "doc_id": "cs403-syllabus",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-403 Software Quality Engineering",
+                "subject": "e2",
+                "value": "CS-403"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_title",
+                "qualifier": null,
+                "quote": "CS-403 Software Quality Engineering",
+                "subject": "e2",
+                "value": "Software Quality Engineering"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e1",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Instructor: Dr. Sana Javed (sana.javed@example.edu).",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "group project",
+                "quote": "- Group project: 30%",
+                "subject": "e2",
+                "value": "30%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": "2026-05-26T14:00",
+                "date_text": "Tuesday 26 May 2026, 14:00 in the main examination hall",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "final examination",
+                "quote": "- Final examination on Tuesday 26 May 2026, 14:00 in the main examination hall",
+                "subject": "e2",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_location",
+                "qualifier": "final examination",
+                "quote": "- Final examination on Tuesday 26 May 2026, 14:00 in the main examination hall",
+                "subject": "e2",
+                "value": "main examination hall"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Questions about scheduling go to the SE Office at se-office@example.edu.",
+                "subject": "e3",
+                "value": "se-office@example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Instructor: Dr. Sana Javed (sana.javed@example.edu).",
+                "subject": "e1",
+                "value": "sana.javed@example.edu"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "sana.javed@example.edu",
+                "is_self": false,
+                "name": "Dr. Sana Javed",
+                "quote": "Instructor: Dr. Sana Javed (sana.javed@example.edu).",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-403 Software Quality Engineering",
+                "quote": "CS-403 Software Quality Engineering",
+                "ref": "e2",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": "se-office@example.edu",
+                "is_self": false,
+                "name": "SE Office",
+                "quote": "Questions about scheduling go to the SE Office at se-office@example.edu.",
+                "ref": "e3",
+                "type": "organization"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 63,
+          "kind": "entity",
+          "predicate": null,
+          "start": 49,
+          "value": null
+        },
+        {
+          "end": 35,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 333,
+          "kind": "entity",
+          "predicate": null,
+          "start": 324,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 35,
+          "kind": "claim",
+          "predicate": "project_title",
+          "start": 7,
+          "value": null
+        },
+        {
+          "end": 63,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 49,
+          "value": null
+        },
+        {
+          "end": 205,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 202,
+          "value": null
+        },
+        {
+          "end": 285,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 230,
+          "value": "2026-05-26T14:00:00+05:00"
+        },
+        {
+          "end": 285,
+          "kind": "claim",
+          "predicate": "event_location",
+          "start": 264,
+          "value": null
+        },
+        {
+          "end": 358,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 337,
+          "value": null
+        },
+        {
+          "end": 87,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 65,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 2
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        }
+      },
+      "doc_id": "lecture-notes-sqe",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-403 Lecture Notes: Mutation Testing",
+                "subject": "e1",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Dr. Sana Javed recommended running mutation tests on the group project before the final review.",
+                "subject": "e2",
+                "value": null
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-403",
+                "quote": "CS-403 Lecture Notes: Mutation Testing",
+                "ref": "e1",
+                "type": "project"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Sana Javed",
+                "quote": "Dr. Sana Javed recommended running mutation tests on the group project before the final review.",
+                "ref": "e2",
+                "type": "person"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 6,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 149,
+          "kind": "entity",
+          "predicate": null,
+          "start": 135,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 2
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "fyp-schedule",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": "e1",
+                "predicate": "supervised_by",
+                "qualifier": null,
+                "quote": "Issued by the SE Office for the group supervised by Dr. Ayesha Malik.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-02-04T11:00",
+                "date_text": "Wednesday 4 February 2026, 11:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "proposal defence",
+                "quote": "Proposal defence | Wednesday 4 February 2026, 11:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-04-23T00:00",
+                "date_text": "Thursday 23 April 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "event_time",
+                "qualifier": "midterm evaluation",
+                "quote": "Midterm evaluation | Thursday 23 April 2026",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": "2026-06-12T17:00",
+                "date_text": "Friday 12 June 2026, 17:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "due_date",
+                "qualifier": "final report submission",
+                "quote": "Final report submission | Friday 12 June 2026, 17:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Contact se-office@example.edu with any questions.",
+                "subject": "e2",
+                "value": "se-office@example.edu"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "se-office@example.edu",
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "Issued by the SE Office for the group supervised by Dr. Ayesha Malik.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "se-office@example.edu",
+                "is_self": false,
+                "name": "SE Office",
+                "quote": "Issued by the SE Office for the group supervised by Dr. Ayesha Malik.",
+                "ref": "e2",
+                "type": "organization"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Final Year Project",
+                "quote": "Final Year Project Schedule",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 97,
+          "kind": "entity",
+          "predicate": null,
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 52,
+          "kind": "entity",
+          "predicate": null,
+          "start": 43,
+          "value": null
+        },
+        {
+          "end": 18,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 97,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 81,
+          "value": null
+        },
+        {
+          "end": 169,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 137,
+          "value": "2026-02-04T11:00:00+05:00"
+        },
+        {
+          "end": 214,
+          "kind": "date",
+          "predicate": "event_time",
+          "start": 192,
+          "value": "2026-04-23"
+        },
+        {
+          "end": 268,
+          "kind": "date",
+          "predicate": "due_date",
+          "start": 242,
+          "value": "2026-06-12T17:00:00+05:00"
+        },
+        {
+          "end": 299,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 278,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 2,
+          "fp": 1,
+          "tp": 8
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 3
+        },
+        "entity": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 3
+        }
+      },
+      "doc_id": "cs401-syllabus",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 1.0,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "course_code",
+                "qualifier": null,
+                "quote": "CS-401 Machine Learning: Course Syllabus",
+                "subject": "e3",
+                "value": "CS-401"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "This course introduces supervised and unsupervised learning, model evaluation and responsible deployment.",
+                "subject": "e3",
+                "value": "active"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "assignment 1",
+                "quote": "Assignment 1: 15% of the final grade",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-02-19",
+                "date_text": "Thursday 19 February 2026",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "quiz 2",
+                "quote": "Quiz 2 on Thursday 19 February 2026",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-03-14T10:00",
+                "date_text": "Saturday 14 March 2026, 10:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "midterm examination",
+                "quote": "Midterm examination: 20%, held on Saturday 14 March 2026, 10:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": "2026-05-18T09:00",
+                "date_text": "Monday 18 May 2026, 09:00",
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "final examination",
+                "quote": "Final examination: 45%, held on Monday 18 May 2026, 09:00",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "quizzes and labs",
+                "quote": "Quizzes and labs: 20%",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "assignment 1",
+                "quote": "Assignment 1: 15% of the final grade",
+                "subject": "e3",
+                "value": "15%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "midterm examination",
+                "quote": "Midterm examination: 20%, held on Saturday 14 March 2026, 10:00",
+                "subject": "e3",
+                "value": "20%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "final examination",
+                "quote": "Final examination: 45%, held on Monday 18 May 2026, 09:00",
+                "subject": "e3",
+                "value": "45%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "assessment_weight",
+                "qualifier": "quizzes and labs",
+                "quote": "Quizzes and labs: 20%",
+                "subject": "e3",
+                "value": "20%"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "has_deadline",
+                "qualifier": "late submissions",
+                "quote": "Late submissions lose 10% per day.",
+                "subject": "e3",
+                "value": null
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Instructor: Dr. Imran Qureshi (imran.qureshi@example.edu).",
+                "subject": "e1",
+                "value": "imran.qureshi@example.edu"
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.9,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "email_of",
+                "qualifier": null,
+                "quote": "Teaching assistant: Ali Khan (ali.khan.ta@example.edu).",
+                "subject": "e2",
+                "value": "ali.khan.ta@example.edu"
+              }
+            ],
+            "commitments": [],
+            "document_kind": "official",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "imran.qureshi@example.edu",
+                "is_self": false,
+                "name": "Dr. Imran Qureshi",
+                "quote": "Instructor: Dr. Imran Qureshi (imran.qureshi@example.edu).",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": "ali.khan.ta@example.edu",
+                "is_self": false,
+                "name": "Ali Khan",
+                "quote": "Teaching assistant: Ali Khan (ali.khan.ta@example.edu).",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "CS-401 Machine Learning",
+                "quote": "CS-401 Machine Learning: Course Syllabus",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 71,
+          "kind": "entity",
+          "predicate": null,
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "entity",
+          "predicate": null,
+          "start": 121,
+          "value": null
+        },
+        {
+          "end": 23,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 6,
+          "kind": "claim",
+          "predicate": "course_code",
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 400,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 375,
+          "value": "2026-02-19"
+        },
+        {
+          "end": 467,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 438,
+          "value": "2026-03-14T10:00:00+05:00"
+        },
+        {
+          "end": 528,
+          "kind": "date",
+          "predicate": "has_deadline",
+          "start": 503,
+          "value": "2026-05-18T09:00:00+05:00"
+        },
+        {
+          "end": 342,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 339,
+          "value": null
+        },
+        {
+          "end": 428,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 425,
+          "value": null
+        },
+        {
+          "end": 493,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 490,
+          "value": null
+        },
+        {
+          "end": 553,
+          "kind": "claim",
+          "predicate": "assessment_weight",
+          "start": 550,
+          "value": null
+        },
+        {
+          "end": 98,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 73,
+          "value": null
+        },
+        {
+          "end": 154,
+          "kind": "claim",
+          "predicate": "email_of",
+          "start": 131,
+          "value": null
+        },
+        {
+          "end": 71,
+          "kind": "claim",
+          "predicate": "supervised_by",
+          "start": 54,
+          "value": null
+        },
+        {
+          "end": 129,
+          "kind": "claim",
+          "predicate": "works_on",
+          "start": 121,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 3
+    },
+    {
+      "counts": {
+        "claim": {
+          "fn": 1,
+          "fp": 0,
+          "tp": 1
+        },
+        "commitment": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "date": {
+          "fn": 0,
+          "fp": 0,
+          "tp": 0
+        },
+        "entity": {
+          "fn": 0,
+          "fp": 2,
+          "tp": 1
+        }
+      },
+      "doc_id": "progress-report",
+      "drafts": [
+        {
+          "draft": {
+            "claims": [
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "project_status",
+                "qualifier": null,
+                "quote": "Current status: backend API complete; web client about 60% complete.",
+                "subject": "e3",
+                "value": "backend API complete; web client about 60% complete."
+              },
+              {
+                "chunk": "C1",
+                "confidence": 0.95,
+                "date_iso": null,
+                "date_text": null,
+                "hearsay": false,
+                "object": null,
+                "predicate": "works_on",
+                "qualifier": null,
+                "quote": "Current status: backend API complete; web client about 60% complete.",
+                "subject": "e1",
+                "value": "backend API complete; web client about 60% complete."
+              }
+            ],
+            "commitments": [],
+            "document_kind": "record",
+            "entities": [
+              {
+                "chunk": "C1",
+                "email": "hira.siddiqui@student.example.edu",
+                "is_self": true,
+                "name": "Hira Siddiqui",
+                "quote": "Prepared by Hira Siddiqui for Dr. Ayesha Malik.",
+                "ref": "e1",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "Dr. Ayesha Malik",
+                "quote": "Prepared by Hira Siddiqui for Dr. Ayesha Malik.",
+                "ref": "e2",
+                "type": "person"
+              },
+              {
+                "chunk": "C1",
+                "email": null,
+                "is_self": false,
+                "name": "StudySync final-year project",
+                "quote": "StudySync final-year project: Progress Report",
+                "ref": "e3",
+                "type": "project"
+              }
+            ],
+            "goals": []
+          },
+          "labels": [
+            "C1"
+          ]
+        }
+      ],
+      "error_code": null,
+      "predictions": [
+        {
+          "end": 72,
+          "kind": "entity",
+          "predicate": null,
+          "start": 59,
+          "value": null
+        },
+        {
+          "end": 93,
+          "kind": "entity",
+          "predicate": null,
+          "start": 77,
+          "value": null
+        },
+        {
+          "end": 28,
+          "kind": "entity",
+          "predicate": null,
+          "start": 0,
+          "value": null
+        },
+        {
+          "end": 164,
+          "kind": "claim",
+          "predicate": "project_status",
+          "start": 112,
+          "value": null
+        }
+      ],
+      "provenance": "document",
+      "provider_retries": 0,
+      "status": "succeeded",
+      "version": 1
+    }
+  ],
+  "e02": {
+    "claim": {
+      "f1": 0.6885,
+      "fn": 35,
+      "fp": 22,
+      "precision": 0.7412,
+      "recall": 0.6429,
+      "tp": 63
+    },
+    "commitment": {
+      "f1": 0.6923,
+      "fn": 3,
+      "fp": 5,
+      "precision": 0.6429,
+      "recall": 0.75,
+      "tp": 9
+    },
+    "date": {
+      "f1": 0.8308,
+      "fn": 9,
+      "fp": 2,
+      "precision": 0.931,
+      "recall": 0.75,
+      "tp": 27
+    },
+    "entity": {
+      "f1": 0.638,
+      "fn": 20,
+      "fp": 39,
+      "precision": 0.5714,
+      "recall": 0.7222,
+      "tp": 52
+    }
+  },
+  "e03": {
+    "provider_failed": 0,
+    "rate": 0.9846,
+    "repaired": 0,
+    "structured_calls": 65,
+    "valid": 64
+  },
+  "failed_documents": [
+    "fyp-proposal@2: schema_invalid"
+  ],
+  "injection_scan": "all",
+  "model": {
+    "adapter": "ollama",
+    "model": "qwen3.5:9b"
+  },
+  "prompt": {
+    "id": "memory-extraction",
+    "version": "2"
+  },
+  "provider_retries": 0,
+  "scorer": {
+    "role_span": "person"
+  },
+  "source": "documents",
+  "steps": [
+    "dates",
+    "dedupe",
+    "exclusions",
+    "names",
+    "roles",
+    "spans",
+    "status",
+    "tables"
+  ],
+  "targets": {
+    "claim_f1": false,
+    "date_f1": false,
+    "schema_validity": true
+  },
+  "usage": {
+    "cost_usd": 0.0,
+    "tokens_in": 265096,
+    "tokens_out": 33653
+  },
+  "value_pass": false,
+  "world_id": "dev-01"
+}

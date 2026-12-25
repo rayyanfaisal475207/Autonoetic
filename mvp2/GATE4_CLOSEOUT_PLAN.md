@@ -400,6 +400,10 @@ Rayyan asked, on 2026-12-25, for two things: improve on the 4B model whatever is
 | 4.1 | E05: no relationship from a person-to-person `works_on`; an uncertain commitment owner is no owner ([round 7](../mvp1/eval/reports/gate4-r7-dev-e05/README.md)) | **done**: DEV precision 0.574/0.551/0.737 → 0.630/0.630/0.778 |
 | 4.2 | Answer forbidden claims (DEV-01 c112, DEV-03 c112): the answer takes the wrong side of a conflict | open; cause is E11's conflict resolution |
 | 4.3 | Decisions for the team: E05 qualifier matched by its words; E10/E09 answers matched by value, not exact text ("41.2" for "41.2 F1") | to ask |
-| 4.4 | Freeze; check the 9B model loads fully on the GPU and answers | after the pull |
-| 4.5 | DEV, all three worlds, all parts and claim F1, on 9B with a fresh cache, against the frozen 4B numbers | after 4.4 |
-| 4.6 | Report which model meets which of the 17 targets, at what speed | after 4.5 |
+| 4.4 | Freeze; check the 9B model loads fully on the GPU and answers | **done**: frozen at `338e071`; 9B at `num_ctx` 16384 is 88% on the GPU, about 40 tokens/s (8192 fits fully but cuts the longest extraction prompts) |
+| 4.5 | DEV, all three worlds, all parts and claim F1, on 9B with a fresh cache, against the frozen 4B numbers | **done** ([round 8](../mvp1/eval/reports/gate4-r8-9b-vs-4b/README.md)): 9B is below 4B on every target that changed, also mixed (9B extraction, 4B answers) and tuned |
+| 4.6 | Report which model meets which of the 17 targets, at what speed | **done**: **stay on 4B**. 4B first-token p95 5.5–6.1 s, brief p95 9.6 s with the tunnel quiet; 9B 8.8–11.7 s and 29.8 s |
+| 4.7 | Answer changes from the 9B test, measured on DEV | **done**: the abstain retry is on by default (it acts only when a model abstains against the judge, which 4B never does); answer prompt v4, judge prompt v6 and the keyword rank by rarity stay selectable, as none raised a 4B target |
+| 4.8 | Gold defect: the ledger states a calendar event only at its final time, so a longitudinal question asked before the event moved has the later value as gold (DEV-02 l002) | for the team: the same generator builds MVP 3's locked test worlds |
+
+**Round 8 result.** The model stays Qwen3.5-4B. Claim F1, 9B live against 4B replayed: 0.689 / 0.465 / 0.602 against 0.831 / 0.743 / 0.756. Commitment F1 0.672 against 0.753, E11 0.368 against 0.421, E09 0.556 against 0.778. The open targets are bound by 4B's extraction recall and its judge's variance (E09 moves 0.778–0.806 between identical runs).

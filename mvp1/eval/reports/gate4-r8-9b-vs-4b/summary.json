@@ -1,0 +1,441 @@
+{
+  "4b-frozen": {
+    "answer_forbidden": 2,
+    "behaviour": 0.9167,
+    "brief_p95_s": 11.306,
+    "commitment_f1": 0.7534,
+    "e05_precision": [
+      0.6304,
+      0.6304,
+      0.7778
+    ],
+    "e05_recall": [
+      0.58,
+      0.6042,
+      0.6462
+    ],
+    "e06_all": 0.8704,
+    "e06_cross_source": 0.8333,
+    "e06_mrr": 0.6467,
+    "e08_cross_source": 0.0,
+    "e09": 0.7778,
+    "e10": 0.6944,
+    "e10_false_premise": 0.8889,
+    "e10_obsolete_use": 0.0,
+    "e11": 0.4211,
+    "e21_correctness": 0.3438,
+    "e21_forbidden": 0,
+    "e21_traceability": 0.3338,
+    "extraction_cache": [
+      {
+        "hits": 223,
+        "misses": 0
+      },
+      {
+        "hits": 232,
+        "misses": 0
+      },
+      {
+        "hits": 250,
+        "misses": 0
+      }
+    ],
+    "first_token_p95_s": [
+      16.58,
+      13.14,
+      14.47
+    ],
+    "label": "4B, frozen code 338e071",
+    "parts": [
+      "answers",
+      "briefs",
+      "commitments",
+      "e11",
+      "graph"
+    ],
+    "seconds_per_world": [
+      733,
+      641,
+      651
+    ],
+    "shown_unsupported": 0.0233
+  },
+  "4b-judge-v6": {
+    "answer_forbidden": 2,
+    "behaviour": 0.9167,
+    "brief_p95_s": null,
+    "commitment_f1": null,
+    "e05_precision": null,
+    "e05_recall": null,
+    "e06_all": 0.8704,
+    "e06_cross_source": 0.8333,
+    "e06_mrr": 0.6467,
+    "e08_cross_source": 0.0,
+    "e09": 0.7778,
+    "e10": 0.6389,
+    "e10_false_premise": 0.7778,
+    "e10_obsolete_use": 0.0278,
+    "e11": null,
+    "e21_correctness": null,
+    "e21_forbidden": null,
+    "e21_traceability": null,
+    "extraction_cache": [
+      {
+        "hits": 223,
+        "misses": 0
+      },
+      {
+        "hits": 232,
+        "misses": 0
+      },
+      {
+        "hits": 250,
+        "misses": 0
+      }
+    ],
+    "first_token_p95_s": [
+      6.19,
+      6.03,
+      5.94
+    ],
+    "label": "4B, judge prompt v6",
+    "parts": [
+      "answers"
+    ],
+    "seconds_per_world": [
+      457,
+      441,
+      462
+    ],
+    "shown_unsupported": 0.0233
+  },
+  "4b-rec": {
+    "answer_forbidden": 2,
+    "behaviour": 0.9167,
+    "brief_p95_s": 9.557,
+    "commitment_f1": null,
+    "e05_precision": null,
+    "e05_recall": null,
+    "e06_all": 0.8704,
+    "e06_cross_source": 0.8333,
+    "e06_mrr": 0.6467,
+    "e08_cross_source": 0.0,
+    "e09": 0.8056,
+    "e10": 0.6944,
+    "e10_false_premise": 0.8889,
+    "e10_obsolete_use": 0.0,
+    "e11": null,
+    "e21_correctness": 0.3438,
+    "e21_forbidden": 0,
+    "e21_traceability": 0.3319,
+    "extraction_cache": [
+      {
+        "hits": 223,
+        "misses": 0
+      },
+      {
+        "hits": 232,
+        "misses": 0
+      },
+      {
+        "hits": 250,
+        "misses": 0
+      }
+    ],
+    "first_token_p95_s": [
+      6.07,
+      6.13,
+      5.49
+    ],
+    "label": "4B, same code, recorded (repeat)",
+    "parts": [
+      "answers",
+      "briefs"
+    ],
+    "seconds_per_world": [
+      526,
+      502,
+      546
+    ],
+    "shown_unsupported": 0.0227
+  },
+  "9b": {
+    "answer_forbidden": 1,
+    "behaviour": 0.6667,
+    "brief_p95_s": 29.756,
+    "commitment_f1": 0.6716,
+    "e05_precision": [
+      0.5636,
+      0.45,
+      0.7143
+    ],
+    "e05_recall": [
+      0.62,
+      0.5625,
+      0.6923
+    ],
+    "e06_all": 0.8179,
+    "e06_cross_source": 0.875,
+    "e06_mrr": 0.5905,
+    "e08_cross_source": 0.0526,
+    "e09": 0.5556,
+    "e10": 0.5556,
+    "e10_false_premise": 0.5556,
+    "e10_obsolete_use": 0.0,
+    "e11": 0.3684,
+    "e21_correctness": 0.2854,
+    "e21_forbidden": 4,
+    "e21_traceability": 0.2736,
+    "extraction_cache": [
+      {
+        "hits": 0,
+        "misses": 222
+      },
+      {
+        "hits": 0,
+        "misses": 232
+      },
+      {
+        "hits": 0,
+        "misses": 250
+      }
+    ],
+    "first_token_p95_s": [
+      11.03,
+      11.09,
+      8.84
+    ],
+    "label": "9B, frozen code",
+    "parts": [
+      "answers",
+      "briefs",
+      "commitments",
+      "e11",
+      "graph"
+    ],
+    "seconds_per_world": [
+      3213,
+      2817,
+      2983
+    ],
+    "shown_unsupported": 0.0233
+  },
+  "9b-tuned": {
+    "answer_forbidden": 2,
+    "behaviour": 0.8333,
+    "brief_p95_s": null,
+    "commitment_f1": null,
+    "e05_precision": null,
+    "e05_recall": null,
+    "e06_all": 0.8179,
+    "e06_cross_source": 0.875,
+    "e06_mrr": 0.5911,
+    "e08_cross_source": 0.0556,
+    "e09": 0.6389,
+    "e10": 0.6389,
+    "e10_false_premise": 0.7778,
+    "e10_obsolete_use": 0.0278,
+    "e11": null,
+    "e21_correctness": null,
+    "e21_forbidden": null,
+    "e21_traceability": null,
+    "extraction_cache": [
+      {
+        "hits": 222,
+        "misses": 0
+      },
+      {
+        "hits": 232,
+        "misses": 0
+      },
+      {
+        "hits": 250,
+        "misses": 0
+      }
+    ],
+    "first_token_p95_s": [
+      11.67,
+      10.35,
+      9.92
+    ],
+    "label": "9B, abstain retry and answer prompt v4",
+    "parts": [
+      "answers"
+    ],
+    "seconds_per_world": [
+      622,
+      588,
+      621
+    ],
+    "shown_unsupported": 0.0333
+  },
+  "claim_f1_4b": {
+    "dev-01": {
+      "f1": 0.8306,
+      "failed_documents": [],
+      "fn": 22,
+      "fp": 9,
+      "precision": 0.8941,
+      "recall": 0.7755,
+      "tp": 76
+    },
+    "dev-02": {
+      "f1": 0.7434,
+      "failed_documents": [],
+      "fn": 23,
+      "fp": 6,
+      "precision": 0.875,
+      "recall": 0.6462,
+      "tp": 42
+    },
+    "dev-03": {
+      "f1": 0.7559,
+      "failed_documents": [],
+      "fn": 23,
+      "fp": 8,
+      "precision": 0.8571,
+      "recall": 0.6761,
+      "tp": 48
+    }
+  },
+  "claim_f1_9b": {
+    "dev-01": {
+      "f1": 0.6885,
+      "failed_documents": [
+        "fyp-proposal@2: schema_invalid"
+      ],
+      "fn": 35,
+      "fp": 22,
+      "precision": 0.7412,
+      "recall": 0.6429,
+      "tp": 63
+    },
+    "dev-02": {
+      "f1": 0.4646,
+      "failed_documents": [],
+      "fn": 42,
+      "fp": 11,
+      "precision": 0.6765,
+      "recall": 0.3538,
+      "tp": 23
+    },
+    "dev-03": {
+      "f1": 0.6016,
+      "failed_documents": [],
+      "fn": 34,
+      "fp": 15,
+      "precision": 0.7115,
+      "recall": 0.5211,
+      "tp": 37
+    }
+  },
+  "mixed": {
+    "answer_forbidden": 3,
+    "behaviour": 0.9167,
+    "brief_p95_s": 11.936,
+    "commitment_f1": 0.6716,
+    "e05_precision": [
+      0.5636,
+      0.45,
+      0.7143
+    ],
+    "e05_recall": [
+      0.62,
+      0.5625,
+      0.6923
+    ],
+    "e06_all": 0.8179,
+    "e06_cross_source": 0.875,
+    "e06_mrr": 0.5911,
+    "e08_cross_source": 0.0526,
+    "e09": 0.7778,
+    "e10": 0.7222,
+    "e10_false_premise": 0.8889,
+    "e10_obsolete_use": 0.0,
+    "e11": 0.3684,
+    "e21_correctness": 0.2854,
+    "e21_forbidden": 0,
+    "e21_traceability": 0.2697,
+    "extraction_cache": [
+      {
+        "hits": 222,
+        "misses": 0
+      },
+      {
+        "hits": 232,
+        "misses": 0
+      },
+      {
+        "hits": 250,
+        "misses": 0
+      }
+    ],
+    "first_token_p95_s": [
+      6.02,
+      5.84,
+      5.14
+    ],
+    "label": "9B extraction, 4B answers, briefs and judging",
+    "parts": [
+      "answers",
+      "briefs",
+      "commitments",
+      "e11",
+      "graph"
+    ],
+    "seconds_per_world": [
+      549,
+      521,
+      522
+    ],
+    "shown_unsupported": 0.0357
+  },
+  "retrieval-cover": {
+    "e06_all": 0.8704,
+    "e06_cross_source": 0.8333,
+    "e06_mrr": 0.6467,
+    "extraction_cache": [
+      {
+        "hits": 223,
+        "misses": 0
+      },
+      {
+        "hits": 232,
+        "misses": 0
+      },
+      {
+        "hits": 250,
+        "misses": 0
+      }
+    ],
+    "label": "4B extraction, model-free retrieval check, keyword rank cover",
+    "note": "answer and judge routes were the stub: only retrieval (E06) is meaningful",
+    "parts": [
+      "answers"
+    ]
+  },
+  "retrieval-idf": {
+    "e06_all": 0.8642,
+    "e06_cross_source": 0.8333,
+    "e06_mrr": 0.6894,
+    "extraction_cache": [
+      {
+        "hits": 223,
+        "misses": 0
+      },
+      {
+        "hits": 232,
+        "misses": 0
+      },
+      {
+        "hits": 250,
+        "misses": 0
+      }
+    ],
+    "label": "4B extraction, model-free retrieval check, keyword rank idf",
+    "note": "answer and judge routes were the stub: only retrieval (E06) is meaningful",
+    "parts": [
+      "answers"
+    ]
+  }
+}
