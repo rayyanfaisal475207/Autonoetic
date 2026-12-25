@@ -14,6 +14,8 @@ scrape_configs:
     static_configs: [{ targets: ["worker:9101"] }]
   - job_name: graph-worker  # world-model profile only; down in the memory profile
     static_configs: [{ targets: ["graph-worker:9101"] }]
+  - job_name: maintenance-worker  # proactivity profile only (MVP3 M3-01)
+    static_configs: [{ targets: ["maintenance-worker:9101"] }]
   - job_name: relay
     static_configs: [{ targets: ["relay:9102"] }]
   - job_name: scheduler
