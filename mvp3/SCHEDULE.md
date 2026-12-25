@@ -18,11 +18,11 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 |---|---|---|
 | M3-00 Contracts and event catalogue | running | its own worktree |
 | M3-01 `proactivity` profile and scheduler | running | its own worktree |
-| M3-16 UX wireframes | running | its own worktree |
+| M3-16 UX wireframes | running; told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
 | M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); decision pages drafted in [decisions/M3-23.md](decisions/M3-23.md), for the team | this branch |
 | M3-03 Google Contacts | queued: starts when a slot frees | — |
 | M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
-| M3-19 Datasets and gold | queued: its prerequisite, the gold fix, is merged | — |
+| M3-19 Datasets and gold | queued for the next free slot; its prerequisite, the gold fix, is merged. Builds the two new VAL worlds (M3-D1, decided) | — |
 | M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
 | M3-22 Conflicts, subjects, briefs and answers | queued: lane A, after M3-21's first steps | — |
 | M3-24 PERF-03 next to the model | **blocked**: it needs the backend on the model host (OI-01) | — |
@@ -57,11 +57,13 @@ The wave 2 order, once M3-00 and M3-01 merge, is M3-05, M3-10, M3-12, then M3-07
 
 ## 4. Decisions in force
 
-These are the plan's recommended defaults. They apply until the team decides otherwise (WORK_PLAN §7).
+**Approved by Rayyan on 2026-12-26:** waves 2 to 5, and the later waves, start without a further ask as each module's dependencies merge. Rayyan also decided M3-D1: two new VAL worlds. M3-25 still runs only once, when everything it depends on has merged.
+
+The other rows are the plan's recommended defaults. They apply until the team decides otherwise (WORK_PLAN §7).
 
 | ID | Default used |
 |---|---|
-| M3-D1 | Two new VAL worlds with MVP 3 parts serve as the held-out check. The locked TEST worlds stay locked. |
+| M3-D1 | **Decided (Rayyan, 2026-12-26):** two new VAL worlds with MVP 3 parts serve as the held-out check. That makes ten worlds, the top of OTH-24's range. The locked TEST worlds stay locked. |
 | M3-D2 | Module owners as proposed in WORK_PLAN §3. |
 | M3-D3 | Parallel sessions, with the Gate 4 carry-over (M3-21 to M3-24) beside MVP 3. BR-13 cuts happen only if SRS 6.8's triggers fire. |
 | M3-D4 | The defaults in WORK_PLAN §6.2. |
@@ -72,3 +74,4 @@ These are the plan's recommended defaults. They apply until the team decides oth
 | Date | Event |
 |---|---|
 | 2026-12-26 | Gate 4 closed (round 9 merged). Wave 1 started: M3-00, M3-01 and M3-16. |
+| 2026-12-26 | Rayyan approved waves 2 to 5 and the later waves, decided M3-D1 (two new VAL worlds), and asked that the MVP 3 screens follow Zarsham's MVP 2 redesign. RAM was 0.9 GB free with three sessions running, so M3-19 waits for a free slot. |
