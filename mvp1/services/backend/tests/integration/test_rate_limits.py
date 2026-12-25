@@ -1,8 +1,6 @@
 """MC1: per-user and per-route rate limits (SRS SEC-08, TC-SEC-03)."""
 
-import os
 import time
-from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 
@@ -16,39 +14,6 @@ from autonoetic.config import Settings
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant
 
 pytestmark = pytest.mark.integration
-
-REDIS_IMAGE = "redis:7"
-
-
-@pytest.fixture(scope="module")
-def redis_url() -> Iterator[str]:
-    """A Redis server: ``AUTONOETIC_TEST_REDIS_URL`` or a throwaway container."""
-    configured = os.environ.get("AUTONOETIC_TEST_REDIS_URL")
-    if configured:
-        yield configured
-        return
-    os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
-    from redis import Redis
-    from redis.exceptions import ConnectionError as RedisConnectionError
-    from testcontainers.core.container import DockerContainer
-
-    container = DockerContainer(REDIS_IMAGE).with_exposed_ports(6379)
-    container.start()
-    try:
-        url = f"redis://{container.get_container_host_ip()}:{container.get_exposed_port(6379)}/0"
-        deadline = time.monotonic() + 30
-        while True:
-            try:
-                if Redis.from_url(url).ping():
-                    break
-            except RedisConnectionError:
-                pass
-            if time.monotonic() > deadline:
-                raise RuntimeError("Redis did not start")
-            time.sleep(0.3)
-        yield url
-    finally:
-        container.stop()
 
 
 def _signed_in(app: Any, tenant: Tenant) -> TestClient:
