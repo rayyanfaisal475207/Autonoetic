@@ -1,11 +1,11 @@
-# Wireframes (MVP 1 and MVP 2)
+# Wireframes (MVP 1, MVP 2 and MVP 3)
 
 | Field | Value |
 |---|---|
 | Epic | MVP1 0 — UX design and web scaffold (mvp1/README.md §7, adjustment A7) |
-| Status | **Draft for team review.** Lane E reviews; record the decision at the end of this file |
+| Status | **Draft for team review.** Lane E reviews; record the decision at the end of this file. **MVP 3 (M3-16, §18–§27): draft for review**, both members |
 | Recorded | 2026-11-25 |
-| Covers | **MVP 1 (accepted):** onboarding, consent and sources · upload and processing status · Calendar connection · chat with citations and abstention · evidence inspector · memory list and detail · suggestion card · settings and privacy · evaluation view. **MVP 2 (MVP2 0, draft for review, 2026-12-13):** §10 Connections (Drive and Gmail) · §11 People and identity review · §12 Conflicts (ConflictCard) · §13 Commitments · §14 Brief and Prepare me · §15 Why / Why-not panel with graph paths · §16 Google Sign-In · §17 Undo a rating and explanation trust (MVP2 10, as built 2026-12-15) |
+| Covers | **MVP 1 (accepted):** onboarding, consent and sources · upload and processing status · Calendar connection · chat with citations and abstention · evidence inspector · memory list and detail · suggestion card · settings and privacy · evaluation view. **MVP 2 (MVP2 0, draft for review, 2026-12-13):** §10 Connections (Drive and Gmail) · §11 People and identity review · §12 Conflicts (ConflictCard) · §13 Commitments · §14 Brief and Prepare me · §15 Why / Why-not panel with graph paths · §16 Google Sign-In · §17 Undo a rating and explanation trust (MVP2 10, as built 2026-12-15). **MVP 3 (M3-16, draft for review, 2026-12-26):** §18 How to read · §19 Goals and milestones · §20 Plan proposal (refines SDS Figure 24) · §21 Checkpoints and check-ins · §22 Observations · §23 Insight feed, bands and Why now · §24 Onboarding interview · §25 Daily briefing · §26 Notification and digest settings · §27 Open points |
 
 Low-fidelity on purpose: layout, content, states and the API each screen uses. Visual design follows the shadcn/ui defaults until a design pass.
 
@@ -623,16 +623,536 @@ Was this convincing? [Yes] [No]       →  Thanks, noted: convincing. [Undo]
 - While the product terms are withdrawn the section says it is not shown (the endpoint is a data endpoint).
 - **API:** `GET /feedback/trust`.
 
+## 18. MVP 3 screens: how to read them (M3-16)
+
+*Draft for review (2026-12-26). Both members review §18–§27 before M3-17 builds the screens.*
+
+- **Scope:** SRS 3.1 Table 12 and SDS 8.1 Table 12 ("Goals, Plans, Insights, Observations", MVP 3), the SDS Figure 24 wireframe, and the screens M3-16 adds in [`mvp3/WORK_PLAN.md`](../../../mvp3/WORK_PLAN.md) §3: checkpoints, onboarding, daily briefing and digest settings.
+- **Tracing:** each section ends with a table from screen elements to requirement IDs. IDs from WORK_PLAN §2.1 are the SRS's MVP 3 requirements. IDs marked † are SRS requirements outside that list: mostly MVP 1 or MVP 2 ones that MVP 3 extends (WORK_PLAN §2.2). An element carried over unchanged, such as the feed's snoozes, traces only to a † ID. All IDs are as SRS v1.4 numbers them.
+- **Proposed, not in SRS** marks an element, text or behaviour that goes beyond the SRS and SDS. The team approves it before it is built. The main plan (`Autonoetic_Updated_Implementation_Plan.md`) is named where the idea comes from it.
+- **(P)** marks a provisional SRS value. Screens read it from the API and never hard-code it.
+- **Example data** is synthetic (ADR 004): the user Ayesha, a thesis goal and an HCI project. Dates and numbers are made up.
+- The [rules for every screen](#rules-for-every-screen) apply (SRS 3.1, QUAL-09†): loading, empty, error with *Retry* and offline states, plain language, confirmation before destructive actions and WCAG 2.2 AA. Only the states special to a screen are listed here.
+- **Routes** (`/goals`, `/plans`, `/observations`) follow WORK_PLAN M3-17. Other new routes are marked proposed. Where an API route isn't in SDS 8.3, it is marked proposed.
+
+## 19. Goals and milestones (`/goals`)
+
+### 19a. Goals list
+
+```
+┌ Goals ─────────────────────────────── [Plan my week] [New goal]  ┐
+│ Things you are working towards. A goal starts only after you     │
+│ confirm it and how you'll know it's done.                        │
+├ Waiting for you ──────────────────────────────────────────────── ┤
+│ ┌ Present the poster  ⟦Draft⟧ ⟦Suggested from a source⟧       ┐  │
+│ │ From "Poster guidelines.pdf" ⟦1⟧ · due 28 Mar               │  │
+│ │ [Review and confirm] [Not a goal of mine]                   │  │
+│ └─────────────────────────────────────────────────────────────┘  │
+├ Active ───────────────────────────────────────────────────────── ┤
+│ Finish thesis chapter 3        due 15 Mar   2 of 4 milestones    │
+│   Time needed 9 h · free before the deadline 14 h · 5 h spare    │
+│ HCI prototype                  due 28 Mar   1 of 3 milestones    │
+│   Time needed 7 h · free before 9 Mar 5 h · 2 h short            │
+│ Prepare for the CS-401 final   due 30 Mar   ⟦Overdue item⟧       │
+│   1 milestone is past its date. [Check in]                       │
+├ Paused, changed or closed (3) ▸ ──────────────────────────────── ┤
+└──────────────────────────────────────────────────────────────────┘
+Empty: "No goals yet. Add one, or answer a few questions and review the drafts."
+       [New goal] [Answer a few questions]
+```
+
+```
+New goal
+┌───────────────────────────────────────────────────────────┐
+│ Goal            [Finish thesis chapter 3              ]   │
+│ Due date        [15 Mar 2027]  [ ] No due date            │
+│ Done when       [Chapter 3 is submitted to my supervisor] │
+│                                        [Save as draft]    │
+└───────────────────────────────────────────────────────────┘
+Confirm dialog: "Start this goal? Done when: Chapter 3 is submitted to my supervisor."
+                [Not yet] [Confirm goal and completion condition]
+```
+
+| Element | Requirement |
+|---|---|
+| Goals entry in the app shell, this screen | REQ-4.13-01 (SRS 3.1, SDS 8.1 Table 12) |
+| Create and edit a goal | REQ-4.13-01 |
+| Status badges: draft, active, paused, completed, changed, abandoned | REQ-4.13-01 |
+| Draft until the goal and its completion condition are confirmed; the confirm dialog | REQ-4.13-02, BR-02 |
+| Goal suggested from a source, with citation; nothing starts without the user | REQ-4.13-02, BR-02; SRS 4.13.2 sequence 1 |
+| "Not a goal of mine" (rejects the suggestion) | **Proposed, not in SRS** (label) |
+| Time needed, free time, spare time | REQ-4.13-07 |
+| Overdue item with [Check in] | REQ-4.13-13 |
+| [Plan my week] | REQ-4.13-05 |
+| [Answer a few questions] (onboarding, §24) | REQ-4.13-04 |
+
+- There is **no delete button for a goal**: the SRS gives create, view and edit, and closing a goal is a status (abandoned). See §27.
+
+### 19b. Goal detail (`/goals/{goalId}`)
+
+```
+┌ ▸ Back to Goals ───────────────────────────────────────────────── ┐
+│ Finish thesis chapter 3   ⟦Active⟧          [Edit] [Status ▾]     │
+│ Due 15 March · Done when: Chapter 3 is submitted to my supervisor │
+│ Time needed 9 h · free before the deadline 14 h · 5 h spare       │
+├ Milestones ───────────────────────────── [Suggest milestones] ─── ┤
+│ 1 ✓ Outline agreed         done 27 Feb · you marked it            │
+│ 2 ○ Revise section 3.2     due 4 Mar · 3 h · after 1              │
+│     Done when: supervisor comments are answered                   │
+│ 3 ○ Literature table       due 8 Mar · 2 h                        │
+│ Proposed — not used until you confirm them                        │
+│ 4 ◌ Results section        due 12 Mar · 4 h · after 2 and 3  ⟦3⟧  │
+│     Done when: all three results are written up                   │
+│     [Confirm] [Edit] [Remove]                                     │
+│ ⚠ Left out: "Appendix": its date is after the goal's due date.    │
+├ History ▸ ─────────────────────────────────────────────────────── ┤
+│ 27 Feb 18:02  Milestone 1 marked done · by you                    │
+│ 20 Feb 09:10  Due date changed 12 Mar → 15 Mar · by you           │
+│ 10 Feb 21:40  Goal confirmed · by you                             │
+└───────────────────────────────────────────────────────────────────┘
+[Status ▾]: Pause · Resume · Mark completed · Mark changed · Abandon
+Confirm (abandon): "Abandon this goal? It stops being planned and you get no more
+                    deadline reminders for it. Its history is kept."
+```
+
+| Element | Requirement |
+|---|---|
+| Goal, due date, completion condition, [Edit] | REQ-4.13-01, -02 |
+| Status menu; only the user (or verified provider state) changes it | REQ-4.13-01, -02; BR-02 |
+| Effort, free time and spare time | REQ-4.13-07 |
+| Milestone title, order, due date, estimate, completion condition, dependencies | REQ-4.13-03 |
+| [Suggest milestones]; proposed rows stay proposed until confirmed | REQ-4.13-03 |
+| "Left out: …" with the reason for each rejected milestone | REQ-4.13-03 (the reason wording is **proposed, not in SRS**; M3-05 returns a reason per rejection) |
+| Confirm, edit, remove a proposed milestone | REQ-4.13-02, -03 |
+| "Done" shows who marked it; "Completed in Google Tasks" when verified | REQ-4.13-02, -12 |
+| History, newest first | REQ-4.13-01 |
+| Abandon dialog text; no reminders for a changed or abandoned goal | REQ-4.15-11; SRS 3.1 (confirm destructive actions) |
+
+- **API:** `GET/POST /goals`, `GET/PUT /goals/{id}`, `GET/POST /goals/{id}/milestones`, `PUT /milestones/{id}` (SDS 8.3 lists `/goals` and `/milestones`; the exact paths come with M3-05).
+
+## 20. Plan proposal (`/plans`): refines SDS Figure 24
+
+Figure 24 has sessions to accept, a runner-up, a "Not schedulable" box and a calendar note. This version keeps them and adds: why the plan was made, each session's reasons and evidence, "defer other" (REQ-4.13-10), cross-goal conflicts (REQ-4.13-15), several goals in one week, and the after-decision, outdated and empty states. The milestone count and progress bar of Figure 24 move to the goal screens (§19).
+
+```
+┌ Plan for 1–7 March ───────────────────────────────── [Plan my week] ──── ┐
+│ Made Sunday 18:00 · weekly plan                                          │
+│ Thesis chapter 3   9 h needed · 14 h free before 15 Mar · 5 h spare      │
+│ HCI prototype      7 h needed ·  5 h free before 9 Mar  · 2 h short      │
+│ Nothing is scheduled until you accept it.                                │
+├ Proposed sessions ────────────────────────────────────────────────────── ┤
+│ Mon 1 Mar 20:00–21:30   Revise section 3.2  · Thesis chapter 3           │
+│   Why: thesis is due first · you are free · it matches when you          │
+│   usually work ⟦1⟧ ⟦2⟧                          [Accept] [Edit] [Reject] │
+│ Tue 2 Mar 20:00–21:30   Literature table   · Thesis chapter 3            │
+│   Why: needed before "Results section" ⟦3⟧      [Accept] [Edit] [Reject] │
+│ Wed 3 Mar 20:00–22:00   Results section    · Thesis chapter 3  …         │
+│ Thu 4 Mar 20:00–21:00   Paper sketches     · HCI prototype    …          │
+│                                        [Accept all 4] [Reject all]       │
+├ Can't fit ────────────────────────────────────────────────────────────── ┤
+│ "User test" (HCI prototype) needs 2 h more than you have free before     │
+│ its date, 9 March.                                                       │
+│ [Move the due date] [Reduce the scope] [Put another goal later]          │
+├ Goals competing for time ─────────────────────────────────────────────── ┤
+│ Thesis chapter 3 and HCI prototype need 16 h before 15 March,            │
+│ and you have 14 h free.                                                  │
+│ Suggested: finish the thesis first, it is due sooner. ⟦4⟧                │
+│ [Move a due date] [Reduce the scope] [Keep both as they are]             │
+├ Other plan ───────────────────────────────────────────────────────────── ┤
+│ Afternoon sessions only.                                                 │
+│ ▸ Why not this one?  It uses your usual work time less and leaves        │
+│   1 h less spare.                               [Use this plan]          │
+└──────────────────────────────────────────────────────────────────────────┘
+Accepted session: ✓ Accepted   [Add to calendar…]   [Undo accept]
+[Add to calendar…]: "Draft event: Revise section 3.2, Mon 1 Mar 20:00–21:30.
+   Nothing is written to your Google Calendar yet."
+[Edit]: Day [Mon 1 Mar] Start [20:00] End [21:30]
+        ⚠ "This overlaps a calendar event." / "This is in your quiet hours."
+        [Cancel] [Save and accept]
+States: no plan   "No plan yet. [Plan my week]"
+        working    "Building your plan…" (after 10 s: "Still planning; checking your calendar.")
+        outdated   "Your thesis due date changed. This plan is out of date. [Plan my week]"
+        no goals   "Add and confirm a goal first." [Go to Goals]
+        no calendar "No calendar is connected, so free time only leaves out your quiet hours."
+```
+
+| Element | Requirement |
+|---|---|
+| Plans screen; [Plan my week] | REQ-4.13-05 (SRS 3.1 Table 12) |
+| "Made Sunday 18:00 · weekly plan" (or the deadline change, new free time, stalled goal…) | REQ-4.13-05 |
+| Time needed, free time and spare or short hours, per goal | REQ-4.13-07 |
+| Only current goals and deadlines are planned; outdated banner | REQ-4.13-06, -12 |
+| Session time, milestone, goal | REQ-4.13-08 |
+| "Why" in plain words from reason codes, with evidence chips | REQ-4.13-09 |
+| Usual work time comes from an active observation, linked to §22 | REQ-4.13-08; REQ-4.14-05 |
+| Accept, edit, reject each session; "Nothing is scheduled until you accept it" | REQ-4.13-11, -17; BR-02 |
+| Edit warnings for busy and quiet time | REQ-4.13-08 (the planner never does it). Warning on a user's own edit is **proposed, not in SRS** |
+| [Accept all] / [Reject all], [Undo accept] | **Proposed, not in SRS** |
+| [Add to calendar…] as a separate step that writes nothing in MVP 3 | REQ-4.13-11, -16; WORK_PLAN §6 D-03 (the draft text is **proposed**) |
+| "Can't fit" with the shortfall and extend, reduce scope, defer other | REQ-4.13-10 |
+| Each option opens the goal, so the user makes the change | BR-02. The flow is **proposed, not in SRS** |
+| Goals competing for time, with a suggested resolution | REQ-4.13-15 |
+| The other plan (runner-up) | REQ-4.13-08 |
+| "Why not this one?" from recorded differences only, no model text | REQ-4.13-08; REQ-4.10-05† |
+| [Use this plan] (switch to the runner-up) | **Proposed, not in SRS** |
+| Plan never completes anything or creates anything in Google | REQ-4.13-16 |
+| "No calendar is connected…" | **Proposed, not in SRS** |
+
+- **API:** `GET /plans`, `POST /plans` ("Plan my week"; **proposed**), `POST /plans/{id}/sessions/{sid}/accept|reject` (SDS 8.3). Edit uses `PUT /plans/{id}/sessions/{sid}` (**proposed**).
+- An assumption line such as "The estimate for Results section is your own" comes from the main plan's `PlanProposal v1` (`assumptions`). It is **proposed, not in SRS**, and isn't drawn.
+
+## 21. Checkpoints and check-ins
+
+A checkpoint is a short question. It appears on Home, on the goal page and in the insight feed (§23). Home and feed placement is **proposed, not in SRS**.
+
+### 21a. After a session, or when a milestone falls due
+
+```
+┌ How did it go? ──────────────────────────────────── ┐
+│ Revise section 3.2 · Mon 1 Mar 20:00–21:30          │
+│ ( ) Done   ( ) Partly   ( ) Not done   ( ) Skip     │
+│ How long did it take? (optional) [     ] minutes    │
+│                                              [Save] │
+└─────────────────────────────────────────────────────┘
+┌ Milestone due today ─────────────────────────────── ┐
+│ Literature table · Thesis chapter 3                 │
+│ Done when: the table covers all 12 papers           │
+│ ( ) Done   ( ) Partly   ( ) Not done   ( ) Skip     │
+│                                              [Save] │
+└─────────────────────────────────────────────────────┘
+Linked Google Task: "Completed in Google Tasks on 8 Mar ✓ (checked with Google)" — no question.
+Saved: "Saved. Your plan is being updated." — Done on a session does not close the milestone:
+       "Is the milestone finished too?" [Yes, finished] [Not yet]
+```
+
+### 21b. Overdue item and drift check-in
+
+```
+┌ Check in: Literature table is overdue ────── ┐
+│ It was due 8 March and isn't marked done.    │
+│ [Mark done] [Set a new date] [Leave it open] │
+└──────────────────────────────────────────────┘
+┌ Check in: HCI prototype ────────────────────────────────────── ┐
+│ No linked activity for 10 days, and 2 milestones are open. ⟦5⟧ │
+│ Do you still want this goal?                                   │
+│ [Keep going — plan it again] [Change it] [Archive it]          │
+└────────────────────────────────────────────────────────────────┘
+```
+
+| Element | Requirement |
+|---|---|
+| Checkpoint at the end of a session with Done, Partly, Not done, Skip | REQ-4.13-12 |
+| Checkpoint on a milestone's due date | REQ-4.13-12 |
+| "Completed in Google Tasks" without asking | REQ-4.13-02, -12 |
+| Saving refreshes the plan | REQ-4.13-12 |
+| "Is the milestone finished too?": only the user closes it | REQ-4.13-02; BR-02 |
+| "How long did it take?" | REQ-4.14-02 (planned against actual). Asking for it is **proposed, not in SRS** |
+| Overdue shown as overdue, never as done; check-in | REQ-4.13-13 |
+| [Set a new date], [Leave it open] | **Proposed, not in SRS** (labels) |
+| Drift check-in with its reason: 10 days without activity (P), a missed date, or 3 snoozed or dismissed plan suggestions in 14 days (P) | REQ-4.13-14 |
+| Re-commit ("Keep going"), adjust ("Change it"), archive | REQ-4.13-14 |
+| Neutral wording, no judgement about effort or habits | REQ-4.14-08; SAFE-05; REQ-4.6-06 |
+
+- "Archive" has no status of its own in REQ-4.13-01. **Proposed, not in SRS:** it sets the goal to *abandoned*, with a history entry "archived at a check-in". See §27.
+- **API:** `GET /checkpoints`, `POST /checkpoints/{id}` (SDS 8.3 lists `/checkpoints`; the paths come with M3-05).
+
+## 22. Observations (`/observations`)
+
+```
+┌ Observations ────────────────────────────────────────────────────── ┐
+│ Patterns Autonoetic noticed in your connected sources. You can      │
+│ correct, stop or delete any of them.                                │
+│ ▸ What is never collected or guessed                                │
+├ In use ──────────────────────────────────────────────────────────── ┤
+│ ┌ Recent work activity is concentrated on weekdays between    ┐     │
+│ │ 20:00 and 23:00.                          ⟦Active⟧          │     │
+│ │ Used for: planning your sessions and timing suggestions     │     │
+│ │ Based on 14 activities in 3 of the last 4 weeks ⟦1⟧ ⟦2⟧     │     │
+│ │ ▸ How sure is this?                                         │     │
+│ │ [That's not right] [Stop using] [Delete]                    │     │
+│ └─────────────────────────────────────────────────────────────┘     │
+├ Not used now: Not enough yet (1) · Getting old (1) · Stopped (1) ▸  ┤
+│ Deleted rules (1) ▸  "Weekly Saturday sessions" [Allow again]       │
+└─────────────────────────────────────────────────────────────────────┘
+How sure is this?  (expanded)
+  Confidence 0.61 — used when 0.50 or more
+  Enough examples      0.94   14 activities
+  Same pattern weekly  0.75   3 of 4 weeks
+  How recent           0.87   last seen 3 days ago
+  Window: 2 Feb – 1 Mar · document edits and completed tasks only
+[That's not right]:
+  "What is right?" [I work mornings now                 ]
+  "Your answer replaces this pattern. It won't come back on its own for 30 days."
+  [Cancel] [Save my preference]
+  Then: ⟦Corrected by you⟧ "You prefer mornings. Told on 3 Mar." [Change] [Remove preference]
+[Stop using]: "Stop using this? It stays here but isn't used for planning or timing." [Stop using]
+[Delete]:     "Delete this pattern? It is removed and Autonoetic won't work it out again
+               unless you allow it under Deleted rules." [Cancel] [Delete]
+Empty: "No patterns yet. They need several weeks of activity from your connected sources."
+Source deleted: "One source was deleted. This pattern was recalculated: now Not enough yet."
+```
+
+State names shown to the user:
+
+| State (REQ-4.14-05) | Shown as | Used? |
+|---|---|---|
+| candidate | Not enough yet | No |
+| active | Active | Yes |
+| weakening | Getting weaker | No |
+| stale (45 days (P)) | Getting old | No |
+| expired (90 days (P)) | Expired | No |
+| user_corrected (SRS 4.14.2) | Corrected by you | Your preference is used |
+
+| Element | Requirement |
+|---|---|
+| Observations screen | REQ-4.14-07 (SDS 8.1 Table 12) |
+| Neutral, time-bounded sentence from a template | REQ-4.14-06, -08; SAFE-05 |
+| "Used for planning and timing" | REQ-4.14-05 (SRS 4.14.1) |
+| Support count and distinct weeks | REQ-4.14-03, -07 |
+| Confidence and its three parts | REQ-4.14-04, -07 |
+| Plain names of the parts ("Enough examples", …) | **Proposed, not in SRS** |
+| State badges and groups | REQ-4.14-05 |
+| Window and the source types behind it | REQ-4.14-01, -02 |
+| Citations open the evidence | REQ-4.14-01 (evidence ID per event) |
+| [That's not right]: preference takes precedence; no passive return for 30 days (P) | REQ-4.14-07 |
+| [Stop using] (suppress) | REQ-4.14-07. That a suppressed pattern stays listed and can be turned back on is **proposed, not in SRS** |
+| [Delete]: a suppression rule the user can lift ([Allow again]) | REQ-4.14-07 |
+| "What is never collected or guessed": keystrokes, screen, microphone, camera, other apps, private pages; health, mood, religion, politics, sexuality, ethnicity; other people | REQ-4.14-08, -09, -10; SAFE-05 |
+| Recalculated after a source is deleted | REQ-4.14-11 |
+
+- Observations are about the user or their own goals and projects only (REQ-4.14-09). There is no free-text summary of the user.
+- **API:** `GET /observations`, `POST /observations/{id}/correct|suppress`, `DELETE /observations/{id}` (SDS 8.3 lists `delete`). Listing and lifting deletion rules is **proposed**.
+
+## 23. Insight feed: bands and "Why now" (`/insights`, extends §7a)
+
+The MVP 1 feed and snooze menu stay (§7a). MVP 3 adds the delivery band, "Why now", Why-not, the controls of the suggestion card and the check-ins.
+
+```
+┌ Insights ── Feed · 2 unread ─────────────── [Mark all as read]  ┐
+│ Today                                                           │
+│ ┌ ⟦High priority⟧ ⟦New⟧ Thesis chapter 3: 5 h spare left      ┐ │
+│ │ 9 h of work and 14 h free before 15 March. ⟦1⟧ ⟦2⟧          │ │
+│ │ Why now: your supervisor moved the date 3 days earlier.     │ │
+│ │ [Plan it] [Not now] [Snooze…] [Don't suggest this]          │ │
+│ │ ▸ Why you see this   ▸ Why not something else?              │ │
+│ │ Was this convincing? [Yes] [Partly] [No]                    │ │
+│ └─────────────────────────────────────────────────────────────┘ │
+│ ┌ ⟦Insight⟧ Is the vendor quote still coming on Thursday?     ┐ │
+│ │ Only one older note says so. ⟦3⟧                            │ │
+│ │ [Mark as read] [Snooze…]   ▸ Why you see this               │ │
+│ └─────────────────────────────────────────────────────────────┘ │
+│ ┌ ⟦Notification⟧ How did "Revise section 3.2" go?             ┐ │
+│ │ [Done] [Partly] [Not done] [Skip]                           │ │
+│ └─────────────────────────────────────────────────────────────┘ │
+│ Yesterday                                                       │
+│ ┌ ⟦Held during quiet hours⟧ Meeting prep for Thursday …       ┐ │
+│ │ Would have arrived at 23:10; shown in your feed instead.    │ │
+│ └─────────────────────────────────────────────────────────────┘ │
+│ Older than 14 days are archived. ▸ Show archived                │
+├ Snoozed (§7a) ───────────────────────────────────────────────── ┤
+└─────────────────────────────────────────────────────────────────┘
+Why you see this (expanded)
+  Kind of need: Deadline at risk · Valid until 15 Mar
+  Sources: calendar ⟦1⟧, email from your supervisor ⟦2⟧ (stated), your usual work time (observed)
+  Ranked as High priority because:
+    Evidence      strong (authoritative date change)
+    Relevance     your active goal
+    Urgency       due in 12 days with little spare time
+  Timing: sent now because you're not busy and it isn't quiet hours.
+Why not something else?
+  "Ask for a check-in" ranked lower: less urgent, no clear next step.
+```
+
+Bands, in words (REQ-4.15-08, (P)):
+
+| Score P | Badge | What it means |
+|---|---|---|
+| below 0.50 | none | Nothing is shown; state is updated silently |
+| 0.50–0.64 | Insight | An in-app insight; counts toward the daily insight limit |
+| 0.65–0.79 | Notification | A normal notification; counts toward the daily interruption limit |
+| 0.80 or more | High priority | A high-priority notification; same limit |
+| critical | Critical | Needs urgency ≥ 0.85, impact ≥ 0.75, every gate and your opt-in (§26); only then may it arrive in quiet hours |
+
+MVP 3 has no push channel (REQ-4.16-10 is MVP 4), so all of these arrive in the feed (see §27).
+
+| Element | Requirement |
+|---|---|
+| Feed, unread count, mark read; items held in quiet hours land here | REQ-4.16-01†, -11†; REQ-4.16-03 |
+| Band badge | REQ-4.15-08 (the badge words are **proposed, not in SRS**) |
+| Score numbers are not shown; words are | **Proposed, not in SRS** (the Why explanation uses the stored components) |
+| "Why now" line | REQ-4.10-04†; REQ-4.15-09 |
+| "Why you see this": need type, reasons, evidence, validity, stored components with information-type labels | REQ-4.10-04†; REQ-4.15-01, -05 |
+| "Timing:" line | REQ-4.15-09 |
+| "Why not something else?" from the recorded runner-up | REQ-4.15-05; REQ-4.10-05† |
+| Action button ([Plan it], [Open brief], draft event or task) | REQ-4.15-05. The draft affordances open drafts only until MVP 4 (D-03) |
+| Question-phrased insight when evidence is weak | REQ-4.15-10†, -03 (0.4–0.6 need confidence: at most an insight) |
+| [Not now], [Snooze…], [Don't suggest this] (with the §7 reasons), convincing Yes/Partly/No | REQ-4.15-15†; REQ-4.16-05†; REQ-4.17-03 |
+| Check-ins and checkpoints in the feed | REQ-4.13-12, -14; feed placement **proposed, not in SRS** |
+| Changed, abandoned or overdue goals appear only as check-ins | REQ-4.15-11 |
+| "Held during quiet hours" | REQ-4.16-03 (the badge is **proposed, not in SRS**) |
+| Archive after 14 days | REQ-4.16-07; [Show archived] is **proposed, not in SRS** |
+| Cancelled items never appear; a withdrawn item keeps no text | REQ-4.16-06; REQ-4.15-16† |
+| Snoozed list | REQ-4.16-05† |
+
+- A scheduled item that fails its re-check is not shown (REQ-4.15-07†, REQ-4.16-06).
+- Delivery receipts (queued … unknown, REQ-4.16-07) are kept by the service and not shown here.
+- **API:** `GET /notifications`, `POST /notifications/{id}/read`, `/snoozes`, the SSE badge (SDS 5.1.14); `POST /feedback`; `GET /why-not/{kind}/{id}`.
+
+## 24. Onboarding interview (`/onboarding`, route proposed)
+
+Offered once after the first sign-in (placement **proposed, not in SRS**) and from the empty Goals screen. Every question can be skipped, and so can the whole interview.
+
+```
+┌ A few questions about your goals ─────────────── Question 1 of 7  ┐
+│ What are you working towards in the next few months?              │
+│ [Finish thesis chapter 3                              ]           │
+│ [Skip all]                                  [Skip] [Next]         │
+└───────────────────────────────────────────────────────────────────┘
+Questions (wording proposed, not in SRS):
+  1 What are you working towards?                       text     → draft goal
+  2 When is it due?                                     date or "no date"
+  3 How will you know it's done?                        text     → completion condition
+  4 Anything else you're working towards?               text     → second draft goal
+  5 When do you prefer to work?        [ ] mornings [ ] afternoons [ ] evenings → preference
+  6 When should Autonoetic stay quiet?                  from–until → quiet hours
+  7 How often may it interrupt you?    ( ) Off ( ) Minimal (•) Balanced ( ) High → mode
+Review:
+┌ Here is what you told us ──────────────────────────────────────── ┐
+│ Draft goal: Finish thesis chapter 3 · due 15 Mar                  │
+│   Done when: submitted to my supervisor        [Edit] [Remove]    │
+│ Work time: evenings · Quiet hours: 23:00–07:00 · Balanced  [Edit] │
+│ Goals stay drafts until you confirm each one.                     │
+│                              [Save] [Save and review goals]       │
+└───────────────────────────────────────────────────────────────────┘
+Skipped all: "No problem. You can do this later from Goals."
+```
+
+| Element | Requirement |
+|---|---|
+| Typed questions, 5 to 10, skippable | REQ-4.13-04 |
+| Answers seed goals and preferences | REQ-4.13-04 |
+| Goals stay drafts until confirmed | REQ-4.13-02; BR-02 |
+| Quiet hours and mode questions | REQ-4.16-02, -03 |
+| The seven questions, their order and the review page | **Proposed, not in SRS** |
+| Using the stated work time in planning | **Proposed, not in SRS** (the planner prefers active observations, REQ-4.13-08) |
+
+- **API:** `GET/POST /onboarding` (SDS 8.3).
+
+## 25. Daily briefing (route `/briefs/today`, proposed)
+
+A **demonstration** workflow (SRS 4.19.1, BR-11†). It is made at the set time (§26, default 08:00) or on demand, and a card on Home links to it (placement **proposed, not in SRS**).
+
+```
+┌ Today · Tuesday 2 March ⟦Demonstration⟧ ──── made 08:00 [Refresh]  ┐
+│ Focus: the literature table; it blocks the results section. ⟦1⟧    │
+│ Top 3 priorities                                                   │
+│   1 Literature table, due 8 Mar ⟦2⟧                                │
+│   2 Reply to the supervisor's comments ⟦3⟧                         │
+│   3 HCI paper sketches, due 12 Mar ⟦4⟧                             │
+│ Schedule      10:00 FYP stand-up ⟦5⟧ · 20:00 Literature table ⟦6⟧  │
+│ Deadlines     HCI report, Fri 5 Mar ⟦4⟧                            │
+│ Commitments   You: send the outline to Ali, due today ⟦7⟧          │
+│               Awaiting others: Sara's vendor quote ⟦8⟧             │
+│ Conflicts     Two dates for the poster: 9 or 11 Mar ▸ Resolve ⟦9⟧  │
+│ Was this useful? [Yes] [No]                                        │
+└────────────────────────────────────────────────────────────────────┘
+No calendar: "No calendar is connected, so this briefing lists your goals only."
+             ▸ Connect Google Calendar
+Nothing:     "Nothing is planned or due today."
+Mode Off:    no briefing is made; on this page: "Briefings are off with suggestions.
+             Change the mode in Settings."
+```
+
+| Element | Requirement |
+|---|---|
+| Made at the configured time (default 08:00) or on demand ([Refresh]) | REQ-4.19-01 |
+| Schedule, at most three priorities, deadlines, commitments, conflicts, focus | REQ-4.19-01 |
+| A citation on every item | REQ-4.19-01 |
+| Goals only, with a disclosure, without a calendar | REQ-4.19-01 |
+| Mode Off respected | REQ-4.19-01 |
+| "Awaiting others"; no contact with anyone; no reminder for an unconfirmed owner | REQ-4.19-05; SAFE-06† |
+| Commitments from tracked state (task done, reply sent, your mark) | REQ-4.19-04 |
+| "Demonstration" badge | REQ-4.19-01 (SRS 4.19.1); BR-11† |
+| "Was this useful?" | REQ-4.17-02† on REQ-4.19-01's briefing. Asking it here is **proposed, not in SRS** |
+| "Nothing is planned or due today", Mode Off page text | **Proposed, not in SRS** |
+| Snooze until tomorrow, turn off the briefing | **Proposed, not in SRS** (main plan, *Daily briefing*) — not drawn |
+
+- In quiet hours the briefing goes to the feed instead of notifying (REQ-4.16-03).
+- **API:** `GET /briefing/today`, `POST /briefing` (**proposed**; SDS 8.3 lists no briefing route).
+
+## 26. Notification and digest settings (`/settings#notifications`)
+
+Extends the MVP 1 profile form (§8), which already has the mode, quiet hours and the critical opt-in. The mode hints change to the MVP 3 budgets.
+
+```
+┌ Suggestions and reminders ────────────────────────────────── ┐
+│ How often may Autonoetic interrupt you?                      │
+│ ( ) Off — no suggestions, reminders or briefings             │
+│ ( ) Minimal — in the app only, up to 5 insights a day        │
+│ (•) Balanced — up to 3 notifications and 10 insights a day   │
+│ ( ) High — up to 5 notifications and 15 insights a day       │
+│ Quiet hours  [x] From [23:00] until [07:00]  (Asia/Karachi)  │
+│   During these hours, items wait or go to your feed.         │
+│ [ ] Allow critical alerts during quiet hours                 │
+│ Daily briefing time [08:00]                                  │
+├ Email digest ─────────────────────────────────────────────── ┤
+│ [ ] Send me an email digest                                  │
+│ Related items are grouped into one email.                    │
+│ Sent only to you, at ayesha@student.example.edu.             │
+│ Autonoetic never emails anyone else.                         │
+│ Not set up: "Email isn't set up on this server."             │
+│                                                       [Save] │
+└──────────────────────────────────────────────────────────────┘
+Digest email (layout proposed):
+  To: ayesha@student.example.edu   Subject: Your Autonoetic digest — 2 Mar
+  Thesis chapter 3 (2 items)
+    · 5 h spare before 15 March
+    · Literature table due 8 March
+  Open Autonoetic to see the sources. Change this in Settings.
+```
+
+| Element | Requirement |
+|---|---|
+| Mode: Off, Minimal, Balanced (default), High, with their daily limits (P) | REQ-4.16-02; SAFE-09 |
+| Quiet hours in the user's time zone; items converted or rescheduled | REQ-4.16-03 |
+| Critical opt-in, off by default | REQ-4.16-03; REQ-4.15-08 |
+| Daily briefing time, default 08:00 | REQ-4.19-01 |
+| Email digest switch, off until turned on | REQ-4.16-09 |
+| Grouped related items | REQ-4.16-09 |
+| Only the account holder's own address, shown read-only | REQ-4.16-09; SAFE-06† |
+| "Email isn't set up on this server" (no operator SMTP relay) | REQ-4.16-09 (relay). The message is **proposed, not in SRS** |
+| Email content: no item from an ineligible or deleted source; no quoted source text | REQ-4.16-09; REQ-4.15-12†. Leaving out source text is **proposed, not in SRS** |
+| Email layout and subject | **Proposed, not in SRS** |
+| "Off … or briefings" | REQ-4.19-01 (mode Off respected) |
+
+- Changes save with the profile (`PATCH /profile`, §8); the digest switch and briefing time are new profile fields (**proposed** names, M3-14 and M3-18).
+
+## 27. Open points for review
+
+| # | Point | What the draft does |
+|---|---|---|
+| 1 | "Archive" (REQ-4.13-14) isn't one of the goal statuses (REQ-4.13-01) | Sets *abandoned*, marked "archived at a check-in" (§21) |
+| 2 | "Suppress" and "delete" of an observation aren't told apart (REQ-4.14-07) | Suppress keeps it listed and unused; delete removes it and blocks it (§22) |
+| 3 | A user's own session edit into busy or quiet time isn't covered (REQ-4.13-08 binds the planner) | Warns and allows it (§20) |
+| 4 | When the digest is sent isn't given (REQ-4.16-09) | Not set here; M3-14 decides, with the team's approval |
+| 5 | Goals have no delete (REQ-4.13-01); goals seeded from sources or the interview are user data | No delete button; account and data deletion stay as they are (§19) |
+| 6 | Whether the stated work time from onboarding steers the planner | Proposed yes, until an observation is active (§24) |
+| 7 | With the feed as the only MVP 3 channel, the SRS doesn't say how a notification looks or behaves differently from an insight (REQ-4.15-08) | Only the badge word differs (§23) |
+| 8 | Not drawn, because M3-16's list leaves them out: Connections additions for Tasks lists, Contacts and GitHub repositories (REQ-4.6-01, -04, -05), and linking a commitment to a goal (REQ-4.19-04) | M3-02 to M3-04 and M3-18 follow §10 and §13, or ask for a wireframe first |
+
 ## App shell
 
 ```
 ┌ Autonoetic  [Synthetic account] ─────────── 🔔 Ayesha ▾ ┐
 │ ▸ Chat  ▸ Documents  ▸ Memory  ▸ Suggestions  ▸ Insights │
 │ ▸ People  ▸ Conflicts  ▸ Commitments  ▸ Briefs   (MVP 2)  │
+│ ▸ Goals  ▸ Plans  ▸ Observations                  (MVP 3)  │
 │ ▸ Calendar  ▸ Connections  ▸ Sources  ▸ Settings         │
 │ (offline banner here)                                    │
 └──────────────────────────────────────────────────────────┘
 ```
+
+The MVP 3 entries are required by SRS 3.1; where they sit in the sidebar's groups (Goals and Plans under *Prepare*, Observations under *Know*) is **proposed, not in SRS**.
 
 On narrow screens the navigation collapses into a menu button. The skip link "Skip to content" is the first focusable element.
 
@@ -644,3 +1164,5 @@ On narrow screens the navigation collapses into a menu button. The skip link "Sk
 | ______ (lane I) | | | Chat, abstention and evidence states |
 | rayyanfaisal475207 | 2026-12-13 | Drafted (MVP2 0) | §10 reviewed with changes; §11–§16 drafted. Accept after Zarsham's review |
 | zarshamwaleed | | | MVP2 0 review of §10–§16 (README §8: "both members have reviewed them") |
+| rayyanfaisal475207 | | | M3-16 review of §18–§27 |
+| zarshamwaleed | | | M3-16 review of §18–§27 |
