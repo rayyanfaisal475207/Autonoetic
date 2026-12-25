@@ -35,7 +35,7 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 |---|---|---|
 | M3-00 Contracts and event catalogue | running | its own worktree |
 | M3-01 `proactivity` profile and scheduler | running | its own worktree |
-| M3-16 UX wireframes | running; told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
+| M3-16 UX wireframes | PR #83, landing with #84 (draft for review by both members); told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
 | M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); decision pages drafted in [decisions/M3-23.md](decisions/M3-23.md), for the team | this branch |
 | M3-03 Google Contacts | queued: starts when a slot frees | — |
 | M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
