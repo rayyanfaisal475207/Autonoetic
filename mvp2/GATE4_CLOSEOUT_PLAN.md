@@ -333,10 +333,10 @@ The 12 MVP 2 targets of §1.1 and the 5 MVP 1 deviations of §1.2. Each VAL worl
 | 8 | E10 obsolete use | ≤ 5% | 0 | 0.167 | 0.083 | met on DEV only |
 | 9 | Claim F1 on a new persona | ≥ 0.75 | DEV-03 0.756 | 0.661 | 0.557 | met on DEV-03 only; recall is the loss |
 | 10 | Answer forbidden claims (MVP 1 c009, c024, c025) | 0 | 2 | 2 | 1 | not met |
-| 11 | E09 recall across sessions | ≥ 0.85 | 0.778–0.806 | 0.500 | 0.417 | not met |
-| 12 | E05 relation precision | ≥ 0.8 | 0.551–0.737 | 0.605 | 0.750 | not met |
+| 11 | E09 recall across sessions | ≥ 0.85 | **0.861** ([round 9](../mvp1/eval/reports/gate4-r9-gold-and-scoring/README.md); 0.778–0.806 under the old matching) | 0.583 | 0.500 | **met on DEV**, by one case; not on VAL |
+| 12 | E05 relation precision | ≥ 0.8 | 0.696 / 0.696 / 0.778 ([round 9](../mvp1/eval/reports/gate4-r9-gold-and-scoring/README.md)) | 0.632 | **0.821** | met on VAL-02 only |
 | 13 | E11 conflicts | ≥ 0.9 | 0.421 | 0.400 | 0.091 | not met |
-| 14 | E21 brief correctness | ≥ 0.8 | 0.344 | 0.188 | 0.042 | not met |
+| 14 | E21 brief correctness | ≥ 0.8 | 0.406 ([round 9](../mvp1/eval/reports/gate4-r9-gold-and-scoring/README.md)) | 0.188 | 0.042 | not met |
 | 15 | E21 traceability | ≥ 0.9 | 0.337 | 0.177 | 0.256 | not met |
 | 16 | E04 identity F1 | ≥ 0.85 | 0.646 | — | — | not met, policy-bound (D7, REQ-4.8-03) |
 | 17 | E15 feedback reranking | +10% | +0.4% | — | — | not met (D8), the gold revisited in MVP 3 |
@@ -399,11 +399,13 @@ Rayyan asked, on 2026-12-25, for two things: improve on the 4B model whatever is
 |---|---|---|
 | 4.1 | E05: no relationship from a person-to-person `works_on`; an uncertain commitment owner is no owner ([round 7](../mvp1/eval/reports/gate4-r7-dev-e05/README.md)) | **done**: DEV precision 0.574/0.551/0.737 → 0.630/0.630/0.778 |
 | 4.2 | Answer forbidden claims (DEV-01 c112, DEV-03 c112): the answer takes the wrong side of a conflict | open; cause is E11's conflict resolution |
-| 4.3 | Decisions for the team: E05 qualifier matched by its words; E10/E09 answers matched by value, not exact text ("41.2" for "41.2 F1") | to ask |
+| 4.3 | E05 qualifier matched by its words; E10/E09 answers matched by value, not exact text | **done** in [round 9](../mvp1/eval/reports/gate4-r9-gold-and-scoring/README.md), under the user's instruction of 2026-12-25 to fix whatever gives false results: values matched as values in E09, E10, E11 and E21, E05 on the triple; both scorings reported |
 | 4.4 | Freeze; check the 9B model loads fully on the GPU and answers | **done**: frozen at `338e071`; 9B at `num_ctx` 16384 is 88% on the GPU, about 40 tokens/s (8192 fits fully but cuts the longest extraction prompts) |
 | 4.5 | DEV, all three worlds, all parts and claim F1, on 9B with a fresh cache, against the frozen 4B numbers | **done** ([round 8](../mvp1/eval/reports/gate4-r8-9b-vs-4b/README.md)): 9B is below 4B on every target that changed, also mixed (9B extraction, 4B answers) and tuned |
 | 4.6 | Report which model meets which of the 17 targets, at what speed | **done**: **stay on 4B**. 4B first-token p95 5.5–6.1 s, brief p95 9.6 s with the tunnel quiet; 9B 8.8–11.7 s and 29.8 s |
 | 4.7 | Answer changes from the 9B test, measured on DEV | **done**: the abstain retry is on by default (it acts only when a model abstains against the judge, which 4B never does); answer prompt v4, judge prompt v6 and the keyword rank by rarity stay selectable, as none raised a 4B target |
-| 4.8 | Gold defect: the ledger states a calendar event only at its final time, so a longitudinal question asked before the event moved has the later value as gold (DEV-02 l002) | for the team: the same generator builds MVP 3's locked test worlds |
+| 4.8 | Gold defect: the ledger states a calendar event only at its final time, so a longitudinal question asked before the event moved has the later value as gold (DEV-02 l002) | **done** ([round 9](../mvp1/eval/reports/gate4-r9-gold-and-scoring/README.md), `504ec67`): a calendar statement holds only while the event shows it, and a spec check wants every value an event shows; only DEV-02 changes. Whether TEST-01..03 need a custodian rebuild is M3-23's |
+
+**Round 9 result ([round 9](../mvp1/eval/reports/gate4-r9-gold-and-scoring/README.md)).** One gold defect (4.8) and four scoring defects gave false results: answers, brief items and selections compared word for word, E05 relations by their free-text qualifier, and the real-model run mapping every fact of a multi-fact line to one world fact. Each fix is general. 4B on DEV after them: E09 **0.861** (met), E10 0.833 with false premise 0.889, E21 correctness 0.406, E05 precision 0.696/0.696/0.778, E11 0.421 unchanged. Rescored without rerunning, VAL-02 E05 precision is **0.821** (met). With the same scoring 4B still beats 9B on every target. What is left (E11, E21, E05 on DEV, forbidden claims, claim F1 on VAL, E04, E15) carries into MVP 3 as M3-21 to M3-23. **Gate 4 closes here.**
 
 **Round 8 result.** The model stays Qwen3.5-4B. Claim F1, 9B live against 4B replayed: 0.689 / 0.465 / 0.602 against 0.831 / 0.743 / 0.756. Commitment F1 0.672 against 0.753, E11 0.368 against 0.421, E09 0.556 against 0.778. The open targets are bound by 4B's extraction recall and its judge's variance (E09 moves 0.778–0.806 between identical runs).
