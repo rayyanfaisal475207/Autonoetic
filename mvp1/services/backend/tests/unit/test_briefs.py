@@ -37,6 +37,7 @@ from autonoetic.briefs.resolve import (
     choose_project,
     distinctive_terms,
     keyword_matches,
+    supervised_matches,
     works_on_matches,
 )
 from autonoetic.briefs.scripted import INVENTED, ScriptedBriefModel
@@ -104,6 +105,44 @@ def test_a_shared_membership_also_names_the_meeting_s_project() -> None:
     mixed = [(SARA, STUDYSYNC, "StudySync", "works_on"), (ALI, STUDYSYNC, "StudySync", "member_of")]
     assert [p.method for p in works_on_matches(mixed, {SARA, ALI})] == ["member_of"]
     assert works_on_matches(members, {SARA}) == []
+
+
+def test_a_supervisor_names_the_project_they_supervise() -> None:
+    """M3-23 (REQ-4.12-04): "FYP supervisor meeting" has the user and Dr. Ayesha alone, so no
+    relationship is shared; her supervision of the project names it."""
+    ayesha, robotics_lead = UUID(int=30), UUID(int=31)
+    supervision = [(STUDYSYNC, ayesha, "project", "StudySync")]
+    found = supervised_matches(supervision, [], {ayesha}, {ME})
+    assert [(p.entity_id, p.method, p.confidence) for p in found] == [
+        (STUDYSYNC, "supervised_by", CONFIDENCE["supervised_by"])
+    ]
+    assert supervised_matches(supervision, [], {robotics_lead}, {ME}) == []  # not attending
+    # Supervising the user names what the user works on.
+    of_me = [(ME, ayesha, "person", "Me")]
+    works = [(ME, STUDYSYNC, "StudySync", "works_on")]
+    assert [p.entity_id for p in supervised_matches(of_me, works, {ayesha}, {ME})] == [STUDYSYNC]
+
+
+def test_a_supervisor_of_several_projects_names_the_one_the_meeting_shares() -> None:
+    ayesha = UUID(int=30)
+    supervision = [
+        (STUDYSYNC, ayesha, "project", "StudySync"),
+        (CAPSTONE, ayesha, "project", "Capstone Robotics"),
+    ]
+    mine = [(ME, CAPSTONE, "Capstone Robotics", "member_of")]
+    assert [p.entity_id for p in supervised_matches(supervision, mine, {ayesha}, {ME})] == [
+        CAPSTONE
+    ]
+    # Nothing says which of the two: no project rather than a guess.
+    assert supervised_matches(supervision, [], {ayesha}, {ME}) == []
+
+
+def test_a_title_naming_a_project_wins_over_a_supervisor() -> None:
+    keyword = Project(CAPSTONE, "Capstone Robotics", "keyword", CONFIDENCE["keyword"])
+    supervised = Project(STUDYSYNC, "StudySync", "supervised_by", CONFIDENCE["supervised_by"])
+    proper_name = Project(CAPSTONE, "Capstone Robotics", "keyword", 0.5)
+    assert choose_project([supervised, keyword]) == keyword
+    assert choose_project([supervised, proper_name]) == supervised
 
 
 def test_project_choice_is_most_confident_then_deterministic() -> None:
