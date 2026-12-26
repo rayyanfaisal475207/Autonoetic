@@ -33,18 +33,18 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 
 | Module | State | Branch / PR |
 |---|---|---|
-| M3-00 Contracts and event catalogue | **done**: contracts 1.7.0 (goals, plans, behaviour, needs, suggestions, timing, notifications, event envelope 1.1, TC-QUAL-01); landing with M3-01. Contracts are a sensitive path: Zarsham to review after landing | PR #85 |
-| M3-01 `proactivity` profile and scheduler | **done**: migration 0038 `scheduled_jobs`, DST-aware runs, `maintenance` queue, `/healthz` and `/readyz`, `proactivity` profile; schedule values the SRS does not give are marked proposed. Landing with M3-00 | PR #86 |
+| M3-00 Contracts and event catalogue | **merged** (`56b6c4a`, with M3-01 through PR #87): contracts 1.7.0 (goals, plans, behaviour, needs, suggestions, timing, notifications, event envelope 1.1, TC-QUAL-01). Contracts are a sensitive path: Zarsham to review | PR #85 |
+| M3-01 `proactivity` profile and scheduler | **merged** (`56b6c4a`, with M3-00 through PR #87): migration 0038 `scheduled_jobs`, DST-aware runs, `maintenance` queue, `/healthz` and `/readyz`, `proactivity` profile; schedule values the SRS does not give are marked proposed | PR #86 |
 | M3-16 UX wireframes | **merged** (`f355d96`): PR #83, landed with #84 (draft for review by both members); told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
 | M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); decision pages drafted in [decisions/M3-23.md](decisions/M3-23.md), for the team | this branch |
 | M3-03 Google Contacts | queued: starts when a slot frees | — |
 | M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
-| M3-19 Datasets and gold | ready to start (a session card is up); its prerequisite, the gold fix, is merged. Builds the two new VAL worlds (M3-D1, decided) | — |
+| M3-19 Datasets and gold | **running** since 2026-12-26: Tasks, Contacts and GitHub fixtures for every world, the two new VAL worlds (M3-D1), `audit-gold` extended | its own worktree |
 | M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
 | M3-22 Conflicts, subjects, briefs and answers | queued: lane A, after M3-21's first steps | — |
 | M3-24 PERF-03 next to the model | **blocked**: it needs the backend on the model host (OI-01) | — |
 
-The order for the next free slot is M3-19, then M3-03, then M3-04. M3-19 comes first because it is the largest module on the path to M3-20 and M3-25.
+M3-05 and M3-10 (wave 2) also started on 2026-12-26, so three sessions run: M3-19, M3-05 and M3-10. M3-03 and M3-04 take slots after the wave 2 modules below.
 
 ## 3. Later waves: what each waits for
 
@@ -70,7 +70,7 @@ A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a sl
 | 6 | M3-25 Held-out run | M3-07, M3-08, M3-09, M3-13, M3-18, M3-19, M3-20, M3-21, M3-22 | runs once on the held-out worlds |
 | 7 | M3-26 Proactivity Readiness | every other module | the gate |
 
-The wave 2 order, once M3-00 and M3-01 merge, is M3-05, M3-10, M3-12, then M3-07, M3-02 and M3-20.
+M3-00 and M3-01 merged on 2026-12-26, and M3-05 and M3-10 started the same day (ports 15442 and 15443). As slots free, the order is M3-12, M3-07, M3-02, then M3-20 once M3-19 merges, then M3-03 and M3-04. M3-02, M3-03 and M3-04 all edit `mock-providers`, so they run one after another.
 
 ## 4. Decisions in force
 
@@ -94,3 +94,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-26 | M3-16 merged with PR #84 (`f355d96`). M3-00 (PR #85) and M3-01 (PR #86) done, every check green; both land together on one branch, merged with main without conflicts (backend unit 786 passed, schemas and OpenAPI unchanged after the merge). Wave 2 opens when they land. |
 | 2026-12-26 | Rayyan asked for: 4B kept; the worlds checked for faults; the connections every world needs built; Neo4j used for its purpose. Added `audit-gold`, which all five worlds pass. Wrote the rules in §1.1. |
 | 2026-12-26 | Rayyan approved waves 2 to 5 and the later waves, decided M3-D1 (two new VAL worlds), and asked that the MVP 3 screens follow Zarsham's MVP 2 redesign. RAM was 0.9 GB free with three sessions running, so M3-19 waits for a free slot. |
+| 2026-12-26 | PR #87 merged M3-00 and M3-01 (`56b6c4a`); all 11 checks passed. Started M3-19, M3-05 and M3-10. Wave 2 continues with M3-12 at the next free slot. |
