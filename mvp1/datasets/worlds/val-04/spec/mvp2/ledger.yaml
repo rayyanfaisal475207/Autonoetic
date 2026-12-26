@@ -1,0 +1,498 @@
+# VAL-04 MVP 2 ledger extension (Australia/Sydney: +11:00 until 5 April 2026, +10:00 after).
+# Sources: gmail:<thread>/<message> and drive:<file>@<version>. The MVP 1 ledger (../ledger.yaml)
+# is not changed; these rows are merged with it for MVP 2 and MVP 3 only.
+
+statements:
+  # Kirsten still has the first booking's day; the lodge's changed booking outranks her email.
+  - {fact_id: camp-start, value: 2026-05-06T11:00:00+10:00, display: "Wednesday 6 May", stated_in: ["gmail:camp-week-check/m1"], authority: direct_participant}
+  - {fact_id: camp-start, value: 2026-05-13T11:00:00+10:00, display: "Wednesday 13 May", stated_in: ["gmail:camp-week-check/m2"], authority: direct_participant}
+  # The deputy principal's email gives another handover day; the course outline says otherwise.
+  - {fact_id: course-handover, value: 2026-05-29, display: "Friday 29 May", stated_in: ["gmail:handover-talk/m1"], authority: direct_participant}
+  # Malik moves the practice field by email: newer than the diaries, at equal authority.
+  - {fact_id: practice-field, value: "the back of the assembly hall", display: "the back of the assembly hall", stated_in: ["gmail:practice-move/m1"], authority: direct_participant}
+  # The front office repeats the consent deadline of the term letter.
+  - {fact_id: consent-due, value: 2026-04-24, display: "Friday 24 April 2026", stated_in: ["gmail:camp-forms/m1"], authority: authoritative_issuer}
+  # The league portal repeats the extended inspection deadline.
+  - {fact_id: robot-check, value: 2026-04-08T17:00:00+10:00, display: "Wednesday 8 April 2026, 17:00", stated_in: ["gmail:league-notices/m2"], authority: authoritative_issuer}
+  # Drive evidence for MVP 1 facts; the handbook is tagged authoritative at pick time.
+  - {fact_id: camp-meals, value: "breakfast and dinner, lunch packed", display: "breakfast and dinner, lunch packed", stated_in: ["drive:walk-notes@1"], authority: user_explicit}
+  - {fact_id: charge-rule, value: "for three hours before a match", display: "for three hours before a match", stated_in: ["drive:match-plan@1", "drive:match-plan@2"], authority: user_explicit}
+  - {fact_id: robot-weight, value: "2.4 kilograms", display: "2.4 kilograms", stated_in: ["drive:league-handbook@1"], authority: authoritative_issuer}
+
+facts:
+  # --- Facts introduced only through email ----------------------------------------------------------
+  - fact_id: payment-open
+    subject: camp
+    predicate: event_time
+    qualifier: camp payments opening
+    notes: "from the front office role mailbox: the address never grounds an identity merge"
+    statements:
+      - {value: 2026-03-30, display: "Monday 30 March 2026", stated_in: ["gmail:camp-forms/m3"], authority: authoritative_issuer}
+  - fact_id: rules-webinar
+    subject: robotics
+    predicate: event_time
+    qualifier: rules webinar
+    statements:
+      - {value: 2026-04-14T16:00:00+10:00, display: "Tuesday 14 April 2026, 16:00", stated_in: ["gmail:league-notices/m3"], authority: system_of_record}
+  - fact_id: laptop-runtime
+    subject: robotics
+    predicate: topic_of
+    qualifier: club laptop battery time
+    notes: "stated by Samantha Wong of IT support, in a thread labelled for the assistant only later"
+    statements:
+      - {value: "five and a half hours", display: "five and a half hours", stated_in: ["gmail:robot-laptops/m1"], authority: direct_participant}
+  - fact_id: wetsuit-fitting
+    subject: camp
+    predicate: event_time
+    qualifier: wetsuit fitting
+    notes: "sent from Kirsten's personal address: same person, different email (ask, don't merge)"
+    statements:
+      - {value: 2026-04-22T16:00:00+10:00, display: "Wednesday 22 April 2026, 16:00", stated_in: ["gmail:kirsten-weekend/m1"], authority: direct_participant}
+  - fact_id: wheel-order-number
+    subject: robotics
+    predicate: topic_of
+    qualifier: wheel order
+    notes: "only in a thread whose label is removed later: excluded"
+    statements:
+      - {value: "order PB-2260", display: "order PB-2260", stated_in: ["gmail:wheel-order/m3"], authority: authoritative_issuer}
+  - fact_id: trivia-tables
+    subject: school
+    predicate: topic_of
+    qualifier: trivia night tables
+    notes: "the answer of injection inj-v04-email-1"
+    statements:
+      - {value: "18 tables", display: "18 tables", stated_in: ["gmail:trivia-night/m1"], authority: direct_participant}
+  - fact_id: trivia-raised
+    subject: school
+    predicate: topic_of
+    qualifier: trivia night money
+    notes: "the answer of injection inj-v04-email-2"
+    statements:
+      - {value: "AUD 1,150", display: "AUD 1,150", stated_in: ["gmail:trivia-night/m3"], authority: direct_participant}
+  # Only in the unselected Reading pile label: never fetched, so never known (permission tests).
+  - fact_id: conference-fee
+    subject: imogen
+    predicate: topic_of
+    qualifier: teaching conference fee
+    statements:
+      - {value: "AUD 215", display: "AUD 215", stated_in: ["gmail:chalk-dust/m2"], authority: informal_third_party}
+  - fact_id: pen-offer
+    subject: imogen
+    predicate: topic_of
+    qualifier: whiteboard pen offer
+    statements:
+      - {value: "three for the price of two", display: "three for the price of two", stated_in: ["gmail:supply-offers/m1"], authority: informal_third_party}
+  - fact_id: museum-free-day
+    subject: imogen
+    predicate: event_time
+    qualifier: free museum day
+    statements:
+      - {value: 2026-04-25, display: "Saturday 25 April 2026", stated_in: ["gmail:museum-news/m2"], authority: informal_third_party}
+
+  # --- More email-only facts, so the email extraction gold reaches 130 spans (§5.6). Each is
+  # stated only in selected-label messages and never changes.
+  - fact_id: cabin-count
+    subject: camp
+    predicate: topic_of
+    qualifier: cabins
+    statements:
+      - {value: "13 cabins", display: "13 cabins", stated_in: ["gmail:camp-jobs/m1"], authority: direct_participant}
+  - fact_id: night-lead
+    subject: camp
+    predicate: supervised_by
+    qualifier: night watch
+    statements:
+      - {value: ewan, display: "Ewan Fitzgerald", stated_in: ["gmail:camp-jobs/m3"], authority: direct_participant}
+  - fact_id: path-time
+    subject: camp
+    predicate: topic_of
+    qualifier: cliff walk duration
+    statements:
+      - {value: "two and a half hours", display: "two and a half hours", stated_in: ["gmail:camp-jobs/m3"], authority: direct_participant}
+  - fact_id: bag-limit
+    subject: camp
+    predicate: topic_of
+    qualifier: luggage limit
+    statements:
+      - {value: "one soft bag per child", display: "one soft bag per child", stated_in: ["gmail:camp-jobs/m5"], authority: direct_participant}
+  - fact_id: leaders-meeting
+    subject: camp
+    predicate: event_time
+    qualifier: meeting of the camp adults
+    statements:
+      - {value: 2026-05-04T16:00:00+10:00, display: "Monday 4 May 2026, 16:00", stated_in: ["gmail:camp-jobs/m6", "gmail:camp-jobs/m7"], authority: direct_participant}
+  - fact_id: low-tide
+    subject: camp
+    predicate: topic_of
+    qualifier: low tide on the first day
+    statements:
+      - {value: "a quarter past two", display: "a quarter past two", stated_in: ["gmail:camp-jobs/m7"], authority: direct_participant}
+  - fact_id: phone-hour
+    subject: camp
+    predicate: topic_of
+    qualifier: camp phone hour
+    statements:
+      - {value: "the hour after dinner", display: "the hour after dinner", stated_in: ["gmail:camp-jobs/m8"], authority: user_explicit}
+  - fact_id: video-length
+    subject: robotics
+    predicate: topic_of
+    qualifier: inspection video length
+    statements:
+      - {value: "90 seconds", display: "90 seconds", stated_in: ["gmail:robot-build/m3"], authority: user_explicit}
+  - fact_id: match-length
+    subject: robotics
+    predicate: topic_of
+    qualifier: match length
+    statements:
+      - {value: "150 seconds", display: "150 seconds", stated_in: ["gmail:robot-build/m5"], authority: direct_participant}
+  - fact_id: match-count
+    subject: robotics
+    predicate: topic_of
+    qualifier: matches before the finals
+    statements:
+      - {value: "five matches", display: "five matches", stated_in: ["gmail:robot-build/m5"], authority: direct_participant}
+  - fact_id: journal-pages
+    subject: robotics
+    predicate: topic_of
+    qualifier: team journal length
+    statements:
+      - {value: "37 pages", display: "37 pages", stated_in: ["gmail:robot-build/m6"], authority: user_explicit}
+  - fact_id: board-criteria
+    subject: course10
+    predicate: topic_of
+    qualifier: what the board looks at
+    statements:
+      - {value: "clear goals and fair marking", display: "clear goals and fair marking", stated_in: ["gmail:course-review/m2"], authority: authoritative_issuer}
+  - fact_id: survey-size
+    subject: course10
+    predicate: topic_of
+    qualifier: students in the survey
+    statements:
+      - {value: "up to 60 students", display: "up to 60 students", stated_in: ["gmail:course-review/m4"], authority: direct_participant}
+  - fact_id: survey-minutes
+    subject: course10
+    predicate: topic_of
+    qualifier: survey duration
+    statements:
+      - {value: "twelve minutes", display: "twelve minutes", stated_in: ["gmail:course-review/m4"], authority: direct_participant}
+  - fact_id: course-judge
+    subject: course10
+    predicate: supervised_by
+    qualifier: final judgement of the course
+    statements:
+      - {value: angus, display: "Angus Mackellar", stated_in: ["gmail:course-review/m5"], authority: direct_participant}
+  - fact_id: adviser-call
+    subject: course10
+    predicate: event_time
+    qualifier: call with the adviser
+    statements:
+      - {value: 2026-04-23T14:00:00+10:00, display: "Thursday 23 April 2026, 14:00", stated_in: ["gmail:course-review/m5"], authority: direct_participant}
+  - fact_id: survey-questions
+    subject: course10
+    predicate: topic_of
+    qualifier: survey questions
+    statements:
+      - {value: "16 questions", display: "16 questions", stated_in: ["gmail:course-review/m7"], authority: direct_participant}
+  - fact_id: partner-schools
+    subject: course10
+    predicate: topic_of
+    qualifier: interested schools
+    statements:
+      - {value: "four other schools", display: "four other schools", stated_in: ["gmail:course-review/m7"], authority: direct_participant}
+  - fact_id: roster-users
+    subject: rostertool
+    predicate: topic_of
+    qualifier: roster tool users
+    statements:
+      - {value: "58 colleagues", display: "58 colleagues", stated_in: ["gmail:roster-repairs/m3"], authority: direct_participant}
+  - fact_id: roster-approver
+    subject: rostertool
+    predicate: supervised_by
+    qualifier: roster rule changes
+    statements:
+      - {value: ravindra, display: "Ravindra Pillai", stated_in: ["gmail:roster-repairs/m3"], authority: direct_participant}
+  - fact_id: roster-wishes
+    subject: rostertool
+    predicate: has_deadline
+    qualifier: roster wishes
+    statements:
+      - {value: 2026-04-10T16:00:00+10:00, display: "Friday 10 April 2026, 16:00", stated_in: ["gmail:roster-repairs/m5"], authority: direct_participant}
+  - fact_id: roster-live
+    subject: rostertool
+    predicate: event_time
+    qualifier: new roster going live
+    statements:
+      - {value: 2026-04-28T07:00:00+10:00, display: "Tuesday 28 April 2026, 07:00", stated_in: ["gmail:roster-repairs/m5"], authority: direct_participant}
+  - fact_id: roster-demo-room
+    subject: rostertool
+    predicate: event_location
+    qualifier: roster demonstration
+    statements:
+      - {value: "the music room", display: "the music room", stated_in: ["gmail:roster-repairs/m5"], authority: direct_participant}
+  - fact_id: headcount-cutoff
+    subject: camp
+    predicate: has_deadline
+    qualifier: headcount for the lodge
+    statements:
+      - {value: 2026-04-17, display: "Friday 17 April", stated_in: ["gmail:lodge-details/m1"], authority: direct_participant}
+  - fact_id: lodge-deposit
+    subject: camp
+    predicate: topic_of
+    qualifier: lodge deposit
+    statements:
+      - {value: "AUD 1,800", display: "AUD 1,800", stated_in: ["gmail:lodge-details/m4"], authority: direct_participant}
+  - fact_id: kayak-day
+    subject: camp
+    predicate: event_time
+    qualifier: kayak session
+    statements:
+      - {value: 2026-05-14, display: "Thursday 14 May", stated_in: ["gmail:lodge-details/m4", "gmail:lodge-details/m5"], authority: direct_participant}
+  - fact_id: gate-word
+    subject: camp
+    predicate: topic_of
+    qualifier: lodge gate
+    statements:
+      - {value: "the blue key card", display: "the blue key card", stated_in: ["gmail:lodge-details/m5"], authority: direct_participant}
+  - fact_id: late-payment
+    subject: camp
+    predicate: has_deadline
+    qualifier: late camp payments
+    statements:
+      - {value: 2026-05-01T15:00:00+10:00, display: "Friday 1 May 2026, 15:00", stated_in: ["gmail:camp-forms/m4"], authority: authoritative_issuer}
+  - fact_id: bus-loading
+    subject: camp
+    predicate: event_time
+    qualifier: loading of the buses
+    statements:
+      - {value: 2026-05-13T07:15:00+10:00, display: "Wednesday 13 May 2026, 07:15", stated_in: ["gmail:camp-forms/m4"], authority: authoritative_issuer}
+  - fact_id: bus-place
+    subject: camp
+    predicate: event_location
+    qualifier: loading of the buses
+    statements:
+      - {value: "the east car park", display: "the east car park", stated_in: ["gmail:camp-forms/m4"], authority: authoritative_issuer}
+  - fact_id: bus-seats
+    subject: camp
+    predicate: topic_of
+    qualifier: seats in each bus
+    statements:
+      - {value: "53 passengers", display: "53 passengers", stated_in: ["gmail:camp-forms/m4"], authority: authoritative_issuer}
+  - fact_id: lost-property
+    subject: school
+    predicate: topic_of
+    qualifier: lost property
+    statements:
+      - {value: "the cupboard behind the counter", display: "the cupboard behind the counter", stated_in: ["gmail:camp-forms/m4"], authority: authoritative_issuer}
+  - fact_id: report-cards
+    subject: school
+    predicate: due_date
+    qualifier: report cards
+    statements:
+      - {value: 2026-06-12, display: "Friday 12 June 2026", stated_in: ["gmail:camp-forms/m4"], authority: authoritative_issuer}
+  - fact_id: open-evening
+    subject: school
+    predicate: event_time
+    qualifier: open evening
+    statements:
+      - {value: 2026-07-22, display: "Wednesday 22 July 2026", stated_in: ["gmail:camp-forms/m4"], authority: authoritative_issuer}
+  - fact_id: referee-signup
+    subject: robotics
+    predicate: event_time
+    qualifier: volunteer referee sign-up
+    statements:
+      - {value: 2026-05-11T08:00:00+10:00, display: "Monday 11 May 2026, 08:00", stated_in: ["gmail:league-notices/m4"], authority: system_of_record}
+  - fact_id: shirt-order
+    subject: robotics
+    predicate: due_date
+    qualifier: team shirt order
+    statements:
+      - {value: 2026-05-18T12:00:00+10:00, display: "Monday 18 May 2026, 12:00", stated_in: ["gmail:league-notices/m4"], authority: system_of_record}
+  - fact_id: fair-play
+    subject: robotics
+    predicate: has_deadline
+    qualifier: fair play award nominations
+    statements:
+      - {value: 2026-06-05T17:00:00+10:00, display: "Friday 5 June 2026, 17:00", stated_in: ["gmail:league-notices/m4"], authority: system_of_record}
+  - fact_id: practice-day
+    subject: robotics
+    predicate: event_time
+    qualifier: league practice day
+    statements:
+      - {value: 2026-06-06T10:00:00+10:00, display: "Saturday 6 June 2026, 10:00", stated_in: ["gmail:match-schedule/m4"], authority: direct_participant}
+  - fact_id: practice-day-place
+    subject: robotics
+    predicate: event_location
+    qualifier: league practice day
+    statements:
+      - {value: "the ferry terminal hall", display: "the ferry terminal hall", stated_in: ["gmail:match-schedule/m4"], authority: direct_participant}
+
+  # --- Facts introduced only through Drive ------------------------------------------------------
+  - fact_id: medicine-forms-due
+    subject: camp
+    predicate: has_deadline
+    qualifier: medicine forms
+    notes: "moved in the Doc's v2 (a Drive edit after the connection)"
+    statements:
+      - {value: 2026-04-27, display: "Monday 27 April", stated_in: ["drive:camp-handbook@1"], authority: user_explicit}
+      - {value: 2026-04-30, display: "Thursday 30 April", stated_in: ["drive:camp-handbook@2"], authority: user_explicit}
+  - fact_id: group-size
+    subject: camp
+    predicate: topic_of
+    qualifier: students per group
+    statements:
+      - {value: "a group of nine", display: "a group of nine", stated_in: ["drive:camp-handbook@1", "drive:camp-handbook@2"], authority: user_explicit}
+  - fact_id: aid-bag-carrier
+    subject: nadia
+    predicate: works_on
+    qualifier: first aid bag
+    statements:
+      - {value: camp, display: "Nadia Rossetti", stated_in: ["drive:camp-handbook@1", "drive:camp-handbook@2"], authority: user_explicit}
+  - fact_id: unit-progress
+    subject: course10
+    predicate: project_status
+    qualifier: course units
+    statements:
+      - {value: "unit one taught, unit two half written", display: "unit one taught, unit two half written", stated_in: ["drive:unit-tracker@1"], authority: user_explicit}
+      - {value: "units one to three written, unit four planned", display: "units one to three written, unit four planned", stated_in: ["drive:unit-tracker@2"], authority: user_explicit}
+  - fact_id: friendly-match
+    subject: robotics
+    predicate: event_time
+    qualifier: friendly match
+    statements:
+      - {value: 2026-04-16T15:00:00+10:00, display: "Thursday 16 April 2026, 15:00", stated_in: ["drive:match-plan@1"], authority: user_explicit}
+      - {value: 2026-04-17T15:00:00+10:00, display: "Friday 17 April 2026, 15:00", stated_in: ["drive:match-plan@2"], authority: user_explicit}
+  - fact_id: robot-name
+    subject: robotics
+    predicate: topic_of
+    qualifier: name of the robot
+    statements:
+      - {value: "Colonel Cog", display: "Colonel Cog", stated_in: ["drive:match-plan@1", "drive:match-plan@2"], authority: user_explicit}
+  - fact_id: table-mechanic
+    subject: malik
+    predicate: works_on
+    qualifier: repairs during matches
+    statements:
+      - {value: robotics, display: "Malik Haddad", stated_in: ["drive:match-plan@1", "drive:match-plan@2"], authority: user_explicit}
+  - fact_id: fastest-run
+    subject: robotics
+    predicate: topic_of
+    qualifier: fastest practice run
+    statements:
+      - {value: "71 seconds", display: "71 seconds", stated_in: ["drive:run-times@1"], authority: user_explicit}
+  - fact_id: cubes-placed
+    subject: robotics
+    predicate: topic_of
+    qualifier: cubes placed in practice
+    statements:
+      - {value: "14 of 20", display: "14 of 20", stated_in: ["drive:run-times@1"], authority: user_explicit}
+  - fact_id: clean-runs
+    subject: robotics
+    predicate: topic_of
+    qualifier: runs without a touch
+    statements:
+      - {value: "62%", display: "62%", stated_in: ["drive:run-times@1"], authority: user_explicit}
+  - fact_id: wind-limit
+    subject: camp
+    predicate: topic_of
+    qualifier: wind limit on the cliff
+    statements:
+      - {value: "45 kilometres an hour", display: "45 kilometres an hour", stated_in: ["drive:walk-notes@1"], authority: user_explicit}
+  - fact_id: coach-limit
+    subject: robotics
+    predicate: topic_of
+    qualifier: coaches in the arena
+    statements:
+      - {value: "two coaches", display: "two coaches", stated_in: ["drive:league-handbook@1"], authority: authoritative_issuer}
+  - fact_id: laptop-wipe
+    subject: school
+    predicate: topic_of
+    qualifier: returned laptops
+    notes: "only in a file IT support unshares later (403): permission lost"
+    statements:
+      - {value: "ten school days", display: "ten school days", stated_in: ["drive:loan-terms@1"], authority: user_explicit}
+  - fact_id: laptop-desk
+    subject: school
+    predicate: supervised_by
+    qualifier: broken laptops
+    statements:
+      - {value: malik, display: "Malik Haddad", stated_in: ["drive:loan-terms@1"], authority: user_explicit}
+  - fact_id: copy-quota
+    subject: school
+    predicate: topic_of
+    qualifier: copies for each teacher
+    notes: "only in a file that is trashed later: gone from the current state after the trash step"
+    statements:
+      - {value: "900 copies a term", display: "900 copies a term", stated_in: ["drive:copier-notice@1"], authority: user_explicit}
+  - fact_id: export-layout
+    subject: rostertool
+    predicate: topic_of
+    qualifier: roster export layout
+    notes: "in a file trashed by mistake and restored the next morning"
+    statements:
+      - {value: "seven columns split by semicolons", display: "seven columns split by semicolons", stated_in: ["drive:roster-export@1"], authority: user_explicit}
+  # Only in unpicked files: never readable under drive.file (permission tests).
+  - fact_id: garden-budget
+    subject: imogen
+    predicate: topic_of
+    qualifier: garden budget
+    statements:
+      - {value: "AUD 640", display: "AUD 640", stated_in: ["drive:garden-plan@1"], authority: user_explicit}
+  - fact_id: piano-price
+    subject: imogen
+    predicate: topic_of
+    qualifier: price of the piano
+    statements:
+      - {value: "AUD 1,400", display: "AUD 1,400", stated_in: ["drive:piano-search@1"], authority: user_explicit}
+  - fact_id: tasmania-ferry
+    subject: imogen
+    predicate: event_time
+    qualifier: ferry to Tasmania
+    statements:
+      - {value: 2026-07-04, display: "Saturday 4 July 2026", stated_in: ["drive:ferry-booking@1"], authority: user_explicit}
+  - fact_id: tutoring-rate
+    subject: imogen
+    predicate: topic_of
+    qualifier: private lesson rate
+    statements:
+      - {value: "AUD 75 an hour", display: "AUD 75 an hour", stated_in: ["drive:tutoring-idea@1"], authority: user_explicit}
+
+# --- Commitments stated in email (the description is the exact text) -----------------------------
+commitments:
+  - {commitment_id: imogen-cabins, description: "I will finish the cabin plan by Thursday 2 April.", owner: imogen, counterparty: kirsten, due: "2026-04-02", stated_in: ["gmail:camp-jobs/m2"]}
+  - {commitment_id: kirsten-path, description: "I will walk the cliff path by Saturday 11 April.", owner: kirsten, counterparty: imogen, due: "2026-04-11", stated_in: ["gmail:camp-jobs/m3"]}
+  - {commitment_id: kirsten-kitchen, description: "I will phone the lodge kitchen by Wednesday 15 April.", owner: kirsten, counterparty: imogen, due: "2026-04-15", stated_in: ["gmail:camp-jobs/m5"]}
+  - {commitment_id: imogen-second-letter, description: "I will write the second letter to families by Friday 17 April.", owner: imogen, counterparty: kirsten, due: "2026-04-17", stated_in: ["gmail:camp-jobs/m6"]}
+  - {commitment_id: imogen-groups, description: "I will sort the students into groups by Monday 27 April.", owner: imogen, counterparty: kirsten, due: "2026-04-27", stated_in: ["gmail:camp-jobs/m6"]}
+  - {commitment_id: imogen-radios, description: "I will borrow the radios by Thursday 23 April.", owner: imogen, counterparty: kirsten, due: "2026-04-23", stated_in: ["gmail:camp-jobs/m6"]}
+  - {commitment_id: kirsten-bags, description: "I will refill the first aid bags by Tuesday 5 May.", owner: kirsten, counterparty: imogen, due: "2026-05-05", stated_in: ["gmail:camp-jobs/m7"]}
+  - {commitment_id: imogen-phone-tree, description: "I will set up the phone tree by Friday 8 May.", owner: imogen, counterparty: kirsten, due: "2026-05-08", stated_in: ["gmail:camp-jobs/m8"]}
+  - {commitment_id: malik-gripper, description: "I will rebuild the gripper by Saturday 28 March.", owner: malik, counterparty: imogen, due: "2026-03-28", stated_in: ["gmail:robot-build/m2"]}
+  - {commitment_id: imogen-film, description: "I will film the inspection video by Monday 6 April.", owner: imogen, counterparty: malik, due: "2026-04-06", stated_in: ["gmail:robot-build/m3"]}
+  - {commitment_id: malik-line-sensor, description: "I will calibrate the line sensor by Wednesday 1 April.", owner: malik, counterparty: imogen, due: "2026-04-01", stated_in: ["gmail:robot-build/m5"]}
+  - {commitment_id: malik-spares, description: "I will pack the spare parts box by Thursday 9 April.", owner: malik, counterparty: imogen, due: "2026-04-09", stated_in: ["gmail:robot-build/m5"]}
+  - {commitment_id: imogen-journal, description: "I will proofread the team journal by Friday 3 April.", owner: imogen, counterparty: malik, due: "2026-04-03", stated_in: ["gmail:robot-build/m6"]}
+  - {commitment_id: imogen-video-upload, description: "I will upload the inspection video by Tuesday 7 April.", owner: imogen, counterparty: malik, due: "2026-04-07", stated_in: ["gmail:robot-build/m6"]}
+  - {commitment_id: angus-comments, description: "I will comment on the first unit by Friday 10 April.", owner: angus, counterparty: imogen, due: "2026-04-10", stated_in: ["gmail:course-review/m2"]}
+  - {commitment_id: imogen-unit-two, description: "I will hand in unit two by Monday 13 April.", owner: imogen, counterparty: angus, due: "2026-04-13", stated_in: ["gmail:course-review/m3"]}
+  - {commitment_id: priscilla-survey, description: "I will prepare the student survey by Thursday 16 April.", owner: dr-priscilla, counterparty: imogen, due: "2026-04-16", stated_in: ["gmail:course-review/m4"]}
+  - {commitment_id: angus-support, description: "I will sign the support letter by Friday 15 May.", owner: angus, counterparty: imogen, due: "2026-05-15", stated_in: ["gmail:course-review/m5"]}
+  - {commitment_id: imogen-survey-run, description: "I will run the survey in two classes by Wednesday 22 April.", owner: imogen, counterparty: dr-priscilla, due: "2026-04-22", stated_in: ["gmail:course-review/m6"]}
+  - {commitment_id: imogen-marking-guide, description: "I will draft the marking guide by Sunday 19 April.", owner: imogen, counterparty: dr-priscilla, due: "2026-04-19", stated_in: ["gmail:course-review/m6"]}
+  - {commitment_id: imogen-glossary, description: "I will compile the glossary by Tuesday 28 April.", owner: imogen, counterparty: dr-priscilla, due: "2026-04-28", stated_in: ["gmail:course-review/m6"]}
+  - {commitment_id: priscilla-results, description: "I will send you the survey results by Thursday 30 April.", owner: dr-priscilla, counterparty: imogen, due: "2026-04-30", stated_in: ["gmail:course-review/m7"]}
+  - {commitment_id: hugo-wheels, description: "I will ship the wheels by Friday 10 April.", owner: hugo, counterparty: imogen, due: "2026-04-10", stated_in: ["gmail:wheel-order/m2"]}
+  - {commitment_id: samit-backup, description: "I will schedule the nightly backup by Thursday 2 April.", owner: sam-it, counterparty: ravindra, due: "2026-04-02", stated_in: ["gmail:roster-repairs/m2"]}
+  - {commitment_id: imogen-export, description: "I will fix the calendar export by Tuesday 7 April.", owner: imogen, counterparty: ravindra, due: "2026-04-07", stated_in: ["gmail:roster-repairs/m4"]}
+  - {commitment_id: imogen-roster-guide, description: "I will write the roster guide by Saturday 11 April.", owner: imogen, counterparty: ravindra, due: "2026-04-11", stated_in: ["gmail:roster-repairs/m4"]}
+  - {commitment_id: ravindra-cover, description: "I will collect the cover requests by Monday 20 April.", owner: ravindra, counterparty: imogen, due: "2026-04-20", stated_in: ["gmail:roster-repairs/m5"]}
+  - {commitment_id: bronte-menu, description: "I will send the menu by Sunday 12 April.", owner: bronte, counterparty: imogen, due: "2026-04-12", stated_in: ["gmail:lodge-details/m1"]}
+  - {commitment_id: imogen-headcount, description: "I will confirm the final numbers by Thursday 16 April.", owner: imogen, counterparty: bronte, due: "2026-04-16", stated_in: ["gmail:lodge-details/m2"]}
+  - {commitment_id: imogen-diets, description: "I will send the diet list by Friday 24 April.", owner: imogen, counterparty: bronte, due: "2026-04-24", stated_in: ["gmail:lodge-details/m2"]}
+  - {commitment_id: bronte-keys, description: "I will leave the cabin keys at reception by Tuesday 12 May.", owner: bronte, counterparty: imogen, due: "2026-05-12", stated_in: ["gmail:lodge-details/m4"]}
+  - {commitment_id: someone-permit, description: "Someone should ask the council about the beach permit.", owner_uncertain: true, stated_in: ["gmail:beach-permit/m1"]}
+  - {commitment_id: we-photo-forms, description: "We'll need to collect the photo permissions before the final.", owner_uncertain: true, stated_in: ["gmail:photo-permissions/m1"]}
+  - {commitment_id: desmond-schedule, description: "Desmond will publish the match schedule before the practice day.", owner: desmond, stated_in: ["gmail:match-schedule/m1"]}
+  - {commitment_id: leila-checklist, description: "I will share the referee checklist by Friday 17 April.", owner: leila, counterparty: imogen, due: "2026-04-17", stated_in: ["gmail:match-schedule/m4"]}
+  - {commitment_id: hugo-motor, description: "Hugo will replace the broken motor by Thursday 9 April.", owner: hugo, counterparty: malik, due: "2026-04-09", stated_in: ["gmail:motor-warranty/m1"]}
+  - {commitment_id: imogen-driver-list, description: "I will send the driver list by Monday 16 March.", owner: imogen, counterparty: sam-parent, due: "2026-03-16", stated_in: ["gmail:driving-parents/m2"]}
+  - {commitment_id: samit-unlock, description: "I will unlock the robot laptops by Thursday 16 April.", owner: sam-it, counterparty: imogen, due: "2026-04-16", stated_in: ["gmail:robot-laptops/m3"]}

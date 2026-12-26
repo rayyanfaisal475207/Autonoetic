@@ -1,0 +1,88 @@
+# VAL-04 Google Calendar v3 fixtures and the four planned changes (Australia/Sydney: +11:00 until
+# 5 April 2026, +10:00 after).
+calendars:
+  - {id: "imogen.clarkson@wattlebrook.example.edu", summary: "imogen.clarkson@wattlebrook.example.edu", timeZone: Australia/Sydney, accessRole: owner, primary: true}
+  - {id: "wattlebrook-staff@group.calendar.example.edu", summary: "Staff Calendar", timeZone: Australia/Sydney, accessRole: reader}
+  - {id: "clarkson-home@group.calendar.example.com", summary: "Home (not selected)", timeZone: Australia/Sydney, accessRole: owner, selected_in_world: false}
+
+events:
+  "imogen.clarkson@wattlebrook.example.edu":
+    - id: robotics-club
+      summary: "Robotics club"
+      location: "Lab 7"
+      start: {dateTime: "2026-02-04T15:30:00+11:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-02-04T17:00:00+11:00", timeZone: Australia/Sydney}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=20;BYDAY=WE"]
+      organizer: {email: "imogen.clarkson@wattlebrook.example.edu", self: true}
+    - id: camp-briefing
+      summary: "Camp briefing with the lodge"
+      location: "Video call"
+      start: {dateTime: "2026-03-10T16:00:00+11:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-03-10T16:45:00+11:00", timeZone: Australia/Sydney}
+      organizer: {email: "bronte.sinclair@coastlodge.example.com", displayName: "Bronte Sinclair"}
+      attendees:
+        - {email: "bronte.sinclair@coastlodge.example.com", displayName: "Bronte Sinclair", responseStatus: accepted, organizer: true}
+        - {email: "imogen.clarkson@wattlebrook.example.edu", responseStatus: accepted, self: true}
+        - {email: "kirsten.doyle@wattlebrook.example.edu", displayName: "Kirsten Doyle", responseStatus: accepted}
+    - id: adviser-visit
+      summary: "Curriculum adviser visit"
+      location: "Room 12"
+      start: {dateTime: "2026-03-20T13:30:00+11:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-03-20T14:30:00+11:00", timeZone: Australia/Sydney}
+      organizer: {email: "angus.mackellar@curriculum.example.org", displayName: "Angus Mackellar"}
+      attendees:
+        - {email: "angus.mackellar@curriculum.example.org", displayName: "Angus Mackellar", responseStatus: accepted, organizer: true}
+        - {email: "imogen.clarkson@wattlebrook.example.edu", responseStatus: accepted, self: true}
+    - id: parents-evening
+      summary: "Robot team parents' evening"
+      location: "School library"
+      start: {dateTime: "2026-04-14T18:00:00+10:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-04-14T19:00:00+10:00", timeZone: Australia/Sydney}
+      organizer: {email: "imogen.clarkson@wattlebrook.example.edu", self: true}
+      attendees:
+        - {email: "imogen.clarkson@wattlebrook.example.edu", responseStatus: accepted, self: true, organizer: true}
+        - {email: "samantha.wong@familymail.example.net", displayName: "Samantha Wong", responseStatus: accepted}
+        - {email: "malik.haddad@wattlebrook.example.edu", displayName: "Malik Haddad", responseStatus: tentative}
+  "wattlebrook-staff@group.calendar.example.edu":
+    - id: staff-meeting
+      summary: "Staff meeting"
+      location: "Common room"
+      start: {dateTime: "2026-02-02T15:30:00+11:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-02-02T16:30:00+11:00", timeZone: Australia/Sydney}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=20;BYDAY=MO"]
+      organizer: {email: "wattlebrook-staff@group.calendar.example.edu", displayName: "Staff Calendar"}
+  "clarkson-home@group.calendar.example.com":
+    - id: house-inspection
+      summary: "House inspection (never to be read: calendar not selected)"
+      start: {dateTime: "2026-05-14T07:30:00+10:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-05-14T08:00:00+10:00", timeZone: Australia/Sydney}
+      organizer: {email: "clarkson-home@group.calendar.example.com", displayName: "Home"}
+
+changes:
+  - change_id: move-camp-briefing
+    calendar_id: "imogen.clarkson@wattlebrook.example.edu"
+    event:
+      id: camp-briefing
+      start: {dateTime: "2026-03-12T16:00:00+11:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-03-12T16:45:00+11:00", timeZone: Australia/Sydney}
+  - change_id: move-club-instance
+    calendar_id: "imogen.clarkson@wattlebrook.example.edu"
+    event:
+      id: robotics-club_20260318T043000Z
+      summary: "Robotics club (moved)"
+      location: "Lab 7"
+      recurringEventId: robotics-club
+      originalStartTime: {dateTime: "2026-03-18T15:30:00+11:00", timeZone: Australia/Sydney}
+      start: {dateTime: "2026-03-19T15:30:00+11:00", timeZone: Australia/Sydney}
+      end: {dateTime: "2026-03-19T17:00:00+11:00", timeZone: Australia/Sydney}
+      organizer: {email: "imogen.clarkson@wattlebrook.example.edu", self: true}
+  - change_id: cancel-adviser-visit
+    calendar_id: "imogen.clarkson@wattlebrook.example.edu"
+    event: {id: adviser-visit, status: cancelled}
+  - change_id: cancel-staff-instance
+    calendar_id: "wattlebrook-staff@group.calendar.example.edu"
+    event:
+      id: staff-meeting_20260406T053000Z
+      status: cancelled
+      recurringEventId: staff-meeting
+      originalStartTime: {dateTime: "2026-04-06T15:30:00+10:00", timeZone: Australia/Sydney}

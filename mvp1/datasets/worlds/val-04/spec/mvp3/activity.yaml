@@ -1,0 +1,20 @@
+# VAL-04 activity in the app: sessions, briefs, answers to suggestions, accepted plan sessions.
+app_sessions:
+  - {start: 2026-02-16, end: 2026-05-31, days: [mon, tue, wed, thu, fri], at: "07:15", minutes: 6}
+  - {start: 2026-02-22, end: 2026-05-31, days: [sun], at: "18:30", minutes: 30}
+absences:
+  - {start: 2026-05-13, end: 2026-05-18}  # on camp, the phone stays in the lodge's safe
+briefs_viewed:
+  - {at: "2026-03-25T12:40:00+11:00", event: robotics-club_20260325T043000Z}
+suggestions:
+  - {at: "2026-03-23T12:30:00+11:00", topic: ms-strategy, need: goal_stalled, outcome: snoozed, plan: true}
+  - {at: "2026-04-01T12:30:00+11:00", topic: imogen-cabins, need: commitment_due, outcome: accepted}
+  - {at: "2026-04-15T07:30:00+10:00", topic: ms-roster-docs, need: deadline_at_risk, outcome: accepted}
+  - {at: "2026-04-15T12:30:00+10:00", topic: coast-camp, need: goal_stalled, outcome: dismissed}
+  - {at: "2026-04-15T15:15:00+10:00", topic: friendly-match, need: meeting_prep_due, outcome: shown}
+  - {at: "2026-04-22T12:30:00+10:00", topic: holiday-camp, need: missing_milestone, outcome: ignored, in_app: true}
+commitments_done:
+  - {at: "2026-04-02T15:30:00+11:00", commitment: imogen-cabins}
+planned_sessions:
+  - {key: ps-strategy, goal: robot-season, milestone: ms-strategy, accepted_at: "2026-03-10T17:00:00+11:00", start: "2026-03-19T16:00:00+11:00", end: "2026-03-19T17:30:00+11:00"}
+  - {key: ps-unit-two, goal: new-course, milestone: ms-unit-two, accepted_at: "2026-04-03T10:00:00+11:00", start: "2026-04-05T14:00:00+10:00", end: "2026-04-05T16:00:00+10:00", reported_minutes: 120}

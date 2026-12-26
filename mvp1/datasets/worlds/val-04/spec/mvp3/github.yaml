@@ -1,0 +1,33 @@
+# VAL-04 GitHub App installation on Imogen's own account: the roster tool and the robot's program;
+# her exercise collection is not covered.
+connect_at: "2026-03-09T16:20:00+11:00"
+account: imo-teaches
+account_type: User
+logins: {imogen: imo-teaches, malik: haddad-m, sam-it: wong-support, kirsten: kd-science}
+repositories:
+  - {key: staff-roster, name: staff-roster, description: "Rosters without paper", selected: true, project: rostertool, created_at: "2025-07-14T10:00:00+10:00"}
+  - {key: colonel-cog, name: colonel-cog, description: "Program of the competition robot", selected: true, project: robotics, created_at: "2026-02-04T16:00:00+11:00"}
+  - {key: exercise-box, name: exercise-box, description: "Exercises with answers", selected: false, created_at: "2024-01-30T09:00:00+11:00"}
+issues:
+  - {repo: staff-roster, number: 41, title: "Calendar export is an hour off", body: "Only after the clocks change.", author: sam-it, assignee: imogen, labels: [bug], created_at: "2026-03-17T09:00:00+11:00", closed_at: "2026-04-07T18:00:00+10:00", reopened_at: "2026-04-21T08:00:00+10:00"}
+  - {repo: staff-roster, number: 43, title: "Let staff swap a duty", body: "Both sides have to agree.", author: kirsten, labels: [idea], created_at: "2026-04-10T13:00:00+10:00"}
+  - {repo: colonel-cog, number: 5, title: "Robot turns too far on a full battery", author: malik, assignee: malik, labels: [driving], created_at: "2026-03-18T17:00:00+11:00", closed_at: "2026-04-01T17:20:00+11:00"}
+  - {repo: colonel-cog, number: 7, title: "Stop button does not stop the arm", author: imogen, assignee: malik, labels: [safety], created_at: "2026-04-08T16:00:00+10:00", closed_at: "2026-04-14T16:30:00+10:00"}
+pulls:
+  - {repo: staff-roster, number: 42, title: "Store times with their zone", body: "Fixes the export after the clocks change.", author: imogen, branch: time-zones, created_at: "2026-04-06T11:30:00+10:00", merged_at: "2026-04-07T17:50:00+10:00"}
+  - {repo: staff-roster, number: 44, title: "Dark colours for the login page", author: sam-it, branch: dark-login, created_at: "2026-04-14T10:00:00+10:00", closed_at: "2026-04-17T09:00:00+10:00"}
+  - {repo: colonel-cog, number: 6, title: "Slow down before a turn", author: malik, branch: gentle-turns, created_at: "2026-03-31T17:00:00+11:00", merged_at: "2026-04-01T17:15:00+11:00"}
+  - {repo: colonel-cog, number: 8, title: "Cut the power to the arm on stop", author: malik, branch: arm-stop, created_at: "2026-04-14T15:40:00+10:00", merged_at: "2026-04-14T16:20:00+10:00"}
+commits:
+  - {repo: staff-roster, at: "2026-03-08T15:00:00+11:00", author: imogen, message: "Show the duties of a whole week"}
+  - {repo: staff-roster, at: "2026-03-26T14:00:00+11:00", author: sam-it, message: "Copy the database every night"}
+  - {repo: staff-roster, at: "2026-04-06T11:20:00+10:00", author: imogen, message: "Keep the time zone in the export"}
+  - {repo: staff-roster, at: "2026-04-11T16:30:00+10:00", author: imogen, message: "Add the guide for staff"}
+  - {repo: colonel-cog, at: "2026-03-11T16:30:00+11:00", author: malik, message: "Follow the line with two sensors"}
+  - {repo: colonel-cog, at: "2026-03-31T16:50:00+11:00", author: malik, message: "Brake before every corner"}
+  - {repo: colonel-cog, at: "2026-04-05T16:00:00+10:00", author: imogen, message: "Explain the start sequence to new students"}
+  - {repo: colonel-cog, at: "2026-04-14T15:30:00+10:00", author: malik, message: "Switch the arm off with the stop button"}
+  - {repo: exercise-box, at: "2026-03-22T14:00:00+11:00", author: imogen, message: "More practice with loops"}
+releases:
+  - {repo: staff-roster, tag: v2.1, name: "Correct exports", body: "Phones now show the right hour.", author: imogen, at: "2026-04-07T18:10:00+10:00"}
+  - {repo: colonel-cog, tag: match-1, name: "Ready for the friendly match", author: malik, at: "2026-04-14T17:00:00+10:00"}

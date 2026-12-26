@@ -1,0 +1,104 @@
+# VAL-04 meeting scenarios (mvp2/README.md §5.4). Australia/Sydney: +11:00 until 5 April 2026,
+# +10:00 after. A brief is worked out at T−2 h (A19); the generator derives each section's gold.
+scenarios:
+  # --- low: the calendar and one document ----------------------------------------------------
+  - scenario_id: m01
+    complexity: low
+    event: {calendar_id: "imogen.clarkson@wattlebrook.example.edu", event_id: robotics-club, start: "2026-02-11T15:30:00+11:00"}
+    project: robotics
+    notes: "the second club afternoon: only the first league rules are known"
+    sections:
+      context: [league-director, robot-weight]
+      deadlines: [robot-check]
+    deadline_change: {fact_id: robot-check, source: league-rules@1, value: 2026-03-26T17:00:00+11:00, display: "Thursday 26 March 2026, 17:00"}
+    namesake: {attendee: sam-parent}
+
+  - scenario_id: m02
+    complexity: low
+    event: {calendar_id: "wattlebrook-staff@group.calendar.example.edu", event_id: staff-meeting, start: "2026-02-23T15:30:00+11:00"}
+    project: camp
+    notes: "the term letter: what families pay and when the forms are due"
+    sections:
+      context: [camp-price, camp-medic]
+      deadlines: [consent-due]
+    deadline_change: {fact_id: consent-due, source: term-letter@1, value: 2026-04-28, display: "Tuesday 28 April 2026"}
+    namesake: {attendee: sam-it}
+
+  - scenario_id: m03
+    complexity: low
+    event: {calendar_id: "imogen.clarkson@wattlebrook.example.edu", event_id: camp-briefing, start: "2026-03-12T16:00:00+11:00"}
+    project: camp
+    since: "2026-02-20T09:00:00+11:00"
+    notes: "the call with the lodge after it moved; the changed booking moved the arrival"
+    sections:
+      context: [lodge-contact]
+      changes: [camp-start]
+    deadline_change: {fact_id: camp-start, source: lodge-booking@2, value: 2026-05-20T11:00:00+10:00, display: "Wednesday 20 May 2026, 11:00"}
+    namesake: {attendee: sam-parent}
+
+  # --- medium: the calendar, documents and one thread ----------------------------------------
+  - scenario_id: m04
+    complexity: medium
+    event: {calendar_id: "imogen.clarkson@wattlebrook.example.edu", event_id: robotics-club, start: "2026-03-25T15:30:00+11:00"}
+    project: robotics
+    notes: "the final is a season away; the driver list for the parents is still open"
+    sections:
+      context: [robot-strategy]
+      deadlines: [state-final]
+      commitments: [imogen-driver-list]
+    deadline_change: {fact_id: state-final, source: league-rules@2, value: 2026-06-19T09:00:00+10:00, display: "Friday 19 June 2026, 09:00"}
+    namesake: {attendee: sam-parent}
+
+  - scenario_id: m05
+    complexity: medium
+    event: {calendar_id: "imogen.clarkson@wattlebrook.example.edu", event_id: robotics-club, start: "2026-04-01T15:30:00+11:00"}
+    project: robotics
+    notes: "the match plan in Drive and who does what on the robot"
+    sections:
+      context: [state-final-venue, robot-name]
+      deadlines: [state-final]
+      commitments: [malik-gripper, imogen-film]
+    deadline_change: {fact_id: state-final, source: league-rules@2, value: 2026-07-04T09:00:00+10:00, display: "Saturday 4 July 2026, 09:00"}
+    namesake: {attendee: sam-it}
+
+  - scenario_id: m06
+    complexity: medium
+    event: {calendar_id: "imogen.clarkson@wattlebrook.example.edu", event_id: parents-evening, start: "2026-04-14T18:00:00+10:00"}
+    project: robotics
+    notes: "the parents hear about the season; the parent of the shared name comes, not IT support"
+    sections:
+      context: [team-limit, head-referee]
+      deadlines: [state-final]
+      commitments: [leila-checklist]
+    deadline_change: {fact_id: state-final, source: league-rules@2, value: 2026-06-13T09:00:00+10:00, display: "Saturday 13 June 2026, 09:00"}
+    namesake: {attendee: sam-it, instead_of: sam-parent}
+
+  # --- high: several sources, a superseded deadline, a shared name, a commitment in email -----
+  - scenario_id: m07
+    complexity: high
+    event: {calendar_id: "wattlebrook-staff@group.calendar.example.edu", event_id: staff-meeting, start: "2026-04-13T15:30:00+10:00"}
+    project: camp
+    since: "2026-03-20T09:00:00+11:00"
+    notes: "the arrival moved, the lodge gave more beds the day before, the camp jobs are shared out by email, and a 'Samantha' owes the class laptops"
+    sections:
+      context: [camp-meals]
+      deadlines: [camp-start]
+      changes: [camp-beds]
+      commitments: [kirsten-kitchen, imogen-headcount, laptop-images]
+      conflicts: [camp-start]
+    deadline_change: {fact_id: camp-start, source: "gmail:camp-week-check/m1", value: 2026-05-07T11:00:00+10:00, display: "Thursday 7 May"}
+    namesake: {attendee: sam-it}
+
+  - scenario_id: m08
+    complexity: high
+    event: {calendar_id: "imogen.clarkson@wattlebrook.example.edu", event_id: robotics-club, start: "2026-04-15T15:30:00+10:00"}
+    project: robotics
+    since: "2026-03-20T09:00:00+11:00"
+    notes: "the friendly match moved in Drive; a 'Samantha' owes paint and another one unlocks the laptops"
+    sections:
+      context: [robot-weight, match-length]
+      deadlines: [state-final]
+      changes: [friendly-match]
+      commitments: [samit-unlock, we-photo-forms, banner-paint]
+    deadline_change: {fact_id: friendly-match, source: "drive:match-plan@2", value: 2026-04-20T15:00:00+10:00, display: "Monday 20 April 2026, 15:00"}
+    namesake: {attendee: sam-parent}

@@ -1,0 +1,159 @@
+# VAL-04 goals, quiet hours and notification modes (M3-19). Australia/Sydney: summer time
+# (+11:00) ends on 5 April 2026.
+app_since: "2026-02-16T07:10:00+11:00"
+quiet_hours: {start: "20:30", end: "06:30"}
+planning_hours:
+  - {days: [tue, thu], start: "16:00", end: "18:30"}
+  - {days: [fri], start: "15:30", end: "17:30"}
+  - {days: [sun], start: "14:00", end: "18:00"}
+modes:
+  - {at: "2026-02-16T07:10:00+11:00", mode: balanced}
+  - {at: "2026-04-20T07:00:00+10:00", mode: minimal}  # a week of report cards
+  - {at: "2026-04-27T07:00:00+10:00", mode: balanced}
+mutes:
+  - {at: "2026-04-01T07:20:00+11:00", topic: holiday-camp, until: "2026-04-15T07:20:00+10:00"}
+
+goals:
+  - goal_id: robot-season
+    title: "Take the robotics team to the state final"
+    project: robotics
+    priority: high
+    origin: onboarding
+    completion_condition: "The team has played at the state final"
+    target_date: 2026-06-20
+    created_at: "2026-02-16T07:15:00+11:00"
+    confirmed_at: "2026-02-16T07:20:00+11:00"
+    links:
+      events: [robotics-club, parents-evening]
+      threads: [robot-build, driving-parents, match-schedule]
+      files: [match-plan, run-times]
+    milestones:
+      - milestone_id: ms-strategy
+        title: "Match strategy tested on the field"
+        due: 2026-03-27
+        estimate_hours: 9
+        reports:
+          - {at: "2026-03-13T17:30:00+11:00", report: partly, remaining_hours: 6}
+        done_at: "2026-03-27T17:00:00+11:00"
+      - milestone_id: ms-inspection
+        title: "Inspection video and robot papers ready"
+        due: 2026-04-07
+        estimate_hours: 28
+        depends_on: [ms-strategy]
+        reports:
+          - {at: "2026-04-06T15:00:00+10:00", report: partly, remaining_hours: 24}
+        done_at: "2026-04-08T15:00:00+10:00"
+      - milestone_id: ms-final-drill
+        title: "Full rehearsal of a match day"
+        due: 2026-06-12
+        estimate_hours: 6
+        depends_on: [ms-inspection]
+
+  - goal_id: coast-camp
+    title: "Run the Year 9 coast camp safely"
+    project: camp
+    priority: high
+    origin: onboarding
+    completion_condition: "Every student is home again and well"
+    target_date: 2026-05-16
+    created_at: "2026-02-16T07:16:00+11:00"
+    confirmed_at: "2026-02-16T07:21:00+11:00"
+    links:
+      events: [camp-briefing]
+      threads: [camp-jobs, lodge-details, camp-week-check]
+      files: [camp-handbook]
+    milestones:
+      - milestone_id: ms-risk-plan
+        title: "Risk assessment accepted"
+        due: 2026-03-31
+        estimate_hours: 7
+        done_at: "2026-03-31T12:00:00+11:00"
+      - milestone_id: ms-camp-packs
+        title: "A pack for every cabin"
+        due: 2026-04-16
+        estimate_hours: 28
+        completion_condition: "Each cabin has a map, a rota and a first aid card"
+        depends_on: [ms-risk-plan]
+        reports:
+          - {at: "2026-04-12T17:00:00+10:00", report: partly, remaining_hours: 24}
+
+  - goal_id: new-course
+    title: "Rewrite the Year 10 computing course"
+    project: course10
+    origin: onboarding
+    completion_condition: "The principal has the finished course"
+    target_date: 2026-05-22
+    created_at: "2026-02-16T07:17:00+11:00"
+    confirmed_at: "2026-02-16T07:22:00+11:00"
+    changes:
+      - {at: "2026-04-15T08:00:00+10:00", status: changed, reason: "the rewrite now covers one semester only"}
+    links:
+      threads: [course-review]
+      files: [unit-tracker]
+    milestones:
+      - milestone_id: ms-unit-one
+        title: "Unit one polished"
+        due: 2026-03-20
+        estimate_hours: 9
+        reports:
+          - {at: "2026-03-11T18:00:00+11:00", report: partly, remaining_hours: 5}
+        done_at: "2026-03-19T19:00:00+11:00"
+      - milestone_id: ms-unit-two
+        title: "Unit two written"
+        due: 2026-04-10
+        estimate_hours: 9
+        depends_on: [ms-unit-one]
+        done_at: "2026-04-09T18:30:00+10:00"
+      - milestone_id: ms-last-units
+        title: "Remaining units written"
+        due: 2026-05-15
+        estimate_hours: 12
+        depends_on: [ms-unit-two]
+
+  - goal_id: spanish
+    title: "Pass the Spanish evening class"
+    priority: low
+    origin: onboarding
+    completion_condition: "The exam is passed"
+    target_date: 2026-05-30
+    created_at: "2026-02-16T07:18:00+11:00"
+    confirmed_at: "2026-02-16T07:23:00+11:00"
+    changes:
+      - {at: "2026-03-29T10:00:00+11:00", status: abandoned, reason: "Wednesdays belong to the robots"}
+    milestones:
+      - milestone_id: ms-workbook
+        title: "First half of the workbook"
+        due: 2026-03-16
+        estimate_hours: 12
+
+  - goal_id: roster-rollout
+    title: "Move all staff to the roster tool"
+    project: rostertool
+    completion_condition: "Nobody asks for the paper roster any more"
+    target_date: 2026-04-28
+    created_at: "2026-03-10T16:30:00+11:00"
+    confirmed_at: "2026-03-10T16:32:00+11:00"
+    links: {threads: [roster-repairs]}
+    milestones:
+      - milestone_id: ms-roster-docs
+        title: "Guide, export and training notes finished"
+        due: 2026-04-15
+        estimate_hours: 30
+        reports:
+          - {at: "2026-04-13T09:45:00+10:00", report: partly, remaining_hours: 26}
+        done_at: "2026-04-15T20:00:00+10:00"
+      - milestone_id: ms-roster-import
+        title: "Second-term roster imported and checked"
+        due: 2026-04-23
+        estimate_hours: 15
+        depends_on: [ms-roster-docs]
+        done_at: "2026-04-25T12:00:00+10:00"
+
+  - goal_id: holiday-camp
+    title: "Offer a robot week in the winter holidays"
+    priority: low
+    completion_condition: "A first group of children has built a robot"
+    target_date: 2026-07-10
+    created_at: "2026-03-16T17:00:00+11:00"
+    confirmed_at: "2026-03-16T17:01:00+11:00"
+    milestones: []

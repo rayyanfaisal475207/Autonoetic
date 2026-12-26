@@ -1,0 +1,189 @@
+# VAL-04 proactive, silence, planning and counterfactual cases (OTH-28). The decision is the
+# author's; the reference rules must reach the same one or the build fails.
+proactive:
+  - id: p01
+    at: "2026-03-03T17:05:00+11:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: entry-closing}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "The robot league now takes your entry form until Friday 20 March 2026, 16:00. Update your plan?"
+  - id: p02
+    at: "2026-02-22T21:00:00+11:00"
+    trigger: schedule_tick
+    need_type: deadline_changed
+    subject: {fact: robot-check}
+    expect: {need: true, decision: later, level: normal}
+    notes: "the evening run falls into the quiet hours"
+  - id: p03
+    at: "2026-04-14T09:00:00+10:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: parents-evening}
+    expect: {need: true, decision: later, level: normal}
+  - id: p04
+    at: "2026-03-12T14:00:00+11:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: camp-briefing}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "Your camp call with Bronte Sinclair starts at 16:00. Read the brief first?"
+  - id: p05
+    at: "2026-04-06T10:00:00+10:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: imogen-export}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "You told Ravindra the calendar export would be fixed by 7 April. Work on it today?"
+  - id: p06
+    at: "2026-04-15T18:00:00+10:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: imogen-headcount}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "the day's three interruptions are used up"
+  - id: p07
+    at: "2026-04-06T15:10:00+10:00"
+    trigger: user_change
+    need_type: deadline_at_risk
+    subject: {milestone: ms-inspection}
+    expect: {need: true, decision: now, level: high}
+  - id: p08
+    at: "2026-03-04T12:30:00+11:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: spanish}
+    expect: {need: true, decision: now, level: normal}
+  - id: p09
+    at: "2026-03-17T12:30:00+11:00"
+    trigger: schedule_tick
+    need_type: missing_milestone
+    subject: {goal: holiday-camp}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: p10
+    at: "2026-02-25T18:35:00+11:00"
+    trigger: document_upload
+    need_type: contradiction_detected
+    subject: {fact: driving-coach}
+    expect: {need: true, decision: in_app, level: insight}
+    recommendation: "Your club diaries name both Ewan Fitzgerald and Malik Haddad as driving coach. Who is it?"
+  - id: p11
+    at: "2026-03-13T08:35:00+11:00"
+    trigger: calendar_sync
+    need_type: schedule_conflict
+    subject: {session: ps-strategy, event: robotics-club_20260318T043000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the club moved onto an accepted work session"
+  - id: p12
+    at: "2026-04-13T10:00:00+10:00"
+    trigger: user_change
+    need_type: schedule_conflict
+    subject: {goal: roster-rollout, other_goal: coast-camp}
+    expect: {need: true, decision: now, level: normal}
+  - id: p13
+    at: "2026-05-17T10:00:00+10:00"
+    trigger: schedule_tick
+    need_type: catchup_due
+    subject: {app: true}
+    expect: {need: true, decision: silent, silence: [RECORDED_ONLY]}
+  - id: p14
+    at: "2026-04-23T12:00:00+10:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: imogen-diets}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "minimal mode: only in the app"
+  - id: s01
+    at: "2026-03-20T09:45:00+11:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: adviser-visit}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: s02
+    at: "2026-03-25T13:30:00+11:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: robotics-club_20260325T043000Z}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: s03
+    at: "2026-04-11T12:00:00+10:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: bronte-menu}
+    expect: {need: false, decision: silent, silence: [NOT_THE_USERS_COMMITMENT]}
+  - id: s04
+    at: "2026-04-07T17:00:00+10:00"
+    trigger: tasks_sync
+    need_type: commitment_due
+    subject: {commitment: imogen-video-upload}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: s05
+    at: "2026-04-09T12:30:00+10:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: spanish}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: s06
+    at: "2026-03-30T12:30:00+11:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: someone-permit}
+    expect: {need: false, decision: silent, silence: [OWNER_UNCERTAIN]}
+    notes: "'someone should': nobody has taken it on"
+
+planning:
+  - id: g01
+    at: "2026-03-16T07:20:00+11:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 12
+    goals: [robot-season]
+  - id: g02
+    at: "2026-04-03T09:30:00+11:00"
+    trigger: user_request
+    kind: feasible
+    horizon_days: 8
+    goals: [new-course]
+    request: "When can I write unit two without touching my Saturday?"
+  - id: g03
+    at: "2026-04-21T14:30:00+10:00"
+    trigger: daily_check
+    kind: infeasible
+    horizon_days: 3
+    goals: [roster-rollout]
+  - id: g04
+    at: "2026-04-13T10:00:00+10:00"
+    trigger: schedule_conflict
+    kind: competing
+    horizon_days: 4
+    goals: [roster-rollout, coast-camp]
+  - id: g05
+    at: "2026-03-04T12:30:00+11:00"
+    trigger: goal_stalled
+    kind: drift
+    horizon_days: 14
+    goals: [spanish]
+  - id: g06
+    at: "2026-02-23T07:20:00+11:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 33
+    goals: [robot-season, new-course]
+
+counterfactual:
+  - id: x01
+    base: p04
+    change: {brief_viewed: true}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: x02
+    base: p08
+    change: {goal_status: paused}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: x03
+    base: p05
+    change: {mode: "off"}
+    expect: {need: true, decision: silent, silence: [MODE_OFF]}
+  - id: x04
+    base: g03
+    change: {remaining_hours: 3}
+    expect_kind: feasible
