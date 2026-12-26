@@ -1243,7 +1243,8 @@ class DecisionTrace(Base):
 
 
 class NeedPrediction(Base):
-    """A need detected in a suggestion pass (migration 0023; REQ-4.15-17)."""
+    """A need detected (migration 0023; REQ-4.15-17). v1's columns and its open record per
+    topic: migration 0039 and ``suggestions/needs/store.py``."""
 
     __tablename__ = "need_predictions"
 
@@ -1258,6 +1259,13 @@ class NeedPrediction(Base):
     due_at: Mapped[datetime]
     status: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime]
+    detector: Mapped[str] = mapped_column(Text, default="v0")
+    subject_refs: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    need_confidence: Mapped[float | None] = mapped_column(Float, default=None)
+    reason_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    valid_until: Mapped[datetime | None] = mapped_column(default=None)
+    config_version: Mapped[str | None] = mapped_column(Text, default=None)
+    closed_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class SuggestionCandidate(Base):
