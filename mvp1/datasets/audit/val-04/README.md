@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | World | `val-04` (validation) |
-| Built by | generator 0.3.0 at git `f048363` |
-| Manifest SHA-256 | `58b0da1341f4…` (the sheets belong to this build: rebuild and regenerate if it changes) |
+| Built by | generator 0.3.0 at git `81a4417` |
+| Manifest SHA-256 | `1ad7c3ada767…` (the sheets belong to this build: rebuild and regenerate if it changes) |
 | Sheets | 30 cases; DS2 sample: 7 document versions, 27 of 130 gold spans (21%) |
 
 **How to do the audit: [../GUIDE.md](../GUIDE.md).** Fill the empty columns at the right of each sheet; leave the others as they are. Y/N columns take `Y` or `N`. When every sheet is done, run `python -m autonoetic_worldgen audit-score datasets/worlds/val-04`, add the sign-off to the `summary.md` it writes, and commit both with the sheets.

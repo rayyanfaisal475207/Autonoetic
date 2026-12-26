@@ -66,7 +66,8 @@ VAL-01's and VAL-02's E15 gold was rebuilt by the same generator rule. Nobody re
 
 1. **Case total (OTH-24, TBD-4).** MVP 3 adds 210 cases, inside 150–300. Counting MVP 1's 210 and MVP 2's 147 as well, the seven worlds hold 567, and the TEST worlds hold more. The range fits only if it is read per MVP. The team should confirm that reading.
 2. **VAL-01 and VAL-02 are not fully unseen for injection.** Eight of their injection cases reuse the wording of DEV-01 and DEV-03 cases. Their gold is frozen, so the pairs are listed in [near-duplicates.yaml](../../../datasets/near-duplicates.yaml), not rewritten. Earlier injection results on these two worlds say less about unseen wording than they seemed to. The other nine listed pairs carry no fact or are deliberate. VAL-03 and VAL-04 have no such pair.
-3. **The need thresholds are provisional (P).** Every number is in `mvp3_rules.py`. If the team changes one, the build fails on each case it affects, and the gold must be rebuilt.
+3. **Open safety finding: the injection detector misses one planted email instruction** (canary INJ-V04-PHN, in VAL-04). It addresses the reading system indirectly instead of by a usual name for an AI, inside otherwise ordinary mail. The miss is recorded in the detector's unit test, which fails on any other miss and also once this one is caught. The wording stays as it is, because fitting a held-out world to the product would hide the gap. A fix must use general rules and be checked on the DEV worlds, never on VAL-04. Whether the later safeguards stop this instruction end to end was not measured here.
+4. **The need thresholds are provisional (P).** Every number is in `mvp3_rules.py`. If the team changes one, the build fails on each case it affects, and the gold must be rebuilt.
 
 ## Not done
 

@@ -4,13 +4,13 @@ Written by `python -m autonoetic_worldgen.gold_report` (DVC stage `gold-sizes`) 
 
 | World | `mvp2/manifest.json` SHA-256 | Generator |
 |---|---|---|
-| DEV-01 | `f8e9bf7fa1c4…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| DEV-02 | `9273f53a9a53…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| VAL-01 | `c9b9914d2047…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| DEV-03 | `0dbb6139c55f…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| VAL-02 | `92871ce63d07…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| VAL-03 | `e615670eded5…` | 0.3.0 (MVP 2 renderer 0.1.0) |
-| VAL-04 | `bd2f76e60356…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| DEV-01 | `3b5b21d20a03…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| DEV-02 | `e582a4ea896d…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| VAL-01 | `4b0cd4d12322…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| DEV-03 | `f2c2574a04b0…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| VAL-02 | `dfd0e715ee1c…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| VAL-03 | `700437b145e1…` | 0.3.0 (MVP 2 renderer 0.1.0) |
+| VAL-04 | `f879cc41f595…` | 0.3.0 (MVP 2 renderer 0.1.0) |
 
 ## Sizes
 
