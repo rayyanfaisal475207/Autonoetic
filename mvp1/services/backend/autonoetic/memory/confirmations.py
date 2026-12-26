@@ -5,7 +5,8 @@ newer authoritative statement that contradicts one of the user's corrections. Co
 clarification makes that statement the current, user-confirmed value; rejecting it keeps the
 correction. Confirming a claim
 creates its fact version as ``user_confirmed`` through the world-state service; confirming a
-commitment marks it confirmed; a goal stays a proposal (A9: goals are proposals only in MVP 1).
+commitment marks it confirmed; confirming a goal makes it a draft goal, which still waits for its
+completion condition (REQ-4.13-02, ``autonoetic.goals.offers``).
 Rejecting records the decision. Nothing is confirmed whose evidence is no longer usable.
 """
 
@@ -25,6 +26,7 @@ from autonoetic.db.models import (
     FactVersion,
     SourceItem,
 )
+from autonoetic.goals.offers import goal_from
 from autonoetic.world_state import ClaimInput, apply_claim, conflicts
 
 
@@ -46,6 +48,7 @@ class Decision:
     status: str
     fact_version_id: UUID | None = None
     commitment_id: UUID | None = None
+    goal_id: UUID | None = None
     reason: str | None = None
 
 
@@ -124,7 +127,13 @@ def decide(
     if commitment is not None:
         commitment.confirmation, commitment.updated_at = "confirmed", now
         commitment.row_version += 1
-    return Decision(proposal.id, "accepted", commitment_id=proposal.commitment_id)
+    goal = goal_from(session, proposal, now) if proposal.kind == "goal" else None
+    return Decision(
+        proposal.id,
+        "accepted",
+        commitment_id=proposal.commitment_id,
+        goal_id=goal.id if goal is not None else None,
+    )
 
 
 def _settle(session: Session, fact_id: UUID, now: datetime, reason: str) -> None:

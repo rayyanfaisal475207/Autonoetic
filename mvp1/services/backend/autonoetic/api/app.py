@@ -27,10 +27,12 @@ from autonoetic.api import (
     routes_explain,
     routes_feedback,
     routes_gmail,
+    routes_goals,
     routes_google_auth,
     routes_identity,
     routes_memory,
     routes_notifications,
+    routes_onboarding,
     routes_profile,
     routes_sources,
     routes_suggestions,
@@ -228,6 +230,8 @@ def create_app(
     application.include_router(routes_commitments.router)  # commitments (MVP2 7)
     application.include_router(routes_conflicts.router)  # conflict cards (MVP2 7)
     application.include_router(routes_briefs.router)  # meeting briefs (MVP2 8)
+    application.include_router(routes_goals.router)  # goals, milestones, checkpoints (M3-05)
+    application.include_router(routes_onboarding.router)  # the onboarding interview (M3-05)
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)

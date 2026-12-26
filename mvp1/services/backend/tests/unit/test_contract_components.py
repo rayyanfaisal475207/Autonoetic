@@ -47,6 +47,13 @@ def test_identical_components_are_shared() -> None:
     assert add_contract_components(document)["components"]["schemas"]["TemporalPrecision"] is same
 
 
+def test_a_route_that_returns_a_contract_shares_its_component() -> None:
+    """The goal routes return ``Goal``: FastAPI's schema of it is the contract's (M3-05)."""
+    schemas = create_app(Settings(environment="test")).openapi()["components"]["schemas"]
+    assert schemas["GoalSummaryOut"]["properties"]["goal"] == {"$ref": "#/components/schemas/Goal"}
+    assert schemas["Goal"]["required"] == contract_components()["Goal"]["required"]
+
+
 def _envelope_json(schema_version: str) -> str:
     event = EventEnvelope.create(
         event_id=UUID("0190f5c9-0000-7000-8000-000000000003"),

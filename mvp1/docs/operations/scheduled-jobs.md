@@ -21,6 +21,7 @@ Each user has one row per job kind (per-user kinds are created by the scheduler 
 | `notification_reconcile` | every hour | – | M3-13 |
 | `daily_briefing` | 08:00 local (the user's configured time) | 2 h | M3-18 |
 | `github_reconcile` | every 6 h, per GitHub connection | – | M3-04 |
+| `goal_checkins` | every hour | – | M3-05: asks about milestones whose date has come and raises a check-in for goals and milestones past their date; changes no status |
 | `job_runs_prune` | 04:00 local; finished runs older than 30 days | – | M3-01 |
 
 Values not given by the SRS are proposed, not in SRS, and listed as such in the configuration file. Until a kind's owner registers its handler, its runs are recorded `skipped` with outcome `no_handler`.

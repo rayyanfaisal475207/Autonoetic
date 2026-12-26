@@ -139,6 +139,7 @@ class DecisionOut(BaseModel):
     status: str
     fact_version_id: UUID | None
     commitment_id: UUID | None
+    goal_id: UUID | None = None  # the draft goal a confirmed goal became (MVP3 M3-05)
     reason: str | None
 
 
@@ -595,6 +596,7 @@ def _decide(
         status=result.status,
         fact_version_id=result.fact_version_id,
         commitment_id=result.commitment_id,
+        goal_id=result.goal_id,
         reason=result.reason,
     )
 
@@ -605,7 +607,8 @@ def _decide(
 def confirm_proposal(
     proposal_id: UUID, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
 ) -> DecisionOut:
-    """The user confirms an item: a claim becomes a ``user_confirmed`` fact version."""
+    """The user confirms an item: a claim becomes a ``user_confirmed`` fact version, a goal a
+    draft goal (``goal_id``)."""
     return _decide(proposal_id, True, ctx, engine, clock)
 
 

@@ -4,11 +4,12 @@ import { useEffect } from "react";
 import { api, type InsightSnooze, type Insight, queryKeys, unwrap } from "@/lib/api";
 import { RULE_TEXT } from "@/lib/suggestions";
 
-/** What kind of insight a feed item is, in words. Identity review items (MVP2 1) are
- * feed items too. */
+/** What kind of insight a feed item is, in words. Identity review items (MVP2 1) and goal
+ * check-ins (MVP3 M3-05) are feed items too. */
 export const NEED_TEXT: Record<Insight["need_type"], string> = {
   ...RULE_TEXT,
   identity_review: "Identity review",
+  goal_checkin: "Goal check-in",
 };
 
 export const BADGE_EVENT = "notifications.badge";

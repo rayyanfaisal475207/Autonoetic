@@ -121,6 +121,12 @@ EMPTY_TENANT_TABLES = (
     "suggestion_acceptance",
     "scheduled_jobs",
     "scheduled_job_runs",
+    "goals",
+    "goal_evidence",
+    "goal_events",
+    "milestones",
+    "checkpoints",
+    "onboarding_interviews",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -903,6 +909,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "identity_id": _google_identity(database, owner),  # Google Sign-In (AU1)
         **_review(database, owner),  # commitments and conflict cards (MVP2 7)
         "brief_id": _brief(database, owner),  # meeting briefs (MVP2 8)
+        **_goal(database, owner),  # goals, milestones and checkpoints (MVP3 M3-05)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
@@ -958,6 +965,26 @@ def _insight(database: Database, owner: Tenant) -> dict[str, object]:
             {"u": owner.user_id},
         ).scalar_one()
     return {"notification_id": notification_id, "snooze_id": snooze_id}
+
+
+def _goal(database: Database, owner: Tenant) -> dict[str, object]:
+    """A draft goal of the owner's with a proposed milestone and an open question, written
+    directly: every write on them would be allowed to their owner."""
+    params: dict[str, object] = {"u": owner.user_id, "g": uuid4(), "m": uuid4(), "c": uuid4()}
+    with database.owner.begin() as conn:
+        for statement in (
+            "INSERT INTO goals (id, user_id, title, goal_type, status, completion_condition,"
+            " priority, origin, user_stated, created_at, updated_at) VALUES (:g, :u, 'Private',"
+            " 'one_off', 'draft', 'secret', 'normal', 'user', true, now(), now())",
+            "INSERT INTO milestones (id, user_id, goal_id, order_index, title, due_date,"
+            " due_precision, status, status_changed_at, created_at, updated_at) VALUES (:m, :u,"
+            " :g, 0, 'Private', current_date, 'date', 'proposed', now(), now(), now())",
+            "INSERT INTO checkpoints (id, user_id, goal_id, milestone_id, trigger, due_key,"
+            " planned_for, status, created_at) VALUES (:c, :u, :g, :m, 'milestone_due', 'x',"
+            " now(), 'pending', now())",
+        ):
+            conn.execute(text(statement), params)
+    return {"goal_id": params["g"], "milestone_id": params["m"], "checkpoint_id": params["c"]}
 
 
 def _identity(database: Database, owner: Tenant) -> dict[str, object]:
@@ -1189,6 +1216,20 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " GROUP BY b.status, b.viewed_at",
         b=foreign["brief_id"],
     ) == [("generated", None, 0)]
+    # ...B's goal was neither changed, confirmed nor removed, nor its milestone and question,
+    # and the goal B's document proposed was not decided (MVP3 M3-05)...
+    assert owner_rows(
+        database,
+        "SELECT g.status, g.row_version, m.status, m.row_version, c.status FROM goals g"
+        " JOIN milestones m ON m.goal_id = g.id JOIN checkpoints c ON c.goal_id = g.id"
+        " WHERE g.id = :g",
+        g=foreign["goal_id"],
+    ) == [("draft", 1, "proposed", 1, "pending")]
+    assert owner_rows(
+        database,
+        "SELECT status FROM extraction_proposals WHERE id = :p",
+        p=foreign["proposal_id"],
+    ) == [("pending",)]
     # ...and B's fact was neither corrected, confirmed, pinned nor deleted.
     assert owner_rows(
         database,

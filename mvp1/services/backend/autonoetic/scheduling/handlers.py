@@ -1,8 +1,10 @@
 """The maintenance worker's job handlers.
 
-This module owns ``job_runs_prune``, and M3-10 registered ``need_detection`` (the tick of Need
-Detector v1). The modules that own the other kinds in ``config/scheduling/schedules-v1.yaml``
-register theirs in :func:`default_registry`:
+This module owns one handler, ``job_runs_prune``. M3-10 registered ``need_detection`` (the
+tick of Need Detector v1), and ``goal_checkins`` (M3-05) asks about milestones whose date has
+come and raises a check-in for what is overdue (``autonoetic.goals.checkpoints``). The modules
+that own the other kinds in ``config/scheduling/schedules-v1.yaml`` register theirs in
+:func:`default_registry`:
 
 ==========================  ======  ==============================================
 kind                        owner   what its handler will do
@@ -19,6 +21,7 @@ kind                        owner   what its handler will do
 from datetime import timedelta
 
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.goals.checkpoints import goal_checkins
 from autonoetic.scheduling.jobs import prune_runs
 from autonoetic.scheduling.registry import JobContext, JobHandler, JobRegistry
 from autonoetic.suggestions.detector import V0, Detection
@@ -55,4 +58,5 @@ def default_registry(detection: Detection = V0) -> JobRegistry:
     registry = JobRegistry()
     registry.register("job_runs_prune", prune_job_runs)
     registry.register("need_detection", detect_needs(detection))
+    registry.register("goal_checkins", goal_checkins)
     return registry

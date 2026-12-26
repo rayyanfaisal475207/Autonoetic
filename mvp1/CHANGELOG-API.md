@@ -2,6 +2,38 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-26 — MVP 3 M3-05 goals, milestones, checkpoints and onboarding (REQ-4.13-01 to -04, -12, -13)
+
+A goal's status changes only by a user action or by verified provider state, and it becomes active only when the user confirms it and its completion condition. `overdue` is computed when read; a passed date raises a check-in and never changes a status. `Goal`, `GoalMilestone` and `Checkpoint` are the contracts (1.7.0).
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /goals?status=` | The user's goals (`GoalSummaryOut`: `goal`, `overdue`, `milestones_total`, `milestones_done`, `milestones_overdue`): `open` (default), `all` or one status. |
+| `POST /goals` | A new goal, always a `draft` → 201 `GoalDetailOut` (the summary with `milestones`, `evidence` and `history`, newest first). 422 a due date already passed or a project that is not the user's. |
+| `GET`, `PUT`, `DELETE /goals/{goal_id}` | `PUT` changes only the fields sent. A new completion condition makes an active goal `changed` until it is confirmed again, unless `confirm_completion_condition` is sent with it. `DELETE` removes a draft; 409 for any other goal (abandon it). |
+| `POST /goals/{goal_id}/confirm` | `{confirm_completion_condition: true}` starts a draft or changed goal. 409 without a completion condition or its confirmation. |
+| `POST /goals/{goal_id}/status` | `{status}`: pause, resume, complete, mark changed or abandon; 409 for a move the lifecycle does not allow. |
+| `GET /goals/proposals` | Goals found in the user's sources and not decided yet, with the text they came from. |
+| `POST /goals/proposals/{proposal_id}/accept`, `/reject` | Accept makes a draft goal, with the user's `{title?, target_date?, completion_condition?}`; a goal already open under that title gains the evidence instead. 409 when already decided. |
+| `GET`, `POST /goals/{goal_id}/milestones` | `POST {milestones: [{ref?, title, due?, estimate_hours?, completion_condition?, depends_on?}]}` → `{created, rejected}`; each rejected milestone has its `reasons` (`code`, `message`): `DEPENDENCY_CYCLE`, `UNKNOWN_DEPENDENCY`, `OUTSIDE_GOAL_WINDOW`, `ESTIMATE_NOT_POSITIVE`, `DUPLICATE_TITLE` and others. `depends_on` takes milestone IDs or `ref`s of the same request. |
+| `PUT`, `DELETE /milestones/{milestone_id}` | Edit (validated like a new one, 422 with the codes) or remove. |
+| `POST /milestones/{milestone_id}/confirm`, `/status` | Confirm a proposed milestone; start, finish, skip or reopen one. |
+| `GET /checkpoints?status=&goal_id=` | Progress questions waiting for an answer (default) or `all`. |
+| `POST /checkpoints/{checkpoint_id}` | `{report: done \| partly \| not_done \| skip, milestone_done?}`. `done` at a milestone's due date finishes the milestone. 409 when already answered. |
+| `GET`, `POST /onboarding` | The interview: seven typed questions, each skippable. `POST {skip: true}` or `{answers}`; goals become drafts, the rest profile settings. |
+
+Every write accepts `Idempotency-Key`; goal and milestone writes accept `If-Match` (412 on a mismatch). Unknown or another user's IDs are 404, before the body is checked.
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `POST /memory/confirmations/{proposal_id}/confirm` | Confirming a goal makes a draft goal; `DecisionOut` gains `goal_id`. |
+| `GET /notifications`, `POST /snoozes` | New feed `kind` and `need_type` `goal_checkin` (topic `goal:<goal or milestone ID>`). |
+| `GET`, `PATCH /profile` | New `preferred_work_times` (`morning`, `afternoon`, `evening`). |
+
 ## 2026-12-26 — MVP 3 M3-00 contracts in the client
 
 No route changes. The OpenAPI document gains the MVP 3 contracts (contracts 1.7.0) as `components.schemas`, so `@autonoetic/api-client` has their TypeScript types before the routes that will serve them exist: `Goal`, `GoalMilestone`, `Checkpoint`, `Task`, `PlanProposal` (v1), `PlanSession`, `ActivityEvent`, `BehaviourFeature`, `Observation`, `NeedPrediction` (v1), `SuggestionCandidate` (v1), `CandidateSet`, `TimingDecision` (v1) and `NotificationSchedule`, with the enums and parts they reference (60 components). Every existing component is unchanged. A route that later returns one of these reuses the same component; a different schema under one of these names fails the export (`autonoetic.api.openapi_contracts`).

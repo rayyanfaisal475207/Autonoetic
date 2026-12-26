@@ -40,6 +40,9 @@
 #   need_detection         REQ-4.15-01: Need Detector v1's schedule tick (change events run it
 #                          too). Hourly is proposed, not in SRS; nothing while
 #                          AUTONOETIC_NEED_DETECTOR is v0.
+#   goal_checkins          REQ-4.13-12 and -13, milestone due dates and overdue check-ins: hourly
+#                          is proposed, not in SRS, so a day that ends in the user's zone is
+#                          noticed within the hour.
 #   job_runs_prune         this module's own maintenance: finished runs older than `keep_days`
 #                          (30, proposed) are removed. The schedules themselves are kept.
 {
@@ -81,6 +84,10 @@
     "need_detection": {
       "per": "user", "recurrence": "interval", "interval_s": 3600,
       "enabled": true, "misfire_grace_s": null, "owner": "M3-10"
+    },
+    "goal_checkins": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-05"
     },
     "job_runs_prune": {
       "per": "user", "recurrence": "daily", "local_time": "04:00",
