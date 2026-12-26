@@ -4,7 +4,8 @@ Mirrors the backend's integration fixtures: a fresh database per session with ev
 and the login roles, and a throwaway Chroma server. ``AUTONOETIC_TEST_OWNER_URL`` and
 ``AUTONOETIC_TEST_CHROMA_URL`` point at existing servers instead.
 
-``dev01`` is DEV-01 built with its MVP 2 parts, once per session (no Docker).
+``dev01`` is DEV-01 built with its MVP 2 parts, once per session (no Docker); ``dev01_mvp3``
+adds its MVP 3 parts.
 """
 
 import os
@@ -75,4 +76,19 @@ def dev01(tmp_path_factory: pytest.TempPathFactory) -> Path:
     shutil.copytree(DATASETS / "worlds" / "dev-01" / "spec", path / "spec")
     build_world(path)
     build_google(path)
+    return path
+
+
+@pytest.fixture(scope="session")
+def dev01_mvp3(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """DEV-01 with its MVP 2 and MVP 3 parts (goals, activity, proactive and planning gold)."""
+    from autonoetic_worldgen.build import build_world
+    from autonoetic_worldgen.google_build import build_google
+    from autonoetic_worldgen.mvp3_build import build_mvp3
+
+    path = tmp_path_factory.mktemp("mvp3") / "dev-01"
+    shutil.copytree(DATASETS / "worlds" / "dev-01" / "spec", path / "spec")
+    build_world(path)
+    build_google(path)
+    build_mvp3(path, git_sha="test")
     return path

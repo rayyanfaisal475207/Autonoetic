@@ -9046,6 +9046,146 @@
         "title": "PlanTrigger",
         "type": "string"
       },
+      "ProactiveOut": {
+        "description": "The MVP 3 part of a run (``metrics.mvp3``, written by ``autonoetic_eval.mvp3``).",
+        "properties": {
+          "invariants": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Invariants",
+            "type": "object"
+          },
+          "invariants_passed": {
+            "title": "Invariants Passed",
+            "type": "boolean"
+          },
+          "stages": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Stages",
+            "type": "object"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/ProactiveTileOut"
+            },
+            "title": "Tiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tiles",
+          "invariants",
+          "invariants_passed",
+          "stages"
+        ],
+        "title": "ProactiveOut",
+        "type": "object"
+      },
+      "ProactiveTileOut": {
+        "description": "One MVP 3 measure against its target (REQ-4.23-07: proactive-stage metrics).",
+        "properties": {
+          "comparator": {
+            "enum": [
+              ">=",
+              "<=",
+              "=="
+            ],
+            "title": "Comparator",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "provisional": {
+            "title": "Provisional",
+            "type": "boolean"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "status": {
+            "enum": [
+              "measured",
+              "partial",
+              "not_available"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "metric",
+          "name",
+          "key",
+          "label",
+          "comparator",
+          "target",
+          "provisional",
+          "value",
+          "reference",
+          "status",
+          "passed"
+        ],
+        "title": "ProactiveTileOut",
+        "type": "object"
+      },
       "ProfileOut": {
         "properties": {
           "critical_opt_in": {
@@ -9917,6 +10057,16 @@
             "title": "Partition",
             "type": "string"
           },
+          "proactive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProactiveOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "prompt_versions": {
             "additionalProperties": true,
             "title": "Prompt Versions",
@@ -10011,6 +10161,16 @@
           "partition": {
             "title": "Partition",
             "type": "string"
+          },
+          "proactive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProactiveOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "prompt_versions": {
             "additionalProperties": true,

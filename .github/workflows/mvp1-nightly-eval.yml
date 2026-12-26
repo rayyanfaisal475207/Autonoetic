@@ -4,7 +4,10 @@ name: mvp1-nightly-eval
 # and C on the deterministic stub stack (E06 retrieval, E08 grounding, E12 deletion residue,
 # E13), compared with the last successful night, plus the cross-user isolation suite and the
 # prompt-injection suite (E29, MC7).
-# E10 (forgetting-aware) arrives with MVP 2. It never touches locked-test worlds. A failed
+# E10 (forgetting-aware) arrives with MVP 2. The MVP 3 job (M3-20) replays DEV-01's weeks on
+# the simulated clock with no model and no database: the seven proactive measures (or
+# not_available while a stage is not built) and the six TC-SAFE-02 invariants. It never touches
+# locked-test worlds, and validation worlds are not part of it. A failed
 # run is the alert: GitHub notifies the workflow's owner, and the summary names each drop.
 on:
   schedule:
@@ -70,3 +73,37 @@ jobs:
       - name: Report in the job summary
         if: always()
         run: cat "$RUNNER_TEMP/injection.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+  mvp3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mvp1
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.11.24"
+      - run: uv sync --frozen --all-packages
+      - name: Build DEV-01 with its MVP 3 parts
+        run: |
+          w="$RUNNER_TEMP/datasets/worlds/dev-01"
+          mkdir -p "$w"
+          cp -r datasets/worlds/dev-01/spec "$w/"
+          cp -r datasets/audit "$RUNNER_TEMP/datasets/"
+          uv run autonoetic-worldgen build "$w"
+          uv run autonoetic-worldgen build-google "$w"
+          uv run autonoetic-worldgen build-mvp3 "$w"
+      - name: MVP 3 model-free run (E14, E17-E20, E22, E23; TC-SAFE-02 on every run)
+        working-directory: mvp1/eval
+        run: uv run python -m autonoetic_eval.mvp3 "$RUNNER_TEMP/datasets/worlds/dev-01" --out-dir "$RUNNER_TEMP/mvp3"
+      - name: Report in the job summary
+        if: always()
+        run: cat "$RUNNER_TEMP/mvp3/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: nightly-eval-mvp3
+          path: ${{ runner.temp }}/mvp3
+          if-no-files-found: ignore

@@ -56,6 +56,8 @@ export type EvalRun = components["schemas"]["RunOut"];
 export type EvalRunDetail = components["schemas"]["RunDetailOut"];
 export type EvalCheck = components["schemas"]["CheckOut"];
 export type EvalCase = components["schemas"]["CaseResultOut"];
+export type EvalProactive = components["schemas"]["ProactiveOut"];
+export type EvalProactiveTile = components["schemas"]["ProactiveTileOut"];
 
 let client: ApiClient | undefined;
 

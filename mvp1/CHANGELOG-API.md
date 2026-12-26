@@ -2,6 +2,14 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-26 — MVP 3 M3-20 evaluation tiles for the proactive stages (REQ-4.23-07)
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `GET /eval/runs`, `GET /eval/runs/{run_id}` | `RunOut.proactive` (`ProactiveOut`, or `null` for a run without MVP 3 measures): `tiles` (`ProactiveTileOut`: `metric`, `name`, `key`, `label`, `comparator`, `target`, `provisional`, `value`, `reference`, `status` = `measured` \| `partial` \| `not_available`, `passed`), the six TC-SAFE-02 `invariants` with `invariants_passed`, and each stage's `stages` status. Read from `metrics.mvp3`, which `python -m autonoetic_eval.mvp3 --record` writes. Evaluators only, 404 for anyone else, as before. |
+
 ## 2026-12-26 — MVP 3 M3-05 goals, milestones, checkpoints and onboarding (REQ-4.13-01 to -04, -12, -13)
 
 A goal's status changes only by a user action or by verified provider state, and it becomes active only when the user confirms it and its completion condition. `overdue` is computed when read; a passed date raises a check-in and never changes a status. `Goal`, `GoalMilestone` and `Checkpoint` are the contracts (1.7.0).

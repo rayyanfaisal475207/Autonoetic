@@ -23,6 +23,8 @@ import {
 } from "@/lib/evaluation";
 import { formatWhen } from "@/lib/memory";
 
+import { ProactiveTiles } from "./proactive-tiles";
+
 function download(run: EvalRunDetail) {
   const blob = new Blob([JSON.stringify(run, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -43,6 +45,9 @@ function RunDetail({ runId }: { runId: string }) {
   if (run.isError) return <PanelError error={run.error} onRetry={() => void run.refetch()} />;
   const data = run.data;
   const cases = failedOnly ? data.cases.filter(caseFailed) : data.cases;
+  // A model-free MVP 3 run has no MVP 1 targets and no per-case answers: show only its tiles.
+  const showTargets = !data.proactive || data.checks.some((c) => c.passed !== null);
+  const showCases = !data.proactive || data.cases.length > 0;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-sunken px-4 py-3 text-sm">
@@ -59,91 +64,99 @@ function RunDetail({ runId }: { runId: string }) {
         </Button>
       </div>
 
-      <section aria-labelledby="targets-title" className="flex flex-col gap-3">
-        <h2 id="targets-title" className="text-h2">
-          Targets
-        </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {data.checks.map((check) => {
-            const status = checkStatus(check);
-            const Icon = check.passed === true ? CircleCheck : check.passed === false ? CircleX : CircleSlash;
-            return (
-              <li
-                key={check.metric}
-                className={cn(
-                  "flex flex-col gap-1 rounded-lg border bg-card p-4 text-sm shadow-xs",
-                  check.passed === false && "border-state-conflict/40",
-                )}
-              >
-                <span className="text-caption font-medium text-muted-foreground">{check.label}</span>
-                <span className="font-serif text-[1.75rem] leading-tight font-semibold tabular">{formatMetric(check.metric, check.value)}</span>
-                <span className="text-small text-muted-foreground">({targetText(check)})</span>
-                <Badge tone={status.tone} className="mt-1 w-fit">
-                  <Icon aria-hidden />
-                  <span aria-hidden>{status.symbol}</span> {status.text}
-                </Badge>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {data.proactive ? <ProactiveTiles proactive={data.proactive} /> : null}
 
-      <section aria-labelledby="metrics-title" className="flex flex-col gap-3">
-        <h2 id="metrics-title" className="text-h2">
-          Other measures
-        </h2>
-        <dl className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
-          {Object.entries(METRIC_LABELS).map(([metric, label]) => (
-            <div key={metric} className="flex flex-col gap-0.5 rounded-lg bg-surface-sunken px-3 py-2.5">
-              <dt className="text-caption text-muted-foreground">{label}</dt>
-              <dd className="text-base font-semibold tabular-nums">{formatMetric(metric, data.metrics[metric])}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section aria-labelledby="cases-title" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-4">
-          <h2 id="cases-title" className="text-h2">
-            Cases
-          </h2>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4" checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />
-            Failed only
-          </label>
-          <span className="text-sm text-muted-foreground" role="status">
-            {cases.length} of {data.cases.length} shown
-          </span>
-        </div>
-        <div className="overflow-x-auto rounded-lg border bg-card shadow-xs">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Case results</caption>
-            <thead className="border-b bg-surface-sunken text-caption text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-medium">Case</th>
-                <th scope="col" className="px-3 py-2 font-medium">Behaviour</th>
-                <th scope="col" className="px-3 py-2 font-medium">Status</th>
-                <th scope="col" className="px-3 py-2 font-medium">Recall@10</th>
-                <th scope="col" className="px-3 py-2 font-medium">Answer or error</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {cases.map((c) => {
-                const s = caseSummary(c);
+      {showTargets ? (
+        <>
+          <section aria-labelledby="targets-title" className="flex flex-col gap-3">
+            <h2 id="targets-title" className="text-h2">
+              Targets
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {data.checks.map((check) => {
+                const status = checkStatus(check);
+                const Icon = check.passed === true ? CircleCheck : check.passed === false ? CircleX : CircleSlash;
                 return (
-                  <tr key={c.case_id} className={cn("transition-colors hover:bg-muted/40", caseFailed(c) && "bg-state-conflict-soft/40")}>
-                    <th scope="row" className="px-3 py-2 font-mono text-xs font-normal">{c.case_id}</th>
-                    <td className="px-3 py-2">{s.behaviour}</td>
-                    <td className="px-3 py-2">{s.status}</td>
-                    <td className="px-3 py-2 tabular-nums">{s.recall}</td>
-                    <td className="px-3 py-2">{c.error ?? s.answer}</td>
-                  </tr>
+                  <li
+                    key={check.metric}
+                    className={cn(
+                      "flex flex-col gap-1 rounded-lg border bg-card p-4 text-sm shadow-xs",
+                      check.passed === false && "border-state-conflict/40",
+                    )}
+                  >
+                    <span className="text-caption font-medium text-muted-foreground">{check.label}</span>
+                    <span className="font-serif text-[1.75rem] leading-tight font-semibold tabular">{formatMetric(check.metric, check.value)}</span>
+                    <span className="text-small text-muted-foreground">({targetText(check)})</span>
+                    <Badge tone={status.tone} className="mt-1 w-fit">
+                      <Icon aria-hidden />
+                      <span aria-hidden>{status.symbol}</span> {status.text}
+                    </Badge>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </ul>
+          </section>
+
+          <section aria-labelledby="metrics-title" className="flex flex-col gap-3">
+            <h2 id="metrics-title" className="text-h2">
+              Other measures
+            </h2>
+            <dl className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
+              {Object.entries(METRIC_LABELS).map(([metric, label]) => (
+                <div key={metric} className="flex flex-col gap-0.5 rounded-lg bg-surface-sunken px-3 py-2.5">
+                  <dt className="text-caption text-muted-foreground">{label}</dt>
+                  <dd className="text-base font-semibold tabular-nums">{formatMetric(metric, data.metrics[metric])}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </>
+      ) : null}
+
+      {showCases ? (
+        <section aria-labelledby="cases-title" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <h2 id="cases-title" className="text-h2">
+              Cases
+            </h2>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4" checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />
+              Failed only
+            </label>
+            <span className="text-sm text-muted-foreground" role="status">
+              {cases.length} of {data.cases.length} shown
+            </span>
+          </div>
+          <div className="overflow-x-auto rounded-lg border bg-card shadow-xs">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Case results</caption>
+              <thead className="border-b bg-surface-sunken text-caption text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-medium">Case</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Behaviour</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Status</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Recall@10</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Answer or error</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {cases.map((c) => {
+                  const s = caseSummary(c);
+                  return (
+                    <tr key={c.case_id} className={cn("transition-colors hover:bg-muted/40", caseFailed(c) && "bg-state-conflict-soft/40")}>
+                      <th scope="row" className="px-3 py-2 font-mono text-xs font-normal">{c.case_id}</th>
+                      <td className="px-3 py-2">{s.behaviour}</td>
+                      <td className="px-3 py-2">{s.status}</td>
+                      <td className="px-3 py-2 tabular-nums">{s.recall}</td>
+                      <td className="px-3 py-2">{c.error ?? s.answer}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

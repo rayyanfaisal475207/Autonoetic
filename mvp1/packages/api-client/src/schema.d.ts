@@ -5344,6 +5344,58 @@ export interface components {
          * @enum {string}
          */
         PlanTrigger: "weekly_window" | "daily_check" | "deadline_changed" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "free_time" | "user_request";
+        /**
+         * ProactiveOut
+         * @description The MVP 3 part of a run (``metrics.mvp3``, written by ``autonoetic_eval.mvp3``).
+         */
+        ProactiveOut: {
+            /** Invariants */
+            invariants: {
+                [key: string]: number;
+            };
+            /** Invariants Passed */
+            invariants_passed: boolean;
+            /** Stages */
+            stages: {
+                [key: string]: string;
+            };
+            /** Tiles */
+            tiles: components["schemas"]["ProactiveTileOut"][];
+        };
+        /**
+         * ProactiveTileOut
+         * @description One MVP 3 measure against its target (REQ-4.23-07: proactive-stage metrics).
+         */
+        ProactiveTileOut: {
+            /**
+             * Comparator
+             * @enum {string}
+             */
+            comparator: ">=" | "<=" | "==";
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Metric */
+            metric: string;
+            /** Name */
+            name: string;
+            /** Passed */
+            passed: boolean | null;
+            /** Provisional */
+            provisional: boolean;
+            /** Reference */
+            reference: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "measured" | "partial" | "not_available";
+            /** Target */
+            target: number | null;
+            /** Value */
+            value: number | null;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Critical Opt In */
@@ -5634,6 +5686,7 @@ export interface components {
             };
             /** Partition */
             partition: string;
+            proactive?: components["schemas"]["ProactiveOut"] | null;
             /** Prompt Versions */
             prompt_versions: {
                 [key: string]: unknown;
@@ -5677,6 +5730,7 @@ export interface components {
             };
             /** Partition */
             partition: string;
+            proactive?: components["schemas"]["ProactiveOut"] | null;
             /** Prompt Versions */
             prompt_versions: {
                 [key: string]: unknown;

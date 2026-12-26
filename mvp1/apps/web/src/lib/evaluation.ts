@@ -1,4 +1,4 @@
-import type { EvalCase, EvalCheck, EvalRun } from "@/lib/api";
+import type { EvalCase, EvalCheck, EvalProactiveTile, EvalRun } from "@/lib/api";
 
 const RATE = new Set([
   "e06_recall_at_10",
@@ -27,7 +27,7 @@ export const CONDITION_TEXT: Record<string, string> = {
   B: "B · conventional RAG",
   B_prime: "B′ · recency",
   C: "C · Autonoetic",
-  D: "D",
+  D: "D · proactive",
 };
 
 /** Rates as percentages with one decimal; counts as they are; missing as a dash. */
@@ -85,3 +85,29 @@ export function latestRuns(runs: EvalRun[]): EvalRun[] {
   const order = ["C", "B", "B_prime", "A", "D"];
   return out.sort((a, b) => order.indexOf(a.condition) - order.indexOf(b.condition));
 }
+
+/** MVP 3 measures are all shares in [0, 1]. */
+export function formatShare(value: number | null | undefined): string {
+  return typeof value === "number" ? `${(value * 100).toFixed(1)} %` : "–";
+}
+
+export function tileTarget(tile: EvalProactiveTile): string {
+  if (tile.target === null) return `no target yet${tile.provisional ? ", provisional" : ""}`;
+  const op = tile.comparator === ">=" ? "≥" : tile.comparator === "<=" ? "≤" : "=";
+  return `target ${op} ${formatShare(tile.target)}${tile.provisional ? ", provisional" : ""}`;
+}
+
+/** A stage not built yet is said so, never shown as zero (M3-20). */
+export function tileStatus(tile: EvalProactiveTile): { symbol: string; text: string; tone: "good" | "bad" | "neutral" | "warning" } {
+  if (tile.status === "not_available") return { symbol: "–", text: "Not available: stage not built", tone: "neutral" };
+  if (tile.passed === true) return { symbol: "✓", text: "Meets target", tone: "good" };
+  if (tile.passed === false) return { symbol: "✗", text: "Below target", tone: "bad" };
+  return { symbol: "–", text: tile.status === "partial" ? "Partly measured" : "Measured, no target", tone: tile.status === "partial" ? "warning" : "neutral" };
+}
+
+export const STAGE_TEXT: Record<string, string> = {
+  measured: "measured",
+  needs_database: "needs a database replay",
+  unwired: "on main, not wired",
+  not_available: "not built",
+};

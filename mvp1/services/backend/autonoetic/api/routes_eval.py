@@ -44,6 +44,31 @@ class CheckOut(BaseModel):
     passed: bool | None  # None: not measured in this run
 
 
+class ProactiveTileOut(BaseModel):
+    """One MVP 3 measure against its target (REQ-4.23-07: proactive-stage metrics)."""
+
+    metric: str  # E14, E17 ... E23
+    name: str
+    key: str
+    label: str
+    comparator: Literal[">=", "<=", "=="]
+    target: float | None  # None: reported, no target in the SRS
+    provisional: bool
+    value: float | None  # the product's; None when its stage is not built yet
+    reference: float | None  # condition D's reference system (the plumbing check)
+    status: Literal["measured", "partial", "not_available"]
+    passed: bool | None  # None: not measured, or no target
+
+
+class ProactiveOut(BaseModel):
+    """The MVP 3 part of a run (``metrics.mvp3``, written by ``autonoetic_eval.mvp3``)."""
+
+    tiles: list[ProactiveTileOut]
+    invariants: dict[str, int]  # TC-SAFE-02: each must be 0
+    invariants_passed: bool
+    stages: dict[str, str]  # need, suggestion, timing ...: measured, not_available ...
+
+
 class RunOut(BaseModel):
     id: UUID
     world_id: str
@@ -59,6 +84,7 @@ class RunOut(BaseModel):
     finished_at: datetime | None
     metrics: dict[str, Any]
     checks: list[CheckOut]
+    proactive: ProactiveOut | None = None
 
 
 class CaseResultOut(BaseModel):
@@ -115,6 +141,45 @@ def checks(metrics: dict[str, Any]) -> list[CheckOut]:
     return out
 
 
+def _passed(value: float | None, comparator: str, target: float | None) -> bool | None:
+    if value is None or target is None:
+        return None
+    return {">=": value >= target, "<=": value <= target, "==": value == target}[comparator]
+
+
+def proactive(metrics: dict[str, Any]) -> ProactiveOut | None:
+    """The MVP 3 tiles of a run that has them: each measure's product value against its
+    target, or ``not_available`` while its stage is not built, and the six invariants."""
+    part = metrics.get("mvp3")
+    if not isinstance(part, dict):
+        return None
+    tiles = []
+    for raw in part.get("tiles", []):
+        value = raw.get("product") if raw.get("status") != "not_available" else None
+        tiles.append(
+            ProactiveTileOut(
+                metric=raw["metric"],
+                name=raw.get("name", raw["metric"]),
+                key=raw["key"],
+                label=raw["label"],
+                comparator=raw["comparator"],
+                target=raw.get("target"),
+                provisional=bool(raw.get("provisional")),
+                value=value,
+                reference=raw.get("reference"),
+                status=raw.get("status", "not_available"),
+                passed=_passed(value, raw["comparator"], raw.get("target")),
+            )
+        )
+    invariants = {str(k): int(v) for k, v in (part.get("invariants") or {}).items()}
+    return ProactiveOut(
+        tiles=tiles,
+        invariants=invariants,
+        invariants_passed=all(v == 0 for v in invariants.values()),
+        stages={str(k): str(v) for k, v in (part.get("stages") or {}).items()},
+    )
+
+
 RUN_COLUMNS = (
     "r.id, r.world_id, r.condition, d.partition, r.config_version, r.git_sha, r.model_keys,"
     " r.prompt_versions, r.status, r.is_final, r.started_at, r.finished_at, r.metrics"
@@ -139,6 +204,7 @@ def _run(row: Any) -> dict[str, Any]:
     ]
     data = dict(zip(keys, row, strict=True))
     data["checks"] = checks(data["metrics"] or {})
+    data["proactive"] = proactive(data["metrics"] or {})
     return data
 
 

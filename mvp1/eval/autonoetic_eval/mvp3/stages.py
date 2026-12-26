@@ -1,0 +1,137 @@
+"""Which MVP 3 stage the run can score from the product, and which is ``not_available``.
+
+A stage whose module is not on ``main`` has its scorer (tested on hand-made records) and its
+adapter (tested against the M3-00 contract), and the run marks it ``not_available``: no number
+is reported for the product, and nothing stands in for it. The reference systems (condition D
+and its ablations) are scored for every measure regardless, so the plumbing is always checked.
+
+``modules`` names the package each stage lands in; when one appears on ``main`` without its
+stage being wired here, the run says so (``unwired``), so a landed module is never silently
+left out.
+"""
+
+from dataclasses import dataclass
+from importlib.util import find_spec
+from typing import Any
+
+
+@dataclass(frozen=True)
+class Stage:
+    name: str
+    owner: str  # the WORK_PLAN module
+    metrics: tuple[str, ...]
+    modules: tuple[str, ...]  # the backend package(s) it lands in
+    product: str  # "model_free": the run drives it; "database": needs a database replay; "none"
+    note: str
+
+
+STAGES = (
+    Stage(
+        "need",
+        "M3-10",
+        ("E17",),
+        ("autonoetic.suggestions.needs",),
+        "database",
+        "Need Detector v1 is on main; its rules read the user's tables, so a product E17 needs"
+        " the database replay of the world with goals, which the model-free run doesn't do",
+    ),
+    Stage(
+        "suggestion",
+        "M3-11",
+        ("E19",),
+        ("autonoetic.suggestions.generator", "autonoetic.suggestions.ranker"),
+        "none",
+        "generator, ranker and MVP 3 gates are not on main",
+    ),
+    Stage(
+        "timing",
+        "M3-12",
+        ("E18", "E20", "E14"),
+        ("autonoetic.timing.engine",),
+        "model_free",
+        "the pure Timing Engine runs on gold upstream records (mvp3.product_timing)",
+    ),
+    Stage(
+        "notifications",
+        "M3-13",
+        ("E20",),
+        ("autonoetic.notifications.schedule",),
+        "none",
+        "the durable schedule and revalidation at delivery are not on main",
+    ),
+    Stage(
+        "planning",
+        "M3-06, M3-08",
+        ("E22", "E14"),
+        ("autonoetic.planning",),
+        "none",
+        "the planning engine and Planning Agent are not on main",
+    ),
+    Stage(
+        "drift",
+        "M3-09",
+        ("E23",),
+        ("autonoetic.goals.drift",),
+        "none",
+        "drift and goal needs are not on main",
+    ),
+    Stage(
+        "behaviour",
+        "M3-07",
+        ("E14",),
+        ("autonoetic.behaviour",),
+        "none",
+        "behaviour observation is not on main",
+    ),
+)
+
+# Each measure, and the stages a product number for it needs.
+MEASURES: dict[str, tuple[str, ...]] = {
+    "E14": ("timing", "planning", "behaviour"),
+    "E17": ("need",),
+    "E18": ("timing",),
+    "E19": ("suggestion",),
+    "E20": ("timing", "notifications"),
+    "E22": ("planning",),
+    "E23": ("drift", "planning"),
+}
+
+
+def _present(module: str) -> bool:
+    try:
+        return find_spec(module) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def availability() -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for stage in STAGES:
+        on_main = all(_present(m) for m in stage.modules)
+        if stage.product == "model_free" and on_main:
+            status = "measured"
+        elif stage.product == "database" and on_main:
+            status = "needs_database"
+        elif on_main:
+            status = "unwired"
+        else:
+            status = "not_available"
+        out[stage.name] = {
+            "owner": stage.owner,
+            "metrics": list(stage.metrics),
+            "on_main": on_main,
+            "status": status,
+            "note": stage.note,
+        }
+    return out
+
+
+def product_status(metric: str, stages: dict[str, Any]) -> str:
+    """``measured`` when every stage the product number needs is measured, ``partial`` when
+    some are, ``not_available`` when none is."""
+    statuses = [stages[s]["status"] for s in MEASURES[metric]]
+    if all(s == "measured" for s in statuses):
+        return "measured"
+    if any(s == "measured" for s in statuses):
+        return "partial"
+    return "not_available"

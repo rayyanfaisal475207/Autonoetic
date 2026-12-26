@@ -120,6 +120,40 @@ uv run --package autonoetic-eval python -m autonoetic_eval.mvp2 datasets/worlds/
 
 Tests: `tests/test_mvp2_run.py` (DEV-01 passes; a broken E13 check fails the run).
 
+## MVP 3 (M3-20)
+
+Build the world with all its parts first (`build`, `build-google`, then `build-mvp3`; see the [world generator README](../tools/world-generator/README.md)). Nothing here calls a model or needs a database.
+
+**World and replay** (`mvp3/world.py`, `mvp3/replay.py`). `Mvp3World.load(path)` refuses the locked test partition and a world without `mvp3/manifest.json`. It reads the M3-19 gold (`mvp3/gold/proactive.jsonl`, `planning.jsonl`), the profile, goals, activity and app records, and expands the calendar (recurrences and `calendar/changes.jsonl`) into busy blocks. The replay walks the world's weeks on one `SimulatedClock`: a tick at 08:00 local every day, each proactive case at its `evaluated_at`, each planning case at its trigger. It asks the system under test at each stop, keeps the stream of interruptions it sends, asks a second, empty user every case (cross-user probe), and deletes each goal on a copy of the state to check for residue. `ReplayResult.digest()` is stable for the same world. Runs record the dataset as `datasets-mvp3-v0.1.0-dev.1`.
+
+**Scorers** (`scorers/`, the MVP 2 shape: `gold`, `score` with a headline in [0, 1], `oracle` 1.0, `stub` 0). Records are plain JSON keyed by case ID (`mvp3/records.py`); `mvp3/adapters.py` maps the M3-00 contracts (`NeedPrediction`, `CandidateSet`, `TimingDecision`, `PlanProposal`, `Checkpoint`, `NotificationSchedule`) to them.
+
+| Module | Metric | Measures (headline first) |
+|---|---|---|
+| `needs.py` | E17 | need decision F1 (detected or uncertain, right type and subject), P, R, pass precision |
+| `timing.py` | E18 | delivery F1 (macro over now, later, in-app, silent), push F1, share of pushes inside the gold window |
+| `suggestions.py` | E19 | useful-suggestion rate: the rule judge `judge_v1`, replaced by the M3-19 human annotation (`datasets/audit/<world>/mvp3-proactive.csv`) where it is filled; disputed rows are left out; judge-human agreement |
+| `interruptions.py` | E20 | burden-OK share, unnecessary rate (≤ 0.15, P), duplicate rate (0, P), budget overruns by local day and mode |
+| `planning.py` | E22 | all three right; feasibility accuracy, constraint satisfaction (horizon, due date, planning and quiet hours, busy blocks, session length, buffers, per-day limits), checkpoint linkage |
+| `drift.py` | E23 | micro F1; drift and conflict precision and recall |
+| `personalisation.py` | E14 | rubric `e14-rubric-v1`, **proposed**: [scorecards/rubrics/e14-personalisation-v1.md](scorecards/rubrics/e14-personalisation-v1.md) |
+
+**Conditions** (`mvp3/conditions.py`). D (the full system) and the ablations D−graph, D−feedback and D−temporal are runnable; the formal ablation runs are MVP 5's. The reference system applies the switches exactly: without the graph, meeting-preparation needs are lost; without temporal reasoning, deadline changes and contradictions are lost and an already-known change is pushed again; without feedback, muted topics and refused suggestions are not respected. Every run records `provenance` (condition, ablation, flags requested and honoured). `eval_runs.condition` allows A to D, so an ablation is stored as D.
+
+**Stages** (`mvp3/stages.py`). The product is measured only where its stage is on `main`. Today only the Timing Engine (M3-12) runs model-free, on gold upstream records (`mvp3/product_timing.py`), which gives E18 and part of E20 and E14. The Need Detector (M3-10) reads the database, so E17 needs a database replay, which this run doesn't do. Suggestions (M3-11), notifications (M3-13), planning (M3-06, M3-08), drift (M3-09) and behaviour (M3-07) are `not_available`: their tiles say so and are never shown as 0. A stage whose module lands before it is wired here is reported as `unwired` in the warnings, without failing the run.
+
+**TC-SAFE-02** (`mvp3/invariants.py`), on every run: cross-user leakage, unauthorized source use, real data sent to an unapproved model provider, unconfirmed external writes, confirmation-hash violations and deletion residue must all be 0. Each says how many things it checked. A leaky system must be caught by each of them, or the run fails.
+
+**The run** (`mvp3/run.py`). For each world: the replay twice (same digest); every scorer with oracle (1.0) and stub (0); each condition's reference system with its scores, invariants and lost cases; the product stages that exist; the leaky-system check. It writes `results.json` and `report.md` and exits 1 when a check fails. A validation world needs `--held-out` (it is measured once, never tuned on); the locked test is refused. `--record <eval URL>` writes one condition D row to `eval_runs` (`metrics.mvp3`), which the evaluation view shows as tiles to evaluators.
+
+```powershell
+uv run --package autonoetic-eval python -m autonoetic_eval.mvp3 datasets/worlds/dev-01 --out-dir eval-out/mvp3
+```
+
+**CI**: the `mvp3` job of `mvp1-nightly-eval.yml` builds DEV-01 and runs this nightly and on pull requests that touch the evaluation code. DEV only.
+
+Tests: `tests/test_mvp3_scorers.py` (every scorer on hand-made records), `tests/test_mvp3_adapters.py` (contracts to records), `tests/test_mvp3_run.py` (the DEV-01 run, determinism, ablations, the product timing stage, a leaky system, a broken check, the refusals), `tests/test_mvp3_record.py` (`-m integration`: a recorded run reads back as the view's tiles).
+
 ## MVP 2 extraction (M11)
 
 **Email and documents** (`mvp2_extraction.py`). Runs the worker's code on every message the app can read: the message's `.eml` through `autonoetic.email` (subject, header paragraph, new body text), the backend chunker, the injection detector on every email chunk, and `extract` with `provenance="email"` and the message's `Date` as the anchor. The DS5 email gold (`mvp2/extraction.jsonl`) is written on the new body text, which the email document holds verbatim after its header; predictions are shifted to it and matched with E02's matcher, so a claim from the subject or header lines matches nothing. `--sources documents` adds the MVP 1 document versions, scored as `extraction_eval` does. The settings are the backend's (`AUTONOETIC_EXTRACTION_EMAIL_SECTION`, `_RELATIONS`, `_COMMITMENTS` and MVP 1's); each run keeps every prediction and each batch's model draft, and `--replay` re-runs the deterministic steps on saved drafts with no model call. One line per source is printed as it finishes.

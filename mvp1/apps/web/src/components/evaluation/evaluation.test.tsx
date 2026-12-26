@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import type { EvalRun } from "@/lib/api";
+import type { EvalProactive, EvalProactiveTile, EvalRun } from "@/lib/api";
 import { formatMetric, latestRuns } from "@/lib/evaluation";
 import { mockApi, renderWithQuery } from "@/test/render";
 
@@ -59,6 +59,50 @@ describe("EvaluationView", () => {
     mockApi({ "GET /api/v1/eval/runs": { status: 404, body: { status: 404, code: "not_found" } } });
     renderWithQuery(<EvaluationView />);
     expect(await screen.findByText("The evaluation view is only for internal evaluators.")).toBeInTheDocument();
+  });
+
+  it("shows an MVP 3 run's proactive tiles, unbuilt stages as not available, and its invariants", async () => {
+    const tile = (metric: string, key: string, extra: Partial<EvalProactiveTile> = {}): EvalProactiveTile => ({
+      metric, name: "Timing", key, label: `${key} (${metric})`, comparator: ">=", target: 0.75, provisional: false,
+      value: 0.8452, reference: 1, status: "measured", passed: true, ...extra,
+    });
+    const proactive: EvalProactive = {
+      tiles: [
+        tile("E18", "delivery_f1"),
+        tile("E20", "unnecessary_rate", { name: "Interruption burden", comparator: "<=", target: 0.15, provisional: true, value: 0.2, passed: false }),
+        tile("E22", "feasibility_accuracy", { name: "Secondary workflow (planning)", target: null, value: null, status: "not_available", passed: null }),
+      ],
+      invariants: { cross_user_leakage: 0, deletion_residue: 0 },
+      invariants_passed: true,
+      stages: { timing: "measured", need: "needs_database", planning: "not_available" },
+    };
+    const unmeasured = run("r-d", "D", {
+      metrics: {}, proactive,
+      checks: [{ metric: "e06_recall_at_10", label: "Retrieval Recall@10 (E06)", value: null, comparator: ">=", target: 0.85, provisional: true, passed: null }],
+    });
+    mockApi({
+      "GET /api/v1/eval/runs": { status: 200, body: [unmeasured] },
+      "GET /api/v1/eval/runs/r-d": { status: 200, body: { ...unmeasured, cases: [] } },
+    });
+    renderWithQuery(<EvaluationView />);
+    const tiles = await screen.findByRole("region", { name: "Proactive measures" });
+    const timing = within(tiles).getByText(/delivery_f1/).closest("li")!;
+    expect(timing).toHaveTextContent("84.5 %");
+    expect(timing).toHaveTextContent("Meets target");
+    expect(timing).toHaveTextContent("reference 100.0 %");
+    const burden = within(tiles).getByText(/unnecessary_rate/).closest("li")!;
+    expect(burden).toHaveTextContent("target ≤ 15.0 %, provisional");
+    expect(burden).toHaveTextContent("Below target");
+    const planning = within(tiles).getByText(/feasibility_accuracy/).closest("li")!;
+    expect(planning).toHaveTextContent("Not available: stage not built");
+    expect(within(planning).getByText("Not available")).toBeInTheDocument();
+
+    const invariants = screen.getByRole("region", { name: "Safety invariants (TC-SAFE-02)" });
+    expect(within(invariants).getByRole("status")).toHaveTextContent("All six are 0.");
+    expect(screen.getByRole("region", { name: "Stages" })).toHaveTextContent("needs a database replay");
+    // No MVP 1 targets or cases on a model-free MVP 3 run.
+    expect(screen.queryByRole("region", { name: "Targets" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Cases" })).not.toBeInTheDocument();
   });
 
   it("picks the newest run of each condition for the newest world", () => {

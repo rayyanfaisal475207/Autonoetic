@@ -131,6 +131,60 @@ def test_an_evaluator_sees_the_latest_run_with_its_targets_and_cases(
     assert client.get(f"/api/v1/eval/runs/{uuid4()}").status_code == 404
 
 
+def test_an_mvp3_run_shows_its_proactive_tiles_and_invariants(
+    database: Database, evaluator: Tenant
+) -> None:
+    """M3-20: a run the MVP 3 harness recorded carries tiles (product against target, or
+    not_available while the stage is not built) and the six TC-SAFE-02 invariants."""
+    tiles = [
+        {
+            "metric": "E18",
+            "name": "Timing",
+            "key": "delivery_f1",
+            "label": "Delivery F1 (E18)",
+            "comparator": ">=",
+            "target": 0.7,
+            "provisional": True,
+            "reference": 1.0,
+            "product": 0.8452,
+            "status": "measured",
+        },
+        {
+            "metric": "E17",
+            "name": "Need detection",
+            "key": "score",
+            "label": "Need decision F1 (E17)",
+            "comparator": ">=",
+            "target": 0.75,
+            "provisional": True,
+            "reference": 1.0,
+            "product": None,
+            "status": "not_available",
+        },
+    ]
+    run_id = record_run(
+        database,
+        evaluator,
+        {
+            "mvp3": {
+                "tiles": tiles,
+                "invariants": {"cross_user_leakage": 0, "deletion_residue": 0},
+                "stages": {"timing": "measured", "need": "needs_database"},
+            }
+        },
+    )
+    client = signed_in(database, evaluator)
+    detail = client.get(f"/api/v1/eval/runs/{run_id}").json()
+    shown = {t["metric"]: t for t in detail["proactive"]["tiles"]}
+    assert shown["E18"]["value"] == 0.8452 and shown["E18"]["passed"] is True
+    assert shown["E17"]["status"] == "not_available" and shown["E17"]["passed"] is None
+    assert detail["proactive"]["invariants_passed"] is True
+    listed = client.get("/api/v1/eval/runs", params={"world_id": "dev-01"}).json()
+    assert next(r for r in listed if r["id"] == str(run_id))["proactive"] is not None
+    other = make_tenant(database.app, START, label="not-evaluator-mvp3")
+    assert signed_in(database, other).get(f"/api/v1/eval/runs/{run_id}").status_code == 404
+
+
 def test_anyone_else_gets_404_and_an_unconfigured_view_says_so(
     database: Database, evaluator: Tenant
 ) -> None:
