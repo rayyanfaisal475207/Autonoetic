@@ -32,7 +32,9 @@ from autonoetic.notifications.service import (
     snooze,
     unread,
 )
+from autonoetic.scheduling.config import default_config as scheduling_config
 from autonoetic.suggestions.detector import RULES
+from autonoetic.timing import reentry
 
 router = APIRouter(prefix="/api/v1")
 
@@ -188,7 +190,11 @@ def list_snoozes(ctx: ConsentedDep, engine: EngineDep, clock: ClockDep) -> list[
 
 @router.post("/snoozes", status_code=201, response_model=SnoozeOut, dependencies=[IdempotentDep])
 def create_snooze(
-    body: SnoozeIn, ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+    body: SnoozeIn,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    settings: SettingsDep,
 ) -> SnoozeOut:
     """Hold back an item, a topic or a need type (REQ-4.16-05). At the end, what was held
     back is gated again before anything is shown."""
@@ -211,6 +217,10 @@ def create_snooze(
             until=now + timedelta(hours=body.hours),
             now=now,
         )
+        if settings.timing_engine == "v1":  # back to the timing stage at its end
+            reentry.schedule(
+                session, scheduling_config(), user_id=ctx.user_id, at=row.until, now=now
+            )
         return _snooze_out(row)
 
 

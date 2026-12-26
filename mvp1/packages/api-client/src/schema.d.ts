@@ -2093,8 +2093,9 @@ export interface paths {
         };
         /**
          * Current Suggestion
-         * @description At most one card per signed-in session, shown only inside its rule's lead window and
-         *     only if every gate passes. A card already shown is revalidated on every read; if it no
+         * @description At most one card per signed-in session, shown only when its timing allows (v0: inside
+         *     its rule's lead window; v1: the Timing Engine, else ``reason`` is ``timing``) and only if
+         *     every gate passes. A card already shown is revalidated on every read; if it no
          *     longer holds it is withdrawn and ``suggestion`` is null.
          */
         get: operations["current_suggestion_api_v1_suggestions_current_get"];
@@ -3431,7 +3432,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "shown" | "off" | "budget" | "nothing_due" | "low_score" | "authorization" | "freshness" | "conflict" | "unresolved" | "duplicate";
+            reason: "shown" | "off" | "budget" | "nothing_due" | "low_score" | "authorization" | "freshness" | "conflict" | "unresolved" | "duplicate" | "timing";
             suggestion: components["schemas"]["SuggestionOut"] | null;
         };
         /**

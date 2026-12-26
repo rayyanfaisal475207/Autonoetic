@@ -10,11 +10,12 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from autonoetic.api.deps import ClockDep, ConsentedDep, DetectionDep, EngineDep
+from autonoetic.api.deps import ClockDep, ConsentedDep, DetectionDep, EngineDep, TimingDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Suggestion
 from autonoetic.suggestions.detector import Detection
 from autonoetic.suggestions.service import Decision, current, evidence_of, fewer, history
+from autonoetic.timing.config import TimingVersion
 
 router = APIRouter(prefix="/api/v1/suggestions")
 
@@ -29,6 +30,7 @@ Reason = Literal[
     "conflict",
     "unresolved",
     "duplicate",
+    "timing",  # eligible, but the Timing Engine (v1) shows nothing now: later or bundled
 ]
 
 
@@ -99,6 +101,7 @@ def _decide(
     engine: EngineDep,
     clock: ClockDep,
     detection: Detection,
+    timing: TimingVersion,
     *,
     requested: bool,
 ) -> CurrentSuggestionOut:
@@ -111,6 +114,7 @@ def _decide(
             now=now,
             requested=requested,
             detection=detection,
+            timing=timing,
         )
         card = _out(session, decision.suggestion) if decision.suggestion else None
     return CurrentSuggestionOut(suggestion=card, reason=decision.reason)
@@ -118,20 +122,29 @@ def _decide(
 
 @router.get("/current", response_model=CurrentSuggestionOut)
 def current_suggestion(
-    ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, detection: DetectionDep
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    detection: DetectionDep,
+    timing: TimingDep,
 ) -> CurrentSuggestionOut:
-    """At most one card per signed-in session, shown only inside its rule's lead window and
-    only if every gate passes. A card already shown is revalidated on every read; if it no
+    """At most one card per signed-in session, shown only when its timing allows (v0: inside
+    its rule's lead window; v1: the Timing Engine, else ``reason`` is ``timing``) and only if
+    every gate passes. A card already shown is revalidated on every read; if it no
     longer holds it is withdrawn and ``suggestion`` is null."""
-    return _decide(ctx, engine, clock, detection, requested=False)
+    return _decide(ctx, engine, clock, detection, timing, requested=False)
 
 
 @router.post("/suggest-now", response_model=CurrentSuggestionOut)
 def suggest_now(
-    ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, detection: DetectionDep
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    detection: DetectionDep,
+    timing: TimingDep,
 ) -> CurrentSuggestionOut:
     """Look further ahead now: bypasses timing, never a gate (the session budget included)."""
-    return _decide(ctx, engine, clock, detection, requested=True)
+    return _decide(ctx, engine, clock, detection, timing, requested=True)
 
 
 @router.post("/fewer", response_model=ModeOut)

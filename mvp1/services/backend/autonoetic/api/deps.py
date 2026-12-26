@@ -18,6 +18,7 @@ from autonoetic.policy.context import AuthContext
 from autonoetic.policy.enforcer import PolicyEnforcer
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.suggestions.detector import Detection
+from autonoetic.timing.config import TimingVersion
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -54,6 +55,14 @@ def get_detection(settings: SettingsDep, graph: GraphDep) -> Detection:
 
 
 DetectionDep = Annotated[Detection, Depends(get_detection)]
+
+
+def get_timing(settings: SettingsDep) -> TimingVersion:
+    """The timing stage in use (AUTONOETIC_TIMING_ENGINE)."""
+    return settings.timing_engine
+
+
+TimingDep = Annotated[TimingVersion, Depends(get_timing)]
 
 
 def set_session_cookie(response: Response, settings: Settings, token: str) -> None:

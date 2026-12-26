@@ -19,6 +19,8 @@ export function noCardText(reason: CurrentSuggestion["reason"]): string {
       return "Your sources disagree about what's due, so it isn't suggested. Check Memory.";
     case "unresolved":
       return "What was due is already done or waiting for your decision.";
+    case "timing":
+      return "Something is coming up, but now isn't a good time. It will be suggested later.";
     case "nothing_due":
     case "shown":
     default:

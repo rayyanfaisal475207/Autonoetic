@@ -43,6 +43,10 @@
 #   goal_checkins          REQ-4.13-12 and -13, milestone due dates and overdue check-ins: hourly
 #                          is proposed, not in SRS, so a day that ends in the user's zone is
 #                          noticed within the hour.
+#   snooze_reentry         REQ-4.16-05: a snoozed item re-enters the timing stage at the snooze
+#                          end (MVP3 M3-12). Snoozing pulls the next run forward to that end;
+#                          the hourly sweep is a fallback, proposed, not in SRS. Nothing while
+#                          AUTONOETIC_TIMING_ENGINE is v0.
 #   job_runs_prune         this module's own maintenance: finished runs older than `keep_days`
 #                          (30, proposed) are removed. The schedules themselves are kept.
 {
@@ -88,6 +92,10 @@
     "goal_checkins": {
       "per": "user", "recurrence": "interval", "interval_s": 3600,
       "enabled": true, "misfire_grace_s": null, "owner": "M3-05"
+    },
+    "snooze_reentry": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-12"
     },
     "job_runs_prune": {
       "per": "user", "recurrence": "daily", "local_time": "04:00",

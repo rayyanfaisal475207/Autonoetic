@@ -3593,7 +3593,8 @@
               "freshness",
               "conflict",
               "unresolved",
-              "duplicate"
+              "duplicate",
+              "timing"
             ],
             "title": "Reason",
             "type": "string"
@@ -17246,7 +17247,7 @@
     },
     "/api/v1/suggestions/current": {
       "get": {
-        "description": "At most one card per signed-in session, shown only inside its rule's lead window and\nonly if every gate passes. A card already shown is revalidated on every read; if it no\nlonger holds it is withdrawn and ``suggestion`` is null.",
+        "description": "At most one card per signed-in session, shown only when its timing allows (v0: inside\nits rule's lead window; v1: the Timing Engine, else ``reason`` is ``timing``) and only if\nevery gate passes. A card already shown is revalidated on every read; if it no\nlonger holds it is withdrawn and ``suggestion`` is null.",
         "operationId": "current_suggestion_api_v1_suggestions_current_get",
         "responses": {
           "200": {

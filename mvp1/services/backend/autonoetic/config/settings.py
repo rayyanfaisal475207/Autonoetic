@@ -204,6 +204,13 @@ class Settings(BaseSettings):
     # background brief. v0 stays the default until the full pipeline is available
     # (REQ-4.15-13). v1's thresholds: config/proactive/needs-v1.yaml (AUTONOETIC_NEEDS_CONFIG).
     need_detector: Literal["v0", "v1"] = "v0"
+    # Timing stage (MVP3 M3-12): "v0" is MVP 1's fixed lead windows, delivering the top
+    # eligible need now; "v1" is the Timing Engine (timing/), which decides deliver_now,
+    # schedule_at, bundle_into, in_app_only or suppress from quiet hours, mode, busy events,
+    # the latest useful time, lead times and the budget, and brings snoozed items back to it at
+    # the snooze end. v0 stays the default until the full pipeline is available (REQ-4.15-13).
+    # v1's values: config/proactive/timing-v1.yaml (AUTONOETIC_TIMING_CONFIG).
+    timing_engine: Literal["v0", "v1"] = "v0"
     # "ollama" (POST /api/embed), "openai" (an OpenAI-compatible /embeddings, e.g. Gemini),
     # or "http" (Hugging Face text-embeddings-inference). "openai" sends text off the machine,
     # so it is refused while real data is allowed.

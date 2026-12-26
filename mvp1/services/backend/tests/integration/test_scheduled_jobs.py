@@ -65,6 +65,7 @@ KARACHI = "Asia/Karachi"  # make_tenant's zone, UTC+5 and no DST
 NEW_YORK = "America/New_York"  # DST from 2026-03-08 02:00 local
 PER_USER = {"weekly_planning", "daily_check", "nightly_features", "notification_reconcile"}
 PER_USER |= {"daily_briefing", "need_detection", "job_runs_prune", "goal_checkins"}
+PER_USER |= {"snooze_reentry"}
 
 
 def utc(*parts: int) -> datetime:
