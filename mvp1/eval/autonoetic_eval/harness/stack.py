@@ -25,9 +25,11 @@ from autonoetic.gmail.service import GmailRuntime
 from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.llm_gateway import LlmGateway
 from autonoetic.projection.embeddings import Embedder
+from autonoetic.projection.graph.repository import GraphRepository, graph_repository_from
 from autonoetic.projection.vector_store import VectorStore
 from autonoetic.projections.relay import relay_once
-from autonoetic.workers.dispatch import WorkerDeps, dispatch
+from autonoetic.workers.dispatch import GRAPH_EVENTS, WorkerDeps, dispatch, dispatch_graph
+from autonoetic_contracts.events import EventEnvelope
 from autonoetic_mock_providers import MockServer
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -104,6 +106,12 @@ class Stack:
             api_base=f"{self.mock.base_url}/drive/v3",
             sleep=lambda _seconds: None,
         )
+        # The derived graph store (ADR 006): None unless ``graph_enabled`` is set, as in a
+        # deployment. With it on, the drain also runs the graph worker, so Neo4j holds what the
+        # projector writes and the graph retriever reads it instead of the PostgreSQL walk.
+        self.graph: GraphRepository | None = (
+            graph_repository_from(self.settings) if self.settings.graph_enabled else None
+        )
         self.deps = WorkerDeps(
             self.engines.sync,
             self.objects,
@@ -121,6 +129,7 @@ class Stack:
             extraction_email_section=self.settings.extraction_email_section,
             extraction_relations=self.settings.extraction_relations,
             extraction_commitments=self.settings.extraction_commitments,
+            graph=self.graph,
         )
         self.consumers_run: list[str] = []
 
@@ -137,7 +146,9 @@ class Stack:
                 vectors=self.vectors,
                 embedder=self.embedder,
                 options=AnswerOptions.from_settings(self.settings),
+                graph=self.graph,
             ),
+            graph=self.graph,
         )
         client = TestClient(app)
         attach_csrf_header(client, self.settings.csrf_cookie_name)
@@ -148,12 +159,17 @@ class Stack:
         for _ in range(max_rounds):
             result = relay_once(
                 self.engines.relay,
-                lambda event: self.consumers_run.extend(dispatch(self.deps, event)),
+                self._deliver,
                 now=self.clock.now(),
             )
             if result.published == 0:
                 return
         raise RuntimeError("the outbox did not drain")
+
+    def _deliver(self, event: EventEnvelope) -> None:
+        self.consumers_run.extend(dispatch(self.deps, event))
+        if self.graph is not None and event.event_type in GRAPH_EVENTS:
+            self.consumers_run.extend(dispatch_graph(self.deps, event))
 
     def move_to(self, moment: datetime) -> None:
         if moment > self.clock.now():
@@ -161,3 +177,5 @@ class Stack:
 
     def close(self) -> None:
         self.http.close()
+        if self.graph is not None:
+            self.graph.close()
