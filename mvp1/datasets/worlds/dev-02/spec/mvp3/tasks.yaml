@@ -1,0 +1,29 @@
+# DEV-02 Google Tasks (Tasks API v1; dates only). "Allotment" is not selected.
+connect_at: "2026-03-16T10:00:00+00:00"
+lists:
+  - {key: my-tasks, title: "My Tasks", selected: true}
+  - {key: allotment, title: "Allotment", selected: false}
+tasks:
+  - {key: t-uat-plan, list: my-tasks, title: "Revised acceptance test plan to Grace", due: 2026-03-27, created_at: "2026-02-16T09:00:00+00:00", goal: brightline-launch, milestone: ms-uat-plan, commitment: send-uat-plan}
+  - {key: t-hotel, list: my-tasks, title: "Book the Edinburgh hotel", created_at: "2026-02-16T09:02:00+00:00", goal: northwind-pilot, commitment: book-hotel}
+  - {key: t-export, list: my-tasks, title: "Chase the client export", created_at: "2026-02-16T09:04:00+00:00", goal: northwind-pilot, commitment: chase-export}
+  - {key: t-migration, list: my-tasks, title: "Check the clinic data migration", created_at: "2026-03-18T11:20:00+00:00", goal: northwind-pilot}
+  - {key: t-onboarding, list: my-tasks, title: "Write the onboarding plan", due: 2026-04-10, created_at: "2026-03-18T12:40:00+00:00", goal: qa-hire, milestone: ms-onboarding-plan, commitment: hannah-onboarding-plan}
+  - {key: t-checklist, list: my-tasks, title: "Signed release checklist", due: 2026-04-23, created_at: "2026-04-08T10:50:00+01:00", goal: brightline-launch, milestone: ms-release-pack, commitment: hannah-release-checklist}
+  - {key: t-notice, list: my-tasks, title: "Hosting: last day to give notice", due: 2026-06-01, created_at: "2026-03-23T11:10:00+00:00", goal: hosting-renewal, fact: cf-notice}
+  - {key: t-pilot, list: my-tasks, title: "Pilot opens at the clinics", due: 2026-06-01, created_at: "2026-03-17T15:00:00+00:00", goal: northwind-pilot, fact: nws-pilot-start}
+  - {key: t-slides, list: my-tasks, title: "Slides for the steering group", notes: "Keep it to five slides", due: 2026-04-02, created_at: "2026-03-24T09:00:00+00:00", goal: brightline-launch}
+  - {key: t-expenses, list: my-tasks, title: "Submit the travel expenses", due: 2026-04-10, created_at: "2026-03-27T09:00:00+00:00"}
+  - {key: t-badge, list: my-tasks, title: "Order a visitor badge", due: 2026-04-24, created_at: "2026-04-02T12:00:00+01:00", goal: qa-hire}
+  - {key: t-seeds, list: allotment, title: "Order bean seeds", due: 2026-04-04, created_at: "2026-03-14T11:00:00+00:00"}
+changes:
+  - {at: "2026-03-17T16:00:00+00:00", task: t-hotel, op: complete}
+  - {at: "2026-03-27T15:32:00+00:00", task: t-uat-plan, op: complete}
+  - {at: "2026-03-31T09:00:00+01:00", task: t-slides, op: due, due: 2026-04-07}
+  - {at: "2026-04-03T10:00:00+01:00", task: t-export, op: complete}
+  - {at: "2026-04-04T10:00:00+01:00", task: t-seeds, op: complete}
+  - {at: "2026-04-07T13:00:00+01:00", task: t-slides, op: complete}
+  - {at: "2026-04-10T11:30:00+01:00", task: t-onboarding, op: complete}
+  - {at: "2026-04-14T15:20:00+01:00", task: t-expenses, op: complete}
+  - {at: "2026-04-16T09:00:00+01:00", task: t-badge, op: delete}
+  - {at: "2026-04-23T16:00:00+01:00", task: t-checklist, op: complete}

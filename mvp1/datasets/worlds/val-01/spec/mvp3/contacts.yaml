@@ -1,0 +1,16 @@
+# VAL-01 Google Contacts (names, email addresses and organizations only, REQ-4.6-04).
+connect_at: "2026-03-09T10:05:00+05:00"
+contacts:
+  - {key: c-rubina, person: dr-rubina, name: "Dr. Rubina Shah", emails: ["rubina.shah@example.edu"], organization: "Language Technologies Lab"}
+  - {key: c-tariq, person: dr-tariq, name: "Dr. Tariq Mehmood", emails: ["tariq.mehmood@example.edu"], organization: "Department of Computer Science"}
+  - {key: c-hamza, person: hamza-lab, name: "Hamza Siddiq", emails: ["hamza.siddiq@grad.example.edu"], organization: "Language Technologies Lab"}
+  - {key: c-hamza-student, person: hamza-student, name: "Hamza Siddiq", emails: ["hamza.siddiq@student.example.edu"]}
+  - {key: c-mehwish, person: mehwish, name: "Mehwish Anjum", emails: ["mehwish.anjum@grad.example.edu", "mehwish.anjum.home@mail.example.com"]}
+  - {key: c-farah, person: farah, name: "Farah Baig", emails: ["farah.baig@grad.example.edu"], organization: "Department of Computer Science"}
+  - {key: c-lin, person: dr-lin, name: "Dr. Lin Zhou", emails: ["lin.zhou@example.org"]}
+  - {key: c-zain, person: zain, name: "Zain Abbas", emails: ["zain.abbas@student.example.edu"]}
+  - {key: c-bookshop, name: "Ferozsons Book Corner", emails: ["orders@bookcorner.example.com"]}
+  - {key: c-uncle, name: "Asim Qadir", emails: ["asim.qadir@mail.example.org"]}
+changes:
+  - {at: "2026-03-25T19:00:00+05:00", contact: c-bookshop, op: delete}
+  - {at: "2026-04-02T11:00:00+05:00", contact: c-lin, op: organization, value: "Partner university"}

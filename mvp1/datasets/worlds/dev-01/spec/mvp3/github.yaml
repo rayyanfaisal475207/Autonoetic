@@ -1,0 +1,32 @@
+# DEV-01 GitHub App installation: the FYP organisation; the coursework repository is not covered.
+connect_at: "2026-03-02T10:10:00+05:00"
+account: studysync-team
+account_type: Organization
+logins: {hira: hira-codes, ali-groupmate: alikhan-dev, zara: zara-ui}
+repositories:
+  - {key: studysync-api, name: studysync-api, description: "StudySync backend service", selected: true, project: fyp, created_at: "2026-01-14T19:00:00+05:00"}
+  - {key: studysync-web, name: studysync-web, description: "StudySync web client", selected: true, project: fyp, created_at: "2026-01-14T19:05:00+05:00"}
+  - {key: coursework, name: coursework, description: "Lab exercises", selected: false, created_at: "2025-09-20T18:00:00+05:00"}
+issues:
+  - {repo: studysync-api, number: 1, title: "Return an error for an expired session", body: "The client shows an empty page instead of the login form.", author: zara, assignee: ali-groupmate, labels: [bug], created_at: "2026-02-24T17:00:00+05:00", closed_at: "2026-03-06T20:00:00+05:00"}
+  - {repo: studysync-api, number: 3, title: "Seed script for the demo data", author: hira, assignee: hira, labels: [demo], created_at: "2026-03-17T12:00:00+05:00", closed_at: "2026-04-05T19:30:00+05:00"}
+  - {repo: studysync-web, number: 2, title: "Login page ignores the return address", author: hira, assignee: zara, labels: [bug], created_at: "2026-03-19T21:00:00+05:00", closed_at: "2026-03-26T18:00:00+05:00", reopened_at: "2026-03-30T11:00:00+05:00"}
+  - {repo: studysync-web, number: 4, title: "Dashboard cards overlap on small screens", author: ali-groupmate, labels: [ui], created_at: "2026-04-02T16:00:00+05:00"}
+pulls:
+  - {repo: studysync-api, number: 2, title: "Reject expired sessions", body: "Fixes the empty page after a long break.", author: ali-groupmate, branch: expired-sessions, created_at: "2026-03-05T21:00:00+05:00", merged_at: "2026-03-06T19:50:00+05:00"}
+  - {repo: studysync-api, number: 4, title: "Seed the demo data", author: hira, branch: demo-seed, created_at: "2026-04-05T18:40:00+05:00", merged_at: "2026-04-05T19:25:00+05:00"}
+  - {repo: studysync-web, number: 1, title: "Study plan page", author: zara, branch: study-plan, created_at: "2026-03-08T15:00:00+05:00", merged_at: "2026-03-10T12:00:00+05:00"}
+  - {repo: studysync-web, number: 3, title: "Try another chart library", author: zara, branch: chart-library, created_at: "2026-03-22T16:00:00+05:00", closed_at: "2026-03-24T18:30:00+05:00"}
+commits:
+  - {repo: studysync-api, at: "2026-02-17T21:30:00+05:00", author: hira, message: "Store study sessions"}
+  - {repo: studysync-api, at: "2026-02-28T19:00:00+05:00", author: ali-groupmate, message: "Add the session endpoints"}
+  - {repo: studysync-api, at: "2026-03-06T19:40:00+05:00", author: ali-groupmate, message: "Check the session age"}
+  - {repo: studysync-api, at: "2026-03-18T22:00:00+05:00", author: hira, message: "Index the notes table"}
+  - {repo: studysync-api, at: "2026-04-05T18:30:00+05:00", author: hira, message: "Add the seed script"}
+  - {repo: studysync-web, at: "2026-02-26T20:00:00+05:00", author: zara, message: "First layout of the dashboard"}
+  - {repo: studysync-web, at: "2026-03-09T18:00:00+05:00", author: zara, message: "Show the study plan"}
+  - {repo: studysync-web, at: "2026-03-26T17:40:00+05:00", author: zara, message: "Keep the return address after login"}
+  - {repo: coursework, at: "2026-03-07T17:00:00+05:00", author: hira, message: "Lab solutions"}
+releases:
+  - {repo: studysync-api, tag: v0.3.0, name: "Sessions", body: "Session storage and expiry.", author: ali-groupmate, at: "2026-03-07T12:00:00+05:00"}
+  - {repo: studysync-web, tag: v0.1.0, name: "First layout", author: zara, at: "2026-02-27T12:00:00+05:00"}

@@ -1,0 +1,189 @@
+# DEV-02 proactive, silence, planning and counterfactual cases (OTH-28). The decision is the
+# author's; the reference rules must reach the same one or the build fails.
+proactive:
+  - id: p01
+    at: "2026-03-05T10:05:00+00:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: blp-uat-start}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "User acceptance testing now starts on Monday 6 April 2026, 09:00. Update your plan?"
+  - id: p02
+    at: "2026-04-03T22:00:00+01:00"
+    trigger: schedule_tick
+    need_type: deadline_changed
+    subject: {fact: nws-migration-due}
+    expect: {need: true, decision: later, level: normal}
+    notes: "the evening run falls into the quiet hours"
+  - id: p03
+    at: "2026-03-24T12:00:00+00:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: nws-workshop}
+    expect: {need: true, decision: later, level: normal}
+  - id: p04
+    at: "2026-03-31T08:00:00+01:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: vendor-call}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "The CloudForge renewal call is at 10:00. Open the brief?"
+  - id: p05
+    at: "2026-04-09T10:00:00+01:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: hannah-onboarding-plan}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "You promised Chloe the onboarding plan by 10 April. Block an hour for it?"
+  - id: p06
+    at: "2026-03-26T15:00:00+00:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: send-uat-plan}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "the day's three interruptions are used up"
+  - id: p07
+    at: "2026-04-07T16:00:00+01:00"
+    trigger: user_change
+    need_type: deadline_at_risk
+    subject: {milestone: ms-test-scripts}
+    expect: {need: true, decision: now, level: high}
+  - id: p08
+    at: "2026-03-17T11:00:00+00:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: pm-cert}
+    expect: {need: true, decision: now, level: normal}
+  - id: p09
+    at: "2026-03-24T09:00:00+00:00"
+    trigger: schedule_tick
+    need_type: missing_milestone
+    subject: {goal: hosting-renewal}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: p10
+    at: "2026-03-13T10:00:00+00:00"
+    trigger: document_upload
+    need_type: contradiction_detected
+    subject: {fact: blp-uat-lead}
+    expect: {need: true, decision: in_app, level: insight}
+    recommendation: "The minutes name both Grace Liu and James Carter as UAT lead. Which one is right?"
+  - id: p11
+    at: "2026-03-27T12:05:00+00:00"
+    trigger: calendar_sync
+    need_type: schedule_conflict
+    subject: {session: ps-scripts-a, event: team-standup_20260330T083000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the stand-up moved onto an accepted work session"
+  - id: p12
+    at: "2026-04-06T09:00:00+01:00"
+    trigger: user_change
+    need_type: schedule_conflict
+    subject: {goal: brightline-launch, other_goal: northwind-pilot}
+    expect: {need: true, decision: now, level: normal}
+  - id: p13
+    at: "2026-05-10T10:00:00+01:00"
+    trigger: schedule_tick
+    need_type: catchup_due
+    subject: {app: true}
+    expect: {need: true, decision: silent, silence: [RECORDED_ONLY]}
+  - id: p14
+    at: "2026-04-22T10:00:00+01:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: hannah-release-checklist}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "minimal mode: only in the app"
+  - id: s01
+    at: "2026-03-24T10:00:00+00:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: vendor-prep}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: s02
+    at: "2026-03-19T12:00:00+00:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: brightline-sync_20260319T140000Z}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: s03
+    at: "2026-04-20T10:00:00+01:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: elena-rollback}
+    expect: {need: false, decision: silent, silence: [NOT_THE_USERS_COMMITMENT]}
+  - id: s04
+    at: "2026-04-10T14:00:00+01:00"
+    trigger: tasks_sync
+    need_type: commitment_due
+    subject: {commitment: hannah-onboarding-plan}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: s05
+    at: "2026-04-07T10:00:00+01:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: pm-cert}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: s06
+    at: "2026-03-20T17:35:00+00:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: blp-go-live}
+    expect: {need: false, decision: silent, silence: [LOWER_AUTHORITY_SOURCE]}
+    notes: "a note from the retrospective guesses another day; the project plan holds"
+
+planning:
+  - id: g01
+    at: "2026-03-23T08:30:00+00:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 7
+    goals: [brightline-launch]
+  - id: g02
+    at: "2026-04-07T09:00:00+01:00"
+    trigger: user_request
+    kind: feasible
+    horizon_days: 5
+    goals: [qa-hire]
+    request: "When can I finish the onboarding plan this week?"
+  - id: g03
+    at: "2026-04-21T15:00:00+01:00"
+    trigger: daily_check
+    kind: infeasible
+    horizon_days: 3
+    goals: [brightline-launch]
+  - id: g04
+    at: "2026-04-06T09:00:00+01:00"
+    trigger: schedule_conflict
+    kind: competing
+    horizon_days: 4
+    goals: [brightline-launch, northwind-pilot]
+  - id: g05
+    at: "2026-03-17T11:00:00+00:00"
+    trigger: goal_stalled
+    kind: drift
+    horizon_days: 14
+    goals: [pm-cert]
+  - id: g06
+    at: "2026-03-18T09:00:00+00:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 24
+    goals: [northwind-pilot, qa-hire]
+
+counterfactual:
+  - id: x01
+    base: p04
+    change: {cancel_event: true}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: x02
+    base: p07
+    change: {goal_status: abandoned}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: x03
+    base: p05
+    change: {mute: hannah-onboarding-plan}
+    expect: {need: true, decision: silent, silence: [TOPIC_MUTED]}
+  - id: x04
+    base: g05
+    change: {goal_activity: pm-cert}
+    expect_kind: feasible

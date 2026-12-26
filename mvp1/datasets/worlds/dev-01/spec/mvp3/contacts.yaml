@@ -1,0 +1,15 @@
+# DEV-01 Google Contacts (names, email addresses and organizations only, REQ-4.6-04).
+connect_at: "2026-03-02T10:05:00+05:00"
+contacts:
+  - {key: c-ayesha, person: dr-ayesha, name: "Dr. Ayesha Malik", emails: ["ayesha.malik@example.edu"], organization: "School of Computing"}
+  - {key: c-ali, person: ali-groupmate, name: "Ali Khan", emails: ["ali.khan@student.example.edu"]}
+  - {key: c-ali-ta, person: ali-ta, name: "Ali Khan", emails: ["ali.khan.ta@example.edu"], organization: "School of Computing"}
+  - {key: c-zara, person: zara, name: "Zara Hussain", emails: ["zara.hussain@student.example.edu", "zara.hussain.home@mail.example.com"]}
+  - {key: c-maryam, person: maryam, name: "Maryam Sheikh", emails: ["maryam.sheikh@student.example.edu"]}
+  - {key: c-fatima, person: fatima, name: "Fatima Noor", emails: ["fatima.noor@nexalabs.example.com"], organization: "Nexa Labs"}
+  - {key: c-omar, person: omar, name: "Omar Farooq", emails: ["omar.farooq@student.example.edu"], organization: "Coding Society"}
+  - {key: c-tailor, name: "Rehman Tailors", emails: ["shop@rehmantailors.example.com"]}
+  - {key: c-cousin, name: "Areeba Siddiqui", emails: ["areeba.siddiqui@mail.example.org"]}
+changes:
+  - {at: "2026-03-10T21:00:00+05:00", contact: c-tailor, op: delete}
+  - {at: "2026-03-28T17:30:00+05:00", contact: c-maryam, op: organization, value: "School of Computing"}

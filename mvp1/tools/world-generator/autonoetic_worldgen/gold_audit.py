@@ -317,7 +317,8 @@ def _audit_mvp3(world: _World, audit: GoldAudit) -> None:
     names = {key: str(versions[0]["title"]) for (_, key), versions in replay.records.items()}
     names |= {key: str(h[0][1].get("summary")) for key, h in replay.events.items() if h}
     for r in ledger:
-        names |= {str(r.get("fact_id") or r.get("commitment_id")): str(r.get("qualifier"))}
+        if r.get("qualifier"):
+            names.setdefault(str(r.get("fact_id")), str(r["qualifier"]))
     for row in rows:
         name, at = row["case_id"], moment(row["at"])
         text = row.get("recommendation") or {}

@@ -1,0 +1,155 @@
+# DEV-01 goals, quiet hours and notification modes (M3-19). Asia/Karachi: +05:00 all year.
+app_since: "2026-02-15T10:00:00+05:00"
+quiet_hours: {start: "23:30", end: "07:00"}
+planning_hours:
+  - {days: [mon, tue, wed, thu], start: "20:00", end: "22:30"}
+  - {days: [sat, sun], start: "10:00", end: "14:00"}
+modes:
+  - {at: "2026-02-15T10:00:00+05:00", mode: balanced}
+  - {at: "2026-04-04T09:00:00+05:00", mode: minimal}  # the weekend before the review
+  - {at: "2026-04-07T09:00:00+05:00", mode: balanced}
+mutes:
+  - {at: "2026-03-22T20:00:00+05:00", topic: portfolio-site, until: "2026-04-05T20:00:00+05:00"}
+
+goals:
+  - goal_id: fyp-defence
+    title: "Finish the FYP and pass the defence"
+    project: fyp
+    priority: high
+    origin: onboarding
+    completion_condition: "The final report is accepted and the defence is passed"
+    target_date: 2026-06-12
+    created_at: "2026-02-15T10:10:00+05:00"
+    confirmed_at: "2026-02-15T10:20:00+05:00"
+    links:
+      events: [fyp-standup, fyp-progress-review, supervisor-meeting-0205]
+      threads: [fyp-chapter, demo-prep]
+      files: [fyp-sprint-board]
+    milestones:
+      - milestone_id: ms-chapter
+        title: "Literature review chapter sent"
+        due: 2026-03-13
+        estimate_hours: 12
+        completion_condition: "Dr. Malik has the chapter"
+        done_at: "2026-03-13T15:40:00+05:00"
+      - milestone_id: ms-lit-fixes
+        title: "Chapter revised after the comments"
+        due: 2026-03-27
+        estimate_hours: 14
+        depends_on: [ms-chapter]
+        done_at: "2026-03-27T21:00:00+05:00"
+      - milestone_id: ms-demo-ready
+        title: "Demo ready for the progress review"
+        due: 2026-04-09
+        estimate_hours: 16
+        reports:
+          - {at: "2026-03-28T13:30:00+05:00", report: partly, remaining_hours: 12}
+          - {at: "2026-04-04T13:45:00+05:00", report: partly, remaining_hours: 8}
+        done_at: "2026-04-09T12:00:00+05:00"
+      - milestone_id: ms-final-report
+        title: "Final report written"
+        due: 2026-06-07
+        estimate_hours: 45
+        depends_on: [ms-demo-ready]
+
+  - goal_id: cgpa
+    title: "Keep the CGPA above 3.5 this semester"
+    project: cs401
+    origin: onboarding
+    completion_condition: "The semester result shows a CGPA above 3.5"
+    target_date: 2026-05-31
+    created_at: "2026-02-15T10:12:00+05:00"
+    confirmed_at: "2026-02-15T10:22:00+05:00"
+    links: {events: [cs401-lecture, cs403-lecture, cs401-midterm-exam], threads: [midterm-time]}
+    milestones:
+      - milestone_id: ms-a1
+        title: "Machine learning assignment 1 submitted"
+        due: 2026-02-20
+        estimate_hours: 8
+        done_at: "2026-02-20T21:15:00+05:00"
+      - milestone_id: ms-midterm-revision
+        title: "Midterm topics revised"
+        due: 2026-03-13
+        estimate_hours: 9
+        reports:
+          - {at: "2026-03-07T13:40:00+05:00", report: partly, remaining_hours: 6}
+        done_at: "2026-03-13T22:30:00+05:00"
+      - milestone_id: ms-a2
+        title: "Machine learning assignment 2 submitted"
+        due: 2026-03-27
+        estimate_hours: 30
+        reports:
+          - {at: "2026-03-25T19:30:00+05:00", report: partly, remaining_hours: 28}
+        done_at: "2026-03-27T23:20:00+05:00"
+      - milestone_id: ms-finals-plan
+        title: "Finals revision finished"
+        due: 2026-05-17
+        estimate_hours: 30
+        depends_on: [ms-midterm-revision]
+
+  - goal_id: internship
+    title: "Secure a summer internship"
+    project: internship
+    origin: onboarding
+    completion_condition: "The internship offer is signed"
+    target_date: 2026-03-31
+    created_at: "2026-02-15T10:14:00+05:00"
+    confirmed_at: "2026-02-15T10:24:00+05:00"
+    changes:
+      - {at: "2026-03-01T10:00:00+05:00", status: completed, reason: "the offer from Nexa Labs is accepted"}
+    links: {threads: [internship-docs], files: [internship-handbook]}
+    milestones:
+      - milestone_id: ms-offer-reply
+        title: "Offer answered"
+        due: 2026-02-27
+        estimate_hours: 1
+        done_at: "2026-02-26T18:00:00+05:00"
+
+  - goal_id: hackathon
+    title: "Win the society hackathon"
+    priority: low
+    origin: onboarding
+    completion_condition: "The team submits a prototype at the hackathon"
+    target_date: 2026-03-21
+    created_at: "2026-02-15T10:16:00+05:00"
+    confirmed_at: "2026-02-15T10:26:00+05:00"
+    changes:
+      - {at: "2026-03-04T19:05:00+05:00", status: abandoned, reason: "no time beside the midterm"}
+    milestones:
+      - milestone_id: ms-prototype-idea
+        title: "Prototype idea agreed with the team"
+        due: 2026-03-10
+        estimate_hours: 6
+
+  - goal_id: cs403-group-report
+    title: "Hand in the software quality group report"
+    project: cs403
+    completion_condition: "The merged report is on the course page"
+    target_date: 2026-04-17
+    created_at: "2026-03-05T21:00:00+05:00"
+    confirmed_at: "2026-03-05T21:02:00+05:00"
+    links: {threads: [cs403-project], files: [cs403-project-plan]}
+    milestones:
+      - milestone_id: ms-test-plan
+        title: "Test plan section written"
+        due: 2026-03-22
+        estimate_hours: 7
+        done_at: "2026-03-26T21:30:00+05:00"
+      - milestone_id: ms-report-merge
+        title: "Report merged and proofread"
+        due: 2026-04-15
+        estimate_hours: 14
+        depends_on: [ms-test-plan]
+        reports:
+          - {at: "2026-04-01T21:00:00+05:00", report: not_done, remaining_hours: 14}
+          - {at: "2026-04-12T13:00:00+05:00", report: not_done, remaining_hours: 14}
+        done_at: "2026-04-16T23:00:00+05:00"
+
+  - goal_id: portfolio-site
+    title: "Publish a portfolio website"
+    priority: low
+    completion_condition: "The site is online with three projects"
+    target_date: 2026-05-15
+    created_at: "2026-03-14T20:00:00+05:00"
+    confirmed_at: "2026-03-14T20:01:00+05:00"
+    milestones: []
