@@ -73,7 +73,9 @@ from autonoetic.memory.user_actions import (
     correct,
     forget,
 )
+from autonoetic.scheduling.config import default_config as scheduling_config
 from autonoetic.suggestions.service import SuggestionClosedError, record_outcome
+from autonoetic.timing import reentry
 
 router = APIRouter(prefix="/api/v1")
 
@@ -200,6 +202,14 @@ def _apply(
             raise ProblemError(
                 409, ErrorCode.CONFLICT, "this suggestion is no longer available"
             ) from exc
+        if (
+            body.feedback_type == "snooze"
+            and target.snoozed_until is not None
+            and request.app.state.settings.timing_engine == "v1"
+        ):  # REQ-4.16-05: back to the timing stage when the snooze ends
+            reentry.schedule(
+                session, scheduling_config(), user_id=user_id, at=target.snoozed_until, now=now
+            )
         # The acceptance statistics (MVP2 10, REQ-4.17-06): measurement only.
         record_acceptance(
             session,

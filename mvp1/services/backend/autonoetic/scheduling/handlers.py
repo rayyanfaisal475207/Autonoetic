@@ -16,6 +16,8 @@ kind                        owner   what its handler will do
 ``daily_briefing``          M3-18   the daily briefing (REQ-4.19-01)
 ``github_reconcile``        M3-04   REST-cursor reconciliation (REQ-4.6-07)
 ==========================  ======  ==============================================
+
+M3-12 registered ``snooze_reentry``: a snoozed item back to the timing stage (REQ-4.16-05).
 """
 
 from datetime import timedelta
@@ -25,6 +27,7 @@ from autonoetic.goals.checkpoints import goal_checkins
 from autonoetic.scheduling.jobs import prune_runs
 from autonoetic.scheduling.registry import JobContext, JobHandler, JobRegistry
 from autonoetic.suggestions.detector import V0, Detection
+from autonoetic.timing.config import TimingVersion
 
 DEFAULT_KEEP_DAYS = 30
 
@@ -53,10 +56,32 @@ def detect_needs(detection: Detection) -> JobHandler:
     return handler
 
 
-def default_registry(detection: Detection = V0) -> JobRegistry:
+def reenter_snoozed(detection: Detection, timing: TimingVersion) -> JobHandler:
+    """Snoozes that ended: their items re-enter the timing stage, gated again (MVP3 M3-12).
+    Nothing while the timing stage is v0 (the next pass gates them again, as in MVP 1).
+    Idempotent: each snooze re-enters once (``timing_decisions.reentry_key``)."""
+
+    def handler(ctx: JobContext) -> str:
+        if timing != "v1":
+            return "timing_v0"
+        # Imported here: the suggestion service is not needed while v0 is selected.
+        from autonoetic.suggestions.service import reenter
+        from autonoetic.timing.reentry import follow_up
+
+        now = ctx.clock.now()
+        with tenant_transaction(ctx.engine, ctx.user_id) as session:
+            outcome = reenter(session, user_id=ctx.user_id, now=now, detection=detection)
+            follow_up(session, user_id=ctx.user_id, now=now)  # the next snooze end, exactly
+        return outcome
+
+    return handler
+
+
+def default_registry(detection: Detection = V0, timing: TimingVersion = "v0") -> JobRegistry:
     """Every handler the maintenance worker runs. Later modules add theirs here."""
     registry = JobRegistry()
     registry.register("job_runs_prune", prune_job_runs)
     registry.register("need_detection", detect_needs(detection))
     registry.register("goal_checkins", goal_checkins)
+    registry.register("snooze_reentry", reenter_snoozed(detection, timing))
     return registry

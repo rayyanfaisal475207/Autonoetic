@@ -1287,7 +1287,8 @@ class SuggestionCandidate(Base):
 
 
 class TimingDecision(Base):
-    """Deliver a candidate now or suppress it, with the reason (migration 0023)."""
+    """When and where a candidate is delivered, with the reason (migration 0023). v1's
+    ``TimingDecision`` columns: migration 0041 and ``timing/store.py``."""
 
     __tablename__ = "timing_decisions"
 
@@ -1299,6 +1300,17 @@ class TimingDecision(Base):
     reason: Mapped[str] = mapped_column(Text)
     suggestion_id: Mapped[UUID | None]
     decided_at: Mapped[datetime]
+    engine: Mapped[str] = mapped_column(Text, default="v0")
+    scheduled_for: Mapped[datetime | None] = mapped_column(default=None)
+    digest_id: Mapped[UUID | None] = mapped_column(default=None)
+    suppress_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    latest_useful_at: Mapped[datetime | None] = mapped_column(default=None)
+    timing_confidence: Mapped[float | None] = mapped_column(Float, default=None)
+    components: Mapped[dict[str, Any] | None] = mapped_column(JSONB, default=None)
+    reason_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    receptiveness_applied: Mapped[bool] = mapped_column(Boolean, default=False)
+    config_version: Mapped[str | None] = mapped_column(Text, default=None)
+    reentry_key: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class Notification(Base):

@@ -196,6 +196,7 @@ describe("suggestion words", () => {
   it("names every reason and status without relying on colour", () => {
     expect(noCardText("budget")).toBe("You've already had this session's suggestion.");
     expect(noCardText("off")).toMatch(/Settings/);
+    expect(noCardText("timing")).toMatch(/later/);
     expect(statusText({ status: "withdrawn", status_reason: "evidence_deleted" })).toEqual({ text: "Withdrawn", tone: "warning" });
   });
 });

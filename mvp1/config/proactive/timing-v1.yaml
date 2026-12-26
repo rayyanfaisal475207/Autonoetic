@@ -1,0 +1,109 @@
+# Timing Engine v1 (MVP3 M3-12; REQ-4.15-09, -11, -14; REQ-4.16-03, -05; main plan "Timing
+# Engine (C24)").
+#
+# Every value is provisional (P): calibrated on the validation worlds (E19, timing accuracy)
+# and frozen at the Configuration Freeze. Values the SRS or the main plan give are marked; the
+# others are PROPOSED here and need the team's approval. Each timing decision records the
+# version of the content below (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/timing/config.py).
+#
+# Rule order (main plan): hard constraints (mode Off, quiet hours, busy events), then the
+# latest useful time, the default lead time, the receptiveness adjustment (off: MVP 4) and the
+# budget.
+#
+# need:
+#   suppress_below      need confidence below this: suppress (WEAK_NEED). Mirrors
+#                       needs-v1 thresholds.uncertain (REQ-4.15-03).
+#   in_app_only_below   below this (an uncertain need): an in-app insight at most. Mirrors
+#                       needs-v1 thresholds.detected (REQ-4.15-03).
+#
+# bands: the delivery bands of REQ-4.15-08 (P in the SRS). Below `insight` the state is
+#   updated silently (suppress); from `insight` an in-app insight; from `normal` a normal
+#   interruption; from `high` high priority. Critical also needs urgency and impact at least
+#   `critical_urgency` and `critical_impact` and the user's opt-in (`critical_opt_in`).
+#   Only a critical item may interrupt quiet hours or a busy event.
+#
+# timing_confidence = window_fit × receptiveness_prior × (1 − conflict_penalty) (main plan):
+#   window_fit.preferred  inside the user's preferred work window (an active observation,
+#                         M3-07); .allowed outside quiet hours; .outside inside quiet hours.
+#   receptiveness.prior_unknown  the prior when no observation is active.
+#   busy.conflict_penalty        at a time inside or within `adjacent_min` of a busy event.
+#   delay_below           PROPOSED: an interruption whose timing confidence is below this is
+#                         moved to the first later slot clear of busy events, when one exists
+#                         before the latest useful time ("high need with poor timing is
+#                         delayed").
+#
+# receptiveness: the MVP 4 adjustment (REQ-4.15-09). `enabled` stays false until MVP 4; when
+#   it is on, a hook may move the target to a receptive bin inside [target, t_latest − buffer].
+#
+# quiet_hours:
+#   previous_evening_min  PROPOSED: for a type with `quiet_fallback` "previous_evening" whose
+#                         target falls in quiet hours, the fallback is this long before quiet
+#                         hours start (main plan: "the previous evening").
+#   max_steps             PROPOSED: how many quiet or busy periods the slot search steps over
+#                         before it gives up (the item then stays in-app only).
+#
+# budget.interruptions_per_day: per mode, in the user's local day (REQ-4.16-02, P in the SRS;
+#   Minimal is in-app only, Off has no proactive interruptions). When today's budget is used:
+#   bundle into the next digest if there is one, otherwise in-app only.
+#
+# needs.<type>:
+#   lead_min       the default lead time before the need's due time; null: as soon as allowed.
+#                  meeting_prep_due: T−2 h (main plan). deadline_at_risk: the plan's "next
+#                  preferred work window" needs an active observation (M3-07); until then, as
+#                  soon as allowed. The others are PROPOSED.
+#   latest_before_min  the latest useful time, this long before the due time (t_latest).
+#                  meeting_prep_due: start − 30 min (main plan); the others PROPOSED.
+#   quiet_fallback "previous_evening" (meeting briefs, main plan) or "after" (the end of quiet
+#                  hours).
+#   channel        "interrupt" (may notify) or "in_app" (never interrupts). PROPOSED:
+#                  catchup_due is read at session start (main plan), goal_stalled is a check-in
+#                  (REQ-4.15-11).
+{
+  "config_version": "timing-v1",
+  "need": {"suppress_below": 0.4, "in_app_only_below": 0.6},
+  "bands": {
+    "insight": 0.5, "normal": 0.65, "high": 0.8,
+    "critical_urgency": 0.85, "critical_impact": 0.75
+  },
+  "window_fit": {"preferred": 1.0, "allowed": 0.6, "outside": 0.3},
+  "receptiveness": {"enabled": false, "prior_unknown": 0.5, "buffer_min": 30},
+  "busy": {"conflict_penalty": 0.5, "adjacent_min": 15},
+  "delay_below": 0.2,
+  "quiet_hours": {"previous_evening_min": 60, "max_steps": 48},
+  "budget": {
+    "interruptions_per_day": {"off": 0, "minimal": 0, "balanced": 3, "high": 5}
+  },
+  "needs": {
+    "meeting_prep_due": {
+      "lead_min": 120, "latest_before_min": 30, "quiet_fallback": "previous_evening",
+      "channel": "interrupt"
+    },
+    "deadline_at_risk": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"
+    },
+    "goal_stalled": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "in_app"
+    },
+    "missing_milestone": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"
+    },
+    "schedule_conflict": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"
+    },
+    "commitment_due": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"
+    },
+    "deadline_changed": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"
+    },
+    "catchup_due": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "in_app"
+    },
+    "contradiction_detected": {
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"
+    }
+  }
+}

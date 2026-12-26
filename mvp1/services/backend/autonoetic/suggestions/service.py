@@ -1,8 +1,16 @@
-"""Suggestion delivery: detect → time → gate → score → show at most one in-app card.
+"""Suggestion delivery: detect → gate → score → time → show at most one in-app card.
 
-``Detection`` selects the Need Detector. With v1 (``needs/``) the pass records every need v1
-evaluated, and the needs MVP 1 has a card for go on to the gates; the others are recorded only,
-until the generator of M3-11.
+``Detection`` selects the Need Detector, and ``timing`` the timing stage: ``v0`` (the default
+until the full pipeline is in, REQ-4.15-13) is MVP 1's fixed lead windows in the detector and
+delivers the top eligible need now; ``v1`` is the Timing Engine (``timing/``, MVP3 M3-12),
+which decides deliver_now, schedule_at, bundle_into, in_app_only or suppress for every
+candidate and stores each decision with its timing confidence. The app shows the card of a
+``deliver_now`` or ``in_app_only`` decision; a later or bundled one is not shown now, and the
+pass's reason is ``timing``. "Suggest now" bypasses timing only, never a gate. A snoozed item
+re-enters the timing stage when its snooze ends (:func:`reenter`, REQ-4.16-05).
+
+With Need Detector v1 (``needs/``) the pass records every need v1 evaluated, and the needs MVP 1
+has a card for go on to the gates; the others are recorded only, until the generator of M3-11.
 
 Each stage of a pass is recorded on its own, linked by IDs and to the pass's run
 (REQ-4.15-17): a ``need_predictions`` row per need detected, a ``suggestion_candidates`` row
@@ -18,13 +26,15 @@ Deleting a source item withdraws every card that cites it (``withdraw_item``).
 
 import time
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.ids import uuid7
+from autonoetic_contracts.proactive import TimingDecision as TimingRecord
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
@@ -57,6 +67,24 @@ from autonoetic.suggestions.gates import (
     first_failure,
     score,
 )
+from autonoetic.timing import store as timing_store
+from autonoetic.timing.config import TimingConfig, TimingVersion
+from autonoetic.timing.config import default_config as timing_config
+from autonoetic.timing.engine import (
+    SHOWN_NOW,
+    SNOOZE_ENDED,
+    TimingItem,
+    decide,
+    suppressed,
+)
+
+if TYPE_CHECKING:
+    from autonoetic.suggestions.needs.engine import Evaluated
+    from autonoetic.timing.reentry import Reentry
+
+NO_SESSION = UUID(int=0)  # a re-entry pass belongs to no signed-in session
+LOWER_RANK = "LOWER_RANK"
+BELOW_INSIGHT_BAND = "BELOW_INSIGHT_BAND"
 
 WITHDRAWN_TEXT = {
     "evidence_deleted": "A source it cited was deleted.",
@@ -67,6 +95,9 @@ WITHDRAWN_TEXT = {
     "changed": "What it was about has changed.",
 }
 REVALIDATE: tuple[Gate, ...] = ("authorization", "freshness", "conflict", "unresolved")
+# At a snooze's end the item is gated again, without the signed-in session's one-card budget
+# (there is no session); the timing stage then applies the interruption budget.
+REENTRY_GATES: tuple[Gate, ...] = (*REVALIDATE, "duplicate")
 FAILURE_REASON = {
     "authorization": "evidence_unavailable",
     "freshness": "out_of_date",
@@ -117,7 +148,96 @@ class Gated:
 @dataclass(frozen=True)
 class Decision:
     suggestion: Suggestion | None
-    reason: str  # shown | off | budget | nothing_due | <gate> | low_score
+    reason: str  # shown | off | budget | nothing_due | <gate> | low_score | timing
+
+
+@dataclass(frozen=True)
+class _Timed:
+    """The timing stage (v1) of one pass: a decision per gated need, in the same order."""
+
+    candidate_ids: list[UUID]
+    decisions: list[TimingRecord]
+    chosen: Gated | None  # the need whose card is shown now
+    config: TimingConfig
+    reentry_keys: list[str | None]
+
+
+def _timing_item(
+    g: Gated,
+    candidate_id: UUID,
+    *,
+    requested: bool,
+    evaluated: "dict[str, Evaluated] | None",
+    extra: tuple[str, ...] = (),
+) -> TimingItem:
+    ev = evaluated.get(g.need.topic_key) if evaluated is not None else None
+    return TimingItem(
+        candidate_id=candidate_id,
+        need_type=g.need.rule,
+        due_at=g.need.due_at,
+        p_score=g.value,
+        urgency=float(g.need.components.get("urgency", 0.0)),
+        impact=float(g.need.components.get("impact", 0.0)),
+        need_confidence=ev.scored.need_confidence if ev is not None else 1.0,
+        check_in_only=ev.finding.check_in_only if ev is not None else False,
+        requested=requested,
+        extra_reasons=extra,
+    )
+
+
+def _time(
+    session: Session,
+    gated: Sequence[Gated],
+    *,
+    user_id: UUID,
+    now: datetime,
+    requested: bool,
+    evaluated: "dict[str, Evaluated] | None",
+    choose: bool = True,
+    reentry_keys: Sequence[str | None] | None = None,
+) -> _Timed:
+    """Every gated need through the Timing Engine. A need that failed a gate or scored below
+    the insight band is suppressed with that reason. With ``choose``, the best-scoring need
+    whose decision shows it now is the card, and any other that would show now is suppressed
+    as lower-ranked (one card per session)."""
+    config = timing_config()
+    ctx = timing_store.context(session, user_id, now)
+    keys: list[str | None] = (
+        list(reentry_keys) if reentry_keys is not None else [None for _ in gated]
+    )
+    ids = [uuid7(now) for _ in gated]
+    items = [
+        _timing_item(
+            g,
+            cid,
+            requested=requested,
+            evaluated=evaluated,
+            extra=(SNOOZE_ENDED,) if keys[i] else (),
+        )
+        for i, (g, cid) in enumerate(zip(gated, ids, strict=True))
+    ]
+    decisions: list[TimingRecord] = []
+    for g, item in zip(gated, items, strict=True):
+        if g.gate is not None:
+            decisions.append(suppressed(item, ctx, config, f"GATE_{g.gate.upper()}"))
+        elif g.status == "below_threshold":
+            decisions.append(suppressed(item, ctx, config, BELOW_INSIGHT_BAND))
+        else:
+            decisions.append(decide(item, ctx, config))
+    chosen: Gated | None = None
+    if choose:
+        order = sorted(
+            (i for i, g in enumerate(gated) if g.status == "eligible"),
+            key=lambda i: (-gated[i].value, gated[i].need.due_at, gated[i].need.topic_key),
+        )
+        for i in order:
+            if decisions[i].kind not in SHOWN_NOW:
+                continue
+            if chosen is None:
+                chosen = gated[i]
+            else:
+                decisions[i] = suppressed(items[i], ctx, config, LOWER_RANK)
+    return _Timed(ids, decisions, chosen, config, keys)
 
 
 def _settings(session: Session, user_id: UUID) -> tuple[str, str]:
@@ -243,6 +363,7 @@ def current(
     now: datetime,
     requested: bool,
     detection: Detection = V0,
+    timing: TimingVersion = "v0",
 ) -> Decision:
     """The card for this session: the one already shown (revalidated), or a new one."""
     mode, timezone = _settings(session, user_id)
@@ -275,16 +396,30 @@ def current(
         (g for g in gated if g.status == "eligible"),
         key=lambda g: (-g.value, g.need.due_at, g.need.topic_key),
     )
+    timed: _Timed | None = None
+    if timing == "v1":
+        with steps.step("time"):
+            timed = _time(
+                session,
+                gated,
+                user_id=user_id,
+                now=now,
+                requested=requested,
+                evaluated=v1.by_topic if v1 else None,
+            )
+        chosen = timed.chosen
+    else:
+        chosen = candidates[0] if candidates else None
     delivered: Suggestion | None = None
     if not needs:
         reason = "nothing_due"
     elif not candidates:
         reason = "budget" if "budget" in failures else failures[0]
+    elif chosen is None:
+        reason = "timing"  # eligible, but the Timing Engine shows nothing now
     else:
         with steps.step("deliver"):
-            delivered = _deliver(
-                session, candidates[0].need, user_id=user_id, d=d, value=candidates[0].value
-            )
+            delivered = _deliver(session, chosen.need, user_id=user_id, d=d, value=chosen.value)
         reason = "shown"
     version, config = suggestion_config(v1.config_version if v1 else None)
     run = record_run(
@@ -310,6 +445,7 @@ def current(
             "candidates": len(candidates),
             "suggestion_id": str(delivered.id) if delivered else None,
             "rule": delivered.rule if delivered else None,
+            **({"timing": _kinds(timed)} if timed else {}),
         },
         started_at=now,
         now=now,
@@ -321,12 +457,110 @@ def current(
         gated,
         run_id=run.id,
         user_id=user_id,
-        chosen=candidates[0] if delivered else None,
+        chosen=chosen if delivered else None,
         delivered=delivered,
         now=now,
         need_ids=v1.record(session, run.id) if v1 else None,
+        timed=timed,
     )
     return Decision(delivered, reason)
+
+
+def _kinds(timed: _Timed) -> dict[str, int]:
+    return dict(sorted(Counter(d.kind.value for d in timed.decisions).items()))
+
+
+def _matches(need: Need, r: "Reentry") -> bool:
+    if r.scope == "topic":
+        return need.topic_key == r.target
+    if r.scope == "need_type":
+        return need.rule == r.target
+    return any(str(e.source_item_id) == r.target for e in need.evidence if e.source_item_id)
+
+
+def reenter(session: Session, *, user_id: UUID, now: datetime, detection: Detection = V0) -> str:
+    """Snoozes that ended: the needs they held back re-enter the timing stage, gated again
+    first (REQ-4.16-05). Each decision is recorded with the snooze's key, so it re-enters once.
+    Nothing is shown here (no session is open): the app's next pass shows what may be shown,
+    and M3-13 turns scheduled decisions into notifications. Under the user's tenant."""
+    from autonoetic.timing.reentry import due as due_reentries
+
+    due = due_reentries(session, now)
+    if not due:
+        return "none_due"
+    mode, timezone = _settings(session, user_id)
+    started = time.perf_counter()
+    steps = Steps()
+    with steps.step("detect"):
+        # Detection looks as far as each rule's horizon, as revalidation does: whether it is
+        # time yet is this stage's question, not the detector's.
+        look = Delivery(now=now, mode=mode, auth_session_id=NO_SESSION, requested=True)
+        v1 = (
+            _V1Pass(session, detection, user_id=user_id, timezone=timezone, d=look)
+            if detection.v1
+            else None
+        )
+        needs = v1.cards if v1 else detect(session, now, timezone, requested=True)
+    matched: list[tuple[Need, str]] = []
+    for r in due:
+        matched.extend((need, r.key) for need in needs if _matches(need, r))
+    if not matched:
+        return "no_need"
+    d = Delivery(now=now, mode=mode, auth_session_id=NO_SESSION)
+    with steps.step("gate"):
+        gated = [
+            Gated(need, first_failure(session, need, d, gates=REENTRY_GATES), score(need))
+            for need, _ in matched
+        ]
+    with steps.step("time"):
+        timed = _time(
+            session,
+            gated,
+            user_id=user_id,
+            now=now,
+            requested=False,
+            evaluated=v1.by_topic if v1 else None,
+            choose=False,
+            reentry_keys=[key for _, key in matched],
+        )
+    version, config = suggestion_config(v1.config_version if v1 else None)
+    run = record_run(
+        session,
+        RunSpec(
+            run_id=uuid7(now),
+            user_id=user_id,
+            workflow="suggestion",
+            trigger="system",
+            config_version=version,
+            config=config,
+            limits=LIMITS,
+        ),
+        status="succeeded",
+        termination_reason="snooze_reentry",
+        steps=steps.items,
+        usage=None,
+        latency_ms=round((time.perf_counter() - started) * 1000, 3),
+        trace={
+            "reentries": sorted({key for _, key in matched}),
+            "needs": dict(sorted(Counter(n.rule for n, _ in matched).items())),
+            "gate_failures": dict(sorted(Counter(g.gate for g in gated if g.gate).items())),
+            "timing": _kinds(timed),
+        },
+        started_at=now,
+        now=now,
+    )
+    _record_stages(
+        session,
+        gated,
+        run_id=run.id,
+        user_id=user_id,
+        chosen=None,
+        delivered=None,
+        now=now,
+        need_ids=v1.record(session, run.id) if v1 else None,
+        timed=timed,
+    )
+    return f"reentered:{len(gated)}"
 
 
 class _V1Pass:
@@ -354,6 +588,8 @@ class _V1Pass:
         self._evaluated = engine.evaluate(self._ctx)
         self.config_version = self._ctx.config.version
         self.cards = [e.card for e in self._evaluated if e.card is not None]
+        # What the timing stage reads of each card's need: its confidence and check-in rule.
+        self.by_topic = {e.card.topic_key: e for e in self._evaluated if e.card is not None}
 
     def record(self, session: Session, run_id: UUID) -> dict[str, UUID]:
         """Every evaluated need's open record, by topic."""
@@ -386,10 +622,12 @@ def _record_stages(
     delivered: Suggestion | None,
     now: datetime,
     need_ids: dict[str, UUID] | None = None,
+    timed: _Timed | None = None,
 ) -> None:
     """One record per stage and need: the need, its candidate, and the timing decision.
-    ``need_ids``: the needs v1 already recorded, by topic; v0's are recorded here."""
-    for g in gated:
+    ``need_ids``: the needs v1 already recorded, by topic; v0's are recorded here.
+    ``timed``: the Timing Engine's decisions (v1), in place of v0's deliver-or-suppress."""
+    for i, g in enumerate(gated):
         need_id = need_ids[g.need.topic_key] if need_ids is not None else uuid7(now)
         components = {k: round(v, 4) for k, v in g.need.components.items()}
         need = NeedPrediction(
@@ -413,7 +651,7 @@ def _record_stages(
             created_at=now,
         )
         candidate = SuggestionCandidate(
-            id=uuid7(now),
+            id=timed.candidate_ids[i] if timed else uuid7(now),
             user_id=user_id,
             run_id=run_id,
             need_id=need_id,
@@ -433,6 +671,17 @@ def _record_stages(
             session.flush()
         session.add(candidate)
         session.flush()
+        if timed is not None:
+            timing_store.record(
+                session,
+                timed.decisions[i],
+                user_id=user_id,
+                run_id=run_id,
+                config=timed.config,
+                suggestion_id=suggestion_id if g is chosen else None,
+                reentry_key=timed.reentry_keys[i],
+            )
+            continue
         session.add(
             TimingDecision(
                 id=uuid7(now),
