@@ -1,0 +1,8 @@
+﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
+club-diary-3@1,transcripts/club-diary-3/v1.txt,documents/club-diary-3/v1.txt,3,,,,
+duty-roster@1,transcripts/duty-roster/v1.txt,documents/duty-roster/v1.docx,6,,,,
+faculty-minutes@1,transcripts/faculty-minutes/v1.txt,documents/faculty-minutes/v1.pdf,6,,,,
+first-aid-certificate@1,transcripts/first-aid-certificate/v1.txt,documents/first-aid-certificate/v1.pdf,2,,,,
+principal-report-2@1,transcripts/principal-report-2/v1.txt,documents/principal-report-2/v1.txt,4,,,,
+robot-manual@1,transcripts/robot-manual/v1.txt,documents/robot-manual/v1.docx,2,,,,
+term-letter@1,transcripts/term-letter/v1.txt,documents/term-letter/v1.pdf,4,,,,

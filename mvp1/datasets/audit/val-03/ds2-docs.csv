@@ -1,0 +1,8 @@
+﻿document,transcript,rendered_file,gold_spans,borderline,missing_A,missing_B,missing_final
+batch-chat@1,transcripts/batch-chat/v1.txt,documents/batch-chat/v1.txt,1,,,,
+farmer-interviews@1,transcripts/farmer-interviews/v1.txt,documents/farmer-interviews/v1.docx,4,,,,
+grant-call@2,transcripts/grant-call/v2.txt,documents/grant-call/v2.docx,4,,,,
+mentor-notes-2@1,transcripts/mentor-notes-2/v1.txt,documents/mentor-notes-2/v1.pdf,3,,,,
+parts-quote@1,transcripts/parts-quote/v1.txt,documents/parts-quote/v1.pdf,4,,,,
+pilot-contract@3,transcripts/pilot-contract/v3.txt,documents/pilot-contract/v3.docx,9,,,,
+term-sheet@1,transcripts/term-sheet/v1.txt,documents/term-sheet/v1.pdf,6,,,,
