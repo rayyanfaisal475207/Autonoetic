@@ -264,7 +264,7 @@ Repeat for `dev-02` and `val-01`. Like `audit-sheets`, it never overwrites a she
 - VAL-02 is in America/New_York. The clock changes on 8 March 2026, so offsets are -05:00 before that date and -04:00 from it. Its name collision is "Chris Taylor" (the Pinecrest risk officer and the subcontracted designer). Its shared inbox is Harborview Accounts Payable.
 
 - VAL-03 (M3-19) is in Europe/Berlin. The clock changes on 29 March 2026, so offsets are +01:00 before that date and +02:00 from it. Its name collision is "Jan Becker". Its shared inbox is the Nordlicht Batch Office.
-- VAL-04 (M3-19) is in Australia/Sydney. The clock changes on 5 April 2026, so offsets are +11:00 before that date and +10:00 from it. Its name collision is "Samantha Wong" (the school's IT officer and a parent). Its shared inbox is the Wattlebrook Front Office. Its selected Gmail label is called "Assistant", not "Autonoetic".
+- VAL-04 (M3-19) is in Australia/Sydney. The clock changes on 5 April 2026, so offsets are +11:00 before that date and +10:00 from it. Its name collision is "Samantha Wong" (the school's IT officer and a parent). Its shared inbox is the Wattlebrook Front Office. Its selected Gmail label is called "Term 1", not "Autonoetic".
 
 Run the commands of section 3 and of this section for `dev-03`, `val-02`, `val-03` and `val-04`.
 

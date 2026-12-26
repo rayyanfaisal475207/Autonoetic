@@ -38,7 +38,7 @@ facts:
     subject: robotics
     predicate: topic_of
     qualifier: club laptop battery time
-    notes: "stated by Samantha Wong of IT support, in a thread labelled for the assistant only later"
+    notes: "stated by Samantha Wong of IT support, in a thread that gets the selected label only later"
     statements:
       - {value: "five and a half hours", display: "five and a half hours", stated_in: ["gmail:robot-laptops/m1"], authority: direct_participant}
   - fact_id: wetsuit-fitting

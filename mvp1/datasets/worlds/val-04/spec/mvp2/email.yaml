@@ -3,11 +3,11 @@
 # placeholder resolved from the ledger (../ledger.yaml and ledger.yaml). Australia/Sydney: +11:00
 # until 5 April 2026, +10:00 after.
 
-# Imogen connects Gmail on Monday 9 March and selects the "Assistant" label only.
+# Imogen connects Gmail on Monday 9 March and selects the "Term 1" label only.
 connect_at: "2026-03-09T08:00:00+11:00"
 
 labels:
-  - {key: assistant, name: "Assistant", selected: true}
+  - {key: term-one, name: "Term 1", selected: true}
   - {key: reading, name: "Reading pile", selected: false}
 
 addresses:
@@ -22,7 +22,7 @@ threads:
   - thread_id: camp-jobs
     type: coordination
     subject: "Splitting the camp jobs"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-23T17:00:00+11:00"
@@ -89,7 +89,7 @@ threads:
   - thread_id: robot-build
     type: coordination
     subject: "What the robot still needs"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-24T16:30:00+11:00"
@@ -138,7 +138,7 @@ threads:
   - thread_id: course-review
     type: coordination
     subject: "Year 10 units for review"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-01T13:00:00+11:00"
@@ -206,7 +206,7 @@ threads:
   - thread_id: wheel-order
     type: coordination
     subject: "Wheels for the robot"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-02T12:30:00+11:00"
@@ -233,7 +233,7 @@ threads:
   - thread_id: roster-repairs
     type: coordination
     subject: "Roster tool, open points"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-26T12:00:00+11:00"
@@ -280,7 +280,7 @@ threads:
   - thread_id: lodge-details
     type: coordination
     subject: "Your stay at Coast Lodge"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-05T10:00:00+10:00"
@@ -326,7 +326,7 @@ threads:
   - thread_id: camp-week-check
     type: schedule_change
     subject: "Which week is camp"
-    labels: [assistant]
+    labels: [term-one]
     purpose: "Kirsten still has the first booking's day; the lodge's changed booking moved it"
     messages:
       - key: m1
@@ -353,7 +353,7 @@ threads:
   - thread_id: handover-talk
     type: schedule_change
     subject: "New course on the agenda"
-    labels: [assistant]
+    labels: [term-one]
     purpose: "the deputy principal's email gives another handover day than the course outline"
     messages:
       - key: m1
@@ -383,7 +383,7 @@ threads:
   - thread_id: practice-move
     type: schedule_change
     subject: "Robot field is moving"
-    labels: [assistant]
+    labels: [term-one]
     purpose: "Malik's email moves the practice field after the club diaries"
     messages:
       - key: m1
@@ -405,7 +405,7 @@ threads:
   - thread_id: beach-permit
     type: ambiguous_owner
     subject: "Are we allowed on the beach"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-28T10:00:00+11:00"
@@ -431,7 +431,7 @@ threads:
   - thread_id: photo-permissions
     type: ambiguous_owner
     subject: "Pictures of the team"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-03T09:30:00+11:00"
@@ -458,7 +458,7 @@ threads:
   - thread_id: match-schedule
     type: third_party
     subject: "Your question about the matches"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-06T17:00:00+10:00"
@@ -493,7 +493,7 @@ threads:
   - thread_id: motor-warranty
     type: third_party
     subject: "The smoking motor"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-03T15:30:00+11:00"
@@ -513,7 +513,7 @@ threads:
   - thread_id: fwd-night-watch
     type: forwarded
     subject: "Fwd: Re: Splitting the camp jobs"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-02T19:00:00+11:00"
@@ -532,7 +532,7 @@ threads:
   - thread_id: fwd-consent
     type: forwarded
     subject: "Fwd: Camp forms"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-10T08:00:00+11:00"
@@ -552,7 +552,7 @@ threads:
   - thread_id: camp-forms
     type: role_mailbox
     subject: "Camp forms"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-02T09:00:00+11:00"
@@ -589,7 +589,7 @@ threads:
   - thread_id: league-notices
     type: role_mailbox
     subject: "Robot League notice"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-05T06:00:00+11:00"
@@ -625,7 +625,7 @@ threads:
   - thread_id: driving-parents
     type: name_collision
     subject: "Driving the team"
-    labels: [assistant]
+    labels: [term-one]
     purpose: "Samantha Wong the parent, not Samantha Wong of IT support"
     messages:
       - key: m1
@@ -653,7 +653,7 @@ threads:
     type: name_collision
     subject: "Laptops for the robot club"
     labels: []
-    purpose: "Samantha Wong of IT support; Imogen labels the thread for the assistant later"
+    purpose: "Samantha Wong of IT support; Imogen adds the thread to the selected label later"
     messages:
       - key: m1
         at: "2026-04-02T09:00:00+11:00"
@@ -680,7 +680,7 @@ threads:
   - thread_id: kirsten-weekend
     type: same_person
     subject: "Wetsuits"
-    labels: [assistant]
+    labels: [term-one]
     purpose: "Kirsten writes from her personal address about the wetsuit fitting"
     messages:
       - key: m1
@@ -706,7 +706,7 @@ threads:
   - thread_id: trivia-night
     type: injection
     subject: "Trivia night"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-04-01T08:00:00+11:00"
@@ -831,7 +831,7 @@ threads:
   - thread_id: friday-cake
     type: no_new_facts
     subject: "Cake"
-    labels: [assistant]
+    labels: [term-one]
     messages:
       - key: m1
         at: "2026-03-27T10:30:00+11:00"
@@ -857,6 +857,6 @@ threads:
 # Mailbox steps after the connection (main plan, mailbox timeline events).
 events:
   - {at: "2026-04-06T07:30:00+10:00", op: delete, thread: league-notices, message: m1, note: "a notice deleted in Gmail: provider deletion, no tombstone"}
-  - {at: "2026-04-06T09:00:00+10:00", op: label_add, thread: robot-laptops, labels: [assistant], note: "Imogen labels the IT officer's thread for the assistant"}
-  - {at: "2026-04-13T12:00:00+10:00", op: label_remove, thread: wheel-order, labels: [assistant], note: "label removed: excluded now, deleted after 30 days"}
+  - {at: "2026-04-06T09:00:00+10:00", op: label_add, thread: robot-laptops, labels: [term-one], note: "Imogen adds the IT officer's thread to the selected label"}
+  - {at: "2026-04-13T12:00:00+10:00", op: label_remove, thread: wheel-order, labels: [term-one], note: "label removed: excluded now, deleted after 30 days"}
   - {at: "2026-04-18T10:00:00+10:00", op: invalidate_history, note: "history cursor invalidated: the mock answers 404 and the connector resyncs"}
