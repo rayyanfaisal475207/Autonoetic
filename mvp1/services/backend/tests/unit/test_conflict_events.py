@@ -1,7 +1,8 @@
 """``conflict.opened`` / ``conflict.resolved`` reach the workers (contracts 1.6.0, MVP2 2).
 
-No worker consumes them yet: the dispatcher and the graph worker skip them, and the publisher
-sends them to the main queue only. Consumers that ignore event types they don't know keep
+By default no worker consumes them: the dispatcher and the graph worker skip them, and the
+publisher sends them to the main queue only. Need Detector v1 does, while it is selected
+(MVP3 M3-10). Consumers that ignore event types they don't know keep
 working.
 """
 
@@ -21,6 +22,7 @@ from autonoetic.workers.dispatch import (
     GRAPH_CONSUMERS,
     GRAPH_EVENTS,
     WorkerDeps,
+    consumers_for,
     dispatch,
     dispatch_graph,
 )
@@ -57,7 +59,10 @@ def _opened() -> EventEnvelope:
 
 
 class _NoDeps:
-    """Fails loudly if a consumer runs: none should, for an event nobody consumes."""
+    """Fails loudly if a consumer runs: none should, for an event nobody consumes. The
+    dispatcher itself reads only which need detector is selected."""
+
+    need_detector = "v0"
 
     def __getattr__(self, name: str) -> Any:
         raise AssertionError(f"a consumer touched deps.{name}")
@@ -71,6 +76,16 @@ def test_no_consumer_runs_on_conflict_events() -> None:
     deps = cast(WorkerDeps, _NoDeps())
     assert dispatch(deps, _opened()) == []
     assert dispatch_graph(deps, _opened()) == []
+
+
+def test_only_need_detector_v1_consumes_them() -> None:
+    deps = _NoDeps()
+    for event_type in (EventType.CONFLICT_OPENED, EventType.CONFLICT_RESOLVED):
+        assert consumers_for(cast(WorkerDeps, deps), event_type) == []
+    deps.need_detector = "v1"
+    for event_type in (EventType.CONFLICT_OPENED, EventType.CONFLICT_RESOLVED):
+        found = consumers_for(cast(WorkerDeps, deps), event_type)
+        assert [name for name, _ in found] == ["need_detector"]
 
 
 def test_the_publisher_sends_them_to_the_main_queue_only() -> None:

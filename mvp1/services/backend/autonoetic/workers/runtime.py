@@ -141,6 +141,7 @@ def worker_deps() -> WorkerDeps:
         extraction_relations=settings.extraction_relations,
         extraction_commitments=settings.extraction_commitments,
         graph=graph_repository_from(settings),
+        need_detector=settings.need_detector,
     )
 
 
@@ -309,13 +310,15 @@ def pregenerate_briefs_task(self: Any, user_id: str) -> list[str]:
     """One user's background briefs for meetings in the next 24 hours (MVP2 8)."""
     deps = worker_deps()
     gateway = deps.gateway or build_gateway(get_settings(), clock=deps.clock)
-    made = pregenerate_due(deps.engine, gateway, deps.clock, user_id=UUID(user_id))
+    made = pregenerate_due(
+        deps.engine, gateway, deps.clock, user_id=UUID(user_id), detection=deps.detection
+    )
     return [str(b) for b in made]
 
 
 @cache
 def job_registry() -> JobRegistry:
-    return default_registry()
+    return default_registry(worker_deps().detection)
 
 
 @celery_app.task(name=JOB_TASK, bind=True)  # type: ignore[untyped-decorator]

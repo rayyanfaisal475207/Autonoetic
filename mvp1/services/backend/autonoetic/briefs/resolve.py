@@ -7,13 +7,19 @@
   merge, without the user. Each carries how sure the identity is: 0.95 when an address of
   theirs was on the invitation, 0.75 for a name alone. Two attendees called Ali Khan stay two
   people when their addresses differ.
-* **Project**, the first that applies, with its confidence:
+* **Project**: the most confident that applies (each confidence below):
 
   1. an explicit link: "Prepare me" from a project page (1.0);
   2. a current ``works_on`` or ``member_of`` relationship shared by at least two participants
      (0.85): a meeting of three FYP group members is about their project whether the sources say
      they work on it or are members of it (decision D4, 2026-12-25);
-  3. a keyword match: every distinctive word of the project's name is in the event title, or
+  3. a participant who supervises the project, or supervises the user or another participant
+     who works on it (0.55): a supervisor meeting has the user and the supervisor alone, so
+     no relationship is shared (M3-23, 2026-12-26). A supervisor with several such projects
+     names the one the user or another participant works on, and names none if that leaves
+     more than one. A title that names a project (0.6) wins over it, since a supervisor
+     also meets about other work; a project's proper name alone (0.5) does not;
+  4. a keyword match: every distinctive word of the project's name is in the event title, or
      the title holds the project's course code ("CS401 review" for "CS-401 Machine Learning")
      (0.6); else the project's proper name, the capitalised first word of its name that no
      other project's name has ("Brightline steering meeting" for "Brightline portal rebuild"),
@@ -38,11 +44,12 @@ from autonoetic.memory.entities import course_code
 from autonoetic.retrieval.query import terms_of
 from autonoetic.suggestions.detector import GENERIC
 
-ProjectMethod = Literal["explicit", "works_on", "member_of", "keyword"]
+ProjectMethod = Literal["explicit", "works_on", "member_of", "supervised_by", "keyword"]
 CONFIDENCE: dict[ProjectMethod, float] = {
     "explicit": 1.0,
     "works_on": 0.85,
     "member_of": 0.85,
+    "supervised_by": 0.55,
     "keyword": 0.6,
 }
 SHARED_PREDICATES = ("works_on", "member_of")
@@ -172,6 +179,44 @@ def works_on_matches(
     return found
 
 
+def supervised_matches(
+    supervision: Iterable[tuple[UUID, UUID, str, str]],
+    pairs: Iterable[tuple[UUID, UUID, str, str]],
+    participants: set[UUID],
+    self_ids: set[UUID],
+) -> list[Project]:
+    """Projects a participant supervises (step 2, rule 3). ``supervision`` holds (subject,
+    supervisor, subject type, subject name) from current ``supervised_by`` relationships;
+    ``pairs`` are the ``works_on`` and ``member_of`` rows :func:`works_on_matches` reads;
+    ``self_ids`` are the user's own entities, who attend but are not participants."""
+    people = participants | self_ids
+    names: dict[UUID, str] = {}
+    projects_of: dict[UUID, set[UUID]] = {}
+    for person, project, name, _predicate in pairs:
+        names[project] = name
+        projects_of.setdefault(person, set()).add(project)
+    supervised: dict[UUID, set[UUID]] = {}
+    for subject, supervisor, kind, name in supervision:
+        if supervisor not in participants:
+            continue
+        if kind == "project":
+            names[subject] = name
+            supervised.setdefault(supervisor, set()).add(subject)
+        elif kind == "person" and subject in people and subject != supervisor:
+            supervised.setdefault(supervisor, set()).update(projects_of.get(subject, ()))
+    found = []
+    for supervisor, projects in sorted(supervised.items(), key=lambda item: str(item[0])):
+        if len(projects) > 1:
+            theirs = {p for person in people - {supervisor} for p in projects_of.get(person, ())}
+            projects = projects & theirs or projects
+        if len(projects) == 1:
+            project = next(iter(projects))
+            found.append(
+                Project(project, names[project], "supervised_by", CONFIDENCE["supervised_by"])
+            )
+    return found
+
+
 def load_event(session: Session, ctx: BriefContext, event_id: UUID) -> Event:
     row = session.execute(
         text(
@@ -247,6 +292,29 @@ def _works_on(session: Session, ctx: BriefContext) -> list[tuple[UUID, UUID, str
     return [(r[0], r[1], r[2], r[3]) for r in rows]
 
 
+def _supervision(session: Session, ctx: BriefContext) -> list[tuple[UUID, UUID, str, str]]:
+    rows = session.execute(
+        text(
+            "SELECT s.id, entity_canonical_id(r.object_entity_id), s.entity_type, s.display_name"
+            " FROM relationships r"
+            " JOIN entities s ON s.id = entity_canonical_id(r.subject_entity_id)"
+            " WHERE r.predicate = 'supervised_by' AND r.rel_status = 'current' AND r.is_latest"
+            " AND s.entity_type IN ('project', 'person') AND s.status = 'active'"
+            " AND r.fact_version_id IS NOT NULL"
+            " AND retrieval_eligible('fact_version', r.fact_version_id, :purpose, false, :now)"
+        ),
+        {"purpose": ctx.purpose.value, "now": ctx.now},
+    ).all()
+    return [(r[0], r[1], r[2], r[3]) for r in rows]
+
+
+def _self_ids(session: Session) -> set[UUID]:
+    rows = session.execute(
+        text("SELECT id FROM entities WHERE is_self AND status = 'active'")
+    ).all()
+    return {r[0] for r in rows}
+
+
 def load_project(session: Session, project_id: UUID) -> Project:
     row = session.execute(
         text(
@@ -263,11 +331,13 @@ def load_project(session: Session, project_id: UUID) -> Project:
 def project_for(
     session: Session, ctx: BriefContext, title: str, participants: Sequence[Participant]
 ) -> Project | None:
-    """The project a meeting is about, by shared ``works_on`` or ``member_of``, or keyword
-    (step 2)."""
+    """The project a meeting is about, by shared ``works_on`` or ``member_of``, by a
+    participant's supervision, or keyword (step 2)."""
     people = {p.entity_id for p in participants}
+    pairs = _works_on(session, ctx)
     return choose_project(
-        works_on_matches(_works_on(session, ctx), people)
+        works_on_matches(pairs, people)
+        + supervised_matches(_supervision(session, ctx), pairs, people, _self_ids(session))
         + keyword_matches(title, _projects(session, ctx))
     )
 

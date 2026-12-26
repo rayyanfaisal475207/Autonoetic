@@ -401,6 +401,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Checkpoints
+         * @description Questions waiting for an answer, oldest first, or ``all``, newest first (up to 200).
+         */
+        get: operations["list_checkpoints_api_v1_checkpoints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkpoints/{checkpoint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Checkpoint
+         * @description Answer done, partly, not done or skip (REQ-4.13-12). "Done" at a milestone's due date
+         *     finishes the milestone. 409 when already answered.
+         */
+        post: operations["report_checkpoint_api_v1_checkpoints__checkpoint_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commitments": {
         parameters: {
             query?: never;
@@ -1207,6 +1248,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Goals
+         * @description The user's goals: ``open`` (all but completed and abandoned, the default), ``all``, or
+         *     one status. Active first, then by due date.
+         */
+        get: operations["list_goals_api_v1_goals_get"];
+        put?: never;
+        /**
+         * Create Goal
+         * @description A new goal, as a draft: nothing is planned for it until the user confirms it.
+         */
+        post: operations["create_goal_api_v1_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Goal Proposals
+         * @description Goals found in the user's sources and not decided yet, with the text they came from.
+         */
+        get: operations["list_goal_proposals_api_v1_goals_proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/proposals/{proposal_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Goal Proposal
+         * @description Make the proposal a draft goal, with the user's edits. A goal the user already has under
+         *     the same title gains the evidence instead. 409 when already decided.
+         */
+        post: operations["accept_goal_proposal_api_v1_goals_proposals__proposal_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Goal Proposal
+         * @description Not a goal of the user's; it is not offered again.
+         */
+        post: operations["reject_goal_proposal_api_v1_goals_proposals__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Goal
+         * @description The goal, its milestones, its evidence and its history (the latest 200 changes).
+         */
+        get: operations["get_goal_api_v1_goals__goal_id__get"];
+        /** Update Goal */
+        put: operations["update_goal_api_v1_goals__goal_id__put"];
+        post?: never;
+        /**
+         * Delete Goal
+         * @description Remove a draft. 409 for any other goal: abandon it instead, and its history is kept.
+         */
+        delete: operations["delete_goal_api_v1_goals__goal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{goal_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Goal
+         * @description The user confirms a draft or changed goal and its completion condition; it becomes
+         *     active (REQ-4.13-02). 409 without a completion condition, or without
+         *     ``confirm_completion_condition``.
+         */
+        post: operations["confirm_goal_api_v1_goals__goal_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{goal_id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Milestones
+         * @description In order, without removed ones.
+         */
+        get: operations["list_milestones_api_v1_goals__goal_id__milestones_get"];
+        put?: never;
+        /**
+         * Add Milestones
+         * @description Add milestones. The valid ones are created; each invalid one comes back in ``rejected``
+         *     with its reasons: a dependency cycle, an unknown dependency, a date outside the goal's
+         *     dates, an estimate that is not positive, a duplicate title (REQ-4.13-03).
+         */
+        post: operations["add_milestones_api_v1_goals__goal_id__milestones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{goal_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Goal Status
+         * @description Pause, resume, complete, mark changed or abandon (409 for a move the lifecycle does not
+         *     allow).
+         */
+        post: operations["change_goal_status_api_v1_goals__goal_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1324,7 +1545,8 @@ export interface paths {
         put?: never;
         /**
          * Confirm Proposal
-         * @description The user confirms an item: a claim becomes a ``user_confirmed`` fact version.
+         * @description The user confirms an item: a claim becomes a ``user_confirmed`` fact version, a goal a
+         *     draft goal (``goal_id``).
          */
         post: operations["confirm_proposal_api_v1_memory_confirmations__proposal_id__confirm_post"];
         delete?: never;
@@ -1501,6 +1723,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/milestones/{milestone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Milestone
+         * @description Change a milestone; checked like a new one (422 with the reason).
+         */
+        put: operations["update_milestone_api_v1_milestones__milestone_id__put"];
+        post?: never;
+        /**
+         * Delete Milestone
+         * @description Remove a milestone from its goal. Milestones that depended on it no longer do.
+         */
+        delete: operations["delete_milestone_api_v1_milestones__milestone_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/milestones/{milestone_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Milestone
+         * @description The user confirms a milestone the Planning Agent proposed (REQ-4.13-03).
+         */
+        post: operations["confirm_milestone_api_v1_milestones__milestone_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/milestones/{milestone_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Milestone Status
+         * @description Start, finish, skip or reopen a milestone.
+         */
+        post: operations["change_milestone_status_api_v1_milestones__milestone_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -1569,6 +1855,27 @@ export interface paths {
         put?: never;
         /** Read Notification */
         post: operations["read_notification_api_v1_notifications__notification_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Onboarding */
+        get: operations["get_onboarding_api_v1_onboarding_get"];
+        put?: never;
+        /**
+         * Submit Onboarding
+         * @description Answer or skip. May be taken again; a goal the user already has is not added twice.
+         */
+        post: operations["submit_onboarding_api_v1_onboarding_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2753,43 +3060,37 @@ export interface components {
              * Format: uuid
              */
             checkpoint_id: string;
-            /**
-             * Evidence Id
-             * @default null
-             */
+            /** Evidence Id */
             evidence_id?: string | null;
             /**
              * Goal Id
              * Format: uuid
              */
             goal_id: string;
-            /**
-             * Milestone Id
-             * @default null
-             */
+            /** Milestone Id */
             milestone_id?: string | null;
             /**
              * Planned For
              * Format: date-time
              */
             planned_for: string;
-            /** @default null */
             report?: components["schemas"]["CheckpointReport"] | null;
-            /** @default null */
             report_source?: components["schemas"]["CheckpointSource"] | null;
-            /**
-             * Reported At
-             * @default null
-             */
+            /** Reported At */
             reported_at?: string | null;
-            /**
-             * Session Id
-             * @default null
-             */
+            /** Session Id */
             session_id?: string | null;
             /** @default pending */
             status?: components["schemas"]["CheckpointStatus"];
             trigger: components["schemas"]["CheckpointTrigger"];
+        };
+        /** CheckpointOut */
+        CheckpointOut: {
+            checkpoint: components["schemas"]["Checkpoint"];
+            /** Goal Title */
+            goal_title: string;
+            /** Milestone Title */
+            milestone_title: string | null;
         };
         /**
          * CheckpointReport
@@ -2797,6 +3098,15 @@ export interface components {
          * @enum {string}
          */
         CheckpointReport: "done" | "partly" | "not_done" | "skip";
+        /** CheckpointReportIn */
+        CheckpointReportIn: {
+            /**
+             * Milestone Done
+             * @default false
+             */
+            milestone_done?: boolean;
+            report?: components["schemas"]["CheckpointReport"] | null;
+        };
         /**
          * CheckpointSource
          * @enum {string}
@@ -3804,10 +4114,7 @@ export interface components {
          * @description ``goals``: a user's goal and its completion condition (REQ-4.13-01, -02).
          */
         Goal: {
-            /**
-             * Completion Condition
-             * @default null
-             */
+            /** Completion Condition */
             completion_condition?: string | null;
             /**
              * Completion Condition Confirmed
@@ -3819,10 +4126,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /**
-             * Description
-             * @default null
-             */
+            /** Description */
             description?: string | null;
             /** Evidence Ids */
             evidence_ids?: string[];
@@ -3836,10 +4140,7 @@ export interface components {
             origin: components["schemas"]["GoalOrigin"];
             /** @default normal */
             priority?: components["schemas"]["GoalPriority"];
-            /**
-             * Project Entity Id
-             * @default null
-             */
+            /** Project Entity Id */
             project_entity_id?: string | null;
             /**
              * Row Version
@@ -3848,10 +4149,7 @@ export interface components {
             row_version?: number;
             /** @default draft */
             status?: components["schemas"]["GoalStatus"];
-            /**
-             * Target Date
-             * @default null
-             */
+            /** Target Date */
             target_date?: string | null;
             /** Title */
             title: string;
@@ -3861,29 +4159,97 @@ export interface components {
              */
             updated_at: string;
         };
+        /** GoalConfirmIn */
+        GoalConfirmIn: {
+            /**
+             * Confirm Completion Condition
+             * @default false
+             */
+            confirm_completion_condition?: boolean;
+        };
+        /** GoalCreateIn */
+        GoalCreateIn: {
+            /** Completion Condition */
+            completion_condition?: string | null;
+            /** Description */
+            description?: string | null;
+            /** @default one_off */
+            goal_type?: components["schemas"]["GoalType"];
+            /** @default normal */
+            priority?: components["schemas"]["GoalPriority"];
+            /** Project Entity Id */
+            project_entity_id?: string | null;
+            /** Target Date */
+            target_date?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** GoalDetailOut */
+        GoalDetailOut: {
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            goal: components["schemas"]["Goal"];
+            /** History */
+            history: components["schemas"]["GoalHistoryOut"][];
+            /** Milestones */
+            milestones: components["schemas"]["MilestoneOut"][];
+            /** Milestones Done */
+            milestones_done: number;
+            /** Milestones Overdue */
+            milestones_overdue: number;
+            /** Milestones Total */
+            milestones_total: number;
+            /** Overdue */
+            overdue: boolean;
+        };
+        /**
+         * GoalHistoryOut
+         * @description One entry of the append-only history. ``before`` and ``after`` hold what changed; they
+         *     are empty where the text came from a source the user has since deleted.
+         */
+        GoalHistoryOut: {
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "user" | "agent" | "provider_verified" | "system";
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** Event */
+            event: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Milestone Id */
+            milestone_id: string | null;
+        };
         /**
          * GoalMilestone
          * @description ``milestones``: one step of a goal (REQ-4.13-03).
          */
         GoalMilestone: {
-            /**
-             * Completion Condition
-             * @default null
-             */
+            /** Completion Condition */
             completion_condition?: string | null;
             /** Depends On */
             depends_on?: string[];
-            /**
-             * Due
-             * @default null
-             */
+            /** Due */
             due?: string | null;
             /** @default none */
             due_precision?: components["schemas"]["TemporalPrecision"];
-            /**
-             * Estimate Hours
-             * @default null
-             */
+            /** Estimate Hours */
             estimate_hours?: number | null;
             /**
              * Goal Id
@@ -3904,7 +4270,6 @@ export interface components {
             row_version?: number;
             /** @default proposed */
             status?: components["schemas"]["MilestoneStatus"];
-            /** @default null */
             status_actor?: components["schemas"]["StatusActor"] | null;
             /** Title */
             title: string;
@@ -3919,17 +4284,79 @@ export interface components {
          * @enum {string}
          */
         GoalPriority: "low" | "normal" | "high";
+        /** GoalProposalOut */
+        GoalProposalOut: {
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string | null;
+            evidence: components["schemas"]["EvidenceOut"];
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
+            /** Target Date */
+            target_date: string | null;
+            /** Title */
+            title: string;
+        };
         /**
          * GoalStatus
          * @description REQ-4.13-01.
          * @enum {string}
          */
         GoalStatus: "draft" | "active" | "paused" | "completed" | "changed" | "abandoned";
+        /** GoalStatusIn */
+        GoalStatusIn: {
+            status?: components["schemas"]["GoalStatus"] | null;
+        };
+        /** GoalSummaryOut */
+        GoalSummaryOut: {
+            goal: components["schemas"]["Goal"];
+            /** Milestones Done */
+            milestones_done: number;
+            /** Milestones Overdue */
+            milestones_overdue: number;
+            /** Milestones Total */
+            milestones_total: number;
+            /** Overdue */
+            overdue: boolean;
+        };
         /**
          * GoalType
          * @enum {string}
          */
         GoalType: "one_off" | "recurring";
+        /**
+         * GoalUpdateIn
+         * @description Only the fields sent change. A new completion condition for an active goal takes effect
+         *     at once with ``confirm_completion_condition``; without it the goal becomes ``changed``.
+         */
+        GoalUpdateIn: {
+            /** Completion Condition */
+            completion_condition?: string | null;
+            /**
+             * Confirm Completion Condition
+             * @default false
+             */
+            confirm_completion_condition?: boolean;
+            /** Description */
+            description?: string | null;
+            goal_type?: components["schemas"]["GoalType"] | null;
+            priority?: components["schemas"]["GoalPriority"] | null;
+            /** Project Entity Id */
+            project_entity_id?: string | null;
+            /** Target Date */
+            target_date?: string | null;
+            /** Title */
+            title?: string | null;
+        };
         /** GoogleCallbackIn */
         GoogleCallbackIn: {
             /** Code */
@@ -4300,11 +4727,68 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** MilestoneIn */
+        MilestoneIn: {
+            /** Completion Condition */
+            completion_condition?: string | null;
+            /** Depends On */
+            depends_on?: string[];
+            /** Due */
+            due?: string | null;
+            /** Estimate Hours */
+            estimate_hours?: number | null;
+            /** Ref */
+            ref?: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /** MilestoneOut */
+        MilestoneOut: {
+            milestone: components["schemas"]["GoalMilestone"];
+            /** Overdue */
+            overdue: boolean;
+        };
         /**
          * MilestoneStatus
          * @enum {string}
          */
         MilestoneStatus: "proposed" | "planned" | "in_progress" | "done" | "skipped" | "obsolete";
+        /** MilestoneStatusIn */
+        MilestoneStatusIn: {
+            /** Status */
+            status?: ("planned" | "in_progress" | "done" | "skipped") | null;
+        };
+        /**
+         * MilestoneUpdateIn
+         * @description Only the fields sent change.
+         */
+        MilestoneUpdateIn: {
+            /** Completion Condition */
+            completion_condition?: string | null;
+            /** Depends On */
+            depends_on?: string[] | null;
+            /** Due */
+            due?: string | null;
+            /** Estimate Hours */
+            estimate_hours?: number | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** MilestonesAddedOut */
+        MilestonesAddedOut: {
+            /** Created */
+            created: components["schemas"]["MilestoneOut"][];
+            /** Rejected */
+            rejected: components["schemas"]["RejectedMilestoneOut"][];
+        };
+        /** MilestonesIn */
+        MilestonesIn: {
+            /** Milestones */
+            milestones?: components["schemas"]["MilestoneIn"][];
+        };
         /** MissingAccess */
         MissingAccess: {
             /** Detail */
@@ -4425,9 +4909,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "suggestion" | "identity_review";
+            kind: "suggestion" | "identity_review" | "goal_checkin";
             /** Need Type */
-            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due") | "identity_review";
+            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due") | ("identity_review" | "goal_checkin");
             /** Read At */
             read_at: string | null;
             /**
@@ -4588,6 +5072,54 @@ export interface components {
          * @enum {string}
          */
         ObservationType: "preferred_work_window" | "recurring_project_sessions" | "deadline_start_pattern" | "task_completion_pattern" | "session_duration_calibration" | "project_inactivity" | "project_revisit" | "suggestion_type_receptiveness" | "notification_receptive_window" | "explicit_format_preference" | "browser_interest";
+        /** OnboardingAnswersIn */
+        OnboardingAnswersIn: {
+            /** Goal */
+            goal?: string | null;
+            /** Goal Date */
+            goal_date?: string | null;
+            /** Goal Done When */
+            goal_done_when?: string | null;
+            /** Notification Mode */
+            notification_mode?: ("off" | "minimal" | "balanced" | "high") | null;
+            quiet_hours?: components["schemas"]["QuietHours"] | null;
+            /** Second Goal */
+            second_goal?: string | null;
+            /** Work Times */
+            work_times?: components["schemas"]["WorkTime"][] | null;
+        };
+        /** OnboardingIn */
+        OnboardingIn: {
+            answers?: components["schemas"]["OnboardingAnswersIn"];
+            /**
+             * Skip
+             * @default false
+             */
+            skip?: boolean;
+        };
+        /** OnboardingOut */
+        OnboardingOut: {
+            /** Answered */
+            answered: string[];
+            /**
+             * Goal Ids
+             * @default []
+             */
+            goal_ids?: string[];
+            /** Questions */
+            questions: components["schemas"]["QuestionOut"][];
+            /** Questions Version */
+            questions_version: string;
+            /** Skipped */
+            skipped: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "completed" | "skipped";
+            /** Updated At */
+            updated_at: string | null;
+        };
         /** PathNodeOut */
         PathNodeOut: {
             /**
@@ -4833,6 +5365,8 @@ export interface components {
             notification_mode: string;
             /** Preferred Format */
             preferred_format: string | null;
+            /** Preferred Work Times */
+            preferred_work_times: components["schemas"]["WorkTime"][];
             quiet_hours: components["schemas"]["QuietHours"] | null;
             /** Timezone */
             timezone: string;
@@ -4854,6 +5388,8 @@ export interface components {
             notification_mode?: ("off" | "minimal" | "balanced" | "high") | null;
             /** Preferred Format */
             preferred_format?: ("brief" | "detailed" | "bullets") | null;
+            /** Preferred Work Times */
+            preferred_work_times?: components["schemas"]["WorkTime"][] | null;
             quiet_hours?: components["schemas"]["QuietHours"] | null;
             /** Timezone */
             timezone?: string | null;
@@ -4870,6 +5406,47 @@ export interface components {
             status?: string | null;
             /** Summary */
             summary: string;
+        };
+        /**
+         * ProposalAcceptIn
+         * @description The user's edits, if any.
+         */
+        ProposalAcceptIn: {
+            /** Completion Condition */
+            completion_condition?: string | null;
+            /** Target Date */
+            target_date?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** QuestionOptionOut */
+        QuestionOptionOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /** Follows */
+            follows: string | null;
+            /** Id */
+            id: string;
+            /** Options */
+            options: components["schemas"]["QuestionOptionOut"][];
+            /**
+             * Skippable
+             * @default true
+             * @constant
+             */
+            skippable?: true;
+            /** Text */
+            text: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "date" | "choice" | "multi_choice" | "time_range";
         };
         /**
          * QuestionReason
@@ -4915,6 +5492,28 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** RejectedMilestoneOut */
+        RejectedMilestoneOut: {
+            /** Reasons */
+            reasons: components["schemas"]["RejectionReasonOut"][];
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * Rejection
+         * @description Why a milestone is refused. The first five are REQ-4.13-03's checks (the codes of the
+         *     contract's ``check_milestones``, plus the estimate, which the contract cannot hold).
+         * @enum {string}
+         */
+        Rejection: "DEPENDENCY_CYCLE" | "UNKNOWN_DEPENDENCY" | "OUTSIDE_GOAL_WINDOW" | "ESTIMATE_NOT_POSITIVE" | "DUPLICATE_TITLE" | "TITLE_MISSING" | "TITLE_TOO_LONG" | "ESTIMATE_TOO_LARGE" | "DEPENDS_ON_REJECTED" | "TOO_MANY_MILESTONES";
+        /** RejectionReasonOut */
+        RejectionReasonOut: {
+            code: components["schemas"]["Rejection"];
+            /** Message */
+            message: string;
         };
         /** RelationshipOut */
         RelationshipOut: {
@@ -5804,6 +6403,12 @@ export interface components {
             /** Version No */
             version_no: number;
         };
+        /**
+         * WorkTime
+         * @description The user's stated work times, in their own time zone (planning reads them, M3-08).
+         * @enum {string}
+         */
+        WorkTime: "morning" | "afternoon" | "evening";
         /** DecisionOut */
         autonoetic__api__routes_identity__DecisionOut: {
             /**
@@ -5837,6 +6442,8 @@ export interface components {
             commitment_id: string | null;
             /** Fact Version Id */
             fact_version_id: string | null;
+            /** Goal Id */
+            goal_id?: string | null;
             /**
              * Proposal Id
              * Format: uuid
@@ -6691,6 +7298,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_checkpoints_api_v1_checkpoints_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "all";
+                goal_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckpointOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_checkpoint_api_v1_checkpoints__checkpoint_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkpoint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckpointReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckpointOut"];
                 };
             };
             /** @description Validation Error */
@@ -8214,6 +8888,393 @@ export interface operations {
             };
         };
     };
+    list_goals_api_v1_goals_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["GoalStatus"] | ("open" | "all");
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalSummaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_goal_api_v1_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_goal_proposals_api_v1_goals_proposals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalProposalOut"][];
+                };
+            };
+        };
+    };
+    accept_goal_proposal_api_v1_goals_proposals__proposal_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProposalAcceptIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_goal_proposal_api_v1_goals_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_goal_api_v1_goals__goal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_goal_api_v1_goals__goal_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_goal_api_v1_goals__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_goal_api_v1_goals__goal_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GoalConfirmIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_milestones_api_v1_goals__goal_id__milestones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestoneOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_milestones_api_v1_goals__goal_id__milestones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestonesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestonesAddedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_goal_status_api_v1_goals__goal_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -8673,6 +9734,144 @@ export interface operations {
             };
         };
     };
+    update_milestone_api_v1_milestones__milestone_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestoneUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_milestone_api_v1_milestones__milestone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_milestone_api_v1_milestones__milestone_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_milestone_status_api_v1_milestones__milestone_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestoneStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_notifications_api_v1_notifications_get: {
         parameters: {
             query?: never;
@@ -8751,6 +9950,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_onboarding_api_v1_onboarding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingOut"];
+                };
+            };
+        };
+    };
+    submit_onboarding_api_v1_onboarding_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingOut"];
                 };
             };
             /** @description Validation Error */

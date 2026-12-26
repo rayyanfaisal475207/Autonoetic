@@ -12,7 +12,8 @@
   outdated is remade the same way.
 * **Background** (:func:`pregenerate_due`, hourly through the scheduler): every meeting in the
   next 24 hours with at least one other participant and no live brief gets one, delivered at
-  T−2 h (A19: a fixed lead time until the Timing Engine in MVP 3).
+  T−2 h (A19: a fixed lead time until the Timing Engine in MVP 3). With Need Detector v1
+  (MVP3 M3-10) these are the meetings whose ``meeting_prep_due`` need it detects.
 """
 
 import logging
@@ -32,8 +33,9 @@ from autonoetic.briefs.pipeline import BriefRefusedError, prepare_brief
 from autonoetic.briefs.resolve import EventNotFoundError, ProjectNotFoundError
 from autonoetic.clock import Clock
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import BriefItem, MeetingBriefRow
+from autonoetic.db.models import BriefItem, MeetingBriefRow, User
 from autonoetic.policy.context import AuthContext
+from autonoetic.suggestions.detector import V0, Detection
 
 if TYPE_CHECKING:
     from autonoetic.llm_gateway import LlmGateway
@@ -242,13 +244,33 @@ def due_events(session: Session, now: datetime) -> list[UUID]:
     )
 
 
+def _needing_briefs(
+    session: Session, user_id: UUID, now: datetime, detection: Detection
+) -> list[UUID]:
+    if not detection.v1:
+        return due_events(session, now)
+    # Imported here: the needs package reads this package's meeting links.
+    from autonoetic.suggestions.needs.engine import context, events_to_brief
+
+    user = session.get(User, user_id)
+    timezone = user.timezone if user else "UTC"
+    return events_to_brief(
+        context(session, user_id=user_id, now=now, timezone=timezone, graph=detection.graph)
+    )
+
+
 def pregenerate_due(
-    engine: Engine, gateway: "LlmGateway", clock: Clock, *, user_id: UUID
+    engine: Engine,
+    gateway: "LlmGateway",
+    clock: Clock,
+    *,
+    user_id: UUID,
+    detection: Detection = V0,
 ) -> list[UUID]:
     """Background briefs for the user's meetings in the next 24 hours (delivered at T−2 h)."""
     now = clock.now()
     with tenant_transaction(engine, user_id) as session:
-        events = due_events(session, now)
+        events = _needing_briefs(session, user_id, now, detection)
         data_class = _data_class(session, user_id)
     auth = AuthContext(user_id, user_id, data_class)
     made: list[UUID] = []

@@ -24,6 +24,7 @@ const PROFILE: Profile = {
   quiet_hours: null,
   critical_opt_in: false,
   language_prefs: ["en"],
+  preferred_work_times: [],
 };
 
 describe("ProfileForm", () => {
@@ -35,7 +36,6 @@ describe("ProfileForm", () => {
     renderWithQuery(<ProfileForm />);
     const save = await screen.findByRole("button", { name: "Save profile" });
     expect(save).toBeDisabled(); // nothing changed yet
-    await userEvent.click(screen.getByLabelText("Roman Urdu"));
     await userEvent.click(screen.getByLabelText("No notifications during quiet hours"));
     await userEvent.click(screen.getByRole("radio", { name: /Minimal/ }));
     await userEvent.click(save);
@@ -44,8 +44,8 @@ describe("ProfileForm", () => {
     expect(patch?.body).toEqual({
       notification_mode: "minimal",
       quiet_hours: { start: "22:00", end: "07:00" },
-      language_prefs: ["en", "ur-Latn"],
     });
+    expect(screen.queryByLabelText("Roman Urdu")).not.toBeInTheDocument(); // English only
   });
 
   it("needs at least one language and shows the API's validation message", async () => {

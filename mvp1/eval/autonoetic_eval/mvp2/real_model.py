@@ -84,6 +84,7 @@ from autonoetic_eval.harness.scoring import aggregate
 from autonoetic_eval.harness.stack import Engines, harness_settings
 from autonoetic_eval.mvp2 import conflict_replay, real_injection
 from autonoetic_eval.mvp2.conflict_replay import Statement, statements
+from autonoetic_eval.mvp2.graph_parity import graph_parity
 from autonoetic_eval.mvp2.identity_replay import GoogleStack, IdentityReplay
 from autonoetic_eval.mvp2.model_cache import (
     CachedAdapter,
@@ -108,7 +109,17 @@ from autonoetic_eval.scorers import (
 )
 from autonoetic_eval.scorers import graph as graph_scorer
 
-PARTS = ("e11", "commitments", "briefs", "answers", "identity", "graph", "feedback", "injection")
+PARTS = (
+    "e11",
+    "commitments",
+    "briefs",
+    "answers",
+    "identity",
+    "graph",
+    "graph_parity",
+    "feedback",
+    "injection",
+)
 ASK = ("cases", "forgetting", "longitudinal", "rerank")
 # The conditions each question set is asked under, of those a run names: the cases under every
 # condition (E06 compares C with B, B′ and C−graph); the forgetting and longitudinal sets under
@@ -1497,6 +1508,12 @@ def run_world(
             result["answers"] = answer_scores(world, answered, ask)
         if "graph" in parts:
             result["graph"] = read_graph(replay)
+        if "graph_parity" in parts:
+            assert replay.user_id is not None  # noqa: S101
+            replay.stack.drain()
+            result["graph_parity"] = graph_parity(
+                replay.stack.engines.app, replay.stack.graph, replay.user_id
+            )
         if "injection" in parts:
             result["injection"] = injection_scores(world, injected)
         if "identity" in parts:
@@ -1600,6 +1617,11 @@ def pooled(results: list[tuple[Mvp2World, dict[str, Any]]], parts: set[str]) -> 
             }
     if "graph" in parts:
         out["graph"] = {world.world_id: r["graph"]["score"] for world, r in results}
+    if "graph_parity" in parts:
+        out["graph_parity"] = {
+            world.world_id: r["graph_parity"].get("parity", r["graph_parity"].get("skipped"))
+            for world, r in results
+        }
     if "identity" in parts:
         out["identity"] = {world.world_id: r["identity"]["score"] for world, r in results}
     if "commitments" in parts:

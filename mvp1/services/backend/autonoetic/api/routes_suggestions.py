@@ -10,9 +10,10 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from autonoetic.api.deps import ClockDep, ConsentedDep, EngineDep
+from autonoetic.api.deps import ClockDep, ConsentedDep, DetectionDep, EngineDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Suggestion
+from autonoetic.suggestions.detector import Detection
 from autonoetic.suggestions.service import Decision, current, evidence_of, fewer, history
 
 router = APIRouter(prefix="/api/v1/suggestions")
@@ -94,7 +95,12 @@ def _out(session: Session, s: Suggestion) -> SuggestionOut:
 
 
 def _decide(
-    ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, *, requested: bool
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    detection: Detection,
+    *,
+    requested: bool,
 ) -> CurrentSuggestionOut:
     now = clock.now()
     with tenant_transaction(engine, ctx.user_id) as session:
@@ -104,6 +110,7 @@ def _decide(
             auth_session_id=ctx.session_id,
             now=now,
             requested=requested,
+            detection=detection,
         )
         card = _out(session, decision.suggestion) if decision.suggestion else None
     return CurrentSuggestionOut(suggestion=card, reason=decision.reason)
@@ -111,18 +118,20 @@ def _decide(
 
 @router.get("/current", response_model=CurrentSuggestionOut)
 def current_suggestion(
-    ctx: ConsentedDep, engine: EngineDep, clock: ClockDep
+    ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, detection: DetectionDep
 ) -> CurrentSuggestionOut:
     """At most one card per signed-in session, shown only inside its rule's lead window and
     only if every gate passes. A card already shown is revalidated on every read; if it no
     longer holds it is withdrawn and ``suggestion`` is null."""
-    return _decide(ctx, engine, clock, requested=False)
+    return _decide(ctx, engine, clock, detection, requested=False)
 
 
 @router.post("/suggest-now", response_model=CurrentSuggestionOut)
-def suggest_now(ctx: ConsentedDep, engine: EngineDep, clock: ClockDep) -> CurrentSuggestionOut:
+def suggest_now(
+    ctx: ConsentedDep, engine: EngineDep, clock: ClockDep, detection: DetectionDep
+) -> CurrentSuggestionOut:
     """Look further ahead now: bypasses timing, never a gate (the session budget included)."""
-    return _decide(ctx, engine, clock, requested=True)
+    return _decide(ctx, engine, clock, detection, requested=True)
 
 
 @router.post("/fewer", response_model=ModeOut)

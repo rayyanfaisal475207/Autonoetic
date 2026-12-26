@@ -146,11 +146,11 @@ test("settings: profile, sessions and consents are accessible and save", async (
   await expectAccessible(page);
 
   await page.getByLabel("Display name").fill("Ayesha Malik");
-  await page.getByLabel("Roman Urdu").check();
+  await expect(page.getByLabel("Roman Urdu")).toHaveCount(0); // English only
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
   expect(state.profile.display_name).toBe("Ayesha Malik");
-  expect(state.profile.language_prefs).toEqual(["en", "ur-Latn"]);
+  expect(state.profile.language_prefs).toEqual(["en"]);
 
   await page.getByRole("button", { name: "Sign out all other sessions" }).click();
   await expect(page.getByText(/No other sessions\./)).toBeVisible();

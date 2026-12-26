@@ -6,7 +6,9 @@ routes that will serve them are still being built. A route that later returns on
 reuses the same component.
 
 A name the routes already define is kept only if it is the same schema; a different schema
-under the same name fails the export instead of silently replacing either.
+under the same name fails the export instead of silently replacing either. FastAPI leaves out
+``"default": null``, which says nothing the nullable type does not, so that alone is no
+difference.
 """
 
 from typing import Any
@@ -26,6 +28,16 @@ def contract_components() -> dict[str, Any]:
     return defs
 
 
+def _without_null_defaults(schema: Any) -> Any:
+    if isinstance(schema, dict):
+        return {
+            key: _without_null_defaults(value)
+            for key, value in schema.items()
+            if not (key == "default" and value is None)
+        }
+    return [_without_null_defaults(v) for v in schema] if isinstance(schema, list) else schema
+
+
 def add_contract_components(document: dict[str, Any]) -> dict[str, Any]:
     """Add the contract components to an OpenAPI ``document`` in place, and return it."""
     schemas: dict[str, Any] = document.setdefault("components", {}).setdefault("schemas", {})
@@ -33,7 +45,7 @@ def add_contract_components(document: dict[str, Any]) -> dict[str, Any]:
         existing = schemas.get(name)
         if existing is None:
             schemas[name] = schema
-        elif existing != schema:
+        elif _without_null_defaults(existing) != _without_null_defaults(schema):
             raise ValueError(
                 f"OpenAPI component {name!r} differs between the routes and the contracts"
             )

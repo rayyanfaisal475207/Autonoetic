@@ -1,5 +1,9 @@
 """Suggestion delivery: detect → time → gate → score → show at most one in-app card.
 
+``Detection`` selects the Need Detector. With v1 (``needs/``) the pass records every need v1
+evaluated, and the needs MVP 1 has a card for go on to the gates; the others are recorded only,
+until the generator of M3-11.
+
 Each stage of a pass is recorded on its own, linked by IDs and to the pass's run
 (REQ-4.15-17): a ``need_predictions`` row per need detected, a ``suggestion_candidates`` row
 with its score and the first gate it failed, and a ``timing_decisions`` row that delivers it
@@ -36,9 +40,9 @@ from autonoetic.db.models import (
 )
 from autonoetic.db.outbox import add_event
 from autonoetic.notifications.service import forget_item, notify, withdraw_for
-from autonoetic.runs.config import config_version
+from autonoetic.runs.config import config_version, register
 from autonoetic.runs.record import RunSpec, Steps, record_run
-from autonoetic.suggestions.detector import HORIZON, LEAD, RULES, Need, detect
+from autonoetic.suggestions.detector import HORIZON, LEAD, RULES, V0, Detection, Need, detect
 from autonoetic.suggestions.gates import (
     GATES,
     MINIMAL_WITHIN,
@@ -73,11 +77,13 @@ HISTORY_LIMIT = 50
 LIMITS = {"per_session": PER_SESSION, "per_day": PER_DAY}
 
 
-def suggestion_config() -> tuple[str, dict[str, Any]]:
-    """The configuration version of a suggestion run (QUAL-06)."""
+def suggestion_config(needs_version: str | None = None) -> tuple[str, dict[str, Any]]:
+    """The configuration version of a suggestion run (QUAL-06); with Need Detector v1, also
+    the version of its configuration."""
     return config_version(
         "suggestion",
         {
+            **({"needs": needs_version} if needs_version else {}),
             "rules": sorted(RULES),
             "gates": list(GATES),
             "weights": WEIGHTS,
@@ -230,7 +236,13 @@ def _deliver(
 
 
 def current(
-    session: Session, *, user_id: UUID, auth_session_id: UUID, now: datetime, requested: bool
+    session: Session,
+    *,
+    user_id: UUID,
+    auth_session_id: UUID,
+    now: datetime,
+    requested: bool,
+    detection: Detection = V0,
 ) -> Decision:
     """The card for this session: the one already shown (revalidated), or a new one."""
     mode, timezone = _settings(session, user_id)
@@ -250,7 +262,12 @@ def current(
     started = time.perf_counter()
     steps = Steps()
     with steps.step("detect"):
-        needs = detect(session, now, timezone, requested=requested)
+        v1 = (
+            _V1Pass(session, detection, user_id=user_id, timezone=timezone, d=d)
+            if detection.v1
+            else None
+        )
+        needs = v1.cards if v1 else detect(session, now, timezone, requested=requested)
     with steps.step("gate"):
         gated = [Gated(need, first_failure(session, need, d), score(need)) for need in needs]
     failures = [g.gate or "low_score" for g in gated if g.status != "eligible"]
@@ -269,7 +286,7 @@ def current(
                 session, candidates[0].need, user_id=user_id, d=d, value=candidates[0].value
             )
         reason = "shown"
-    version, config = suggestion_config()
+    version, config = suggestion_config(v1.config_version if v1 else None)
     run = record_run(
         session,
         RunSpec(
@@ -307,8 +324,56 @@ def current(
         chosen=candidates[0] if delivered else None,
         delivered=delivered,
         now=now,
+        need_ids=v1.record(session, run.id) if v1 else None,
     )
     return Decision(delivered, reason)
+
+
+class _V1Pass:
+    """Need Detector v1 inside a card pass: evaluated first, recorded once the run exists."""
+
+    def __init__(
+        self, session: Session, detection: Detection, *, user_id: UUID, timezone: str, d: Delivery
+    ) -> None:
+        # Imported here: the needs package reads this package's v0 rules and cards.
+        from autonoetic.suggestions.needs import engine, store
+
+        self._store = store
+        self._d = d
+        self._user_id = user_id
+        self._types = engine.ALL_TYPES
+        store.lock_user(session, user_id)
+        self._ctx = engine.context(
+            session,
+            user_id=user_id,
+            now=d.now,
+            timezone=timezone,
+            graph=detection.graph,
+            requested=d.requested,
+        )
+        self._evaluated = engine.evaluate(self._ctx)
+        self.config_version = self._ctx.config.version
+        self.cards = [e.card for e in self._evaluated if e.card is not None]
+
+    def record(self, session: Session, run_id: UUID) -> dict[str, UUID]:
+        """Every evaluated need's open record, by topic."""
+        register(session, self.config_version, self._ctx.config.content, self._d.now)
+        changes = self._store.compare(
+            session,
+            self._evaluated,
+            types=self._types,
+            config_version=self.config_version,
+            now=self._d.now,
+            requested=self._d.requested,
+        )
+        return self._store.apply(
+            session,
+            changes,
+            user_id=self._user_id,
+            run_id=run_id,
+            config_version=self.config_version,
+            now=self._d.now,
+        )
 
 
 def _record_stages(
@@ -320,17 +385,21 @@ def _record_stages(
     chosen: Gated | None,
     delivered: Suggestion | None,
     now: datetime,
+    need_ids: dict[str, UUID] | None = None,
 ) -> None:
-    """One record per stage and need: the need, its candidate, and the timing decision."""
+    """One record per stage and need: the need, its candidate, and the timing decision.
+    ``need_ids``: the needs v1 already recorded, by topic; v0's are recorded here."""
     for g in gated:
+        need_id = need_ids[g.need.topic_key] if need_ids is not None else uuid7(now)
+        components = {k: round(v, 4) for k, v in g.need.components.items()}
         need = NeedPrediction(
-            id=uuid7(now),
+            id=need_id,
             user_id=user_id,
             run_id=run_id,
             need_type=g.need.rule,
             topic_key=g.need.topic_key,
             state_hash=g.need.state_hash,
-            components={k: round(v, 4) for k, v in g.need.components.items()},
+            components=components,
             evidence=[
                 {
                     "kind": e.kind,
@@ -347,9 +416,9 @@ def _record_stages(
             id=uuid7(now),
             user_id=user_id,
             run_id=run_id,
-            need_id=need.id,
+            need_id=need_id,
             score=g.value,
-            components=need.components,
+            components=components,
             gate=g.gate,
             status=g.status,
             created_at=now,
@@ -359,8 +428,9 @@ def _record_stages(
         else:
             why = g.gate or ("low_score" if g.status == "below_threshold" else "lower_rank")
             decision, suggestion_id = "suppress", None
-        session.add(need)
-        session.flush()
+        if need_ids is None:
+            session.add(need)
+            session.flush()
         session.add(candidate)
         session.flush()
         session.add(
@@ -465,7 +535,11 @@ def withdraw_item(session: Session, *, item_id: UUID, now: datetime) -> int:
             withdraw(session, s, "evidence_deleted", now)
     # Stage records keep only IDs, but no record may still point at a deleted item.
     session.execute(
-        update(NeedPrediction).where(_cites_item(item_id)).values(evidence=[], status="withdrawn")
+        update(NeedPrediction)
+        .where(_cites_item(item_id))
+        .values(
+            evidence=[], status="withdrawn", closed_at=func.coalesce(NeedPrediction.closed_at, now)
+        )
     )
     forget_item(session, item_id)
     return len(ids)

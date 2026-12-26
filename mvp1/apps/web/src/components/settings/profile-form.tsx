@@ -21,10 +21,9 @@ const NOTIFICATIONS = [
   { id: "balanced", label: "Balanced", hint: "At most one suggestion per session" },
   { id: "high", label: "High", hint: "Everything Autonoetic finds useful" },
 ] as const;
-const LANGUAGES = [
-  { id: "en", label: "English" },
-  { id: "ur-Latn", label: "Roman Urdu" },
-] as const;
+// English only (SDS review): Roman Urdu is no longer offered. A profile that already lists
+// it keeps it until the user changes languages.
+const LANGUAGES = [{ id: "en", label: "English" }] as const;
 
 
 function timeZones(current: string): string[] {
