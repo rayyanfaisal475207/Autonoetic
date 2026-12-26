@@ -1,7 +1,7 @@
 # Partition assignment for every synthetic world (mvp1/README.md §5.1; main plan "Pre-MVP dataset
 # work" item 6). Fixed before any model tuning. Changing a world's partition is a dataset major
 # version and needs a CHANGELOG entry. Validated against autonoetic_contracts.worlds.SplitManifest.
-manifest_version: 1.0.0
+manifest_version: 1.1.0
 assigned_on: 2026-11-25
 worlds:
   - world_id: dev-01
@@ -33,6 +33,20 @@ worlds:
     persona_archetype: Freelance consultant with several clients
     built_for: MVP 2-3
     timezone: America/New_York
+    status: generated
+  # Added on 2026-12-26 (decision M3-D1): two validation worlds nobody has scored yet, because
+  # VAL-01 and VAL-02 have been used for scoring.
+  - world_id: val-03
+    partition: validation
+    persona_archetype: Start-up founder in an accelerator (field pilot, seed round, demo day)
+    built_for: MVP 3
+    timezone: Europe/Berlin
+    status: generated
+  - world_id: val-04
+    partition: validation
+    persona_archetype: Secondary-school teacher (robotics team, school camp, course rewrite, roster tool)
+    built_for: MVP 3
+    timezone: Australia/Sydney
     status: generated
   # Locked test: chosen, generated and held by the custodian (the supervisor; decision E-06,
   # SRS OTH-26, BR-06) only.

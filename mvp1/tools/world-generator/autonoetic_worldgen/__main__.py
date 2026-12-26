@@ -15,6 +15,9 @@ python -m autonoetic_worldgen build-mvp3  datasets/worlds/dev-02    # tasks/, gi
 python -m autonoetic_worldgen verify-mvp3 datasets/worlds/dev-02    # files match mvp3/manifest.json
 python -m autonoetic_worldgen audit-sheets-google datasets/worlds/dev-02  # MVP 2 audit sheets
 python -m autonoetic_worldgen audit-score-google  datasets/worlds/dev-02  # score them (DS5/DS6)
+python -m autonoetic_worldgen audit-sheets-mvp3 datasets/worlds/dev-02  # MVP 3 audit sheets
+python -m autonoetic_worldgen audit-score-mvp3  datasets/worlds/dev-02  # score them (QUAL-05)
+python -m autonoetic_worldgen.partitions datasets/worlds/dev-01 …  # splits, near-duplicates
 
 Every command above refuses a locked-test world. The custodian builds those privately, outside
 any repository, DVC store or synced Drive folder (custodian.py):
@@ -29,6 +32,7 @@ from pathlib import Path
 
 from autonoetic_worldgen.audit import AuditError, score_sheets, write_sheets
 from autonoetic_worldgen.audit_mvp2 import score_mvp2_sheets, write_mvp2_sheets
+from autonoetic_worldgen.audit_mvp3 import score_mvp3_sheets, write_mvp3_sheets
 from autonoetic_worldgen.build import BuildError, build_world, check_world, verify_world
 from autonoetic_worldgen.coverage import check_coverage
 from autonoetic_worldgen.gold_audit import audit_gold
@@ -93,6 +97,14 @@ def _audit(command: str, world_dir: Path) -> int:
             kept = f"; kept (answers in them): {', '.join(mvp2.kept)}" if mvp2.kept else ""
             print(f"{mvp2.world_id}: {len(mvp2.files)} MVP 2 files in {mvp2.out_dir}{kept}")
             return 0
+        if command == "audit-sheets-mvp3":
+            mvp3 = write_mvp3_sheets(world_dir)
+            kept = f"; kept (answers in them): {', '.join(mvp3.kept)}" if mvp3.kept else ""
+            print(
+                f"{mvp3.world_id}: {len(mvp3.files)} MVP 3 files in {mvp3.out_dir}; blind sample "
+                f"{mvp3.sampled} of {mvp3.cases} cases{kept}"
+            )
+            return 0
         if command == "audit-sheets":
             sheets = write_sheets(world_dir)
             print(
@@ -100,11 +112,11 @@ def _audit(command: str, world_dir: Path) -> int:
                 f"{sheets.sampled_spans} of {sheets.gold_spans} gold spans"
             )
             return 0
-        score = (
-            score_mvp2_sheets(world_dir)
-            if command == "audit-score-google"
-            else score_sheets(world_dir)
-        )
+        scorers = {
+            "audit-score-google": score_mvp2_sheets,
+            "audit-score-mvp3": score_mvp3_sheets,
+        }
+        score = scorers.get(command, score_sheets)(world_dir)
     except LockedPartitionError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -204,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
             "audit-score",
             "audit-sheets-google",
             "audit-score-google",
+            "audit-sheets-mvp3",
+            "audit-score-mvp3",
             "check-google",
             "build-google",
             "verify-google",
