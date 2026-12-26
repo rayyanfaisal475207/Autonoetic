@@ -127,6 +127,12 @@ EMPTY_TENANT_TABLES = (
     "milestones",
     "checkpoints",
     "onboarding_interviews",
+    "activity_events",
+    "behaviour_features",
+    "feature_support",
+    "behaviour_observations",
+    "behaviour_suppressions",
+    "behaviour_preferences",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -910,6 +916,7 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         **_review(database, owner),  # commitments and conflict cards (MVP2 7)
         "brief_id": _brief(database, owner),  # meeting briefs (MVP2 8)
         **_goal(database, owner),  # goals, milestones and checkpoints (MVP3 M3-05)
+        **_observation(database, owner),  # behaviour observations (MVP3 M3-07)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
@@ -985,6 +992,30 @@ def _goal(database: Database, owner: Tenant) -> dict[str, object]:
         ):
             conn.execute(text(statement), params)
     return {"goal_id": params["g"], "milestone_id": params["m"], "checkpoint_id": params["c"]}
+
+
+def _observation(database: Database, owner: Tenant) -> dict[str, object]:
+    """An active observation of the owner's and a rule that deleted another, written directly:
+    correcting, suppressing, deleting or lifting would be allowed to their owner."""
+    params: dict[str, object] = {"u": owner.user_id, "o": uuid4(), "s": uuid4()}
+    with database.owner.begin() as conn:
+        for statement in (
+            "INSERT INTO behaviour_observations (id, user_id, observation_type, variant,"
+            " subject_key, statement_template_id, parameters, display_text, support_count,"
+            " distinct_periods, periods_in_window, window_start, window_end, confidence,"
+            " support_score, consistency_score, recency_score, first_observed_at,"
+            " last_reinforced_at, status, config_version, retention_expires_at, created_at,"
+            " updated_at) VALUES (:o, :u, 'preferred_work_window', 'morning', 'user',"
+            ' \'preferred_work_window/v1\', \'{"weeks": 4, "part_of_day": "morning"}\','
+            " 'Private', 16, 4, 4, now() - interval '28 days', now(), 0.5, 1, 1, 0.5,"
+            " now() - interval '28 days', now(), 'active', 'behaviour-v1',"
+            " now() + interval '120 days', now(), now())",
+            "INSERT INTO behaviour_suppressions (id, user_id, mode, observation_type, variant,"
+            " subject_key, created_at) VALUES (:s, :u, 'delete', 'preferred_work_window',"
+            " 'evening', 'user', now())",
+        ):
+            conn.execute(text(statement), params)
+    return {"observation_id": params["o"], "suppression_id": params["s"]}
 
 
 def _identity(database: Database, owner: Tenant) -> dict[str, object]:
@@ -1225,6 +1256,21 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " WHERE g.id = :g",
         g=foreign["goal_id"],
     ) == [("draft", 1, "proposed", 1, "pending")]
+    # ...B's observation was neither corrected, suppressed nor deleted, and B's rule that
+    # deleted another was not lifted (MVP3 M3-07)...
+    assert owner_rows(
+        database,
+        "SELECT status, row_version FROM behaviour_observations WHERE id = :o",
+        o=foreign["observation_id"],
+    ) == [("active", 1)]
+    assert owner_rows(
+        database,
+        "SELECT o.id FROM behaviour_suppressions o WHERE o.user_id = :u",
+        u=b.user_id,
+    ) == [(foreign["suppression_id"],)]
+    assert owner_rows(
+        database, "SELECT count(*) FROM behaviour_preferences WHERE user_id = :u", u=b.user_id
+    ) == [(0,)]
     assert owner_rows(
         database,
         "SELECT status FROM extraction_proposals WHERE id = :p",
