@@ -303,6 +303,20 @@ CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
 }
 
 
+def _behaviour_trigger(deps: WorkerDeps, event: EventEnvelope) -> None:
+    """A change to the user's activity runs their behaviour refresh soon (MVP3 M3-07,
+    REQ-4.14-02: within 5 minutes)."""
+    from autonoetic.behaviour.triggers import on_event
+
+    on_event(deps.engine, event, now=deps.clock.now())
+
+
+# Events that can change a user's activity (``behaviour/triggers.py``), on the main queue.
+BEHAVIOUR_EVENTS = frozenset(
+    {EventType.SOURCE_ITEM_CHANGED, EventType.SOURCE_ITEM_DELETED, EventType.TASK_CHANGED}
+)
+
+
 def _detect_needs(deps: WorkerDeps, event: EventEnvelope) -> None:
     """The change trigger of Need Detector v1 (MVP3 M3-10): the rules this event can affect."""
     from autonoetic.suggestions.needs.triggers import on_event
@@ -366,6 +380,8 @@ def consumers_for(
 ) -> list[tuple[str, Consumer]]:
     """The consumers of an event type, in order, on the main queue or on queue ``graph``."""
     found = (GRAPH_CONSUMERS if graph_queue else CONSUMERS).get(event_type, [])
+    if not graph_queue and event_type in BEHAVIOUR_EVENTS:
+        found = [*found, ("behaviour_trigger", _behaviour_trigger)]
     if (
         deps.need_detector == "v1"
         and event_type in NEED_EVENTS

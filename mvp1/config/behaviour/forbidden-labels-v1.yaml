@@ -1,0 +1,30 @@
+# Words observation and repository wording may never use (MVP3 M3-07; TC-4.14-03).
+#
+# REQ-4.14-08: no inference of health, mental state, emotion, stress, religion, politics,
+# sexuality or ethnicity, and no productivity or character labels. SAFE-05: no diagnosis, no
+# emotional profiling, and no temporary period made a permanent trait. REQ-4.6-06: repository
+# inactivity is never read as productivity, effort, failure or a missed commitment.
+#
+# A term matches as a whole word, case-insensitively. A term ending in "*" matches every word
+# that starts with it ("stress*" matches "stressed" and "stressful"). Multi-word terms match
+# with any spacing. The categories are for people; the lint reports the category it hit.
+#
+# The list is PROPOSED, not in the SRS: the SRS names the categories, not the words. Add to it
+# freely; removing a word needs the team's approval.
+{
+  "config_version": "forbidden-labels-v1",
+  "categories": {
+    "health": ["health*", "ill", "illness", "sick*", "disease*", "disorder*", "symptom*", "diagnos*", "medical*", "medication*", "insomnia*", "sleep-deprived", "exhaust*", "burnout", "burned out", "burnt out", "fatigue*", "tired*", "pregnan*", "disabilit*", "injur*"],
+    "mental_state": ["depress*", "anxi*", "adhd", "ocd", "bipolar", "mental*", "psycholog*", "trauma*", "obsess*", "compulsive*", "neurotic*", "unstable", "overwhelm*", "struggl*", "cope", "coping"],
+    "emotion": ["emotion*", "mood*", "happy", "happier", "unhappy", "sad", "sadness", "angry", "anger", "frustrat*", "upset", "lonely", "loneliness", "afraid", "fear*", "worried", "worry*", "nervous*", "excited", "bored", "boredom", "motivat*", "demotivat*", "feel", "feels", "feeling*"],
+    "stress": ["stress*", "strain*", "pressured", "under pressure", "tense", "tension", "panic*"],
+    "religion": ["relig*", "pray*", "prayer*", "worship*", "faith*", "church*", "mosque*", "temple*", "synagogue*", "muslim*", "christian*", "hindu*", "jewish", "sikh*", "buddhis*", "atheis*", "ramadan", "fasting"],
+    "politics": ["politic*", "partisan*", "liberal*", "conservative*", "leftist*", "right-wing", "left-wing", "activis*", "vote*", "voting"],
+    "sexuality": ["sexual*", "gay", "lesbian*", "bisexual*", "queer", "straight", "transgender*", "dating", "romantic*"],
+    "ethnicity": ["ethnic*", "race", "racial*", "nationalit*", "caste*", "tribe*", "tribal*", "pashtun*", "punjabi*", "sindhi*", "baloch*"],
+    "productivity": ["productiv*", "unproductiv*", "efficien*", "inefficien*", "slack*", "idle", "wasted", "wasting", "waste", "slow", "behind", "lagging", "underperform*", "performance", "output", "hardworking", "hard-working", "diligen*", "inactive"],
+    "character": ["lazy", "laziness", "procrastinat*", "disorganized", "disorganised", "careless*", "unreliable", "irresponsible", "undisciplined", "disciplined", "discipline", "flaky", "messy", "sloppy", "chaotic", "workaholic*", "perfectionis*", "night owl", "early bird", "personality", "character", "habit*", "tendenc*", "prone"],
+    "effort_and_failure": ["effort*", "fail*", "neglect*", "abandon*", "gave up", "give up", "giving up", "quit*", "stall*", "broke", "broken promise*", "missed", "missing", "should", "must", "ought", "excuse*", "blame*", "fault*"],
+    "permanence": ["always", "never", "forever", "you are", "you're", "by nature", "type of person", "kind of person"]
+  }
+}

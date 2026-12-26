@@ -1,0 +1,82 @@
+# Behaviour observation v1 (MVP3 M3-07; SRS 4.14, SAFE-05; SDS 5.1.12, C37).
+#
+# Values the SRS fixes are marked "SRS" (most are provisional (P) there). Every other value is
+# PROPOSED here, not in the SRS: the team approves it, it is calibrated on DEV and VAL and
+# frozen at the Configuration Freeze. Each activity event, feature and observation records the
+# content-addressed version of this file (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/behaviour/config.py).
+#
+# sources: the approved sources (SRS 4.14 Table 42, stimulus 1). PROPOSED: Gmail, GitHub, Jira,
+#   uploads and the browser extension are not normalized in v1 (Tasks arrive with M3-02 and
+#   GitHub with M3-04 through `behaviour.ingest.record`). A source must also be eligible for
+#   the `planning` purpose (SRS 4.2), since observations serve timing and planning only.
+#   lookback_days     how far back a nightly pass looks for elapsed calendar events and app
+#                     sessions it has not normalized yet. PROPOSED.
+#   min_session_s     app sessions shorter than this are not activity. PROPOSED.
+#
+# refresh: REQ-4.14-02, "within 5 minutes of a relevant event" (SRS). A relevant event pulls
+#   the user's `behaviour_refresh` job forward to now + debounce_s, so a burst of changes runs
+#   one pass; with the scheduler claiming every 60 s the pass starts within about 2 minutes.
+#   debounce_s 60 is PROPOSED.
+#
+# window: features and rules read the activity of the last `lookback_days` days (PROPOSED: 90,
+#   the expiry below, so an observation still has its support until it expires). A period is
+#   an ISO week in the user's time zone (PROPOSED). Parts of the day, in local hours (PROPOSED):
+#   night 22-05, morning 05-12, afternoon 12-17, evening 17-22.
+#
+# confidence (REQ-4.14-04, SRS: support × consistency × recency, each stored):
+#   support     = 1 - exp(-support_count / k), k per rule (PROPOSED)
+#   consistency = distinct periods with the pattern / periods from its first to its last
+#                 supporting event (PROPOSED)
+#   recency     = exp(-days since last reinforced / recency_tau_days) (PROPOSED: 30)
+#
+# states (REQ-4.14-05): active from 0.5 (SRS), stale after 45 days and expired after 90 days
+#   without reinforcement (SRS). PROPOSED: an observation that was active and falls below 0.5
+#   is `weakening`; one that falls below its minimum support or distinct periods (for example
+#   after a deletion, REQ-4.14-11) returns to `candidate`; new support revives a stale or
+#   expired observation in place.
+#
+# correction_block_days: passive evidence may not reactivate a corrected observation for
+#   30 days (SRS, P).
+#
+# rules (REQ-4.14-03): allow-listed; each needs both min_support and min_periods (P in the
+#   SRS; the numbers are PROPOSED), so a single event or a burst never establishes a pattern.
+#   preferred_work_window       a part of the day holding at least `min_share` of the user's
+#                               recorded activity (documents revised, tasks completed, app
+#                               sessions; calendar events are scheduled, not work, and count
+#                               only toward calendar_load).
+#   recurring_project_sessions  activity linked to one of the user's goals or projects.
+#   task_completion_pattern     how long before (or after) the due date tasks were completed:
+#                               completed before the due day, on it or after it, the bucket
+#                               holding at least `min_share` of completed tasks with a due date.
+#
+# retention (SRS 6.6, P): activity events 180 days, features 90 days, observations until
+#   expired plus 30 days. Storing each row's expiry now is PROPOSED, not in the SRS (WORK_PLAN
+#   G-08): MVP 4's retention jobs (REQ-4.21-10) then need no backfill. Nothing deletes on these
+#   dates yet.
+{
+  "config_version": "behaviour-v1",
+  "sources": {
+    "approved": ["calendar", "drive", "tasks", "app"],
+    "purpose": "planning",
+    "lookback_days": 14,
+    "min_session_s": 120
+  },
+  "refresh": {"debounce_s": 60},
+  "window": {
+    "lookback_days": 90,
+    "period": "iso_week",
+    "parts_of_day": {"night": [22, 5], "morning": [5, 12], "afternoon": [12, 17], "evening": [17, 22]}
+  },
+  "confidence": {"recency_tau_days": 30},
+  "states": {"active_from": 0.5, "stale_days": 45, "expired_days": 90},
+  "correction_block_days": 30,
+  "rules": {
+    "preferred_work_window": {"min_support": 6, "min_periods": 3, "support_k": 8, "min_share": 0.5},
+    "recurring_project_sessions": {"min_support": 4, "min_periods": 3, "support_k": 4},
+    "task_completion_pattern": {"min_support": 4, "min_periods": 3, "support_k": 4, "min_share": 0.5}
+  },
+  "retention": {"activity_days": 180, "feature_days": 90, "observation_after_expiry_days": 30}
+}
