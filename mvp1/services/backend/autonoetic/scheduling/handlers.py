@@ -1,6 +1,8 @@
 """The maintenance worker's job handlers.
 
-This module owns one handler, ``job_runs_prune``. The modules that own the other kinds in
+This module owns one handler, ``job_runs_prune``. ``goal_checkins`` (M3-05) asks about
+milestones whose date has come and raises a check-in for what is overdue
+(``autonoetic.goals.checkpoints``). The modules that own the other kinds in
 ``config/scheduling/schedules-v1.yaml`` register theirs in :func:`default_registry`:
 
 ==========================  ======  ==============================================
@@ -18,6 +20,7 @@ kind                        owner   what its handler will do
 from datetime import timedelta
 
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.goals.checkpoints import goal_checkins
 from autonoetic.scheduling.jobs import prune_runs
 from autonoetic.scheduling.registry import JobContext, JobRegistry
 
@@ -38,4 +41,5 @@ def default_registry() -> JobRegistry:
     """Every handler the maintenance worker runs. Later modules add theirs here."""
     registry = JobRegistry()
     registry.register("job_runs_prune", prune_job_runs)
+    registry.register("goal_checkins", goal_checkins)
     return registry

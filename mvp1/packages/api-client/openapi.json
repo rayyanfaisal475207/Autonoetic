@@ -2437,7 +2437,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Evidence Id"
           },
           "goal_id": {
@@ -2455,7 +2454,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Milestone Id"
           },
           "planned_for": {
@@ -2471,8 +2469,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "report_source": {
             "anyOf": [
@@ -2482,8 +2479,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "reported_at": {
             "anyOf": [
@@ -2495,7 +2491,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Reported At"
           },
           "session_id": {
@@ -2508,7 +2503,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Session Id"
           },
           "status": {
@@ -2528,6 +2522,35 @@
         "title": "Checkpoint",
         "type": "object"
       },
+      "CheckpointOut": {
+        "properties": {
+          "checkpoint": {
+            "$ref": "#/components/schemas/Checkpoint"
+          },
+          "goal_title": {
+            "title": "Goal Title",
+            "type": "string"
+          },
+          "milestone_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Title"
+          }
+        },
+        "required": [
+          "checkpoint",
+          "goal_title",
+          "milestone_title"
+        ],
+        "title": "CheckpointOut",
+        "type": "object"
+      },
       "CheckpointReport": {
         "description": "The user's answer (REQ-4.13-12): done, partly, not done, skip.",
         "enum": [
@@ -2538,6 +2561,28 @@
         ],
         "title": "CheckpointReport",
         "type": "string"
+      },
+      "CheckpointReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "milestone_done": {
+            "default": false,
+            "title": "Milestone Done",
+            "type": "boolean"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckpointReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "CheckpointReportIn",
+        "type": "object"
       },
       "CheckpointSource": {
         "enum": [
@@ -5542,7 +5587,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Completion Condition"
           },
           "completion_condition_confirmed": {
@@ -5566,7 +5610,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Description"
           },
           "evidence_ids": {
@@ -5604,12 +5647,11 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Project Entity Id"
           },
           "row_version": {
             "default": 1,
-            "minimum": 1,
+            "minimum": 1.0,
             "title": "Row Version",
             "type": "integer"
           },
@@ -5627,7 +5669,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Target Date"
           },
           "title": {
@@ -5652,6 +5693,224 @@
         "title": "Goal",
         "type": "object"
       },
+      "GoalConfirmIn": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_completion_condition": {
+            "default": false,
+            "title": "Confirm Completion Condition",
+            "type": "boolean"
+          }
+        },
+        "title": "GoalConfirmIn",
+        "type": "object"
+      },
+      "GoalCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "completion_condition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Condition"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "goal_type": {
+            "$ref": "#/components/schemas/GoalType",
+            "default": "one_off"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/GoalPriority",
+            "default": "normal"
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Entity Id"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "GoalCreateIn",
+        "type": "object"
+      },
+      "GoalDetailOut": {
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/GoalHistoryOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneOut"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "milestones_done": {
+            "title": "Milestones Done",
+            "type": "integer"
+          },
+          "milestones_overdue": {
+            "title": "Milestones Overdue",
+            "type": "integer"
+          },
+          "milestones_total": {
+            "title": "Milestones Total",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "goal",
+          "overdue",
+          "milestones_total",
+          "milestones_done",
+          "milestones_overdue",
+          "milestones",
+          "evidence",
+          "history"
+        ],
+        "title": "GoalDetailOut",
+        "type": "object"
+      },
+      "GoalHistoryOut": {
+        "description": "One entry of the append-only history. ``before`` and ``after`` hold what changed; they\nare empty where the text came from a source the user has since deleted.",
+        "properties": {
+          "actor": {
+            "enum": [
+              "user",
+              "agent",
+              "provider_verified",
+              "system"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          }
+        },
+        "required": [
+          "id",
+          "event",
+          "milestone_id",
+          "before",
+          "after",
+          "actor",
+          "at"
+        ],
+        "title": "GoalHistoryOut",
+        "type": "object"
+      },
       "GoalMilestone": {
         "additionalProperties": false,
         "description": "``milestones``: one step of a goal (REQ-4.13-03).",
@@ -5667,7 +5926,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Completion Condition"
           },
           "depends_on": {
@@ -5693,7 +5951,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Due"
           },
           "due_precision": {
@@ -5711,7 +5968,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Estimate Hours"
           },
           "goal_id": {
@@ -5725,13 +5981,13 @@
             "type": "string"
           },
           "order_index": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Order Index",
             "type": "integer"
           },
           "row_version": {
             "default": 1,
-            "minimum": 1,
+            "minimum": 1.0,
             "title": "Row Version",
             "type": "integer"
           },
@@ -5747,8 +6003,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "title": {
             "maxLength": 200,
@@ -5784,6 +6039,72 @@
         "title": "GoalPriority",
         "type": "string"
       },
+      "GoalProposalOut": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceOut"
+          },
+          "proposal_id": {
+            "format": "uuid",
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "title",
+          "description",
+          "target_date",
+          "confidence",
+          "created_at",
+          "evidence"
+        ],
+        "title": "GoalProposalOut",
+        "type": "object"
+      },
       "GoalStatus": {
         "description": "REQ-4.13-01.",
         "enum": [
@@ -5797,6 +6118,55 @@
         "title": "GoalStatus",
         "type": "string"
       },
+      "GoalStatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "GoalStatusIn",
+        "type": "object"
+      },
+      "GoalSummaryOut": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "milestones_done": {
+            "title": "Milestones Done",
+            "type": "integer"
+          },
+          "milestones_overdue": {
+            "title": "Milestones Overdue",
+            "type": "integer"
+          },
+          "milestones_total": {
+            "title": "Milestones Total",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "goal",
+          "overdue",
+          "milestones_total",
+          "milestones_done",
+          "milestones_overdue"
+        ],
+        "title": "GoalSummaryOut",
+        "type": "object"
+      },
       "GoalType": {
         "enum": [
           "one_off",
@@ -5804,6 +6174,102 @@
         ],
         "title": "GoalType",
         "type": "string"
+      },
+      "GoalUpdateIn": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change. A new completion condition for an active goal takes effect\nat once with ``confirm_completion_condition``; without it the goal becomes ``changed``.",
+        "properties": {
+          "completion_condition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Condition"
+          },
+          "confirm_completion_condition": {
+            "default": false,
+            "title": "Confirm Completion Condition",
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "goal_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoalPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Entity Id"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "GoalUpdateIn",
+        "type": "object"
       },
       "GoogleCallbackIn": {
         "additionalProperties": false,
@@ -6849,6 +7315,97 @@
         "title": "Milestone",
         "type": "object"
       },
+      "MilestoneIn": {
+        "additionalProperties": false,
+        "properties": {
+          "completion_condition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Condition"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Depends On",
+            "type": "array"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "estimate_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Hours"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "title": "MilestoneIn",
+        "type": "object"
+      },
+      "MilestoneOut": {
+        "properties": {
+          "milestone": {
+            "$ref": "#/components/schemas/GoalMilestone"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "milestone",
+          "overdue"
+        ],
+        "title": "MilestoneOut",
+        "type": "object"
+      },
       "MilestoneStatus": {
         "enum": [
           "proposed",
@@ -6860,6 +7417,145 @@
         ],
         "title": "MilestoneStatus",
         "type": "string"
+      },
+      "MilestoneStatusIn": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "planned",
+                  "in_progress",
+                  "done",
+                  "skipped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "MilestoneStatusIn",
+        "type": "object"
+      },
+      "MilestoneUpdateIn": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change.",
+        "properties": {
+          "completion_condition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Condition"
+          },
+          "depends_on": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depends On"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "estimate_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Hours"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "MilestoneUpdateIn",
+        "type": "object"
+      },
+      "MilestonesAddedOut": {
+        "properties": {
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneOut"
+            },
+            "title": "Created",
+            "type": "array"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedMilestoneOut"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "created",
+          "rejected"
+        ],
+        "title": "MilestonesAddedOut",
+        "type": "object"
+      },
+      "MilestonesIn": {
+        "additionalProperties": false,
+        "properties": {
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneIn"
+            },
+            "maxItems": 100,
+            "title": "Milestones",
+            "type": "array"
+          }
+        },
+        "title": "MilestonesIn",
+        "type": "object"
       },
       "MissingAccess": {
         "additionalProperties": false,
@@ -7134,7 +7830,8 @@
           "kind": {
             "enum": [
               "suggestion",
-              "identity_review"
+              "identity_review",
+              "goal_checkin"
             ],
             "title": "Kind",
             "type": "string"
@@ -7150,7 +7847,10 @@
                 "type": "string"
               },
               {
-                "const": "identity_review",
+                "enum": [
+                  "identity_review",
+                  "goal_checkin"
+                ],
                 "type": "string"
               }
             ],
@@ -7542,6 +8242,187 @@
         ],
         "title": "ObservationType",
         "type": "string"
+      },
+      "OnboardingAnswersIn": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "goal_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Date"
+          },
+          "goal_done_when": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Done When"
+          },
+          "notification_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "minimal",
+                  "balanced",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notification Mode"
+          },
+          "quiet_hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuietHours"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "second_goal": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Goal"
+          },
+          "work_times": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorkTime"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Times"
+          }
+        },
+        "title": "OnboardingAnswersIn",
+        "type": "object"
+      },
+      "OnboardingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/OnboardingAnswersIn"
+          },
+          "skip": {
+            "default": false,
+            "title": "Skip",
+            "type": "boolean"
+          }
+        },
+        "title": "OnboardingIn",
+        "type": "object"
+      },
+      "OnboardingOut": {
+        "properties": {
+          "answered": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Answered",
+            "type": "array"
+          },
+          "goal_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Goal Ids",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "questions_version": {
+            "title": "Questions Version",
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "completed",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "status",
+          "questions_version",
+          "questions",
+          "answered",
+          "skipped",
+          "updated_at"
+        ],
+        "title": "OnboardingOut",
+        "type": "object"
       },
       "PathNodeOut": {
         "properties": {
@@ -8212,6 +9093,13 @@
             ],
             "title": "Preferred Format"
           },
+          "preferred_work_times": {
+            "items": {
+              "$ref": "#/components/schemas/WorkTime"
+            },
+            "title": "Preferred Work Times",
+            "type": "array"
+          },
           "quiet_hours": {
             "anyOf": [
               {
@@ -8238,7 +9126,8 @@
           "notification_mode",
           "quiet_hours",
           "critical_opt_in",
-          "language_prefs"
+          "language_prefs",
+          "preferred_work_times"
         ],
         "title": "ProfileOut",
         "type": "object"
@@ -8332,6 +9221,21 @@
             ],
             "title": "Preferred Format"
           },
+          "preferred_work_times": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorkTime"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Work Times"
+          },
           "quiet_hours": {
             "anyOf": [
               {
@@ -8416,6 +9320,126 @@
           "summary"
         ],
         "title": "ProjectState",
+        "type": "object"
+      },
+      "ProposalAcceptIn": {
+        "additionalProperties": false,
+        "description": "The user's edits, if any.",
+        "properties": {
+          "completion_condition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Condition"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ProposalAcceptIn",
+        "type": "object"
+      },
+      "QuestionOptionOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "QuestionOptionOut",
+        "type": "object"
+      },
+      "QuestionOut": {
+        "properties": {
+          "follows": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follows"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "skippable": {
+            "const": true,
+            "default": true,
+            "title": "Skippable",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "date",
+              "choice",
+              "multi_choice",
+              "time_range"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "text",
+          "options",
+          "follows"
+        ],
+        "title": "QuestionOut",
         "type": "object"
       },
       "QuestionReason": {
@@ -8520,6 +9544,66 @@
           "user_id"
         ],
         "title": "RegisterResponse",
+        "type": "object"
+      },
+      "RejectedMilestoneOut": {
+        "properties": {
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/RejectionReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "reasons"
+        ],
+        "title": "RejectedMilestoneOut",
+        "type": "object"
+      },
+      "Rejection": {
+        "description": "Why a milestone is refused. The first five are REQ-4.13-03's checks (the codes of the\ncontract's ``check_milestones``, plus the estimate, which the contract cannot hold).",
+        "enum": [
+          "DEPENDENCY_CYCLE",
+          "UNKNOWN_DEPENDENCY",
+          "OUTSIDE_GOAL_WINDOW",
+          "ESTIMATE_NOT_POSITIVE",
+          "DUPLICATE_TITLE",
+          "TITLE_MISSING",
+          "TITLE_TOO_LONG",
+          "ESTIMATE_TOO_LARGE",
+          "DEPENDS_ON_REJECTED",
+          "TOO_MANY_MILESTONES"
+        ],
+        "title": "Rejection",
+        "type": "string"
+      },
+      "RejectionReasonOut": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Rejection"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "RejectionReasonOut",
         "type": "object"
       },
       "RelationshipOut": {
@@ -10740,6 +11824,16 @@
         "title": "WhyNotSourceOut",
         "type": "object"
       },
+      "WorkTime": {
+        "description": "The user's stated work times, in their own time zone (planning reads them, M3-08).",
+        "enum": [
+          "morning",
+          "afternoon",
+          "evening"
+        ],
+        "title": "WorkTime",
+        "type": "string"
+      },
       "autonoetic__api__routes_identity__DecisionOut": {
         "properties": {
           "actor": {
@@ -10817,6 +11911,18 @@
               }
             ],
             "title": "Fact Version Id"
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Id"
           },
           "proposal_id": {
             "format": "uuid",
@@ -11832,6 +12938,123 @@
           }
         },
         "summary": "Ask"
+      }
+    },
+    "/api/v1/checkpoints": {
+      "get": {
+        "description": "Questions waiting for an answer, oldest first, or ``all``, newest first (up to 200).",
+        "operationId": "list_checkpoints_api_v1_checkpoints_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "goal_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckpointOut"
+                  },
+                  "title": "Response List Checkpoints Api V1 Checkpoints Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Checkpoints"
+      }
+    },
+    "/api/v1/checkpoints/{checkpoint_id}": {
+      "post": {
+        "description": "Answer done, partly, not done or skip (REQ-4.13-12). \"Done\" at a milestone's due date\nfinishes the milestone. 409 when already answered.",
+        "operationId": "report_checkpoint_api_v1_checkpoints__checkpoint_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "checkpoint_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Checkpoint Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckpointReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Checkpoint"
       }
     },
     "/api/v1/commitments": {
@@ -13984,6 +15207,602 @@
         "summary": "Undo Feedback"
       }
     },
+    "/api/v1/goals": {
+      "get": {
+        "description": "The user's goals: ``open`` (all but completed and abandoned, the default), ``all``, or\none status. Active first, then by due date.",
+        "operationId": "list_goals_api_v1_goals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/GoalStatus"
+                },
+                {
+                  "enum": [
+                    "open",
+                    "all"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "default": "open",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GoalSummaryOut"
+                  },
+                  "title": "Response List Goals Api V1 Goals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Goals"
+      },
+      "post": {
+        "description": "A new goal, as a draft: nothing is planned for it until the user confirms it.",
+        "operationId": "create_goal_api_v1_goals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Goal"
+      }
+    },
+    "/api/v1/goals/proposals": {
+      "get": {
+        "description": "Goals found in the user's sources and not decided yet, with the text they came from.",
+        "operationId": "list_goal_proposals_api_v1_goals_proposals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GoalProposalOut"
+                  },
+                  "title": "Response List Goal Proposals Api V1 Goals Proposals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Goal Proposals"
+      }
+    },
+    "/api/v1/goals/proposals/{proposal_id}/accept": {
+      "post": {
+        "description": "Make the proposal a draft goal, with the user's edits. A goal the user already has under\nthe same title gains the evidence instead. 409 when already decided.",
+        "operationId": "accept_goal_proposal_api_v1_goals_proposals__proposal_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ProposalAcceptIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Goal Proposal"
+      }
+    },
+    "/api/v1/goals/proposals/{proposal_id}/reject": {
+      "post": {
+        "description": "Not a goal of the user's; it is not offered again.",
+        "operationId": "reject_goal_proposal_api_v1_goals_proposals__proposal_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Goal Proposal"
+      }
+    },
+    "/api/v1/goals/{goal_id}": {
+      "delete": {
+        "description": "Remove a draft. 409 for any other goal: abandon it instead, and its history is kept.",
+        "operationId": "delete_goal_api_v1_goals__goal_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Goal"
+      },
+      "get": {
+        "description": "The goal, its milestones, its evidence and its history (the latest 200 changes).",
+        "operationId": "get_goal_api_v1_goals__goal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Goal"
+      },
+      "put": {
+        "operationId": "update_goal_api_v1_goals__goal_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Goal"
+      }
+    },
+    "/api/v1/goals/{goal_id}/confirm": {
+      "post": {
+        "description": "The user confirms a draft or changed goal and its completion condition; it becomes\nactive (REQ-4.13-02). 409 without a completion condition, or without\n``confirm_completion_condition``.",
+        "operationId": "confirm_goal_api_v1_goals__goal_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GoalConfirmIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Goal"
+      }
+    },
+    "/api/v1/goals/{goal_id}/milestones": {
+      "get": {
+        "description": "In order, without removed ones.",
+        "operationId": "list_milestones_api_v1_goals__goal_id__milestones_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MilestoneOut"
+                  },
+                  "title": "Response List Milestones Api V1 Goals  Goal Id  Milestones Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Milestones"
+      },
+      "post": {
+        "description": "Add milestones. The valid ones are created; each invalid one comes back in ``rejected``\nwith its reasons: a dependency cycle, an unknown dependency, a date outside the goal's\ndates, an estimate that is not positive, a duplicate title (REQ-4.13-03).",
+        "operationId": "add_milestones_api_v1_goals__goal_id__milestones_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestonesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestonesAddedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Milestones"
+      }
+    },
+    "/api/v1/goals/{goal_id}/status": {
+      "post": {
+        "description": "Pause, resume, complete, mark changed or abandon (409 for a move the lifecycle does not\nallow).",
+        "operationId": "change_goal_status_api_v1_goals__goal_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Goal Status"
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -14139,7 +15958,7 @@
     },
     "/api/v1/memory/confirmations/{proposal_id}/confirm": {
       "post": {
-        "description": "The user confirms an item: a claim becomes a ``user_confirmed`` fact version.",
+        "description": "The user confirms an item: a claim becomes a ``user_confirmed`` fact version, a goal a\ndraft goal (``goal_id``).",
         "operationId": "confirm_proposal_api_v1_memory_confirmations__proposal_id__confirm_post",
         "parameters": [
           {
@@ -14631,6 +16450,245 @@
         "summary": "Unpin Fact"
       }
     },
+    "/api/v1/milestones/{milestone_id}": {
+      "delete": {
+        "description": "Remove a milestone from its goal. Milestones that depended on it no longer do.",
+        "operationId": "delete_milestone_api_v1_milestones__milestone_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Milestone"
+      },
+      "put": {
+        "description": "Change a milestone; checked like a new one (422 with the reason).",
+        "operationId": "update_milestone_api_v1_milestones__milestone_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestoneUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Milestone"
+      }
+    },
+    "/api/v1/milestones/{milestone_id}/confirm": {
+      "post": {
+        "description": "The user confirms a milestone the Planning Agent proposed (REQ-4.13-03).",
+        "operationId": "confirm_milestone_api_v1_milestones__milestone_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Milestone"
+      }
+    },
+    "/api/v1/milestones/{milestone_id}/status": {
+      "post": {
+        "description": "Start, finish, skip or reopen a milestone.",
+        "operationId": "change_milestone_status_api_v1_milestones__milestone_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestoneStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Milestone Status"
+      }
+    },
     "/api/v1/notifications": {
       "get": {
         "description": "The insight feed, newest first (at most 50), and the unread count.",
@@ -14723,6 +16781,61 @@
           }
         },
         "summary": "Read Notification"
+      }
+    },
+    "/api/v1/onboarding": {
+      "get": {
+        "operationId": "get_onboarding_api_v1_onboarding_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Onboarding"
+      },
+      "post": {
+        "description": "Answer or skip. May be taken again; a goal the user already has is not added twice.",
+        "operationId": "submit_onboarding_api_v1_onboarding_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Onboarding"
       }
     },
     "/api/v1/profile": {

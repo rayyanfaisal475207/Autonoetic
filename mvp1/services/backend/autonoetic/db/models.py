@@ -61,6 +61,8 @@ class UserProfile(Base):
     quiet_hours: Mapped[dict[str, Any]]
     critical_opt_in: Mapped[bool] = mapped_column(Boolean)
     language_prefs: Mapped[list[str]] = mapped_column(JSONB)
+    # morning, afternoon, evening: the user's stated work times (migration 0039)
+    preferred_work_times: Mapped[list[str]] = mapped_column(JSONB, default=list)
     row_version: Mapped[int] = mapped_column(Integer)
 
 
@@ -1470,3 +1472,118 @@ class SchedulerHeartbeat(Base):
     version: Mapped[str] = mapped_column(Text)
     config_version: Mapped[str] = mapped_column(Text)
     last_error: Mapped[str | None] = mapped_column(Text, default=None)
+
+
+# --- Goals, milestones, checkpoints and onboarding (migration 0039, MVP3 M3-05) -------------------
+
+
+class GoalRow(Base):
+    """A user's goal (REQ-4.13-01, -02); the API returns it as the ``Goal`` contract."""
+
+    __tablename__ = "goals"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text, default=None)
+    goal_type: Mapped[str] = mapped_column(Text, default="one_off")
+    status: Mapped[str] = mapped_column(Text)
+    target_date: Mapped[date | None] = mapped_column(Date, default=None)
+    completion_condition: Mapped[str | None] = mapped_column(Text, default=None)
+    completion_condition_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    project_entity_id: Mapped[UUID | None] = mapped_column(default=None)
+    priority: Mapped[str] = mapped_column(Text, default="normal")
+    origin: Mapped[str] = mapped_column(Text)  # user | onboarding | extraction_confirmed
+    user_stated: Mapped[bool] = mapped_column(Boolean)
+    proposal_id: Mapped[UUID | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class GoalEvidence(Base):
+    __tablename__ = "goal_evidence"
+
+    goal_id: Mapped[UUID] = mapped_column(primary_key=True)
+    evidence_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+
+
+class GoalEvent(Base):
+    """One entry of a goal's append-only history."""
+
+    __tablename__ = "goal_events"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
+    user_id: Mapped[UUID]
+    goal_id: Mapped[UUID]
+    milestone_id: Mapped[UUID | None] = mapped_column(default=None)
+    event: Mapped[str] = mapped_column(Text)
+    before: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    after: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    actor: Mapped[str] = mapped_column(Text)  # user | agent | provider_verified | system
+    evidence_id: Mapped[UUID | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+
+
+class MilestoneRow(Base):
+    """A step of a goal (REQ-4.13-03); the ``GoalMilestone`` contract."""
+
+    __tablename__ = "milestones"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    goal_id: Mapped[UUID]
+    order_index: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(Text)
+    due_at: Mapped[datetime | None] = mapped_column(default=None)
+    due_date: Mapped[date | None] = mapped_column(Date, default=None)
+    due_precision: Mapped[str] = mapped_column(Text, default="none")
+    estimate_hours: Mapped[float | None] = mapped_column(Float, default=None)
+    completion_condition: Mapped[str | None] = mapped_column(Text, default=None)
+    depends_on: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    status: Mapped[str] = mapped_column(Text)
+    status_actor: Mapped[str | None] = mapped_column(Text, default=None)
+    status_changed_at: Mapped[datetime]
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class CheckpointRow(Base):
+    """A progress question and its answer (REQ-4.13-12); the ``Checkpoint`` contract."""
+
+    __tablename__ = "checkpoints"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    goal_id: Mapped[UUID]
+    milestone_id: Mapped[UUID | None] = mapped_column(default=None)
+    session_id: Mapped[UUID | None] = mapped_column(default=None)
+    trigger: Mapped[str] = mapped_column(Text)  # session_end | milestone_due
+    due_key: Mapped[str | None] = mapped_column(Text, default=None)
+    planned_for: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text, default="pending")
+    report: Mapped[str | None] = mapped_column(Text, default=None)
+    report_source: Mapped[str | None] = mapped_column(Text, default=None)
+    reported_at: Mapped[datetime | None] = mapped_column(default=None)
+    evidence_id: Mapped[UUID | None] = mapped_column(default=None)
+    source_item_id: Mapped[UUID | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class OnboardingInterview(Base):
+    """Whether the interview was answered or skipped (REQ-4.13-04), without its answers."""
+
+    __tablename__ = "onboarding_interviews"
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    status: Mapped[str] = mapped_column(Text)  # completed | skipped
+    questions: Mapped[str] = mapped_column(Text)  # the question set's version
+    answered: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    skipped: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    first_taken_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)

@@ -24,6 +24,7 @@ const PROFILE: Profile = {
   quiet_hours: null,
   critical_opt_in: false,
   language_prefs: ["en"],
+  preferred_work_times: [],
 };
 
 describe("ProfileForm", () => {

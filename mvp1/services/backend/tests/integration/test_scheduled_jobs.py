@@ -64,7 +64,7 @@ CONFIG = load_config()
 KARACHI = "Asia/Karachi"  # make_tenant's zone, UTC+5 and no DST
 NEW_YORK = "America/New_York"  # DST from 2026-03-08 02:00 local
 PER_USER = {"weekly_planning", "daily_check", "nightly_features", "notification_reconcile"}
-PER_USER |= {"daily_briefing", "job_runs_prune"}
+PER_USER |= {"daily_briefing", "job_runs_prune", "goal_checkins"}
 
 
 def utc(*parts: int) -> datetime:

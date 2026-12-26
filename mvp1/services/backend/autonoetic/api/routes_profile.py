@@ -21,6 +21,7 @@ from autonoetic.api.deps import AuthDep, ClockDep, EngineDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import AppSession, User, UserProfile
+from autonoetic.goals.onboarding import WorkTime
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.scheduling.jobs import realign_user
 
@@ -56,6 +57,8 @@ class ProfileOut(BaseModel):
     quiet_hours: QuietHours | None
     critical_opt_in: bool
     language_prefs: list[str]
+    # The user's stated work times, from the onboarding interview or this profile (REQ-4.13-04).
+    preferred_work_times: list[WorkTime]
 
 
 class ProfileUpdate(BaseModel):
@@ -71,6 +74,7 @@ class ProfileUpdate(BaseModel):
     quiet_hours: QuietHours | None = None
     critical_opt_in: bool | None = None
     language_prefs: Annotated[list[str], Field(min_length=1, max_length=4)] | None = None
+    preferred_work_times: Annotated[list[WorkTime], Field(max_length=3)] | None = None
 
     @field_validator("timezone")
     @classmethod
@@ -89,6 +93,13 @@ class ProfileUpdate(BaseModel):
         if value is not None and not set(value) <= LANGUAGES:
             raise ValueError(f"supported languages: {sorted(LANGUAGES)}")
         return value
+
+    @field_validator("preferred_work_times")
+    @classmethod
+    def _work_times(cls, value: list[WorkTime] | None) -> list[WorkTime]:
+        if value is None:
+            raise ValueError("send an empty list for no preference")
+        return [w for w in WorkTime if w in value]
 
 
 class SessionOut(BaseModel):
@@ -113,6 +124,7 @@ def _profile_out(user: User, profile: UserProfile) -> ProfileOut:
         quiet_hours=QuietHours(**quiet) if quiet else None,
         critical_opt_in=profile.critical_opt_in,
         language_prefs=list(profile.language_prefs),
+        preferred_work_times=[WorkTime(w) for w in profile.preferred_work_times],
     )
 
 

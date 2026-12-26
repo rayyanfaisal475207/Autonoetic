@@ -152,6 +152,7 @@ def test_the_configuration_has_the_schedules_m3_01_lists() -> None:
         "daily_briefing",
         "github_reconcile",
         "job_runs_prune",
+        "goal_checkins",
     }
     weekly = config.spec("weekly_planning").recurrence
     assert (weekly.kind, weekly.weekday, weekly.local_time) == ("weekly", 7, time(18, 0))
@@ -182,8 +183,8 @@ def test_a_bad_value_is_refused(change: tuple[str, str], message: str) -> None:
 # --- Registry ----------------------------------------------------------------------------------
 
 
-def test_the_default_registry_has_this_modules_handler_only() -> None:
-    assert default_registry().kinds() == frozenset({"job_runs_prune"})
+def test_the_default_registry_has_the_handlers_built_so_far() -> None:
+    assert default_registry().kinds() == frozenset({"job_runs_prune", "goal_checkins"})
 
 
 def test_a_kind_has_one_handler() -> None:

@@ -22,6 +22,7 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Notification, Snooze, SourceItem
+from autonoetic.goals.store import CHECKIN_KIND
 from autonoetic.notifications.service import (
     active_snoozes,
     cited_items,
@@ -38,8 +39,10 @@ router = APIRouter(prefix="/api/v1")
 NeedType = Literal["meeting_prep_due", "deadline_at_risk", "commitment_due"]
 # Identity review items (MVP2 1, REQ-4.8-05) are feed items too, so they count toward
 # the insight budget; their text names nobody.
-FeedKind = Literal["suggestion", "identity_review"]
-FeedNeedType = NeedType | Literal["identity_review"]
+# Goal check-ins (MVP3 M3-05, REQ-4.13-13) say that a goal's or milestone's date has passed;
+# their topic is "goal:<goal or milestone ID>".
+FeedKind = Literal["suggestion", "identity_review", "goal_checkin"]
+FeedNeedType = NeedType | Literal["identity_review", "goal_checkin"]
 
 
 class CitedItemOut(BaseModel):
@@ -198,7 +201,7 @@ def create_snooze(
                 item = None
             if item is None:  # RLS: another user's item is not found either
                 raise ProblemError(404, ErrorCode.NOT_FOUND, "no such item")
-        if body.scope == "need_type" and body.target not in RULES:
+        if body.scope == "need_type" and body.target not in (*RULES, CHECKIN_KIND):
             raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "unknown need type")
         row = snooze(
             session,
