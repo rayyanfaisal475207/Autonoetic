@@ -32,7 +32,8 @@ DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 MVP1_WORLDS = ("dev-01", "dev-02", "val-01")
 # mvp2/README.md §5.1: the new MVP 2 worlds keep the MVP 1 plan, in English only.
 MVP2_WORLDS = ("dev-03", "val-02")
-WORLDS = MVP1_WORLDS + MVP2_WORLDS
+MVP3_WORLDS = ("val-03", "val-04")  # M3-D1: the same plan, English only
+WORLDS = MVP1_WORLDS + MVP2_WORLDS + MVP3_WORLDS
 # Per world: (logical documents, files including versions, minimum extraction gold spans).
 PLAN = {
     "dev-01": (24, 33, 218),
@@ -40,6 +41,8 @@ PLAN = {
     "val-01": (24, 31, 167),
     "dev-03": (25, 32, 157),
     "val-02": (24, 31, 126),
+    "val-03": (25, 32, 150),
+    "val-04": (24, 31, 130),
 }
 CASE_FAMILIES = {
     "single_document": 6,
@@ -86,9 +89,10 @@ def test_split_manifest_is_valid() -> None:
         yaml.safe_load((DATASETS / "split-manifest.yaml").read_text(encoding="utf-8"))
     )
     ids = {w.world_id: w for w in manifest.worlds}
-    assert len(ids) == 8
+    assert len(ids) == 10
     assert {w for w, e in ids.items() if e.built_for == "MVP 1"} == set(MVP1_WORLDS)
-    assert {w for w, e in ids.items() if e.built_for == "MVP 2-3"} == {"dev-03", "val-02"}
+    assert {w for w, e in ids.items() if e.built_for == "MVP 2-3"} == set(MVP2_WORLDS)
+    assert {w for w, e in ids.items() if e.built_for == "MVP 3"} == set(MVP3_WORLDS)
     assert all(ids[w].status == "generated" for w in WORLDS)
     assert all(ids[f"test-0{i}"].status == "custodian_only" for i in (1, 2, 3))
 

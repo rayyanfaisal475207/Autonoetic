@@ -1,0 +1,32 @@
+# DEV-01 Google Tasks (Tasks API v1; dates only). "Home" is not selected.
+connect_at: "2026-03-02T10:00:00+05:00"
+lists:
+  - {key: my-tasks, title: "My Tasks", selected: true}
+  - {key: semester, title: "Semester 8", selected: true}
+  - {key: home, title: "Home", selected: false}
+tasks:
+  - {key: t-chapter, list: semester, title: "Literature review chapter to the supervisor", due: 2026-03-13, created_at: "2026-03-03T12:40:00+05:00", goal: fyp-defence, milestone: ms-chapter, commitment: hira-chapter}
+  - {key: t-lab3, list: semester, title: "Security lab report 3", due: 2026-02-25, created_at: "2026-02-10T21:00:00+05:00", goal: cgpa, fact: cs405-lab3-due}
+  - {key: t-qa2, list: semester, title: "Software quality assignment 2", due: 2026-03-08, created_at: "2026-02-19T18:00:00+05:00", goal: cgpa, fact: cs403-a2-due}
+  - {key: t-essay, list: semester, title: "Reflective essay for the writing class", due: 2026-03-12, created_at: "2026-02-21T09:00:00+05:00"}
+  - {key: t-nda, list: my-tasks, title: "Return the signed NDA", due: 2026-03-11, created_at: "2026-02-27T15:30:00+05:00", commitment: hira-nda}
+  - {key: t-ml2, list: semester, title: "Machine learning assignment 2", due: 2026-03-27, created_at: "2026-03-16T09:00:00+05:00", goal: cgpa, milestone: ms-a2, fact: cs401-a2-due}
+  - {key: t-problems, list: my-tasks, title: "Problem statements for the Code Sprint", due: 2026-03-25, created_at: "2026-03-04T21:20:00+05:00", commitment: hira-problems}
+  - {key: t-demo-data, list: semester, title: "Load the demo data", due: 2026-04-06, created_at: "2026-03-16T20:10:00+05:00", goal: fyp-defence, milestone: ms-demo-ready, commitment: hira-demo-data}
+  - {key: t-room, list: semester, title: "Book the seminar room for the demo", created_at: "2026-01-22T22:20:00+05:00", goal: fyp-defence, commitment: book-demo-room}
+  - {key: t-poster, list: semester, title: "Poster for the open day", notes: "Use the department template", due: 2026-04-20, created_at: "2026-03-20T18:00:00+05:00", goal: fyp-defence}
+  - {key: t-domain, list: my-tasks, title: "Pick a domain name for the portfolio", created_at: "2026-03-14T20:10:00+05:00", goal: portfolio-site}
+  - {key: t-slides, list: semester, title: "Demo slides", due: 2026-04-04, created_at: "2026-03-17T11:05:00+05:00", goal: fyp-defence, milestone: ms-demo-ready, commitment: hira-demo-slides}
+  - {key: t-groceries, list: home, title: "Groceries for the weekend", due: 2026-03-14, created_at: "2026-03-12T18:00:00+05:00"}
+changes:
+  - {at: "2026-03-08T21:40:00+05:00", task: t-qa2, op: complete}
+  - {at: "2026-03-11T16:10:00+05:00", task: t-nda, op: complete}
+  - {at: "2026-03-12T07:40:00+05:00", task: t-essay, op: complete}
+  - {at: "2026-03-13T15:42:00+05:00", task: t-chapter, op: complete}
+  - {at: "2026-03-14T19:00:00+05:00", task: t-groceries, op: complete}
+  - {at: "2026-03-18T14:30:00+05:00", task: t-room, op: complete}
+  - {at: "2026-03-25T22:10:00+05:00", task: t-problems, op: complete}
+  - {at: "2026-03-27T23:22:00+05:00", task: t-ml2, op: complete}
+  - {at: "2026-04-01T18:00:00+05:00", task: t-poster, op: due, due: 2026-04-27}
+  - {at: "2026-04-03T22:00:00+05:00", task: t-slides, op: complete}
+  - {at: "2026-04-15T10:00:00+05:00", task: t-domain, op: delete}

@@ -27,7 +27,8 @@ from autonoetic_worldgen.derive import transcript_gold
 from autonoetic_worldgen.gold_sets import _ever_visible
 from autonoetic_worldgen.meetings import World
 
-NEW_WORLDS = ("dev-03", "val-02")  # built in MVP 2 (DS4); the others had MVP 1's DS2 gold
+# Built after MVP 1 (DS4, and M3-19's two validation worlds); the others had MVP 1's DS2 gold.
+NEW_WORLDS = ("dev-03", "val-02", "val-03", "val-04")
 EMAIL_SPAN_TARGETS = {"existing": 60, "new": 130}  # §5.6 DS2 extension
 COUNTED_KINDS = (GoldSpanKind.CLAIM, GoldSpanKind.COMMITMENT, GoldSpanKind.DATE)
 TRANSCRIPTS = "mvp2/email_transcripts"

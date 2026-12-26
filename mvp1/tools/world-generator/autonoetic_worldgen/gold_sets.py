@@ -16,15 +16,16 @@ world package (a span quoted at its offsets, an email header, a calendar attende
   facts whose value changed or disappeared;
 * **longitudinal** (DS6d, E09): facts learned in an earlier weekly session and asked about at
   least two sessions later, never repeated in between;
-* **rerank** (DS6e, E15): the same question asked before and after a fact changed, with the
-  graded relevance of every item then.
+* **rerank** (DS6e, E15): the same question asked before and after a fact or its sources
+  changed, with the graded relevance of every item then. In half the pairs an item of the first
+  answer still states the current value (``kind: held``), so feedback has something to promote.
 """
 
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from itertools import combinations
+from itertools import combinations, pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -56,6 +57,10 @@ LONGITUDINAL = 12  # §5.6: 60 cases across five worlds
 SESSION = timedelta(days=7)  # a simulated session is one week of the world
 LONGITUDINAL_GAP = 2  # asked at least two sessions after it was learned
 RERANK_PAIRS = 10  # §5.6: 50 pairs across five worlds
+# At least this many pairs have a first-answer item that still states the current value, and at
+# least this many don't (E15, team decision of 2026-12-26; mvp3/decisions/M3-23.md §2).
+RERANK_HELD = 5
+RERANK_EACH_MIN = 3
 RELATION_PREDICATES = {Predicate.SUPERVISED_BY, Predicate.WORKS_ON, Predicate.MEMBER_OF}
 GOLD_FILES = ("identity", "relations", "conflicts", "forgetting", "longitudinal", "rerank")
 
@@ -800,17 +805,22 @@ def _item_id(state: Mvp2State, source: str) -> str:
     return source
 
 
-def _ranked(world: World, state: Mvp2State, fact_id: str, at: datetime) -> list[dict[str, Any]]:
-    resolution = state.resolve(fact_id, at)
-    fact = state.bundle.fact(fact_id)
-    top = {s for _, src in resolution.current for s in src}
-    stating: dict[str, int] = {}
-    for statement in fact.statements:
+def _grades(state: Mvp2State, fact_id: str, at: datetime) -> dict[str, int]:
+    """Every readable item that states the fact: 2 for the current value, else 1."""
+    top = {s for _, src in state.resolve(fact_id, at).current for s in src}
+    grades: dict[str, int] = {}
+    for statement in state.bundle.fact(fact_id).statements:
         for source in statement.stated_in:
             if source.startswith("calendar:"):
                 continue
             if state.known(source, at).state != "absent":
-                stating[source] = 2 if source in top else 1
+                grades[source] = 2 if source in top else 1
+    return grades
+
+
+def _ranked(world: World, state: Mvp2State, fact_id: str, at: datetime) -> list[dict[str, Any]]:
+    fact = state.bundle.fact(fact_id)
+    stating = _grades(state, fact_id, at)
     items = []
     for source, relevance in sorted(stating.items()):
         items.append(
@@ -842,37 +852,119 @@ def _decided_by_an_item(state: Mvp2State, fact_id: str, at: datetime) -> bool:
     )
 
 
-def rerank(world: World, state: Mvp2State) -> list[dict[str, Any]]:
-    candidates: list[tuple[str, datetime, datetime, Resolution, Resolution]] = []
+@dataclass(frozen=True)
+class _Pair:
+    """One question at two moments. ``held``: items that state the current value at both."""
+
+    fact_id: str
+    earlier: datetime
+    later: datetime
+    old: Resolution
+    new: Resolution
+    held: tuple[str, ...] = ()
+    order: int = 0  # held pairs: a contradiction first, then a change, then a restatement
+
+
+def _between(state: Mvp2State, start: datetime, change: datetime) -> datetime:
+    """A moment to ask in the state that starts at ``start`` and ends at ``change``."""
+    asked = _ask_after(state, start)
+    return start if asked >= change else asked
+
+
+def _changed_pairs(state: Mvp2State) -> list[_Pair]:
+    """The fact's value changed: nothing the first answer cited is current any more, unless an
+    outranked item already stated the new value."""
+    found: list[_Pair] = []
     for fact in state.bundle.ledger.facts:
         values = _known_values(state.history(fact.fact_id))
         if len(values) < 2 or values[-1][1].correction is not None:
             continue  # a correction is the user's own: no item states the current value
         (before, old), (after, new) = values[-2], values[-1]
-        later = _ask_after(state, after)
-        earlier = _ask_after(state, before)
-        if earlier >= after:
-            earlier = before
+        earlier, later = _between(state, before, after), _ask_after(state, after)
         if not all(_decided_by_an_item(state, fact.fact_id, at) for at in (earlier, later)):
             continue  # ranked items leave the calendar out, so a calendar-only side has none
-        candidates.append((fact.fact_id, earlier, later, old, new))
+        found.append(_Pair(fact.fact_id, earlier, later, old, new))
+    return found
+
+
+def _held_pairs(state: Mvp2State) -> list[_Pair]:
+    """The sources changed around an item of the first answer that still states the current
+    value: a contradicting item arrived, the value moved to what an outranked item already
+    said, or the value was restated or lost another source. A "relevant" rating of that item
+    is what lifts it in the second answer (team decision of 2026-12-26, E15). One pair per
+    fact, the most telling change."""
+    found: list[_Pair] = []
+    for fact in state.bundle.ledger.facts:
+        if any(
+            source.startswith("gmail:") and not _ever_visible(state, source)
+            for statement in fact.statements
+            for source in statement.stated_in
+        ):
+            continue
+        history = state.history(fact.fact_id)
+        best: _Pair | None = None
+        for (before, old), (after, new) in pairwise(history):
+            if None in (old.display, new.display) or old.correction or new.correction:
+                continue
+            earlier, later = _between(state, before, after), _ask_after(state, after)
+            first, second = (
+                _grades(state, fact.fact_id, earlier),
+                _grades(state, fact.fact_id, later),
+            )
+            held = tuple(sorted(s for s, g in second.items() if g == 2 and first.get(s)))
+            if not held or first == second:
+                continue
+            arrived = {s for s, g in second.items() if g == 1 and s not in first}
+            if any(s in arrived for _, sources in new.outranked for s in sources):
+                order = 0
+            elif not _same_resolved(old, new):
+                order = 1
+            else:
+                order = 2
+            if best is None or order < best.order:  # the first such change
+                best = _Pair(fact.fact_id, earlier, later, old, new, held, order)
+        if best is not None:
+            found.append(best)
+    return found
+
+
+def rerank(world: World, state: Mvp2State) -> list[dict[str, Any]]:
+    """Half the pairs hold an item of the first answer (so feedback can promote it), the rest
+    are changed values (so feedback can only demote); either fills in for the other."""
     seeded = Seeded(world.bundle.world.seed)
-    seeded.rng("rerank").shuffle(candidates)
+    changed, held = _changed_pairs(state), _held_pairs(state)
+    seeded.rng("rerank").shuffle(changed)
+    seeded.rng("rerank-held").shuffle(held)
+    held.sort(key=lambda p: p.order)
+    chosen = held[:RERANK_HELD]
+    used = {p.fact_id for p in chosen}
+    for pair in [*changed, *held[RERANK_HELD:]]:
+        if len(chosen) == RERANK_PAIRS:
+            break
+        if pair.fact_id not in used:
+            used.add(pair.fact_id)
+            chosen.append(pair)
     rows: list[dict[str, Any]] = []
-    for fact_id, earlier, later, old, new in candidates[:RERANK_PAIRS]:
+    for pair in chosen:
+        first = _ranked(world, state, pair.fact_id, pair.earlier)
+        second = _ranked(world, state, pair.fact_id, pair.later)
+        shown = {i["item_id"] for i in first if i["relevance"] >= 1}
+        still = [i["item_id"] for i in second if i["relevance"] == 2 and i["item_id"] in shown]
         rows.append(
             {
-                "fact_id": fact_id,
-                "query": question(state, fact_id),
+                "fact_id": pair.fact_id,
+                "query": question(state, pair.fact_id),
+                "kind": "held" if still else "changed",
+                "held_items": still,
                 "first": {
-                    "at": earlier.isoformat(),
-                    "answer": old.display,
-                    "items": _ranked(world, state, fact_id, earlier),
+                    "at": pair.earlier.isoformat(),
+                    "answer": pair.old.display,
+                    "items": first,
                 },
                 "second": {
-                    "at": later.isoformat(),
-                    "answer": new.display,
-                    "items": _ranked(world, state, fact_id, later),
+                    "at": pair.later.isoformat(),
+                    "answer": pair.new.display,
+                    "items": second,
                 },
             }
         )
@@ -1058,6 +1150,10 @@ def check_gold(world: World, gold: GoldSets, answers: set[str]) -> list[str]:
     for row in gold.forgetting + gold.longitudinal:
         if row["expected_behaviour"] == "answer" and not (row["gold_answer"] and row["evidence"]):
             problems.append(f"{row['case_id']}: an answer needs a value and evidence")
+    for kind in ("held", "changed"):
+        count = sum(r["kind"] == kind for r in gold.rerank)
+        if count < RERANK_EACH_MIN:
+            problems.append(f"rerank gold: {count} {kind} pairs, expected {RERANK_EACH_MIN}")
     for row in gold.rerank:
         for side in ("first", "second"):
             if not any(i["relevance"] == 2 for i in row[side]["items"]):

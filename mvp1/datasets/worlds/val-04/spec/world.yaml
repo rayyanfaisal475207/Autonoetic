@@ -1,0 +1,15 @@
+# VAL-04 — validation world for MVP 3 (mvp3/WORK_PLAN.md M3-D1). English only. Fictional only; no
+# people or names shared with the other worlds.
+world_id: val-04
+partition: validation
+title: "Secondary-school teacher running a coding club and a school trip (autumn half of the year)"
+persona_archetype: "Computing teacher and head of year: exam marking, a robotics team, a school trip, a curriculum rewrite and a volunteer-run timetable tool"
+timezone: Australia/Sydney
+window_start: 2026-02-01
+window_end: 2026-07-31
+seed: 705
+persona_seed:
+  source: hand_written
+  reference: "Autonoetic VAL-04 persona, authored for this project"
+  licence: "CC0-1.0 (authored for this project; no third-party persona data)"
+fictional_domains: [wattlebrook.example.edu, coastlodge.example.com, robocup-schools.example.org]

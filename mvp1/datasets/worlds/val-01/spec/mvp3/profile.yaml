@@ -1,0 +1,153 @@
+# VAL-01 goals, quiet hours and notification modes (M3-19). Asia/Karachi: +05:00 all year.
+app_since: "2026-02-20T10:00:00+05:00"
+quiet_hours: {start: "01:00", end: "08:00"}  # writes at night
+planning_hours:
+  - {days: [mon, tue, wed, thu], start: "20:00", end: "23:00"}
+  - {days: [fri], start: "10:00", end: "13:00"}
+  - {days: [sat], start: "15:00", end: "18:00"}
+modes:
+  - {at: "2026-02-20T10:00:00+05:00", mode: balanced}
+  - {at: "2026-04-18T09:00:00+05:00", mode: minimal}  # camera-ready week
+  - {at: "2026-04-25T09:00:00+05:00", mode: balanced}
+mutes:
+  - {at: "2026-04-03T12:00:00+05:00", topic: summer-school, until: "2026-04-17T12:00:00+05:00"}
+
+goals:
+  - goal_id: thesis-defence
+    title: "Submit and defend the MS thesis"
+    project: thesis
+    priority: high
+    origin: onboarding
+    completion_condition: "The thesis is submitted and the committee has passed the defence"
+    target_date: 2026-06-19
+    created_at: "2026-02-20T10:10:00+05:00"
+    confirmed_at: "2026-02-20T10:20:00+05:00"
+    links:
+      events: [committee-meeting, lab-meeting]
+      threads: [chapter4, ethics-amendment, annotation-batch]
+      files: [annotation-tracker]
+    milestones:
+      - milestone_id: ms-data-collection
+        title: "Data collection complete"
+        due: 2026-03-27
+        estimate_hours: 14
+        completion_condition: "All six annotation batches are checked"
+        reports:
+          - {at: "2026-03-13T12:30:00+05:00", report: partly, remaining_hours: 12}
+        done_at: "2026-03-27T22:00:00+05:00"
+      - milestone_id: ms-chapter4
+        title: "Chapter 4 with the supervisor"
+        due: 2026-04-10
+        estimate_hours: 20
+        depends_on: [ms-data-collection]
+        reports:
+          - {at: "2026-04-04T14:00:00+05:00", report: partly, remaining_hours: 10}
+        done_at: "2026-04-10T15:20:00+05:00"
+      - milestone_id: ms-committee-slides
+        title: "Committee slides ready"
+        due: 2026-04-14
+        estimate_hours: 10
+        done_at: "2026-04-14T22:30:00+05:00"
+      - milestone_id: ms-ch5-outline
+        title: "Chapter 5 outline sent"
+        due: 2026-04-24
+        estimate_hours: 5
+        depends_on: [ms-chapter4]
+      - milestone_id: ms-full-thesis
+        title: "Complete draft ready for the format check"
+        due: 2026-06-05
+        estimate_hours: 50
+        depends_on: [ms-ch5-outline]
+
+  - goal_id: paper
+    title: "Get the workshop paper accepted"
+    project: paper
+    origin: onboarding
+    completion_condition: "The acceptance notice arrives"
+    target_date: 2026-04-01
+    created_at: "2026-02-20T10:12:00+05:00"
+    confirmed_at: "2026-02-20T10:22:00+05:00"
+    changes:
+      - {at: "2026-03-28T10:00:00+05:00", status: completed, reason: "the paper is accepted"}
+    milestones:
+      - milestone_id: ms-paper-draft
+        title: "Final draft uploaded"
+        due: 2026-03-14
+        estimate_hours: 18
+        done_at: "2026-03-13T23:30:00+05:00"
+
+  - goal_id: ta-grading
+    title: "Finish the grading on time"
+    project: cs201
+    origin: onboarding
+    completion_condition: "Every graded script is returned before its deadline"
+    target_date: 2026-06-12
+    created_at: "2026-02-20T10:14:00+05:00"
+    confirmed_at: "2026-02-20T10:24:00+05:00"
+    links: {events: [cs201-tutorial], threads: [midterm-marking], files: [grading-sheet]}
+    milestones:
+      - milestone_id: ms-a2-grading
+        title: "Second assignment graded"
+        due: 2026-03-06
+        due_changes:
+          - {at: "2026-03-03T10:20:00+05:00", due: 2026-03-09}
+        estimate_hours: 8
+        done_at: "2026-03-09T15:30:00+05:00"
+      - milestone_id: ms-midterm-marks
+        title: "Midterm scripts marked"
+        due: 2026-04-03
+        estimate_hours: 30
+        reports:
+          - {at: "2026-04-02T17:30:00+05:00", report: partly, remaining_hours: 26}
+        done_at: "2026-04-06T13:00:00+05:00"
+
+  - goal_id: phd-apps
+    title: "Apply to PhD programmes"
+    priority: low
+    origin: onboarding
+    completion_condition: "Two applications are submitted"
+    target_date: 2026-05-22
+    created_at: "2026-02-20T10:16:00+05:00"
+    confirmed_at: "2026-02-20T10:26:00+05:00"
+    changes:
+      - {at: "2026-04-14T21:00:00+05:00", status: changed, reason: "postponed to next year"}
+    milestones:
+      - milestone_id: ms-statement
+        title: "Statement of purpose drafted"
+        due: 2026-04-12
+        estimate_hours: 12
+        reports:
+          - {at: "2026-03-15T22:00:00+05:00", report: skip}
+
+  - goal_id: camera-ready
+    title: "Hand in the camera-ready paper"
+    project: paper
+    priority: high
+    completion_condition: "The camera-ready files are uploaded and the talk is given"
+    target_date: 2026-04-30
+    created_at: "2026-03-28T11:00:00+05:00"
+    confirmed_at: "2026-03-28T11:02:00+05:00"
+    links: {threads: [camera-ready-prep, mehwish-personal], files: [camera-ready-plan]}
+    milestones:
+      - milestone_id: ms-related-work
+        title: "Related work section rewritten"
+        due: 2026-04-15
+        estimate_hours: 18
+        reports:
+          - {at: "2026-04-13T16:30:00+05:00", report: partly, remaining_hours: 16}
+        done_at: "2026-04-15T23:40:00+05:00"
+      - milestone_id: ms-camera-final
+        title: "Final version checked by every author"
+        due: 2026-04-20
+        estimate_hours: 14
+        depends_on: [ms-related-work]
+        done_at: "2026-04-22T21:00:00+05:00"
+
+  - goal_id: summer-school
+    title: "Apply to the NLP summer school"
+    priority: low
+    completion_condition: "The application is sent"
+    target_date: 2026-05-15
+    created_at: "2026-03-16T21:30:00+05:00"
+    confirmed_at: "2026-03-16T21:31:00+05:00"
+    milestones: []

@@ -33,6 +33,7 @@ datasets/**
 !datasets/README.md
 !datasets/CHANGELOG.md
 !datasets/split-manifest.yaml
+!datasets/near-duplicates.yaml
 !datasets/worlds/*/spec/**
 # Human audit worksheets and their answers are evidence, not data: tracked in git.
 !datasets/audit/**

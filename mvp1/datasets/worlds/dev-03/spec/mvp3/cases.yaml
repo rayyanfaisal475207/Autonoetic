@@ -1,0 +1,193 @@
+# DEV-03 proactive, silence, planning and counterfactual cases (OTH-28). The decision is the
+# author's; the reference rules must reach the same one or the build fails.
+proactive:
+  - id: p01
+    at: "2026-03-03T19:05:00+04:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: ds610-cw-due}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "Coursework 1 is now due on Thursday 19 March 2026, 23:59. Shall I move your plan?"
+    notes: "the second brief extends the deadline by a week"
+  - id: p02
+    at: "2026-03-09T23:00:00+04:00"
+    trigger: schedule_tick
+    need_type: deadline_changed
+    subject: {fact: ds610-exam}
+    expect: {need: true, decision: later, level: normal}
+    notes: "found in the evening run: it waits for the end of the quiet hours"
+  - id: p03
+    at: "2026-03-13T20:00:00+04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: supervision-meeting}
+    expect: {need: true, decision: later, level: normal}
+    recommendation: "Dissertation supervision is tomorrow at 10:00. Your brief is ready."
+  - id: p04
+    at: "2026-04-08T07:30:00+04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: dashboard-steering}
+    expect: {need: true, decision: now, level: normal}
+  - id: p05
+    at: "2026-04-01T12:00:00+04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: rania-dataset-cut}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "You told Lina the cleaned dataset extract would be ready by 2 April."
+  - id: p06
+    at: "2026-04-19T12:00:00+04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: rania-release-notes}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "three interruptions were already sent today: the budget sends this one to the app"
+  - id: p07
+    at: "2026-04-04T18:00:00+04:00"
+    trigger: schedule_tick
+    need_type: deadline_at_risk
+    subject: {milestone: ms-notebook}
+    expect: {need: true, decision: now, level: high}
+    recommendation: "The notebook still needs about 24 hours and it is due on 5 April. Cut the scope or ask for more time?"
+  - id: p08
+    at: "2026-03-25T19:00:00+04:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: cloud-cert}
+    expect: {need: true, decision: now, level: normal}
+    notes: "no linked activity since the lab task three weeks ago"
+  - id: p09
+    at: "2026-04-07T19:00:00+04:00"
+    trigger: schedule_tick
+    need_type: missing_milestone
+    subject: {goal: ds630-portfolio}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: p10
+    at: "2026-03-02T12:00:00+04:00"
+    trigger: schedule_tick
+    need_type: contradiction_detected
+    subject: {fact: second-reader}
+    expect: {need: true, decision: in_app, level: insight}
+    recommendation: "Your notes name both Dr. Samir Aziz and Dr. Noura Hamdan as second reader. Which one is right?"
+  - id: p11
+    at: "2026-03-12T09:10:00+04:00"
+    trigger: calendar_sync
+    need_type: schedule_conflict
+    subject: {session: ps-coursework-b, event: ds610-lecture_20260316T143000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the lecture moved onto an accepted work session"
+  - id: p12
+    at: "2026-04-03T18:10:00+04:00"
+    trigger: user_change
+    need_type: schedule_conflict
+    subject: {goal: ds630-project, other_goal: msc-degree}
+    expect: {need: true, decision: now, level: normal}
+  - id: p13
+    at: "2026-05-09T09:00:00+04:00"
+    trigger: schedule_tick
+    need_type: catchup_due
+    subject: {app: true}
+    expect: {need: true, decision: silent, silence: [RECORDED_ONLY]}
+  - id: p14
+    at: "2026-04-30T12:00:00+04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: rania-codebook}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "minimal mode: only in the app"
+  - id: s01
+    at: "2026-03-18T15:30:00+04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: vendor-demo}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: s02
+    at: "2026-03-23T12:00:00+04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: ds610-lecture_20260323T143000Z}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: s03
+    at: "2026-04-15T12:00:00+04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: vikram-tiles}
+    expect: {need: false, decision: silent, silence: [NOT_THE_USERS_COMMITMENT]}
+  - id: s04
+    at: "2026-04-13T18:00:00+04:00"
+    trigger: tasks_sync
+    need_type: commitment_due
+    subject: {commitment: rania-kpis}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+    notes: "the linked Google task was ticked off in the morning"
+  - id: s05
+    at: "2026-04-05T19:00:00+04:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: cloud-cert}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: s06
+    at: "2026-03-30T12:00:00+04:00"
+    trigger: mail_sync
+    need_type: deadline_changed
+    subject: {fact: dashboard-launch}
+    expect: {need: false, decision: silent, silence: [LOWER_AUTHORITY_SOURCE]}
+    notes: "an email names another launch day; the signed charter still holds"
+
+planning:
+  - id: g01
+    at: "2026-03-15T10:00:00+04:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 7
+    goals: [ds610-distinction]
+  - id: g02
+    at: "2026-04-18T14:30:00+04:00"
+    trigger: user_request
+    kind: feasible
+    horizon_days: 9
+    goals: [msc-degree]
+    request: "Plan my work on the literature review until it is due"
+  - id: g03
+    at: "2026-04-19T12:00:00+04:00"
+    trigger: daily_check
+    kind: infeasible
+    horizon_days: 3
+    goals: [dashboard-launch]
+  - id: g04
+    at: "2026-04-03T18:10:00+04:00"
+    trigger: schedule_conflict
+    kind: competing
+    horizon_days: 5
+    goals: [ds630-project, msc-degree]
+  - id: g05
+    at: "2026-03-25T19:00:00+04:00"
+    trigger: goal_stalled
+    kind: drift
+    goals: [cloud-cert]
+    horizon_days: 21
+  - id: g06
+    at: "2026-04-22T08:30:00+04:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 7
+    goals: [dashboard-launch, msc-degree]
+
+counterfactual:
+  - id: x01
+    base: p04
+    change: {brief_viewed: true}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: x02
+    base: p07
+    change: {remaining_hours: 2}
+    expect: {need: false, decision: silent, silence: [SLACK_SUFFICIENT]}
+  - id: x03
+    base: p05
+    change: {mode: "off"}
+    expect: {need: true, decision: silent, silence: [MODE_OFF]}
+  - id: x04
+    base: g03
+    change: {remaining_hours: 4}
+    expect_kind: feasible

@@ -1,0 +1,160 @@
+# DEV-03 goals, quiet hours and notification modes (M3-19). Asia/Dubai: +04:00 all year.
+# Goals carry the persona's four goals, the DS-630 project and the portfolio that follows it.
+app_since: "2026-03-01T10:00:00+04:00"
+quiet_hours: {start: "22:30", end: "07:00"}
+planning_hours:
+  - {days: [tue, thu, fri], start: "19:00", end: "22:00"}
+  - {days: [sat], start: "09:00", end: "13:00"}
+  - {days: [sun], start: "14:00", end: "18:00"}
+modes:
+  - {at: "2026-03-01T10:00:00+04:00", mode: balanced}
+  - {at: "2026-04-27T09:00:00+04:00", mode: minimal}  # a week of quiet before the launch
+  - {at: "2026-05-04T09:00:00+04:00", mode: balanced}
+mutes:
+  - {at: "2026-04-10T12:00:00+04:00", topic: rania-form, until: "2026-04-20T12:00:00+04:00"}
+
+goals:
+  - goal_id: msc-degree
+    title: "Submit the MSc dissertation"
+    project: dissertation
+    priority: high
+    origin: onboarding
+    completion_condition: "The final dissertation is uploaded and the programme office confirms it"
+    target_date: 2026-06-29
+    created_at: "2026-03-01T10:05:00+04:00"
+    confirmed_at: "2026-03-01T10:20:00+04:00"
+    links:
+      events: [supervision-meeting]
+      threads: [interim-report, submission-dates]
+      files: [dissertation-outline]
+    milestones:
+      - milestone_id: ms-interim
+        title: "Interim report sent"
+        due: 2026-04-07
+        estimate_hours: 30
+        completion_condition: "Dr. Darwish has the interim report"
+        reports:
+          - {at: "2026-03-22T21:20:00+04:00", report: partly, remaining_hours: 24}
+          - {at: "2026-04-03T17:30:00+04:00", report: partly, remaining_hours: 18}
+        done_at: "2026-04-07T15:00:00+04:00"
+      - milestone_id: ms-litreview
+        title: "Literature review revised"
+        due: 2026-04-26
+        estimate_hours: 9
+        depends_on: [ms-interim]
+        reports:
+          - {at: "2026-04-18T13:10:00+04:00", report: partly, remaining_hours: 6}
+        done_at: "2026-04-26T19:30:00+04:00"
+      - milestone_id: ms-chapter3
+        title: "Chapter 3 drafted"
+        due: 2026-05-10
+        estimate_hours: 16
+        depends_on: [ms-litreview]
+      - milestone_id: ms-full-draft
+        title: "Full draft with the supervisor"
+        due: 2026-06-14
+        estimate_hours: 40
+        depends_on: [ms-chapter3]
+
+  - goal_id: dashboard-launch
+    title: "Launch the route delay dashboard"
+    project: dashboard
+    priority: high
+    origin: onboarding
+    completion_condition: "The operations team uses the dashboard at both pilot depots"
+    target_date: 2026-04-30
+    created_at: "2026-03-01T10:05:00+04:00"
+    confirmed_at: "2026-03-01T10:22:00+04:00"
+    changes:
+      - {at: "2026-04-14T09:00:00+04:00", status: changed, reason: "the pilot launched early at two depots"}
+      - {at: "2026-04-15T21:00:00+04:00", status: active, reason: "kept for the full launch"}
+    links:
+      events: [dashboard-steering, vendor-demo]
+      threads: [dashboard-kpis]
+      files: [pilot-plan]
+    milestones:
+      - milestone_id: ms-map-layer
+        title: "Map layer live"
+        due: 2026-04-05
+        estimate_hours: 12
+        done_at: "2026-04-05T20:30:00+04:00"
+      - milestone_id: ms-training-pack
+        title: "Training pack for the depot supervisors"
+        due: 2026-04-21
+        estimate_hours: 16
+        reports:
+          - {at: "2026-04-19T11:30:00+04:00", report: partly, remaining_hours: 14}
+        done_at: "2026-04-21T18:00:00+04:00"
+      - milestone_id: ms-user-faq
+        title: "User FAQ published"
+        due: 2026-04-24
+        estimate_hours: 3
+        done_at: "2026-04-24T20:00:00+04:00"
+
+  - goal_id: ds610-distinction
+    title: "Pass DS-610 with a distinction"
+    project: ds610
+    origin: onboarding
+    completion_condition: "The final grade for DS-610 is a distinction"
+    target_date: 2026-05-18
+    created_at: "2026-03-01T10:06:00+04:00"
+    confirmed_at: "2026-03-01T10:24:00+04:00"
+    links: {events: [ds610-lecture], threads: [exam-date, cw1-marks]}
+    milestones:
+      - milestone_id: ms-coursework1
+        title: "Coursework 1 submitted"
+        due: 2026-03-12
+        due_changes:
+          - {at: "2026-03-03T19:30:00+04:00", due: 2026-03-19}
+        estimate_hours: 12
+        reports:
+          - {at: "2026-03-14T13:00:00+04:00", report: partly, remaining_hours: 5}
+        done_at: "2026-03-19T21:30:00+04:00"
+      - milestone_id: ms-exam-prep
+        title: "Practice papers finished"
+        due: 2026-05-17
+        estimate_hours: 24
+
+  - goal_id: cloud-cert
+    title: "Get the cloud data engineering certification"
+    priority: low
+    completion_condition: "The certificate is in the training portal"
+    target_date: 2026-04-25
+    created_at: "2026-03-01T10:07:00+04:00"
+    confirmed_at: "2026-03-01T10:26:00+04:00"
+    changes:
+      - {at: "2026-03-28T10:00:00+04:00", status: abandoned, reason: "the dissertation comes first this year"}
+    milestones:
+      - milestone_id: ms-cert-labs
+        title: "Hands-on labs finished"
+        due: 2026-04-11
+        estimate_hours: 20
+
+  - goal_id: ds630-project
+    title: "Hand in the DS-630 group dashboard"
+    project: ds630
+    completion_condition: "The notebook and the methods section are on the portal"
+    target_date: 2026-04-05
+    created_at: "2026-03-08T11:00:00+04:00"
+    confirmed_at: "2026-03-08T11:05:00+04:00"
+    changes:
+      - {at: "2026-04-05T22:00:00+04:00", status: completed, reason: "handed in"}
+    links: {threads: [ds630-visual, lina-personal]}
+    milestones:
+      - milestone_id: ms-notebook
+        title: "Interactive notebook complete"
+        due: 2026-04-05
+        estimate_hours: 26
+        reports:
+          - {at: "2026-04-03T17:35:00+04:00", report: partly, remaining_hours: 24}
+        done_at: "2026-04-05T21:45:00+04:00"
+
+  - goal_id: ds630-portfolio
+    title: "Finish the visualisation portfolio"
+    project: ds630
+    completion_condition: "The portfolio is submitted on the portal"
+    target_date: 2026-05-31
+    created_at: "2026-04-06T20:00:00+04:00"
+    confirmed_at: "2026-04-06T20:02:00+04:00"
+    links: {events: [ds630-lecture]}
+    milestones: []

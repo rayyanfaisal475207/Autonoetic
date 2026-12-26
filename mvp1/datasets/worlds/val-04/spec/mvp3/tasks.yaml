@@ -1,0 +1,31 @@
+# VAL-04 Google Tasks (Tasks API v1; dates only). "House" is not selected.
+connect_at: "2026-03-09T16:10:00+11:00"
+lists:
+  - {key: school, title: "School", selected: true}
+  - {key: camp-list, title: "Camp", selected: true}
+  - {key: house, title: "House", selected: false}
+tasks:
+  - {key: t-risk, list: camp-list, title: "Camp risk assessment", due: 2026-03-31, created_at: "2026-02-16T12:00:00+11:00", goal: coast-camp, milestone: ms-risk-plan, commitment: risk-assessment}
+  - {key: t-library, list: school, title: "Small robots back to the library", created_at: "2026-02-16T12:02:00+11:00", commitment: return-library-robots}
+  - {key: t-thanks, list: school, title: "Thank the drivers", notes: "A card signed by the kids", created_at: "2026-02-16T12:04:00+11:00", goal: robot-season, commitment: thank-volunteers}
+  - {key: t-drivers, list: school, title: "Driver list for the parents", due: 2026-03-16, created_at: "2026-03-11T20:05:00+11:00", goal: robot-season, commitment: imogen-driver-list}
+  - {key: t-video, list: school, title: "Upload the inspection video", due: 2026-04-07, created_at: "2026-03-30T21:40:00+11:00", goal: robot-season, milestone: ms-inspection, commitment: imogen-video-upload}
+  - {key: t-consent, list: camp-list, title: "All consent forms back", due: 2026-04-24, created_at: "2026-03-09T16:30:00+11:00", goal: coast-camp, fact: consent-due}
+  - {key: t-headcount, list: camp-list, title: "Tell the lodge how many we are", due: 2026-04-16, created_at: "2026-04-05T14:10:00+10:00", goal: coast-camp, commitment: imogen-headcount}
+  - {key: t-torches, list: camp-list, title: "Buy torches", due: 2026-04-07, created_at: "2026-03-20T12:30:00+11:00", goal: coast-camp}
+  - {key: t-unit-two, list: school, title: "Hand in unit two", due: 2026-04-13, created_at: "2026-04-01T16:10:00+11:00", goal: new-course, milestone: ms-unit-two, commitment: imogen-unit-two}
+  - {key: t-course, list: school, title: "Course to the principal", due: 2026-05-22, created_at: "2026-03-09T16:35:00+11:00", goal: new-course, fact: course-handover}
+  - {key: t-guide, list: school, title: "Roster guide", due: 2026-04-11, created_at: "2026-04-02T17:40:00+11:00", goal: roster-rollout, milestone: ms-roster-docs, commitment: imogen-roster-guide}
+  - {key: t-posters, list: school, title: "Hang up club posters", due: 2026-04-30, created_at: "2026-04-01T12:40:00+11:00", goal: robot-season}
+  - {key: t-gutters, list: house, title: "Clean the gutters", due: 2026-03-28, created_at: "2026-03-21T10:00:00+11:00"}
+changes:
+  - {at: "2026-03-15T11:00:00+11:00", task: t-drivers, op: complete}
+  - {at: "2026-03-24T13:00:00+11:00", task: t-library, op: complete}
+  - {at: "2026-03-28T15:00:00+11:00", task: t-gutters, op: complete}
+  - {at: "2026-03-31T12:00:00+11:00", task: t-risk, op: complete}
+  - {at: "2026-04-03T12:00:00+11:00", task: t-torches, op: due, due: 2026-04-09}
+  - {at: "2026-04-07T15:45:00+10:00", task: t-video, op: complete}
+  - {at: "2026-04-11T17:00:00+10:00", task: t-guide, op: complete}
+  - {at: "2026-04-13T08:00:00+10:00", task: t-unit-two, op: complete}
+  - {at: "2026-04-16T12:00:00+10:00", task: t-headcount, op: complete}
+  - {at: "2026-04-17T12:00:00+10:00", task: t-posters, op: delete}

@@ -1,0 +1,16 @@
+# DEV-03 Google Contacts (names, email addresses and organizations only, REQ-4.6-04).
+connect_at: "2026-03-09T10:05:00+04:00"
+contacts:
+  - {key: c-yousef, person: dr-yousef, name: "Dr. Yousef Darwish", emails: ["yousef.darwish@dunes.example.edu"], organization: "Dunes University"}
+  - {key: c-hana, person: dr-hana, name: "Dr. Hana Rizk", emails: ["hana.rizk@dunes.example.edu"], organization: "Dunes University"}
+  - {key: c-lina, person: lina, name: "Lina Saeed", emails: ["lina.saeed@students.dunes.example.edu", "lina.saeed.home@mail.example.com"]}
+  - {key: c-ahmed-classmate, person: ahmed-classmate, name: "Ahmed Khalil", emails: ["ahmed.khalil@students.dunes.example.edu"], organization: "Dunes University"}
+  - {key: c-ahmed-work, person: ahmed-work, name: "Ahmed Khalil", emails: ["ahmed.khalil@gulfline.example.com"], organization: "Gulfline Logistics"}
+  - {key: c-karim, person: karim, name: "Karim Nassar", emails: ["karim.nassar@gulfline.example.com"], organization: "Gulfline Logistics"}
+  - {key: c-maya, person: maya, name: "Maya Fernandes", emails: ["maya.fernandes@gulfline.example.com"], organization: "Gulfline Logistics"}
+  - {key: c-jonas, person: jonas, name: "Jonas Weber", emails: ["jonas.weber@mapgrid.example.net"], organization: "MapGrid"}
+  - {key: c-dentist, name: "Marina Dental Clinic", emails: ["reception@marinadental.example.com"]}
+  - {key: c-landlord, name: "Omar Haddad", emails: ["omar.haddad@homes.example.com"]}
+changes:
+  - {at: "2026-04-03T08:00:00+04:00", contact: c-dentist, op: delete}
+  - {at: "2026-04-12T20:00:00+04:00", contact: c-jonas, op: organization, value: "MapGrid Middle East"}

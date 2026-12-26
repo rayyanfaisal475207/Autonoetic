@@ -1,0 +1,32 @@
+# VAL-01 GitHub App installation: the thesis code and the paper; the settings repository is not
+# covered.
+connect_at: "2026-03-09T10:10:00+05:00"
+account: usama-qadir
+logins: {usama: usama-qadir, hamza-lab: hsiddiq-nlp, mehwish: mehwish-a, zain: zain-abbas-ra}
+repositories:
+  - {key: urdu-qa, name: urdu-qa, description: "Question answering in Roman Urdu: data and models", selected: true, project: thesis, created_at: "2025-10-12T20:00:00+05:00"}
+  - {key: workshop-paper, name: workshop-paper, description: "Sources of the workshop paper", selected: true, project: paper, created_at: "2026-02-03T21:00:00+05:00"}
+  - {key: dotfiles, name: dotfiles, description: "Editor settings", selected: false, created_at: "2024-08-01T20:00:00+05:00"}
+issues:
+  - {repo: urdu-qa, number: 12, title: "Spelling variants split the same answer", body: "Two spellings of one word count as different answers.", author: usama, assignee: usama, labels: [evaluation], created_at: "2026-03-05T22:00:00+05:00", closed_at: "2026-03-18T21:30:00+05:00"}
+  - {repo: urdu-qa, number: 14, title: "Baseline run stops with an out of memory error", author: hamza-lab, assignee: hamza-lab, labels: [training], created_at: "2026-04-02T19:10:00+05:00", closed_at: "2026-04-05T20:00:00+05:00", reopened_at: "2026-04-10T12:00:00+05:00"}
+  - {repo: urdu-qa, number: 15, title: "Document the annotation format", author: zain, assignee: usama, labels: [docs], created_at: "2026-04-07T15:00:00+05:00"}
+  - {repo: workshop-paper, number: 2, title: "Shorten the related work", author: mehwish, assignee: usama, created_at: "2026-03-31T10:20:00+05:00", closed_at: "2026-04-15T23:35:00+05:00"}
+pulls:
+  - {repo: urdu-qa, number: 13, title: "Normalise spelling before scoring", body: "Maps common spelling variants to one form.", author: usama, branch: spelling-variants, created_at: "2026-03-18T20:30:00+05:00", merged_at: "2026-03-18T21:20:00+05:00"}
+  - {repo: urdu-qa, number: 16, title: "Train with half precision", author: hamza-lab, branch: half-precision, created_at: "2026-04-05T18:00:00+05:00", merged_at: "2026-04-05T19:50:00+05:00"}
+  - {repo: workshop-paper, number: 3, title: "New results table", author: mehwish, branch: results-table, created_at: "2026-04-08T18:00:00+05:00", merged_at: "2026-04-09T11:00:00+05:00"}
+  - {repo: workshop-paper, number: 4, title: "Two column figures", author: mehwish, branch: wide-figures, created_at: "2026-04-12T21:00:00+05:00", closed_at: "2026-04-13T10:00:00+05:00"}
+commits:
+  - {repo: urdu-qa, at: "2026-02-27T23:00:00+05:00", author: usama, message: "Clean the question pairs"}
+  - {repo: urdu-qa, at: "2026-03-06T19:30:00+05:00", author: usama, message: "Write the dataset card"}
+  - {repo: urdu-qa, at: "2026-03-18T20:20:00+05:00", author: usama, message: "Normalise spelling variants"}
+  - {repo: urdu-qa, at: "2026-03-29T23:10:00+05:00", author: usama, message: "Export the final annotation batches"}
+  - {repo: urdu-qa, at: "2026-04-05T17:50:00+05:00", author: hamza-lab, message: "Use half precision"}
+  - {repo: workshop-paper, at: "2026-03-13T23:20:00+05:00", author: usama, message: "Final pass over the draft"}
+  - {repo: workshop-paper, at: "2026-04-08T17:45:00+05:00", author: mehwish, message: "Update the results table"}
+  - {repo: workshop-paper, at: "2026-04-15T23:30:00+05:00", author: usama, message: "Rewrite the related work"}
+  - {repo: dotfiles, at: "2026-03-11T22:00:00+05:00", author: usama, message: "New colour theme"}
+releases:
+  - {repo: urdu-qa, tag: v1.0-data, name: "Dataset release", body: "The cleaned question and answer pairs.", author: usama, at: "2026-03-29T23:30:00+05:00"}
+  - {repo: urdu-qa, tag: v0.9-data, name: "First dataset cut", author: usama, at: "2026-02-28T12:00:00+05:00"}

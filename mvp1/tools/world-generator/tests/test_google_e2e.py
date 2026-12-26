@@ -42,6 +42,7 @@ from autonoetic_worldgen.build import build_world
 from autonoetic_worldgen.google_build import build_google
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
+WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02", "val-03", "val-04")
 USER = UUID("01890000-0000-7000-8000-0000000000e2")
 
 
@@ -49,7 +50,7 @@ def jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-@pytest.fixture(scope="module", params=["dev-02", "dev-01", "val-01", "dev-03", "val-02"])
+@pytest.fixture(scope="module", params=WORLDS)
 def world(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Path:
     path = tmp_path_factory.mktemp("e2e") / request.param
     shutil.copytree(DATASETS / "worlds" / request.param / "spec", path / "spec")
@@ -125,10 +126,12 @@ def test_gmail_connector_syncs_the_world_mailbox(world: Path, mock: MockServer) 
         label["name"]: label["id"]
         for label in json.loads((world / "gmail" / "labels.json").read_text("utf-8"))["labels"]
     }
-    selected = labels["Autonoetic"]
     messages = {m["message_id"]: m for m in jsonl(world / "mvp2" / "messages.jsonl")}
     steps = jsonl(world / "gmail" / "history.jsonl")
     spec = yaml.safe_load((world / "spec" / "mvp2" / "email.yaml").read_text("utf-8"))
+    unselected = {labels[label["name"]] for label in spec["labels"] if not label["selected"]}
+    (chosen,) = [label["name"] for label in spec["labels"] if label["selected"]]
+    selected = labels[chosen]  # "Autonoetic" is the recommended name, not the only one
     state.now = at(str(spec["connect_at"]))  # the persona connects Gmail
     source = SourceRef(USER, USER, "me")
     store = Store()
@@ -194,7 +197,7 @@ def test_gmail_connector_syncs_the_world_mailbox(world: Path, mock: MockServer) 
         params = parse_qs(query)
         if path.endswith(("/messages", "/history")):
             assert params.get("labelIds", params.get("labelId")) == [selected], query
-        assert labels["Newsletters"] not in query
+        assert not any(label in query for label in unselected)
     # What the connector keeps parses to the same body the evidence offsets point into.
     evidence = jsonl(world / "mvp2" / "evidence.jsonl")
     for row in evidence:

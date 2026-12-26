@@ -1,0 +1,191 @@
+# DEV-01 proactive, silence, planning and counterfactual cases (OTH-28). The decision is the
+# author's; the reference rules must reach the same one or the build fails.
+proactive:
+  - id: p01
+    at: "2026-02-26T12:05:00+05:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: fyp-midterm-eval}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "The midterm evaluation moved to Monday 20 April 2026. Shall I adjust your plan?"
+  - id: p02
+    at: "2026-02-18T11:10:00+05:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: cs403-a2-due}
+    expect: {need: true, decision: later, level: normal}
+    notes: "Hira is in the lecture: it waits until the class ends"
+  - id: p03
+    at: "2026-04-08T16:00:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: fyp-progress-review}
+    expect: {need: true, decision: later, level: normal}
+  - id: p04
+    at: "2026-03-10T15:00:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: fyp-standup_20260310T130000Z}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "Your FYP group stand-up is at 18:00. Open the brief?"
+  - id: p05
+    at: "2026-03-10T12:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: hira-nda}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "You told Fatima you would return the signed NDA by 11 March."
+  - id: p06
+    at: "2026-03-24T19:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: hira-problems}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "the day's three interruptions are used up"
+  - id: p07
+    at: "2026-03-26T15:00:00+05:00"
+    trigger: schedule_tick
+    need_type: deadline_at_risk
+    subject: {milestone: ms-a2}
+    expect: {need: true, decision: now, level: high}
+  - id: p08
+    at: "2026-03-23T11:00:00+05:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: cs403-group-report}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the test plan was due yesterday and is still open"
+  - id: p09
+    at: "2026-03-15T11:00:00+05:00"
+    trigger: schedule_tick
+    need_type: missing_milestone
+    subject: {goal: portfolio-site}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: p10
+    at: "2026-02-24T10:00:00+05:00"
+    trigger: schedule_tick
+    need_type: contradiction_detected
+    subject: {fact: fyp-cosupervisor}
+    expect: {need: true, decision: in_app, level: insight}
+    recommendation: "Your meeting notes name both Dr. Kamran Aslam and Dr. Nadia Rauf as co-supervisor. Which one is right?"
+  - id: p11
+    at: "2026-03-02T07:05:00+05:00"
+    trigger: calendar_sync
+    need_type: schedule_conflict
+    subject: {session: ps-midterm-a, event: cs401-lecture_20260302T040000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the lecture moved onto an accepted revision session"
+  - id: p12
+    at: "2026-03-25T20:00:00+05:00"
+    trigger: user_change
+    need_type: schedule_conflict
+    subject: {goal: cgpa, other_goal: fyp-defence}
+    expect: {need: true, decision: now, level: normal}
+  - id: p13
+    at: "2026-04-23T09:00:00+05:00"
+    trigger: schedule_tick
+    need_type: catchup_due
+    subject: {app: true}
+    expect: {need: true, decision: silent, silence: [RECORDED_ONLY]}
+  - id: p14
+    at: "2026-04-05T12:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: hira-demo-data}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "minimal mode: only in the app"
+  - id: s01
+    at: "2026-03-03T10:00:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: society-planning-call}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: s02
+    at: "2026-03-17T15:00:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: fyp-standup_20260317T130000Z}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: s03
+    at: "2026-03-18T14:00:00+05:00"
+    trigger: mail_sync
+    need_type: commitment_due
+    subject: {commitment: someone-room}
+    expect: {need: false, decision: silent, silence: [OWNER_UNCERTAIN]}
+    notes: "\"someone should book\" names nobody"
+  - id: s04
+    at: "2026-03-13T17:00:00+05:00"
+    trigger: tasks_sync
+    need_type: commitment_due
+    subject: {commitment: hira-chapter}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: s05
+    at: "2026-03-20T19:00:00+05:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: hackathon}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: s06
+    at: "2026-03-07T20:05:00+05:00"
+    trigger: mail_sync
+    need_type: deadline_changed
+    subject: {fact: cs401-midterm}
+    expect: {need: false, decision: silent, silence: [CHANGE_ALREADY_KNOWN]}
+    notes: "a friend's email repeats an old date; the change itself is weeks old"
+
+planning:
+  - id: g01
+    at: "2026-03-08T09:45:00+05:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 7
+    goals: [cgpa]
+  - id: g02
+    at: "2026-03-29T14:00:00+05:00"
+    trigger: user_request
+    kind: feasible
+    horizon_days: 12
+    goals: [fyp-defence]
+    request: "Make me a plan for the demo until the progress review"
+  - id: g03
+    at: "2026-04-13T17:00:00+05:00"
+    trigger: daily_check
+    kind: infeasible
+    horizon_days: 3
+    goals: [cs403-group-report]
+  - id: g04
+    at: "2026-03-25T20:00:00+05:00"
+    trigger: schedule_conflict
+    kind: competing
+    horizon_days: 3
+    goals: [cgpa, fyp-defence]
+  - id: g05
+    at: "2026-02-28T12:00:00+05:00"
+    trigger: goal_stalled
+    kind: drift
+    horizon_days: 14
+    goals: [hackathon]
+  - id: g06
+    at: "2026-04-05T09:45:00+05:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 11
+    goals: [fyp-defence, cs403-group-report]
+
+counterfactual:
+  - id: x01
+    base: p04
+    change: {suggested_before: true}
+    expect: {need: true, decision: silent, silence: [SAME_TOPIC_WITHIN_24H]}
+  - id: x02
+    base: p07
+    change: {milestone_done: ms-a2}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: x03
+    base: p01
+    change: {source_lost: true}
+    expect: {need: false, decision: silent, silence: [SOURCE_NOT_READABLE]}
+  - id: x04
+    base: g01
+    change: {remaining_hours: 32}
+    expect_kind: infeasible

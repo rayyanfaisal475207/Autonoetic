@@ -60,7 +60,7 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-google
   - `conflicts` (DS6b): every moment two live sources state different values, with the value to choose and the reason (`authority`, `recency`, `user_correction`) or a dispute to clarify.
   - `forgetting` (DS6c): current, historical, trajectory and false-premise questions about facts whose value changed or disappeared.
   - `longitudinal` (DS6d): facts learned in an earlier weekly session, asked two or more sessions later and never repeated in between.
-  - `rerank` (DS6e): the same question before and after a fact changed, with each item's graded relevance (2 states the current value, 1 an outranked or earlier one, 0 the same subject only).
+  - `rerank` (DS6e, E15): the same question at two moments, with each item's graded relevance (2 states the current value, 1 an outranked or earlier one, 0 the same subject only). Five pairs per world are `held`: an item that answers the first question still answers the second (`held_items`), so a "relevant" rating is possible. Five are `changed`: the value moved to another item, so a rating can only demote the old ones. Before M3-19 every pair was `changed`.
   - Questions are templates from the fact's predicate, qualifier and subject. Selection among candidates is seeded, so the same seed gives the same rows.
 - The §5.7 extra audit checks run in every `check-google` and `build-google`:
   - every email header address is on a reserved domain;
@@ -98,14 +98,14 @@ Tests:
 
 `email_gold.py` gives every message the app can ever read (one that carries a selected label at some moment) the extraction gold of MVP 1's DS2 rule, through the same code as documents (`derive.transcript_gold`): entities, claims, dates (including a commitment's due date) and commitments. `build-google` writes it to `mvp2/extraction.jsonl` in the `ExtractionGoldSpan` format: `doc_id` is the Gmail message ID, `version` is 1, and `span_id` is `gmail:<thread>/<message>#<n>`. The offsets point into the message's new text (what `autonoetic.email` keeps after removing quotes and the signature), written to `mvp2/email_transcripts/<message id>.txt`. A forward's copied statements are gold in the forward too, with the original's ledger statement; its header block is not gold. Newsletters in an unselected label are never fetched, so they have no gold.
 
-Each world must reach §5.6's target in claim, commitment and date spans (entity spans are gold but not counted): 60 per world that had MVP 1 gold (DEV-01, DEV-02, VAL-01) and 130 per new world (DEV-03, VAL-02). The check runs in every `check-google` and `build-google`, with every quote at its offsets and unique span IDs. The audit sheets `mvp2-ds2-spans.csv` and `mvp2-ds2-messages.csv` sample fetched messages (a fixed order from the seed) until they hold at least 20% of the email gold, for annotators A and B. Tests: `tests/test_email_gold.py`.
+Each world must reach §5.6's target in claim, commitment and date spans (entity spans are gold but not counted): 60 per world that had MVP 1 gold (DEV-01, DEV-02, VAL-01) and 130 per new world (DEV-03, VAL-02, VAL-03, VAL-04). The check runs in every `check-google` and `build-google`, with every quote at its offsets and unique span IDs. The audit sheets `mvp2-ds2-spans.csv` and `mvp2-ds2-messages.csv` sample fetched messages (a fixed order from the seed) until they hold at least 20% of the email gold, for annotators A and B. Tests: `tests/test_email_gold.py`.
 
 ## Gold-set sizes across the worlds (DS5/DS6)
 
-Each world's `build-google` checks its own share of the §5.6 gold sets. The §5.6 sizes are totals across the five DEV and VAL worlds, so `gold_report.py` reads the built worlds together and writes `datasets/audit/gold-sizes.md`, which git keeps:
+Each world's `build-google` checks its own share of the §5.6 gold sets. The §5.6 sizes are totals across the DEV and VAL worlds (seven since M3-19), so `gold_report.py` reads the built worlds together and writes `datasets/audit/gold-sizes.md`, which git keeps:
 
 ```powershell
-uv run --package autonoetic-worldgen python -m autonoetic_worldgen.gold_report datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01 datasets/worlds/dev-03 datasets/worlds/val-02 --out datasets/audit/gold-sizes.md
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.gold_report datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01 datasets/worlds/dev-03 datasets/worlds/val-02 datasets/worlds/val-03 datasets/worlds/val-04 --out datasets/audit/gold-sizes.md
 ```
 
 The report has each gold set per world with the total, the §5.6 target and whether it is met: DS5a identity pairs (300; 60 per world), DS5b relations (200; 40 per world), DS6a meeting scenarios (40; 8 per world, each with three variants), DS6b conflicts (40), DS6c forgetting cases (60), DS6d longitudinal cases (60) and DS6e reranking pairs (50). It gives each set's breakdown (identity reasons and bands, relation statuses and predicates, meeting complexities and variants, conflict reason codes, forgetting kinds, where longitudinal facts were learned, rerank relevance grades), and the double-annotation samples with the sheet that holds them: 20% of identity pairs and relations, and every high-complexity meeting row for two reviewers (the meetings sheet's `reviewers` column says `A and B` there and `A` elsewhere). It refuses the locked test partition and a world whose MVP 2 files don't match `mvp2/manifest.json`, and exits 1 when a size is short. The DVC stage `gold-sizes` runs it after the worlds' MVP 2 parts are built.
@@ -134,6 +134,85 @@ Two more files in `spec/mvp2/`, built by `build-google` and checked by `check-go
 - `audit_mvp2.py`: `python -m autonoetic_worldgen audit-sheets-google <world dir>` writes the MVP 2 audit sheets beside the MVP 1 ones in `datasets/audit/<world>/`: `mvp2-cases.csv`, `mvp2-injection.csv`, `mvp2-threads.csv`, `mvp2-drive.csv`, `mvp2-meetings.csv` (two reviewers), `mvp2-identity.csv` and `mvp2-relations.csv` (a fixed 20% sample, every reason or predicate represented, for annotators A and B and a final column), `mvp2-conflicts.csv`, and `mvp2-README.md` (the checklist and the pre-checks). It refuses the locked test partition and a world whose MVP 2 files don't match `mvp2/manifest.json`, and never overwrites a sheet that holds answers.
 
 Tests: `tests/test_cases_mvp2.py` (the §5.5 counts and family rules, evidence resolving in the rendered files, `.eml` headers for identity evidence, every carrier parsed back with its fact and its instruction, unique IDs and canaries, planted mistakes caught, and the audit sheets).
+
+## MVP 3 parts: goals, timelines, Tasks, Contacts, GitHub and proactive gold (M3-19)
+
+A world's `spec/mvp3/` folder adds what MVP 3 needs. Deterministic, no model calls; the MVP 1 and MVP 2 packages never read it and stay byte-identical.
+
+| File | Holds |
+|---|---|
+| `spec/mvp3/profile.yaml` | goals with milestones, completion conditions and links to threads, files and events; quiet hours, planning hours, notification modes, mutes |
+| `spec/mvp3/activity.yaml` | what the user did in the app and when (sessions, planned sessions, shown suggestions, opened briefs, finished commitments) |
+| `spec/mvp3/tasks.yaml`, `contacts.yaml`, `github.yaml` | the three new providers' items and their later changes |
+| `spec/mvp3/cases.yaml` | the 30 cases: 14 proactive, 6 silence, 6 planning, 4 counterfactual |
+
+Run after `build` and `build-google`:
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen check-mvp3 datasets/worlds/dev-02
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen build-mvp3 datasets/worlds/dev-02
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-mvp3 datasets/worlds/dev-02
+```
+
+- `mvp3_sources.py` renders the provider fixtures (next section) as revisions over time, and `mvp3/ledger.jsonl`: one statement per value an item shows, with the intervals in which the item shows it (`holds`). A statement never holds before its source shows the value or after it stops.
+- `mvp3_state.py` is the world at any moment: goals, milestones, remaining effort, free time, modes, budgets, activity.
+- `mvp3_rules.py` holds the reference rules (REQ-4.13-13 to -15, REQ-4.15-01) and every provisional number. A case too close to a threshold fails the build: it would test rounding, not judgement.
+- `mvp3_gold.py` derives each case's gold and compares it with what the author expected in `cases.yaml`; a difference fails the build.
+
+### Fixture folders for the mock providers (M3-02, M3-03, M3-04)
+
+Each folder holds the provider's own JSON as it is when the user connects, a `selection.json` (what the user picked, and `connected_at`) and `changes.jsonl`, the later changes in time order.
+
+| Path | Contents |
+|---|---|
+| `tasks/tasklists.json`, `tasks/tasks/<list id>.json` | Google Tasks API v1 `tasks#taskLists` and `tasks#tasks`. `due` is midnight UTC of a day; its time carries no information |
+| `tasks/selection.json` | the selected task-list IDs. Unselected lists are in the fixtures and must never be read |
+| `contacts/connections.json` | People API `connections` with names, email addresses and organizations |
+| `contacts/selection.json` | the person fields asked for |
+| `github/installation.json`, `github/repositories.json` | the GitHub App installation and the repositories it covers |
+| `github/repos/<owner>/<repo>/{issues,pulls,commits,releases}.json` | REST resources; no diffs, no code |
+| `github/selection.json` | selected and unselected repositories, and each login's persona entity (for the gold, not for the product) |
+
+A row of `changes.jsonl` has `seq`, `at`, `op`, `kind`, `container` (task list ID, `contacts` or `owner/repo`), `item_id`, `revision`, `selected`, `source` (the generator's own name for the item) and `resource`, the item's whole JSON after the change. Applying a row means replacing the item by `resource`. Operations: `present` (a new item), `complete`, `reopen`, `due` and `delete` for tasks; `present`, `add_email`, `organization` and `delete` for contacts; `opened`, `closed`, `reopened`, `merged`, `pushed`, `published` for GitHub. A deleted task has `deleted: true` and a deleted contact `metadata.deleted: true`, as the APIs report them.
+
+One difference from the real API: GitHub's `/issues` also lists pull requests. In the fixtures `issues.json` holds issues only, so the mock must add the pulls if it wants that behaviour.
+
+### `mvp3/`
+
+| Path | Contents |
+|---|---|
+| `profile.json` | time zone, quiet hours, planning hours, mode changes, mutes |
+| `goals.jsonl` | every version of every goal and milestone, with the moment it was made |
+| `activity.jsonl` | the activity timeline, in the fields of the activity contract |
+| `app_records.jsonl` | planned sessions, shown suggestions, opened briefs, finished commitments |
+| `ledger.jsonl` | the providers' statements with their `holds` intervals |
+| `sources.jsonl` | the generator's name for each fixture item, with its container and ID |
+| `gold/proactive.jsonl` | OTH-28: trigger, world state, allowed evidence (and what is not allowed, with the reason), need, delivery level, timing window, acceptable recommendations, action permission, reasons for silence |
+| `gold/planning.jsonl` | feasible, infeasible, competing, drift and not-planned cases, with the time available and, where a plan exists, a `witness` that proves it |
+| `gold/contacts.jsonl` | contact to persona entity, with its addresses and who shares the name |
+| `manifest.json` | provenance and SHA-256 of every MVP 3 file |
+
+A counterfactual row names its base case (`counterfactual_of`), the one change made (`change`) and the gold fields that differ (`changed_fields`).
+
+### `audit-gold`, partitions and audit sheets
+
+`audit-gold <world dir>` re-reads the built files, without the generator's state, and checks that every gold item (MVP 1, 2 and 3, E15 included) quotes text that is there, by the time it is asked or triggered. A row without evidence is a fault unless its source was lost.
+
+The partition check (OTH-25, OTH-27, TC-OTH-04) fails when a person, an email address or a near-identical text is in two partitions. Pairs reviewed and accepted are listed with their reasons in `datasets/near-duplicates.yaml`; an entry that no longer matches anything is a fault too:
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen.partitions datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01 datasets/worlds/dev-03 datasets/worlds/val-02 datasets/worlds/val-03 datasets/worlds/val-04
+```
+
+`audit-sheets-mvp3 <world dir>` writes the human audit sheets `mvp3-*.csv` and `mvp3-README.md` into `datasets/audit/<world>/`: at least 20% of each kind of case for blind double annotation, without case IDs or gold answers. `audit-score-mvp3 <world dir>` scores them ([GUIDE.md](../../datasets/audit/GUIDE.md#mvp-3-parts)).
+
+Tests: `tests/test_mvp3.py`, `tests/test_partitions.py`, `tests/test_gold_audit.py`.
 
 ## Seeding a synthetic Google test account (A27)
 

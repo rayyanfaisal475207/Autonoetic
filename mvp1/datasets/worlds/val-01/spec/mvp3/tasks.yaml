@@ -1,0 +1,31 @@
+# VAL-01 Google Tasks (Tasks API v1; dates only). "Shopping" is not selected.
+connect_at: "2026-03-09T10:00:00+05:00"
+lists:
+  - {key: my-tasks, title: "My Tasks", selected: true}
+  - {key: teaching, title: "Teaching", selected: true}
+  - {key: shopping, title: "Shopping", selected: false}
+tasks:
+  - {key: t-chapter3, list: my-tasks, title: "Revised chapter 3 to the supervisor", due: 2026-03-20, created_at: "2026-02-12T22:10:00+05:00", goal: thesis-defence, commitment: send-chapter}
+  - {key: t-chapter4, list: my-tasks, title: "Chapter 4 to the supervisor", due: 2026-04-10, created_at: "2026-03-27T12:10:00+05:00", goal: thesis-defence, milestone: ms-chapter4, commitment: usama-ch4}
+  - {key: t-a2, list: teaching, title: "Grade the second assignment", due: 2026-03-09, created_at: "2026-03-03T10:25:00+05:00", goal: ta-grading, milestone: ms-a2-grading, fact: a2-grading-due}
+  - {key: t-midterm, list: teaching, title: "Mark the midterm scripts", due: 2026-04-03, created_at: "2026-03-26T16:15:00+05:00", goal: ta-grading, milestone: ms-midterm-marks, fact: midterm-grading-due}
+  - {key: t-batch6, list: my-tasks, title: "Prepare annotation batch 6", due: 2026-03-30, created_at: "2026-03-21T18:05:00+05:00", goal: thesis-defence, commitment: usama-batch6}
+  - {key: t-camera, list: my-tasks, title: "Upload the camera-ready files", due: 2026-04-24, created_at: "2026-03-28T11:10:00+05:00", goal: camera-ready, fact: camera-ready}
+  - {key: t-gpu, list: my-tasks, title: "Book the GPU server", created_at: "2026-02-12T22:12:00+05:00", goal: thesis-defence, commitment: book-gpu}
+  - {key: t-slides, list: my-tasks, title: "Committee slides", due: 2026-04-14, created_at: "2026-04-06T11:40:00+05:00", goal: thesis-defence, milestone: ms-committee-slides, commitment: usama-slides}
+  - {key: t-visa, list: my-tasks, title: "Check the visa rules for the workshop", due: 2026-04-09, created_at: "2026-03-29T12:00:00+05:00", goal: camera-ready}
+  - {key: t-posters, list: my-tasks, title: "Ask about poster printing", notes: "The print shop needs two days", due: 2026-04-20, created_at: "2026-04-11T16:10:00+05:00", goal: camera-ready}
+  - {key: t-quiz, list: teaching, title: "Send the quiz questions", due: 2026-04-07, created_at: "2026-04-02T09:00:00+05:00", goal: ta-grading}
+  - {key: t-referee, list: my-tasks, title: "List two referees", created_at: "2026-03-14T21:00:00+05:00"}
+  - {key: t-tea, list: shopping, title: "Tea and biscuits", due: 2026-03-21, created_at: "2026-03-18T19:00:00+05:00"}
+changes:
+  - {at: "2026-03-09T15:35:00+05:00", task: t-a2, op: complete}
+  - {at: "2026-03-20T16:00:00+05:00", task: t-chapter3, op: complete}
+  - {at: "2026-03-21T12:00:00+05:00", task: t-tea, op: complete}
+  - {at: "2026-03-30T18:00:00+05:00", task: t-batch6, op: complete}
+  - {at: "2026-04-06T13:05:00+05:00", task: t-midterm, op: complete}
+  - {at: "2026-04-07T10:00:00+05:00", task: t-quiz, op: complete}
+  - {at: "2026-04-08T21:00:00+05:00", task: t-visa, op: due, due: 2026-04-16}
+  - {at: "2026-04-10T15:25:00+05:00", task: t-chapter4, op: complete}
+  - {at: "2026-04-14T22:32:00+05:00", task: t-slides, op: complete}
+  - {at: "2026-04-15T21:00:00+05:00", task: t-referee, op: delete}

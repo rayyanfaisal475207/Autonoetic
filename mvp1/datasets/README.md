@@ -14,7 +14,7 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 
 ## Worlds
 
-[split-manifest.yaml](split-manifest.yaml) assigns all eight worlds to their partitions. The assignment was fixed before any model tuning and is validated by `autonoetic_contracts.worlds.SplitManifest`.
+[split-manifest.yaml](split-manifest.yaml) assigns all ten worlds to their partitions. The assignment of the first eight was fixed before any model tuning; VAL-03 and VAL-04 were added for MVP 3 (decision M3-D1) as validation worlds nobody has tuned on. It and is validated by `autonoetic_contracts.worlds.SplitManifest`.
 
 | World | Partition | For | Status |
 |---|---|---|---|
@@ -23,7 +23,11 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 | VAL-01 (graduate researcher and TA, Asia/Karachi) | validation | MVP 1, MVP 2 | **generated**, MVP 1 audited (DS1); MVP 2 parts (DS4) awaiting human audit |
 | DEV-03 (data analyst doing a part-time master's, Asia/Dubai) | development | MVP 2–3 | **generated** (DS4), English only, all sources; awaiting human audit |
 | VAL-02 (freelance consultant with several clients, America/New_York) | validation | MVP 2–3 | **generated** (DS4), English only, all sources; awaiting human audit |
+| VAL-03 (start-up founder, Europe/Berlin) | validation | MVP 3 | **generated** (M3-19), English only, all sources; awaiting human audit |
+| VAL-04 (secondary-school teacher, Australia/Sydney) | validation | MVP 3 | **generated** (M3-19), English only, all sources; awaiting human audit |
 | TEST-01 to TEST-03 | locked test | configuration freeze | custodian only |
+
+All seven DEV and VAL worlds also have MVP 3 parts (M3-19), awaiting human audit. VAL-01 and VAL-02 have been scored in earlier gates, so only VAL-03 and VAL-04 are held out for MVP 3.
 
 ## Building a world
 
@@ -116,7 +120,11 @@ Sources are `gmail:<thread>/<message>` and `drive:<file>@<version>`. The MVP 1 p
 - the §5.4 meeting plan and complexities; each counterfactual variant changes the gold; every meeting-scenario quote resolves exactly to its evidence;
 - the §5.6 gold sets' sizes and the §5.7 extra audit checks: no answer to any case in an unselected label, an authority expectation for every conflict, identity gold consistent with the persona's people and addresses, every gold quote resolving exactly.
 
-DEV-02, the demonstration world, had these parts first; DEV-01 and VAL-01 have them too (DS4). Rendered MVP 2 parts are generated data, like the rest: DVC stage `world-google`, never git. The §5.6 sizes are totals across the five DEV and VAL worlds: the DVC stage `gold-sizes` checks them and writes [audit/gold-sizes.md](audit/gold-sizes.md), which git keeps ([world generator README](../tools/world-generator/README.md#gold-set-sizes-across-the-worlds-ds5ds6)). Their human audit sheets are `audit/<world>/mvp2-*.csv` (`audit-sheets-google`; [audit/GUIDE.md](audit/GUIDE.md#mvp-2-parts)); `audit-score-google` scores them when they are filled (blank rows, A/B agreement and Cohen's kappa, unresolved disagreements) into `mvp2-summary.md`.
+DEV-02, the demonstration world, had these parts first; DEV-01 and VAL-01 have them too (DS4). Rendered MVP 2 parts are generated data, like the rest: DVC stage `world-google`, never git. The §5.6 sizes are totals across the DEV and VAL worlds: the DVC stage `gold-sizes` checks them and writes [audit/gold-sizes.md](audit/gold-sizes.md), which git keeps ([world generator README](../tools/world-generator/README.md#gold-set-sizes-across-the-worlds-ds5ds6)). Their human audit sheets are `audit/<world>/mvp2-*.csv` (`audit-sheets-google`; [audit/GUIDE.md](audit/GUIDE.md#mvp-2-parts)); `audit-score-google` scores them when they are filled (blank rows, A/B agreement and Cohen's kappa, unresolved disagreements) into `mvp2-summary.md`.
+
+**MVP 3 parts (M3-19).** A world's `spec/mvp3/` folder adds goals and milestones, activity timelines, quiet hours and modes, Google Tasks, Google Contacts and GitHub items, and 30 cases (proactive, silence, planning, counterfactual). Build, check and verify with `build-mvp3`, `check-mvp3` and `verify-mvp3`; DVC stage `world-mvp3`. The formats are in the [world generator README](../tools/world-generator/README.md#mvp-3-parts-goals-timelines-tasks-contacts-github-and-proactive-gold-m3-19). Their audit sheets are `audit/<world>/mvp3-*.csv` ([audit/GUIDE.md](audit/GUIDE.md#mvp-3-parts)).
+
+**No overlap between partitions (OTH-25, OTH-27).** The DVC stage `partitions` fails when a person, an address or a near-identical text is in two partitions. [near-duplicates.yaml](near-duplicates.yaml) lists the pairs reviewed and accepted, with reasons.
 
 ## Outputs per world
 
@@ -135,6 +143,8 @@ DEV-02, the demonstration world, had these parts first; DEV-01 and VAL-01 have t
 | `drive/` | MVP 2. What the mock Drive loads: `files/<id>.json` and `content/<id>/v<n>.<ext>`. Also `transcripts/` (parsing gold per version), `picker.json` (picked files and authority tags) and `changes.jsonl` (edits, trash, unshare, restore) |
 | `meetings/` | MVP 2. `scenarios.jsonl`: DS6a meeting scenarios, four rows each (the base and its `gmail_disconnected`, `deadline_changed` and `namesake_attendee` variants) with the gold per brief section, forbidden claims, changes, commitments, conflicts, delivery window and `missing_access`. `variants/<id>/`: a variant's re-rendered item or changed event |
 | `mvp2/` | MVP 2 evidence and provenance: `extraction.jsonl` (the DS2 extension: extraction gold for every fetched email, in MVP 1's `ExtractionGoldSpan` format, with `doc_id` the Gmail message ID) and `email_transcripts/<message id>.txt` (each fetched message's new text, which those offsets point into), `ledger.jsonl`, `messages.jsonl`, `drive_files.jsonl`, `evidence.jsonl` (each gold fact and commitment at its offsets in an email body or a Drive transcript, with origin and visibility), `injection.jsonl` (the mailbox's planted injections), `gold/{identity,relations,conflicts,forgetting,longitudinal,rerank}.jsonl` (the §5.6 gold sets; not in `gold/`, which the MVP 1 build owns), `cases.jsonl` (the §5.5 case families; MVP 1's `cases/` is untouched), `injection/suite.jsonl` with one carrier folder per injection case (an `.eml` and Gmail resource, a Drive file and its content, or an uploaded file) and `manifest.json` |
+| `tasks/`, `contacts/`, `github/` | MVP 3. What the mock Google Tasks, Google Contacts and GitHub load: the provider's JSON at connection, `selection.json` and `changes.jsonl` (later changes) |
+| `mvp3/` | MVP 3. `profile.json`, `goals.jsonl`, `activity.jsonl`, `app_records.jsonl`, `ledger.jsonl`, `sources.jsonl`, `gold/{proactive,planning,contacts}.jsonl` and `manifest.json` |
 
 ## DS3 layout-hard parsing files
 
@@ -178,7 +188,7 @@ MVP 2 worlds plant injections in email too. A message's `injection` entry in `sp
 
 - **Dataset versions** use semantic tags: `datasets-mvp1-vMAJOR.MINOR.PATCH`. `v0.1.0` is tagged after DS1 (DEV-01, DEV-02, VAL-01) passes its human audit.
 - **Corrections:** every correction to a frozen world creates a new version and a [CHANGELOG](CHANGELOG.md) entry.
-- **DVC:** [`dvc.yaml`](../dvc.yaml) is the datasets pipeline. It has one stage per world (`world@dev-01` … `world@val-02`), one per world's MVP 2 parts (`world-google@dev-01` … `world-google@val-02`), one for the gold-set sizes across them (`gold-sizes`, whose report git keeps) and one per DS3 part (`ds3-layout-hard`, `ds3-rpwc`). Each stage names what it reads (the world's `spec/`, the generator, the RPWC sources) and what it writes. `dvc.lock`, which git keeps, records the hash of every input and output, so each commit pins the exact dataset files. The rendered outputs can also be rebuilt from git alone (generation is deterministic), so DVC is the shared, versioned copy, not the only one.
+- **DVC:** [`dvc.yaml`](../dvc.yaml) is the datasets pipeline. It has one stage per world (`world@dev-01` … `world@val-04`), one per world's MVP 2 parts (`world-google@…`), one per world's MVP 3 parts (`world-mvp3@…`), the partition check (`partitions`, which writes nothing), one for the gold-set sizes across them (`gold-sizes`, whose report git keeps) and one per DS3 part (`ds3-layout-hard`, `ds3-rpwc`). Each stage names what it reads (the world's `spec/`, the generator, the RPWC sources) and what it writes. `dvc.lock`, which git keeps, records the hash of every input and output, so each commit pins the exact dataset files. The rendered outputs can also be rebuilt from git alone (generation is deterministic), so DVC is the shared, versioned copy, not the only one.
 - **Team remote `team-drive`:** the folder `Autonoetic-DVC` in the My Drive of the team's synthetic Google test account (the account of §2.2; both members sign in to it), synced by Google Drive for Desktop. DVC sees it as an ordinary folder, so there is no Google sign-in, key or token in DVC or in git. The default path is `G:/My Drive/Autonoetic-DVC` (in [.dvc/config](../.dvc/config)). First push: 2026-12-13, DS1 and DS3 (`datasets-mvp1-v0.1.0`).
 - **What is pushed:** only DVC's content-addressed copies of the files under `datasets/worlds/<world>/` and `datasets/ds3/` that `dvc.lock` names. The MVP 2 stages (`world@dev-03`, `world@val-02`, `world-google@…`) were first pushed on 2026-12-13, before their audit; `datasets-mvp2-v0.1.0` is tagged after it.
 - **The locked test is never in this pipeline or remote.** The supervisor, as custodian, keeps TEST-01 to TEST-03 in a separate encrypted remote and records their hashes (see [Locked test](#locked-test-test-01-to-test-03)).

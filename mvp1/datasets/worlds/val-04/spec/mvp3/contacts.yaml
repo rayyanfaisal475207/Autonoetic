@@ -1,0 +1,16 @@
+# VAL-04 Google Contacts (names, email addresses and organizations only, REQ-4.6-04).
+connect_at: "2026-03-09T16:15:00+11:00"
+contacts:
+  - {key: c-malik, person: malik, name: "Malik Haddad", emails: ["malik.haddad@wattlebrook.example.edu"], organization: "Wattlebrook High School"}
+  - {key: c-sam-it, person: sam-it, name: "Samantha Wong", emails: ["samantha.wong@wattlebrook.example.edu"], organization: "Wattlebrook High School"}
+  - {key: c-sam-parent, person: sam-parent, name: "Samantha Wong", emails: ["samantha.wong@familymail.example.net"]}
+  - {key: c-kirsten, person: kirsten, name: "Kirsten Doyle", emails: ["kirsten.doyle@wattlebrook.example.edu", "kdoyle.surf@mail.example.com"], organization: "Wattlebrook High School"}
+  - {key: c-ravindra, person: ravindra, name: "Ravindra Pillai", emails: ["ravindra.pillai@wattlebrook.example.edu"], organization: "Wattlebrook High School"}
+  - {key: c-bronte, person: bronte, name: "Bronte Sinclair", emails: ["bronte.sinclair@coastlodge.example.com"]}
+  - {key: c-angus, person: angus, name: "Angus Mackellar", emails: ["angus.mackellar@curriculum.example.org"], organization: "State Curriculum Board"}
+  - {key: c-nadia, person: nadia, name: "Nadia Rossetti", emails: ["nadia.rossetti@wattlebrook.example.edu"], organization: "Wattlebrook High School"}
+  - {key: c-hairdresser, name: "Salon Marguerite", emails: ["bookings@salon-marguerite.example.com"]}
+  - {key: c-nephew, name: "Theo Clarkson", emails: ["theo.clarkson@mail.example.org"]}
+changes:
+  - {at: "2026-03-19T18:00:00+11:00", contact: c-bronte, op: organization, value: "Coast Lodge"}
+  - {at: "2026-04-10T19:00:00+10:00", contact: c-hairdresser, op: delete}

@@ -1,0 +1,16 @@
+# VAL-03 Google Contacts (names, email addresses and organizations only, REQ-4.6-04).
+connect_at: "2026-03-09T10:20:00+01:00"
+contacts:
+  - {key: c-tobias, person: tobias, name: "Tobias Keller", emails: ["tobias.keller@fennmark.example.com"], organization: "Fennmark"}
+  - {key: c-jan-firmware, person: jan-firmware, name: "Jan Becker", emails: ["jan.becker@fennmark.example.com"], organization: "Fennmark"}
+  - {key: c-jan-farm, person: jan-farm, name: "Jan Becker", emails: ["jan.becker@lindenau-hof.example.net"], organization: "Lindenau Farm"}
+  - {key: c-greta, person: greta, name: "Greta Lindner", emails: ["greta.lindner@lindenau-hof.example.net"], organization: "Lindenau Farm"}
+  - {key: c-lotte, person: lotte, name: "Lotte Hansen", emails: ["lotte.hansen@fennmark.example.com", "lotte.hansen.home@mail.example.com"], organization: "Fennmark"}
+  - {key: c-sabine, person: dr-sabine, name: "Dr. Sabine Vogt", emails: ["sabine.vogt@nordlicht.example.org"], organization: "Nordlicht Accelerator"}
+  - {key: c-claire, person: claire, name: "Claire Dubois", emails: ["claire.dubois@rheinblick.example.com"], organization: "Rheinblick Ventures"}
+  - {key: c-pavel, person: pavel, name: "Pavel Novotny", emails: ["pavel.novotny@elbtronik.example.net"]}
+  - {key: c-bakery, name: "Backhaus Seidel", emails: ["hallo@backhaus-seidel.example.com"]}
+  - {key: c-brother, name: "Moritz Brandt", emails: ["moritz.brandt@mail.example.org"]}
+changes:
+  - {at: "2026-03-20T09:00:00+01:00", contact: c-pavel, op: organization, value: "Elbtronik"}
+  - {at: "2026-04-10T13:00:00+02:00", contact: c-bakery, op: delete}

@@ -1,0 +1,32 @@
+# VAL-02 GitHub App installation: the two client repositories; the website is not covered.
+connect_at: "2026-03-09T10:10:00-04:00"
+account: okafor-advisory
+account_type: Organization
+logins: {daniel: dokafor, luis: lortega-it, kevin: kwalsh-data, chris-designer: taylor-design}
+repositories:
+  - {key: intake-prototype, name: intake-prototype, description: "Prototype of the patient intake form", selected: true, project: harborview, created_at: "2026-02-10T13:00:00-05:00"}
+  - {key: loan-dashboard, name: loan-dashboard, description: "Loan pipeline dashboard", selected: true, project: pinecrest, created_at: "2026-02-16T13:00:00-05:00"}
+  - {key: website, name: website, description: "Company website", selected: false, created_at: "2024-05-06T13:00:00-04:00"}
+issues:
+  - {repo: intake-prototype, number: 5, title: "Insurance step loses its answers", body: "Going back one page clears the insurance card fields.", author: daniel, assignee: daniel, labels: [bug], created_at: "2026-03-11T16:00:00-04:00", closed_at: "2026-03-19T15:30:00-04:00"}
+  - {repo: intake-prototype, number: 7, title: "Large type for older patients", author: luis, assignee: chris-designer, labels: [accessibility], created_at: "2026-03-26T14:20:00-04:00", closed_at: "2026-04-02T11:00:00-04:00", reopened_at: "2026-04-08T09:20:00-04:00"}
+  - {repo: loan-dashboard, number: 3, title: "Stage names differ between branches", author: kevin, assignee: daniel, labels: [data], created_at: "2026-03-17T10:00:00-04:00", closed_at: "2026-04-10T16:00:00-04:00"}
+  - {repo: loan-dashboard, number: 6, title: "Branch filter on every page", author: daniel, assignee: daniel, created_at: "2026-04-14T17:10:00-04:00"}
+pulls:
+  - {repo: intake-prototype, number: 6, title: "Keep the answers when going back", body: "Stores each step before leaving it.", author: daniel, branch: keep-answers, created_at: "2026-03-19T13:30:00-04:00", merged_at: "2026-03-19T15:20:00-04:00"}
+  - {repo: intake-prototype, number: 8, title: "Larger type scale", author: chris-designer, branch: type-scale, created_at: "2026-04-01T15:00:00-04:00", merged_at: "2026-04-02T10:50:00-04:00"}
+  - {repo: loan-dashboard, number: 4, title: "One list of stage names", author: daniel, branch: stage-names, created_at: "2026-04-10T14:00:00-04:00", merged_at: "2026-04-10T15:50:00-04:00"}
+  - {repo: loan-dashboard, number: 5, title: "Dark theme", author: kevin, branch: dark-theme, created_at: "2026-04-09T10:00:00-04:00", closed_at: "2026-04-10T09:15:00-04:00"}
+commits:
+  - {repo: intake-prototype, at: "2026-02-26T15:00:00-05:00", author: daniel, message: "First screens of the intake form"}
+  - {repo: intake-prototype, at: "2026-03-19T13:20:00-04:00", author: daniel, message: "Store each step before leaving it"}
+  - {repo: intake-prototype, at: "2026-04-01T14:50:00-04:00", author: chris-designer, message: "Add the larger type scale"}
+  - {repo: intake-prototype, at: "2026-04-10T17:20:00-04:00", author: daniel, message: "Link the consent page"}
+  - {repo: loan-dashboard, at: "2026-03-12T16:30:00-04:00", author: daniel, message: "Agree the loan data model"}
+  - {repo: loan-dashboard, at: "2026-04-08T16:45:00-04:00", author: daniel, message: "First pipeline page"}
+  - {repo: loan-dashboard, at: "2026-04-09T09:50:00-04:00", author: kevin, message: "Try a dark theme"}
+  - {repo: loan-dashboard, at: "2026-04-10T13:50:00-04:00", author: daniel, message: "Read stage names from one list"}
+  - {repo: website, at: "2026-03-14T11:00:00-04:00", author: daniel, message: "New contact page"}
+releases:
+  - {repo: intake-prototype, tag: v0.3, name: "Prototype for the interviews", body: "All seven steps can be clicked through.", author: daniel, at: "2026-03-19T16:00:00-04:00"}
+  - {repo: loan-dashboard, tag: v0.1, name: "First pages", author: daniel, at: "2026-04-14T16:50:00-04:00"}

@@ -1,0 +1,10 @@
+﻿message,message_id,transcript,eml,gold_spans,missing_A,missing_B,missing_final
+gmail:driving-parents/m2,19cdc1fd6809b778,mvp2/email_transcripts/19cdc1fd6809b778.txt,gmail/eml/19cdc1fd6809b778.eml,2,,,
+gmail:camp-jobs/m2,19d19d0af404aa64,mvp2/email_transcripts/19d19d0af404aa64.txt,gmail/eml/19d19d0af404aa64.eml,3,,,
+gmail:kirsten-weekend/m1,19d36760f001462f,mvp2/email_transcripts/19d36760f001462f.txt,gmail/eml/19d36760f001462f.eml,1,,,
+gmail:robot-laptops/m1,19d4b0f7f0038fa8,mvp2/email_transcripts/19d4b0f7f0038fa8.txt,gmail/eml/19d4b0f7f0038fa8.eml,1,,,
+gmail:camp-jobs/m3,19d4c90048097061,mvp2/email_transcripts/19d4c90048097061.txt,gmail/eml/19d4c90048097061.eml,5,,,
+gmail:roster-repairs/m5,19d4cfde1801f680,mvp2/email_transcripts/19d4cfde1801f680.txt,gmail/eml/19d4cfde1801f680.eml,5,,,
+gmail:course-review/m4,19d6a6384004cd49,mvp2/email_transcripts/19d6a6384004cd49.txt,gmail/eml/19d6a6384004cd49.eml,4,,,
+gmail:course-review/m5,19d6ad16100c3000,mvp2/email_transcripts/19d6ad16100c3000.txt,gmail/eml/19d6ad16100c3000.eml,5,,,
+gmail:camp-jobs/m5,19d7b8e0c008277c,mvp2/email_transcripts/19d7b8e0c008277c.txt,gmail/eml/19d7b8e0c008277c.eml,3,,,

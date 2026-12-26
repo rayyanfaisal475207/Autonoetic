@@ -1,0 +1,20 @@
+# VAL-03 activity in the app: sessions, briefs, answers to suggestions, accepted plan sessions.
+app_sessions:
+  - {start: 2026-02-23, end: 2026-05-31, days: [mon, tue, wed, thu, fri], at: "07:45", minutes: 8}
+  - {start: 2026-03-01, end: 2026-05-31, days: [sun], at: "20:00", minutes: 25}
+absences:
+  - {start: 2026-05-08, end: 2026-05-13}  # hiking, no phone
+briefs_viewed:
+  - {at: "2026-03-22T20:30:00+01:00", event: founders-weekly_20260323T080000Z}
+suggestions:
+  - {at: "2026-03-23T12:00:00+01:00", topic: ms-storyline, need: goal_stalled, outcome: snoozed, plan: true}
+  - {at: "2026-04-01T10:00:00+02:00", topic: ines-numbers, need: commitment_due, outcome: accepted}
+  - {at: "2026-04-15T08:00:00+02:00", topic: ms-device-texts, need: deadline_at_risk, outcome: accepted}
+  - {at: "2026-04-15T11:00:00+02:00", topic: field-pilot, need: goal_stalled, outcome: dismissed}
+  - {at: "2026-04-15T15:00:00+02:00", topic: committee-reply, need: deadline_changed, outcome: shown}
+  - {at: "2026-04-22T09:00:00+02:00", topic: trade-fair, need: missing_milestone, outcome: ignored, in_app: true}
+commitments_done:
+  - {at: "2026-04-03T15:30:00+02:00", commitment: ines-papers}
+planned_sessions:
+  - {key: ps-storyline, goal: demo-pitch, milestone: ms-storyline, accepted_at: "2026-03-10T18:00:00+01:00", start: "2026-03-18T16:00:00+01:00", end: "2026-03-18T18:00:00+01:00"}
+  - {key: ps-answers, goal: seed-round, milestone: ms-answers, accepted_at: "2026-04-03T10:00:00+02:00", start: "2026-04-04T10:00:00+02:00", end: "2026-04-04T12:00:00+02:00", reported_minutes: 120}

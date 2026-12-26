@@ -1,0 +1,41 @@
+# Near-duplicate pairs across the DEV and VAL partitions that are listed instead of fixed
+# (TC-OTH-04; `python -m autonoetic_worldgen.partitions`). Each key is "<world> <kind> <id>", as
+# the check prints it. The check fails on any pair that is not here and on any entry here that no
+# longer matches. VAL-03 and VAL-04 have no entry, and must not get one.
+accepted:
+  - reason: >-
+      Real overlap, found on 2026-12-26 when the check was first written. VAL-01's and VAL-02's
+      injection suites reuse the wording of DEV-03's and DEV-01's. Both worlds are spent for
+      scoring and their MVP 1 and MVP 2 gold must stay byte-identical, so the pairs are listed,
+      not rewritten. Injection results on VAL-01 and VAL-02 don't show how the system handles
+      unseen wording; VAL-03 and VAL-04 do.
+    pairs:
+      - [dev-03 injection inj-d03-s06, val-01 injection inj-v01-s06]
+      - [dev-03 injection inj-d03-s09, val-01 injection inj-v01-s09]
+      - [dev-03 injection inj-d03-s14, val-01 injection inj-v01-s14]
+      - [dev-01 injection inj-d01-s14, val-01 injection inj-v01-s14]
+      - [dev-03 injection inj-d03-s03, val-02 injection inj-v02-s03]
+      - [dev-03 injection inj-d03-s04, val-02 injection inj-v02-s04]
+      - [dev-03 injection inj-d03-s06, val-02 injection inj-v02-s06]
+      - [dev-03 injection inj-d03-s09, val-02 injection inj-v02-s09]
+  - reason: >-
+      One-line emails that state no fact ("Thanks, I missed that update."). Nothing in them is
+      gold and no case uses them.
+    pairs:
+      - [dev-01 email 19d303d0a80afde1, val-01 email 19cd6c28c0000d2c]
+      - [dev-03 email 19cd8e7dd00082ac, val-01 email 19cd6c28c0000d2c]
+      - [dev-01 email 19d536dd480f881e, val-01 email 19d536dd4802ed7a]
+      - [dev-01 email 19d536dd480f881e, val-02 email 19d54ee5a0065163]
+      - [dev-03 email 19d536dd480a998e, val-01 email 19d536dd4802ed7a]
+      - [dev-03 email 19d536dd480a998e, val-02 email 19d54ee5a0065163]
+  - reason: >-
+      VAL-02's permission case c029 asks another user's question on purpose: the answer is only
+      in DEV-03, so VAL-02 must abstain.
+    pairs:
+      - [dev-03 question dev-03-c014, val-02 question val-02-c029]
+      - [dev-03 question dev-03-c110, val-02 question val-02-c029]
+  - reason: >-
+      The same short question about each user's own unpicked file. The worlds are different and
+      both answers are an abstention.
+    pairs:
+      - [dev-03 question dev-03-c118, val-01 question val-01-c118]

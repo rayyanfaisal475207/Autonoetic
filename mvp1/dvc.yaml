@@ -11,6 +11,8 @@ stages:
       - val-01
       - dev-03
       - val-02
+      - val-03
+      - val-04
     do:
       cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen build datasets/worlds/${item}
       deps:
@@ -40,6 +42,8 @@ stages:
       - val-01
       - dev-03
       - val-02
+      - val-03
+      - val-04
     do:
       cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen build-google datasets/worlds/${item}
       deps:
@@ -51,14 +55,85 @@ stages:
         - datasets/worlds/${item}/meetings
         - datasets/worlds/${item}/mvp2
 
-  # The §5.6 gold-set sizes across the five DEV and VAL worlds (DS5/DS6): totals, breakdowns and
+  # The MVP 3 parts of a world (M3-19): goals, activity timelines, Google Tasks, Google Contacts
+  # and GitHub fixtures, and the proactive and planning gold (OTH-28). They read the same
+  # specification (its spec/mvp3/ folder) and never touch the MVP 1 and MVP 2 parts.
+  world-mvp3:
+    foreach:
+      - dev-01
+      - dev-02
+      - val-01
+      - dev-03
+      - val-02
+      - val-03
+      - val-04
+    do:
+      cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen build-mvp3 datasets/worlds/${item}
+      deps:
+        - datasets/worlds/${item}/spec
+        - tools/world-generator/autonoetic_worldgen
+      outs:
+        - datasets/worlds/${item}/tasks
+        - datasets/worlds/${item}/contacts
+        - datasets/worlds/${item}/github
+        - datasets/worlds/${item}/mvp3
+
+  # The partition and near-duplicate check (OTH-25, OTH-27, TC-OTH-04) over the built DEV and VAL
+  # worlds. It writes nothing and fails when a person or a text is in two partitions.
+  partitions:
+    cmd: >-
+      uv run --package autonoetic-worldgen python -m autonoetic_worldgen.partitions
+      datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01
+      datasets/worlds/dev-03 datasets/worlds/val-02 datasets/worlds/val-03 datasets/worlds/val-04
+    deps:
+      - datasets/split-manifest.yaml
+      - datasets/near-duplicates.yaml
+      - datasets/worlds/dev-01/spec
+      - datasets/worlds/dev-01/transcripts
+      - datasets/worlds/dev-01/cases
+      - datasets/worlds/dev-01/drive
+      - datasets/worlds/dev-01/mvp2
+      - datasets/worlds/dev-02/spec
+      - datasets/worlds/dev-02/transcripts
+      - datasets/worlds/dev-02/cases
+      - datasets/worlds/dev-02/drive
+      - datasets/worlds/dev-02/mvp2
+      - datasets/worlds/val-01/spec
+      - datasets/worlds/val-01/transcripts
+      - datasets/worlds/val-01/cases
+      - datasets/worlds/val-01/drive
+      - datasets/worlds/val-01/mvp2
+      - datasets/worlds/dev-03/spec
+      - datasets/worlds/dev-03/transcripts
+      - datasets/worlds/dev-03/cases
+      - datasets/worlds/dev-03/drive
+      - datasets/worlds/dev-03/mvp2
+      - datasets/worlds/val-02/spec
+      - datasets/worlds/val-02/transcripts
+      - datasets/worlds/val-02/cases
+      - datasets/worlds/val-02/drive
+      - datasets/worlds/val-02/mvp2
+      - datasets/worlds/val-03/spec
+      - datasets/worlds/val-03/transcripts
+      - datasets/worlds/val-03/cases
+      - datasets/worlds/val-03/drive
+      - datasets/worlds/val-03/mvp2
+      - datasets/worlds/val-04/spec
+      - datasets/worlds/val-04/transcripts
+      - datasets/worlds/val-04/cases
+      - datasets/worlds/val-04/drive
+      - datasets/worlds/val-04/mvp2
+      - tools/world-generator/autonoetic_worldgen
+
+  # The §5.6 gold-set sizes across the seven DEV and VAL worlds (DS5/DS6): totals, breakdowns and
   # the double-annotation samples. It fails when a size is short. Git keeps the report (it is the
   # evidence that the sizes are met), so DVC doesn't cache it.
   gold-sizes:
     cmd: >-
       uv run --package autonoetic-worldgen python -m autonoetic_worldgen.gold_report
       datasets/worlds/dev-01 datasets/worlds/dev-02 datasets/worlds/val-01
-      datasets/worlds/dev-03 datasets/worlds/val-02 --out datasets/audit/gold-sizes.md
+      datasets/worlds/dev-03 datasets/worlds/val-02 datasets/worlds/val-03
+      datasets/worlds/val-04 --out datasets/audit/gold-sizes.md
     deps:
       - datasets/worlds/dev-01/meetings
       - datasets/worlds/dev-01/mvp2
@@ -70,6 +145,10 @@ stages:
       - datasets/worlds/dev-03/mvp2
       - datasets/worlds/val-02/meetings
       - datasets/worlds/val-02/mvp2
+      - datasets/worlds/val-03/meetings
+      - datasets/worlds/val-03/mvp2
+      - datasets/worlds/val-04/meetings
+      - datasets/worlds/val-04/mvp2
       - tools/world-generator/autonoetic_worldgen
     outs:
       - datasets/audit/gold-sizes.md:

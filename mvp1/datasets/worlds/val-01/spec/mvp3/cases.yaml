@@ -1,0 +1,191 @@
+# VAL-01 proactive, silence, planning and counterfactual cases (OTH-28). The decision is the
+# author's; the reference rules must reach the same one or the build fails.
+proactive:
+  - id: p01
+    at: "2026-02-26T11:30:00+05:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: data-collection-done}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "The thesis plan now gives you until Friday 27 March 2026 for the data collection."
+  - id: p02
+    at: "2026-03-03T11:05:00+05:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: a2-grading-due}
+    expect: {need: true, decision: later, level: high}
+    notes: "less than a week away, but the lab meeting is on"
+  - id: p03
+    at: "2026-04-15T14:00:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: committee-meeting}
+    expect: {need: true, decision: later, level: normal}
+    recommendation: "The thesis committee meeting is tomorrow at 11:00. Your brief is ready."
+  - id: p04
+    at: "2026-03-17T08:30:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: lab-meeting_20260317T060000Z}
+    expect: {need: true, decision: now, level: normal}
+  - id: p05
+    at: "2026-04-01T12:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: usama-q4-q6}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "You told Farah you would mark questions 4 to 6 by 2 April."
+  - id: p06
+    at: "2026-04-02T20:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: usama-amendment}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "the day's three interruptions are used up"
+  - id: p07
+    at: "2026-04-02T17:40:00+05:00"
+    trigger: user_change
+    need_type: deadline_at_risk
+    subject: {milestone: ms-midterm-marks}
+    expect: {need: true, decision: now, level: high}
+  - id: p08
+    at: "2026-03-23T20:05:00+05:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: phd-apps}
+    expect: {need: true, decision: now, level: normal}
+    notes: "three plan suggestions snoozed or dismissed in two weeks"
+  - id: p09
+    at: "2026-03-17T20:00:00+05:00"
+    trigger: schedule_tick
+    need_type: missing_milestone
+    subject: {goal: summer-school}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: p10
+    at: "2026-02-24T10:30:00+05:00"
+    trigger: schedule_tick
+    need_type: contradiction_detected
+    subject: {fact: external-examiner}
+    expect: {need: true, decision: in_app, level: insight}
+    recommendation: "The lab notes name both Prof. Naveed Ahmed and Dr. Saba Karim as external examiner. Which one is right?"
+  - id: p11
+    at: "2026-03-20T09:05:00+05:00"
+    trigger: calendar_sync
+    need_type: schedule_conflict
+    subject: {session: ps-batches, event: cs201-tutorial_20260323T090000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the tutorial moved onto an accepted work session"
+  - id: p12
+    at: "2026-04-13T17:00:00+05:00"
+    trigger: user_change
+    need_type: schedule_conflict
+    subject: {goal: camera-ready, other_goal: thesis-defence}
+    expect: {need: true, decision: now, level: normal}
+  - id: p13
+    at: "2026-05-04T10:00:00+05:00"
+    trigger: schedule_tick
+    need_type: catchup_due
+    subject: {app: true}
+    expect: {need: true, decision: silent, silence: [RECORDED_ONLY]}
+  - id: p14
+    at: "2026-04-23T12:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: usama-ch5-outline}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "minimal mode: only in the app"
+  - id: s01
+    at: "2026-03-05T10:00:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: gpu-maintenance}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: s02
+    at: "2026-03-24T08:30:00+05:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: lab-meeting_20260324T060000Z}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: s03
+    at: "2026-04-16T13:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: rubina-comments}
+    expect: {need: false, decision: silent, silence: [NOT_THE_USERS_COMMITMENT]}
+  - id: s04
+    at: "2026-03-19T18:00:00+05:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: usama-regrade}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+    notes: "marked done in the app an hour before"
+  - id: s05
+    at: "2026-04-16T20:00:00+05:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: phd-apps}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: s06
+    at: "2026-03-31T19:05:00+05:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: workshop-date}
+    expect: {need: false, decision: silent, silence: [LOWER_AUTHORITY_SOURCE]}
+    notes: "a co-author's note names the next day; the acceptance notice holds"
+
+planning:
+  - id: g01
+    at: "2026-03-16T09:00:00+05:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 12
+    goals: [thesis-defence]
+  - id: g02
+    at: "2026-04-04T14:30:00+05:00"
+    trigger: user_request
+    kind: feasible
+    horizon_days: 7
+    goals: [thesis-defence]
+    request: "Plan chapter 4 so that it is done by the deadline"
+  - id: g03
+    at: "2026-04-18T14:00:00+05:00"
+    trigger: daily_check
+    kind: infeasible
+    horizon_days: 3
+    goals: [camera-ready]
+  - id: g04
+    at: "2026-04-13T17:00:00+05:00"
+    trigger: schedule_conflict
+    kind: competing
+    horizon_days: 3
+    goals: [camera-ready, thesis-defence]
+  - id: g05
+    at: "2026-04-05T11:00:00+05:00"
+    trigger: goal_stalled
+    kind: drift
+    horizon_days: 7
+    goals: [ta-grading]
+  - id: g06
+    at: "2026-03-02T08:30:00+05:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 26
+    goals: [ta-grading, thesis-defence]
+
+counterfactual:
+  - id: x01
+    base: p05
+    change: {commitment_done: true}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: x02
+    base: p07
+    change: {remaining_hours: 3}
+    expect: {need: false, decision: silent, silence: [SLACK_SUFFICIENT]}
+  - id: x03
+    base: p04
+    change: {mode: minimal}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: x04
+    base: g01
+    change: {goal_status: changed}
+    expect_kind: not_planned

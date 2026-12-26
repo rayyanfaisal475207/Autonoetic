@@ -1,0 +1,21 @@
+# DEV-03 activity in the app: sessions, briefs, answers to suggestions, accepted plan sessions.
+app_sessions:
+  - {start: 2026-03-01, end: 2026-05-31, days: [mon, tue, wed, thu, sat], at: "08:10", minutes: 8}
+  - {start: 2026-03-01, end: 2026-05-31, days: [sun, tue, thu], at: "20:30", minutes: 15}
+absences:
+  - {start: 2026-05-05, end: 2026-05-09}  # a work trip without the app
+briefs_viewed:
+  - {at: "2026-03-23T11:00:00+04:00", event: ds610-lecture_20260323T143000Z}
+suggestions:
+  - {at: "2026-03-14T08:00:00+04:00", topic: supervision-meeting, need: meeting_prep_due, outcome: accepted}
+  - {at: "2026-04-19T08:00:00+04:00", topic: ms-training-pack, need: deadline_at_risk, outcome: snoozed, plan: true}
+  - {at: "2026-04-19T10:00:00+04:00", topic: rania-litreview, need: commitment_due, outcome: dismissed}
+  - {at: "2026-04-19T11:20:00+04:00", topic: final-submission, need: deadline_changed, outcome: accepted}
+  - {at: "2026-04-28T08:15:00+04:00", topic: ms-exam-prep, need: deadline_at_risk, outcome: ignored, in_app: true}
+commitments_done:
+  - {at: "2026-04-07T15:10:00+04:00", commitment: rania-interim}
+  - {at: "2026-04-08T21:30:00+04:00", commitment: rania-upload}
+planned_sessions:
+  - {key: ps-coursework-a, goal: ds610-distinction, milestone: ms-coursework1, accepted_at: "2026-03-10T20:35:00+04:00", start: "2026-03-12T19:00:00+04:00", end: "2026-03-12T21:00:00+04:00", reported_minutes: 110}
+  - {key: ps-coursework-b, goal: ds610-distinction, milestone: ms-coursework1, accepted_at: "2026-03-10T20:35:00+04:00", start: "2026-03-17T19:00:00+04:00", end: "2026-03-17T21:00:00+04:00"}
+  - {key: ps-review, goal: msc-degree, milestone: ms-litreview, accepted_at: "2026-04-17T20:10:00+04:00", start: "2026-04-18T09:00:00+04:00", end: "2026-04-18T11:00:00+04:00", reported_minutes: 120}

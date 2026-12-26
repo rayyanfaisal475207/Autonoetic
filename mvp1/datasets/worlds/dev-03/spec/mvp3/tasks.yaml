@@ -1,0 +1,30 @@
+# DEV-03 Google Tasks (Tasks API v1; dates only). "Household" is not selected.
+connect_at: "2026-03-09T10:00:00+04:00"
+lists:
+  - {key: my-tasks, title: "My Tasks", selected: true}
+  - {key: masters, title: "Master's", selected: true}
+  - {key: household, title: "Household", selected: false}
+tasks:
+  - {key: t-coursework, list: masters, title: "Submit the churn model coursework", due: 2026-03-19, created_at: "2026-03-04T08:30:00+04:00", goal: ds610-distinction, milestone: ms-coursework1, fact: ds610-cw-due}
+  - {key: t-interim, list: masters, title: "Interim report for the programme", due: 2026-04-09, created_at: "2026-03-02T21:00:00+04:00", goal: msc-degree, milestone: ms-interim, fact: interim-report-due}
+  - {key: t-notes, list: masters, title: "Share lecture notes with Ahmed", due: 2026-03-16, created_at: "2026-03-11T21:05:00+04:00", commitment: rania-notes}
+  - {key: t-labs, list: my-tasks, title: "Book the lab environment", created_at: "2026-03-04T21:30:00+04:00", goal: cloud-cert, milestone: ms-cert-labs}
+  - {key: t-dataset-cut, list: masters, title: "Cleaned dataset extract for Lina", due: 2026-04-02, created_at: "2026-03-30T21:40:00+04:00", goal: ds630-project, commitment: rania-dataset-cut}
+  - {key: t-kpis, list: my-tasks, title: "KPI definitions for Vikram", due: 2026-04-14, created_at: "2026-04-01T11:10:00+04:00", goal: dashboard-launch, commitment: rania-kpis}
+  - {key: t-form, list: my-tasks, title: "Return the signed sponsorship form", due: 2026-04-16, created_at: "2026-04-05T12:10:00+04:00", commitment: rania-form}
+  - {key: t-faq, list: my-tasks, title: "Draft the user FAQ", due: 2026-04-24, created_at: "2026-04-08T12:20:00+04:00", goal: dashboard-launch, milestone: ms-user-faq, commitment: rania-faq}
+  - {key: t-poster, list: masters, title: "Print the poster draft", due: 2026-04-10, created_at: "2026-03-20T20:00:00+04:00", goal: msc-degree}
+  - {key: t-licence, list: my-tasks, title: "Renew the visualisation tool licence", created_at: "2026-02-12T22:10:00+04:00", commitment: renew-licence}
+  - {key: t-codebook, list: masters, title: "Survey codebook for the supervisor", notes: "Include the coding scheme for the open answers", due: 2026-05-01, created_at: "2026-04-26T20:10:00+04:00", goal: msc-degree, commitment: rania-codebook}
+  - {key: t-practice, list: masters, title: "First two practice papers", due: 2026-04-28, created_at: "2026-04-18T14:00:00+04:00", goal: ds610-distinction, milestone: ms-exam-prep}
+  - {key: t-aircon, list: household, title: "Call the air conditioning service", due: 2026-04-03, created_at: "2026-03-15T09:00:00+04:00"}
+changes:
+  - {at: "2026-03-16T20:30:00+04:00", task: t-notes, op: complete}
+  - {at: "2026-03-19T21:35:00+04:00", task: t-coursework, op: complete}
+  - {at: "2026-04-02T21:00:00+04:00", task: t-dataset-cut, op: complete}
+  - {at: "2026-04-05T10:00:00+04:00", task: t-aircon, op: complete}
+  - {at: "2026-04-07T15:05:00+04:00", task: t-interim, op: complete}
+  - {at: "2026-04-09T18:00:00+04:00", task: t-poster, op: due, due: 2026-04-17}
+  - {at: "2026-04-13T10:30:00+04:00", task: t-kpis, op: complete}
+  - {at: "2026-04-17T19:00:00+04:00", task: t-poster, op: delete}
+  - {at: "2026-04-24T20:05:00+04:00", task: t-faq, op: complete}

@@ -1,0 +1,33 @@
+self_id: imogen
+working_pattern: "Teaching from 08:45 to 15:15 on school days, robotics club on Wednesday afternoons, marking on Sunday afternoons"
+preferences:
+  - "Wants the deadline before the detail"
+  - "No school matters on Saturdays"
+goals:
+  - {goal_id: robot-season, description: "Take the robotics team to the state final"}
+  - {goal_id: coast-camp, description: "Run the Year 9 coast camp safely"}
+  - {goal_id: new-course, description: "Rewrite the Year 10 computing course"}
+  - {goal_id: spanish, description: "Pass the Spanish evening class"}
+projects:
+  - {project_id: robotics, kind: project, title: "Robotics team"}
+  - {project_id: camp, kind: project, title: "Year 9 Coast Camp"}
+  - {project_id: course10, kind: project, title: "Year 10 Computing Rewrite"}
+  - {project_id: rostertool, kind: project, title: "Staff roster tool"}
+  - {project_id: school, kind: project, title: "Wattlebrook High School"}
+people:
+  - {person_id: imogen, name: "Imogen Clarkson", email: "imogen.clarkson@wattlebrook.example.edu", role: "computing teacher and head of Year 9", organization: "Wattlebrook High School", is_self: true}
+  - {person_id: ravindra, name: "Ravindra Pillai", email: "ravindra.pillai@wattlebrook.example.edu", role: "deputy principal", organization: "Wattlebrook High School"}
+  - {person_id: kirsten, name: "Kirsten Doyle", email: "kirsten.doyle@wattlebrook.example.edu", role: "science teacher and camp co-leader", organization: "Wattlebrook High School"}
+  - {person_id: malik, name: "Malik Haddad", email: "malik.haddad@wattlebrook.example.edu", role: "computing teacher", organization: "Wattlebrook High School"}
+  - {person_id: sam-it, name: "Samantha Wong", email: "samantha.wong@wattlebrook.example.edu", role: "IT support officer", organization: "Wattlebrook High School", collision_group: samantha-wong}
+  - {person_id: sam-parent, name: "Samantha Wong", email: "samantha.wong@familymail.example.net", role: "parent and robotics volunteer", organization: "Parents' group", collision_group: samantha-wong}
+  - {person_id: school-office, name: "Wattlebrook Front Office", email: "office@wattlebrook.example.edu", role: "school office (shared inbox)", organization: "Wattlebrook High School", role_mailbox: true}
+  - {person_id: bronte, name: "Bronte Sinclair", email: "bronte.sinclair@coastlodge.example.com", role: "group bookings manager", organization: "Coast Lodge"}
+  - {person_id: desmond, name: "Desmond Achterberg", email: "desmond.achterberg@robocup-schools.example.org", role: "regional competition director", organization: "Schools Robot League"}
+  - {person_id: leila, name: "Leila Farouk", email: "leila.farouk@robocup-schools.example.org", role: "head referee", organization: "Schools Robot League"}
+  - {person_id: angus, name: "Angus Mackellar", email: "angus.mackellar@curriculum.example.org", role: "curriculum adviser", organization: "State Curriculum Board"}
+  - {person_id: dr-priscilla, name: "Dr. Priscilla Tan", email: "priscilla.tan@unisouth.example.edu", role: "computing education researcher", organization: "University of the South"}
+  - {person_id: hugo, name: "Hugo Lindqvist", email: "hugo.lindqvist@partsbin.example.com", role: "school sales", organization: "Partsbin Robotics"}
+  - {person_id: nadia, name: "Nadia Rossetti", email: "nadia.rossetti@wattlebrook.example.edu", role: "school nurse", organization: "Wattlebrook High School"}
+  - {person_id: ewan, name: "Ewan Fitzgerald", email: "ewan.fitzgerald@wattlebrook.example.edu", role: "sports teacher", organization: "Wattlebrook High School"}
+  - {person_id: carmen, name: "Carmen Ibarra", email: "carmen.ibarra@eveningcollege.example.org", role: "Spanish tutor", organization: "Harbour Evening College"}

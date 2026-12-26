@@ -1,0 +1,21 @@
+# VAL-02 activity in the app: sessions, briefs, answers to suggestions, accepted plan sessions.
+app_sessions:
+  - {start: 2026-02-23, end: 2026-05-31, days: [mon, tue, wed, thu, fri], at: "08:10", minutes: 9}
+  - {start: 2026-02-27, end: 2026-05-31, days: [fri], at: "15:40", minutes: 20}
+absences:
+  - {start: 2026-05-06, end: 2026-05-12}  # a week off after the pilot starts
+briefs_viewed:
+  - {at: "2026-03-23T16:20:00-04:00", event: harbor-checkin_20260324T140000Z}
+suggestions:
+  - {at: "2026-03-10T12:00:00-04:00", topic: pinecrest-launch, need: deadline_changed, outcome: accepted}
+  - {at: "2026-04-02T09:00:00-04:00", topic: daniel-receipts, need: commitment_due, outcome: snoozed}
+  - {at: "2026-04-07T08:40:00-04:00", topic: harbor-checkin, need: meeting_prep_due, outcome: accepted}
+  - {at: "2026-04-15T09:00:00-04:00", topic: ms-report-draft, need: deadline_at_risk, outcome: shown}
+  - {at: "2026-04-15T11:30:00-04:00", topic: harbor-redesign, need: schedule_conflict, outcome: dismissed}
+  - {at: "2026-04-15T14:00:00-04:00", topic: go-live-window, need: deadline_changed, outcome: shown}
+  - {at: "2026-04-22T10:00:00-04:00", topic: talk-proposal, need: missing_milestone, outcome: ignored, in_app: true}
+commitments_done:
+  - {at: "2026-04-01T15:05:00-04:00", commitment: daniel-questionnaire}
+planned_sessions:
+  - {key: ps-journey, goal: harbor-redesign, milestone: ms-journey-map, accepted_at: "2026-03-10T17:00:00-04:00", start: "2026-03-18T09:30:00-04:00", end: "2026-03-18T11:00:00-04:00"}
+  - {key: ps-draft, goal: lumen-report, milestone: ms-report-draft, accepted_at: "2026-04-09T17:00:00-04:00", start: "2026-04-10T13:00:00-04:00", end: "2026-04-10T15:00:00-04:00", reported_minutes: 100}

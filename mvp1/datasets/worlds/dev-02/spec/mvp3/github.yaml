@@ -1,0 +1,33 @@
+# DEV-02 GitHub App installation: the company organisation; the handbook is not covered.
+connect_at: "2026-03-16T10:10:00+00:00"
+account: larkspur-software
+account_type: Organization
+logins: {hannah: hwhitfield, elena: elena-p, james-dev: jcarter-dev, sam: sam-ob, aisha: aisha-qa}
+repositories:
+  - {key: brightline-portal, name: brightline-portal, description: "Customer portal for Brightline", selected: true, project: brightline, created_at: "2026-01-19T10:00:00+00:00"}
+  - {key: clinic-sync, name: clinic-sync, description: "Appointment import for the Northwind clinics", selected: true, project: northwind, created_at: "2026-02-11T10:00:00+00:00"}
+  - {key: handbook, name: handbook, description: "Team handbook", selected: false, created_at: "2025-06-02T10:00:00+01:00"}
+issues:
+  - {repo: brightline-portal, number: 41, title: "Checkout test fails now and then", body: "The payment step times out in about one run of ten.", author: aisha, assignee: elena, labels: [flaky], created_at: "2026-03-10T11:00:00+00:00", closed_at: "2026-04-08T15:00:00+01:00"}
+  - {repo: brightline-portal, number: 44, title: "Screen reader skips the invoice table", author: sam, assignee: sam, labels: [accessibility], created_at: "2026-03-18T09:30:00+00:00", closed_at: "2026-03-20T14:00:00+00:00", reopened_at: "2026-03-26T10:00:00+00:00"}
+  - {repo: brightline-portal, number: 46, title: "Wording of the billing help text", author: hannah, assignee: hannah, labels: [content], created_at: "2026-03-30T16:00:00+01:00", closed_at: "2026-04-02T15:00:00+01:00"}
+  - {repo: clinic-sync, number: 7, title: "Two clinics share a code", author: james-dev, assignee: james-dev, labels: [data], created_at: "2026-03-19T12:00:00+00:00", closed_at: "2026-04-02T17:00:00+01:00"}
+  - {repo: clinic-sync, number: 9, title: "List the skipped appointments", author: hannah, created_at: "2026-04-03T11:00:00+01:00"}
+pulls:
+  - {repo: brightline-portal, number: 45, title: "Label the invoice table", body: "Adds headers for screen readers.", author: sam, branch: invoice-headers, created_at: "2026-03-20T10:00:00+00:00", merged_at: "2026-03-20T13:50:00+00:00"}
+  - {repo: brightline-portal, number: 47, title: "Wait for the payment page in tests", author: elena, branch: steady-checkout, created_at: "2026-04-07T11:00:00+01:00", merged_at: "2026-04-08T14:45:00+01:00"}
+  - {repo: clinic-sync, number: 8, title: "Merge duplicate clinic codes", author: james-dev, branch: clinic-codes, created_at: "2026-04-01T10:00:00+01:00", merged_at: "2026-04-02T16:50:00+01:00"}
+  - {repo: clinic-sync, number: 10, title: "Import through a message queue", author: james-dev, branch: import-queue, created_at: "2026-04-09T10:00:00+01:00", closed_at: "2026-04-14T12:00:00+01:00"}
+commits:
+  - {repo: brightline-portal, at: "2026-03-09T15:00:00+00:00", author: elena, message: "Load test for the payment gateway"}
+  - {repo: brightline-portal, at: "2026-03-20T09:50:00+00:00", author: sam, message: "Add table headers"}
+  - {repo: brightline-portal, at: "2026-04-02T14:50:00+01:00", author: hannah, message: "Reword the billing help text"}
+  - {repo: brightline-portal, at: "2026-04-07T10:50:00+01:00", author: elena, message: "Wait for the payment page"}
+  - {repo: brightline-portal, at: "2026-04-15T16:00:00+01:00", author: elena, message: "Turn on single sign-on"}
+  - {repo: clinic-sync, at: "2026-03-12T14:00:00+00:00", author: james-dev, message: "Import the appointment export"}
+  - {repo: clinic-sync, at: "2026-04-01T09:50:00+01:00", author: james-dev, message: "Merge duplicate codes"}
+  - {repo: clinic-sync, at: "2026-04-09T09:40:00+01:00", author: james-dev, message: "Count the skipped rows"}
+  - {repo: handbook, at: "2026-03-20T16:00:00+00:00", author: hannah, message: "Update the holiday page"}
+releases:
+  - {repo: brightline-portal, tag: v1.4.0, name: "Billing preview", body: "Self-service billing for the test customers.", author: elena, at: "2026-04-08T16:00:00+01:00"}
+  - {repo: clinic-sync, tag: v0.2.0, name: "First import", author: james-dev, at: "2026-03-13T10:00:00+00:00"}

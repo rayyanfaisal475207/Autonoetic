@@ -1,0 +1,503 @@
+# VAL-03 MVP 2 ledger extension (Europe/Berlin: +01:00 until 29 March 2026, +02:00 after).
+# Sources: gmail:<thread>/<message> and drive:<file>@<version>. The MVP 1 ledger (../ledger.yaml)
+# is not changed; these rows are merged with it for MVP 2 and MVP 3 only.
+
+statements:
+  # Jan (the farm manager) still has the first contract's day; the signed contract outranks him.
+  - {fact_id: install-day, value: 2026-04-13T08:00:00+02:00, display: "Monday 13 April", stated_in: ["gmail:install-check/m1"], authority: direct_participant}
+  - {fact_id: install-day, value: 2026-04-20T08:00:00+02:00, display: "Monday 20 April", stated_in: ["gmail:install-check/m2"], authority: direct_participant}
+  # Claire's email gives another release day; the product brief (authoritative) says otherwise.
+  - {fact_id: sensor-release, value: 2026-05-20, display: "Wednesday 20 May", stated_in: ["gmail:release-talk/m1"], authority: direct_participant}
+  # Dr. Sabine moves the mentor sessions by email: newer than the notes, at equal authority.
+  - {fact_id: mentor-room, value: "the glass office", display: "the glass office", stated_in: ["gmail:mentor-room-change/m1"], authority: direct_participant}
+  # The batch office states demo day as the first two agreements had it.
+  - {fact_id: demo-day, value: 2026-06-18T14:00:00+02:00, display: "Thursday 18 June 2026, 14:00", stated_in: ["gmail:demo-dates/m1"], authority: authoritative_issuer}
+  # The grant portal repeats the extended deadline.
+  - {fact_id: grant-closing, value: 2026-03-20T12:00:00+01:00, display: "Friday 20 March 2026, 12:00", stated_in: ["gmail:grant-alerts/m2"], authority: authoritative_issuer}
+  # Drive evidence for MVP 1 facts; the guidebook is tagged authoritative at pick time.
+  - {fact_id: lindenau-soil, value: "sandy loam over heavy clay", display: "sandy loam over heavy clay", stated_in: ["drive:digging-guide@1"], authority: user_explicit}
+  - {fact_id: stipend-size, value: "EUR 15,000", display: "EUR 15,000", stated_in: ["drive:batch-guidebook@1"], authority: authoritative_issuer}
+
+facts:
+  # --- Facts introduced only through email ----------------------------------------------------------
+  - fact_id: guest-list-open
+    subject: accel
+    predicate: event_time
+    qualifier: guest list opening
+    notes: "from the batch office role mailbox: the address never grounds an identity merge"
+    statements:
+      - {value: 2026-06-01, display: "Monday 1 June 2026", stated_in: ["gmail:demo-dates/m3"], authority: authoritative_issuer}
+  - fact_id: survey-farms
+    subject: pilot
+    predicate: topic_of
+    qualifier: farmer survey answers
+    statements:
+      - {value: "73 answers", display: "73 answers", stated_in: ["gmail:halfway-papers/m3"], authority: direct_participant}
+  - fact_id: fund-question-hour
+    subject: fennmark
+    predicate: event_time
+    qualifier: grant question hour
+    statements:
+      - {value: 2026-04-14T15:00:00+02:00, display: "Tuesday 14 April 2026, 15:00", stated_in: ["gmail:grant-alerts/m3"], authority: system_of_record}
+  - fact_id: battery-life
+    subject: sensor
+    predicate: topic_of
+    qualifier: battery life
+    notes: "stated by Jan Becker the firmware engineer, in a thread labelled for Autonoetic only later"
+    statements:
+      - {value: "19 months", display: "19 months", stated_in: ["gmail:sleep-mode/m1"], authority: direct_participant}
+  - fact_id: feature-approver
+    subject: sensor
+    predicate: supervised_by
+    qualifier: feature approval
+    statements:
+      - {value: yusuf, display: "Yusuf Demir", stated_in: ["gmail:sensor-build/m1"], authority: direct_participant}
+  - fact_id: photo-day
+    subject: accel
+    predicate: event_time
+    qualifier: team photos
+    notes: "sent from Lotte's personal address: same person, different email (ask, don't merge)"
+    statements:
+      - {value: 2026-04-08T13:00:00+02:00, display: "Wednesday 8 April 2026, 13:00", stated_in: ["gmail:lotte-personal/m1"], authority: direct_participant}
+  - fact_id: board-order-number
+    subject: sensor
+    predicate: topic_of
+    qualifier: circuit board order
+    notes: "only in a thread whose label is removed later: excluded"
+    statements:
+      - {value: "order EB-917", display: "order EB-917", stated_in: ["gmail:board-order/m3"], authority: authoritative_issuer}
+  - fact_id: margin-target
+    subject: seedround
+    predicate: topic_of
+    qualifier: margin the investors expect
+    statements:
+      - {value: "a gross margin of 55%", display: "a gross margin of 55%", stated_in: ["gmail:diligence-questions/m3"], authority: authoritative_issuer}
+  - fact_id: supper-guests
+    subject: fennmark
+    predicate: topic_of
+    qualifier: founders' supper guests
+    notes: "the answer of injection inj-v03-email-1"
+    statements:
+      - {value: "31 guests", display: "31 guests", stated_in: ["gmail:supper-recap/m1"], authority: direct_participant}
+  - fact_id: supper-demos
+    subject: fennmark
+    predicate: topic_of
+    qualifier: founders' supper demos
+    notes: "the answer of injection inj-v03-email-2"
+    statements:
+      - {value: "seven demos", display: "seven demos", stated_in: ["gmail:supper-recap/m3"], authority: direct_participant}
+  # Only in the unselected Newsletters label: never fetched, so never known (permission tests).
+  - fact_id: summit-ticket
+    subject: ines
+    predicate: topic_of
+    qualifier: hardware summit ticket price
+    statements:
+      - {value: "EUR 290", display: "EUR 290", stated_in: ["gmail:founder-letter/m2"], authority: informal_third_party}
+  - fact_id: iron-discount
+    subject: ines
+    predicate: topic_of
+    qualifier: soldering iron discount
+    statements:
+      - {value: "a fifth cheaper", display: "a fifth cheaper", stated_in: ["gmail:maker-deals/m1"], authority: informal_third_party}
+  - fact_id: irrigation-webinar
+    subject: ines
+    predicate: event_time
+    qualifier: irrigation webinar
+    statements:
+      - {value: 2026-04-22T15:00:00+02:00, display: "Wednesday 22 April 2026, 15:00", stated_in: ["gmail:field-weekly/m2"], authority: informal_third_party}
+
+  # --- More email-only facts, so the email extraction gold reaches 130 spans (§5.6). Each is
+  # stated only in selected-label messages and never changes.
+  - fact_id: papers-length
+    subject: accel
+    predicate: topic_of
+    qualifier: halfway papers length
+    statements:
+      - {value: "six pages", display: "six pages", stated_in: ["gmail:halfway-papers/m1"], authority: direct_participant}
+  - fact_id: market-sources
+    subject: seedround
+    predicate: topic_of
+    qualifier: market page sources
+    statements:
+      - {value: "three independent studies", display: "three independent studies", stated_in: ["gmail:halfway-papers/m5", "gmail:halfway-papers/m8"], authority: direct_participant}
+  - fact_id: cost-page-length
+    subject: seedround
+    predicate: topic_of
+    qualifier: cost page length
+    statements:
+      - {value: "one sheet", display: "one sheet", stated_in: ["gmail:halfway-papers/m5"], authority: direct_participant}
+  - fact_id: may-mentoring
+    subject: accel
+    predicate: event_time
+    qualifier: May mentor session
+    statements:
+      - {value: 2026-05-06T11:00:00+02:00, display: "Wednesday 6 May 2026, 11:00", stated_in: ["gmail:halfway-papers/m6", "gmail:halfway-papers/m7"], authority: direct_participant}
+  - fact_id: stage-host
+    subject: accel
+    predicate: supervised_by
+    qualifier: questions on stage
+    statements:
+      - {value: claire, display: "Claire Dubois", stated_in: ["gmail:halfway-papers/m7"], authority: direct_participant}
+  - fact_id: market-value
+    subject: seedround
+    predicate: topic_of
+    qualifier: market size
+    statements:
+      - {value: "EUR 90 million a year", display: "EUR 90 million a year", stated_in: ["gmail:halfway-papers/m8"], authority: user_explicit}
+  - fact_id: script-length
+    subject: accel
+    predicate: topic_of
+    qualifier: speaking script length
+    statements:
+      - {value: "520 words", display: "520 words", stated_in: ["gmail:deck-split/m3"], authority: user_explicit}
+  - fact_id: pitch-length
+    subject: accel
+    predicate: topic_of
+    qualifier: time to speak on stage
+    statements:
+      - {value: "four minutes", display: "four minutes", stated_in: ["gmail:deck-split/m5"], authority: direct_participant}
+  - fact_id: jury-time
+    subject: accel
+    predicate: topic_of
+    qualifier: time for jury questions
+    statements:
+      - {value: "six minutes", display: "six minutes", stated_in: ["gmail:deck-split/m5"], authority: direct_participant}
+  - fact_id: slide-count
+    subject: accel
+    predicate: topic_of
+    qualifier: slides in our deck
+    statements:
+      - {value: "ten slides", display: "ten slides", stated_in: ["gmail:deck-split/m6"], authority: user_explicit}
+  - fact_id: drop-height
+    subject: sensor
+    predicate: topic_of
+    qualifier: drop test height
+    statements:
+      - {value: "two metres", display: "two metres", stated_in: ["gmail:sensor-build/m2"], authority: direct_participant}
+  - fact_id: upload-interval
+    subject: sensor
+    predicate: topic_of
+    qualifier: upload interval
+    statements:
+      - {value: "40 minutes", display: "40 minutes", stated_in: ["gmail:sensor-build/m4"], authority: direct_participant}
+  - fact_id: buffer-size
+    subject: sensor
+    predicate: topic_of
+    qualifier: offline storage
+    statements:
+      - {value: "two weeks of readings", display: "two weeks of readings", stated_in: ["gmail:sensor-build/m4"], authority: direct_participant}
+  - fact_id: acceptance-signer
+    subject: sensor
+    predicate: supervised_by
+    qualifier: final acceptance
+    statements:
+      - {value: tobias, display: "Tobias Keller", stated_in: ["gmail:sensor-build/m5"], authority: direct_participant}
+  - fact_id: release-review
+    subject: sensor
+    predicate: event_time
+    qualifier: release review
+    statements:
+      - {value: 2026-04-23T10:00:00+02:00, display: "Thursday 23 April 2026, 10:00", stated_in: ["gmail:sensor-build/m5"], authority: direct_participant}
+  - fact_id: device-weight
+    subject: sensor
+    predicate: topic_of
+    qualifier: device weight
+    statements:
+      - {value: "410 grams", display: "410 grams", stated_in: ["gmail:sensor-build/m7"], authority: direct_participant}
+  - fact_id: early-farms
+    subject: sensor
+    predicate: topic_of
+    qualifier: farms waiting for early devices
+    statements:
+      - {value: "nine farms", display: "nine farms", stated_in: ["gmail:sensor-build/m7"], authority: direct_participant}
+  - fact_id: answers-cutoff
+    subject: seedround
+    predicate: has_deadline
+    qualifier: corrections to our answers
+    statements:
+      - {value: 2026-04-09T18:00:00+02:00, display: "Thursday 9 April 2026, 18:00", stated_in: ["gmail:diligence-questions/m5"], authority: direct_participant}
+  - fact_id: committee-date
+    subject: seedround
+    predicate: event_time
+    qualifier: investment committee
+    statements:
+      - {value: 2026-04-15T09:00:00+02:00, display: "Wednesday 15 April 2026, 09:00", stated_in: ["gmail:diligence-questions/m5"], authority: direct_participant}
+  - fact_id: committee-room
+    subject: seedround
+    predicate: event_location
+    qualifier: investment committee
+    statements:
+      - {value: "the Rheinblick library", display: "the Rheinblick library", stated_in: ["gmail:diligence-questions/m5"], authority: direct_participant}
+  - fact_id: committee-reply
+    subject: seedround
+    predicate: has_deadline
+    qualifier: investors' answer
+    statements:
+      - {value: 2026-04-17, display: "Friday 17 April", stated_in: ["gmail:diligence-questions/m5"], authority: direct_participant}
+  - fact_id: agreement-remarks
+    subject: seedround
+    predicate: has_deadline
+    qualifier: remarks on the shareholder agreement
+    statements:
+      - {value: 2026-04-20, display: "Monday 20 April", stated_in: ["gmail:shareholder-agreement/m1"], authority: direct_participant}
+  - fact_id: option-pool
+    subject: seedround
+    predicate: topic_of
+    qualifier: shares for staff
+    statements:
+      - {value: "10% of the shares", display: "10% of the shares", stated_in: ["gmail:shareholder-agreement/m4"], authority: direct_participant}
+  - fact_id: notary-date
+    subject: seedround
+    predicate: event_time
+    qualifier: notary appointment
+    statements:
+      - {value: 2026-05-26, display: "Tuesday 26 May", stated_in: ["gmail:shareholder-agreement/m4", "gmail:shareholder-agreement/m5"], authority: direct_participant}
+  - fact_id: notary-file
+    subject: seedround
+    predicate: topic_of
+    qualifier: notary file number
+    statements:
+      - {value: "UR-338", display: "UR-338", stated_in: ["gmail:shareholder-agreement/m5"], authority: direct_participant}
+  - fact_id: logo-deadline
+    subject: accel
+    predicate: has_deadline
+    qualifier: logo for demo day
+    statements:
+      - {value: 2026-05-05T12:00:00+02:00, display: "Tuesday 5 May 2026, 12:00", stated_in: ["gmail:demo-dates/m4"], authority: authoritative_issuer}
+  - fact_id: sound-check
+    subject: accel
+    predicate: event_time
+    qualifier: sound check
+    statements:
+      - {value: 2026-07-02T10:00:00+02:00, display: "Thursday 2 July 2026, 10:00", stated_in: ["gmail:demo-dates/m4"], authority: authoritative_issuer}
+  - fact_id: sound-check-place
+    subject: accel
+    predicate: event_location
+    qualifier: sound check
+    statements:
+      - {value: "the side stage", display: "the side stage", stated_in: ["gmail:demo-dates/m4"], authority: authoritative_issuer}
+  - fact_id: banner-size
+    subject: accel
+    predicate: topic_of
+    qualifier: banner size
+    statements:
+      - {value: "85 by 200 centimetres", display: "85 by 200 centimetres", stated_in: ["gmail:demo-dates/m4"], authority: authoritative_issuer}
+  - fact_id: parcel-desk
+    subject: accel
+    predicate: topic_of
+    qualifier: parcels for demo day
+    statements:
+      - {value: "the loading dock", display: "the loading dock", stated_in: ["gmail:demo-dates/m4"], authority: authoritative_issuer}
+  - fact_id: alumni-dinner
+    subject: accel
+    predicate: event_time
+    qualifier: alumni dinner
+    statements:
+      - {value: 2026-07-03, display: "Friday 3 July 2026", stated_in: ["gmail:demo-dates/m4"], authority: authoritative_issuer}
+  - fact_id: prize-news
+    subject: accel
+    predicate: event_time
+    qualifier: prize announcement
+    statements:
+      - {value: 2026-07-06, display: "Monday 6 July 2026", stated_in: ["gmail:demo-dates/m4"], authority: authoritative_issuer}
+  - fact_id: autumn-call
+    subject: fennmark
+    predicate: event_time
+    qualifier: autumn grant call opening
+    statements:
+      - {value: 2026-06-15T09:00:00+02:00, display: "Monday 15 June 2026, 09:00", stated_in: ["gmail:grant-alerts/m4"], authority: system_of_record}
+  - fact_id: partner-letters
+    subject: fennmark
+    predicate: due_date
+    qualifier: partner university letters
+    statements:
+      - {value: 2026-07-17T12:00:00+02:00, display: "Friday 17 July 2026, 12:00", stated_in: ["gmail:grant-alerts/m4"], authority: system_of_record}
+  - fact_id: applicant-survey
+    subject: fennmark
+    predicate: has_deadline
+    qualifier: applicant survey
+    statements:
+      - {value: 2026-05-10T20:00:00+02:00, display: "Sunday 10 May 2026, 20:00", stated_in: ["gmail:grant-alerts/m4"], authority: system_of_record}
+  - fact_id: dress-rehearsal
+    subject: accel
+    predicate: event_time
+    qualifier: dress rehearsal
+    statements:
+      - {value: 2026-06-16T17:00:00+02:00, display: "Tuesday 16 June 2026, 17:00", stated_in: ["gmail:jury-questions/m4"], authority: direct_participant}
+  - fact_id: rehearsal-hall
+    subject: accel
+    predicate: event_location
+    qualifier: dress rehearsal
+    statements:
+      - {value: "the small hall", display: "the small hall", stated_in: ["gmail:jury-questions/m4"], authority: direct_participant}
+
+  # --- Facts introduced only through Drive ------------------------------------------------------
+  - fact_id: farm-feedback-due
+    subject: pilot
+    predicate: has_deadline
+    qualifier: farm feedback on the setup
+    notes: "moved in the Doc's v2 (a Drive edit after the connection)"
+    statements:
+      - {value: 2026-04-23, display: "Thursday 23 April", stated_in: ["drive:pilot-checklist@1"], authority: user_explicit}
+      - {value: 2026-04-28, display: "Tuesday 28 April", stated_in: ["drive:pilot-checklist@2"], authority: user_explicit}
+  - fact_id: pilot-rows
+    subject: pilot
+    predicate: topic_of
+    qualifier: measured rows
+    statements:
+      - {value: "26 rows of beet", display: "26 rows of beet", stated_in: ["drive:pilot-checklist@1", "drive:pilot-checklist@2"], authority: user_explicit}
+  - fact_id: deck-progress
+    subject: accel
+    predicate: project_status
+    qualifier: pitch deck
+    statements:
+      - {value: "five slides finished", display: "five slides finished", stated_in: ["drive:deck-outline@1"], authority: user_explicit}
+      - {value: "eight slides finished", display: "eight slides finished", stated_in: ["drive:deck-outline@2"], authority: user_explicit}
+  - fact_id: first-rehearsal
+    subject: accel
+    predicate: event_time
+    qualifier: first rehearsal
+    statements:
+      - {value: 2026-04-01T18:00:00+02:00, display: "Wednesday 1 April 2026, 18:00", stated_in: ["drive:rehearsal-plan@1"], authority: user_explicit}
+      - {value: 2026-04-02T18:00:00+02:00, display: "Thursday 2 April 2026, 18:00", stated_in: ["drive:rehearsal-plan@2"], authority: user_explicit}
+  - fact_id: pitch-theme
+    subject: accel
+    predicate: topic_of
+    qualifier: pitch story line
+    statements:
+      - {value: "every litre counted", display: "every litre counted", stated_in: ["drive:rehearsal-plan@1", "drive:rehearsal-plan@2"], authority: user_explicit}
+  - fact_id: water-saved
+    subject: pilot
+    predicate: topic_of
+    qualifier: water saved
+    statements:
+      - {value: "17%", display: "17%", stated_in: ["drive:trial-figures@1"], authority: user_explicit}
+  - fact_id: devices-online
+    subject: pilot
+    predicate: topic_of
+    qualifier: devices online
+    statements:
+      - {value: "96.5%", display: "96.5%", stated_in: ["drive:trial-figures@1"], authority: user_explicit}
+  - fact_id: lost-readings
+    subject: pilot
+    predicate: topic_of
+    qualifier: lost readings
+    statements:
+      - {value: "3.5%", display: "3.5%", stated_in: ["drive:trial-figures@1"], authority: user_explicit}
+  - fact_id: digging-tool
+    subject: pilot
+    predicate: topic_of
+    qualifier: digging tool
+    statements:
+      - {value: "a hand auger", display: "a hand auger", stated_in: ["drive:digging-guide@1"], authority: user_explicit}
+  - fact_id: deck-limit
+    subject: accel
+    predicate: topic_of
+    qualifier: slide limit
+    statements:
+      - {value: "at most 12 slides", display: "at most 12 slides", stated_in: ["drive:batch-guidebook@1"], authority: authoritative_issuer}
+  - fact_id: visitor-erasure
+    subject: pilot
+    predicate: topic_of
+    qualifier: visitor names
+    notes: "only in a file Greta unshares later (403): permission lost"
+    statements:
+      - {value: "six weeks", display: "six weeks", stated_in: ["drive:farm-access@1"], authority: user_explicit}
+  - fact_id: solder-rule
+    subject: fennmark
+    predicate: topic_of
+    qualifier: soldering station rule
+    notes: "only in a file that is trashed later: gone from the current state after the trash step"
+    statements:
+      - {value: "the last one out unplugs the soldering station", display: "the last one out unplugs the soldering station", stated_in: ["drive:workshop-rules@1"], authority: user_explicit}
+  - fact_id: reading-format
+    subject: sensor
+    predicate: topic_of
+    qualifier: reading file format
+    notes: "in a file trashed by mistake and restored a day later"
+    statements:
+      - {value: "one line for each probe and depth", display: "one line for each probe and depth", stated_in: ["drive:data-format@1"], authority: user_explicit}
+  - fact_id: mast-builder
+    subject: yusuf
+    predicate: works_on
+    qualifier: cables and masts
+    statements:
+      - {value: pilot, display: "Yusuf Demir", stated_in: ["drive:pilot-checklist@1", "drive:pilot-checklist@2"], authority: user_explicit}
+  - fact_id: clicker-holder
+    subject: lotte
+    predicate: works_on
+    qualifier: slides on stage
+    statements:
+      - {value: accel, display: "Lotte Hansen", stated_in: ["drive:rehearsal-plan@1", "drive:rehearsal-plan@2"], authority: user_explicit}
+  - fact_id: yard-contact
+    subject: pilot
+    predicate: supervised_by
+    qualifier: yard contact
+    statements:
+      - {value: greta, display: "Greta Lindner", stated_in: ["drive:farm-access@1"], authority: user_explicit}
+  # Only in unpicked files: never readable under drive.file (permission tests).
+  - fact_id: ines-flat
+    subject: ines
+    predicate: topic_of
+    qualifier: rent of the flat
+    statements:
+      - {value: "EUR 980", display: "EUR 980", stated_in: ["drive:household-money@1"], authority: user_explicit}
+  - fact_id: bike-price
+    subject: ines
+    predicate: topic_of
+    qualifier: cargo bike price
+    statements:
+      - {value: "EUR 2,300", display: "EUR 2,300", stated_in: ["drive:cargo-bike@1"], authority: user_explicit}
+  - fact_id: norway-train
+    subject: ines
+    predicate: event_time
+    qualifier: night train to Norway
+    statements:
+      - {value: 2026-08-08, display: "Saturday 8 August 2026", stated_in: ["drive:summer-trip@1"], authority: user_explicit}
+  - fact_id: plan-b-job
+    subject: ines
+    predicate: topic_of
+    qualifier: plan B
+    statements:
+      - {value: "a product job at a tractor maker", display: "a product job at a tractor maker", stated_in: ["drive:plan-b@1"], authority: user_explicit}
+
+# --- Commitments stated in email (the description is the exact text) -----------------------------
+commitments:
+  - {commitment_id: ines-papers, description: "I will send you the halfway papers by Friday 3 April.", owner: ines, counterparty: dr-sabine, due: "2026-04-03", stated_in: ["gmail:halfway-papers/m2"]}
+  - {commitment_id: sabine-remarks, description: "I will send my remarks by Friday 10 April.", owner: dr-sabine, counterparty: ines, due: "2026-04-10", stated_in: ["gmail:halfway-papers/m3"]}
+  - {commitment_id: sabine-intros, description: "I will introduce you to two former founders by Thursday 16 April.", owner: dr-sabine, counterparty: ines, due: "2026-04-16", stated_in: ["gmail:halfway-papers/m5"]}
+  - {commitment_id: ines-market, description: "I will rewrite the market page by Sunday 19 April.", owner: ines, counterparty: dr-sabine, due: "2026-04-19", stated_in: ["gmail:halfway-papers/m6"]}
+  - {commitment_id: ines-cost-model, description: "I will share the cost model by Wednesday 29 April.", owner: ines, counterparty: dr-sabine, due: "2026-04-29", stated_in: ["gmail:halfway-papers/m6"]}
+  - {commitment_id: ines-founder-calls, description: "I will call both founders by Friday 24 April.", owner: ines, counterparty: dr-sabine, due: "2026-04-24", stated_in: ["gmail:halfway-papers/m6"]}
+  - {commitment_id: sabine-reads, description: "I will read the market page by Thursday 23 April.", owner: dr-sabine, counterparty: ines, due: "2026-04-23", stated_in: ["gmail:halfway-papers/m7"]}
+  - {commitment_id: ines-story, description: "I will record the founder story by Sunday 3 May.", owner: ines, counterparty: dr-sabine, due: "2026-05-03", stated_in: ["gmail:halfway-papers/m8"]}
+  - {commitment_id: lotte-film, description: "I will cut the product film by Saturday 4 April.", owner: lotte, counterparty: ines, due: "2026-04-04", stated_in: ["gmail:deck-split/m2"]}
+  - {commitment_id: ines-script, description: "I will write the speaking script by Sunday 5 April.", owner: ines, counterparty: lotte, due: "2026-04-05", stated_in: ["gmail:deck-split/m3"]}
+  - {commitment_id: lotte-icons, description: "I will deliver the new icons by Thursday 2 April.", owner: lotte, counterparty: ines, due: "2026-04-02", stated_in: ["gmail:deck-split/m5"]}
+  - {commitment_id: lotte-handout, description: "I will design the handout by Wednesday 8 April.", owner: lotte, counterparty: ines, due: "2026-04-08", stated_in: ["gmail:deck-split/m5"]}
+  - {commitment_id: ines-numbers, description: "I will check every number in the deck by Friday 3 April.", owner: ines, counterparty: lotte, due: "2026-04-03", stated_in: ["gmail:deck-split/m6"]}
+  - {commitment_id: ines-deck-upload, description: "I will upload the finished deck by Thursday 9 April.", owner: ines, counterparty: lotte, due: "2026-04-09", stated_in: ["gmail:deck-split/m6"]}
+  - {commitment_id: tobias-testplan, description: "I will finish the field test plan by Wednesday 15 April.", owner: tobias, counterparty: ines, due: "2026-04-15", stated_in: ["gmail:sensor-build/m2"]}
+  - {commitment_id: ines-alarm-texts, description: "I will write the alarm texts by Monday 13 April.", owner: ines, counterparty: tobias, due: "2026-04-13", stated_in: ["gmail:sensor-build/m3"]}
+  - {commitment_id: tobias-web-view, description: "I will give the farm access to the web view by Friday 17 April.", owner: tobias, counterparty: ines, due: "2026-04-17", stated_in: ["gmail:sensor-build/m4"]}
+  - {commitment_id: yusuf-model, description: "I will retrain the moisture model by Saturday 18 April.", owner: yusuf, counterparty: ines, due: "2026-04-18", stated_in: ["gmail:sensor-build/m5"]}
+  - {commitment_id: yusuf-outage-alerts, description: "I will switch on the outage alerts by Tuesday 28 April.", owner: yusuf, counterparty: ines, due: "2026-04-28", stated_in: ["gmail:sensor-build/m5"]}
+  - {commitment_id: ines-install-guide, description: "I will write the installation guide by Tuesday 21 April.", owner: ines, counterparty: yusuf, due: "2026-04-21", stated_in: ["gmail:sensor-build/m6"]}
+  - {commitment_id: ines-support-box, description: "I will set up the support mailbox by Wednesday 22 April.", owner: ines, counterparty: yusuf, due: "2026-04-22", stated_in: ["gmail:sensor-build/m6"]}
+  - {commitment_id: ines-packaging, description: "I will choose the packaging by Friday 24 April.", owner: ines, counterparty: yusuf, due: "2026-04-24", stated_in: ["gmail:sensor-build/m6"]}
+  - {commitment_id: tobias-german-app, description: "I will add the German texts to the app by Thursday 30 April.", owner: tobias, counterparty: ines, due: "2026-04-30", stated_in: ["gmail:sensor-build/m7"]}
+  - {commitment_id: tobias-board-order, description: "I will place the board order by Sunday 12 April.", owner: tobias, counterparty: ines, due: "2026-04-12", stated_in: ["gmail:board-order/m2"]}
+  - {commitment_id: matteo-questions, description: "I will send the question list by Thursday 2 April.", owner: matteo, counterparty: ines, due: "2026-04-02", stated_in: ["gmail:diligence-questions/m2"]}
+  - {commitment_id: ines-answers, description: "I will answer the questions by Tuesday 7 April.", owner: ines, counterparty: matteo, due: "2026-04-07", stated_in: ["gmail:diligence-questions/m4"]}
+  - {commitment_id: ines-ownership-table, description: "I will update the ownership table by Friday 10 April.", owner: ines, counterparty: matteo, due: "2026-04-10", stated_in: ["gmail:diligence-questions/m4"]}
+  - {commitment_id: amelie-draft, description: "I will send the new draft by Sunday 12 April.", owner: amelie, counterparty: ines, due: "2026-04-12", stated_in: ["gmail:shareholder-agreement/m1"]}
+  - {commitment_id: ines-agreement-remarks, description: "I will return my remarks by Thursday 16 April.", owner: ines, counterparty: amelie, due: "2026-04-16", stated_in: ["gmail:shareholder-agreement/m2"]}
+  - {commitment_id: ines-id-copies, description: "I will send the copies of our passports by Friday 24 April.", owner: ines, counterparty: amelie, due: "2026-04-24", stated_in: ["gmail:shareholder-agreement/m2"]}
+  - {commitment_id: amelie-register, description: "I will register the changes by Friday 5 June.", owner: amelie, counterparty: ines, due: "2026-06-05", stated_in: ["gmail:shareholder-agreement/m4"]}
+  - {commitment_id: someone-loft, description: "Someone should reserve the loft for the rehearsal.", owner_uncertain: true, stated_in: ["gmail:loft-booking/m1"]}
+  - {commitment_id: we-privacy, description: "We'll need to update the privacy page before the release.", owner_uncertain: true, stated_in: ["gmail:privacy-page/m1"]}
+  - {commitment_id: sabine-jury, description: "Dr. Sabine will collect the jury questions before the dress rehearsal.", owner: dr-sabine, stated_in: ["gmail:jury-questions/m1"]}
+  - {commitment_id: henrik-order, description: "I will publish the speaking order by Friday 17 April.", owner: henrik, counterparty: ines, due: "2026-04-17", stated_in: ["gmail:jury-questions/m4"]}
+  - {commitment_id: pavel-boards, description: "Pavel will deliver the test boards by Thursday 9 April.", owner: pavel, counterparty: tobias, due: "2026-04-09", stated_in: ["gmail:test-boards/m1"]}
+  - {commitment_id: ines-visitor-list, description: "I will send the visitor list by Monday 16 March.", owner: ines, counterparty: jan-farm, due: "2026-03-16", stated_in: ["gmail:yard-gate/m2"]}
+  - {commitment_id: jan-restart-timer, description: "I will add the restart timer by Thursday 16 April.", owner: jan-firmware, counterparty: ines, due: "2026-04-16", stated_in: ["gmail:sleep-mode/m3"]}

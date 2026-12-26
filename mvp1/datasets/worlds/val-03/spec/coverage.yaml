@@ -1,0 +1,80 @@
+# VAL-03 DS2 coverage review (docs/evidence/ds2-coverage.md). Each flag of the coverage check was
+# read in the document and judged not to be a fact of a supported kind. Reviewed from the
+# documents only: no model output was used.
+not_facts:
+  - doc: batch-agreement
+    rule: place
+    match: "hall"
+    reason: "Explains why the amendment was written; the venue itself is gold in its own list item."
+  - doc: batch-chat
+    rule: amount
+    match: "One team"
+    reason: "'One team' is who wrote the message, not an amount."
+  - doc: diligence-list
+    rule: place
+    match: "room must"
+    reason: "'data room' is a set of files, not where an event takes place."
+  - doc: diligence-list
+    rule: status
+    match: "complete"
+    reason: "The condition of the deadline, which is gold; it states no current status."
+  - doc: farmer-interviews
+    rule: place
+    match: "room closes"
+    reason: "'data room' is a set of files, not where an event takes place; the date is gold."
+  - doc: mentor-notes-1
+    rule: role
+    match: "Dr. Sabine Vogt"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: mentor-notes-1
+    rule: role
+    match: "Ines Brandt"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: mentor-notes-2
+    rule: role
+    match: "Dr. Sabine Vogt"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: mentor-notes-2
+    rule: role
+    match: "Ines Brandt"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: mentor-notes-3
+    rule: role
+    match: "Dr. Sabine Vogt"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: mentor-notes-3
+    rule: role
+    match: "Tobias Keller"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: mentor-notes-3
+    rule: role
+    match: "Ines Brandt"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: office-lease
+    rule: datetime
+    match: "monthly"
+    reason: "How often the rent is paid; the amount is gold."
+  - doc: planning-note
+    rule: datetime
+    match: "Sunday"
+    reason: "The note's heading names the evening it is written on, not an event or a deadline."
+  - doc: room-plan
+    rule: place
+    match: "Room Plan"
+    reason: "The document's title."
+  - doc: room-plan
+    rule: datetime
+    match: "Weekly"
+    reason: "The document's title."
+  - doc: room-plan
+    rule: datetime
+    match: "weekly"
+    reason: "Part of the meeting's name; its slot and place are gold in the same row."
+  - doc: room-plan
+    rule: place
+    match: "lab can"
+    reason: "The lab's opening hours are gold; 'lab can' is no event location."
+  - doc: sensor-brief
+    rule: list
+    match: "- A case that survives a plough passing nearby"
+    reason: "A scope item; it states no date, owner, status or value."

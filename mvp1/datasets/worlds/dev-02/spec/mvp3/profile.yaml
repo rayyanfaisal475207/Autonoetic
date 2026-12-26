@@ -1,0 +1,139 @@
+# DEV-02 goals, quiet hours and notification modes (M3-19). Europe/London: summer time (+01:00)
+# starts on 29 March 2026.
+app_since: "2026-03-02T09:00:00+00:00"
+quiet_hours: {start: "21:30", end: "07:30"}
+planning_hours:
+  - {days: [mon, tue, wed, thu, fri], start: "14:00", end: "17:00"}
+modes:
+  - {at: "2026-03-02T09:00:00+00:00", mode: balanced}
+  - {at: "2026-04-20T09:00:00+01:00", mode: minimal}  # release week
+  - {at: "2026-04-25T09:00:00+01:00", mode: balanced}
+mutes:
+  - {at: "2026-04-15T12:00:00+01:00", topic: brightline-sync}
+
+goals:
+  - goal_id: brightline-launch
+    title: "Launch the Brightline portal on time"
+    project: brightline
+    priority: high
+    origin: onboarding
+    completion_condition: "The new portal is live for Brightline's customers"
+    target_date: 2026-04-27
+    created_at: "2026-03-02T09:10:00+00:00"
+    confirmed_at: "2026-03-02T09:20:00+00:00"
+    links:
+      events: [brightline-sync, steering-0302, go-live, team-standup]
+      threads: [uat-plan, release-prep]
+      files: [sprint-plan, uat-test-plan]
+    milestones:
+      - milestone_id: ms-uat-plan
+        title: "Acceptance test plan agreed with the client"
+        due: 2026-03-27
+        estimate_hours: 10
+        completion_condition: "Grace has approved the plan"
+        reports:
+          - {at: "2026-03-20T17:00:00+00:00", report: partly, remaining_hours: 6}
+        done_at: "2026-03-27T15:30:00+00:00"
+      - milestone_id: ms-test-scripts
+        title: "Acceptance test scripts ready"
+        due: 2026-04-08
+        estimate_hours: 30
+        depends_on: [ms-uat-plan]
+        reports:
+          - {at: "2026-04-06T08:45:00+01:00", report: partly, remaining_hours: 28}
+          - {at: "2026-04-07T15:50:00+01:00", report: partly, remaining_hours: 24}
+        done_at: "2026-04-08T21:00:00+01:00"
+      - milestone_id: ms-release-pack
+        title: "Release pack signed and rehearsed"
+        due: 2026-04-23
+        estimate_hours: 16
+        depends_on: [ms-test-scripts]
+        reports:
+          - {at: "2026-04-21T14:30:00+01:00", report: partly, remaining_hours: 14}
+        done_at: "2026-04-24T12:00:00+01:00"
+
+  - goal_id: northwind-pilot
+    title: "Start the Northwind pilot with three clinics"
+    project: northwind
+    priority: high
+    origin: onboarding
+    completion_condition: "Three clinics book appointments through the pilot"
+    target_date: 2026-06-01
+    created_at: "2026-03-02T09:12:00+00:00"
+    confirmed_at: "2026-03-02T09:22:00+00:00"
+    links:
+      events: [nws-workshop]
+      threads: [migration-export]
+      files: [workshop-notes]
+    milestones:
+      - milestone_id: ms-workshop-pack
+        title: "Workshop pack prepared"
+        due: 2026-03-24
+        estimate_hours: 12
+        reports:
+          - {at: "2026-03-17T17:00:00+00:00", report: partly, remaining_hours: 8}
+        done_at: "2026-03-23T17:10:00+00:00"
+      - milestone_id: ms-training-material
+        title: "Clinic training material drafted"
+        due: 2026-04-09
+        estimate_hours: 20
+        depends_on: [ms-workshop-pack]
+        reports:
+          - {at: "2026-04-03T16:00:00+01:00", report: partly, remaining_hours: 18}
+        done_at: "2026-04-09T20:30:00+01:00"
+      - milestone_id: ms-clinic-guides
+        title: "Quick guides printed for the clinics"
+        due: 2026-05-20
+        estimate_hours: 24
+        depends_on: [ms-training-material]
+
+  - goal_id: qa-hire
+    title: "Hire a second QA engineer"
+    project: larkspur
+    origin: onboarding
+    completion_condition: "The new engineer has started"
+    target_date: 2026-04-30
+    created_at: "2026-03-02T09:14:00+00:00"
+    confirmed_at: "2026-03-02T09:24:00+00:00"
+    changes:
+      - {at: "2026-04-27T09:00:00+01:00", status: completed, reason: "the new QA engineer started"}
+    links: {threads: [qa-onboarding]}
+    milestones:
+      - milestone_id: ms-interviews
+        title: "Final interviews held"
+        due: 2026-03-11
+        estimate_hours: 4
+        done_at: "2026-03-10T16:00:00+00:00"
+      - milestone_id: ms-onboarding-plan
+        title: "Onboarding plan written"
+        due: 2026-04-10
+        estimate_hours: 5
+        reports:
+          - {at: "2026-04-01T16:30:00+01:00", report: partly, remaining_hours: 4}
+        done_at: "2026-04-10T11:25:00+01:00"
+
+  - goal_id: pm-cert
+    title: "Complete a project management certification"
+    priority: low
+    origin: onboarding
+    completion_condition: "The exam is passed"
+    target_date: 2026-04-17
+    created_at: "2026-03-02T09:16:00+00:00"
+    confirmed_at: "2026-03-02T09:26:00+00:00"
+    changes:
+      - {at: "2026-04-01T09:05:00+01:00", status: abandoned, reason: "not this quarter"}
+    milestones:
+      - milestone_id: ms-mock-exam
+        title: "First mock exam passed"
+        due: 2026-03-27
+        estimate_hours: 15
+
+  - goal_id: hosting-renewal
+    title: "Settle the hosting contract"
+    project: cloudforge
+    completion_condition: "The contract is renewed or the notice is sent"
+    target_date: 2026-05-29
+    created_at: "2026-03-23T11:00:00+00:00"
+    confirmed_at: "2026-03-23T11:01:00+00:00"
+    links: {events: [vendor-call], threads: [vendor-renewal], files: [vendor-service]}
+    milestones: []

@@ -17,7 +17,7 @@ dvc pull
 uv run --package autonoetic-worldgen python -m autonoetic_worldgen verify-google datasets/worlds/val-01
 ```
 
-`verify-google` must report every file matching. If it doesn't, stop and tell the team: the sheets belong to the build whose `mvp2/manifest.json` SHA-256 starts `a0f7a9d413b1` (`mvp2-README.md`).
+`verify-google` must report every file matching. If it doesn't, stop and tell the team: the sheets belong to the build whose `mvp2/manifest.json` SHA-256 starts `4b0cd4d12322` (`mvp2-README.md`).
 
 ## Your rows
 

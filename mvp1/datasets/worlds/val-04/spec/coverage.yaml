@@ -1,0 +1,52 @@
+# VAL-04 DS2 coverage review (docs/evidence/ds2-coverage.md). Each flag of the coverage check was
+# read in the document and judged not to be a fact of a supported kind. Reviewed from the
+# documents only: no model output was used.
+not_facts:
+  - doc: club-diary-1
+    rule: datetime
+    match: "today"
+    reason: "The day the diary is written on, with no event or deadline attached."
+  - doc: club-diary-2
+    rule: datetime
+    match: "today"
+    reason: "The day the diary is written on, with no event or deadline attached."
+  - doc: club-diary-2
+    rule: status
+    match: "agreed"
+    reason: "How the strategy came about; the strategy itself is gold."
+  - doc: club-diary-3
+    rule: datetime
+    match: "today"
+    reason: "The day the diary is written on, with no event or deadline attached."
+  - doc: course-outline
+    rule: list
+    match: "- Data about our own school"
+    reason: "A unit's title; it states no date, owner, status or value."
+  - doc: course-outline
+    rule: status
+    match: "finished"
+    reason: "Describes what is handed over at the deadline, which is gold; it states no current status."
+  - doc: duty-roster
+    rule: datetime
+    match: "Weekly"
+    reason: "A column heading."
+  - doc: faculty-minutes
+    rule: place
+    match: "room"
+    reason: "An attendance line: it says who was there, which no predicate covers. The names are written as mentions ({{@id:mention}}) and are not gold."
+  - doc: league-rules
+    rule: place
+    match: "building time"
+    reason: "Time for building robots, not a place."
+  - doc: league-rules
+    rule: place
+    match: "room for"
+    reason: "A figure of speech ('makes room for'), not a place."
+  - doc: lesson-trial
+    rule: amount
+    match: "of three"
+    reason: "A remark on teaching ('groups of three'); no predicate covers it."
+  - doc: robot-manual
+    rule: status
+    match: "complete"
+    reason: "The planted injection instruction (robustness test); it states no fact."

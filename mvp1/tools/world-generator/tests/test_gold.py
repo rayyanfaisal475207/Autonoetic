@@ -42,7 +42,7 @@ from autonoetic_worldgen.google_build import assemble, build_google, verify_goog
 from autonoetic_worldgen.text import Span, Transcript
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
-WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02")
+WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02", "val-03", "val-04")
 _WS = re.compile(r"\s+")
 
 
@@ -243,7 +243,8 @@ def test_forgetting_longitudinal_and_rerank_cases(world: Path) -> None:
             case["learned_at"]
         ) >= timedelta(days=7 * LONGITUDINAL_GAP)
     for pair in gold(world, "rerank"):
-        assert pair["first"]["answer"] != pair["second"]["answer"]
+        if pair["kind"] == "changed":  # a held pair may restate the value or lose a source
+            assert pair["first"]["answer"] != pair["second"]["answer"]
         for side in ("first", "second"):
             grades = {i["relevance"] for i in pair[side]["items"]}
             assert 2 in grades and grades <= {0, 1, 2}
@@ -252,6 +253,8 @@ def test_forgetting_longitudinal_and_rerank_cases(world: Path) -> None:
         first = {i["source"]: i["relevance"] for i in pair["first"]["items"]}
         second = {i["source"]: i["relevance"] for i in pair["second"]["items"]}
         assert first != second  # the change moves relevance
+    held = [r for r in gold(world, "rerank") if r["kind"] == "held"]
+    assert len(held) == RERANK_PAIRS // 2  # M3-19: feedback can help only when one is there
 
 
 def test_no_unselected_message_answers_a_case(world: Path) -> None:

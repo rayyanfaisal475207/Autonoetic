@@ -1,10 +1,11 @@
 """The §5.6 gold-set sizes across the DEV and VAL worlds (DS5/DS6; mvp2/README.md §5.6).
 
 Each world's ``build-google`` checks its own share of every gold set. The §5.6 sizes are totals
-across the five DEV and VAL worlds, so this report reads the built worlds together:
+across the DEV and VAL worlds, so this report reads the built worlds together:
 
     python -m autonoetic_worldgen.gold_report datasets/worlds/dev-01 datasets/worlds/dev-02 \\
         datasets/worlds/val-01 datasets/worlds/dev-03 datasets/worlds/val-02 \\
+        datasets/worlds/val-03 datasets/worlds/val-04 \\
         --out datasets/audit/gold-sizes.md
 
 It writes one table (each gold set per world, the total, the §5.6 target and whether it is met),
