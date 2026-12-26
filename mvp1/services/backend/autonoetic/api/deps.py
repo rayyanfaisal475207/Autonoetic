@@ -17,6 +17,7 @@ from autonoetic.db.engine import tenant_transaction
 from autonoetic.policy.context import AuthContext
 from autonoetic.policy.enforcer import PolicyEnforcer
 from autonoetic.projection.graph.repository import GraphRepository
+from autonoetic.suggestions.detector import Detection
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -45,6 +46,14 @@ SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 EngineDep = Annotated[Engine, Depends(get_engine)]
 GraphDep = Annotated[GraphRepository, Depends(get_graph)]
+
+
+def get_detection(settings: SettingsDep, graph: GraphDep) -> Detection:
+    """The Need Detector in use (AUTONOETIC_NEED_DETECTOR) and the graph v1 reads."""
+    return Detection(settings.need_detector, graph)
+
+
+DetectionDep = Annotated[Detection, Depends(get_detection)]
 
 
 def set_session_cookie(response: Response, settings: Settings, token: str) -> None:

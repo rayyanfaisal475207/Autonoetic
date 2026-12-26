@@ -1,0 +1,79 @@
+# Need Detector v1 (MVP3 M3-10; REQ-4.15-01, -03, -04; main plan "Need Detector (C23)").
+#
+# Every value is provisional (P): calibrated on the validation worlds (E17) and frozen at the
+# Configuration Freeze. Each prediction records the version of the content below (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/suggestions/needs/config.py).
+#
+# need_confidence = rule_strength × evidence_confidence × entity_confidence
+#   thresholds.detected    at least this: detected (REQ-4.15-03).
+#   thresholds.uncertain   at least this and below "detected": uncertain, an in-app insight at
+#                          most. Below it the prediction is recorded as no_need.
+#
+# evidence_confidence = source reliability × freshness × independence
+#   authorities            source authorities whose single actionable signal is enough
+#                          (REQ-4.15-04). "official" and "user_confirmed" are MVP 1's names.
+#   min_independent        otherwise, this many signals of different origins are needed.
+#   stale_freshness        freshness of evidence past its stale_after (1.0 until then).
+#
+# entity_confidence, by how the subject was resolved:
+#   fact_subject           a fact's subject with no open identity question; under_review when
+#                          the user has yet to say whether it is the same as another entity.
+#   (participants and projects keep the brief pipeline's values, briefs/resolve.py.)
+#
+# needs.<type>:
+#   base          the rule's documented base strength (0.6 to 0.9).
+#   threshold     the margin at which the rule fires; margin_ref: the margin at which it has its
+#                 full base strength (base × min(1, margin / margin_ref)). null: the rule's
+#                 condition is yes or no and has no margin, so its strength is its base.
+#   lead_h        how far ahead the rule looks; horizon_h: for "Suggest now".
+#   valid_h       how long the need holds when nothing about it has an end of its own.
+#
+#   deadline_at_risk    v0's rule: due inside its lead window (a stated deadline has no effort
+#                       estimate). Goal slack is M3-09's rule, with margin = slack in days.
+#   deadline_changed    margin: days the deadline moved.
+#   catchup_due         margin: days without an app session.
+#   goal_stalled, missing_milestone, schedule_conflict: M3-09's rules; the values are proposed.
+{
+  "config_version": "needs-v1",
+  "thresholds": {"detected": 0.6, "uncertain": 0.4},
+  "evidence": {
+    "authorities": [
+      "user_correction", "user_confirmed", "user_explicit",
+      "authoritative_issuer", "system_of_record", "official"
+    ],
+    "min_independent": 2,
+    "stale_freshness": 0.5
+  },
+  "entity": {"fact_subject": 0.95, "under_review": 0.6},
+  "needs": {
+    "meeting_prep_due": {
+      "base": 0.9, "threshold": null, "margin_ref": null, "lead_h": 24, "horizon_h": 168, "valid_h": null
+    },
+    "deadline_at_risk": {
+      "base": 0.8, "threshold": null, "margin_ref": null, "lead_h": 72, "horizon_h": 336, "valid_h": null
+    },
+    "commitment_due": {
+      "base": 0.9, "threshold": null, "margin_ref": null, "lead_h": 48, "horizon_h": 336, "valid_h": null
+    },
+    "deadline_changed": {
+      "base": 0.9, "threshold": 1, "margin_ref": 1, "lead_h": null, "horizon_h": null, "valid_h": 168
+    },
+    "contradiction_detected": {
+      "base": 0.9, "threshold": null, "margin_ref": null, "lead_h": 168, "horizon_h": 336, "valid_h": null
+    },
+    "catchup_due": {
+      "base": 0.8, "threshold": 3, "margin_ref": 3, "lead_h": null, "horizon_h": null, "valid_h": 24
+    },
+    "goal_stalled": {
+      "base": 0.8, "threshold": 10, "margin_ref": 10, "lead_h": null, "horizon_h": null, "valid_h": 168
+    },
+    "missing_milestone": {
+      "base": 0.7, "threshold": null, "margin_ref": null, "lead_h": null, "horizon_h": null, "valid_h": 168
+    },
+    "schedule_conflict": {
+      "base": 0.8, "threshold": null, "margin_ref": null, "lead_h": 168, "horizon_h": 336, "valid_h": null
+    }
+  }
+}

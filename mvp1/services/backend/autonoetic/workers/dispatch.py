@@ -48,6 +48,7 @@ from autonoetic.push.channels import (
     stop_account_channels,
     stop_channel,
 )
+from autonoetic.suggestions.detector import Detection, DetectorVersion
 
 log = logging.getLogger(__name__)
 
@@ -72,6 +73,11 @@ class WorkerDeps:
     extraction_email_section: str = "off"  # AUTONOETIC_EXTRACTION_EMAIL_SECTION
     extraction_relations: str = "off"  # AUTONOETIC_EXTRACTION_RELATIONS
     extraction_commitments: str = "1"  # AUTONOETIC_EXTRACTION_COMMITMENTS
+    need_detector: DetectorVersion = "v0"  # AUTONOETIC_NEED_DETECTOR
+
+    @property
+    def detection(self) -> Detection:
+        return Detection(self.need_detector, self.graph)
 
     def push_runtimes(self) -> PushRuntimes:
         return PushRuntimes(self.push, calendar=self.calendar, drive=self.drive, gmail=self.gmail)
@@ -296,6 +302,36 @@ CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     EventType.SOURCE_CONNECTION_CHANGED: [("calendar_connector", _calendar)],
 }
 
+
+def _detect_needs(deps: WorkerDeps, event: EventEnvelope) -> None:
+    """The change trigger of Need Detector v1 (MVP3 M3-10): the rules this event can affect."""
+    from autonoetic.suggestions.needs.triggers import on_event
+
+    on_event(deps.engine, event, now=deps.clock.now(), graph=deps.graph)
+
+
+# Added while AUTONOETIC_NEED_DETECTOR is "v1" (suggestions/needs/triggers.py says which need
+# types each event can affect; ``consumers_for`` says on which queue).
+NEED_EVENTS = frozenset(
+    {
+        EventType.SOURCE_ITEM_CHANGED,
+        EventType.SOURCE_ITEM_DELETED,
+        EventType.FACT_VERSION_CREATED,
+        EventType.FACT_SUPERSEDED,
+        EventType.FACT_DISPUTED,
+        EventType.FACT_DELETED,
+        EventType.CONFLICT_OPENED,
+        EventType.CONFLICT_RESOLVED,
+        EventType.GOAL_CREATED,
+        EventType.GOAL_STATUS_CHANGED,
+        EventType.MILESTONE_CHANGED,
+        EventType.TASK_CHANGED,
+        EventType.PLAN_SESSION_DECIDED,
+        EventType.PLAN_STATUS_CHANGED,
+    }
+)
+
+
 # Events that change what the graph should hold (mvp2/README.md §7.4). They also go to the
 # Celery queue ``graph``, where the graph worker runs these consumers (``dispatch_graph``).
 GRAPH_EVENTS = frozenset(
@@ -319,6 +355,26 @@ GRAPH_CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
 }
 
 
+def _detects_after_projection(deps: WorkerDeps, event_type: EventType) -> bool:
+    """The detector reads the graph, so for an event that changes it, it runs once the graph
+    worker has projected that event. On the main queue it would read the graph from before."""
+    return event_type in GRAPH_EVENTS and deps.graph is not None and deps.graph.enabled
+
+
+def consumers_for(
+    deps: WorkerDeps, event_type: EventType, *, graph_queue: bool = False
+) -> list[tuple[str, Consumer]]:
+    """The consumers of an event type, in order, on the main queue or on queue ``graph``."""
+    found = (GRAPH_CONSUMERS if graph_queue else CONSUMERS).get(event_type, [])
+    if (
+        deps.need_detector == "v1"
+        and event_type in NEED_EVENTS
+        and _detects_after_projection(deps, event_type) is graph_queue
+    ):
+        return [*found, ("need_detector", _detect_needs)]
+    return found
+
+
 def _processed(deps: WorkerDeps, consumer: str, event: EventEnvelope) -> bool:
     with tenant_transaction(deps.engine, event.user_id) as session:
         return session.get(ConsumerOffset, (consumer, event.event_id)) is not None
@@ -338,17 +394,11 @@ def _mark(deps: WorkerDeps, consumer: str, event: EventEnvelope) -> None:
         )
 
 
-def dispatch(
-    deps: WorkerDeps,
-    event: EventEnvelope,
-    consumers: dict[EventType, list[tuple[str, Consumer]]] | None = None,
-) -> list[str]:
+def dispatch(deps: WorkerDeps, event: EventEnvelope, *, graph_queue: bool = False) -> list[str]:
     """Run every consumer of ``event`` that hasn't processed it. Returns the consumers run."""
     ran = []
     with trace_scope(event.trace_id):
-        for name, consumer in (CONSUMERS if consumers is None else consumers).get(
-            event.event_type, []
-        ):
+        for name, consumer in consumers_for(deps, event.event_type, graph_queue=graph_queue):
             if _processed(deps, name, event):
                 WORKER_EVENTS.labels(event.event_type.value, name, "skipped").inc()
                 continue
@@ -370,4 +420,4 @@ def dispatch(
 
 def dispatch_graph(deps: WorkerDeps, event: EventEnvelope) -> list[str]:
     """The graph worker's consumers (queue ``graph``) for ``event``."""
-    return dispatch(deps, event, GRAPH_CONSUMERS)
+    return dispatch(deps, event, graph_queue=True)

@@ -84,6 +84,10 @@ x-graph-env: &graph-env
   AUTONOETIC_NEO4J_URL: bolt://neo4j:7687
   AUTONOETIC_NEO4J_USER: neo4j
   AUTONOETIC_NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+  # Need detector (MVP3 M3-10): v0 (rules read as suggestions are asked for) or v1 (recorded
+  # needs, from ticks, changes and "Suggest now"). It is here because it reads the graph and
+  # the same services need it. See docs/operations/need-detector.md.
+  AUTONOETIC_NEED_DETECTOR: ${AUTONOETIC_NEED_DETECTOR:-v0}
 
 services:
   postgres:

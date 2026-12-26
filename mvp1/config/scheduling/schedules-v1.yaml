@@ -37,6 +37,9 @@
 #   daily_briefing         REQ-4.19-01, the user's configured time, default 08:00.
 #   github_reconcile       REQ-4.6-07, "on a configured interval": 6 hours is proposed, not in
 #                          SRS.
+#   need_detection         REQ-4.15-01: Need Detector v1's schedule tick (change events run it
+#                          too). Hourly is proposed, not in SRS; nothing while
+#                          AUTONOETIC_NEED_DETECTOR is v0.
 #   job_runs_prune         this module's own maintenance: finished runs older than `keep_days`
 #                          (30, proposed) are removed. The schedules themselves are kept.
 {
@@ -74,6 +77,10 @@
     "github_reconcile": {
       "per": "source", "recurrence": "interval", "interval_s": 21600,
       "enabled": true, "misfire_grace_s": null, "owner": "M3-04"
+    },
+    "need_detection": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-10"
     },
     "job_runs_prune": {
       "per": "user", "recurrence": "daily", "local_time": "04:00",

@@ -1,4 +1,6 @@
-"""Need Detector v0: three deterministic rules over the user's current state (spec §8.1, need
+"""Need Detector v0, and :class:`Detection`, which selects it or v1 (``needs/``, MVP3 M3-10).
+
+v0 is three deterministic rules over the user's current state (spec §8.1, need
 detection). Each rule answers "is there a meaningful unresolved need?" and returns a typed
 ``Need`` with the evidence it rests on, the state it was derived from and the inputs of the
 intervention score. Whether to show it is decided later, by the gates (``gates.py``).
@@ -28,8 +30,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from autonoetic.commitments.views import REMINDER_SQL
+from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.retrieval.query import terms_of
 
+DetectorVersion = Literal["v0", "v1"]
 Rule = Literal["meeting_prep_due", "deadline_at_risk", "commitment_due"]
 EvidenceKind = Literal["chunk", "fact_version", "calendar_event"]
 
@@ -59,6 +63,23 @@ AUTHORITY_RELIABILITY = {
     "participant": 0.75,
     "secondary": 0.6,
 }
+
+
+@dataclass(frozen=True)
+class Detection:
+    """Which Need Detector runs (``AUTONOETIC_NEED_DETECTOR``), and the graph v1 reads (off or
+    down: ``retrieval.graph`` answers from PostgreSQL). v0 stays selectable until the full
+    proactive pipeline replaces it (REQ-4.15-13)."""
+
+    version: DetectorVersion = "v0"
+    graph: GraphRepository | None = None
+
+    @property
+    def v1(self) -> bool:
+        return self.version == "v1"
+
+
+V0 = Detection()
 
 
 @dataclass(frozen=True)
