@@ -1,0 +1,186 @@
+# VAL-02 goals, quiet hours and notification modes (M3-19). America/New_York: -05:00 until
+# 8 March 2026, -04:00 after.
+app_since: "2026-02-23T09:15:00-05:00"
+quiet_hours: {start: "22:00", end: "07:00"}
+planning_hours:
+  - {days: [mon, tue, wed, thu], start: "13:00", end: "17:00"}
+  - {days: [fri], start: "10:00", end: "12:00"}
+modes:
+  - {at: "2026-02-23T09:15:00-05:00", mode: balanced}
+  - {at: "2026-04-20T08:00:00-04:00", mode: minimal}  # two client deliveries in one week
+  - {at: "2026-04-29T08:00:00-04:00", mode: balanced}
+mutes:
+  - {at: "2026-03-26T17:00:00-04:00", topic: talk-proposal, until: "2026-04-09T17:00:00-04:00"}
+
+goals:
+  - goal_id: harbor-redesign
+    title: "Deliver the Harborview intake redesign"
+    project: harborview
+    priority: high
+    completion_condition: "Megan has accepted the final intake design"
+    target_date: 2026-05-29
+    created_at: "2026-02-23T09:30:00-05:00"
+    confirmed_at: "2026-02-23T09:31:00-05:00"
+    links:
+      events: [harbor-checkin]
+      threads: [interview-summary, luis-hosting]
+      files: [harbor-journey, interview-guide]
+    milestones:
+      - milestone_id: ms-journey-map
+        title: "Draft journey map with the client"
+        due: 2026-03-27
+        estimate_hours: 10
+        reports:
+          - {at: "2026-03-12T17:20:00-04:00", report: partly, remaining_hours: 7}
+        done_at: "2026-03-27T15:00:00-04:00"
+      - milestone_id: ms-research-report
+        title: "Patient research report"
+        due: 2026-04-03
+        estimate_hours: 34
+        completion_condition: "The report is with the client"
+        reports:
+          - {at: "2026-04-02T16:00:00-04:00", report: partly, remaining_hours: 26}
+        done_at: "2026-04-05T19:00:00-04:00"
+      - milestone_id: ms-prototype
+        title: "Clickable intake prototype"
+        due: 2026-04-16
+        estimate_hours: 26
+        depends_on: [ms-research-report]
+        reports:
+          - {at: "2026-04-10T17:30:00-04:00", report: partly, remaining_hours: 23}
+        done_at: "2026-04-16T21:00:00-04:00"
+      - milestone_id: ms-training-guide
+        title: "Front desk training guide written"
+        due: 2026-04-27
+        estimate_hours: 8
+        done_at: "2026-04-27T16:00:00-04:00"
+      - milestone_id: ms-intake-final
+        title: "Final intake design handed over"
+        due: 2026-05-29
+        estimate_hours: 30
+        depends_on: [ms-prototype]
+
+  - goal_id: pinecrest-retainer
+    title: "Turn the Pinecrest project into a monthly retainer"
+    project: pinecrest
+    priority: high
+    origin: onboarding
+    completion_condition: "A monthly retainer is signed"
+    target_date: 2026-06-30
+    created_at: "2026-02-23T09:20:00-05:00"
+    confirmed_at: "2026-02-23T09:25:00-05:00"
+    changes:
+      - {at: "2026-04-14T09:00:00-04:00", status: changed, reason: "a quote after launch instead"}
+    links:
+      events: [pinecrest-standup, pinecrest-steering]
+      threads: [pinecrest-pages]
+      files: [pinecrest-wireframes]
+    milestones:
+      - milestone_id: ms-data-model
+        title: "Loan data model agreed"
+        due: 2026-03-13
+        estimate_hours: 9
+        done_at: "2026-03-12T16:40:00-04:00"
+      - milestone_id: ms-first-pages
+        title: "First dashboard pages shared"
+        due: 2026-04-14
+        estimate_hours: 16
+        depends_on: [ms-data-model]
+        reports:
+          - {at: "2026-04-08T17:00:00-04:00", report: partly, remaining_hours: 6}
+
+  - goal_id: quarterly-taxes
+    title: "Pay every quarterly estimated tax on time"
+    project: business
+    origin: onboarding
+    completion_condition: "Each payment is made by its date"
+    target_date: 2026-06-15
+    created_at: "2026-02-23T09:21:00-05:00"
+    confirmed_at: "2026-02-23T09:26:00-05:00"
+    links: {events: [tax-appointment], threads: [tax-estimate]}
+    milestones:
+      - milestone_id: ms-receipts
+        title: "Receipts and mileage log with the accountant"
+        due: 2026-04-03
+        estimate_hours: 4
+        done_at: "2026-04-03T11:00:00-04:00"
+      - milestone_id: ms-first-payment
+        title: "First payment made"
+        due: 2026-04-14
+        estimate_hours: 2
+        depends_on: [ms-receipts]
+        done_at: "2026-04-14T15:10:00-04:00"
+
+  - goal_id: case-study
+    title: "Publish a case study of the intake redesign"
+    priority: low
+    origin: onboarding
+    completion_condition: "The case study is on the website"
+    target_date: 2026-06-19
+    created_at: "2026-02-23T09:22:00-05:00"
+    confirmed_at: "2026-02-23T09:27:00-05:00"
+    links: {files: [case-study]}
+    milestones:
+      - milestone_id: ms-case-draft
+        title: "Case study drafted"
+        due: 2026-04-10
+        estimate_hours: 12
+        done_at: "2026-04-11T15:30:00-04:00"
+
+  - goal_id: hire-designer
+    title: "Hire a second designer"
+    origin: onboarding
+    completion_condition: "A designer has signed a contract"
+    target_date: 2026-05-15
+    created_at: "2026-02-23T09:23:00-05:00"
+    confirmed_at: "2026-02-23T09:28:00-05:00"
+    changes:
+      - {at: "2026-03-28T10:00:00-04:00", status: abandoned, reason: "the subcontract covers it"}
+    milestones:
+      - milestone_id: ms-job-post
+        title: "Job post written"
+        due: 2026-03-19
+        estimate_hours: 3
+        done_at: "2026-03-18T14:30:00-04:00"
+
+  - goal_id: lumen-report
+    title: "Deliver the Lumen reader survey"
+    project: lumen
+    priority: high
+    completion_condition: "Sofia has approved the report"
+    target_date: 2026-04-24
+    created_at: "2026-02-25T16:00:00-05:00"
+    confirmed_at: "2026-02-25T16:01:00-05:00"
+    links:
+      events: [lumen-workshop]
+      threads: [lumen-panel, reader-quotes]
+      files: [panel-roster]
+    milestones:
+      - milestone_id: ms-questionnaire
+        title: "Questionnaire with the client"
+        due: 2026-04-01
+        estimate_hours: 10
+        done_at: "2026-04-01T15:00:00-04:00"
+      - milestone_id: ms-report-draft
+        title: "Survey report drafted"
+        due: 2026-04-15
+        estimate_hours: 30
+        depends_on: [ms-questionnaire]
+        reports:
+          - {at: "2026-04-13T08:45:00-04:00", report: partly, remaining_hours: 27}
+        done_at: "2026-04-15T21:30:00-04:00"
+      - milestone_id: ms-report-print
+        title: "Report laid out for the printer"
+        due: 2026-04-22
+        estimate_hours: 15
+        depends_on: [ms-report-draft]
+        done_at: "2026-04-23T18:00:00-04:00"
+
+  - goal_id: talk-proposal
+    title: "Give a talk at a design meetup"
+    priority: low
+    completion_condition: "The talk is given"
+    target_date: 2026-05-28
+    created_at: "2026-03-16T18:00:00-04:00"
+    confirmed_at: "2026-03-16T18:01:00-04:00"
+    milestones: []

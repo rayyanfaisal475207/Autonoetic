@@ -1,0 +1,31 @@
+# VAL-02 Google Tasks (Tasks API v1; dates only). "House" is not selected.
+connect_at: "2026-03-09T10:00:00-04:00"
+lists:
+  - {key: my-tasks, title: "My Tasks", selected: true}
+  - {key: admin, title: "Admin", selected: true}
+  - {key: house, title: "House", selected: false}
+tasks:
+  - {key: t-journey, list: my-tasks, title: "Draft journey map to Megan", due: 2026-03-27, created_at: "2026-02-23T10:00:00-05:00", goal: harbor-redesign, milestone: ms-journey-map, commitment: send-journey-map}
+  - {key: t-research, list: my-tasks, title: "Patient research report", due: 2026-04-03, created_at: "2026-02-23T10:02:00-05:00", goal: harbor-redesign, milestone: ms-research-report, fact: harbor-research-due}
+  - {key: t-lumen-invoice, list: admin, title: "Lumen deposit invoice", created_at: "2026-02-23T10:04:00-05:00", goal: lumen-report, commitment: invoice-lumen}
+  - {key: t-domain, list: admin, title: "Renew the company domain", created_at: "2026-02-23T10:06:00-05:00", commitment: renew-domain}
+  - {key: t-receipts, list: admin, title: "Receipts to the accountant", due: 2026-04-03, created_at: "2026-03-27T10:05:00-04:00", goal: quarterly-taxes, milestone: ms-receipts, commitment: daniel-receipts}
+  - {key: t-pay-tax, list: admin, title: "Pay the first estimate", due: 2026-04-14, created_at: "2026-04-10T12:05:00-04:00", goal: quarterly-taxes, milestone: ms-first-payment, commitment: daniel-pay-q1}
+  - {key: t-launch, list: my-tasks, title: "Dashboard launch", due: 2026-05-08, created_at: "2026-03-10T14:40:00-04:00", goal: pinecrest-retainer, fact: pinecrest-launch}
+  - {key: t-pages, list: my-tasks, title: "Share the first dashboard pages", due: 2026-04-14, created_at: "2026-04-01T11:10:00-04:00", goal: pinecrest-retainer, milestone: ms-first-pages, commitment: daniel-pages}
+  - {key: t-guide, list: my-tasks, title: "Front desk training guide", due: 2026-04-27, created_at: "2026-04-07T17:10:00-04:00", goal: harbor-redesign, milestone: ms-training-guide, commitment: daniel-training-guide}
+  - {key: t-photos, list: my-tasks, title: "Choose photos for the case study", notes: "Ask the clinic which rooms may be shown", due: 2026-04-08, created_at: "2026-03-25T16:00:00-04:00", goal: case-study}
+  - {key: t-bookkeeping, list: admin, title: "Sort the bank statements", due: 2026-03-20, created_at: "2026-03-13T16:00:00-04:00"}
+  - {key: t-speaker-bio, list: my-tasks, title: "Write a speaker bio", due: 2026-04-24, created_at: "2026-04-10T09:00:00-04:00", goal: talk-proposal}
+  - {key: t-gutters, list: house, title: "Clean the gutters", due: 2026-04-11, created_at: "2026-03-21T10:00:00-04:00"}
+changes:
+  - {at: "2026-03-13T16:30:00-04:00", task: t-lumen-invoice, op: complete}
+  - {at: "2026-03-20T16:00:00-04:00", task: t-bookkeeping, op: complete}
+  - {at: "2026-03-27T15:05:00-04:00", task: t-journey, op: complete}
+  - {at: "2026-04-03T11:05:00-04:00", task: t-receipts, op: complete}
+  - {at: "2026-04-05T19:05:00-04:00", task: t-research, op: complete}
+  - {at: "2026-04-07T09:00:00-04:00", task: t-photos, op: due, due: 2026-04-18}
+  - {at: "2026-04-11T12:00:00-04:00", task: t-gutters, op: complete}
+  - {at: "2026-04-14T15:12:00-04:00", task: t-pay-tax, op: complete}
+  - {at: "2026-04-17T12:00:00-04:00", task: t-speaker-bio, op: delete}
+  - {at: "2026-04-27T16:05:00-04:00", task: t-guide, op: complete}

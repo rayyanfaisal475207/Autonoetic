@@ -1,0 +1,189 @@
+# VAL-02 proactive, silence, planning and counterfactual cases (OTH-28). The decision is the
+# author's; the reference rules must reach the same one or the build fails.
+proactive:
+  - id: p01
+    at: "2026-03-03T11:05:00-05:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: pinecrest-launch}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "The Pinecrest dashboard launch moved to Friday 8 May 2026. Update the plan?"
+  - id: p02
+    at: "2026-03-13T13:30:00-04:00"
+    trigger: schedule_tick
+    need_type: deadline_changed
+    subject: {fact: lumen-survey-due}
+    expect: {need: true, decision: later, level: normal}
+    notes: "the survey design workshop is on"
+  - id: p03
+    at: "2026-04-13T14:00:00-04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: pinecrest-steering}
+    expect: {need: true, decision: later, level: normal}
+  - id: p04
+    at: "2026-03-18T08:30:00-04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: harbor-checkin_20260317T140000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the check-in that moved to this day"
+  - id: p05
+    at: "2026-03-30T14:00:00-04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: daniel-summary}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "You promised Megan the interview summary by 31 March. Block time for it?"
+  - id: p06
+    at: "2026-04-15T17:00:00-04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: daniel-methodology}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "the day's three interruptions are used up"
+  - id: p07
+    at: "2026-04-02T16:10:00-04:00"
+    trigger: user_change
+    need_type: deadline_at_risk
+    subject: {milestone: ms-research-report}
+    expect: {need: true, decision: now, level: high}
+  - id: p08
+    at: "2026-03-23T11:00:00-04:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: case-study}
+    expect: {need: true, decision: now, level: normal}
+  - id: p09
+    at: "2026-03-17T09:15:00-04:00"
+    trigger: schedule_tick
+    need_type: missing_milestone
+    subject: {goal: talk-proposal}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: p10
+    at: "2026-02-25T15:05:00-05:00"
+    trigger: document_upload
+    need_type: contradiction_detected
+    subject: {fact: lumen-reviewer}
+    expect: {need: true, decision: in_app, level: insight}
+    recommendation: "The Lumen notes name both Ethan Clarke and Amara Osei as reviewer. Which one is right?"
+  - id: p11
+    at: "2026-03-12T09:05:00-04:00"
+    trigger: calendar_sync
+    need_type: schedule_conflict
+    subject: {session: ps-journey, event: harbor-checkin_20260317T140000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the check-in moved onto an accepted work session"
+  - id: p12
+    at: "2026-04-13T09:00:00-04:00"
+    trigger: user_change
+    need_type: schedule_conflict
+    subject: {goal: lumen-report, other_goal: harbor-redesign}
+    expect: {need: true, decision: now, level: normal}
+  - id: p13
+    at: "2026-05-10T11:00:00-04:00"
+    trigger: schedule_tick
+    need_type: catchup_due
+    subject: {app: true}
+    expect: {need: true, decision: silent, silence: [RECORDED_ONLY]}
+  - id: p14
+    at: "2026-04-26T12:00:00-04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: daniel-training-guide}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "minimal mode: only in the app"
+  - id: s01
+    at: "2026-03-24T10:45:00-04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: tax-appointment}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: s02
+    at: "2026-03-24T08:30:00-04:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: harbor-checkin_20260324T140000Z}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: s03
+    at: "2026-03-31T12:00:00-04:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: luis-certificate}
+    expect: {need: false, decision: silent, silence: [NOT_THE_USERS_COMMITMENT]}
+  - id: s04
+    at: "2026-04-03T14:00:00-04:00"
+    trigger: tasks_sync
+    need_type: commitment_due
+    subject: {commitment: daniel-receipts}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: s05
+    at: "2026-04-07T11:00:00-04:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: hire-designer}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: s06
+    at: "2026-04-30T10:00:00-04:00"
+    trigger: schedule_tick
+    need_type: deadline_at_risk
+    subject: {milestone: ms-intake-final}
+    expect: {need: false, decision: silent, silence: [SLACK_SUFFICIENT]}
+    notes: "a month is left for a week's work"
+
+planning:
+  - id: g01
+    at: "2026-03-16T09:00:00-04:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 12
+    goals: [harbor-redesign]
+  - id: g02
+    at: "2026-04-06T09:30:00-04:00"
+    trigger: user_request
+    kind: feasible
+    horizon_days: 9
+    goals: [quarterly-taxes]
+    request: "Fit the tax payment in before it is due"
+  - id: g03
+    at: "2026-04-20T14:00:00-04:00"
+    trigger: daily_check
+    kind: infeasible
+    horizon_days: 3
+    goals: [lumen-report]
+  - id: g04
+    at: "2026-04-13T09:00:00-04:00"
+    trigger: schedule_conflict
+    kind: competing
+    horizon_days: 4
+    goals: [lumen-report, harbor-redesign]
+  - id: g05
+    at: "2026-03-23T11:00:00-04:00"
+    trigger: goal_stalled
+    kind: drift
+    horizon_days: 21
+    goals: [case-study]
+  - id: g06
+    at: "2026-03-02T09:00:00-05:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 26
+    goals: [harbor-redesign, pinecrest-retainer]
+
+counterfactual:
+  - id: x01
+    base: p03
+    change: {cancel_event: true}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: x02
+    base: p08
+    change: {goal_activity: case-study}
+    expect: {need: false, decision: silent, silence: [RECENT_ACTIVITY]}
+  - id: x03
+    base: p05
+    change: {source_lost: true}
+    expect: {need: false, decision: silent, silence: [SOURCE_NOT_READABLE]}
+  - id: x04
+    base: g02
+    change: {remaining_hours: 60}
+    expect_kind: infeasible

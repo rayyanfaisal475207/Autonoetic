@@ -1,0 +1,16 @@
+# VAL-02 Google Contacts (names, email addresses and organizations only, REQ-4.6-04).
+connect_at: "2026-03-09T10:05:00-04:00"
+contacts:
+  - {key: c-megan, person: megan, name: "Megan Brooks", emails: ["megan.brooks@harborview.example.com", "megan.b@homemail.example.net"], organization: "Harborview Clinics"}
+  - {key: c-luis, person: luis, name: "Luis Ortega", emails: ["luis.ortega@harborview.example.com"], organization: "Harborview Clinics"}
+  - {key: c-rachel, person: rachel, name: "Rachel Kim", emails: ["rachel.kim@pinecrest.example.com"], organization: "Pinecrest Credit Union"}
+  - {key: c-kevin, person: kevin, name: "Kevin Walsh", emails: ["kevin.walsh@pinecrest.example.com"]}
+  - {key: c-chris-risk, person: chris-pinecrest, name: "Chris Taylor", emails: ["chris.taylor@pinecrest.example.com"], organization: "Pinecrest Credit Union"}
+  - {key: c-chris-design, person: chris-designer, name: "Chris Taylor", emails: ["chris@taylor-design.example.net"], organization: "Taylor Design"}
+  - {key: c-sofia, person: sofia, name: "Sofia Marino", emails: ["sofia.marino@lumenbooks.example.org"], organization: "Lumen Books"}
+  - {key: c-nina, person: nina, name: "Nina Alvarez", emails: ["nina@alvarez-cpa.example.com"]}
+  - {key: c-printer, name: "Mercer Street Print", emails: ["orders@mercerprint.example.com"]}
+  - {key: c-sister, name: "Grace Okafor", emails: ["grace.okafor@mail.example.org"]}
+changes:
+  - {at: "2026-03-27T11:00:00-04:00", contact: c-nina, op: organization, value: "Alvarez CPA"}
+  - {at: "2026-04-15T13:00:00-04:00", contact: c-printer, op: delete}
