@@ -33,7 +33,7 @@ from autonoetic_worldgen.injection_mvp2 import SUITE_MIN
 from autonoetic_worldgen.layout import LockedPartitionError
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
-WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02")
+WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02", "val-03", "val-04")
 QUOTED = ("document", "email", "drive")
 KINDS = {".pdf": FileKind.PDF, ".docx": FileKind.DOCX, ".txt": FileKind.TXT}
 

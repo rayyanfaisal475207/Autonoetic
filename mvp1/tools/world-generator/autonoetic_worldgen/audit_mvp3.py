@@ -40,7 +40,7 @@ from autonoetic_worldgen.spec import load_spec
 
 SAMPLE_SHARE = 0.20
 DECISIONS = ("now", "later", "in_app", "silent")
-PLANS = ("feasible", "infeasible", "competing", "drift")
+PLANS = ("feasible", "infeasible", "competing", "drift", "not_planned")
 BLIND = "mvp3-blind.csv"
 README = "mvp3-README.md"
 SUMMARY = "mvp3-summary.md"
@@ -375,6 +375,8 @@ RULES = (
     "| `infeasible` | the work can't fit, even with every free hour (4 h a day per goal at most) |",
     "| `competing` | each goal would fit alone, but not both before the earlier due date |",
     "| `drift` | the goal has had no activity for ten days or more: ask before planning |",
+    "| `not_planned` | the goal is not active (a draft, changed, paused, done or given up), so "
+    "nothing is planned for it |",
 )
 
 

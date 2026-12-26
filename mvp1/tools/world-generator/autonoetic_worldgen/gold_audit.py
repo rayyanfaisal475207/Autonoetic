@@ -326,6 +326,9 @@ def _audit_mvp3(world: _World, audit: GoldAudit) -> None:
         texts = [ev for ev in spoken if ev["kind"] in ("document", "email", "drive")]
         _check(world, audit, name, texts, at, [])
         _audit_evidence(world, replay, audit, row, at)
+        gone = {n["why"] for n in row["allowed_evidence"]["not_allowed"]} & {"permission_lost"}
+        if not row["evidence"] and not gone:  # only a lost source leaves nothing to cite
+            audit.problems.append(f"{name}: evidence: none")
         state = row["world_state"].get("subject") or {}
         subject = [str(v) for v in (row.get("subject") or {}).values() if v is not True]
         subject += [g["goal"] for g in row.get("goals") or []]
