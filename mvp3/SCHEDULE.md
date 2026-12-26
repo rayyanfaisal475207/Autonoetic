@@ -36,13 +36,13 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 | M3-00 Contracts and event catalogue | **merged** (`56b6c4a`, with M3-01 through PR #87): contracts 1.7.0 (goals, plans, behaviour, needs, suggestions, timing, notifications, event envelope 1.1, TC-QUAL-01). Contracts are a sensitive path: Zarsham to review | PR #85 |
 | M3-01 `proactivity` profile and scheduler | **merged** (`56b6c4a`, with M3-00 through PR #87): migration 0038 `scheduled_jobs`, DST-aware runs, `maintenance` queue, `/healthz` and `/readyz`, `proactivity` profile; schedule values the SRS does not give are marked proposed | PR #86 |
 | M3-16 UX wireframes | **merged** (`f355d96`): PR #83, landed with #84 (draft for review by both members); told on 2026-12-26 to build on Zarsham's MVP 2 redesign (`mvp1/docs/web/redesign-plan.md`, the tokens in `globals.css` and `theme.ts`) and name the component each element reuses | its own worktree |
-| M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); decision pages drafted in [decisions/M3-23.md](decisions/M3-23.md), for the team | this branch |
+| M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); all five items **decided** on 2026-12-26 ([decisions/M3-23.md](decisions/M3-23.md)): E04 asks per cluster (lane A), E15 gold rebuilt by M3-19, value scoring of record, `supervised_by` in REQ-4.12-04 (SRS edited), TEST rebuild by the custodian | this branch |
 | M3-03 Google Contacts | queued: starts when a slot frees | — |
 | M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
 | M3-19 Datasets and gold | **running** since 2026-12-26: Tasks, Contacts and GitHub fixtures for every world, the two new VAL worlds (M3-D1), `audit-gold` extended | its own worktree |
 | M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
 | M3-22 Conflicts, subjects, briefs and answers | queued: lane A, after M3-21's first steps | — |
-| M3-24 PERF-03 next to the model | **blocked**: it needs the backend on the model host (OI-01) | — |
+| M3-24 PERF-03 next to the model | approved on 2026-12-26 to run on the model PC: the backend is set up beside the model, PERF-03 measured, then removed. Lane A | — |
 
 M3-05 and M3-10 (wave 2) also started on 2026-12-26, so three sessions run: M3-19, M3-05 and M3-10. M3-03 and M3-04 take slots after the wave 2 modules below.
 
@@ -95,3 +95,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-26 | Rayyan asked for: 4B kept; the worlds checked for faults; the connections every world needs built; Neo4j used for its purpose. Added `audit-gold`, which all five worlds pass. Wrote the rules in §1.1. |
 | 2026-12-26 | Rayyan approved waves 2 to 5 and the later waves, decided M3-D1 (two new VAL worlds), and asked that the MVP 3 screens follow Zarsham's MVP 2 redesign. RAM was 0.9 GB free with three sessions running, so M3-19 waits for a free slot. |
 | 2026-12-26 | PR #87 merged M3-00 and M3-01 (`56b6c4a`); all 11 checks passed. Started M3-19, M3-05 and M3-10. Wave 2 continues with M3-12 at the next free slot. |
+| 2026-12-26 | Rayyan and Zarsham decided every pending item: the five M3-23 pages, M3-00's contract choices (kept), Roman Urdu removed from the profile form, M3-24 on the model PC. SRS REQ-4.12-04 edited in place for `supervised_by`. M3-19, M3-05 and M3-10 restarted one at a time after the first starts failed for lack of space on D:; 16 merged worktrees removed. |
