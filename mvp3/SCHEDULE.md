@@ -57,8 +57,8 @@ A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a sl
 | 2 | M3-05 Goals, milestones, checkpoints | M3-00 | critical path; **merged** (`fb48781`, migration 0040) |
 | 2 | M3-10 Need Detector v1 | M3-00 | critical path; **merged** (`fb48781`, migration 0039) |
 | 2 | M3-12 Timing Engine | M3-00, M3-01 | **merged** 2026-12-26 (migration 0041; v0 stays the default; PROPOSED values in `config/proactive/timing-v1.yaml` wait for the team) |
-| 2 | M3-07 Behaviour observation | M3-00, M3-01 | |
-| 2 | M3-20 Evaluation harness | M3-00, M3-19 | |
+| 2 | M3-07 Behaviour observation | M3-00, M3-01 | **merged** 2026-12-27 (migration 0042, `/observations` routes, forbidden-label lint) |
+| 2 | M3-20 Evaluation harness | M3-00, M3-19 | **merged** 2026-12-27 (condition D and three ablations, seven scorers, TC-SAFE-02, evaluator-only tiles, nightly `mvp3` job). For the team: E14 rubric, E18 headline, E20 duplicate target, and timing cases p04, p08, p13 where product and gold disagree |
 | 3 | M3-06 Planning engine | M3-05 | critical path |
 | 3 | M3-11 Generator, ranker, gates | M3-10 | |
 | 3 | M3-15 Feedback handlers | M3-01, M3-12 | |
@@ -100,3 +100,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-26 | PR #91 landed M3-10, M3-05 and the team's decisions (`fb48781`), all 15 checks green; M3-05's migration renumbered to 0040 on M3-10's 0039. Their worktrees removed. M3-12 started; M3-07 proposed for the free slot. DEV graph parity: no differences. |
 | 2026-12-26 | M3-19 landed (PR #92, 14 checks green). VAL-04 found a gap in the email injection detector, recorded as an open safety finding. M3-20 can start once a slot frees. |
 | 2026-12-26 | M3-12 landed (PR #95, 11 checks green): Timing Engine v1 behind `AUTONOETIC_TIMING_ENGINE`, quiet hours hold across DST (3,000-case property test), snooze re-entry through the scheduler. Wave 2 left: M3-07, M3-02, M3-20, then M3-03 and M3-04. |
+| 2026-12-27 | M3-07 (PR #98) and M3-20 (PR #97) landed together; their API changes merged and the client regenerated. Wave 2 left: M3-02, then M3-03 and M3-04 (one after another, all edit `mock-providers`). |
