@@ -56,6 +56,10 @@ jobs:
       # MVP2 3 (A25): no Cypher outside GraphRepository, every graph query scoped by $user_id.
       - name: Cypher lint
         run: uv run python -m autonoetic.projection.graph.cypher_lint
+      # MVP3 M3-07 (TC-4.14-03, REQ-4.14-06, -08, SAFE-05, REQ-4.6-06): observation and
+      # repository wording is neutral and time-bounded; a forbidden label fails the build.
+      - name: Behaviour template lint
+        run: uv run python -m autonoetic.behaviour.template_lint
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)
