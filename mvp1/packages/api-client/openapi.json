@@ -645,8 +645,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "feature_id": {
             "format": "uuid",
@@ -673,11 +672,10 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "support_count": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Support Count",
             "type": "integer"
           },
@@ -3547,6 +3545,44 @@
           "text"
         ],
         "title": "ConsentTextOut",
+        "type": "object"
+      },
+      "CorrectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxProperties": 4,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "CorrectIn",
         "type": "object"
       },
       "CorrectionIn": {
@@ -8031,7 +8067,7 @@
             "type": "string"
           },
           "distinct_periods": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Distinct Periods",
             "type": "integer"
           },
@@ -8099,7 +8135,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Reactivation Blocked Until"
           },
           "retention_tier": {
@@ -8123,8 +8158,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "supersedes_observation_id": {
             "anyOf": [
@@ -8136,11 +8170,10 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Supersedes Observation Id"
           },
           "support_count": {
-            "minimum": 0,
+            "minimum": 0.0,
             "title": "Support Count",
             "type": "integer"
           },
@@ -8210,6 +8243,127 @@
           "recency"
         ],
         "title": "ObservationConfidence",
+        "type": "object"
+      },
+      "ObservationDetailOut": {
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/BehaviourFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/Observation"
+          },
+          "preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreferenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subject_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Title"
+          },
+          "support": {
+            "items": {
+              "$ref": "#/components/schemas/SupportOut"
+            },
+            "title": "Support",
+            "type": "array"
+          },
+          "suppressed": {
+            "title": "Suppressed",
+            "type": "boolean"
+          },
+          "suppression_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppression Id"
+          },
+          "usable_for_scheduling": {
+            "title": "Usable For Scheduling",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "observation",
+          "subject_title",
+          "suppressed",
+          "suppression_id",
+          "usable_for_scheduling",
+          "features",
+          "support",
+          "preference"
+        ],
+        "title": "ObservationDetailOut",
+        "type": "object"
+      },
+      "ObservationOut": {
+        "properties": {
+          "observation": {
+            "$ref": "#/components/schemas/Observation"
+          },
+          "subject_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Title"
+          },
+          "suppressed": {
+            "title": "Suppressed",
+            "type": "boolean"
+          },
+          "suppression_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppression Id"
+          },
+          "usable_for_scheduling": {
+            "title": "Usable For Scheduling",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "observation",
+          "subject_title",
+          "suppressed",
+          "suppression_id",
+          "usable_for_scheduling"
+        ],
+        "title": "ObservationOut",
         "type": "object"
       },
       "ObservationStatus": {
@@ -9045,6 +9199,78 @@
         ],
         "title": "PlanTrigger",
         "type": "string"
+      },
+      "PreferenceOut": {
+        "properties": {
+          "observation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Id"
+          },
+          "observation_type": {
+            "$ref": "#/components/schemas/ObservationType"
+          },
+          "preference_id": {
+            "format": "uuid",
+            "title": "Preference Id",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BehaviourSubject"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Value",
+            "type": "object"
+          }
+        },
+        "required": [
+          "preference_id",
+          "observation_type",
+          "subject",
+          "value",
+          "observation_id",
+          "updated_at"
+        ],
+        "title": "PreferenceOut",
+        "type": "object"
       },
       "ProfileOut": {
         "properties": {
@@ -10741,6 +10967,92 @@
           "citations"
         ],
         "title": "SuggestionOut",
+        "type": "object"
+      },
+      "SupportOut": {
+        "properties": {
+          "activity_type": {
+            "$ref": "#/components/schemas/ActivityType"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "first_at": {
+            "format": "date-time",
+            "title": "First At",
+            "type": "string"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity_type",
+          "events",
+          "first_at",
+          "last_at"
+        ],
+        "title": "SupportOut",
+        "type": "object"
+      },
+      "SuppressionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "suppress",
+              "delete"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "observation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Id"
+          },
+          "observation_type": {
+            "$ref": "#/components/schemas/ObservationType"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BehaviourSubject"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suppression_id": {
+            "format": "uuid",
+            "title": "Suppression Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suppression_id",
+          "mode",
+          "observation_type",
+          "subject",
+          "observation_id",
+          "created_at"
+        ],
+        "title": "SuppressionOut",
         "type": "object"
       },
       "SyncRequested": {
@@ -16782,6 +17094,319 @@
           }
         },
         "summary": "Read Notification"
+      }
+    },
+    "/api/v1/observations": {
+      "get": {
+        "description": "The user's observations, active first, then by confidence.",
+        "operationId": "list_observations_api_v1_observations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ObservationStatus"
+                },
+                {
+                  "enum": [
+                    "current",
+                    "all"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "default": "current",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationOut"
+                  },
+                  "title": "Response List Observations Api V1 Observations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Observations"
+      }
+    },
+    "/api/v1/observations/preferences": {
+      "get": {
+        "description": "What the user stated when correcting observations; it takes precedence over them.",
+        "operationId": "list_observation_preferences_api_v1_observations_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PreferenceOut"
+                  },
+                  "title": "Response List Observation Preferences Api V1 Observations Preferences Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Observation Preferences"
+      }
+    },
+    "/api/v1/observations/suppressions": {
+      "get": {
+        "description": "The user's suppression rules: suppressed observations and deleted ones.",
+        "operationId": "list_observation_suppressions_api_v1_observations_suppressions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SuppressionOut"
+                  },
+                  "title": "Response List Observation Suppressions Api V1 Observations Suppressions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Observation Suppressions"
+      }
+    },
+    "/api/v1/observations/suppressions/{suppression_id}": {
+      "delete": {
+        "description": "Lift the rule: a suppressed observation may be used again, a deleted one derived again\n(at once, if the activity still supports it).",
+        "operationId": "lift_observation_suppression_api_v1_observations_suppressions__suppression_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "suppression_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Suppression Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lift Observation Suppression"
+      }
+    },
+    "/api/v1/observations/{observation_id}": {
+      "get": {
+        "operationId": "get_observation_api_v1_observations__observation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Observation"
+      }
+    },
+    "/api/v1/observations/{observation_id}/correct": {
+      "post": {
+        "operationId": "correct_observation_api_v1_observations__observation_id__correct_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CorrectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Correct Observation"
+      }
+    },
+    "/api/v1/observations/{observation_id}/delete": {
+      "post": {
+        "operationId": "delete_observation_api_v1_observations__observation_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuppressionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Observation"
+      }
+    },
+    "/api/v1/observations/{observation_id}/suppress": {
+      "post": {
+        "operationId": "suppress_observation_api_v1_observations__observation_id__suppress_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suppress Observation"
       }
     },
     "/api/v1/onboarding": {

@@ -2,6 +2,31 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-26 — MVP 3 M3-07 behaviour observations (REQ-4.14-01 to -11)
+
+Observations are derived from the user's own activity in the approved sources (calendar, Drive revisions, app sessions; tasks and repositories through their connectors), never from content text, a third party or the browser. Each has its confidence and the three parts it is the product of, its state (`candidate`, `active`, `weakening`, `stale`, `expired`, `user_corrected`) and a neutral, time-bounded sentence from a template. Only an `active`, unsuppressed observation is used for scheduling. `Observation` and `BehaviourFeature` are the contracts (1.7.0).
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /observations?status=` | The user's observations (`ObservationOut`: `observation`, `subject_title`, `suppressed`, `suppression_id`, `usable_for_scheduling`): `current` (default, all but `expired`), `all` or one status. |
+| `GET /observations/{observation_id}` | `ObservationDetailOut`: also the `features` it rests on, its `support` (events by activity type, first and last) and the user's `preference`. |
+| `POST /observations/{observation_id}/correct` | `{value}` says what is right (`part_of_day`, `sessions_per_week` or `lead_days`, by type; 422 otherwise). The preference is stored and wins; the observation is `user_corrected` and passive evidence cannot reactivate it for 30 days. |
+| `POST /observations/{observation_id}/suppress` | Keep it visible, never use it. |
+| `POST /observations/{observation_id}/delete` | Remove it, and do not derive it again until the rule is lifted → `SuppressionOut`. |
+| `GET /observations/suppressions` | The suppress and delete rules. |
+| `DELETE /observations/suppressions/{suppression_id}` | Lift a rule → 204; a deleted observation is derived again at once if the activity still supports it. |
+| `GET /observations/preferences` | What the user stated when correcting. |
+
+Every write accepts `Idempotency-Key`. Unknown or another user's IDs are 404, before the body is checked.
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `GET`, `PATCH /profile` | Correcting a work-window observation to `morning`, `afternoon` or `evening` sets `preferred_work_times` to it. |
+
 ## 2026-12-26 — MVP 3 M3-05 goals, milestones, checkpoints and onboarding (REQ-4.13-01 to -04, -12, -13)
 
 A goal's status changes only by a user action or by verified provider state, and it becomes active only when the user confirms it and its completion condition. `overdue` is computed when read; a passed date raises a check-in and never changes a status. `Goal`, `GoalMilestone` and `Checkpoint` are the contracts (1.7.0).

@@ -32,6 +32,7 @@ from autonoetic.api import (
     routes_identity,
     routes_memory,
     routes_notifications,
+    routes_observations,
     routes_onboarding,
     routes_profile,
     routes_sources,
@@ -232,6 +233,7 @@ def create_app(
     application.include_router(routes_briefs.router)  # meeting briefs (MVP2 8)
     application.include_router(routes_goals.router)  # goals, milestones, checkpoints (M3-05)
     application.include_router(routes_onboarding.router)  # the onboarding interview (M3-05)
+    application.include_router(routes_observations.router)  # behaviour observations (M3-07)
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)

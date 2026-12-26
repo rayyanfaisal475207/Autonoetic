@@ -1861,6 +1861,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Observations
+         * @description The user's observations, active first, then by confidence.
+         */
+        get: operations["list_observations_api_v1_observations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Observation Preferences
+         * @description What the user stated when correcting observations; it takes precedence over them.
+         */
+        get: operations["list_observation_preferences_api_v1_observations_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/suppressions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Observation Suppressions
+         * @description The user's suppression rules: suppressed observations and deleted ones.
+         */
+        get: operations["list_observation_suppressions_api_v1_observations_suppressions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/suppressions/{suppression_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Lift Observation Suppression
+         * @description Lift the rule: a suppressed observation may be used again, a deleted one derived again
+         *     (at once, if the activity still supports it).
+         */
+        delete: operations["lift_observation_suppression_api_v1_observations_suppressions__suppression_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/{observation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Observation */
+        get: operations["get_observation_api_v1_observations__observation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/{observation_id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct Observation */
+        post: operations["correct_observation_api_v1_observations__observation_id__correct_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/{observation_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Observation */
+        post: operations["delete_observation_api_v1_observations__observation_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observations/{observation_id}/suppress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suppress Observation */
+        post: operations["suppress_observation_api_v1_observations__observation_id__suppress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/onboarding": {
         parameters: {
             query?: never;
@@ -2447,7 +2596,6 @@ export interface components {
             computed_at: string;
             /** Config Version */
             config_version: string;
-            /** @default null */
             duration_kind?: components["schemas"]["DurationKind"] | null;
             /**
              * Feature Id
@@ -2457,7 +2605,6 @@ export interface components {
             feature_key: components["schemas"]["FeatureKey"];
             /** Source Event Ids */
             source_event_ids?: string[];
-            /** @default null */
             subject?: components["schemas"]["BehaviourSubject"] | null;
             /** Support Count */
             support_count: number;
@@ -3418,6 +3565,13 @@ export interface components {
             text: string;
             /** Version */
             version: string;
+        };
+        /** CorrectIn */
+        CorrectIn: {
+            /** Value */
+            value?: {
+                [key: string]: string | number | boolean | null;
+            } | null;
         };
         /** CorrectionIn */
         CorrectionIn: {
@@ -5015,10 +5169,7 @@ export interface components {
             parameters?: {
                 [key: string]: string | number | boolean | null;
             };
-            /**
-             * Reactivation Blocked Until
-             * @default null
-             */
+            /** Reactivation Blocked Until */
             reactivation_blocked_until?: string | null;
             /** @default durable */
             retention_tier?: components["schemas"]["RetentionTier"];
@@ -5026,12 +5177,8 @@ export interface components {
             statement_template_id: string;
             /** @default candidate */
             status?: components["schemas"]["ObservationStatus"];
-            /** @default null */
             subject?: components["schemas"]["BehaviourSubject"] | null;
-            /**
-             * Supersedes Observation Id
-             * @default null
-             */
+            /** Supersedes Observation Id */
             supersedes_observation_id?: string | null;
             /** Support Count */
             support_count: number;
@@ -5060,6 +5207,35 @@ export interface components {
             recency: number;
             /** Support */
             support: number;
+        };
+        /** ObservationDetailOut */
+        ObservationDetailOut: {
+            /** Features */
+            features: components["schemas"]["BehaviourFeature"][];
+            observation: components["schemas"]["Observation"];
+            preference: components["schemas"]["PreferenceOut"] | null;
+            /** Subject Title */
+            subject_title: string | null;
+            /** Support */
+            support: components["schemas"]["SupportOut"][];
+            /** Suppressed */
+            suppressed: boolean;
+            /** Suppression Id */
+            suppression_id: string | null;
+            /** Usable For Scheduling */
+            usable_for_scheduling: boolean;
+        };
+        /** ObservationOut */
+        ObservationOut: {
+            observation: components["schemas"]["Observation"];
+            /** Subject Title */
+            subject_title: string | null;
+            /** Suppressed */
+            suppressed: boolean;
+            /** Suppression Id */
+            suppression_id: string | null;
+            /** Usable For Scheduling */
+            usable_for_scheduling: boolean;
         };
         /**
          * ObservationStatus
@@ -5344,6 +5520,27 @@ export interface components {
          * @enum {string}
          */
         PlanTrigger: "weekly_window" | "daily_check" | "deadline_changed" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "free_time" | "user_request";
+        /** PreferenceOut */
+        PreferenceOut: {
+            /** Observation Id */
+            observation_id: string | null;
+            observation_type: components["schemas"]["ObservationType"];
+            /**
+             * Preference Id
+             * Format: uuid
+             */
+            preference_id: string;
+            subject: components["schemas"]["BehaviourSubject"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Value */
+            value: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Critical Opt In */
@@ -5989,6 +6186,44 @@ export interface components {
             title: string;
             /** Why Now */
             why_now: string;
+        };
+        /** SupportOut */
+        SupportOut: {
+            activity_type: components["schemas"]["ActivityType"];
+            /** Events */
+            events: number;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+        };
+        /** SuppressionOut */
+        SuppressionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "suppress" | "delete";
+            /** Observation Id */
+            observation_id: string | null;
+            observation_type: components["schemas"]["ObservationType"];
+            subject: components["schemas"]["BehaviourSubject"] | null;
+            /**
+             * Suppression Id
+             * Format: uuid
+             */
+            suppression_id: string;
         };
         /** SyncRequested */
         SyncRequested: {
@@ -9951,6 +10186,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_observations_api_v1_observations_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ObservationStatus"] | ("current" | "all");
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_observation_preferences_api_v1_observations_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferenceOut"][];
+                };
+            };
+        };
+    };
+    list_observation_suppressions_api_v1_observations_suppressions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuppressionOut"][];
+                };
+            };
+        };
+    };
+    lift_observation_suppression_api_v1_observations_suppressions__suppression_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suppression_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_observation_api_v1_observations__observation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_observation_api_v1_observations__observation_id__correct_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CorrectIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_observation_api_v1_observations__observation_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuppressionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suppress_observation_api_v1_observations__observation_id__suppress_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"];
                 };
             };
             /** @description Validation Error */
