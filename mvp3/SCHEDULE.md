@@ -41,7 +41,8 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 | M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
 | M3-19 Datasets and gold | **running** since 2026-12-26: Tasks, Contacts and GitHub fixtures for every world, the two new VAL worlds (M3-D1), `audit-gold` extended | its own worktree |
 | M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
-| M3-22 Conflicts, subjects, briefs and answers | queued: lane A, after M3-21's first steps | — |
+| M3-22 Conflicts, subjects, briefs and answers | **started** 2026-12-26 in lane A: `supervised_by` in the brief's project resolution (REQ-4.12-04, approved); the graph parity tool (harness writes Neo4j, `graph_parity` part); measuring E05, E21 and parity on DEV next | this branch |
+| M3-22b E04 asks per cluster | queued for the next free slot, as its own session: one ask per person cluster instead of per pair, the parked new-address ask, the number of asks reported beside E04 (decided 2026-12-26). Identity merge code is a sensitive path: Zarsham reviews | — |
 | M3-24 PERF-03 next to the model | approved on 2026-12-26 to run on the model PC: the backend is set up beside the model, PERF-03 measured, then removed. Lane A | — |
 
 M3-05 and M3-10 (wave 2) also started on 2026-12-26, so three sessions run: M3-19, M3-05 and M3-10. M3-03 and M3-04 take slots after the wave 2 modules below.
