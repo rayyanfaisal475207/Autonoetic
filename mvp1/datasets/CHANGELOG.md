@@ -3,6 +3,19 @@
 Semantic versions (`datasets-mvp1-vMAJOR.MINOR.PATCH`). A correction to a frozen world is a new
 version with an entry here; files are never replaced silently.
 
+## 0.1.0-dev.1 (untagged): MVP 3 parts, VAL-03 and VAL-04 (M3-19)
+
+Towards `datasets-mvp3-v0.1.0`, which is tagged after the human audit. Generator 0.3.0 with the MVP 3 renderer 0.1.0. Counts per world: [eval/reports/m3-19-datasets](../eval/reports/m3-19-datasets/README.md).
+
+- **MVP 3 parts for all seven DEV and VAL worlds** (`spec/mvp3/`): goals and milestones with completion conditions, activity timelines, quiet hours, planning hours, notification modes and mutes; Google Tasks, Google Contacts and GitHub fixtures (`tasks/`, `contacts/`, `github/`); 30 cases per world (14 proactive, 6 silence, 6 planning, 4 counterfactual), 210 in all, with gold in `mvp3/gold/`.
+- **Two new validation worlds** (decision M3-D1), built with all sources, English only: VAL-03, a start-up founder in Berlin (seed 604), and VAL-04, a secondary-school teacher in Sydney (seed 705). `split-manifest.yaml` is 1.1.0; no earlier world changed partition. VAL-04's selected Gmail label is "Assistant", because a user may choose any label.
+- **Gold fix, E15 (`mvp2/gold/rerank.jsonl`), every world:** in every old pair the answer had moved to another item, so rating the first answer's items could never help and no feedback policy could raise E15. Now 5 of each world's 10 pairs are `held` (an item of the first answer still answers the second question) and 5 are `changed`. The metric is unchanged. E15 numbers from before and after this version can't be compared.
+- **Nothing else moved:** in DEV-01, DEV-02, DEV-03, VAL-01 and VAL-02 every other MVP 1 and MVP 2 gold and evidence file is byte-identical. `mvp2/manifest.json` lists the rerank file's hash, and the manifests record the commit they were built at.
+- **`audit-gold` covers E15 and MVP 3:** every gold item must quote text that is in the built files by the time it is asked or triggered.
+- **New check, `partitions`** (OTH-25, OTH-27, TC-OTH-04): no person, address or near-identical text in two partitions. It found that 8 injection cases of VAL-01 and VAL-02 reuse the wording of DEV cases. Those worlds' MVP 2 gold is frozen, so the pairs are listed in `near-duplicates.yaml` with 9 harmless ones. VAL-03 and VAL-04 have none.
+- **DVC:** new stages `world-mvp3@<world>` and `partitions`; `val-03` and `val-04` in `world` and `world-google`; `gold-sizes` reads seven worlds. `dvc.lock` refreshed. Not pushed yet.
+- **Audit:** `mvp3-` sheets for all seven worlds, and the MVP 1 and MVP 2 sheets for VAL-03 and VAL-04. None is filled, so Cohen's kappa is pending.
+
 ## Unreleased: MVP 1 rebuilds match 0.1.0
 
 - **Generator:** MVP 1 cases are written without their empty MVP 2 fields (`asked_at` … `injection`, and `source` on each piece of evidence), as in `datasets-mvp1-v0.1.0`. `dvc repro` of DEV-01, DEV-02, VAL-01 and DS3 again gives the released files byte for byte; only each world's `manifest.json` differs, in the git commit it records. A test checks that no MVP 1 case row has an MVP 2 key.

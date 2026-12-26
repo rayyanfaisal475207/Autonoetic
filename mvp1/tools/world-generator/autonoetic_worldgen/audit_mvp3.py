@@ -308,7 +308,7 @@ def _at_connection(world: _Mvp3World) -> dict[tuple[str, str, str], dict[str, An
     for path in repos.rglob("*.json"):
         container, kind = path.parent.relative_to(repos).as_posix(), path.stem.removesuffix("s")
         for resource in load(path):
-            key = resource.get("sha") or resource.get("number") or resource["id"]
+            key = resource.get("sha") or resource.get("number") or resource["tag_name"]
             found[container, kind, str(key)] = resource
     return found
 

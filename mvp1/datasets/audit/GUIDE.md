@@ -263,7 +263,10 @@ Repeat for `dev-02` and `val-01`. Like `audit-sheets`, it never overwrites a she
 - DEV-03 is in Asia/Dubai (+04:00 all year). Its name collision is "Ahmed Khalil" (an MSc classmate and a data engineer at work). Its shared inbox is the MSc Programme Office.
 - VAL-02 is in America/New_York. The clock changes on 8 March 2026, so offsets are -05:00 before that date and -04:00 from it. Its name collision is "Chris Taylor" (the Pinecrest risk officer and the subcontracted designer). Its shared inbox is Harborview Accounts Payable.
 
-Run the commands of section 3 and of this section for `dev-03` and `val-02`.
+- VAL-03 (M3-19) is in Europe/Berlin. The clock changes on 29 March 2026, so offsets are +01:00 before that date and +02:00 from it. Its name collision is "Jan Becker". Its shared inbox is the Nordlicht Batch Office.
+- VAL-04 (M3-19) is in Australia/Sydney. The clock changes on 5 April 2026, so offsets are +11:00 before that date and +10:00 from it. Its name collision is "Samantha Wong" (the school's IT officer and a parent). Its shared inbox is the Wattlebrook Front Office. Its selected Gmail label is called "Assistant", not "Autonoetic".
+
+Run the commands of section 3 and of this section for `dev-03`, `val-02`, `val-03` and `val-04`.
 
 **The two annotators' instructions.** Each world has a short sheet per annotator: `<world>/mvp2-annotator-A.md` and `<world>/mvp2-annotator-B.md`. Each one says which columns of which sheets are that annotator's, how to keep a private copy outside the repository until both have handed in (blind annotation), and the build the sheets belong to. Instead of rebuilding, an annotator can fetch the built world with `dvc pull` and check it with `verify-google`. The relation gold was regenerated on 2026-12-13 with the subject-owner rule (a relationship belongs to its subject); the relations sample and its columns are unchanged.
 
@@ -286,3 +289,42 @@ uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-score-g
 ```
 
 It writes `datasets/audit/<world>/mvp2-summary.md` and exits 0 only when every sheet is filled and every disagreement is adjudicated. For each double-annotated sheet (identity, relations, the high-complexity meeting rows and the DS2 email spans) it gives the rows two people must fill, how many both filled, the A/B agreement and Cohen's kappa (read them as in section 10), the disagreements without a final answer, and the gold the final column rejects (for identity: a final answer that differs from `gold_same`). It also lists the missing email gold agreed in `mvp2-ds2-messages.csv`, every row with an N in the single-reviewer sheets (cases, injection, threads, Drive, conflicts) with its comment, and the rows still blank. Add the sign-off below the generated text, as in section 10; a re-score keeps it. Commit the filled sheets and `mvp2-summary.md` as in section 11.
+
+## MVP 3 parts
+
+All seven DEV and VAL worlds have MVP 3 parts (M3-19): goals and milestones, Google Tasks, Google Contacts and GitHub items, and 30 cases about when the assistant should speak up and how it should plan. Their sheets are prefixed `mvp3-`, and each world's `mvp3-README.md` has the counts and the answers you can give.
+
+Fetch the built world with `dvc pull`, or build it as in section 3 and then:
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen build-google datasets/worlds/dev-01
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen build-mvp3 datasets/worlds/dev-01
+```
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-sheets-mvp3 datasets/worlds/dev-01
+```
+
+`audit-sheets-mvp3` never overwrites a sheet that holds answers, and refuses a world whose files don't match `mvp3/manifest.json`.
+
+| Sheet | Who | How to judge |
+|---|---|---|
+| `mvp3-blind.csv` | A and B separately, then together | Read `question`, `situation` and `evidence` as if you were the user, and write one of the row's `answers` in your own column. The table in `mvp3-README.md` says when to choose which. Then agree `answer_final` |
+| `mvp3-proactive.csv` | Auditor, after the blind sheet is done | Is the decision right? Does the evidence show why? Would the example suggestion be fair to this user? |
+| `mvp3-planning.csv` | Auditor, after the blind sheet is done | Is the outcome right for the hours left, the free hours and the due date? Is the evidence enough? |
+| `mvp3-world.csv` | Auditor | One row per goal, milestone, task, contact and GitHub item: does it read like a real one, and does its history make sense in time? |
+
+**Keep the blind sheet blind.** `mvp3-proactive.csv` and `mvp3-planning.csv` hold the gold answers. Annotators don't open them, `spec/mvp3/cases.yaml` or `mvp3/gold/` before both have finished. For independent answers, each annotator keeps a private copy outside the repository until both have handed in.
+
+Whoever tunes the product must not read VAL-03 and VAL-04 cases. If one person has to do both, let them annotate the DEV worlds and someone else the VAL worlds.
+
+Score a world when its sheets are filled:
+
+```powershell
+uv run --package autonoetic-worldgen python -m autonoetic_worldgen audit-score-mvp3 datasets/worlds/dev-01
+```
+
+It writes `mvp3-summary.md` with the A/B agreement and Cohen's kappa, read as in section 10. A final answer that differs from the gold is a fix for `spec/mvp3/`, as in section 11. **Kappa is pending until people fill the sheets.** The tag `datasets-mvp3-v0.1.0` needs it.

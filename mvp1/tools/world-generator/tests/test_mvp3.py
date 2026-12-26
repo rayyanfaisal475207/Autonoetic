@@ -109,10 +109,10 @@ def test_intervals() -> None:
 # --- one built world ----------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="module")  # DEV-01 has every kind of item at connection
 def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    path = tmp_path_factory.mktemp("mvp3") / "val-04"
-    shutil.copytree(DATASETS / "worlds" / "val-04" / "spec", path / "spec")
+    path = tmp_path_factory.mktemp("mvp3") / "dev-01"
+    shutil.copytree(DATASETS / "worlds" / "dev-01" / "spec", path / "spec")
     build_world(path)
     build_google(path)
     build_mvp3(path)
@@ -133,7 +133,7 @@ def test_the_build_verifies_and_repeats(world: Path) -> None:
 
 
 def test_verify_sees_a_changed_an_extra_and_a_missing_file(world: Path, tmp_path: Path) -> None:
-    copy = tmp_path / "val-04"
+    copy = tmp_path / "copy"
     shutil.copytree(world, copy)
     (copy / "tasks" / "selection.json").write_text("{}", encoding="utf-8")
     (copy / "github" / "extra.json").write_text("{}", encoding="utf-8")
@@ -270,7 +270,9 @@ def test_the_blind_sheet_samples_every_kind_and_hides_the_gold(world: Path, tmp_
     ]
     assert {r["blind_item"] for r in linked} == {r["item"] for r in blind}
     assert all(not row[c] for row in blind for c in ANSWER_COLUMNS["mvp3-blind.csv"])
-    assert all(r["text"] and r["history"] for r in _sheet(tmp_path / "mvp3-world.csv"))
+    items = {r["item"]: r for r in _sheet(tmp_path / "mvp3-world.csv")}
+    assert all(r["text"] and r["history"] for r in items.values())
+    assert {r["source"] for r in jsonl(world / "mvp3" / "sources.jsonl")} <= items.keys()
 
 
 def test_the_score_is_pending_until_people_fill_the_sheets(world: Path, tmp_path: Path) -> None:
