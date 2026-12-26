@@ -1,0 +1,60 @@
+# Observation wording v1 (MVP3 M3-07; REQ-4.14-06, -08; SAFE-05; REQ-4.6-06).
+#
+# Observation text is rendered from these templates only; no model writes it (REQ-4.14-06).
+# Every template is neutral and time-bounded: it says what was recorded in a stated window
+# ({weeks} or {days}), never what the user is. The CI lint (autonoetic/behaviour/template_lint.py)
+# fails the build when a template in any `*templates*` file under mvp1/config:
+#   * uses a word of config/behaviour/forbidden-labels-v1.yaml (health, emotion, stress,
+#     character or productivity labels and the rest, TC-4.14-03);
+#   * has no {weeks} or {days} window;
+#   * uses a placeholder it does not declare, or declares one it does not use;
+#   * names an observation type that is not on the allow-list, or an enabled rule has no
+#     template.
+#
+# Parameters: "count" is a whole number from 0 to 999; an object maps each allowed value to the
+# words shown for it (the words are linted too).
+#
+# `scope: repository` marks wording about repository activity (GitHub, M3-04), which REQ-4.6-06
+# forbids to read as productivity, effort, failure or a missed commitment. No rule uses it yet;
+# the lint covers it now so M3-04's wording starts from it.
+#
+# The wording is PROPOSED, not in the SRS; the team approves it.
+{
+  "config_version": "observation-templates-v1",
+  "templates": {
+    "preferred_work_window/v1": {
+      "observation_type": "preferred_work_window",
+      "text": "In the last {weeks} weeks, most of your recorded activity was {part_of_day}.",
+      "parameters": {
+        "weeks": "count",
+        "part_of_day": {"morning": "in the morning", "afternoon": "in the afternoon", "evening": "in the evening", "night": "at night"}
+      }
+    },
+    "recurring_project_sessions/v1": {
+      "observation_type": "recurring_project_sessions",
+      "text": "In the last {weeks} weeks, activity on this {subject_kind} was recorded in {periods} of them.",
+      "parameters": {"weeks": "count", "periods": "count", "subject_kind": {"goal": "goal", "project": "project"}}
+    },
+    "task_completion_pattern/v1": {
+      "observation_type": "task_completion_pattern",
+      "text": "In the last {weeks} weeks, tasks with a due date were completed a median of {lead_days} days {direction} the due date.",
+      "parameters": {"weeks": "count", "lead_days": "count", "direction": {"before": "before", "after": "after"}}
+    },
+    "task_completion_due_day/v1": {
+      "observation_type": "task_completion_pattern",
+      "text": "In the last {weeks} weeks, tasks with a due date were usually completed on the due date.",
+      "parameters": {"weeks": "count"}
+    },
+    "project_inactivity/v1": {
+      "observation_type": "project_inactivity",
+      "text": "No activity was recorded on this {subject_kind} in the last {days} days.",
+      "parameters": {"days": "count", "subject_kind": {"goal": "goal", "project": "project"}}
+    },
+    "repository_inactivity/v1": {
+      "observation_type": "project_inactivity",
+      "scope": "repository",
+      "text": "No commits, pull requests or issue changes were recorded in this repository in the last {days} days.",
+      "parameters": {"days": "count"}
+    }
+  }
+}

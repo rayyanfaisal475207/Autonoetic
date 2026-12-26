@@ -47,6 +47,11 @@
 #                          end (MVP3 M3-12). Snoozing pulls the next run forward to that end;
 #                          the hourly sweep is a fallback, proposed, not in SRS. Nothing while
 #                          AUTONOETIC_TIMING_ENGINE is v0.
+#   behaviour_refresh      REQ-4.14-02, "within 5 minutes of a relevant event" (MVP3 M3-07): a
+#                          relevant event pulls the next run forward to now + 60 s
+#                          (config/behaviour/behaviour-v1.yaml refresh.debounce_s). The hourly
+#                          sweep, so an event whose end passes is seen within the hour, is
+#                          proposed, not in SRS.
 #   job_runs_prune         this module's own maintenance: finished runs older than `keep_days`
 #                          (30, proposed) are removed. The schedules themselves are kept.
 {
@@ -96,6 +101,10 @@
     "snooze_reentry": {
       "per": "user", "recurrence": "interval", "interval_s": 3600,
       "enabled": true, "misfire_grace_s": null, "owner": "M3-12"
+    },
+    "behaviour_refresh": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-07"
     },
     "job_runs_prune": {
       "per": "user", "recurrence": "daily", "local_time": "04:00",

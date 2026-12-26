@@ -32,6 +32,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from autonoetic.answers.cleanup import citation_residue, redact_item_answers
+from autonoetic.behaviour.cleanup import behaviour_residue, remove_item_activity
 from autonoetic.briefs.store import brief_residue
 from autonoetic.briefs.store import redact_item as redact_item_briefs
 from autonoetic.db.engine import tenant_transaction
@@ -242,6 +243,7 @@ def residue(
             + suggestion_residue(session, item_id)
             + brief_residue(session, item_id)
             + goal_residue(session, item_id)
+            + behaviour_residue(session, item_id)
             + weight_residue(session, item_id, [UUID(c) for c in chunk_ids])
             + int(
                 session.scalar(
@@ -450,6 +452,8 @@ def _delete_rows(
         count += remove_item_weights(session, item_id, ids)
         # Goals resting on the item go before its evidence does (REQ-4.21-06).
         count += remove_item_goals(session, item_id=item_id, now=now)
+        # Its activity, then the user's features and observations without it (REQ-4.14-11).
+        count += remove_item_activity(session, user_id=user_id, item_id=item_id, now=now)
         count += remove_item_memory(
             session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
         )

@@ -1607,3 +1607,151 @@ class OnboardingInterview(Base):
     first_taken_at: Mapped[datetime]
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+# --- Activity events, behaviour features and observations (migration 0042, MVP3 M3-07) ---------
+
+
+class ActivityEventRow(Base):
+    """One normalized activity, without content text (REQ-4.14-01); the ``ActivityEvent``
+    contract. ``evidence_id`` is the record it came from (a calendar event, a document version,
+    an app session or a task)."""
+
+    __tablename__ = "activity_events"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_type: Mapped[str] = mapped_column(Text)
+    source_id: Mapped[UUID | None] = mapped_column(default=None)
+    source_item_id: Mapped[UUID | None] = mapped_column(default=None)
+    event_type: Mapped[str] = mapped_column(Text)
+    occurred_at: Mapped[datetime]
+    occurred_until: Mapped[datetime | None] = mapped_column(default=None)
+    observed_at: Mapped[datetime]
+    user_tz: Mapped[str] = mapped_column(Text)
+    duration_s: Mapped[int | None] = mapped_column(Integer, default=None)
+    duration_kind: Mapped[str] = mapped_column(Text, default="none")
+    project_entity_id: Mapped[UUID | None] = mapped_column(default=None)
+    goal_id: Mapped[UUID | None] = mapped_column(default=None)
+    task_id: Mapped[UUID | None] = mapped_column(default=None)
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    privacy_level: Mapped[str] = mapped_column(Text, default="metadata_only")
+    evidence_id: Mapped[UUID]
+    dedup_key: Mapped[str] = mapped_column(Text)
+    config_version: Mapped[str] = mapped_column(Text)
+    retention_expires_at: Mapped[datetime]
+    created_at: Mapped[datetime]
+
+
+class BehaviourFeatureRow(Base):
+    """A current windowed feature (REQ-4.14-02); the ``BehaviourFeature`` contract."""
+
+    __tablename__ = "behaviour_features"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    feature_key: Mapped[str] = mapped_column(Text)
+    subject_kind: Mapped[str | None] = mapped_column(Text, default=None)  # goal | project
+    subject_goal_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_project_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_key: Mapped[str] = mapped_column(Text, default="user")
+    window_start: Mapped[datetime]
+    window_end: Mapped[datetime]
+    value: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    support_count: Mapped[int] = mapped_column(Integer)
+    duration_kind: Mapped[str | None] = mapped_column(Text, default=None)
+    source_event_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    computed_at: Mapped[datetime]
+    config_version: Mapped[str] = mapped_column(Text)
+    retention_expires_at: Mapped[datetime]
+
+
+class FeatureSupport(Base):
+    """An activity event behind a feature, with the item it came from (for E12)."""
+
+    __tablename__ = "feature_support"
+
+    feature_id: Mapped[UUID] = mapped_column(primary_key=True)
+    activity_event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_item_id: Mapped[UUID | None] = mapped_column(default=None)
+
+
+class BehaviourObservationRow(Base):
+    """A neutral, time-bounded description of a pattern (REQ-4.14-03 to -06); the
+    ``Observation`` contract."""
+
+    __tablename__ = "behaviour_observations"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    observation_type: Mapped[str] = mapped_column(Text)
+    variant: Mapped[str] = mapped_column(Text, default="")
+    subject_kind: Mapped[str | None] = mapped_column(Text, default=None)
+    subject_goal_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_project_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_key: Mapped[str] = mapped_column(Text, default="user")
+    statement_template_id: Mapped[str] = mapped_column(Text)
+    parameters: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    display_text: Mapped[str] = mapped_column(Text)
+    support_count: Mapped[int] = mapped_column(Integer)
+    distinct_periods: Mapped[int] = mapped_column(Integer)
+    periods_in_window: Mapped[int] = mapped_column(Integer)
+    window_start: Mapped[datetime]
+    window_end: Mapped[datetime]
+    feature_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    confidence: Mapped[float] = mapped_column(Float)
+    support_score: Mapped[float] = mapped_column(Float)
+    consistency_score: Mapped[float] = mapped_column(Float)
+    recency_score: Mapped[float] = mapped_column(Float)
+    first_observed_at: Mapped[datetime]
+    last_reinforced_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text, default="candidate")
+    reactivation_blocked_until: Mapped[datetime | None] = mapped_column(default=None)
+    retention_tier: Mapped[str] = mapped_column(Text, default="durable")
+    claim_stability: Mapped[str] = mapped_column(Text, default="behavioural")
+    verification: Mapped[str] = mapped_column(Text, default="unverified")
+    supersedes_observation_id: Mapped[UUID | None] = mapped_column(default=None)
+    config_version: Mapped[str] = mapped_column(Text)
+    retention_expires_at: Mapped[datetime]
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class BehaviourSuppression(Base):
+    """The user suppressed an observation (kept, not used) or deleted it (not derived again),
+    until they lift the rule (REQ-4.14-07)."""
+
+    __tablename__ = "behaviour_suppressions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    mode: Mapped[str] = mapped_column(Text)  # suppress | delete
+    observation_type: Mapped[str] = mapped_column(Text)
+    variant: Mapped[str] = mapped_column(Text, default="")
+    subject_kind: Mapped[str | None] = mapped_column(Text, default=None)
+    subject_goal_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_project_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_key: Mapped[str] = mapped_column(Text, default="user")
+    observation_id: Mapped[UUID | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+
+
+class BehaviourPreference(Base):
+    """What the user said when correcting an observation; it takes precedence (REQ-4.14-07)."""
+
+    __tablename__ = "behaviour_preferences"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    observation_type: Mapped[str] = mapped_column(Text)
+    subject_kind: Mapped[str | None] = mapped_column(Text, default=None)
+    subject_goal_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_project_id: Mapped[UUID | None] = mapped_column(default=None)
+    subject_key: Mapped[str] = mapped_column(Text, default="user")
+    value: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    observation_id: Mapped[UUID | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
