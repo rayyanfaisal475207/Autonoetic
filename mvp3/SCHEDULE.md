@@ -56,7 +56,7 @@ A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a sl
 | 2 | M3-02 Google Tasks | M3-00 | edits `mock-providers`, so it never runs beside M3-03 or M3-04 |
 | 2 | M3-05 Goals, milestones, checkpoints | M3-00 | critical path; **merged** (`fb48781`, migration 0040) |
 | 2 | M3-10 Need Detector v1 | M3-00 | critical path; **merged** (`fb48781`, migration 0039) |
-| 2 | M3-12 Timing Engine | M3-00, M3-01 | **running** (migration 0041) |
+| 2 | M3-12 Timing Engine | M3-00, M3-01 | **merged** 2026-12-26 (migration 0041; v0 stays the default; PROPOSED values in `config/proactive/timing-v1.yaml` wait for the team) |
 | 2 | M3-07 Behaviour observation | M3-00, M3-01 | |
 | 2 | M3-20 Evaluation harness | M3-00, M3-19 | |
 | 3 | M3-06 Planning engine | M3-05 | critical path |
@@ -99,3 +99,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-26 | Rayyan and Zarsham decided every pending item: the five M3-23 pages, M3-00's contract choices (kept), Roman Urdu removed from the profile form, M3-24 on the model PC. SRS REQ-4.12-04 edited in place for `supervised_by`. M3-19, M3-05 and M3-10 restarted one at a time after the first starts failed for lack of space on D:; 16 merged worktrees removed. |
 | 2026-12-26 | PR #91 landed M3-10, M3-05 and the team's decisions (`fb48781`), all 15 checks green; M3-05's migration renumbered to 0040 on M3-10's 0039. Their worktrees removed. M3-12 started; M3-07 proposed for the free slot. DEV graph parity: no differences. |
 | 2026-12-26 | M3-19 landed (PR #92, 14 checks green). VAL-04 found a gap in the email injection detector, recorded as an open safety finding. M3-20 can start once a slot frees. |
+| 2026-12-26 | M3-12 landed (PR #95, 11 checks green): Timing Engine v1 behind `AUTONOETIC_TIMING_ENGINE`, quiet hours hold across DST (3,000-case property test), snooze re-entry through the scheduler. Wave 2 left: M3-07, M3-02, M3-20, then M3-03 and M3-04. |
