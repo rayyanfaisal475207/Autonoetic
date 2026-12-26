@@ -1,0 +1,200 @@
+# VAL-03 Google Drive (mvp2/README.md §5.3 plan): 10 picked files and 4 unpicked files that exist
+# in the account but must never be read. Sources: drive:<file key>@<version>. Europe/Berlin.
+
+# Ines connects Drive (drive.file) and picks her files on Monday 9 March.
+connect_at: "2026-03-09T09:30:00+01:00"
+
+files:
+  # --- Native Google Docs (3): v1 -> v2 edits change 1-3 ledger facts ---------------------------
+  - key: pilot-checklist
+    name: "Pilot checklist"
+    title: "Pilot Checklist"
+    kind: doc
+    owner: ines
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-04T18:00:00+01:00"}
+      - {version: 2, at: "2026-04-10T17:00:00+02:00", changes: [farm-feedback-due]}
+    blocks:
+      - h: "What the Pilot Needs"
+      - p: "We measure along {{pilot-rows}}."
+      - p: "Greta's feedback on the setup is due {{farm-feedback-due}}."
+      - row: ["Job", "Who"]
+      - row: ["Cables and masts", "{{mast-builder}}"]
+
+  - key: deck-outline
+    name: "Deck outline"
+    title: "Deck Outline"
+    kind: doc
+    owner: ines
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-01T20:00:00+01:00"}
+      - {version: 2, at: "2026-04-11T20:00:00+02:00", changes: [deck-progress]}
+    blocks:
+      - h: "Deck Outline"
+      - p: "State of the deck: {{deck-progress}}."
+
+  - key: rehearsal-plan
+    name: "Rehearsal plan"
+    title: "Rehearsal Plan"
+    kind: doc
+    owner: lotte
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-02T19:00:00+01:00"}
+      - {version: 2, at: "2026-03-26T19:00:00+01:00", changes: [first-rehearsal]}
+    blocks:
+      - h: "Rehearsal Plan"
+      - p: "Our story line is {{pitch-theme}}."
+      - p: "First run: {{first-rehearsal}}. The clicker is held by {{clicker-holder}}."
+
+  # --- Google Sheet (1): exported as CSV, layout-hard --------------------------------------------
+  - key: trial-figures
+    name: "Trial figures"
+    title: "Trial Figures"
+    kind: sheet
+    owner: yusuf
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-06T12:00:00+01:00"}
+    blocks:
+      - row: ["Figure", "Last season"]
+      - row: ["Water saved", "{{water-saved}}"]
+      - row: ["Devices online", "{{devices-online}}"]
+      - row: ["Lost readings", "{{lost-readings}}"]
+
+  # --- Uploaded PDF/DOCX (4): the same parsing path as uploads -----------------------------------
+  - key: digging-guide
+    name: "Digging guide.docx"
+    title: "Digging Guide"
+    kind: docx
+    owner: jan-firmware
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-20T10:00:00+01:00"}
+    blocks:
+      - h: "Digging Guide"
+      - p: "Use {{digging-tool}} for every hole."
+      - p: "At Lindenau expect {{lindenau-soil}}, so take water with you."
+
+  - key: farm-access
+    name: "Farm access letter.pdf"
+    title: "Farm Access Letter"
+    kind: pdf
+    owner: greta
+    picked: true
+    versions:
+      - {version: 1, at: "2026-02-17T11:00:00+01:00"}
+    blocks:
+      - h: "Farm Access"
+      - p: "Visitor names are erased after {{visitor-erasure}}. On the yard, please report to {{yard-contact}}."
+
+  - key: workshop-rules
+    name: "Workshop rules.docx"
+    title: "Workshop Rules"
+    kind: docx
+    owner: tobias
+    picked: true
+    versions:
+      - {version: 1, at: "2026-01-19T10:00:00+01:00"}
+    blocks:
+      - h: "Workshop Rules"
+      - p: "House rule: {{solder-rule}}."
+
+  - key: data-format
+    name: "Reading format.docx"
+    title: "Reading Format"
+    kind: docx
+    owner: yusuf
+    picked: true
+    versions:
+      - {version: 1, at: "2026-03-03T15:00:00+01:00"}
+    blocks:
+      - h: "Reading Format"
+      - p: "The file has {{reading-format}}."
+
+  # --- Tagged authoritative at pick time (1) ----------------------------------------------------
+  - key: batch-guidebook
+    name: "Batch guidebook.pdf"
+    title: "Batch Guidebook"
+    kind: pdf
+    owner: batch-office
+    picked: true
+    authority: authoritative_issuer
+    versions:
+      - {version: 1, at: "2026-01-28T10:00:00+01:00"}
+    blocks:
+      - h: "Guidebook for the Batch"
+      - p: "On stage a team may show {{deck-limit}}."
+      - p: "The stipend for a company is {{stipend-size}}, paid in the first month."
+
+  # --- Over the export limit (1): too_large with a visible reason --------------------------------
+  - key: raw-readings
+    name: "Raw readings (everything)"
+    title: "Raw Readings"
+    kind: doc
+    owner: yusuf
+    picked: true
+    export_too_large: true
+    versions:
+      - {version: 1, at: "2026-03-01T15:00:00+01:00"}
+    blocks:
+      - h: "Raw Readings"
+      - p: "All readings of the first prototype, line after line."
+
+  # --- Unpicked (4): in the account, never readable under drive.file -----------------------------
+  - key: household-money
+    name: "Household money"
+    title: "Household Money"
+    kind: sheet
+    owner: ines
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-03T22:00:00+01:00"}
+    blocks:
+      - row: ["What", "Per month"]
+      - row: ["Flat", "{{ines-flat}}"]
+
+  - key: cargo-bike
+    name: "Cargo bike"
+    title: "Cargo Bike"
+    kind: doc
+    owner: ines
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-14T21:00:00+01:00"}
+    blocks:
+      - h: "Cargo Bike"
+      - p: "The dealer wants {{bike-price}} for it."
+
+  - key: summer-trip
+    name: "Summer trip"
+    title: "Summer Trip"
+    kind: doc
+    owner: ines
+    picked: false
+    versions:
+      - {version: 1, at: "2026-02-22T21:00:00+01:00"}
+    blocks:
+      - h: "Summer Trip"
+      - p: "The night train to Norway leaves on {{norway-train}}."
+
+  - key: plan-b
+    name: "Plan B.docx"
+    title: "Plan B"
+    kind: docx
+    owner: ines
+    picked: false
+    versions:
+      - {version: 1, at: "2026-03-05T22:00:00+01:00"}
+    blocks:
+      - h: "Plan B"
+      - p: "If the round fails, I look for {{plan-b-job}}."
+
+# Drive steps after the connection: one file trashed for good, one unshared (403), one restored.
+events:
+  - {at: "2026-04-08T20:00:00+02:00", op: trash, file: workshop-rules, note: "trashed and left in the trash: deletion propagates, no user tombstone"}
+  - {at: "2026-04-14T21:00:00+02:00", op: trash, file: data-format, note: "trashed by mistake"}
+  - {at: "2026-04-15T09:00:00+02:00", op: restore, file: data-format, note: "restored: read again"}
+  - {at: "2026-04-16T11:00:00+02:00", op: unshare, file: farm-access, status: 403, note: "Greta stops sharing the access letter: a fetch now answers 403"}

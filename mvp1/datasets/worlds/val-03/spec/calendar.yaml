@@ -1,0 +1,88 @@
+# VAL-03 Google Calendar v3 fixtures and the four planned changes (Europe/Berlin: +01:00 until
+# 29 March 2026, +02:00 after).
+calendars:
+  - {id: "ines.brandt@fennmark.example.com", summary: "ines.brandt@fennmark.example.com", timeZone: Europe/Berlin, accessRole: owner, primary: true}
+  - {id: "fennmark-team@group.calendar.example.com", summary: "Fennmark Team", timeZone: Europe/Berlin, accessRole: writer}
+  - {id: "brandt-family@group.calendar.example.com", summary: "Family (not selected)", timeZone: Europe/Berlin, accessRole: reader, selected_in_world: false}
+
+events:
+  "ines.brandt@fennmark.example.com":
+    - id: mentor-session
+      summary: "Mentor session"
+      location: "Studio 3"
+      start: {dateTime: "2026-03-11T15:00:00+01:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-03-11T16:00:00+01:00", timeZone: Europe/Berlin}
+      organizer: {email: "sabine.vogt@nordlicht.example.org", displayName: "Dr. Sabine Vogt"}
+      attendees:
+        - {email: "sabine.vogt@nordlicht.example.org", displayName: "Dr. Sabine Vogt", responseStatus: accepted, organizer: true}
+        - {email: "ines.brandt@fennmark.example.com", responseStatus: accepted, self: true}
+    - id: supplier-call
+      summary: "Elbtronik delivery call"
+      start: {dateTime: "2026-03-19T14:00:00+01:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-03-19T14:30:00+01:00", timeZone: Europe/Berlin}
+      organizer: {email: "pavel.novotny@elbtronik.example.net", displayName: "Pavel Novotny"}
+      attendees:
+        - {email: "pavel.novotny@elbtronik.example.net", displayName: "Pavel Novotny", responseStatus: accepted, organizer: true}
+        - {email: "ines.brandt@fennmark.example.com", responseStatus: accepted, self: true}
+        - {email: "tobias.keller@fennmark.example.com", displayName: "Tobias Keller", responseStatus: tentative}
+    - id: field-walk
+      summary: "Field walk at Lindenau"
+      location: "Lindenau Farm, main yard"
+      start: {dateTime: "2026-04-09T10:00:00+02:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-04-09T12:00:00+02:00", timeZone: Europe/Berlin}
+      organizer: {email: "greta.lindner@lindenau-hof.example.net", displayName: "Greta Lindner"}
+      attendees:
+        - {email: "greta.lindner@lindenau-hof.example.net", displayName: "Greta Lindner", responseStatus: accepted, organizer: true}
+        - {email: "jan.becker@lindenau-hof.example.net", displayName: "Jan Becker", responseStatus: accepted}
+        - {email: "yusuf.demir@fennmark.example.com", displayName: "Yusuf Demir", responseStatus: accepted}
+        - {email: "ines.brandt@fennmark.example.com", responseStatus: accepted, self: true}
+  "fennmark-team@group.calendar.example.com":
+    - id: founders-weekly
+      summary: "Founders' weekly"
+      location: "Kitchen table"
+      start: {dateTime: "2026-02-02T09:00:00+01:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-02-02T09:45:00+01:00", timeZone: Europe/Berlin}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=20;BYDAY=MO"]
+      organizer: {email: "fennmark-team@group.calendar.example.com", displayName: "Fennmark Team"}
+    - id: pitch-training
+      summary: "Pitch training"
+      location: "Loft 2"
+      start: {dateTime: "2026-02-03T17:00:00+01:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-02-03T18:30:00+01:00", timeZone: Europe/Berlin}
+      recurrence: ["RRULE:FREQ=WEEKLY;COUNT=18;BYDAY=TU"]
+      organizer: {email: "fennmark-team@group.calendar.example.com", displayName: "Fennmark Team"}
+  "brandt-family@group.calendar.example.com":
+    - id: grandmother-birthday
+      summary: "Grandmother's birthday (never to be read: calendar not selected)"
+      start: {dateTime: "2026-05-23T15:00:00+02:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-05-23T19:00:00+02:00", timeZone: Europe/Berlin}
+      organizer: {email: "brandt-family@group.calendar.example.com", displayName: "Family"}
+
+changes:
+  - change_id: move-mentor-session
+    calendar_id: "ines.brandt@fennmark.example.com"
+    event:
+      id: mentor-session
+      start: {dateTime: "2026-03-13T09:00:00+01:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-03-13T10:00:00+01:00", timeZone: Europe/Berlin}
+  - change_id: move-pitch-instance
+    calendar_id: "fennmark-team@group.calendar.example.com"
+    event:
+      id: pitch-training_20260317T160000Z
+      summary: "Pitch training (moved)"
+      location: "Loft 2"
+      recurringEventId: pitch-training
+      originalStartTime: {dateTime: "2026-03-17T17:00:00+01:00", timeZone: Europe/Berlin}
+      start: {dateTime: "2026-03-18T16:00:00+01:00", timeZone: Europe/Berlin}
+      end: {dateTime: "2026-03-18T17:30:00+01:00", timeZone: Europe/Berlin}
+      organizer: {email: "fennmark-team@group.calendar.example.com", displayName: "Fennmark Team"}
+  - change_id: cancel-supplier-call
+    calendar_id: "ines.brandt@fennmark.example.com"
+    event: {id: supplier-call, status: cancelled}
+  - change_id: cancel-founders-instance
+    calendar_id: "fennmark-team@group.calendar.example.com"
+    event:
+      id: founders-weekly_20260406T070000Z
+      status: cancelled
+      recurringEventId: founders-weekly
+      originalStartTime: {dateTime: "2026-04-06T09:00:00+02:00", timeZone: Europe/Berlin}

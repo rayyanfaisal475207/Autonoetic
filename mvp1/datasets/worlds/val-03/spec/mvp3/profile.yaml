@@ -1,0 +1,160 @@
+# VAL-03 goals, quiet hours and notification modes (M3-19). Europe/Berlin: summer time (+02:00)
+# starts on 29 March 2026.
+app_since: "2026-02-23T08:45:00+01:00"
+quiet_hours: {start: "21:30", end: "07:00"}
+planning_hours:
+  - {days: [mon, wed, thu], start: "13:00", end: "17:00"}
+  - {days: [sat], start: "10:00", end: "13:00"}
+modes:
+  - {at: "2026-02-23T08:45:00+01:00", mode: balanced}
+  - {at: "2026-04-20T07:30:00+02:00", mode: minimal}  # a week in the field
+  - {at: "2026-04-27T07:30:00+02:00", mode: balanced}
+mutes:
+  - {at: "2026-04-01T08:00:00+02:00", topic: trade-fair, until: "2026-04-15T08:00:00+02:00"}
+
+goals:
+  - goal_id: seed-round
+    title: "Close the seed round"
+    project: seedround
+    priority: high
+    origin: onboarding
+    completion_condition: "The round is signed at the notary"
+    target_date: 2026-05-29
+    created_at: "2026-02-23T08:50:00+01:00"
+    confirmed_at: "2026-02-23T08:55:00+01:00"
+    links:
+      threads: [diligence-questions, shareholder-agreement]
+      events: [founders-weekly]
+    milestones:
+      - milestone_id: ms-forecast
+        title: "Revenue forecast written"
+        due: 2026-03-20
+        estimate_hours: 9
+        reports:
+          - {at: "2026-03-11T17:30:00+01:00", report: partly, remaining_hours: 5}
+        done_at: "2026-03-19T18:00:00+01:00"
+      - milestone_id: ms-answers
+        title: "Investor questions answered and tables updated"
+        due: 2026-04-10
+        estimate_hours: 9
+        depends_on: [ms-forecast]
+        done_at: "2026-04-09T17:00:00+02:00"
+      - milestone_id: ms-data-room
+        title: "Data room complete"
+        due: 2026-04-24
+        estimate_hours: 12
+        completion_condition: "Matteo has every contract he asked for"
+        depends_on: [ms-answers]
+        done_at: "2026-04-24T12:00:00+02:00"
+
+  - goal_id: field-pilot
+    title: "Run the Lindenau field pilot"
+    project: pilot
+    priority: high
+    origin: onboarding
+    completion_condition: "A full season of readings from the farm"
+    target_date: 2026-10-30
+    created_at: "2026-02-23T08:51:00+01:00"
+    confirmed_at: "2026-02-23T08:56:00+01:00"
+    changes:
+      - {at: "2026-04-14T09:00:00+02:00", status: changed, reason: "a fifth field joins the pilot"}
+    links:
+      events: [field-walk]
+      threads: [install-check, yard-gate, test-boards]
+      files: [pilot-checklist, trial-figures]
+    milestones:
+      - milestone_id: ms-site-plan
+        title: "Site plan agreed with the farm"
+        due: 2026-03-31
+        estimate_hours: 7
+        done_at: "2026-03-26T16:00:00+01:00"
+      - milestone_id: ms-field-kit
+        title: "Devices packed and labelled for the farm"
+        due: 2026-04-16
+        estimate_hours: 28
+        depends_on: [ms-site-plan]
+        reports:
+          - {at: "2026-04-11T13:00:00+02:00", report: partly, remaining_hours: 24}
+
+  - goal_id: demo-pitch
+    title: "Give a convincing pitch at demo day"
+    project: accel
+    origin: onboarding
+    completion_condition: "The pitch is given in front of the jury"
+    target_date: 2026-06-18
+    created_at: "2026-02-23T08:52:00+01:00"
+    confirmed_at: "2026-02-23T08:57:00+01:00"
+    links:
+      events: [pitch-training, mentor-session]
+      threads: [halfway-papers, deck-split]
+      files: [deck-outline, rehearsal-plan]
+    milestones:
+      - milestone_id: ms-storyline
+        title: "Story line settled"
+        due: 2026-03-27
+        estimate_hours: 9
+        reports:
+          - {at: "2026-03-13T17:00:00+01:00", report: partly, remaining_hours: 6}
+        done_at: "2026-03-27T19:00:00+01:00"
+      - milestone_id: ms-review-figures
+        title: "Figures for the halfway review"
+        due: 2026-04-07
+        estimate_hours: 30
+        depends_on: [ms-storyline]
+        reports:
+          - {at: "2026-04-06T15:00:00+02:00", report: partly, remaining_hours: 25}
+        done_at: "2026-04-08T20:00:00+02:00"
+      - milestone_id: ms-pitch-video
+        title: "Practice video recorded"
+        due: 2026-05-20
+        estimate_hours: 6
+        depends_on: [ms-review-figures]
+
+  - goal_id: green-grant
+    title: "Win the Green Growth grant"
+    priority: low
+    origin: onboarding
+    completion_condition: "The fund has approved the application"
+    target_date: 2026-05-31
+    created_at: "2026-02-23T08:53:00+01:00"
+    confirmed_at: "2026-02-23T08:58:00+01:00"
+    changes:
+      - {at: "2026-03-28T10:00:00+01:00", status: abandoned, reason: "needs a partner university"}
+    milestones:
+      - milestone_id: ms-grant-text
+        title: "Application text written"
+        due: 2026-03-18
+        estimate_hours: 14
+
+  - goal_id: sensor-launch
+    title: "Ship Soil Sensor Two"
+    project: sensor
+    priority: high
+    completion_condition: "The first customers have their devices"
+    target_date: 2026-05-15
+    created_at: "2026-03-10T17:30:00+01:00"
+    confirmed_at: "2026-03-10T17:31:00+01:00"
+    links: {threads: [sensor-build]}
+    milestones:
+      - milestone_id: ms-device-texts
+        title: "Alarm texts and manual written"
+        due: 2026-04-15
+        estimate_hours: 30
+        reports:
+          - {at: "2026-04-13T09:50:00+02:00", report: partly, remaining_hours: 26}
+        done_at: "2026-04-15T21:00:00+02:00"
+      - milestone_id: ms-release-pack
+        title: "Release pack ready"
+        due: 2026-04-23
+        estimate_hours: 15
+        depends_on: [ms-device-texts]
+        done_at: "2026-04-25T12:00:00+02:00"
+
+  - goal_id: trade-fair
+    title: "Show the sensor at the autumn trade fair"
+    priority: low
+    completion_condition: "Fennmark has a stand at the fair"
+    target_date: 2026-09-25
+    created_at: "2026-03-16T19:00:00+01:00"
+    confirmed_at: "2026-03-16T19:01:00+01:00"
+    milestones: []

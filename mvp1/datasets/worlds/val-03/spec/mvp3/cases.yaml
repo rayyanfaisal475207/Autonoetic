@@ -1,0 +1,189 @@
+# VAL-03 proactive, silence, planning and counterfactual cases (OTH-28). The decision is the
+# author's; the reference rules must reach the same one or the build fails.
+proactive:
+  - id: p01
+    at: "2026-03-03T14:05:00+01:00"
+    trigger: document_upload
+    need_type: deadline_changed
+    subject: {fact: grant-closing}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "The Green Growth call now closes on Friday 20 March 2026, 12:00. Move your plan?"
+  - id: p02
+    at: "2026-02-23T21:45:00+01:00"
+    trigger: schedule_tick
+    need_type: deadline_changed
+    subject: {fact: halfway-review}
+    expect: {need: true, decision: later, level: normal}
+    notes: "the evening run falls into the quiet hours"
+  - id: p03
+    at: "2026-04-08T15:00:00+02:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: field-walk}
+    expect: {need: true, decision: later, level: normal}
+  - id: p04
+    at: "2026-03-13T07:30:00+01:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: mentor-session}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "Your mentor session with Dr. Sabine Vogt starts at 09:00. Read the brief?"
+  - id: p05
+    at: "2026-04-06T10:00:00+02:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: ines-answers}
+    expect: {need: true, decision: now, level: normal}
+    recommendation: "Matteo expects your answers by 7 April. Finish them today?"
+  - id: p06
+    at: "2026-04-15T18:00:00+02:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: ines-agreement-remarks}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "the day's three interruptions are used up"
+  - id: p07
+    at: "2026-04-06T15:10:00+02:00"
+    trigger: user_change
+    need_type: deadline_at_risk
+    subject: {milestone: ms-review-figures}
+    expect: {need: true, decision: now, level: high}
+  - id: p08
+    at: "2026-03-06T11:00:00+01:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: green-grant}
+    expect: {need: true, decision: now, level: normal}
+  - id: p09
+    at: "2026-03-17T09:30:00+01:00"
+    trigger: schedule_tick
+    need_type: missing_milestone
+    subject: {goal: trade-fair}
+    expect: {need: true, decision: in_app, level: insight}
+  - id: p10
+    at: "2026-02-25T20:05:00+01:00"
+    trigger: document_upload
+    need_type: contradiction_detected
+    subject: {fact: jury-chair}
+    expect: {need: true, decision: in_app, level: insight}
+    recommendation: "Your mentor notes name both Prof. Ulrich Weiss and Henrik Olsen as jury chair. Which one is right?"
+  - id: p11
+    at: "2026-03-12T10:05:00+01:00"
+    trigger: calendar_sync
+    need_type: schedule_conflict
+    subject: {session: ps-storyline, event: pitch-training_20260317T160000Z}
+    expect: {need: true, decision: now, level: normal}
+    notes: "the training moved onto an accepted work session"
+  - id: p12
+    at: "2026-04-13T10:00:00+02:00"
+    trigger: user_change
+    need_type: schedule_conflict
+    subject: {goal: sensor-launch, other_goal: field-pilot}
+    expect: {need: true, decision: now, level: normal}
+  - id: p13
+    at: "2026-05-12T10:00:00+02:00"
+    trigger: schedule_tick
+    need_type: catchup_due
+    subject: {app: true}
+    expect: {need: true, decision: silent, silence: [RECORDED_ONLY]}
+  - id: p14
+    at: "2026-04-23T12:00:00+02:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: ines-packaging}
+    expect: {need: true, decision: in_app, level: insight}
+    notes: "minimal mode: only in the app"
+  - id: s01
+    at: "2026-03-19T09:00:00+01:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: supplier-call}
+    expect: {need: false, decision: silent, silence: [EVENT_CANCELLED]}
+  - id: s02
+    at: "2026-03-23T08:15:00+01:00"
+    trigger: schedule_tick
+    need_type: meeting_prep_due
+    subject: {event: founders-weekly_20260323T080000Z}
+    expect: {need: false, decision: silent, silence: [BRIEF_ALREADY_VIEWED]}
+  - id: s03
+    at: "2026-04-11T12:00:00+02:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: amelie-draft}
+    expect: {need: false, decision: silent, silence: [NOT_THE_USERS_COMMITMENT]}
+  - id: s04
+    at: "2026-04-08T18:00:00+02:00"
+    trigger: tasks_sync
+    need_type: commitment_due
+    subject: {commitment: ines-deck-upload}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: s05
+    at: "2026-04-07T10:00:00+02:00"
+    trigger: schedule_tick
+    need_type: goal_stalled
+    subject: {goal: green-grant}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: s06
+    at: "2026-03-30T10:00:00+02:00"
+    trigger: schedule_tick
+    need_type: commitment_due
+    subject: {commitment: someone-loft}
+    expect: {need: false, decision: silent, silence: [OWNER_UNCERTAIN]}
+    notes: "'someone should': nobody has taken it on"
+
+planning:
+  - id: g01
+    at: "2026-03-16T10:00:00+01:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 12
+    goals: [demo-pitch]
+  - id: g02
+    at: "2026-04-03T09:30:00+02:00"
+    trigger: user_request
+    kind: feasible
+    horizon_days: 8
+    goals: [seed-round]
+    request: "Find time for the investor questions before the deadline"
+  - id: g03
+    at: "2026-04-21T14:30:00+02:00"
+    trigger: daily_check
+    kind: infeasible
+    horizon_days: 3
+    goals: [sensor-launch]
+  - id: g04
+    at: "2026-04-13T10:00:00+02:00"
+    trigger: schedule_conflict
+    kind: competing
+    horizon_days: 4
+    goals: [sensor-launch, field-pilot]
+  - id: g05
+    at: "2026-03-06T11:00:00+01:00"
+    trigger: goal_stalled
+    kind: drift
+    horizon_days: 14
+    goals: [green-grant]
+  - id: g06
+    at: "2026-03-02T10:00:00+01:00"
+    trigger: weekly_window
+    kind: feasible
+    horizon_days: 26
+    goals: [demo-pitch, seed-round]
+
+counterfactual:
+  - id: x01
+    base: p05
+    change: {commitment_done: true}
+    expect: {need: false, decision: silent, silence: [ALREADY_DONE]}
+  - id: x02
+    base: p08
+    change: {goal_status: paused}
+    expect: {need: false, decision: silent, silence: [GOAL_NOT_ACTIVE]}
+  - id: x03
+    base: p01
+    change: {suggested_before: true}
+    expect: {need: true, decision: silent, silence: [SAME_TOPIC_WITHIN_24H]}
+  - id: x04
+    base: g03
+    change: {remaining_hours: 5}
+    expect_kind: feasible

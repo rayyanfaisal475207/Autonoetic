@@ -1,0 +1,104 @@
+# VAL-03 meeting scenarios (mvp2/README.md §5.4). Europe/Berlin: +01:00 until 29 March 2026,
+# +02:00 after. A brief is worked out at T−2 h (A19); the generator derives each section's gold.
+scenarios:
+  # --- low: the calendar and one document ----------------------------------------------------
+  - scenario_id: m01
+    complexity: low
+    event: {calendar_id: "fennmark-team@group.calendar.example.com", event_id: pitch-training, start: "2026-02-10T17:00:00+01:00"}
+    project: accel
+    notes: "the second training: only the first batch agreement is known"
+    sections:
+      context: [lead-mentor, programme-manager]
+      deadlines: [demo-day]
+    deadline_change: {fact_id: demo-day, source: batch-agreement@1, value: 2026-06-19T14:00:00+02:00, display: "Friday 19 June 2026, 14:00"}
+    namesake: {attendee: jan-farm}
+
+  - scenario_id: m02
+    complexity: low
+    event: {calendar_id: "fennmark-team@group.calendar.example.com", event_id: founders-weekly, start: "2026-02-23T09:00:00+01:00"}
+    project: seedround
+    notes: "the diligence list: who keeps the data room and by when"
+    sections:
+      context: [data-room-keeper, data-room-format]
+      deadlines: [data-room-due]
+    deadline_change: {fact_id: data-room-due, source: diligence-list@1, value: 2026-04-30T17:00:00+02:00, display: "Thursday 30 April 2026, 17:00"}
+    namesake: {attendee: jan-firmware}
+
+  - scenario_id: m03
+    complexity: low
+    event: {calendar_id: "ines.brandt@fennmark.example.com", event_id: mentor-session, start: "2026-03-13T09:00:00+01:00"}
+    project: accel
+    since: "2026-02-15T09:00:00+01:00"
+    notes: "the mentor session after it moved; the first amendment moved the halfway papers"
+    sections:
+      context: [batch-opening]
+      changes: [halfway-review]
+    deadline_change: {fact_id: halfway-review, source: batch-agreement@2, value: 2026-04-10T18:00:00+02:00, display: "Friday 10 April 2026, 18:00"}
+    namesake: {attendee: jan-farm}
+
+  # --- medium: the calendar, documents and one thread ----------------------------------------
+  - scenario_id: m04
+    complexity: medium
+    event: {calendar_id: "fennmark-team@group.calendar.example.com", event_id: founders-weekly, start: "2026-03-23T09:00:00+01:00"}
+    project: pilot
+    notes: "the signed contract moved the installation; the farm manager's email still has the old day"
+    sections:
+      context: [pilot-area]
+      deadlines: [install-day]
+      commitments: [ines-visitor-list]
+    deadline_change: {fact_id: install-day, source: pilot-contract@2, value: 2026-04-21T08:00:00+02:00, display: "Tuesday 21 April 2026, 08:00"}
+    namesake: {attendee: jan-farm}
+
+  - scenario_id: m05
+    complexity: medium
+    event: {calendar_id: "fennmark-team@group.calendar.example.com", event_id: pitch-training, start: "2026-03-31T17:00:00+02:00"}
+    project: accel
+    notes: "the rehearsal plan in Drive and Lotte's share of the slides"
+    sections:
+      context: [demo-day-venue, pitch-theme]
+      deadlines: [halfway-review]
+      commitments: [lotte-film, ines-script]
+    deadline_change: {fact_id: halfway-review, source: batch-agreement@2, value: 2026-04-09T18:00:00+02:00, display: "Thursday 9 April 2026, 18:00"}
+    namesake: {attendee: jan-firmware}
+
+  - scenario_id: m06
+    complexity: medium
+    event: {calendar_id: "ines.brandt@fennmark.example.com", event_id: field-walk, start: "2026-04-09T10:00:00+02:00"}
+    project: pilot
+    notes: "the last look at the field before the installation"
+    sections:
+      context: [pilot-owner, pilot-area]
+      deadlines: [install-day]
+      commitments: [tobias-testplan]
+    deadline_change: {fact_id: install-day, source: pilot-contract@2, value: 2026-04-22T08:00:00+02:00, display: "Wednesday 22 April 2026, 08:00"}
+    namesake: {attendee: jan-firmware, instead_of: jan-farm}
+
+  # --- high: several sources, a superseded deadline, a shared name, a commitment in email -----
+  - scenario_id: m07
+    complexity: high
+    event: {calendar_id: "fennmark-team@group.calendar.example.com", event_id: founders-weekly, start: "2026-04-13T09:00:00+02:00"}
+    project: pilot
+    since: "2026-03-20T09:00:00+01:00"
+    notes: "the installation moved, the number of devices changed the day before, and a 'Jan' is still to share the map"
+    sections:
+      context: [lindenau-soil]
+      deadlines: [install-day]
+      changes: [pilot-sensors]
+      commitments: [pavel-boards, tobias-web-view, field-map]
+      conflicts: [install-day]
+    deadline_change: {fact_id: install-day, source: "gmail:install-check/m1", value: 2026-04-14T08:00:00+02:00, display: "Tuesday 14 April"}
+    namesake: {attendee: jan-firmware}
+
+  - scenario_id: m08
+    complexity: high
+    event: {calendar_id: "fennmark-team@group.calendar.example.com", event_id: pitch-training, start: "2026-04-14T17:00:00+02:00"}
+    project: accel
+    since: "2026-03-20T09:00:00+01:00"
+    notes: "the first rehearsal moved in Drive; Lotte wrote from her personal address; Ines owes the farm's Jan a list"
+    sections:
+      context: [stipend-size, photo-day]
+      deadlines: [demo-day]
+      changes: [first-rehearsal]
+      commitments: [lotte-film, someone-loft, ines-visitor-list]
+    deadline_change: {fact_id: first-rehearsal, source: "drive:rehearsal-plan@2", value: 2026-04-04T18:00:00+02:00, display: "Saturday 4 April 2026, 18:00"}
+    namesake: {attendee: jan-farm}

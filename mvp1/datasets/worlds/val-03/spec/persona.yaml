@@ -1,0 +1,33 @@
+self_id: ines
+working_pattern: "Founders' meeting on Monday mornings, pitch training on Tuesday evenings, field visits on Thursdays, investor calls in between"
+preferences:
+  - "Prefers answers in one or two sentences"
+  - "Keeps Sunday evenings for planning the week"
+goals:
+  - {goal_id: seed-round, description: "Close the seed round before the summer"}
+  - {goal_id: field-pilot, description: "Run the Lindenau field pilot this season"}
+  - {goal_id: demo-pitch, description: "Give a convincing pitch at demo day"}
+  - {goal_id: green-grant, description: "Win the Green Growth grant"}
+projects:
+  - {project_id: accel, kind: project, title: "Nordlicht accelerator batch"}
+  - {project_id: pilot, kind: project, title: "Lindenau Field Pilot"}
+  - {project_id: seedround, kind: project, title: "Seed Round"}
+  - {project_id: sensor, kind: project, title: "Soil Sensor Two"}
+  - {project_id: fennmark, kind: project, title: "Fennmark company matters"}
+people:
+  - {person_id: ines, name: "Ines Brandt", email: "ines.brandt@fennmark.example.com", role: "co-founder and head of product", organization: "Fennmark", is_self: true}
+  - {person_id: tobias, name: "Tobias Keller", email: "tobias.keller@fennmark.example.com", role: "co-founder and head of technology", organization: "Fennmark"}
+  - {person_id: jan-firmware, name: "Jan Becker", email: "jan.becker@fennmark.example.com", role: "firmware engineer", organization: "Fennmark", collision_group: jan-becker}
+  - {person_id: jan-farm, name: "Jan Becker", email: "jan.becker@lindenau-hof.example.net", role: "farm manager", organization: "Lindenau Farm", collision_group: jan-becker}
+  - {person_id: greta, name: "Greta Lindner", email: "greta.lindner@lindenau-hof.example.net", role: "farm owner", organization: "Lindenau Farm"}
+  - {person_id: lotte, name: "Lotte Hansen", email: "lotte.hansen@fennmark.example.com", role: "product designer", organization: "Fennmark"}
+  - {person_id: yusuf, name: "Yusuf Demir", email: "yusuf.demir@fennmark.example.com", role: "data scientist", organization: "Fennmark"}
+  - {person_id: dr-sabine, name: "Dr. Sabine Vogt", email: "sabine.vogt@nordlicht.example.org", role: "accelerator mentor", organization: "Nordlicht Accelerator"}
+  - {person_id: henrik, name: "Henrik Olsen", email: "henrik.olsen@nordlicht.example.org", role: "programme manager", organization: "Nordlicht Accelerator"}
+  - {person_id: batch-office, name: "Nordlicht Batch Office", email: "batch-office@nordlicht.example.org", role: "accelerator office (shared inbox)", organization: "Nordlicht Accelerator", role_mailbox: true}
+  - {person_id: claire, name: "Claire Dubois", email: "claire.dubois@rheinblick.example.com", role: "investment partner", organization: "Rheinblick Ventures"}
+  - {person_id: matteo, name: "Matteo Ricci", email: "matteo.ricci@rheinblick.example.com", role: "investment analyst", organization: "Rheinblick Ventures"}
+  - {person_id: amelie, name: "Amelie Krause", email: "amelie.krause@krause-recht.example.com", role: "company lawyer", organization: "Krause Legal"}
+  - {person_id: pavel, name: "Pavel Novotny", email: "pavel.novotny@elbtronik.example.net", role: "key account manager", organization: "Elbtronik"}
+  - {person_id: marta, name: "Marta Kowalska", email: "marta.kowalska@greengrowth.example.org", role: "grant officer", organization: "Green Growth Fund"}
+  - {person_id: prof-ulrich, name: "Prof. Ulrich Weiss", email: "ulrich.weiss@bodenkunde.example.edu", role: "soil scientist and adviser", organization: "Institute of Soil Science"}

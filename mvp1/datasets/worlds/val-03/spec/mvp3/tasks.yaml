@@ -1,0 +1,31 @@
+# VAL-03 Google Tasks (Tasks API v1; dates only). "Home" is not selected.
+connect_at: "2026-03-09T10:15:00+01:00"
+lists:
+  - {key: my-tasks, title: "My Tasks", selected: true}
+  - {key: investors, title: "Investors", selected: true}
+  - {key: home, title: "Home", selected: false}
+tasks:
+  - {key: t-pitch-draft, list: my-tasks, title: "First pitch draft for the mentor", due: 2026-03-31, created_at: "2026-02-23T09:00:00+01:00", goal: demo-pitch, commitment: send-pitch-draft}
+  - {key: t-housings, list: my-tasks, title: "Order the housings", created_at: "2026-02-23T09:02:00+01:00", goal: field-pilot, commitment: order-housings}
+  - {key: t-interviews, list: my-tasks, title: "Thank-you notes to the farmers", created_at: "2026-02-23T09:04:00+01:00", commitment: thank-interviewees}
+  - {key: t-visitors, list: my-tasks, title: "Visitor list for the farm", due: 2026-03-16, created_at: "2026-03-11T20:35:00+01:00", goal: field-pilot, commitment: ines-visitor-list}
+  - {key: t-answers, list: investors, title: "Answer the investor questions", due: 2026-04-07, created_at: "2026-04-02T18:40:00+02:00", goal: seed-round, milestone: ms-answers, commitment: ines-answers}
+  - {key: t-data-room, list: investors, title: "Finish the data room", due: 2026-04-24, created_at: "2026-03-09T18:00:00+01:00", goal: seed-round, milestone: ms-data-room, fact: data-room-due}
+  - {key: t-remarks, list: investors, title: "Remarks on the shareholder agreement", due: 2026-04-16, created_at: "2026-04-05T12:10:00+02:00", goal: seed-round, commitment: ines-agreement-remarks}
+  - {key: t-deck, list: my-tasks, title: "Upload the deck", due: 2026-04-09, created_at: "2026-03-30T20:40:00+02:00", goal: demo-pitch, commitment: ines-deck-upload}
+  - {key: t-manual, list: my-tasks, title: "Installation guide", due: 2026-04-21, created_at: "2026-04-08T12:10:00+02:00", goal: sensor-launch, milestone: ms-release-pack, commitment: ines-install-guide}
+  - {key: t-release, list: my-tasks, title: "Customer release", due: 2026-05-15, created_at: "2026-03-10T17:40:00+01:00", goal: sensor-launch, fact: sensor-release}
+  - {key: t-boots, list: my-tasks, title: "Buy rubber boots for the team", notes: "Lotte wears a small size", due: 2026-04-07, created_at: "2026-03-20T12:00:00+01:00", goal: field-pilot}
+  - {key: t-stickers, list: my-tasks, title: "Print stickers", due: 2026-04-30, created_at: "2026-04-01T13:00:00+02:00", goal: demo-pitch}
+  - {key: t-plants, list: home, title: "Water the balcony plants", due: 2026-03-29, created_at: "2026-03-22T10:00:00+01:00"}
+changes:
+  - {at: "2026-03-14T11:00:00+01:00", task: t-visitors, op: complete}
+  - {at: "2026-03-24T12:30:00+01:00", task: t-housings, op: complete}
+  - {at: "2026-03-29T10:00:00+02:00", task: t-plants, op: complete}
+  - {at: "2026-03-31T16:00:00+02:00", task: t-pitch-draft, op: complete}
+  - {at: "2026-04-03T09:00:00+02:00", task: t-boots, op: due, due: 2026-04-08}
+  - {at: "2026-04-07T16:00:00+02:00", task: t-answers, op: complete}
+  - {at: "2026-04-08T16:30:00+02:00", task: t-deck, op: complete}
+  - {at: "2026-04-16T18:00:00+02:00", task: t-remarks, op: complete}
+  - {at: "2026-04-17T09:00:00+02:00", task: t-stickers, op: delete}
+  - {at: "2026-04-24T12:05:00+02:00", task: t-data-room, op: complete}

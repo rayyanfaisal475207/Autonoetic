@@ -1,0 +1,45 @@
+# VAL-03 timeline (Europe/Berlin: +01:00 until 29 March 2026, +02:00 after).
+steps:
+  - {step: 1, at: "2026-02-01T18:00:00+01:00", kind: upload, doc_id: batch-agreement, version: 1}
+  - {step: 2, at: "2026-02-01T18:20:00+01:00", kind: upload, doc_id: pilot-contract, version: 1}
+  - {step: 3, at: "2026-02-02T08:30:00+01:00", kind: upload, doc_id: room-plan, version: 1}
+  - {step: 4, at: "2026-02-02T19:00:00+01:00", kind: connect_calendar, note: "selects the primary and Fennmark Team calendars, not Family"}
+  - {step: 5, at: "2026-02-03T20:30:00+01:00", kind: upload, doc_id: sensor-brief, version: 1}
+  - {step: 6, at: "2026-02-04T12:00:00+01:00", kind: upload, doc_id: office-lease, version: 1}
+  - {step: 7, at: "2026-02-05T19:00:00+01:00", kind: upload, doc_id: grant-call, version: 1}
+  - {step: 8, at: "2026-02-06T11:00:00+01:00", kind: upload, doc_id: founders-minutes, version: 1}
+  - {step: 9, at: "2026-02-09T20:00:00+01:00", kind: upload, doc_id: soil-notes, version: 1}
+  - {step: 10, at: "2026-02-10T21:00:00+01:00", kind: upload, doc_id: planning-note, version: 1}
+  - {step: 11, at: "2026-02-11T18:00:00+01:00", kind: upload, doc_id: mentor-notes-1, version: 1}
+  - {step: 12, at: "2026-02-12T21:30:00+01:00", kind: upload, doc_id: todo-list, version: 1}
+  - {step: 13, at: "2026-02-13T14:00:00+01:00", kind: upload, doc_id: radio-certificate, version: 1}
+  - {step: 14, at: "2026-02-16T19:00:00+01:00", kind: upload, doc_id: calibration-note, version: 1}
+  - {step: 15, at: "2026-02-18T10:00:00+01:00", kind: upload, doc_id: field-insurance, version: 1}
+  - {step: 16, at: "2026-02-19T17:30:00+01:00", kind: upload, doc_id: diligence-list, version: 1}
+  - {step: 17, at: "2026-02-23T10:00:00+01:00", kind: replace, doc_id: batch-agreement, version: 2}
+  - {step: 18, at: "2026-02-25T20:00:00+01:00", kind: upload, doc_id: mentor-notes-2, version: 1}
+  - {step: 19, at: "2026-02-27T12:00:00+01:00", kind: upload, doc_id: term-sheet, version: 1}
+  - {step: 20, at: "2026-03-02T08:00:00+01:00", kind: calendar_change, calendar_change: move-mentor-session}
+  - {step: 21, at: "2026-03-03T14:00:00+01:00", kind: replace, doc_id: grant-call, version: 2}
+  - {step: 22, at: "2026-03-04T21:00:00+01:00", kind: correct, fact_id: trade-fair-booking, corrected_value: "Friday 17 April 2026", note: "the fair gave exhibitors another week; the planning note was not updated"}
+  - {step: 23, at: "2026-03-05T20:00:00+01:00", kind: upload, doc_id: farm-fair-flyer, version: 1}
+  - {step: 24, at: "2026-03-08T19:00:00+01:00", kind: upload, doc_id: batch-chat, version: 1}
+  - {step: 25, at: "2026-03-09T10:00:00+01:00", kind: replace, doc_id: pilot-contract, version: 2}
+  - {step: 26, at: "2026-03-10T15:00:00+01:00", kind: upload, doc_id: investor-update-1, version: 1}
+  - {step: 27, at: "2026-03-11T19:00:00+01:00", kind: upload, doc_id: device-readme, version: 1}
+  - {step: 28, at: "2026-03-12T10:00:00+01:00", kind: calendar_change, calendar_change: move-pitch-instance}
+  - {step: 29, at: "2026-03-15T20:00:00+01:00", kind: upload, doc_id: parts-quote, version: 1}
+  - {step: 30, at: "2026-03-17T20:30:00+01:00", kind: upload, doc_id: farmer-interviews, version: 1}
+  - {step: 31, at: "2026-03-18T09:00:00+01:00", kind: calendar_change, calendar_change: cancel-supplier-call}
+  - {step: 32, at: "2026-03-22T20:00:00+01:00", kind: correct, fact_id: calibration-samples, corrected_value: "120 soil samples from 5 fields", note: "a fifth field was sampled after the note was written"}
+  - {step: 33, at: "2026-03-23T10:00:00+01:00", kind: calendar_change, calendar_change: cancel-founders-instance}
+  - {step: 34, at: "2026-03-25T10:00:00+01:00", kind: replace, doc_id: sensor-brief, version: 2}
+  - {step: 35, at: "2026-03-28T10:00:00+01:00", kind: goal_change, goal_id: green-grant, note: "dropped: the fund wants a partner university this year"}
+  - {step: 36, at: "2026-03-29T20:00:00+02:00", kind: upload, doc_id: mentor-notes-3, version: 1}
+  - {step: 37, at: "2026-03-30T10:00:00+02:00", kind: delete, doc_id: farm-fair-flyer, note: "its facts exist only in this document"}
+  - {step: 38, at: "2026-04-02T18:00:00+02:00", kind: replace, doc_id: field-insurance, version: 2}
+  - {step: 39, at: "2026-04-05T19:00:00+02:00", kind: upload, doc_id: investor-update-2, version: 1}
+  - {step: 40, at: "2026-04-07T20:00:00+02:00", kind: delete, doc_id: farmer-interviews, note: "the data room deadline is also in the diligence list, so the fact remains"}
+  - {step: 41, at: "2026-04-12T17:00:00+02:00", kind: replace, doc_id: pilot-contract, version: 3}
+  - {step: 42, at: "2026-04-14T09:00:00+02:00", kind: goal_change, goal_id: field-pilot, note: "the pilot grew to a fifth field"}
+  - {step: 43, at: "2026-04-19T11:00:00+02:00", kind: replace, doc_id: batch-agreement, version: 3}
