@@ -907,8 +907,9 @@ def _held_pairs(state: Mvp2State) -> list[_Pair]:
             if None in (old.display, new.display) or old.correction or new.correction:
                 continue
             earlier, later = _between(state, before, after), _ask_after(state, after)
-            first, second = _grades(state, fact.fact_id, earlier), _grades(
-                state, fact.fact_id, later
+            first, second = (
+                _grades(state, fact.fact_id, earlier),
+                _grades(state, fact.fact_id, later),
             )
             held = tuple(sorted(s for s, g in second.items() if g == 2 and first.get(s)))
             if not held or first == second:

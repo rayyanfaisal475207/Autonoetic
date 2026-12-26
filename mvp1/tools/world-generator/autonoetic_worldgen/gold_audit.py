@@ -14,6 +14,19 @@ and names no document:
 - **entity:** a relation's subject, owner and object (when the object is an entity, not text)
   are entities of the persona.
 
+Reranking pairs (E15) are checked at both of their moments: the answer is in the quotes of the
+items graded 2, and ``held_items`` are exactly the first answer's items that still hold it.
+
+MVP 3's gold (``mvp3/gold/``, M3-19) gets the same rules, and the ones its new sources need:
+
+- **replay:** a quote from the calendar, a task, a contact, a repository, a goal or an app
+  record is what that source's built file shows at the case's moment (``gold_replay.py``);
+- **exists:** every allowed source exists by the trigger time;
+- **subject:** the goal, milestone, event, commitment, fact or session of a case exists;
+- **variant:** a counterfactual names its base case and the gold fields its change moves;
+- **holds:** a ledger statement of ``mvp3/ledger.jsonl`` is true at the start of each of its
+  intervals and no longer true at the end.
+
 It writes nothing and refuses a locked-test world.
 """
 
@@ -28,6 +41,7 @@ from typing import Any
 
 import yaml
 
+from autonoetic_worldgen.gold_replay import FIXTURE_KINDS, Replay, dig, moment
 from autonoetic_worldgen.layout import ALLOWED_PARTITIONS, LockedPartitionError, world_partition
 
 _NAMES = {
@@ -43,6 +57,7 @@ class GoldAudit:
     items: int = 0
     problems: list[str] = field(default_factory=list)
     unjudged: int = 0
+    statements: int = 0  # rows of mvp3/ledger.jsonl replayed
 
 
 def _rows(path: Path) -> list[dict[str, Any]]:
@@ -199,4 +214,182 @@ def audit_gold(world_dir: Path) -> GoldAudit:
             if value and " " not in value and value not in world.entities:
                 name = relation["relation_id"]
                 audit.problems.append(f"{name}: entity: {side} {value!r} is no persona entity")
+    _audit_rerank(world, audit)
+    if (world_dir / "mvp3" / "gold").is_dir():
+        _audit_mvp3(world, audit)
     return audit
+
+
+# --- E15 ----------------------------------------------------------------------------------------
+
+
+def _audit_rerank(world: _World, audit: GoldAudit) -> None:
+    for pair in _rows(world.root / "mvp2" / "gold" / "rerank.jsonl"):
+        name = pair["pair_id"]
+        grades = []
+        for side in ("first", "second"):
+            part = pair[side]
+            grades.append({i["item_id"]: i["relevance"] for i in part["items"]})
+            stating = [ev for i in part["items"] if i["relevance"] == 2 for ev in i["evidence"]]  # noqa: PLR2004
+            if not stating:
+                audit.problems.append(f"{name} ({side}): no item answers the question")
+            answers = [part["answer"], *(ev.get("quote", "") for ev in stating)]
+            _check(world, audit, f"{name} ({side})", stating, _time(part["at"]), answers)
+            older = [ev for i in part["items"] if i["relevance"] != 2 for ev in i["evidence"]]  # noqa: PLR2004
+            audit.items -= 1  # the superseded items belong to the same gold item
+            _check(world, audit, f"{name} ({side})", older, _time(part["at"]), [])
+        if "held_items" not in pair:
+            continue  # built before the pairs were balanced
+        shown = {k for k, grade in grades[0].items() if grade}
+        held = sorted(k for k, grade in grades[1].items() if grade == 2 and k in shown)  # noqa: PLR2004
+        if held != sorted(pair["held_items"]) or bool(held) != (pair["kind"] == "held"):
+            audit.problems.append(f"{name}: held items {pair['held_items']}, the grades say {held}")
+
+
+# --- MVP 3 --------------------------------------------------------------------------------------
+
+
+def _spoken(quote: str) -> str:
+    """An ISO date or time in the words a suggestion uses for it."""
+    try:
+        when = datetime.fromisoformat(quote)
+    except ValueError:
+        return quote.removesuffix(".0")
+    return f"{quote} {when:%A} {when.day} {when:%B %Y %H %M}"
+
+
+def _exists(world: _World, replay: Replay, source: str, at: datetime) -> bool:
+    """Whether the source exists by ``at``: MVP 1 and 2 items by their own time, the rest by
+    the built files."""
+    provider, _, key = source.partition(":")
+    if provider == "gmail":
+        found = [m for m in world.messages.values() if m.get("source") == source]
+        return any((when := _time(m.get("sent_at"))) and when <= at for m in found)
+    if provider == "drive":
+        file, _, version = key.partition("@")
+        rows = [d for d in world.drive.values() if d.get("key") == file]
+        if not rows:
+            return False
+        when = _time(rows[0]["versions"][int(version) - 1].get("at"))
+        return when is not None and when <= at
+    if provider == "calendar":
+        return any(since <= at for since, _ in replay.events.get(key, []))
+    if provider in ("tasks", "contacts", "github"):
+        return replay.first_seen(source) <= at
+    if provider == "app":
+        return True  # the app's own records are replayed through their evidence
+    document, _, version = source.partition("@")
+    when = world.doc_at.get((document, int(version or 1)))
+    return when is not None and when <= at
+
+
+def _audit_evidence(
+    world: _World, replay: Replay, audit: GoldAudit, row: dict[str, Any], at: datetime
+) -> None:
+    name = row["case_id"]
+    for ev in row["evidence"]:
+        if moment(ev["since"]) > at:
+            audit.problems.append(f"{name}: time: {ev['source']} is read after {at.isoformat()}")
+        if ev.get("from_change"):
+            if "counterfactual_of" not in row:
+                audit.problems.append(f"{name}: replay: {ev['source']} is not in the built files")
+            continue
+        if ev["kind"] not in {*FIXTURE_KINDS, "calendar", "goal_record", "app_record", "activity",
+                              "user_correction"}:  # fmt: skip
+            continue  # documents, email and Drive: the span rule
+        shown = replay.value(ev, at)
+        if shown is None or ("quote" in ev and str(shown) != ev["quote"]):
+            audit.problems.append(
+                f"{name}: replay: {ev['source']} shows {shown!r}, not {ev.get('quote')!r}"
+            )
+
+
+def _audit_mvp3(world: _World, audit: GoldAudit) -> None:
+    root, replay = world.root, Replay(world.root)
+    folder = root / "mvp3" / "gold"
+    rows = [*_rows(folder / "proactive.jsonl"), *_rows(folder / "planning.jsonl")]
+    by_id = {r["case_id"]: r for r in rows}
+    records = {key for _, key in replay.records}
+    ledger = [*_rows(root / "ledger" / "ledger.jsonl"), *_rows(root / "mvp2" / "ledger.jsonl")]
+    known = records | {r.get("fact_id") for r in ledger} | {r.get("commitment_id") for r in ledger}
+    known |= {r["id"] for r in replay.app} | set(replay.events)
+    # What a case is about has a name, and a name's numbers ("Coursework 1") are no claim.
+    names = {key: str(versions[0]["title"]) for (_, key), versions in replay.records.items()}
+    names |= {key: str(h[0][1].get("summary")) for key, h in replay.events.items() if h}
+    for r in ledger:
+        names |= {str(r.get("fact_id") or r.get("commitment_id")): str(r.get("qualifier"))}
+    for row in rows:
+        name, at = row["case_id"], moment(row["at"])
+        text = row.get("recommendation") or {}
+        spoken = [{**ev, "quote": ev.get("quote") or ""} for ev in row["evidence"]]
+        texts = [ev for ev in spoken if ev["kind"] in ("document", "email", "drive")]
+        _check(world, audit, name, texts, at, [])
+        _audit_evidence(world, replay, audit, row, at)
+        state = row["world_state"].get("subject") or {}
+        subject = [str(v) for v in (row.get("subject") or {}).values() if v is not True]
+        subject += [g["goal"] for g in row.get("goals") or []]
+        quoted = [_spoken(ev["quote"]) for ev in spoken] + [_spoken(str(v)) for v in _flat(state)]
+        quoted += [names.get(key.partition("_")[0], "") for key in subject]
+        for said in (text.get("example"), *(text.get("should_mention") or [])):
+            if said and (missing := _values(said) - set(_words(" ".join(quoted)))):
+                audit.problems.append(f"{name}: answer: {sorted(missing)} in none of its evidence")
+        for source in row["allowed_evidence"]["sources"]:
+            if not _exists(world, replay, source, at):
+                audit.problems.append(f"{name}: exists: {source} is not there yet")
+        for key in subject:
+            if key not in known and key.partition("_")[0] not in known:
+                audit.problems.append(f"{name}: subject: {key} does not exist")
+        if base := row.get("counterfactual_of"):
+            moved = row["changed_fields"]
+            if base not in by_id or not moved:
+                audit.problems.append(f"{name}: variant: no base case or nothing changes")
+            for path in moved:
+                if base in by_id and dig(row, path) == dig(by_id[base], path):
+                    audit.problems.append(f"{name}: variant: {path} is the same as in {base}")
+    for contact in _rows(folder / "contacts.jsonl"):
+        audit.items += 1
+        ev = {"kind": "contact", "container": "contacts", "item_id": contact["resource_name"]}
+        at = moment(contact["since"])
+        shown = replay.value({**ev, "field": "emailAddresses"}, at) or []
+        if [e["value"] for e in shown] != contact["emails"]:
+            audit.problems.append(f"{contact['contact_id']}: replay: other addresses")
+        entity = (contact["entity"] or "").removeprefix("person:")
+        if entity and entity not in world.entities:
+            audit.problems.append(f"{contact['contact_id']}: entity: no persona entity {entity}")
+    _audit_statements(replay, audit)
+
+
+def _flat(value: Any) -> list[Any]:
+    if isinstance(value, dict):
+        return [x for v in value.values() for x in _flat(v)]
+    if isinstance(value, list):
+        return [x for v in value for x in _flat(v)]
+    return [] if value is None else [value]
+
+
+def _audit_statements(replay: Replay, audit: GoldAudit) -> None:
+    """A statement holds only while its source shows it."""
+    for row in _rows(replay.root / "mvp3" / "ledger.jsonl"):
+        audit.statements += 1
+        for span in row["holds"]:
+            at = moment(span["from"])
+            if not _states(replay.shown(row["source"], at), span["field"], row["value"]):
+                audit.problems.append(f"{row['source']}: holds: {row['value']} not shown at {at}")
+            end = moment(span["until"]) if span["until"] else None
+            if end and _states(replay.shown(row["source"], end), span["field"], row["value"]):
+                audit.problems.append(
+                    f"{row['source']}: holds: {row['value']} still shown at {end}"
+                )
+
+
+def _states(item: dict[str, Any] | None, name: str, value: str) -> bool:
+    if item is None or item.get("deleted") or dig(item, "metadata.deleted"):
+        return False
+    shown = dig(item, name)
+    if name == "due":
+        return str(shown or "")[:10] == value
+    if name == "merged_at":
+        return (value == "merged") == (shown is not None)
+    if name == "status":
+        return bool((value == "completed") == (shown == "completed"))
+    return bool(shown == value)

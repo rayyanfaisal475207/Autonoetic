@@ -22,9 +22,11 @@ Every value comes with its evidence: the exact span in the item's text (an MVP 1
 email's new text or a Drive version's transcript), so gold built on this state resolves exactly.
 """
 
+from bisect import bisect_right
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from itertools import accumulate
 from typing import Any, Literal
 
 from autonoetic_contracts.enums import ClaimStability
@@ -122,6 +124,10 @@ class Mvp2State:
         self.access = access or Access()
         self.mvp1 = WorldState(bundle)
         self.steps = sorted(bundle.timeline.steps, key=lambda s: s.step)
+        in_time = sorted(self.steps, key=lambda s: s.at)
+        self._histories: dict[str, list[tuple[datetime, Resolution]]] = {}
+        self._step_times = [s.at for s in in_time]
+        self._last_step = list(accumulate((s.step for s in in_time), max))
         self.messages = {m.source: m for m in mailbox.messages}
         self.files = {f.spec.key: f for f in drive}
         self.self_id = bundle.persona.self_id
@@ -135,8 +141,8 @@ class Mvp2State:
 
     def step_at(self, at: datetime) -> int:
         """The last MVP 1 timeline step on or before ``at`` (0: none yet)."""
-        done = [s.step for s in self.steps if s.at <= at]
-        return max(done) if done else 0
+        index = bisect_right(self._step_times, at)
+        return self._last_step[index - 1] if index else 0
 
     def _step_time(self, step: int) -> datetime | None:
         return next((s.at for s in self.steps if s.step == step), None)
@@ -455,6 +461,11 @@ class Mvp2State:
 
     def history(self, fact_id: str) -> list[tuple[datetime, Resolution]]:
         """The fact's resolution at every moment it changes (status, value or sources)."""
+        if fact_id not in self._histories:
+            self._histories[fact_id] = self._history_of(fact_id)
+        return list(self._histories[fact_id])
+
+    def _history_of(self, fact_id: str) -> list[tuple[datetime, Resolution]]:
         out: list[tuple[datetime, Resolution]] = []
         last: tuple[object, ...] | None = None
         for moment in self.moments():

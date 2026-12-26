@@ -1,0 +1,34 @@
+# DEV-03 GitHub App installation: the forecasting code and the dashboard; "notes" is not covered.
+connect_at: "2026-03-09T10:10:00+04:00"
+account: rania-saleh
+logins: {rania: rania-saleh, ahmed-work: ahmedk-data, lina: lina-saeed, vikram: vikram-bi}
+repositories:
+  - {key: delay-forecast, name: delay-forecast, description: "Forecasting late deliveries: data cleaning and models", selected: true, project: dissertation, created_at: "2026-01-20T18:00:00+04:00"}
+  - {key: route-dashboard, name: route-dashboard, description: "Route delay dashboard for the operations team", selected: true, project: dashboard, created_at: "2026-02-08T12:00:00+04:00"}
+  - {key: notes, name: notes, description: "Personal notes", selected: false, created_at: "2025-11-02T20:00:00+04:00"}
+issues:
+  - {repo: delay-forecast, number: 1, title: "Drop duplicate scan records", body: "Some parcels are scanned twice at the same depot.", author: rania, assignee: rania, labels: [data], created_at: "2026-03-02T20:00:00+04:00", closed_at: "2026-03-20T21:00:00+04:00"}
+  - {repo: delay-forecast, number: 3, title: "Weather features are missing for one depot", author: rania, labels: [data], created_at: "2026-03-21T11:00:00+04:00"}
+  - {repo: route-dashboard, number: 4, title: "Map tiles load slowly on tablets", body: "The depot tablets need more than ten seconds for the first view.", author: vikram, assignee: rania, labels: [bug], created_at: "2026-03-26T10:00:00+04:00", closed_at: "2026-04-05T20:25:00+04:00", reopened_at: "2026-04-09T11:00:00+04:00"}
+  - {repo: route-dashboard, number: 5, title: "Night shift scans arrive late in the feed", author: ahmed-work, assignee: ahmed-work, labels: [feed], created_at: "2026-04-03T09:30:00+04:00", closed_at: "2026-04-16T16:00:00+04:00"}
+  - {repo: route-dashboard, number: 7, title: "Add a legend to the delay colours", author: rania, created_at: "2026-04-16T10:00:00+04:00"}
+pulls:
+  - {repo: delay-forecast, number: 2, title: "Clean the scan records before training", body: "Closes the duplicate records issue.", author: rania, branch: clean-scans, created_at: "2026-03-19T22:00:00+04:00", merged_at: "2026-03-20T20:50:00+04:00"}
+  - {repo: route-dashboard, number: 1, title: "Read the scan feed every quarter of an hour", author: ahmed-work, branch: scan-feed, created_at: "2026-03-10T14:00:00+04:00", merged_at: "2026-03-11T10:00:00+04:00"}
+  - {repo: route-dashboard, number: 6, title: "Smaller map tiles for the depot tablets", author: rania, branch: small-tiles, created_at: "2026-04-05T19:00:00+04:00", merged_at: "2026-04-05T20:20:00+04:00"}
+  - {repo: route-dashboard, number: 8, title: "Try a dark colour scheme", author: vikram, branch: dark-scheme, created_at: "2026-04-16T12:00:00+04:00", closed_at: "2026-04-18T09:30:00+04:00"}
+commits:
+  - {repo: delay-forecast, at: "2026-03-01T19:00:00+04:00", author: rania, message: "Load the delivery records"}
+  - {repo: delay-forecast, at: "2026-03-07T11:30:00+04:00", author: rania, message: "Add the weather features"}
+  - {repo: delay-forecast, at: "2026-03-20T20:40:00+04:00", author: rania, message: "Remove duplicate scans"}
+  - {repo: delay-forecast, at: "2026-03-28T11:00:00+04:00", author: rania, message: "Compare the baseline with boosted trees"}
+  - {repo: delay-forecast, at: "2026-04-11T10:30:00+04:00", author: rania, message: "Plot the error by depot"}
+  - {repo: route-dashboard, at: "2026-03-06T16:00:00+04:00", author: vikram, message: "First version of the map view"}
+  - {repo: route-dashboard, at: "2026-03-11T09:50:00+04:00", author: ahmed-work, message: "Read the scan feed"}
+  - {repo: route-dashboard, at: "2026-03-24T15:00:00+04:00", author: rania, message: "Colour routes by delay"}
+  - {repo: route-dashboard, at: "2026-04-05T20:10:00+04:00", author: rania, message: "Serve smaller map tiles"}
+  - {repo: route-dashboard, at: "2026-04-16T10:30:00+04:00", author: rania, message: "Explain the delay threshold in the help page"}
+  - {repo: notes, at: "2026-03-12T21:30:00+04:00", author: rania, message: "Reading list"}
+releases:
+  - {repo: route-dashboard, tag: v0.9.0, name: "Pilot", body: "First version for the two pilot depots.", author: rania, at: "2026-04-05T20:40:00+04:00"}
+  - {repo: route-dashboard, tag: v0.8.0, name: "Internal preview", author: vikram, at: "2026-03-08T16:00:00+04:00"}

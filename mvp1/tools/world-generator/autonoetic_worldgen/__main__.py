@@ -10,6 +10,9 @@ python -m autonoetic_worldgen audit-score  datasets/worlds/dev-01  # score the f
 python -m autonoetic_worldgen check-google  datasets/worlds/dev-02  # MVP 2 input only (F12)
 python -m autonoetic_worldgen build-google  datasets/worlds/dev-02  # write gmail/, drive/, mvp2/
 python -m autonoetic_worldgen verify-google datasets/worlds/dev-02  # files match mvp2/manifest.json
+python -m autonoetic_worldgen check-mvp3  datasets/worlds/dev-02    # MVP 3 input only (M3-19)
+python -m autonoetic_worldgen build-mvp3  datasets/worlds/dev-02    # tasks/, github/, mvp3/ …
+python -m autonoetic_worldgen verify-mvp3 datasets/worlds/dev-02    # files match mvp3/manifest.json
 python -m autonoetic_worldgen audit-sheets-google datasets/worlds/dev-02  # MVP 2 audit sheets
 python -m autonoetic_worldgen audit-score-google  datasets/worlds/dev-02  # score them (DS5/DS6)
 
@@ -31,6 +34,7 @@ from autonoetic_worldgen.coverage import check_coverage
 from autonoetic_worldgen.gold_audit import audit_gold
 from autonoetic_worldgen.google_build import build_google, check_google, verify_google
 from autonoetic_worldgen.layout import LockedPartitionError
+from autonoetic_worldgen.mvp3_build import build_mvp3, check_mvp3, verify_mvp3
 
 
 def _git_sha(path: Path) -> str | None:
@@ -147,6 +151,38 @@ def _google(command: str, world_dir: Path) -> int:
     return 1 if problems else 0
 
 
+def _mvp3(command: str, world_dir: Path) -> int:
+    """The MVP 3 parts (M3-19): goals, activity, Tasks, Contacts, GitHub, proactive gold."""
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    try:
+        if command == "check-mvp3":
+            problems = check_mvp3(world_dir)
+        elif command == "verify-mvp3":
+            problems = verify_mvp3(world_dir)
+        else:
+            r = build_mvp3(world_dir, git_sha=_git_sha(world_dir))
+            print(
+                f"{r.world_id}: {r.goals} goals, {r.milestones} milestones, {r.tasks} tasks, "
+                f"{r.contacts} contacts, {r.repositories} repositories, {r.github_items} GitHub "
+                f"items, {r.activities} activities, {r.statements} statements, cases "
+                + ", ".join(f"{k} {v}" for k, v in r.cases.items())
+                + f", {r.files} files (manifest {r.manifest_sha256[:12]})"
+            )
+            return 0
+    except LockedPartitionError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    except BuildError as exc:
+        problems = exc.problems
+    for problem in problems:
+        print(f"- {problem}", file=sys.stderr)
+    print(
+        f"{len(problems)} problem(s)" if problems else "ok",
+        file=sys.stderr if problems else sys.stdout,
+    )
+    return 1 if problems else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["custodian-build"]:
@@ -171,6 +207,9 @@ def main(argv: list[str] | None = None) -> int:
             "check-google",
             "build-google",
             "verify-google",
+            "check-mvp3",
+            "build-mvp3",
+            "verify-mvp3",
         ],
     )
     parser.add_argument("world_dir", type=Path)
@@ -183,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
         return _audit(args.command, args.world_dir)
     if args.command.endswith("-google"):
         return _google(args.command, args.world_dir)
+    if args.command.endswith("-mvp3"):
+        return _mvp3(args.command, args.world_dir)
     if args.command == "check":
         problems = check_world(args.world_dir / "spec")
     elif args.command == "verify":
