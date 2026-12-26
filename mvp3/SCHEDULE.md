@@ -39,11 +39,11 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 | M3-23 Gate 4 decisions and gold fix | gold fix **merged** in Gate 4 round 9 (`504ec67`); all five items **decided** on 2026-12-26 ([decisions/M3-23.md](decisions/M3-23.md)): E04 asks per cluster (lane A), E15 gold rebuilt by M3-19, value scoring of record, `supervised_by` in REQ-4.12-04 (SRS edited), TEST rebuild by the custodian | this branch |
 | M3-03 Google Contacts | queued: starts when a slot frees | — |
 | M3-04 GitHub App | queued: after M3-03, since both edit `mock-providers` | — |
-| M3-19 Datasets and gold | **running** since 2026-12-26: Tasks, Contacts and GitHub fixtures for every world, the two new VAL worlds (M3-D1), `audit-gold` extended | its own worktree |
+| M3-19 Datasets and gold | **PR #92 open**: Tasks, Contacts and GitHub fixtures for every world, VAL-03 and VAL-04 (M3-D1), E15 gold rebuilt, `audit-gold` extended, all seven worlds 0 problems; finishing `dvc repro`, audit sheets and the full suites. The human audit, kappa, dataset tag and `dvc push` wait for the team | its own worktree |
 | M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
-| M3-22 Conflicts, subjects, briefs and answers | **started** 2026-12-26 in lane A: `supervised_by` in the brief's project resolution (REQ-4.12-04, approved); the graph parity tool (harness writes Neo4j, `graph_parity` part); measuring E05, E21 and parity on DEV next | this branch |
+| M3-22 Conflicts, subjects, briefs and answers | **started** 2026-12-26 in lane A: `supervised_by` in the brief's project resolution (REQ-4.12-04, approved); the graph parity tool (harness writes Neo4j, `graph_parity` part); DEV parity measured: Neo4j equals PostgreSQL in all three worlds, E05 unchanged ([report](../mvp1/eval/reports/m3-22-graph-parity-dev/README.md)). `supervised_by` links no brief yet because extraction splits the supervisor into several person entities; that waits on M3-22b | this branch |
 | M3-22b E04 asks per cluster | queued for the next free slot, as its own session: one ask per person cluster instead of per pair, the parked new-address ask, the number of asks reported beside E04 (decided 2026-12-26). Identity merge code is a sensitive path: Zarsham reviews | — |
-| M3-24 PERF-03 next to the model | approved on 2026-12-26 to run on the model PC: the backend is set up beside the model, PERF-03 measured, then removed. Lane A | — |
+| M3-24 PERF-03 next to the model | approved on 2026-12-26 to run on the model PC: git, gh and uv installed, DEV worlds built and verified there; given the go for Docker and the timed run on 2026-12-26. Lane A | model PC |
 
 M3-05 and M3-10 (wave 2) also started on 2026-12-26, so three sessions run: M3-19, M3-05 and M3-10. M3-03 and M3-04 take slots after the wave 2 modules below.
 
@@ -54,9 +54,9 @@ A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a sl
 | Wave | Module | Starts when merged | Notes |
 |---|---|---|---|
 | 2 | M3-02 Google Tasks | M3-00 | edits `mock-providers`, so it never runs beside M3-03 or M3-04 |
-| 2 | M3-05 Goals, milestones, checkpoints | M3-00 | critical path |
-| 2 | M3-10 Need Detector v1 | M3-00 | critical path |
-| 2 | M3-12 Timing Engine | M3-00, M3-01 | |
+| 2 | M3-05 Goals, milestones, checkpoints | M3-00 | critical path; **merged** (`fb48781`, migration 0040) |
+| 2 | M3-10 Need Detector v1 | M3-00 | critical path; **merged** (`fb48781`, migration 0039) |
+| 2 | M3-12 Timing Engine | M3-00, M3-01 | **running** (migration 0041) |
 | 2 | M3-07 Behaviour observation | M3-00, M3-01 | |
 | 2 | M3-20 Evaluation harness | M3-00, M3-19 | |
 | 3 | M3-06 Planning engine | M3-05 | critical path |
@@ -97,3 +97,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-26 | Rayyan approved waves 2 to 5 and the later waves, decided M3-D1 (two new VAL worlds), and asked that the MVP 3 screens follow Zarsham's MVP 2 redesign. RAM was 0.9 GB free with three sessions running, so M3-19 waits for a free slot. |
 | 2026-12-26 | PR #87 merged M3-00 and M3-01 (`56b6c4a`); all 11 checks passed. Started M3-19, M3-05 and M3-10. Wave 2 continues with M3-12 at the next free slot. |
 | 2026-12-26 | Rayyan and Zarsham decided every pending item: the five M3-23 pages, M3-00's contract choices (kept), Roman Urdu removed from the profile form, M3-24 on the model PC. SRS REQ-4.12-04 edited in place for `supervised_by`. M3-19, M3-05 and M3-10 restarted one at a time after the first starts failed for lack of space on D:; 16 merged worktrees removed. |
+| 2026-12-26 | PR #91 landed M3-10, M3-05 and the team's decisions (`fb48781`), all 15 checks green; M3-05's migration renumbered to 0040 on M3-10's 0039. Their worktrees removed. M3-12 started; M3-07 proposed for the free slot. DEV graph parity: no differences. |
