@@ -72,6 +72,11 @@ function connection(overrides: Partial<Connection> = {}): Connection {
       capped: false,
       sync: null,
     },
+    tasks: {
+      granted: false,
+      consent: { version: "1.0", text: "Autonoetic may read the tasks in the lists you select here." },
+      lists: [],
+    },
     ...overrides,
   };
 }

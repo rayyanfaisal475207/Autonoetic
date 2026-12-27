@@ -57,6 +57,7 @@
   --source-email: oklch(0.52 0.16 15);
   --source-drive: oklch(0.52 0.11 80);
   --source-calendar: oklch(0.5 0.12 230);
+  --source-task: oklch(0.5 0.12 155);
   --source-chat: oklch(0.48 0.03 265);
 
   --brand-gradient: linear-gradient(135deg, oklch(0.3 0.11 285), oklch(0.46 0.17 268));
@@ -115,6 +116,7 @@
     --source-email: oklch(0.78 0.11 15);
     --source-drive: oklch(0.8 0.1 80);
     --source-calendar: oklch(0.78 0.1 230);
+    --source-task: oklch(0.78 0.1 155);
     --source-chat: oklch(0.78 0.02 265);
     --elevation-xs: none;
     --elevation-sm: none;
@@ -165,6 +167,7 @@
   --source-email: oklch(0.78 0.11 15);
   --source-drive: oklch(0.8 0.1 80);
   --source-calendar: oklch(0.78 0.1 230);
+  --source-task: oklch(0.78 0.1 155);
   --source-chat: oklch(0.78 0.02 265);
   --elevation-xs: none;
   --elevation-sm: none;
@@ -228,6 +231,7 @@
   --color-source-email: var(--source-email);
   --color-source-drive: var(--source-drive);
   --color-source-calendar: var(--source-calendar);
+  --color-source-task: var(--source-task);
   --color-source-chat: var(--source-chat);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

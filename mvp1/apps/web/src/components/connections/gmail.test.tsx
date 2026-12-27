@@ -75,6 +75,7 @@ function connection(part: GmailPart, overrides: Partial<Connection> = {}): Conne
     drive_granted: true,
     drive_files: [],
     gmail: part,
+    tasks: { granted: false, consent: { version: "1.0", text: "x" }, lists: [] },
     ...overrides,
   };
 }
