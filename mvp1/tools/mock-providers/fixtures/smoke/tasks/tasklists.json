@@ -1,0 +1,21 @@
+{
+  "kind": "tasks#taskLists",
+  "items": [
+    {
+      "kind": "tasks#taskList",
+      "id": "MDk3NTY0MzIxMHNtb2tlLW1haW4",
+      "etag": "\"smoke-main\"",
+      "title": "My Tasks",
+      "updated": "2025-12-30T09:00:00.000Z",
+      "selfLink": "https://www.googleapis.com/tasks/v1/users/@me/lists/MDk3NTY0MzIxMHNtb2tlLW1haW4"
+    },
+    {
+      "kind": "tasks#taskList",
+      "id": "MDk3NTY0MzIxMHNtb2tlLWVycmFuZHM",
+      "etag": "\"smoke-errands\"",
+      "title": "Errands",
+      "updated": "2025-12-30T09:05:00.000Z",
+      "selfLink": "https://www.googleapis.com/tasks/v1/users/@me/lists/MDk3NTY0MzIxMHNtb2tlLWVycmFuZHM"
+    }
+  ]
+}

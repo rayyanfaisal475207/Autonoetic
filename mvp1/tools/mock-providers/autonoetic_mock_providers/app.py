@@ -11,6 +11,7 @@ Endpoints:
 * ``POST /calendar/v3/calendars/{calendarId}/events/watch`` and ``POST /calendar/v3/channels/stop``.
 * ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
 * ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
+* ``/tasks/v1/*``: see :mod:`autonoetic_mock_providers.tasks`.
 * Gmail and Drive writes for the world generator's seeding tool: see
   :mod:`autonoetic_mock_providers.writes`.
 * ``GET  /picker``: the Picker stub, see :mod:`autonoetic_mock_providers.picker`.
@@ -44,6 +45,7 @@ from autonoetic_mock_providers.push import (
     granted_expiration,
 )
 from autonoetic_mock_providers.state import Fault, MockState
+from autonoetic_mock_providers.tasks import add_tasks_routes
 from autonoetic_mock_providers.writes import add_write_routes
 
 CALENDAR_CHANNEL_TTL = timedelta(days=7)
@@ -335,6 +337,10 @@ def create_app(state: MockState) -> FastAPI:
 
     add_picker_routes(app, lambda: state.drive)
 
+    # --- Tasks ----------------------------------------------------------------------------
+
+    add_tasks_routes(app, lambda: state.tasks, _granted_scopes, state.take_fault, google_error)
+
     # Writes only the seeding tool uses (A27); the product reads only.
     add_write_routes(app, lambda: state.gmail, lambda: state.drive, _granted_scopes, google_error)
 
@@ -366,6 +372,8 @@ def create_app(state: MockState) -> FastAPI:
                 state.gmail.apply_change(change["gmail"])
             elif "drive" in change:
                 state.drive.apply_change(change["drive"])
+            elif "tasks" in change:
+                state.tasks.apply_change(change["tasks"])
             else:
                 state.apply_change(change["calendar_id"], change["event"])
         return {
@@ -373,6 +381,22 @@ def create_app(state: MockState) -> FastAPI:
             "gmail_history_id": state.gmail.history_id,
             "drive_seq": state.drive.seq,
         }
+
+    @app.post("/_admin/tasks/invalidate-cursors")
+    def admin_tasks_invalidate() -> dict[str, str | None]:
+        """Refuse every ``updatedMin`` before now (see :mod:`autonoetic_mock_providers.tasks`)."""
+        state.tasks.invalidate_cursors()
+        floor = state.tasks.cursor_floor
+        return {"cursor_floor": floor.isoformat() if floor else None}
+
+    @app.post("/_admin/tasks/cursor-status")
+    async def admin_tasks_cursor_status(request: Request) -> Response:
+        """How a refused ``updatedMin`` fails: ``{"status": 400}`` (default) or ``410``."""
+        try:
+            state.tasks.set_cursor_status(int((await request.json())["status"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse({"cursor_status": state.tasks.cursor_status})
 
     @app.post("/_admin/drive/pick")
     async def admin_drive_pick(request: Request) -> dict[str, list[str]]:
