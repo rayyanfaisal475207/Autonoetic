@@ -42,6 +42,16 @@ from tests.integration.test_memory import (  # noqa: F401 (pytest fixtures)
     upload,
 )
 from tests.integration.test_pipeline import Pipeline
+from tests.integration.test_tasks import MAIN as TASKS_MAIN
+from tests.integration.test_tasks import REPORT as TASKS_REPORT
+from tests.integration.test_tasks import VIVA as TASKS_VIVA
+from tests.integration.test_tasks import (  # noqa: F401 (pytest fixtures)
+    TasksWorld,
+    keyring,
+    mock,
+    owner,
+    world,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -195,11 +205,65 @@ def test_tc_4_13_01_a_goal_starts_only_when_confirmed_and_every_change_is_kept(a
     api.call("PUT", f"/goals/{goal_id}", {"target_date": "2026-06-01"}, status=409)
 
 
-@pytest.mark.skip(reason="needs M3-02: the Google Tasks connector completes a linked task")
-def test_tc_4_13_01_a_linked_google_task_completed_at_the_provider() -> None:
+def test_tc_4_13_01_a_linked_google_task_completed_at_the_provider(
+    world: TasksWorld, owner: Tenant
+) -> None:
     """The last step of TC-4.13-01 end to end: complete the task in Google Tasks, sync, and see
-    its milestone done by ``provider_verified``. ``complete_from_provider``, which the sync will
-    call, is tested below."""
+    its milestone done by ``provider_verified`` (REQ-4.13-02, -12), with no question asked."""
+    world.mock.state.reset()
+    world.mock.state.now = START
+    client = world.client(owner)
+    world.connect(client)
+    world.select(client, TASKS_MAIN)
+    world.drain()
+
+    def call(method: str, path: str, body: Any = None) -> Any:
+        response = client.request(method, API + path, json=body)
+        assert response.status_code in (200, 201), response.text
+        return response.json()
+
+    goal_id = call("POST", "/goals", {"title": "Finish the thesis"})["goal"]["goal_id"]
+    call("PUT", f"/goals/{goal_id}", {"completion_condition": "It is submitted"})
+    call("POST", f"/goals/{goal_id}/confirm", {"confirm_completion_condition": True})
+    made = call("POST", f"/goals/{goal_id}/milestones", {"milestones": [{"title": "Report"}]})
+    milestone_id = made["created"][0]["milestone"]["milestone_id"]
+    task = world.tasks(owner)[TASKS_REPORT]
+    linked = call("PUT", f"/tasks/{task.id}/link", {"milestone_id": milestone_id})
+    assert (linked["goal_id"], linked["milestone_id"]) == (goal_id, milestone_id)
+    assert call("GET", f"/goals/{goal_id}")["milestones_done"] == 0  # open at Google
+
+    world.change(
+        {
+            "op": "patch",
+            "task_id": TASKS_REPORT,
+            "fields": {"status": "completed", "completed": "2026-01-05T09:45:00.000Z"},
+        }
+    )
+    world.sync(owner)
+    detail = call("GET", f"/goals/{goal_id}")
+    assert detail["milestones_done"] == 1
+    assert detail["goal"]["status"] == "active"  # the goal stays the user's to complete
+    assert ("milestone_changed", "provider_verified") in [
+        (h["event"], h["actor"]) for h in detail["history"]
+    ]
+    (answer,) = call("GET", "/checkpoints?status=all")
+    assert answer["checkpoint"]["report_source"] == "provider_verified"
+    evidence = owner_rows(
+        world.db,
+        "SELECT source_item_id FROM evidence WHERE id = :e",
+        e=answer["checkpoint"]["evidence_id"],
+    )
+    assert evidence[0][0] == task.source_item_id  # cited from the task's own record
+    # A second sync of the same state changes nothing.
+    world.sync(owner)
+    assert len(call("GET", "/checkpoints?status=all")) == 1
+
+    # A task already done at Google finishes the milestone it is linked to at once.
+    second = call("POST", f"/goals/{goal_id}/milestones", {"milestones": [{"title": "Viva"}]})
+    viva_milestone = second["created"][0]["milestone"]["milestone_id"]
+    done = world.tasks(owner)[TASKS_VIVA]
+    call("PUT", f"/tasks/{done.id}/link", {"milestone_id": viva_milestone})
+    assert call("GET", f"/goals/{goal_id}")["milestones_done"] == 2
 
 
 def test_the_history_is_append_only_in_the_database(api: Api) -> None:

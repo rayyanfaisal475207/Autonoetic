@@ -1,7 +1,8 @@
 """F12 end to end on DEV-02 (the demonstration world), DEV-01 and VAL-01: render each world, load
 it into the mock providers, and run the real connectors' sync over HTTP through the world's
 timeline.
-The expectations come from each world's own spec/mvp2 input."""
+The expectations come from each world's own spec/mvp2 input, and for Google Tasks (MVP3 M3-02)
+from its spec/mvp3 input."""
 
 import json
 import shutil
@@ -28,6 +29,12 @@ from autonoetic.connectors.google_drive.connector import (
     GoogleDriveConnector,
     classify_drive,
 )
+from autonoetic.connectors.google_tasks.connector import (
+    TASKS_READONLY_SCOPE,
+    GoogleTasksConfig,
+    GoogleTasksConnector,
+    classify_tasks,
+)
 from autonoetic.connectors.sdk.errors import (
     CursorInvalidError,
     NotFoundProviderError,
@@ -36,13 +43,17 @@ from autonoetic.connectors.sdk.errors import (
 from autonoetic.connectors.sdk.http import Classifier, ProviderHttp
 from autonoetic.connectors.sdk.types import Cursor, SourceRef, SyncBudget, SyncResult
 from autonoetic.email import from_gmail
+from autonoetic.tasks.normalize import normalize_task
 from autonoetic_mock_providers import MockServer, MockState
 
 from autonoetic_worldgen.build import build_world
 from autonoetic_worldgen.google_build import build_google
+from autonoetic_worldgen.mvp3_build import build_mvp3
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02", "val-03", "val-04")
+# VAL-03 and VAL-04 are held out while MVP 3 modules are built: Tasks runs on the others.
+TASKS_WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02")
 USER = UUID("01890000-0000-7000-8000-0000000000e2")
 
 
@@ -275,3 +286,94 @@ def test_drive_connector_syncs_the_picked_files(world: Path, mock: MockServer) -
     # The only requests ever made for an unpicked file are the probes above (each a 404).
     for file_id in pick["unpicked"]:
         assert [p for _, p in state.requests if file_id in p] == [f"/drive/v3/files/{file_id}"]
+
+
+@pytest.fixture(scope="module", params=TASKS_WORLDS)
+def tasks_world(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("e2e-tasks") / request.param
+    shutil.copytree(DATASETS / "worlds" / request.param / "spec", path / "spec")
+    build_world(path)
+    build_google(path)
+    build_mvp3(path)
+    return path
+
+
+def _task_state(raw: dict[str, Any]) -> tuple[str, str | None]:
+    """What the canonical task should say: its status and its due date (a date, never a time)."""
+    fields = normalize_task(raw)
+    return fields.status.value, fields.due_date.isoformat() if fields.due_date else None
+
+
+def test_tasks_connector_syncs_the_selected_lists(tasks_world: Path) -> None:
+    world = tasks_world
+    selection = json.loads((world / "tasks" / "selection.json").read_text("utf-8"))
+    listing = json.loads((world / "tasks" / "tasklists.json").read_text("utf-8"))["items"]
+    selected = list(selection["selected"])
+    unselected = [entry["id"] for entry in listing if entry["id"] not in selected]
+    assert selected
+    steps = jsonl(world / "tasks" / "changes.jsonl")
+    # The expected end state, from the world's own files: the tasks at connection, then each
+    # change in order.
+    expected: dict[str, dict[str, dict[str, Any]]] = {list_id: {} for list_id in selected}
+    for list_id in selected:
+        path = world / "tasks" / "tasks" / f"{list_id}.json"
+        if path.exists():
+            for raw in json.loads(path.read_text("utf-8")).get("items", []):
+                expected[list_id][raw["id"]] = raw
+    for step in steps:
+        if step["container"] in expected:
+            expected[step["container"]][step["item_id"]] = step["resource"]
+
+    with MockServer(MockState.from_world(world)) as mock, httpx.Client(timeout=10) as client:
+        state = mock.state
+        state.now = at(str(selection["connected_at"]))  # the persona connects Tasks
+        http = provider_http(client, state, TASKS_READONLY_SCOPE, classify_tasks)
+        connector = GoogleTasksConnector(
+            http, GoogleTasksConfig(api_base=f"{mock.base_url}/tasks/v1")
+        )
+        assert {entry.list_id for entry in connector.list_task_lists()} == {
+            entry["id"] for entry in listing
+        }
+        store: dict[str, dict[str, tuple[str, str | None]]] = {}
+        cursors: dict[str, Cursor] = {}
+
+        def apply(list_id: str, result: SyncResult) -> None:
+            kept = store.setdefault(list_id, {})
+            for item in result.items:
+                if item.deleted:
+                    if item.provider_item_id in kept:  # a task never seen is not stored
+                        kept[item.provider_item_id] = ("cancelled", None)
+                    continue
+                kept[item.provider_item_id] = _task_state(dict(item.structured or {}))
+            assert result.next_cursor is not None
+            cursors[list_id] = result.next_cursor
+
+        for list_id in selected:
+            apply(list_id, connector.initial_sync(SourceRef(USER, USER, list_id), SyncBudget()))
+        for step in steps:  # poll the list after each change at Google
+            state.now = at(step["at"])
+            state.tasks.apply_change(step)
+            list_id = step["container"]
+            if list_id not in cursors:
+                continue
+            source = SourceRef(USER, USER, list_id)
+            try:
+                result = connector.incremental_sync(source, cursors[list_id], SyncBudget())
+            except CursorInvalidError:
+                result = connector.initial_sync(source, SyncBudget())
+            apply(list_id, result)
+            assert step["item_id"] in {i.provider_item_id for i in result.items}
+
+    for list_id, tasks in expected.items():
+        want = {}
+        for task_id, raw in tasks.items():
+            if raw.get("deleted"):
+                if task_id in store[list_id]:
+                    want[task_id] = ("cancelled", None)
+            else:
+                want[task_id] = _task_state(raw)
+        assert store[list_id] == want
+    # The lists the user did not select are never read (REQ-4.6-01).
+    assert not any(list_id in path for _, path in state.requests for list_id in unselected)
+    ops = {step["op"] for step in steps}
+    assert "complete" in ops
