@@ -3586,7 +3586,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "shown" | "off" | "budget" | "nothing_due" | "low_score" | "authorization" | "freshness" | "conflict" | "unresolved" | "duplicate" | "timing";
+            reason: "shown" | "off" | "budget" | "nothing_due" | "low_score" | "authorization" | "freshness" | "conflict" | "unresolved" | "duplicate" | "timing" | "blocked" | "changed";
             suggestion: components["schemas"]["SuggestionOut"] | null;
         };
         /**
@@ -6189,12 +6189,23 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** SuggestionLosingFactorOut */
+        SuggestionLosingFactorOut: {
+            /** Difference */
+            difference: number;
+            /** Factor */
+            factor: string;
+        };
         /** SuggestionOut */
         SuggestionOut: {
+            /** Action Affordance */
+            action_affordance: ("none" | "open_brief" | "accept_plan" | "draft_calendar_event" | "draft_task") | null;
             /** Action Href */
             action_href: string | null;
             /** Action Label */
             action_label: string | null;
+            /** As Question */
+            as_question: boolean;
             /** Body */
             body: string;
             /** Citations */
@@ -6208,6 +6219,8 @@ export interface components {
              * Format: date-time
              */
             delivered_at: string;
+            /** Delivery Band */
+            delivery_band: ("silent" | "insight" | "normal" | "high" | "critical") | null;
             /**
              * Due At
              * Format: date-time
@@ -6224,7 +6237,7 @@ export interface components {
              * Rule
              * @enum {string}
              */
-            rule: "meeting_prep_due" | "deadline_at_risk" | "commitment_due";
+            rule: "meeting_prep_due" | "deadline_at_risk" | "commitment_due" | "deadline_changed" | "contradiction_detected" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "catchup_due";
             /** Score */
             score: number;
             /** Snoozed Until */
@@ -6238,8 +6251,86 @@ export interface components {
             status_reason: string | null;
             /** Title */
             title: string;
+            why: components["schemas"]["SuggestionWhyOut"];
+            why_not: components["schemas"]["SuggestionWhyNotOut"] | null;
             /** Why Now */
             why_now: string;
+        };
+        /** SuggestionWhyComponentOut */
+        SuggestionWhyComponentOut: {
+            /** Contribution */
+            contribution: number;
+            /** Evidence */
+            evidence: components["schemas"]["SuggestionWhyEvidenceOut"][];
+            /** Label */
+            label: string;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "evidence" | "context" | "relevance" | "usefulness" | "actionability" | "urgency" | "impact";
+            /** Value */
+            value: number;
+            /** Weight */
+            weight: number;
+        };
+        /** SuggestionWhyEvidenceOut */
+        SuggestionWhyEvidenceOut: {
+            /**
+             * Evidence Kind
+             * @enum {string}
+             */
+            evidence_kind: "chunk" | "fact_version" | "calendar_event";
+            /**
+             * Evidence Ref
+             * Format: uuid
+             */
+            evidence_ref: string;
+            /** Info Type */
+            info_type: string | null;
+            /** Label */
+            label: string;
+            /** Markers */
+            markers: string[];
+        };
+        /**
+         * SuggestionWhyNotOut
+         * @description The runner-up and the recorded differences it lost by (never generated text).
+         */
+        SuggestionWhyNotOut: {
+            /**
+             * Action Affordance
+             * @enum {string}
+             */
+            action_affordance: "none" | "open_brief" | "accept_plan" | "draft_calendar_event" | "draft_task";
+            /** Candidate Type */
+            candidate_type: string;
+            /** Losing Factors */
+            losing_factors: components["schemas"]["SuggestionLosingFactorOut"][];
+            /** Score */
+            score: number;
+            /** Title */
+            title: string | null;
+        };
+        /**
+         * SuggestionWhyOut
+         * @description Why this card: its stored score and components, most contributing first.
+         */
+        SuggestionWhyOut: {
+            /** Action Safety Confidence */
+            action_safety_confidence: number | null;
+            /** Components */
+            components: components["schemas"]["SuggestionWhyComponentOut"][];
+            /** Delivery Band */
+            delivery_band: ("silent" | "insight" | "normal" | "high" | "critical") | null;
+            /** Duplicate Risk */
+            duplicate_risk: number | null;
+            /** Need Confidence */
+            need_confidence: number | null;
+            /** Score */
+            score: number;
+            /** Timing Confidence */
+            timing_confidence: number | null;
         };
         /** SupportOut */
         SupportOut: {

@@ -12,7 +12,7 @@ import { PanelError, Pending } from "@/components/panel-state";
 import { Button } from "@/components/ui/button";
 import { api, describeError, type FeedbackOut, queryKeys, sendFeedback, type Suggestion, unwrap } from "@/lib/api";
 import { RATING_TEXT, undoneText } from "@/lib/feedback";
-import { DISMISS_REASONS, type DismissReason, noCardText, RULE_TEXT } from "@/lib/suggestions";
+import { DISMISS_REASONS, type DismissReason, noCardText, RULE_TEXT, topReasons } from "@/lib/suggestions";
 import { cn } from "@/lib/utils";
 
 type Outcome = { feedback: "accept" } | { feedback: "snooze" } | { feedback: "dismiss"; reason: DismissReason };
@@ -114,6 +114,18 @@ export function SuggestionView({ suggestion, hero = false }: { suggestion: Sugge
         {hero ? <Clock aria-hidden className="size-4 shrink-0 text-state-possible" /> : null}
         {suggestion.why_now}
       </p>
+      {topReasons(suggestion.why).length > 0 ? (
+        <details className="text-sm text-muted-foreground">
+          <summary className="cursor-pointer w-fit">Why this suggestion</summary>
+          <p className="mt-1">Mostly: {topReasons(suggestion.why).join(", ")}.</p>
+          {suggestion.why_not ? (
+            <p className="mt-1">
+              Chosen over another option that scored lower on{" "}
+              {suggestion.why_not.losing_factors.map((f) => f.factor.replaceAll("_", " ")).join(", ")}.
+            </p>
+          ) : null}
+        </details>
+      ) : null}
 
       {done ? (
         <p role="status" className="text-sm">

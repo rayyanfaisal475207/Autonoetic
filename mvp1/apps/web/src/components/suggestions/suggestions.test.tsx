@@ -33,6 +33,22 @@ function suggestion(overrides: Partial<Suggestion> = {}): Suggestion {
       { label: "FYP proposal review", evidence_kind: "calendar_event", evidence_ref: REF },
       { label: "FYP proposal.txt", evidence_kind: "chunk", evidence_ref: "c2" },
     ],
+    action_affordance: null,
+    delivery_band: null,
+    as_question: false,
+    why: {
+      score: 0.81,
+      components: [
+        { name: "relevance", label: "Relevance", weight: 0.2, value: 1, contribution: 0.2, evidence: [] },
+        { name: "evidence", label: "Evidence", weight: 0.25, value: 0.6, contribution: 0.15, evidence: [] },
+      ],
+      need_confidence: null,
+      timing_confidence: null,
+      duplicate_risk: null,
+      action_safety_confidence: null,
+      delivery_band: null,
+    },
+    why_not: null,
     ...overrides,
   };
 }
@@ -54,6 +70,7 @@ describe("SuggestionCard", () => {
     expect(within(card).getByRole("button", { name: "Citation 1: FYP proposal review" })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Citation 2: FYP proposal.txt" })).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: "Open the document" })).toHaveAttribute("href", "/documents?item=d1");
+    expect(within(card).getByText("Mostly: Relevance, Evidence.")).toBeInTheDocument();
 
     await userEvent.setup().click(within(card).getByRole("button", { name: "Not now" }));
     expect(await within(card).findByRole("status")).toHaveTextContent("not now");
