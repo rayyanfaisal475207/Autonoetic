@@ -2,6 +2,28 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-27 — MVP 3 M3-03 Google Contacts (REQ-4.6-04; REQ-4.8-01, -03; REQ-4.2-02 to -04)
+
+Google Contacts is added to the Google connection by incremental consent (`contacts.readonly`), like Gmail, Drive and Tasks. Only names, email addresses and organization names are read and stored (`personFields=names,emailAddresses,organizations`); nothing else is kept. The user's contacts are one `contacts` source with its own sync token and per-purpose permissions (`/sources/{id}/permissions/{purpose}`). A contact is authoritative alias evidence for identity resolution: its addresses are one person.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /connections/google_contacts/start` | `{account_id?}` → `StartOut`: the Google consent URL asking for `contacts.readonly` only. The Google callback refuses a grant without it (`precondition_failed`). Nothing is read yet. |
+| `GET /connections/google_contacts?account_id=` | `ContactsAccountOut`: `account_id`, `granted`, the `consent` text and version, `collecting`, `source_id`, `retained_data`, `contacts` (rows read), `people` (distinct people they resolve to) and `sync`. |
+| `PUT /connections/google_contacts` | `{account_id?, collect}`. `collect: true` creates the source, records the source consent, schedules it and starts the first sync (403 before Contacts is granted, 409 while the contacts are still being deleted). `collect: false` stops collection; what was read stays usable. |
+| `POST /connections/google_contacts/disconnect` | `{account_id?, choice}`: `stop_collection`, `stop_and_exclude` or `stop_and_delete` (every contact item through the deletion coordinator, which also undoes the merges the contact made). The Google grant is shared, so the token stays. 404 when contacts aren't collected. |
+| `GET /contacts?purpose=&cursor=&limit=` | `ContactPage`: contacts usable for `purpose` (default `chat`), `ContactOut` (`id`, `names`, `emails`, `organizations`, `entity_id` — the person after merges — and `updated_at`), at most 100 a page, `next_cursor` the last ID. |
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `GET /connections`, the Google callback | `ConnectionOut.contacts` (`ContactsOut`: as `ContactsAccountOut` without `account_id`). |
+
+Every write accepts `Idempotency-Key`. Unknown or another user's IDs are 404, before the body is checked. Events: `source_item.changed` / `source_item.deleted` with `item_kind: contact`. Identity decisions a contact makes carry `reason_code` `AUTHORITATIVE_CONTACT` in `GET /entities/{entity_id}`.
+
 ## 2026-12-27 — MVP 3 M3-11 suggestion generator, ranker and delivery gates v1 (REQ-4.15-03 to -08, -17)
 
 With `AUTONOETIC_SUGGESTION_GENERATOR=v1` (default `v0`), each need gets 1 to 3 typed candidates filled only from its evidence package, ranked by the intervention score with every component stored; the winner passes the eight delivery gates in order (`AUTH`, `FRESH`, `CONFLICT`, `UNRESOLVED`, `NOT_DUPLICATE`, `NOT_BLOCKED`, `BUDGET`, and `REVALIDATE_AT_DELIVERY` for a scheduled or re-entered item). Insufficient evidence gives an in-app insight phrased as a question.

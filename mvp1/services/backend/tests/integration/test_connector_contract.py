@@ -1,10 +1,10 @@
-"""Connector SDK contract suite (Foundation 9; extended to Drive, MVP2 4, Gmail, MVP2 5, and
-Google Tasks, MVP3 M3-02).
+"""Connector SDK contract suite (Foundation 9; extended to Drive, MVP2 4, Gmail, MVP2 5,
+Google Tasks, MVP3 M3-02, and Google Contacts, MVP3 M3-03).
 
 Runs the real SDK, the Google connectors and the real database roles against the mock provider
 on a local port, for every fault scenario the plan requires ("Required scenario tests"). The
 reference Calendar connector has its own scenarios; the ``test_contract_*`` scenarios run the
-same contract for Calendar, Drive, Gmail and Tasks alike. Sleeping is injected, so retries are
+same contract for Calendar, Drive, Gmail, Tasks and Contacts alike. Sleeping is injected, so retries are
 verified without waiting.
 """
 
@@ -33,6 +33,13 @@ from autonoetic.connectors.google_calendar.connector import (
     GoogleCalendarConfig,
     GoogleCalendarConnector,
     classify_google,
+)
+from autonoetic.connectors.google_contacts.connector import (
+    CONTACTS_READONLY_SCOPE,
+    PERSON_FIELDS,
+    GoogleContactsConfig,
+    GoogleContactsConnector,
+    classify_people,
 )
 from autonoetic.connectors.google_drive.connector import (
     GoogleDriveConfig,
@@ -643,6 +650,8 @@ class Profile:
             return str(tenant.account_id)
         if self.name == "tasks":
             return TASKS_MAIN
+        if self.name == "contacts":
+            return "people/me"
         return DRIVE_FILE_ID if self.name == "drive" else PRIMARY
 
     def prepare(self, mock: MockServer) -> None:
@@ -664,6 +673,11 @@ class Profile:
                     "fields": {"notes": "Room changed to B2."},
                 }
             )
+        elif self.name == "contacts":
+            mock.state.people.apply_change(
+                {"op": "patch", "resource_name": "people/c1001",
+                 "fields": {"organizations": [{"name": "Another University"}]}}
+            )  # fmt: skip
         else:
             body = base64.urlsafe_b64encode(b"The viva is on 9 January.").decode().rstrip("=")
             mock.state.gmail.apply_change(
@@ -692,6 +706,8 @@ class Profile:
             # Google refuses an updatedMin older than it keeps changes for (400 by default).
             harness.mock.state.now = datetime(2026, 2, 1, tzinfo=UTC)
             harness.mock.state.tasks.invalidate_cursors()
+        elif self.name == "contacts":
+            harness.mock.state.people.invalidate_sync_tokens()  # 400 EXPIRED_SYNC_TOKEN
         else:
             harness.mock.state.gmail.invalidate_history()  # 404
 
@@ -703,6 +719,13 @@ class Profile:
             return [p for _, p in mock.state.requests if DRIVE_UNPICKED in p]
         if self.name == "tasks":
             return [p for _, p in mock.state.requests if TASKS_ERRANDS in p]
+        if self.name == "contacts":  # never a person field beyond the three kept
+            return [
+                f"{path}?{query}"
+                for _, path, query in mock.state.query_log
+                if path.startswith("/v1/people")
+                and parse_qs(query).get("personFields") != [PERSON_FIELDS]
+            ]
         bad = []
         for _, path, query in mock.state.query_log:
             params = parse_qs(query)
@@ -748,6 +771,14 @@ PROFILES = {
         f"/tasks/v1/lists/{TASKS_MAIN}/tasks$",
         5,  # open, subtask, completed, completed and hidden, deleted
     ),
+    "contacts": Profile(
+        "contacts",
+        (CONTACTS_READONLY_SCOPE,),
+        "contacts",
+        "/v1/people/me/connections$",
+        "/v1/people/me/connections$",
+        4,  # the smoke address book
+    ),
 }
 
 
@@ -777,6 +808,18 @@ class ProfiledHarness(Harness):
             )
             return GoogleDriveConnector(
                 http, GoogleDriveConfig(api_base=f"{self.mock.base_url}/drive/v3")
+            )
+        if self.profile.name == "contacts":
+            http = ProviderHttp(
+                self.http,
+                tokens,
+                now=self.clock.now,
+                sleep=self.sleeps.append,
+                classify=classify_people,
+                rand=lambda: 0.0,
+            )
+            return GoogleContactsConnector(
+                http, GoogleContactsConfig(api_base=f"{self.mock.base_url}/v1")
             )
         if self.profile.name == "tasks":
             http = ProviderHttp(

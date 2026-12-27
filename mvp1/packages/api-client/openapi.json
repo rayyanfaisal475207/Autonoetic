@@ -2668,6 +2668,32 @@
         "title": "CitedText",
         "type": "object"
       },
+      "CollectContacts": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "collect": {
+            "title": "Collect",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "collect"
+        ],
+        "title": "CollectContacts",
+        "type": "object"
+      },
       "CommitmentConfirmIn": {
         "properties": {
           "due": {
@@ -3360,6 +3386,9 @@
             "title": "Calendars",
             "type": "array"
           },
+          "contacts": {
+            "$ref": "#/components/schemas/ContactsOut"
+          },
           "display_email": {
             "anyOf": [
               {
@@ -3454,7 +3483,8 @@
           "drive_granted",
           "drive_files",
           "gmail",
-          "tasks"
+          "tasks",
+          "contacts"
         ],
         "title": "ConnectionOut",
         "type": "object"
@@ -3549,6 +3579,277 @@
           "text"
         ],
         "title": "ConsentTextOut",
+        "type": "object"
+      },
+      "ContactOut": {
+        "description": "A contact as read: only its names, addresses and organization names (REQ-4.6-04).",
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Emails",
+            "type": "array"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "organizations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Organizations",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "names",
+          "emails",
+          "organizations",
+          "entity_id",
+          "updated_at"
+        ],
+        "title": "ContactOut",
+        "type": "object"
+      },
+      "ContactPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContactOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ContactPage",
+        "type": "object"
+      },
+      "ContactsAccountOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "collecting": {
+            "title": "Collecting",
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
+          "contacts": {
+            "title": "Contacts",
+            "type": "integer"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "retained_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Data"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncStatusOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "granted",
+          "consent",
+          "collecting",
+          "source_id",
+          "retained_data",
+          "contacts",
+          "people",
+          "sync",
+          "account_id"
+        ],
+        "title": "ContactsAccountOut",
+        "type": "object"
+      },
+      "ContactsDisconnectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/DisconnectChoiceIn",
+            "default": "stop_collection"
+          }
+        },
+        "title": "ContactsDisconnectIn",
+        "type": "object"
+      },
+      "ContactsOut": {
+        "description": "Google Contacts on this Google connection. Show ``consent`` before collecting starts;\nthe source's per-purpose permissions are its own (``/sources/{id}``).",
+        "properties": {
+          "collecting": {
+            "title": "Collecting",
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
+          "contacts": {
+            "title": "Contacts",
+            "type": "integer"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "retained_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Data"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncStatusOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "granted",
+          "consent",
+          "collecting",
+          "source_id",
+          "retained_data",
+          "contacts",
+          "people",
+          "sync"
+        ],
+        "title": "ContactsOut",
+        "type": "object"
+      },
+      "ContactsStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "title": "ContactsStartIn",
         "type": "object"
       },
       "CorrectIn": {
@@ -14903,6 +15204,179 @@
         "summary": "Start Google"
       }
     },
+    "/api/v1/connections/google_contacts": {
+      "get": {
+        "operationId": "get_contacts_connection_api_v1_connections_google_contacts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactsAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Contacts Connection"
+      },
+      "put": {
+        "operationId": "collect_contacts_api_v1_connections_google_contacts_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectContacts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactsAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Collect Contacts"
+      }
+    },
+    "/api/v1/connections/google_contacts/disconnect": {
+      "post": {
+        "operationId": "disconnect_contacts_api_v1_connections_google_contacts_disconnect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ContactsDisconnectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactsAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Contacts"
+      }
+    },
+    "/api/v1/connections/google_contacts/start": {
+      "post": {
+        "operationId": "start_contacts_api_v1_connections_google_contacts_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ContactsStartIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Contacts"
+      }
+    },
     "/api/v1/connections/google_drive/disconnect": {
       "post": {
         "operationId": "disconnect_drive_api_v1_connections_google_drive_disconnect_post",
@@ -15523,6 +15997,74 @@
           }
         },
         "summary": "Withdraw"
+      }
+    },
+    "/api/v1/contacts": {
+      "get": {
+        "description": "Contacts usable for ``purpose`` now (REQ-4.2-04: eligibility is computed here, never by\nthe client), in a stable order. A contact of an excluded source, one denied for the purpose\nor deleted at Google is left out. ``cursor`` is the last ID of the previous page.",
+        "operationId": "list_contacts_api_v1_contacts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SourcePurpose",
+              "default": "chat"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Contacts"
       }
     },
     "/api/v1/deletions": {

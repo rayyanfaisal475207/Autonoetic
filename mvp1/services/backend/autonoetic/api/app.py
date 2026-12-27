@@ -19,6 +19,7 @@ from autonoetic.api import (
     routes_conflicts,
     routes_connections,
     routes_consents,
+    routes_contacts,
     routes_deletions,
     routes_documents,
     routes_drive,
@@ -227,6 +228,7 @@ def create_app(
     application.include_router(routes_drive.router)
     application.include_router(routes_gmail.router)
     application.include_router(routes_tasks.router)  # Google Tasks and tasks (M3-02)
+    application.include_router(routes_contacts.router)  # Google Contacts (M3-03)
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
     application.include_router(routes_identity.router)  # people and review (MVP2 1)
