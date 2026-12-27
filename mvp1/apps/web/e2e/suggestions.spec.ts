@@ -25,6 +25,10 @@ function card(extra: object = {}) {
     action_label: "See what I know", action_href: "/memory/f1", status: "shown", status_reason: null, score: 0.78,
     components: {}, requested: false, due_at: "2026-01-08T12:00:00Z", delivered_at: "2026-01-07T06:00:00Z", snoozed_until: null,
     citations: [{ label: "FYP Proposal proposal submission: Thursday 8 January 2026, 17:00", evidence_kind: "fact_version", evidence_ref: REF }],
+    action_affordance: null, delivery_band: null, as_question: false,
+    why: { score: 0.78, components: [{ name: "urgency", label: "Urgency", weight: 0.075, value: 0.9, contribution: 0.0675, evidence: [] }],
+      need_confidence: null, timing_confidence: null, duplicate_risk: null, action_safety_confidence: null, delivery_band: null },
+    why_not: null,
     ...extra,
   };
 }

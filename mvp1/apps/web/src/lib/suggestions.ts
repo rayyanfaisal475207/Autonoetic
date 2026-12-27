@@ -45,8 +45,8 @@ export const RULE_TEXT: Record<Suggestion["rule"], string> = {
 };
 
 /** The card's three largest score components, for its "Why this suggestion" line. */
-export function topReasons(why: Suggestion["why"]): string[] {
-  return why.components
+export function topReasons(why: Suggestion["why"] | undefined): string[] {
+  return (why?.components ?? [])
     .filter((c) => c.contribution > 0)
     .slice(0, 3)
     .map((c) => c.label);
