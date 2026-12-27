@@ -62,6 +62,7 @@ from autonoetic.policy.context import AuthContext
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.projection.vector_store import VectorStore, chunk_collection
 from autonoetic.suggestions.service import suggestion_residue, withdraw_item
+from autonoetic.tasks.cleanup import remove_item_tasks, task_residue
 
 STORES = ("chroma", "neo4j", "object", "postgres")
 
@@ -244,6 +245,7 @@ def residue(
             + brief_residue(session, item_id)
             + goal_residue(session, item_id)
             + behaviour_residue(session, item_id)
+            + task_residue(session, item_id)
             + weight_residue(session, item_id, [UUID(c) for c in chunk_ids])
             + int(
                 session.scalar(
@@ -454,6 +456,8 @@ def _delete_rows(
         count += remove_item_goals(session, item_id=item_id, now=now)
         # Its activity, then the user's features and observations without it (REQ-4.14-11).
         count += remove_item_activity(session, user_id=user_id, item_id=item_id, now=now)
+        # A Google task and its versions (MVP3 M3-02).
+        count += remove_item_tasks(session, item_id=item_id)
         count += remove_item_memory(
             session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
         )

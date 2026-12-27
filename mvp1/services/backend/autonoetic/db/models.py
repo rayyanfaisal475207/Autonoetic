@@ -1755,3 +1755,64 @@ class BehaviourPreference(Base):
     created_at: Mapped[datetime]
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class TaskListCandidate(Base):
+    """A task list Google listed for the account (MVP3 M3-02); only a selected list syncs."""
+
+    __tablename__ = "task_list_candidates"
+
+    connected_account_id: Mapped[UUID] = mapped_column(primary_key=True)
+    provider_container_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[UUID]
+    title: Mapped[str] = mapped_column(Text)
+    provider_updated_at: Mapped[datetime | None] = mapped_column(default=None)
+    listed_at: Mapped[datetime]
+    gone: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class TaskRow(Base):
+    """A canonical task (REQ-4.6-01 to -03); the API returns it as the ``Task`` contract."""
+
+    __tablename__ = "tasks"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_id: Mapped[UUID | None] = mapped_column(default=None)
+    source_item_id: Mapped[UUID | None] = mapped_column(default=None)
+    provider_task_id: Mapped[str | None] = mapped_column(Text, default=None)
+    provider_parent_id: Mapped[str | None] = mapped_column(Text, default=None)
+    title: Mapped[str] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
+    status: Mapped[str] = mapped_column(Text)  # open | done | cancelled
+    due_at: Mapped[datetime | None] = mapped_column(default=None)
+    due_date: Mapped[date | None] = mapped_column(Date, default=None)
+    due_precision: Mapped[str] = mapped_column(Text, default="none")
+    completed_at: Mapped[datetime | None] = mapped_column(default=None)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[str | None] = mapped_column(Text, default=None)
+    goal_id: Mapped[UUID | None] = mapped_column(default=None)
+    milestone_id: Mapped[UUID | None] = mapped_column(default=None)
+    etag: Mapped[str | None] = mapped_column(Text, default=None)
+    provider_updated_at: Mapped[datetime | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class TaskVersionRow(Base):
+    """One version of a task: a completion, reopening, cancellation, due or other change."""
+
+    __tablename__ = "task_versions"
+
+    task_id: Mapped[UUID] = mapped_column(primary_key=True)
+    version_no: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[UUID]
+    change: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    due_at: Mapped[datetime | None] = mapped_column(default=None)
+    due_date: Mapped[date | None] = mapped_column(Date, default=None)
+    due_precision: Mapped[str] = mapped_column(Text, default="none")
+    completed_at: Mapped[datetime | None] = mapped_column(default=None)
+    etag: Mapped[str | None] = mapped_column(Text, default=None)
+    observed_at: Mapped[datetime]

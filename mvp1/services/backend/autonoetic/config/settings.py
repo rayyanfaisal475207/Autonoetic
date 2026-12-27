@@ -104,6 +104,8 @@ class Settings(BaseSettings):
     google_revoke_url: str = "https://oauth2.googleapis.com/revoke"
     google_calendar_api_base: str = "https://www.googleapis.com/calendar/v3"
     google_drive_api_base: str = "https://www.googleapis.com/drive/v3"
+    # Google Tasks read (MVP3 M3-02; docs/connectors/google-tasks-checklist.md).
+    google_tasks_api_base: str = "https://tasks.googleapis.com/tasks/v1"
     # Google Picker for Drive (MVP2 4; docs/connectors/google-drive-checklist.md): a browser API
     # key restricted by referrer to our web origins and https://docs.google.com/*, and the Cloud
     # project number as the Picker's app ID. The key is public by design (the browser sends

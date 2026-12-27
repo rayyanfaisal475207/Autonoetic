@@ -14,8 +14,9 @@ Routes follow the implementation plan's ``/connections`` API:
   left out stops being collected (its data stays as it was, the MVP 1 default).
 * ``POST /connections/{id}/disconnect`` (``stop_collection`` by default, or
   ``stop_and_exclude``) stops collection and has the worker revoke and delete the tokens.
-* ``GET /connections`` reports the account, each calendar's sync status and the picked Drive
-  files (``routes_drive`` adds Drive to the same Google connection, MVP2 4).
+* ``GET /connections`` reports the account, each calendar's sync status, the picked Drive
+  files (``routes_drive`` adds Drive to the same Google connection, MVP2 4), Gmail
+  (``routes_gmail``, MVP2 5) and Google Tasks (``routes_tasks``, MVP3 M3-02).
 * ``GET /calendar/events`` lists events of eligible calendars in a time range.
 
 Only the sync worker reads stored tokens; these routes never do.
@@ -59,6 +60,12 @@ from autonoetic.connectors.gmail.connector import (
 )
 from autonoetic.connectors.google_calendar.connector import BROAD_READ_SCOPE, READ_SCOPES
 from autonoetic.connectors.google_drive.connector import DRIVE_FILE_SCOPE
+from autonoetic.connectors.google_tasks.connector import (
+    TASKS_READONLY_SCOPE,
+    GoogleTasksConfig,
+    GoogleTasksConnector,
+    TaskListInfo,
+)
 from autonoetic.connectors.sdk.errors import AuthProviderError, ProviderError
 from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.oauth import (
@@ -83,11 +90,14 @@ from autonoetic.db.models import (
     SourceItem,
     SyncJob,
     SyncSchedule,
+    TaskListCandidate,
+    TaskRow,
 )
 from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
+from autonoetic.tasks.service import store_task_lists
 
 router = APIRouter(prefix="/api/v1")
 
@@ -112,12 +122,25 @@ GMAIL_CONSENT_TEXT = (
     "label it again. Autonoetic never sends, changes or deletes email. You can stop "
     "collection or disconnect at any time."
 )
+TASKS_CONSENT_VERSION = "1.0"
+TASKS_CONSENT_TEXT = (
+    "Autonoetic reads the tasks in the Google Tasks lists you select here: their titles, notes, "
+    "due dates and whether each is done, to plan your work, mark a milestone you link to a task "
+    "as done when you complete the task in Google Tasks, and notice when tasks are due. It "
+    "never adds, changes or deletes a task. Lists you don't select are never read. You can "
+    "stop collection or disconnect at any time."
+)
 # Scopes added to the Google connection one at a time (incremental consent), and the source
 # type each serves.
-INCREMENTAL_SCOPES = {DRIVE_FILE_SCOPE: "gdrive_file", GMAIL_READONLY_SCOPE: "gmail_mailbox"}
+INCREMENTAL_SCOPES = {
+    DRIVE_FILE_SCOPE: "gdrive_file",
+    GMAIL_READONLY_SCOPE: "gmail_mailbox",
+    TASKS_READONLY_SCOPE: "gtasks_list",
+}
 _REFUSED = {
     DRIVE_FILE_SCOPE: "allow access to the Drive files you pick",
     GMAIL_READONLY_SCOPE: "allow Gmail read access for the labels you select",
+    TASKS_READONLY_SCOPE: "allow read-only access to Google Tasks",
 }
 
 
@@ -208,6 +231,30 @@ class GmailOut(BaseModel):
     sync: SyncStatusOut | None
 
 
+class TaskListOut(BaseModel):
+    """A Google Tasks list. ``selected``: its tasks are collected (connected, or waiting for
+    reauthorization). ``gone``: Google no longer lists it, so it can't be selected again."""
+
+    list_id: str
+    title: str
+    selected: bool
+    gone: bool
+    source_id: UUID | None
+    retained_data: str | None  # usable | excluded | delete_requested | deleted
+    open_tasks: int
+    done_tasks: int
+    sync: SyncStatusOut | None
+
+
+class TasksOut(BaseModel):
+    """Google Tasks on this Google connection. Show ``consent`` before lists are chosen; each
+    selected list's per-purpose permissions are its source's (``/sources/{id}``)."""
+
+    granted: bool  # tasks.readonly is granted: lists can be chosen
+    consent: ConsentTextOut
+    lists: list[TaskListOut]
+
+
 class ConnectionOut(BaseModel):
     id: UUID
     provider: str
@@ -224,6 +271,7 @@ class ConnectionOut(BaseModel):
     drive_granted: bool  # drive.file is granted: the Picker can be offered
     drive_files: list[DriveFileOut]
     gmail: GmailOut
+    tasks: TasksOut
 
 
 class StartOut(BaseModel):
@@ -376,7 +424,75 @@ def _connection_out(session: Session, account: ConnectedAccount) -> ConnectionOu
         drive_granted=DRIVE_FILE_SCOPE in account.scopes_granted,
         drive_files=drive_files_out(session, account),
         gmail=gmail_out(session, account),
+        tasks=tasks_out(session, account),
     )
+
+
+def tasks_out(session: Session, account: ConnectedAccount) -> TasksOut:
+    """The account's task lists, the selected ones first, then by title."""
+    candidates = session.scalars(
+        select(TaskListCandidate)
+        .where(TaskListCandidate.connected_account_id == account.id)
+        .order_by(TaskListCandidate.title, TaskListCandidate.provider_container_id)
+    ).all()
+    sources = {
+        s.provider_container_id: s
+        for s in session.scalars(
+            select(Source).where(
+                Source.connected_account_id == account.id, Source.source_type == "gtasks_list"
+            )
+        )
+    }
+    counts: dict[tuple[UUID | None, str], int] = {}
+    if sources:
+        for source_id, status, n in session.execute(
+            select(TaskRow.source_id, TaskRow.status, func.count())
+            .join(SourceItem, SourceItem.id == TaskRow.source_item_id)
+            .where(
+                TaskRow.source_id.in_([s.id for s in sources.values()]),
+                SourceItem.status == "active",
+            )
+            .group_by(TaskRow.source_id, TaskRow.status)
+        ):
+            counts[(source_id, status)] = n
+    lists = []
+    for candidate in candidates:
+        source = sources.get(candidate.provider_container_id)
+        selected = source is not None and source.connection_status in (
+            "connected",
+            "reauth_required",
+        )
+        if candidate.gone and source is None:
+            continue
+        lists.append(
+            TaskListOut(
+                list_id=candidate.provider_container_id,
+                title=candidate.title,
+                selected=selected,
+                gone=candidate.gone,
+                source_id=source.id if source else None,
+                retained_data=source.retained_data_policy if source else None,
+                open_tasks=counts.get((source.id, "open"), 0) if source else 0,
+                done_tasks=counts.get((source.id, "done"), 0) if source else 0,
+                sync=_sync_status(session, account, source) if source else None,
+            )
+        )
+    lists.sort(key=lambda entry: not entry.selected)  # stable: selected first, then by title
+    return TasksOut(
+        granted=TASKS_READONLY_SCOPE in account.scopes_granted,
+        consent=ConsentTextOut(version=TASKS_CONSENT_VERSION, text=TASKS_CONSENT_TEXT),
+        lists=lists,
+    )
+
+
+def tasks_connector(
+    runtime: CalendarRuntime, settings: Settings, access_token: str, clock: Clock
+) -> GoogleTasksConnector:
+    """A connector on a token in hand (the callback's): task lists only, never stored tokens."""
+    http = ProviderHttp(
+        runtime.http, StaticTokenSource(access_token), now=clock.now, sleep=runtime.sleep
+    )
+    return GoogleTasksConnector(http, GoogleTasksConfig(api_base=settings.google_tasks_api_base))
 
 
 def gmail_out(session: Session, account: ConnectedAccount) -> GmailOut:
@@ -714,8 +830,8 @@ def _complete_callback(
     tokens, requested = _exchange(engine, ctx, runtime, code, state, now)
     alone = requested[0] if len(requested) == 1 else None
     if alone in INCREMENTAL_SCOPES and alone not in tokens.scopes:
-        # Drive or Gmail was asked for on its own (incremental consent) but the user unticked
-        # it. At a reconnect, unticking it keeps Calendar; its sources wait
+        # Drive, Gmail or Tasks was asked for on its own (incremental consent) but the user
+        # unticked it. At a reconnect, unticking it keeps Calendar; its sources wait
         # (_restore_after_reauth).
         raise ProblemError(403, ErrorCode.PRECONDITION_FAILED, _REFUSED[alone])
     if not _has_read_access(tokens.scopes):
@@ -741,6 +857,16 @@ def _complete_callback(
             raise ProblemError(
                 503, ErrorCode.SERVICE_UNAVAILABLE, f"listing Gmail labels failed: {exc.code}"
             ) from exc
+    task_lists: list[TaskListInfo] | None = None
+    if TASKS_READONLY_SCOPE in tokens.scopes:
+        try:
+            task_lists = tasks_connector(
+                runtime, settings, tokens.access_token, clock
+            ).list_task_lists()
+        except ProviderError as exc:
+            raise ProblemError(
+                503, ErrorCode.SERVICE_UNAVAILABLE, f"listing task lists failed: {exc.code}"
+            ) from exc
     identity = next((c for c in calendars if c.primary), calendars[0]).provider_container_id
     with tenant_transaction(engine, ctx.user_id) as session:
         account, reconnected = _upsert_account(
@@ -752,6 +878,10 @@ def _complete_callback(
         )
         if labels is not None:
             store_gmail_labels(session, account, labels, now)
+        if task_lists is not None:
+            store_task_lists(
+                session, user_id=ctx.user_id, account_id=account.id, lists=task_lists, now=now
+            )
         _restore_after_reauth(session, ctx, account, now, granted=tokens.scopes)
         write_audit(
             session,
@@ -823,9 +953,10 @@ def _restore_after_reauth(
     *,
     granted: tuple[str, ...],
 ) -> None:
-    """Sources stopped by an expired grant resume from their stored cursor. Picked Drive files
-    and the Gmail mailbox resume only if the new grant still covers their scope; otherwise
-    they keep waiting (``reauth_required``) instead of failing as a permission loss."""
+    """Sources stopped by an expired grant resume from their stored cursor. Picked Drive files,
+    the Gmail mailbox and task lists resume only if the new grant still covers their scope;
+    otherwise they keep waiting (``reauth_required``) instead of failing as a permission
+    loss."""
     missing = {kind for scope, kind in INCREMENTAL_SCOPES.items() if scope not in granted}
     for source in session.scalars(
         select(Source).where(

@@ -88,7 +88,11 @@ def record_parse_result(
     page_count: int | None,
     now: datetime,
     provenance: str = "document",
+    announce_parsed: bool = True,
 ) -> None:
+    """Store the chunks and the outcome. ``announce_parsed`` off (a Google task's text, MVP3
+    M3-02) leaves out ``document_version.parsed``, so the version is searchable and citable but
+    not sent to extraction: a task is already a structured record."""
     for chunk in chunks:
         finding = scan(chunk.text) if provenance == "email" else None
         session.add(
@@ -130,6 +134,8 @@ def record_parse_result(
             ),
             created_at=now,
         )
+    if not announce_parsed:
+        return
     add_event(
         session,
         _event(

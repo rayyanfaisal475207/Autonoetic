@@ -49,6 +49,7 @@ from autonoetic.push.channels import (
     stop_channel,
 )
 from autonoetic.suggestions.detector import Detection, DetectorVersion
+from autonoetic.tasks.service import TasksRuntime, sync_tasks_source
 
 log = logging.getLogger(__name__)
 
@@ -64,6 +65,7 @@ class WorkerDeps:
     gateway: LlmGateway | None = None  # None: extraction runs on the deterministic stub
     drive: DriveRuntime | None = None  # None where Google isn't configured
     gmail: GmailRuntime | None = None  # None where Google isn't configured
+    tasks: TasksRuntime | None = None  # None where Google isn't configured (MVP3 M3-02)
     push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
     graph: GraphRepository | None = None  # None or disabled: capability.graph is off
     injection_scan: str = "email"  # AUTONOETIC_INJECTION_SCAN: "all" checks every chunk
@@ -171,8 +173,8 @@ class ConnectorNotConfiguredError(Exception):
 def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
     """Google sync requests (schedule, selection or pick, manual refresh, push), push channel
     upkeep, and disconnect revocations. The consumer keeps its MVP 1 name; it runs every Google
-    connector, routed by the source's type (a picked Drive file, a Gmail mailbox or a
-    calendar)."""
+    connector, routed by the source's type (a picked Drive file, a Gmail mailbox, a task list
+    or a calendar)."""
     if deps.calendar is None:
         raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
     action = event.payload.get("action")
@@ -238,6 +240,12 @@ def _sync(deps: WorkerDeps, user_id: UUID, source_id: UUID, kind: str) -> SyncOu
     if deps.calendar is None:
         raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
     kind_of_source = source_type(deps.engine, user_id, source_id)
+    if kind_of_source == "gtasks_list":
+        if deps.tasks is None:
+            raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
+        return sync_tasks_source(
+            deps.engine, deps.tasks, deps.clock, user_id=user_id, source_id=source_id, kind=kind
+        )
     if kind_of_source == "gmail_mailbox":
         if deps.gmail is None:
             raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
