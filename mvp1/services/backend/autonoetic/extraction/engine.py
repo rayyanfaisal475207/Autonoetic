@@ -41,7 +41,7 @@ from autonoetic.extraction.relations import (
     build_relation_messages,
     verify_relations,
 )
-from autonoetic.extraction.roles import add_role_claims
+from autonoetic.extraction.roles import add_role_claims, fill_missing_objects
 from autonoetic.extraction.spans import drop_repeated_values, drop_value_qualifiers, extend_values
 from autonoetic.extraction.status import add_status_claims
 from autonoetic.extraction.tables import add_row_events, add_table_dates
@@ -329,6 +329,8 @@ def finish_batch(
         draft = drop_excluded(draft, batch, title=document.title)
     if "values" in steps:
         draft = drop_task_and_person_values(draft)
+    if "objects" in steps:
+        draft = fill_missing_objects(draft)
     if "roles" in steps:
         draft = add_role_claims(draft, batch, title=document.title)
     if "status" in steps:

@@ -14,7 +14,7 @@ from autonoetic.extraction.exclusions import (
     only_a_date,
 )
 from autonoetic.extraction.names import reanchor_dates, reanchor_names
-from autonoetic.extraction.roles import add_role_claims
+from autonoetic.extraction.roles import add_role_claims, fill_missing_objects
 from autonoetic.extraction.spans import drop_repeated_values, extend_values, whole_value
 from autonoetic.extraction.tables import add_row_events, add_table_dates
 from autonoetic.extraction.verify import ChunkText
@@ -715,3 +715,71 @@ def test_a_task_or_a_sentence_about_a_person_is_not_a_topic() -> None:
     # No commitment and no person: nothing to drop, the same draft back.
     plain = _draft(COURSE, claims=[_claim("topic_of", "Oskar will fire", "q").model_dump()])
     assert drop_task_and_person_values(plain) is plain
+
+
+def test_a_relation_without_its_party_takes_the_one_its_quote_names() -> None:
+    """M3-21 step "objects": members listed in the quote become one claim each; a person's
+    supervised_by with no object is turned onto the one project its quote names."""
+    members = "Group members: Piet Ruys, Odo Brink and Mara Quill."
+    draft = _draft(
+        COURSE,
+        _person("e2", "Piet Ruys"),
+        _person("e3", "Odo Brink"),
+        _person("e4", "Mara Quill"),
+        _person("e5", "Dr. Lena Kovac"),
+        claims=[
+            {
+                "subject": "e1",
+                "predicate": "member_of",
+                "chunk": "C1",
+                "quote": members,
+                "confidence": 0.9,
+            },
+            {
+                "subject": "e1",
+                "predicate": "member_of",
+                "object": "e3",
+                "chunk": "C1",
+                "quote": members,
+                "confidence": 0.9,
+            },
+            {
+                "subject": "e5",
+                "predicate": "supervised_by",
+                "chunk": "C1",
+                "quote": "GE-150 Glass Etching is supervised by Dr. Lena Kovac.",
+                "confidence": 0.9,
+            },
+            {
+                "subject": "e5",
+                "predicate": "supervised_by",
+                "chunk": "C1",
+                "quote": "Supervisor: Dr. Lena Kovac.",
+                "confidence": 0.9,
+            },
+        ],
+    )
+    out = fill_missing_objects(draft)
+    got = [(c.subject, c.predicate.value, c.object) for c in out.claims]
+    assert got == [
+        ("e1", "member_of", "e2"),
+        ("e1", "member_of", "e4"),
+        ("e1", "member_of", "e3"),
+        ("e1", "supervised_by", "e5"),
+        # No project in its quote: left as it was, for the roles step.
+        ("e5", "supervised_by", None),
+    ]
+    whole = _draft(
+        COURSE,
+        claims=[
+            {
+                "subject": "e1",
+                "predicate": "member_of",
+                "object": "e1",
+                "chunk": "C1",
+                "quote": "q",
+                "confidence": 0.9,
+            }
+        ],
+    )
+    assert fill_missing_objects(whole) is whole
