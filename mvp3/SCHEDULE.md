@@ -75,7 +75,7 @@ M3-00 and M3-01 merged on 2026-12-26, and M3-05 and M3-10 started the same day (
 
 ## 4a. Open for the team (collected 2026-12-27)
 
-None of these blocks a landing; each module ships its value marked PROPOSED, and the team confirms or changes it.
+**Decided 2026-12-27** by Rayyan, every point with the recommended option: see [decisions/2026-12-27.md](decisions/2026-12-27.md). PERF-03 is re-accepted for MVP 3; the follow-ups are timing p04 and p13 in the engine, p08 and the date wording in the gold and templates, the DEV-only injection rules, and the human audit by Rayyan and Zarsham. The table below is kept as it was asked.
 
 | Module | To confirm |
 |---|---|
@@ -121,3 +121,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-27 | M3-07 (PR #98) and M3-20 (PR #97) landed together; their API changes merged and the client regenerated. Wave 2 left: M3-02, then M3-03 and M3-04 (one after another, all edit `mock-providers`). |
 | 2026-12-27 | M3-02 (PR #102), M3-06 (PR #100) and M3-11 (PR #101) land together; M3-11's migration renumbered to 0044 on M3-02's 0043, and the MVP 3 run replays one product system with suggestions, timing and planning. The team's open points collected in §4a. |
 | 2026-12-27 | M3-24 done on the model PC (PR #105): PERF-03 not met without the tunnel (4.75 s p95), PERF-04 met; Gate 4 #4 goes to the team. The planning gold's shortfall now counts the buffer between sessions (PR #104); DEV-01 E22 goes from 0.714 to 1.0. |
+| 2026-12-27 | Rayyan decided every open point in §4a ([decisions/2026-12-27.md](decisions/2026-12-27.md)). M3-24 and the planning gold fix landed (PR #106). M3-03, M3-15 and M3-08 started; M3-21 started in lane A with a value-pass run on DEV. |
