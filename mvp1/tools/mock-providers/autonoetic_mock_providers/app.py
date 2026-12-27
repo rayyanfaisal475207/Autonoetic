@@ -12,6 +12,7 @@ Endpoints:
 * ``/gmail/v1/users/me/*``: see :mod:`autonoetic_mock_providers.gmail`.
 * ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
 * ``/tasks/v1/*``: see :mod:`autonoetic_mock_providers.tasks`.
+* ``/v1/people/me/connections``: see :mod:`autonoetic_mock_providers.people`.
 * Gmail and Drive writes for the world generator's seeding tool: see
   :mod:`autonoetic_mock_providers.writes`.
 * ``GET  /picker``: the Picker stub, see :mod:`autonoetic_mock_providers.picker`.
@@ -37,6 +38,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse,
 from autonoetic_mock_providers.drive import add_drive_routes
 from autonoetic_mock_providers.gmail import add_gmail_routes
 from autonoetic_mock_providers.oidc import add_oidc_routes
+from autonoetic_mock_providers.people import add_people_routes
 from autonoetic_mock_providers.picker import add_picker_routes
 from autonoetic_mock_providers.push import (
     channel_delivery,
@@ -341,6 +343,10 @@ def create_app(state: MockState) -> FastAPI:
 
     add_tasks_routes(app, lambda: state.tasks, _granted_scopes, state.take_fault, google_error)
 
+    # --- Contacts (People API) ------------------------------------------------------------
+
+    add_people_routes(app, lambda: state.people, _granted_scopes, state.take_fault)
+
     # Writes only the seeding tool uses (A27); the product reads only.
     add_write_routes(app, lambda: state.gmail, lambda: state.drive, _granted_scopes, google_error)
 
@@ -374,6 +380,8 @@ def create_app(state: MockState) -> FastAPI:
                 state.drive.apply_change(change["drive"])
             elif "tasks" in change:
                 state.tasks.apply_change(change["tasks"])
+            elif "contacts" in change:
+                state.people.apply_change(change["contacts"])
             else:
                 state.apply_change(change["calendar_id"], change["event"])
         return {
@@ -388,6 +396,12 @@ def create_app(state: MockState) -> FastAPI:
         state.tasks.invalidate_cursors()
         floor = state.tasks.cursor_floor
         return {"cursor_floor": floor.isoformat() if floor else None}
+
+    @app.post("/_admin/people/invalidate-sync-tokens")
+    def admin_people_invalidate() -> dict[str, int]:
+        """Expire every People sync token issued so far (``EXPIRED_SYNC_TOKEN`` from now)."""
+        state.people.invalidate_sync_tokens()
+        return {"epoch": state.people.epoch}
 
     @app.post("/_admin/tasks/cursor-status")
     async def admin_tasks_cursor_status(request: Request) -> Response:

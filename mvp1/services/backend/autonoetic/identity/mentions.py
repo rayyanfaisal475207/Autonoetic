@@ -7,11 +7,14 @@ whether it is the user themself. Mentions come from:
 * connector records, as their sinks stored them in ``identity_observations``: calendar
   organizers and attendees, email headers (Gmail and ``.eml`` alike) and Drive owners;
 * extraction: a person the model named in a document, anchored to its evidence span;
-* later, extension observations, contacts and GitHub/Jira logins (``SourceType`` has them).
+* Google Contacts (MVP3 M3-03): a contact's names and addresses (``contact_mentions``), the
+  user's own statement of who is who, which ``identity.contacts`` links authoritatively;
+* later, extension observations and GitHub/Jira logins (``SourceType`` has them).
 
 Only raw values are carried; identity resolution (``resolver``) decides what they mean.
 """
 
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -152,4 +155,57 @@ def observation_mentions(session: Session, item_id: UUID) -> list[Mention]:
             continue
         key = mention.email or (f"name:{mention.name_key}" if mention.name_key else "self")
         found.setdefault(key, mention)
+    return list(found.values())
+
+
+def contact_mentions(
+    *,
+    names: Sequence[str],
+    emails: Sequence[str],
+    item_id: UUID,
+    observed_at: datetime,
+    self_addresses: Collection[str] = frozenset(),
+) -> list[Mention]:
+    """A Google contact's alias evidence (REQ-4.6-04, REQ-4.8-01), in the contact's order.
+
+    Only a contact's names and email addresses are evidence (its organizations are not about
+    identity). One mention per person address, each under the contact's primary name; then one
+    name-only mention per further name; a contact without a person address is its primary name
+    alone. A shared or automated mailbox in a contact (info@, jobs@ ...) is a mention of its
+    own, without the person's name, so it is never taken for the person (REQ-4.8-03). An
+    address that is one of the user's own makes the mention the user's (``is_self``)."""
+    mine = {a.lower() for a in self_addresses}
+    primary = names[0] if names else None
+
+    def mention(name: str | None, email: str | None) -> Mention:
+        address = normalize_email(email)
+        return make_mention(
+            source_type=SourceType.CONTACTS,
+            origin=Origin.OBSERVATION,
+            name=name,
+            email=address,
+            observed_at=observed_at,
+            source_item_id=item_id,
+            is_self=bool(address) and address in mine,
+        )
+
+    people, mailboxes = [], []
+    for email in emails:
+        if is_role_account(email):
+            mailboxes.append(mention(None, email))
+        else:
+            people.append(mention(primary, email))
+    if not people and primary:
+        # A contact that is only a shared mailbox keeps its name on the mailbox; a contact
+        # without any address is its name alone.
+        if mailboxes:
+            mailboxes[0] = mention(primary, mailboxes[0].email)
+        else:
+            people.append(mention(primary, None))
+    if people:  # further names belong to the person, never to a mailbox
+        people += [mention(name, None) for name in names[1:]]
+    found: dict[tuple[str | None, str], Mention] = {}
+    for m in people + mailboxes:
+        if m.has_identifier:
+            found.setdefault((m.email, m.name_key), m)
     return list(found.values())

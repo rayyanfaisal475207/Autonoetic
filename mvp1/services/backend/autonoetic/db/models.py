@@ -1843,3 +1843,24 @@ class TaskVersionRow(Base):
     completed_at: Mapped[datetime | None] = mapped_column(default=None)
     etag: Mapped[str | None] = mapped_column(Text, default=None)
     observed_at: Mapped[datetime]
+
+
+class ContactRow(Base):
+    """A Google contact's names, addresses and organization names, and nothing else
+    (migration 0045; REQ-4.6-04). Its names and addresses are identity alias evidence."""
+
+    __tablename__ = "contacts"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    resource_name: Mapped[str] = mapped_column(Text)
+    names: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    emails: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    organizations: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    etag: Mapped[str | None] = mapped_column(Text, default=None)
+    provider_updated_at: Mapped[datetime | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)

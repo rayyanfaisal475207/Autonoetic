@@ -44,6 +44,16 @@ function connection(overrides: Partial<Connection> = {}): Connection {
       consent: { version: "1.0", text: "Autonoetic may read the tasks in the lists you select here." },
       lists: [],
     },
+    contacts: {
+      granted: false,
+      consent: { version: "1.0", text: "Autonoetic reads your contacts' names, email addresses and organizations." },
+      collecting: false,
+      source_id: null,
+      retained_data: null,
+      contacts: 0,
+      people: 0,
+      sync: null,
+    },
     calendars: [
       { calendar_id: "student@example.edu", display_name: "student@example.edu", primary: true, access_role: "owner", time_zone: "Asia/Karachi", selected: true, source_id: "s1",
         sync: { state: "up_to_date", error_code: null, last_success_at: new Date().toISOString(), last_attempt_at: null, next_sync_at: null, events: 5 } },

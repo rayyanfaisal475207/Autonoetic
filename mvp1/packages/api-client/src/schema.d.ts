@@ -703,6 +703,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections/google_contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contacts Connection */
+        get: operations["get_contacts_connection_api_v1_connections_google_contacts_get"];
+        /** Collect Contacts */
+        put: operations["collect_contacts_api_v1_connections_google_contacts_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/google_contacts/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Contacts */
+        post: operations["disconnect_contacts_api_v1_connections_google_contacts_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/google_contacts/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Contacts */
+        post: operations["start_contacts_api_v1_connections_google_contacts_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections/google_drive/disconnect": {
         parameters: {
             query?: never;
@@ -924,6 +976,28 @@ export interface paths {
         put?: never;
         /** Withdraw */
         post: operations["withdraw_api_v1_consents__consent_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contacts
+         * @description Contacts usable for ``purpose`` now (REQ-4.2-04: eligibility is computed here, never by
+         *     the client), in a stable order. A contact of an excluded source, one denied for the purpose
+         *     or deleted at Google is left out. ``cursor`` is the last ID of the previous page.
+         */
+        get: operations["list_contacts_api_v1_contacts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3397,6 +3471,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** CollectContacts */
+        CollectContacts: {
+            /** Account Id */
+            account_id?: string | null;
+            /** Collect */
+            collect: boolean;
+        };
         /** CommitmentConfirmIn */
         CommitmentConfirmIn: {
             /** Due */
@@ -3610,6 +3691,7 @@ export interface components {
         ConnectionOut: {
             /** Calendars */
             calendars: components["schemas"]["CalendarOut"][];
+            contacts: components["schemas"]["ContactsOut"];
             /** Display Email */
             display_email: string | null;
             /** Drive Files */
@@ -3674,6 +3756,92 @@ export interface components {
             text: string;
             /** Version */
             version: string;
+        };
+        /**
+         * ContactOut
+         * @description A contact as read: only its names, addresses and organization names (REQ-4.6-04).
+         */
+        ContactOut: {
+            /** Emails */
+            emails: string[];
+            /** Entity Id */
+            entity_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Names */
+            names: string[];
+            /** Organizations */
+            organizations: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ContactPage */
+        ContactPage: {
+            /** Items */
+            items: components["schemas"]["ContactOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ContactsAccountOut */
+        ContactsAccountOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Collecting */
+            collecting: boolean;
+            consent: components["schemas"]["ConsentTextOut"];
+            /** Contacts */
+            contacts: number;
+            /** Granted */
+            granted: boolean;
+            /** People */
+            people: number;
+            /** Retained Data */
+            retained_data: string | null;
+            /** Source Id */
+            source_id: string | null;
+            sync: components["schemas"]["SyncStatusOut"] | null;
+        };
+        /** ContactsDisconnectIn */
+        ContactsDisconnectIn: {
+            /** Account Id */
+            account_id?: string | null;
+            /** @default stop_collection */
+            choice?: components["schemas"]["DisconnectChoiceIn"];
+        };
+        /**
+         * ContactsOut
+         * @description Google Contacts on this Google connection. Show ``consent`` before collecting starts;
+         *     the source's per-purpose permissions are its own (``/sources/{id}``).
+         */
+        ContactsOut: {
+            /** Collecting */
+            collecting: boolean;
+            consent: components["schemas"]["ConsentTextOut"];
+            /** Contacts */
+            contacts: number;
+            /** Granted */
+            granted: boolean;
+            /** People */
+            people: number;
+            /** Retained Data */
+            retained_data: string | null;
+            /** Source Id */
+            source_id: string | null;
+            sync: components["schemas"]["SyncStatusOut"] | null;
+        };
+        /** ContactsStartIn */
+        ContactsStartIn: {
+            /** Account Id */
+            account_id?: string | null;
         };
         /** CorrectIn */
         CorrectIn: {
@@ -8434,6 +8602,136 @@ export interface operations {
             };
         };
     };
+    get_contacts_connection_api_v1_connections_google_contacts_get: {
+        parameters: {
+            query?: {
+                account_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collect_contacts_api_v1_connections_google_contacts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectContacts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_contacts_api_v1_connections_google_contacts_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ContactsDisconnectIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactsAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_contacts_api_v1_connections_google_contacts_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ContactsStartIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     disconnect_drive_api_v1_connections_google_drive_disconnect_post: {
         parameters: {
             query?: never;
@@ -8894,6 +9192,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contacts_api_v1_contacts_get: {
+        parameters: {
+            query?: {
+                purpose?: components["schemas"]["SourcePurpose"];
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactPage"];
+                };
             };
             /** @description Validation Error */
             422: {

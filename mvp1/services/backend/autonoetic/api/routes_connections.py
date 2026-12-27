@@ -16,7 +16,8 @@ Routes follow the implementation plan's ``/connections`` API:
   ``stop_and_exclude``) stops collection and has the worker revoke and delete the tokens.
 * ``GET /connections`` reports the account, each calendar's sync status, the picked Drive
   files (``routes_drive`` adds Drive to the same Google connection, MVP2 4), Gmail
-  (``routes_gmail``, MVP2 5) and Google Tasks (``routes_tasks``, MVP3 M3-02).
+  (``routes_gmail``, MVP2 5), Google Tasks (``routes_tasks``, MVP3 M3-02) and Google Contacts
+  (``routes_contacts``, MVP3 M3-03).
 * ``GET /calendar/events`` lists events of eligible calendars in a time range.
 
 Only the sync worker reads stored tokens; these routes never do.
@@ -59,6 +60,8 @@ from autonoetic.connectors.gmail.connector import (
     GmailLabelInfo,
 )
 from autonoetic.connectors.google_calendar.connector import BROAD_READ_SCOPE, READ_SCOPES
+from autonoetic.connectors.google_contacts.connector import CONTACTS_READONLY_SCOPE
+from autonoetic.connectors.google_contacts.connector import SOURCE_TYPE as CONTACTS_SOURCE_TYPE
 from autonoetic.connectors.google_drive.connector import DRIVE_FILE_SCOPE
 from autonoetic.connectors.google_tasks.connector import (
     TASKS_READONLY_SCOPE,
@@ -81,8 +84,10 @@ from autonoetic.db.models import (
     CalendarCandidate,
     CalendarEvent,
     ConnectedAccount,
+    ContactRow,
     DocumentVersion,
     DriveFile,
+    EntityAlias,
     GmailLabel,
     GmailMailbox,
     GmailMessage,
@@ -136,12 +141,22 @@ INCREMENTAL_SCOPES = {
     DRIVE_FILE_SCOPE: "gdrive_file",
     GMAIL_READONLY_SCOPE: "gmail_mailbox",
     TASKS_READONLY_SCOPE: "gtasks_list",
+    CONTACTS_READONLY_SCOPE: CONTACTS_SOURCE_TYPE,
 }
 _REFUSED = {
     DRIVE_FILE_SCOPE: "allow access to the Drive files you pick",
     GMAIL_READONLY_SCOPE: "allow Gmail read access for the labels you select",
     TASKS_READONLY_SCOPE: "allow read-only access to Google Tasks",
+    CONTACTS_READONLY_SCOPE: "allow read-only access to Google Contacts",
 }
+CONTACTS_CONSENT_VERSION = "1.0"
+CONTACTS_CONSENT_TEXT = (
+    "Autonoetic reads your Google contacts' names, email addresses and organizations, and "
+    "nothing else: no phone numbers, postal addresses, birthdays or notes. It uses them only to "
+    "recognise the people in your email, calendar and documents, treating a contact as your "
+    "own word that its names and addresses are one person. It never adds, changes or deletes "
+    "a contact. You can stop collection or disconnect at any time."
+)
 
 
 def get_calendar_runtime(request: Request) -> CalendarRuntime:
@@ -255,6 +270,20 @@ class TasksOut(BaseModel):
     lists: list[TaskListOut]
 
 
+class ContactsOut(BaseModel):
+    """Google Contacts on this Google connection. Show ``consent`` before collecting starts;
+    the source's per-purpose permissions are its own (``/sources/{id}``)."""
+
+    granted: bool  # contacts.readonly is granted: collection can start
+    consent: ConsentTextOut
+    collecting: bool  # connected, or waiting for reauthorization
+    source_id: UUID | None
+    retained_data: str | None  # usable | excluded | delete_requested | deleted
+    contacts: int  # contacts read and in use
+    people: int  # people those contacts name
+    sync: SyncStatusOut | None
+
+
 class ConnectionOut(BaseModel):
     id: UUID
     provider: str
@@ -272,6 +301,7 @@ class ConnectionOut(BaseModel):
     drive_files: list[DriveFileOut]
     gmail: GmailOut
     tasks: TasksOut
+    contacts: ContactsOut
 
 
 class StartOut(BaseModel):
@@ -425,6 +455,7 @@ def _connection_out(session: Session, account: ConnectedAccount) -> ConnectionOu
         drive_files=drive_files_out(session, account),
         gmail=gmail_out(session, account),
         tasks=tasks_out(session, account),
+        contacts=contacts_out(session, account),
     )
 
 
@@ -482,6 +513,55 @@ def tasks_out(session: Session, account: ConnectedAccount) -> TasksOut:
         granted=TASKS_READONLY_SCOPE in account.scopes_granted,
         consent=ConsentTextOut(version=TASKS_CONSENT_VERSION, text=TASKS_CONSENT_TEXT),
         lists=lists,
+    )
+
+
+def contacts_source(session: Session, account: ConnectedAccount) -> Source | None:
+    return session.scalar(
+        select(Source).where(
+            Source.connected_account_id == account.id,
+            Source.source_type == CONTACTS_SOURCE_TYPE,
+        )
+    )
+
+
+def contacts_out(session: Session, account: ConnectedAccount) -> ContactsOut:
+    source = contacts_source(session, account)
+    contacts = people = 0
+    if source is not None:
+        active = (
+            select(SourceItem.id)
+            .where(SourceItem.source_id == source.id, SourceItem.status == "active")
+            .scalar_subquery()
+        )
+        contacts = int(
+            session.scalar(
+                select(func.count())
+                .select_from(ContactRow)
+                .where(ContactRow.source_item_id.in_(active))
+            )
+            or 0
+        )
+        people = int(
+            session.scalar(
+                select(
+                    func.count(func.distinct(func.entity_canonical_id(EntityAlias.entity_id)))
+                ).where(
+                    EntityAlias.source_type == "contacts", EntityAlias.source_item_id.in_(active)
+                )
+            )
+            or 0
+        )
+    return ContactsOut(
+        granted=CONTACTS_READONLY_SCOPE in account.scopes_granted,
+        consent=ConsentTextOut(version=CONTACTS_CONSENT_VERSION, text=CONTACTS_CONSENT_TEXT),
+        collecting=source is not None
+        and source.connection_status in ("connected", "reauth_required"),
+        source_id=source.id if source else None,
+        retained_data=source.retained_data_policy if source else None,
+        contacts=contacts,
+        people=people,
+        sync=_sync_status(session, account, source) if source else None,
     )
 
 
@@ -954,8 +1034,8 @@ def _restore_after_reauth(
     granted: tuple[str, ...],
 ) -> None:
     """Sources stopped by an expired grant resume from their stored cursor. Picked Drive files,
-    the Gmail mailbox and task lists resume only if the new grant still covers their scope;
-    otherwise they keep waiting (``reauth_required``) instead of failing as a permission
+    the Gmail mailbox, task lists and contacts resume only if the new grant still covers their
+    scope; otherwise they keep waiting (``reauth_required``) instead of failing as a permission
     loss."""
     missing = {kind for scope, kind in INCREMENTAL_SCOPES.items() if scope not in granted}
     for source in session.scalars(

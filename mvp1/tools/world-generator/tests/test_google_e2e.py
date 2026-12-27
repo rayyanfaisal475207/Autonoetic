@@ -23,6 +23,14 @@ from autonoetic.connectors.gmail.connector import (
     GmailConnector,
     classify_gmail,
 )
+from autonoetic.connectors.google_contacts.connector import (
+    CONTACTS_READONLY_SCOPE,
+    CONTAINER_ID,
+    PERSON_FIELDS,
+    GoogleContactsConfig,
+    GoogleContactsConnector,
+    classify_people,
+)
 from autonoetic.connectors.google_drive.connector import (
     DRIVE_FILE_SCOPE,
     GoogleDriveConfig,
@@ -42,6 +50,7 @@ from autonoetic.connectors.sdk.errors import (
 )
 from autonoetic.connectors.sdk.http import Classifier, ProviderHttp
 from autonoetic.connectors.sdk.types import Cursor, SourceRef, SyncBudget, SyncResult
+from autonoetic.contacts.normalize import ContactFields, from_structured, minimize_person
 from autonoetic.email import from_gmail
 from autonoetic.tasks.normalize import normalize_task
 from autonoetic_mock_providers import MockServer, MockState
@@ -52,7 +61,8 @@ from autonoetic_worldgen.mvp3_build import build_mvp3
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02", "val-03", "val-04")
-# VAL-03 and VAL-04 are held out while MVP 3 modules are built: Tasks runs on the others.
+# VAL-03 and VAL-04 are held out while MVP 3 modules are built: Tasks and Contacts run on the
+# others.
 TASKS_WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02")
 USER = UUID("01890000-0000-7000-8000-0000000000e2")
 
@@ -377,3 +387,68 @@ def test_tasks_connector_syncs_the_selected_lists(tasks_world: Path) -> None:
     assert not any(list_id in path for _, path in state.requests for list_id in unselected)
     ops = {step["op"] for step in steps}
     assert "complete" in ops
+
+
+def test_contacts_connector_syncs_the_address_book(tasks_world: Path) -> None:
+    """Every contact through the mock People API, each change polled with the sync token; a
+    token that expired between polls (7 days) falls back to one full listing."""
+    world = tasks_world
+    selection = json.loads((world / "contacts" / "selection.json").read_text("utf-8"))
+    initial = json.loads((world / "contacts" / "connections.json").read_text("utf-8"))
+    steps = jsonl(world / "contacts" / "changes.jsonl")
+    assert initial["connections"]
+    # The expected end state, from the world's own files: the contacts at connection, then each
+    # change in order. Only names, addresses and organization names are kept.
+    latest: dict[str, dict[str, Any]] = {p["resourceName"]: p for p in initial["connections"]}
+    for step in steps:
+        latest[step["item_id"]] = step["resource"]
+
+    with MockServer(MockState.from_world(world)) as mock, httpx.Client(timeout=10) as client:
+        state = mock.state
+        state.now = at(str(selection["connected_at"]))  # the persona connects Contacts
+        http = provider_http(client, state, CONTACTS_READONLY_SCOPE, classify_people)
+        connector = GoogleContactsConnector(
+            http, GoogleContactsConfig(api_base=f"{mock.base_url}/v1")
+        )
+        source = SourceRef(USER, USER, CONTAINER_ID)
+        store: dict[str, ContactFields] = {}
+
+        def apply(result: SyncResult, *, full: bool) -> Cursor:
+            assert result.complete and not result.item_failures
+            seen = set()
+            for item in result.items:
+                seen.add(item.provider_item_id)
+                if item.deleted:
+                    store.pop(item.provider_item_id, None)
+                    continue
+                structured = dict(item.structured or {})
+                assert set(structured) == {"names", "emails", "organizations"}
+                store[item.provider_item_id] = from_structured(structured)
+            if full:  # a contact missing from a complete listing is gone
+                for gone in set(store) - seen:
+                    del store[gone]
+            assert result.next_cursor is not None
+            return result.next_cursor
+
+        cursor = apply(connector.initial_sync(source, SyncBudget()), full=True)
+        for step in steps:  # poll after each change at Google
+            state.now = at(step["at"])
+            state.people.apply_change(step)
+            try:
+                result, full = connector.incremental_sync(source, cursor, SyncBudget()), False
+            except CursorInvalidError:
+                result, full = connector.initial_sync(source, SyncBudget()), True
+            cursor = apply(result, full=full)
+            if not full:
+                assert step["item_id"] in {i.provider_item_id for i in result.items}
+
+    want = {
+        name: minimize_person(person)
+        for name, person in latest.items()
+        if not (person.get("metadata") or {}).get("deleted")
+    }
+    assert store == want
+    # Every request asked for the three fields only (REQ-4.6-04).
+    asked = [parse_qs(q) for _, path, q in state.query_log if path == "/v1/people/me/connections"]
+    assert asked
+    assert all(query["personFields"] == [PERSON_FIELDS] for query in asked)

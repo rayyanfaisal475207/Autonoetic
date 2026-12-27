@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+import { ContactsCard } from "@/components/connections/contacts-card";
 import { DriveCard } from "@/components/connections/drive-card";
 import { GmailCard } from "@/components/connections/gmail-card";
 import { TasksCard } from "@/components/connections/tasks-card";
@@ -14,6 +15,7 @@ import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { api, queryKeys, unwrap } from "@/lib/api";
+import { contactsBusy } from "@/lib/contacts";
 import { driveFileView } from "@/lib/drive";
 import { gmailView } from "@/lib/gmail";
 import { tasksBusy } from "@/lib/tasks";
@@ -21,7 +23,7 @@ import { tasksBusy } from "@/lib/tasks";
 const RETURN_ERRORS: Record<string, string> = {
   validation_failed: "Google didn't grant access, or the sign-in link expired. Try again.",
   precondition_failed:
-    "Google didn't grant the access you asked for. Try again and leave the Google Drive, Gmail or Google Tasks box ticked on Google's screen.",
+    "Google didn't grant the access you asked for. Try again and leave the Google Drive, Gmail, Google Tasks or Google Contacts box ticked on Google's screen.",
   service_unavailable: "Google couldn't be reached. Try again in a moment.",
 };
 
@@ -39,8 +41,8 @@ function ReturnNotice() {
     return (
       <Alert>
         <AlertDescription>
-          Google access is updated. Choose Drive files with Select files from Google Drive, or Gmail labels and task
-          lists below.
+          Google access is updated. Choose Drive files with Select files from Google Drive, or Gmail labels, task lists
+          and contacts below.
         </AlertDescription>
       </Alert>
     );
@@ -52,10 +54,12 @@ function ConnectionsScreen() {
   const connections = useQuery({
     queryKey: queryKeys.connections,
     queryFn: () => unwrap(api().GET("/api/v1/connections")),
-    // While a first read, a sync or a deletion is running (Drive, Gmail or Tasks), follow it.
+    // While a first read, a sync or a deletion is running (Drive, Gmail, Tasks or Contacts), follow it.
     refetchInterval: (query) =>
       query.state.data?.some(
-        (c) => c.drive_files.some((f) => driveFileView(f).busy) || gmailView(c.gmail).busy || tasksBusy(c.tasks),
+        (c) => c.drive_files.some((f) => driveFileView(f).busy) || gmailView(c.gmail).busy ||
+          tasksBusy(c.tasks) ||
+          contactsBusy(c.contacts),
       )
         ? 2000
         : false,
@@ -68,7 +72,8 @@ function ConnectionsScreen() {
         title="Connections"
         description={
           <>
-            Google Drive files, Gmail labels and Google Tasks lists you choose, with their sync status. Google Calendar
+            Google Drive files, Gmail labels, Google Tasks lists and Google Contacts you choose, with their sync
+            status. Google Calendar
             is on the{" "}
             <Link href="/calendar" className="font-medium text-primary underline-offset-4 hover:underline">
               Calendar
@@ -89,19 +94,20 @@ function ConnectionsScreen() {
               <SourceTile type="drive" className="size-11 rounded-xl [&_svg]:size-5" />
               <SourceTile type="email" className="size-11 rounded-xl [&_svg]:size-5" />
               <SourceTile type="gtasks_list" className="size-11 rounded-xl [&_svg]:size-5" />
+              <SourceTile type="contacts" className="size-11 rounded-xl [&_svg]:size-5" />
             </span>
             <div className="flex flex-col gap-1.5">
-              <CardTitle>Google Drive, Gmail and Google Tasks</CardTitle>
+              <CardTitle>Google Drive, Gmail, Google Tasks and Google Contacts</CardTitle>
               <CardDescription>
-                Drive, Gmail and Tasks are added to your Google connection, so connect Google first.
+                Drive, Gmail, Tasks and Contacts are added to your Google connection, so connect Google first.
               </CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="text-sm sm:pl-[11.625rem]">
+          <CardContent className="text-sm sm:pl-[14.75rem]">
             <Link href="/calendar" className="font-medium underline underline-offset-4">
               Connect Google on the Calendar screen
             </Link>
-            , then come back here to choose Drive files, Gmail labels and task lists.
+            , then come back here to choose Drive files, Gmail labels, task lists and contacts.
           </CardContent>
         </Card>
       ) : null}
@@ -110,6 +116,7 @@ function ConnectionsScreen() {
           <DriveCard connection={connection} />
           <GmailCard connection={connection} />
           <TasksCard connection={connection} />
+          <ContactsCard connection={connection} />
         </div>
       ))}
     </div>

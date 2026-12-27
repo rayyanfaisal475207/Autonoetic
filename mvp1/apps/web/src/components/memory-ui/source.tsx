@@ -1,10 +1,11 @@
-import { CalendarDays, FileText, HardDrive, ListChecks, Mail, MessageSquare, PenLine, type LucideIcon } from "lucide-react";
+import { CalendarDays, Contact, FileText, HardDrive, ListChecks, Mail, MessageSquare, PenLine, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/** The kinds of source the design distinguishes (plan §4.1; Google Tasks, MVP3 M3-02), plus a
+/** The kinds of source the design distinguishes (plan §4.1; Google Tasks, MVP3 M3-02;
+ * Google Contacts, M3-03), plus a
  * correction by you. */
-export type SourceKind = "document" | "email" | "drive" | "calendar" | "task" | "chat" | "correction";
+export type SourceKind = "document" | "email" | "drive" | "calendar" | "task" | "contact" | "chat" | "correction";
 
 const KIND_OF: Record<string, SourceKind> = {
   upload: "document",
@@ -45,6 +46,7 @@ export const SOURCE_META: Record<SourceKind, { icon: LucideIcon; label: string; 
   drive: { icon: HardDrive, label: "Drive file", tint: "text-source-drive", edge: "border-source-drive/40" },
   calendar: { icon: CalendarDays, label: "Calendar event", tint: "text-source-calendar", edge: "border-source-calendar/35" },
   task: { icon: ListChecks, label: "Task", tint: "text-source-task", edge: "border-source-task/35" },
+  contact: { icon: Contact, label: "Contact", tint: "text-source-contact", edge: "border-source-contact/35" },
   chat: { icon: MessageSquare, label: "Your chat", tint: "text-source-chat", edge: "border-source-chat/35" },
   correction: { icon: PenLine, label: "Your correction", tint: "text-source-chat", edge: "border-source-chat/35" },
 };

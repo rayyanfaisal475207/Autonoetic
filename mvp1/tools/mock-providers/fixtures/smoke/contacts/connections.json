@@ -1,0 +1,325 @@
+{
+  "connections": [
+    {
+      "resourceName": "people/c1001",
+      "etag": "%5a11e1",
+      "metadata": {
+        "sources": [
+          {
+            "type": "CONTACT",
+            "id": "5a11",
+            "etag": "#5a11e1",
+            "updateTime": "2026-01-02T09:00:00.000Z"
+          }
+        ],
+        "objectType": "PERSON"
+      },
+      "names": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "displayName": "Dr. Sana Javed",
+          "givenName": "Sana",
+          "familyName": "Javed",
+          "unstructuredName": "Dr. Sana Javed"
+        }
+      ],
+      "emailAddresses": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "value": "sana.javed@example.edu",
+          "type": "work",
+          "formattedType": "Work"
+        },
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            }
+          },
+          "value": "sana.javed.home@mail.example.com",
+          "type": "home",
+          "formattedType": "Home"
+        }
+      ],
+      "organizations": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "name": "Example University",
+          "title": "Associate Professor",
+          "department": "Computing"
+        }
+      ],
+      "phoneNumbers": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "value": "+92 300 5550101",
+          "type": "mobile"
+        }
+      ],
+      "addresses": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "formattedValue": "House 7, Street 9, Smoke Town",
+          "type": "home"
+        }
+      ],
+      "birthdays": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "date": {
+            "year": 1984,
+            "month": 4,
+            "day": 17
+          },
+          "text": "17 April 1984"
+        }
+      ],
+      "biographies": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "value": "Met at the 2025 smoke conference; prefers calls after six.",
+          "contentType": "TEXT_PLAIN"
+        }
+      ],
+      "photos": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "url": "https://lh3.googleusercontent.example.com/smoke-photo"
+        }
+      ],
+      "relations": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "person": "Omar Javed",
+          "type": "spouse"
+        }
+      ],
+      "urls": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a11"
+            },
+            "primary": true
+          },
+          "value": "https://sana-javed.example.edu/private"
+        }
+      ]
+    },
+    {
+      "resourceName": "people/c1002",
+      "etag": "%5a12e1",
+      "metadata": {
+        "sources": [
+          {
+            "type": "CONTACT",
+            "id": "5a12",
+            "etag": "#5a12e1",
+            "updateTime": "2026-01-02T09:00:00.000Z"
+          }
+        ],
+        "objectType": "PERSON"
+      },
+      "names": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a12"
+            },
+            "primary": true
+          },
+          "displayName": "Ali Khan",
+          "givenName": "Ali",
+          "familyName": "Khan",
+          "unstructuredName": "Ali Khan"
+        }
+      ],
+      "emailAddresses": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a12"
+            },
+            "primary": true
+          },
+          "value": "ali.khan@example.org",
+          "type": "work",
+          "formattedType": "Work"
+        },
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a12"
+            }
+          },
+          "value": "ali.khan@example.edu",
+          "type": "home",
+          "formattedType": "Home"
+        }
+      ],
+      "organizations": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a12"
+            },
+            "primary": true
+          },
+          "name": "Example Org",
+          "title": "Associate Professor",
+          "department": "Computing"
+        }
+      ]
+    },
+    {
+      "resourceName": "people/c1003",
+      "etag": "%5a13e1",
+      "metadata": {
+        "sources": [
+          {
+            "type": "CONTACT",
+            "id": "5a13",
+            "etag": "#5a13e1",
+            "updateTime": "2026-01-02T09:00:00.000Z"
+          }
+        ],
+        "objectType": "PERSON"
+      },
+      "names": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a13"
+            },
+            "primary": true
+          },
+          "displayName": "Campus Weekly",
+          "givenName": "Campus",
+          "familyName": "Weekly",
+          "unstructuredName": "Campus Weekly"
+        }
+      ],
+      "emailAddresses": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a13"
+            },
+            "primary": true
+          },
+          "value": "news@example.com",
+          "type": "work",
+          "formattedType": "Work"
+        }
+      ]
+    },
+    {
+      "resourceName": "people/c1004",
+      "etag": "%5a14e1",
+      "metadata": {
+        "sources": [
+          {
+            "type": "CONTACT",
+            "id": "5a14",
+            "etag": "#5a14e1",
+            "updateTime": "2026-01-02T09:00:00.000Z"
+          }
+        ],
+        "objectType": "PERSON"
+      },
+      "names": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a14"
+            },
+            "primary": true
+          },
+          "displayName": "Ayesha Malik",
+          "givenName": "Ayesha",
+          "familyName": "Malik",
+          "unstructuredName": "Ayesha Malik"
+        }
+      ],
+      "organizations": [
+        {
+          "metadata": {
+            "source": {
+              "type": "CONTACT",
+              "id": "5a14"
+            },
+            "primary": true
+          },
+          "name": "Example University",
+          "title": "Associate Professor",
+          "department": "Computing"
+        }
+      ]
+    }
+  ],
+  "totalPeople": 4,
+  "totalItems": 4
+}

@@ -106,6 +106,9 @@ class Settings(BaseSettings):
     google_drive_api_base: str = "https://www.googleapis.com/drive/v3"
     # Google Tasks read (MVP3 M3-02; docs/connectors/google-tasks-checklist.md).
     google_tasks_api_base: str = "https://tasks.googleapis.com/tasks/v1"
+    # Google Contacts read through the People API (MVP3 M3-03;
+    # docs/connectors/google-contacts-checklist.md).
+    google_people_api_base: str = "https://people.googleapis.com/v1"
     # Google Picker for Drive (MVP2 4; docs/connectors/google-drive-checklist.md): a browser API
     # key restricted by referrer to our web origins and https://docs.google.com/*, and the Cloud
     # project number as the Picker's app ID. The key is public by design (the browser sends

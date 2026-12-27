@@ -16,6 +16,7 @@ from typing import Any
 from autonoetic_mock_providers.drive import DriveState
 from autonoetic_mock_providers.gmail import GmailState
 from autonoetic_mock_providers.oidc import OidcState
+from autonoetic_mock_providers.people import PeopleState
 from autonoetic_mock_providers.push import Post, http_post
 from autonoetic_mock_providers.signing import Signer
 from autonoetic_mock_providers.tasks import TasksState
@@ -90,6 +91,7 @@ class MockState:
     gmail: GmailState = field(default_factory=GmailState)
     drive: DriveState = field(default_factory=DriveState)
     tasks: TasksState = field(default_factory=TasksState)  # Google Tasks (MVP3 M3-02)
+    people: PeopleState = field(default_factory=PeopleState)  # Google Contacts (MVP3 M3-03)
     # Google Sign-In (AU1): its own OAuth client, separate from the connector client above.
     oidc: OidcState = field(default_factory=OidcState)
     push_post: Post = http_post  # how push deliveries are sent; tests may capture them
@@ -100,13 +102,15 @@ class MockState:
 
     def __post_init__(self) -> None:
         self.tasks.now = lambda: self.now  # the mock's clock stamps Tasks changes
+        self.people.now = lambda: self.now  # and Contacts changes and sync-token ages
 
     # --- fixtures -----------------------------------------------------------------------
 
     @classmethod
     def from_world(cls, world_dir: Path) -> "MockState":
         """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``, and
-        the world's ``gmail/``, ``drive/`` and ``tasks/`` folders when it has them."""
+        the world's ``gmail/``, ``drive/``, ``tasks/`` and ``contacts/`` folders when it has
+        them."""
         calendar_dir = world_dir / "calendar"
         listing = json.loads((calendar_dir / "calendar_list.json").read_text(encoding="utf-8"))
         events: dict[str, list[dict[str, Any]]] = {}
@@ -116,6 +120,7 @@ class MockState:
             gmail=GmailState.from_world(world_dir),
             drive=DriveState.from_world(world_dir),
             tasks=TasksState.from_world(world_dir),
+            people=PeopleState.from_world(world_dir),
         )
         state.drive.account = state.gmail.address  # one Google account
         state._fixture = (listing["items"], events)
@@ -136,6 +141,7 @@ class MockState:
         self.gmail.reset()
         self.drive.reset()
         self.tasks.reset()
+        self.people.reset()
         self.oidc.reset()
         self.oauth.granted_scopes = None
         for calendar_id, items in events.items():

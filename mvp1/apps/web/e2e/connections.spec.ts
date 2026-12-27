@@ -41,6 +41,13 @@ function tasksPart(extra: Record<string, unknown> = {}) {
   return { granted: false, consent: { version: "1.0", text: TASKS_CONSENT }, lists: [], ...extra };
 }
 
+function contactsPart(extra: Record<string, unknown> = {}) {
+  return {
+    granted: false, consent: { version: "1.0", text: "c" }, collecting: false, source_id: null, retained_data: null,
+    contacts: 0, people: 0, sync: null, ...extra,
+  };
+}
+
 function gmailPart(extra: Record<string, unknown> = {}) {
   return {
     granted: false, consent: { version: "1.0", text: GMAIL_CONSENT }, labels: [], source_id: null, collecting: false,
@@ -61,6 +68,7 @@ test("connections: pick Drive files in the Picker, see their status and disconne
     id: "acc1", provider: "google", display_email: "student@example.edu", status: "connected", oauth_mode: "testing",
     reauth_by: null, scopes: [], selection_consent: { version: "1.0", text: "x" }, calendars: [],
     drive_granted: true, drive_files: state.files, reauth_warn_from: null, gmail: gmailPart(), tasks: tasksPart(),
+    contacts: contactsPart(),
   });
 
   // The Picker stand-in answers its opener exactly as the stub does, from its own origin.
@@ -158,6 +166,7 @@ test("connections: Gmail labels, sync status, the expiry warning and disconnect"
     reauth_warn_from: new Date(Date.now() - 4 * 3_600_000).toISOString(),
     scopes: [], selection_consent: { version: "1.0", text: "x" }, calendars: [],
     drive_granted: false, drive_files: [], gmail: state.gmail, tasks: tasksPart(),
+    contacts: contactsPart(),
   });
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -232,7 +241,7 @@ test("connections: Google Tasks lists, their permissions and disconnect", async 
   const connection = () => ({
     id: "acc1", provider: "google", display_email: "student@example.edu", status: "connected", oauth_mode: "testing",
     reauth_by: null, reauth_warn_from: null, scopes: [], selection_consent: { version: "1.0", text: "x" }, calendars: [],
-    drive_granted: false, drive_files: [], gmail: gmailPart(), tasks: state.tasks,
+    drive_granted: false, drive_files: [], gmail: gmailPart(), tasks: state.tasks, contacts: contactsPart(),
   });
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();

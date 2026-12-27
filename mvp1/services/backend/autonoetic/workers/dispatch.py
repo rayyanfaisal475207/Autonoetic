@@ -20,6 +20,7 @@ from sqlalchemy.dialects.postgresql import insert
 from autonoetic.calendar.service import CalendarRuntime, revoke_account, sync_source
 from autonoetic.clock import Clock
 from autonoetic.connectors.sdk.runner import SyncOutcome
+from autonoetic.contacts.service import ContactsRuntime, sync_contacts_source
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConsumerOffset
 from autonoetic.deletion.service import DeletionIncompleteError, run_deletion
@@ -66,6 +67,7 @@ class WorkerDeps:
     drive: DriveRuntime | None = None  # None where Google isn't configured
     gmail: GmailRuntime | None = None  # None where Google isn't configured
     tasks: TasksRuntime | None = None  # None where Google isn't configured (MVP3 M3-02)
+    contacts: ContactsRuntime | None = None  # None where Google isn't configured (MVP3 M3-03)
     push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
     graph: GraphRepository | None = None  # None or disabled: capability.graph is off
     injection_scan: str = "email"  # AUTONOETIC_INJECTION_SCAN: "all" checks every chunk
@@ -173,8 +175,8 @@ class ConnectorNotConfiguredError(Exception):
 def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
     """Google sync requests (schedule, selection or pick, manual refresh, push), push channel
     upkeep, and disconnect revocations. The consumer keeps its MVP 1 name; it runs every Google
-    connector, routed by the source's type (a picked Drive file, a Gmail mailbox, a task list
-    or a calendar)."""
+    connector, routed by the source's type (a picked Drive file, a Gmail mailbox, a task list,
+    the contacts or a calendar)."""
     if deps.calendar is None:
         raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
     action = event.payload.get("action")
@@ -240,6 +242,12 @@ def _sync(deps: WorkerDeps, user_id: UUID, source_id: UUID, kind: str) -> SyncOu
     if deps.calendar is None:
         raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
     kind_of_source = source_type(deps.engine, user_id, source_id)
+    if kind_of_source == "contacts":
+        if deps.contacts is None:
+            raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
+        return sync_contacts_source(
+            deps.engine, deps.contacts, deps.clock, user_id=user_id, source_id=source_id, kind=kind
+        )
     if kind_of_source == "gtasks_list":
         if deps.tasks is None:
             raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
