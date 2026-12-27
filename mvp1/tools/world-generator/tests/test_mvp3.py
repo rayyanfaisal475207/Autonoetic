@@ -109,6 +109,41 @@ def test_intervals() -> None:
 # --- one built world ----------------------------------------------------------------------------
 
 
+def test_placeable_hours_leave_the_buffer_between_two_sessions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A plan can't fill every free minute: two sessions in one window need the buffer, a
+    session is 45 to 120 minutes, and a goal gets at most two sessions a day (REQ-4.13-08)."""
+    state = assembled("dev-01").state
+    day = datetime(2026, 3, 2, 9, tzinfo=state.local(datetime(2026, 3, 2, 9)).tzinfo)
+
+    def windows(*spans: tuple[int, int]) -> None:
+        found = [(day + timedelta(minutes=a), day + timedelta(minutes=b)) for a, b in spans]
+        monkeypatch.setattr(state, "strict_windows", lambda at, end: found)
+
+    windows((0, 300))  # five free hours: 120 + 15 + 120 leaves 45 minutes, too short
+    assert state.placeable(day, day) == 4.0
+    assert state.placeable(day, day, goals=2) == 4.5  # a third session fills 30 of them
+    windows((0, 255))  # exactly two full sessions and the buffer
+    assert state.placeable(day, day) == 4.0
+    windows((0, 100))  # one session, shorter than the most
+    assert state.placeable(day, day) == round(100 / 60, 2)
+    windows((0, 40))  # shorter than a session
+    assert state.placeable(day, day) == 0.0
+    windows((0, 120), (180, 300), (360, 480))  # three windows on one day, two sessions a goal
+    assert state.placeable(day, day) == 4.0
+    assert state.placeable(day, day, goals=2) == 6.0
+
+
+def test_an_infeasible_shortfall_is_measured_against_what_a_plan_can_place() -> None:
+    """The gold's worst shortfall is the best a valid plan reaches (M3-06 found the earlier
+    gold counted every free minute, buffers included)."""
+    gold = {r["case_id"]: r for r in assembled("dev-01").gold.planning}
+    for case_id, best in (("dev-01-g03", 7.25), ("dev-01-x04", 19.25)):
+        [item] = gold[case_id]["expected"]["infeasible"]
+        assert item["shortfall_hours"]["max"] == best
+
+
 @pytest.fixture(scope="module")  # DEV-01 has every kind of item at connection
 def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     path = tmp_path_factory.mktemp("mvp3") / "dev-01"

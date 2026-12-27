@@ -203,6 +203,30 @@ class Mvp3State:
         clear = subtract(intersect(planned, [(at, end)]), [*busy, *self.quiet(at, end)])
         return [(a, b) for a, b in clear if b - a >= timedelta(minutes=SESSION_MINUTES[0])]
 
+    def placeable(self, at: datetime, end: datetime, *, goals: int = 1) -> float:
+        """The most hours a valid plan can place in the strict windows: sessions of
+        ``SESSION_MINUTES``, ``BUFFER`` between two sessions in one window (the windows already
+        keep it from busy time), at most two sessions per goal per day and ``DAILY_CAP_HOURS``
+        per goal per day (REQ-4.13-08). ``strict`` counts every free minute, which no plan can
+        fill once a window holds two sessions; this is the planner's best, so a gold shortfall
+        measured against it is one an optimal plan reaches."""
+        low, high = SESSION_MINUTES
+        gap = BUFFER.total_seconds() / 60
+        gains: dict[date, list[float]] = {}
+        for start, stop in self.strict_windows(at, end):
+            width = (stop - start).total_seconds() / 60
+            filled, n = 0.0, 1
+            while n * low + (n - 1) * gap <= width:
+                reach = min(n * high, width - (n - 1) * gap)
+                if reach <= filled:
+                    break
+                gains.setdefault(self.local(start).date(), []).append(reach - filled)
+                filled, n = reach, n + 1
+        cap = DAILY_CAP_HOURS * 60 * goals
+        per_day = 2 * goals  # two sessions per goal per day (REQ-4.13-08)
+        total = sum(min(cap, sum(sorted(g, reverse=True)[:per_day])) for g in gains.values())
+        return round(total / 60, 2)
+
     def availability(self, at: datetime, end: datetime) -> dict[str, float]:
         free = self.free(at, end)
         return {
