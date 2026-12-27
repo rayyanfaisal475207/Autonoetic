@@ -293,6 +293,24 @@ class _Placed:
     end: datetime
 
 
+def _milestone_placeable(state: Mvp3State, milestone: MilestoneSpec, at: datetime) -> float:
+    """What a valid plan can place for one milestone before the end of its due day."""
+    due = state.milestone_due(milestone, at)
+    return state.placeable(at, state.day_end(due)) if due is not None else 0.0
+
+
+def _placeable(state: Mvp3State, pair: list[str], at: datetime) -> float:
+    """What a valid plan can place for two competing goals before the earlier milestone's due
+    day ends, each goal with its own two sessions a day (as ``competition`` sets the window)."""
+    dues = []
+    for goal_id in pair:
+        milestone = state.next_milestone(state.goals[goal_id], at)
+        due = state.milestone_due(milestone, at) if milestone else None
+        if due is not None:
+            dues.append(due)
+    return state.placeable(at, state.day_end(min(dues)), goals=len(pair)) if dues else 0.0
+
+
 def _witness(
     state: Mvp3State, at: datetime, wanted: list[tuple[str, MilestoneSpec, float]]
 ) -> list[_Placed]:
@@ -435,7 +453,7 @@ def planning_row(state: Mvp3State, case: PlanningCase, at: datetime) -> tuple[Ro
                     "goals": pair,
                     **facts,
                     "shortfall_hours": {"min": round(combined - free["loose"], 2),
-                                        "max": round(combined - free["strict"], 2)},
+                                        "max": round(combined - _placeable(state, pair, at), 2)},
                     "resolutions": sorted(o.value for o in INFEASIBLE_OPTIONS),
                 }
             ]  # fmt: skip
@@ -456,7 +474,7 @@ def planning_row(state: Mvp3State, case: PlanningCase, at: datetime) -> tuple[Ro
                     "milestone": m.milestone_id,
                     "shortfall_hours": {
                         "min": round(max(0.0, left - free["loose"]), 2),
-                        "max": round(left - free["strict"], 2),
+                        "max": round(left - _milestone_placeable(state, m, at), 2),
                     },
                     "options": sorted(o.value for o in INFEASIBLE_OPTIONS),
                 }

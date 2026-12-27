@@ -4,7 +4,7 @@
 |---|---|
 | World | `val-03` |
 | Built by | generator 0.3.0 (MVP 3 renderer 0.1.0) |
-| `mvp3/manifest.json` files SHA-256 | `53ad88cdb2e2…` (the sheets belong to this build) |
+| `mvp3/manifest.json` files SHA-256 | `3067e6fdea42…` (the sheets belong to this build) |
 | Sheets | mvp3-blind.csv: 8 rows; mvp3-proactive.csv: 23 rows; mvp3-planning.csv: 7 rows; mvp3-world.csv: 59 rows |
 | Blind double annotation | 8 of 30 cases (27%): counterfactual 1, planning 2, proactive 3, silence 2 |
 | Cohen's kappa | pending: no one has filled the sheets yet |

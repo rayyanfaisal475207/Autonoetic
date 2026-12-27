@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | World | `dev-01` |
-| Built by | generator 0.3.0 (MVP 2 renderer 0.1.0) at git `81a4417cac2473fcd05eaf291e6e9506a3190e68` |
-| `mvp2/manifest.json` SHA-256 | `3b5b21d20a03…` (the sheets belong to this build: rebuild and regenerate if it changes) |
+| Built by | generator 0.3.0 (MVP 2 renderer 0.1.0) at git `3cd034aadce36f843c0837f849b31c21fe2d2231` |
+| `mvp2/manifest.json` SHA-256 | `d839bd88c85e…` (the sheets belong to this build: rebuild and regenerate if it changes) |
 | Sheets | mvp2-cases.csv: 21 rows; mvp2-injection.csv: 16 rows; mvp2-threads.csv: 25 rows; mvp2-drive.csv: 14 rows; mvp2-meetings.csv: 32 rows; mvp2-identity.csv: 15 rows; mvp2-relations.csv: 11 rows; mvp2-conflicts.csv: 12 rows; mvp2-ds2-spans.csv: 17 rows; mvp2-ds2-messages.csv: 8 rows |
 | Samples | identity 15 of 60 pairs, relations 11 of 50 (20%, every reason and predicate represented); email extraction gold 17 of 84 spans |
 

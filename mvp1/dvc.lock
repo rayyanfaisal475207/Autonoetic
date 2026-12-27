@@ -11,8 +11,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-01/audit
@@ -47,7 +47,7 @@ stages:
       nfiles: 1
     - path: datasets/worlds/dev-01/manifest.json
       hash: md5
-      md5: 207dd0eddb6300df38237520a89c466c
+      md5: cf237dc30a0d2de7607078007340d551
       size: 19098
     - path: datasets/worlds/dev-01/persona.yaml
       hash: md5
@@ -78,13 +78,13 @@ stages:
     deps:
     - path: datasets/worlds/dev-02/spec
       hash: md5
-      md5: 3f74d0ab401429bec23ada339866abeb.dir
-      size: 158484
+      md5: 88be1d7c2dc48def2bab313cdd592388.dir
+      size: 158759
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-02/audit
@@ -119,7 +119,7 @@ stages:
       nfiles: 1
     - path: datasets/worlds/dev-02/manifest.json
       hash: md5
-      md5: d0eaef225e0068f6113c1ce73da702eb
+      md5: a6b749656ebb5e330a22b2fed0dd43f9
       size: 18812
     - path: datasets/worlds/dev-02/persona.yaml
       hash: md5
@@ -155,8 +155,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-01/audit
@@ -191,7 +191,7 @@ stages:
       nfiles: 1
     - path: datasets/worlds/val-01/manifest.json
       hash: md5
-      md5: 4c0ced0cca5030bbbe829877c3048304
+      md5: c1f800bf21e146c6475734aab585021e
       size: 18305
     - path: datasets/worlds/val-01/persona.yaml
       hash: md5
@@ -228,8 +228,8 @@ stages:
       nfiles: 20
     - path: datasets/worlds/dev-02/spec
       hash: md5
-      md5: 3f74d0ab401429bec23ada339866abeb.dir
-      size: 158484
+      md5: 88be1d7c2dc48def2bab313cdd592388.dir
+      size: 158759
       nfiles: 20
     - path: datasets/worlds/val-01/spec
       hash: md5
@@ -238,8 +238,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/ds3/layout-hard
@@ -258,8 +258,8 @@ stages:
       nfiles: 41
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/ds3/rpwc
@@ -278,8 +278,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-01/drive
@@ -299,7 +299,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/dev-01/mvp2
       hash: md5
-      md5: 6cf54bb3cf6e61b2cbb59e598a19f7c5.dir
+      md5: d5d044e7eccdaec692a4be00fa4d0283.dir
       size: 461233
       nfiles: 104
   world-google@dev-02:
@@ -308,13 +308,13 @@ stages:
     deps:
     - path: datasets/worlds/dev-02/spec
       hash: md5
-      md5: 3f74d0ab401429bec23ada339866abeb.dir
-      size: 158484
+      md5: 88be1d7c2dc48def2bab313cdd592388.dir
+      size: 158759
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-02/drive
@@ -334,7 +334,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/dev-02/mvp2
       hash: md5
-      md5: ed9b0fa910f429b65b33bdbac4f96166.dir
+      md5: 9b409deb98b21708c2cb3455110cdd9b.dir
       size: 484092
       nfiles: 111
   world-google@val-01:
@@ -348,8 +348,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-01/drive
@@ -369,7 +369,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-01/mvp2
       hash: md5
-      md5: 996de1c700c862c82e360d2682fee634.dir
+      md5: 6f4405425df0591d31c48cb2ce2cdaee.dir
       size: 458258
       nfiles: 109
   world@dev-03:
@@ -383,8 +383,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-03/audit
@@ -419,7 +419,7 @@ stages:
       nfiles: 1
     - path: datasets/worlds/dev-03/manifest.json
       hash: md5
-      md5: 300aaa3584582f0da43261b6bffce7a6
+      md5: f603a145c61dcda954138b353ba69fe5
       size: 19003
     - path: datasets/worlds/dev-03/persona.yaml
       hash: md5
@@ -455,8 +455,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-03/drive
@@ -476,7 +476,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/dev-03/mvp2
       hash: md5
-      md5: 80d1405418fc24c38ec3447f31634731.dir
+      md5: 7a773172b635a9388740f34e1fead00e.dir
       size: 564252
       nfiles: 120
   world@val-02:
@@ -490,8 +490,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-02/audit
@@ -526,7 +526,7 @@ stages:
       nfiles: 1
     - path: datasets/worlds/val-02/manifest.json
       hash: md5
-      md5: f958b4e9e36ebc302b5fc62ee50390fe
+      md5: d05d14dfa636774b8aa61bc04ec816f7
       size: 18324
     - path: datasets/worlds/val-02/persona.yaml
       hash: md5
@@ -562,8 +562,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-02/drive
@@ -583,7 +583,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-02/mvp2
       hash: md5
-      md5: 7c6934d268e58975931e766d7b91fe95.dir
+      md5: a3288cc9ea0e05ac6e75e5647c84dc1d.dir
       size: 564739
       nfiles: 120
   gold-sizes:
@@ -600,7 +600,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/dev-01/mvp2
       hash: md5
-      md5: 6cf54bb3cf6e61b2cbb59e598a19f7c5.dir
+      md5: d5d044e7eccdaec692a4be00fa4d0283.dir
       size: 461233
       nfiles: 104
     - path: datasets/worlds/dev-02/meetings
@@ -610,7 +610,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/dev-02/mvp2
       hash: md5
-      md5: ed9b0fa910f429b65b33bdbac4f96166.dir
+      md5: 9b409deb98b21708c2cb3455110cdd9b.dir
       size: 484092
       nfiles: 111
     - path: datasets/worlds/dev-03/meetings
@@ -620,7 +620,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/dev-03/mvp2
       hash: md5
-      md5: 80d1405418fc24c38ec3447f31634731.dir
+      md5: 7a773172b635a9388740f34e1fead00e.dir
       size: 564252
       nfiles: 120
     - path: datasets/worlds/val-01/meetings
@@ -630,7 +630,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-01/mvp2
       hash: md5
-      md5: 996de1c700c862c82e360d2682fee634.dir
+      md5: 6f4405425df0591d31c48cb2ce2cdaee.dir
       size: 458258
       nfiles: 109
     - path: datasets/worlds/val-02/meetings
@@ -640,7 +640,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-02/mvp2
       hash: md5
-      md5: 7c6934d268e58975931e766d7b91fe95.dir
+      md5: a3288cc9ea0e05ac6e75e5647c84dc1d.dir
       size: 564739
       nfiles: 120
     - path: datasets/worlds/val-03/meetings
@@ -650,7 +650,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-03/mvp2
       hash: md5
-      md5: eb50904bd65dfd296a0914b7759198a4.dir
+      md5: 908b62ed233c0e25939cf3f7a6ea05b2.dir
       size: 554297
       nfiles: 120
     - path: datasets/worlds/val-04/meetings
@@ -660,18 +660,18 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-04/mvp2
       hash: md5
-      md5: 09736f551fffceb59be28fed14b76ced.dir
+      md5: fd7a4611297f9717a6279f276e066697.dir
       size: 556211
       nfiles: 120
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/audit/gold-sizes.md
       hash: md5
-      md5: 677749c93360afece8f1520b4a96d5b2
+      md5: 9e614b4820a54c125cfb992bb5c5d16b
       size: 4416
   world@val-03:
     cmd: uv run --package autonoetic-worldgen python -m autonoetic_worldgen 
@@ -684,8 +684,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-03/audit
@@ -720,7 +720,7 @@ stages:
       nfiles: 1
     - path: datasets/worlds/val-03/manifest.json
       hash: md5
-      md5: 0299fbc05e4399e2519d6bdec99ea8d8
+      md5: 097fdf43ed23acfd82b6bd1878625256
       size: 18847
     - path: datasets/worlds/val-03/persona.yaml
       hash: md5
@@ -756,8 +756,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-04/audit
@@ -792,7 +792,7 @@ stages:
       nfiles: 1
     - path: datasets/worlds/val-04/manifest.json
       hash: md5
-      md5: fa245c5f794e4d8513ed5add57b8bfef
+      md5: e9252b1758bae3b1a9af34a001de467b
       size: 18347
     - path: datasets/worlds/val-04/persona.yaml
       hash: md5
@@ -828,8 +828,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-03/drive
@@ -849,7 +849,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-03/mvp2
       hash: md5
-      md5: eb50904bd65dfd296a0914b7759198a4.dir
+      md5: 908b62ed233c0e25939cf3f7a6ea05b2.dir
       size: 554297
       nfiles: 120
   world-google@val-04:
@@ -863,8 +863,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-04/drive
@@ -884,7 +884,7 @@ stages:
       nfiles: 25
     - path: datasets/worlds/val-04/mvp2
       hash: md5
-      md5: 09736f551fffceb59be28fed14b76ced.dir
+      md5: fd7a4611297f9717a6279f276e066697.dir
       size: 556211
       nfiles: 120
   world-mvp3@dev-01:
@@ -898,8 +898,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-01/contacts
@@ -914,8 +914,8 @@ stages:
       nfiles: 16
     - path: datasets/worlds/dev-01/mvp3
       hash: md5
-      md5: b1352f6d8aaec5e9d102abc53a62a165.dir
-      size: 353808
+      md5: 4d72b29861d557911e0bffe4a876e4f6.dir
+      size: 353810
       nfiles: 10
     - path: datasets/worlds/dev-01/tasks
       hash: md5
@@ -928,13 +928,13 @@ stages:
     deps:
     - path: datasets/worlds/dev-02/spec
       hash: md5
-      md5: 3f74d0ab401429bec23ada339866abeb.dir
-      size: 158484
+      md5: 88be1d7c2dc48def2bab313cdd592388.dir
+      size: 158759
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-02/contacts
@@ -949,8 +949,8 @@ stages:
       nfiles: 16
     - path: datasets/worlds/dev-02/mvp3
       hash: md5
-      md5: 3ac96eecc2ca7e4cd47b28cf9649cea0.dir
-      size: 290638
+      md5: 0306a3b8b845bbad6e63a691106b81e2.dir
+      size: 290639
       nfiles: 10
     - path: datasets/worlds/dev-02/tasks
       hash: md5
@@ -968,8 +968,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-01/contacts
@@ -984,7 +984,7 @@ stages:
       nfiles: 16
     - path: datasets/worlds/val-01/mvp3
       hash: md5
-      md5: 33347bef05e7feb3493822e27bcf9ddd.dir
+      md5: 9d92aed4d4b3e8a955d51fd70a12a1e0.dir
       size: 329519
       nfiles: 10
     - path: datasets/worlds/val-01/tasks
@@ -1003,8 +1003,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/dev-03/contacts
@@ -1019,8 +1019,8 @@ stages:
       nfiles: 16
     - path: datasets/worlds/dev-03/mvp3
       hash: md5
-      md5: 246e632917ad22e28a4e8957b434f93b.dir
-      size: 319223
+      md5: 0f54cfa001a3d9b0f7882f213caf40bd.dir
+      size: 319224
       nfiles: 10
     - path: datasets/worlds/dev-03/tasks
       hash: md5
@@ -1038,8 +1038,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-02/contacts
@@ -1054,8 +1054,8 @@ stages:
       nfiles: 16
     - path: datasets/worlds/val-02/mvp3
       hash: md5
-      md5: 9d247a27062eb08e2491026f6e1cfb53.dir
-      size: 324592
+      md5: 4d04b8e17c643c0dfd5d260a311368db.dir
+      size: 324594
       nfiles: 10
     - path: datasets/worlds/val-02/tasks
       hash: md5
@@ -1073,8 +1073,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-03/contacts
@@ -1089,7 +1089,7 @@ stages:
       nfiles: 16
     - path: datasets/worlds/val-03/mvp3
       hash: md5
-      md5: 93983fb69967b17349dee3045c64feb1.dir
+      md5: 64f15c766a55a4abb439bf5186892ca9.dir
       size: 298327
       nfiles: 10
     - path: datasets/worlds/val-03/tasks
@@ -1108,8 +1108,8 @@ stages:
       nfiles: 20
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
     outs:
     - path: datasets/worlds/val-04/contacts
@@ -1124,7 +1124,7 @@ stages:
       nfiles: 16
     - path: datasets/worlds/val-04/mvp3
       hash: md5
-      md5: f9c590b159d9ef506f6c8451aaf69e49.dir
+      md5: fe5cdd3f5d37e163e8ded1295cf61a96.dir
       size: 307864
       nfiles: 10
     - path: datasets/worlds/val-04/tasks
@@ -1158,7 +1158,7 @@ stages:
       nfiles: 50
     - path: datasets/worlds/dev-01/mvp2
       hash: md5
-      md5: 6cf54bb3cf6e61b2cbb59e598a19f7c5.dir
+      md5: d5d044e7eccdaec692a4be00fa4d0283.dir
       size: 461233
       nfiles: 104
     - path: datasets/worlds/dev-01/spec
@@ -1183,13 +1183,13 @@ stages:
       nfiles: 50
     - path: datasets/worlds/dev-02/mvp2
       hash: md5
-      md5: ed9b0fa910f429b65b33bdbac4f96166.dir
+      md5: 9b409deb98b21708c2cb3455110cdd9b.dir
       size: 484092
       nfiles: 111
     - path: datasets/worlds/dev-02/spec
       hash: md5
-      md5: 3f74d0ab401429bec23ada339866abeb.dir
-      size: 158484
+      md5: 88be1d7c2dc48def2bab313cdd592388.dir
+      size: 158759
       nfiles: 20
     - path: datasets/worlds/dev-02/transcripts
       hash: md5
@@ -1208,7 +1208,7 @@ stages:
       nfiles: 50
     - path: datasets/worlds/dev-03/mvp2
       hash: md5
-      md5: 80d1405418fc24c38ec3447f31634731.dir
+      md5: 7a773172b635a9388740f34e1fead00e.dir
       size: 564252
       nfiles: 120
     - path: datasets/worlds/dev-03/spec
@@ -1233,7 +1233,7 @@ stages:
       nfiles: 50
     - path: datasets/worlds/val-01/mvp2
       hash: md5
-      md5: 996de1c700c862c82e360d2682fee634.dir
+      md5: 6f4405425df0591d31c48cb2ce2cdaee.dir
       size: 458258
       nfiles: 109
     - path: datasets/worlds/val-01/spec
@@ -1258,7 +1258,7 @@ stages:
       nfiles: 50
     - path: datasets/worlds/val-02/mvp2
       hash: md5
-      md5: 7c6934d268e58975931e766d7b91fe95.dir
+      md5: a3288cc9ea0e05ac6e75e5647c84dc1d.dir
       size: 564739
       nfiles: 120
     - path: datasets/worlds/val-02/spec
@@ -1283,7 +1283,7 @@ stages:
       nfiles: 50
     - path: datasets/worlds/val-03/mvp2
       hash: md5
-      md5: eb50904bd65dfd296a0914b7759198a4.dir
+      md5: 908b62ed233c0e25939cf3f7a6ea05b2.dir
       size: 554297
       nfiles: 120
     - path: datasets/worlds/val-03/spec
@@ -1308,7 +1308,7 @@ stages:
       nfiles: 50
     - path: datasets/worlds/val-04/mvp2
       hash: md5
-      md5: 09736f551fffceb59be28fed14b76ced.dir
+      md5: fd7a4611297f9717a6279f276e066697.dir
       size: 556211
       nfiles: 120
     - path: datasets/worlds/val-04/spec
@@ -1323,6 +1323,6 @@ stages:
       nfiles: 31
     - path: tools/world-generator/autonoetic_worldgen
       hash: md5
-      md5: 8a58ddd5b347e316eb813710393f16a3.dir
-      size: 742190
+      md5: 8917fa6f93ee1ab9cad150d14de28e96.dir
+      size: 745136
       nfiles: 39
