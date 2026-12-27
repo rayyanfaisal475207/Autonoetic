@@ -21,9 +21,10 @@ The score is used only after every gate passes, and below 0.50 the state is upda
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
+from autonoetic_contracts.notifications import GATE_ORDER, DeliveryGate
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -158,3 +159,169 @@ def first_failure(
         if gate == "budget" and not _budget(session, need, d):
             return gate
     return None
+
+
+# --- v1: the Delivery Policy's gates (MVP3 M3-11; REQ-4.15-07) -------------------------------
+#
+# The same checks as v0, split and named as the SRS names them, in this order:
+#
+# * AUTH: suggestions are not off, product consent is active, and every cited item is usable
+#   for the ``proactive`` purpose now (a disputed or earlier value cited as history needs only
+#   its source to be usable); Need Detector v1's SOURCE_NOT_PERMITTED pre-filter counts too;
+# * FRESH: nothing cited is past its ``stale_after``, the subject or owner is resolved, and the
+#   need is still ahead;
+# * CONFLICT: no fact it rests on is disputed (a ``contradiction_detected`` need is about the
+#   disagreement itself, so its own conflict does not stop it);
+# * UNRESOLVED: the target is still open (not done, cancelled or awaiting the user's decision);
+# * NOT_DUPLICATE: the same state was not shown in the last 24 h, nor accepted;
+# * NOT_BLOCKED: the user has not blocked the topic ("Don't suggest this") and no snooze holds
+#   it (the card, an item it cites, its topic or its need type);
+# * BUDGET: at most one card per signed-in session and ten per day; Minimal mode shows only what
+#   is due within 24 h;
+# * REVALIDATE_AT_DELIVERY, for scheduled items only (a ``schedule_at`` decision or a snoozed
+#   item re-entering timing, when it comes due): the need still holds in the state it was
+#   scheduled in, and everything it cited is still usable.
+#
+# The first failure decides and is recorded with the candidate; no score overrides a gate.
+
+V1_GATES: tuple[DeliveryGate, ...] = GATE_ORDER
+UNSCHEDULED_GATES: tuple[DeliveryGate, ...] = tuple(
+    g for g in GATE_ORDER if g is not DeliveryGate.REVALIDATE_AT_DELIVERY
+)
+# The v1 gate as the API's ``reason`` (v0's names, and two new ones).
+REASON_OF_GATE: dict[DeliveryGate, str] = {
+    DeliveryGate.AUTH: "authorization",
+    DeliveryGate.FRESH: "freshness",
+    DeliveryGate.CONFLICT: "conflict",
+    DeliveryGate.UNRESOLVED: "unresolved",
+    DeliveryGate.NOT_DUPLICATE: "duplicate",
+    DeliveryGate.NOT_BLOCKED: "blocked",
+    DeliveryGate.BUDGET: "budget",
+    DeliveryGate.REVALIDATE_AT_DELIVERY: "changed",
+}
+# A v0 gate and the v1 gate that took over its check (for revalidating a shown card).
+V1_OF_V0: dict[Gate, DeliveryGate] = {
+    "authorization": DeliveryGate.AUTH,
+    "freshness": DeliveryGate.FRESH,
+    "conflict": DeliveryGate.CONFLICT,
+    "unresolved": DeliveryGate.UNRESOLVED,
+}
+
+
+@dataclass(frozen=True)
+class GateFacts:
+    """What the v1 gates decide on, gathered first (:func:`gate_facts`) so the decision itself
+    is pure and table-testable (TC-4.15-02)."""
+
+    mode_off: bool = False
+    consent: bool = True
+    evidence_eligible: bool = True
+    stale: bool = False
+    entity_resolved: bool = True
+    due_passed: bool = False
+    conflict: bool = False
+    open: bool = True
+    shown_same_state: bool = False
+    blocked: bool = False
+    snoozed: bool = False
+    budget_left: bool = True
+    scheduled: bool = False  # a scheduled or re-entered item, now coming due
+    as_scheduled: bool = True  # its need and evidence still hold as they were scheduled
+
+
+def _fails(gate: DeliveryGate, f: GateFacts) -> bool:
+    if gate is DeliveryGate.AUTH:
+        return f.mode_off or not f.consent or not f.evidence_eligible
+    if gate is DeliveryGate.FRESH:
+        return f.stale or not f.entity_resolved or f.due_passed
+    if gate is DeliveryGate.CONFLICT:
+        return f.conflict
+    if gate is DeliveryGate.UNRESOLVED:
+        return not f.open
+    if gate is DeliveryGate.NOT_DUPLICATE:
+        return f.shown_same_state
+    if gate is DeliveryGate.NOT_BLOCKED:
+        return f.blocked or f.snoozed
+    if gate is DeliveryGate.BUDGET:
+        return not f.budget_left
+    return f.scheduled and not f.as_scheduled  # REVALIDATE_AT_DELIVERY
+
+
+def first_failure_v1(
+    facts: GateFacts, gates: tuple[DeliveryGate, ...] = V1_GATES
+) -> DeliveryGate | None:
+    """The first v1 gate the facts fail, in ``gates``' order (always the SRS order)."""
+    for gate in GATE_ORDER:
+        if gate in gates and _fails(gate, facts):
+            return gate
+    return None
+
+
+@dataclass(frozen=True)
+class Scheduled:
+    """A scheduled or re-entered item coming due: the state it was scheduled in and what it
+    cited then."""
+
+    state_hash: str
+    evidence: tuple[tuple[str, UUID], ...] = ()
+
+
+def gate_facts(
+    session: Session,
+    need: Need,
+    d: Delivery,
+    *,
+    permitted: bool = True,
+    history_refs: frozenset[tuple[str, UUID]] = frozenset(),
+    scheduled: Scheduled | None = None,
+    gates: tuple[DeliveryGate, ...] = V1_GATES,
+) -> GateFacts:
+    """The facts the ``gates`` read, from the user's records now (under their tenant).
+    ``permitted``: Need Detector v1's source pre-filter passed; ``history_refs``: cited items
+    that are earlier or disputed values, which need only their source to be usable."""
+    current = [(e.kind, e.ref) for e in need.evidence if (e.kind, e.ref) not in history_refs]
+    facts: dict[str, Any] = {
+        "stale": need.stale,
+        "entity_resolved": need.entity_resolved,
+        "due_passed": need.due_at <= d.now,
+        "conflict": need.conflict,
+        "open": need.open,
+    }
+    if DeliveryGate.AUTH in gates:
+        facts["mode_off"] = d.mode == "off"
+        facts["consent"] = bool(session.execute(text("SELECT product_consent_active()")).scalar())
+        facts["evidence_eligible"] = (
+            permitted
+            and eligible(session, current, d.now)
+            and eligible(session, sorted(history_refs, key=str), d.now, include_history=True)
+        )
+    if DeliveryGate.NOT_DUPLICATE in gates or DeliveryGate.NOT_BLOCKED in gates:
+        earlier = session.scalars(
+            select(Suggestion).where(Suggestion.topic_key == need.topic_key)
+        ).all()
+        facts["blocked"] = any(s.status == "dismissed" for s in earlier)
+        facts["snoozed"] = any(
+            s.status == "snoozed" and s.snoozed_until is not None and s.snoozed_until > d.now
+            for s in earlier
+        ) or snoozed(
+            session,
+            topic_key=need.topic_key,
+            need_type=need.rule,
+            item_ids=sorted({str(e.source_item_id) for e in need.evidence if e.source_item_id}),
+            now=d.now,
+        )
+        facts["shown_same_state"] = any(
+            s.state_hash == need.state_hash
+            and s.status not in ("snoozed", "dismissed")
+            and (s.status == "accepted" or d.now - s.delivered_at < SAME_TOPIC)
+            for s in earlier
+        )
+    if DeliveryGate.BUDGET in gates:
+        facts["budget_left"] = _budget(session, need, d)
+    if scheduled is not None and DeliveryGate.REVALIDATE_AT_DELIVERY in gates:
+        still = scheduled.state_hash == need.state_hash
+        facts["scheduled"] = True
+        facts["as_scheduled"] = still and eligible(
+            session, scheduled.evidence, d.now, include_history=True
+        )
+    return GateFacts(**facts)

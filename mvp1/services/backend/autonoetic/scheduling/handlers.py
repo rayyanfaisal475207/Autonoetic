@@ -29,6 +29,7 @@ from autonoetic.goals.checkpoints import goal_checkins
 from autonoetic.scheduling.jobs import prune_runs
 from autonoetic.scheduling.registry import JobContext, JobHandler, JobRegistry
 from autonoetic.suggestions.detector import V0, Detection
+from autonoetic.suggestions.generator import GeneratorVersion
 from autonoetic.timing.config import TimingVersion
 
 DEFAULT_KEEP_DAYS = 30
@@ -58,7 +59,9 @@ def detect_needs(detection: Detection) -> JobHandler:
     return handler
 
 
-def reenter_snoozed(detection: Detection, timing: TimingVersion) -> JobHandler:
+def reenter_snoozed(
+    detection: Detection, timing: TimingVersion, generator: GeneratorVersion = "v0"
+) -> JobHandler:
     """Snoozes that ended: their items re-enter the timing stage, gated again (MVP3 M3-12).
     Nothing while the timing stage is v0 (the next pass gates them again, as in MVP 1).
     Idempotent: each snooze re-enters once (``timing_decisions.reentry_key``)."""
@@ -72,20 +75,26 @@ def reenter_snoozed(detection: Detection, timing: TimingVersion) -> JobHandler:
 
         now = ctx.clock.now()
         with tenant_transaction(ctx.engine, ctx.user_id) as session:
-            outcome = reenter(session, user_id=ctx.user_id, now=now, detection=detection)
+            outcome = reenter(
+                session, user_id=ctx.user_id, now=now, detection=detection, generator=generator
+            )
             follow_up(session, user_id=ctx.user_id, now=now)  # the next snooze end, exactly
         return outcome
 
     return handler
 
 
-def default_registry(detection: Detection = V0, timing: TimingVersion = "v0") -> JobRegistry:
+def default_registry(
+    detection: Detection = V0,
+    timing: TimingVersion = "v0",
+    generator: GeneratorVersion = "v0",
+) -> JobRegistry:
     """Every handler the maintenance worker runs. Later modules add theirs here."""
     registry = JobRegistry()
     registry.register("job_runs_prune", prune_job_runs)
     registry.register("need_detection", detect_needs(detection))
     registry.register("goal_checkins", goal_checkins)
-    registry.register("snooze_reentry", reenter_snoozed(detection, timing))
+    registry.register("snooze_reentry", reenter_snoozed(detection, timing, generator))
     registry.register(behaviour_jobs.NIGHTLY, behaviour_jobs.run)
     registry.register(behaviour_jobs.REFRESH, behaviour_jobs.run)
     return registry

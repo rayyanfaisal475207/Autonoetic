@@ -18,6 +18,7 @@ from autonoetic.policy.context import AuthContext
 from autonoetic.policy.enforcer import PolicyEnforcer
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.suggestions.detector import Detection
+from autonoetic.suggestions.generator import GeneratorVersion
 from autonoetic.timing.config import TimingVersion
 
 
@@ -63,6 +64,14 @@ def get_timing(settings: SettingsDep) -> TimingVersion:
 
 
 TimingDep = Annotated[TimingVersion, Depends(get_timing)]
+
+
+def get_generator(settings: SettingsDep) -> GeneratorVersion:
+    """The suggestion generator in use (AUTONOETIC_SUGGESTION_GENERATOR)."""
+    return settings.suggestion_generator
+
+
+GeneratorDep = Annotated[GeneratorVersion, Depends(get_generator)]
 
 
 def set_session_cookie(response: Response, settings: Settings, token: str) -> None:
