@@ -8,6 +8,7 @@ from autonoetic.config import Settings
 from autonoetic.connectors.gmail.policy import GmailPolicy
 from autonoetic.connectors.sdk.crypto import Keyring, KeyringError
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
+from autonoetic.contacts.service import ContactsRuntime
 from autonoetic.drive.service import DriveRuntime
 from autonoetic.gmail.service import GmailRuntime
 from autonoetic.tasks.service import TasksRuntime
@@ -60,6 +61,23 @@ def tasks_runtime_from(settings: Settings, http: httpx.Client | None = None) -> 
         oauth=google_oauth_from(settings),
         http=http or httpx.Client(timeout=settings.provider_timeout_s),
         api_base=settings.google_tasks_api_base,
+    )
+
+
+def contacts_runtime_from(
+    settings: Settings, http: httpx.Client | None = None
+) -> ContactsRuntime | None:
+    """The worker's Google Contacts runtime (same OAuth client and token as Calendar), or None
+    when Google isn't configured."""
+    if not settings.google_client_id:
+        return None
+    if settings.token_keys is None or not settings.token_keys.get_secret_value():
+        return None
+    return ContactsRuntime(
+        keyring=keyring_from(settings),
+        oauth=google_oauth_from(settings),
+        http=http or httpx.Client(timeout=settings.provider_timeout_s),
+        api_base=settings.google_people_api_base,
     )
 
 

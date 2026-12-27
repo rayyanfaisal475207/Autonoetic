@@ -59,6 +59,7 @@ from autonoetic.clock import system_clock
 from autonoetic.config import Settings, get_settings
 from autonoetic.connectors.config import (
     calendar_runtime_from,
+    contacts_runtime_from,
     drive_runtime_from,
     gmail_runtime_from,
     tasks_runtime_from,
@@ -133,6 +134,7 @@ def worker_deps() -> WorkerDeps:
         drive=drive_runtime_from(settings),
         gmail=gmail_runtime_from(settings),
         tasks=tasks_runtime_from(settings),
+        contacts=contacts_runtime_from(settings),
         push=PushConfig.from_settings(settings),
         gateway=build_gateway(settings, clock=system_clock, engine=engine),
         injection_scan=settings.injection_scan,
