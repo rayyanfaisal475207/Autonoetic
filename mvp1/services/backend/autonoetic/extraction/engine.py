@@ -25,7 +25,7 @@ from autonoetic.extraction.commitments import (
 )
 from autonoetic.extraction.draft import DraftEntity, DraftExtraction, DraftExtractionV2
 from autonoetic.extraction.emails import add_stated_emails
-from autonoetic.extraction.exclusions import drop_excluded
+from autonoetic.extraction.exclusions import drop_excluded, drop_task_and_person_values
 from autonoetic.extraction.names import reanchor_dates, reanchor_names
 from autonoetic.extraction.prompt import (
     GLEAN_REQUEST,
@@ -327,6 +327,8 @@ def finish_batch(
         draft = drop_repeated_values(draft, batch)
     if "exclusions" in steps:
         draft = drop_excluded(draft, batch, title=document.title)
+    if "values" in steps:
+        draft = drop_task_and_person_values(draft)
     if "roles" in steps:
         draft = add_role_claims(draft, batch, title=document.title)
     if "status" in steps:

@@ -7,7 +7,12 @@ from autonoetic_contracts.extraction import Predicate
 
 from autonoetic.extraction.draft import DraftClaim, DraftExtraction
 from autonoetic.extraction.engine import ExtractionInput, finish_batch
-from autonoetic.extraction.exclusions import drop_excluded, excluded, only_a_date
+from autonoetic.extraction.exclusions import (
+    drop_excluded,
+    drop_task_and_person_values,
+    excluded,
+    only_a_date,
+)
 from autonoetic.extraction.names import reanchor_dates, reanchor_names
 from autonoetic.extraction.roles import add_role_claims
 from autonoetic.extraction.spans import drop_repeated_values, extend_values, whole_value
@@ -671,3 +676,42 @@ def test_a_date_is_not_a_status_and_a_todos_detail_is_not_a_claim() -> None:
     )
     kept = drop_excluded(draft, [_chunk(note)])
     assert [c.value for c in kept.claims] == ["Lab 4"]
+
+
+def test_a_task_or_a_sentence_about_a_person_is_not_a_topic() -> None:
+    """M3-21 step "values": a word claim that restates a commitment, or a topic opening with a
+    person's name and going on, is dropped; a topic that is only a name is kept for roles."""
+    draft = DraftExtraction.model_validate(
+        {
+            "document_kind": "official",
+            "entities": [_person("e2", "Dr. Ada Lee"), _person("e3", "Oskar Brandt"), COURSE],
+            "claims": [
+                _claim(
+                    "topic_of", "Polish the kiln shelves", "- Polish the kiln shelves."
+                ).model_dump(),
+                _claim(
+                    "topic_of", "Ada Lee will glaze the samples", "Ada will glaze."
+                ).model_dump(),
+                _claim(
+                    "topic_of", "Oskar will fire the kiln", "Oskar will fire the kiln"
+                ).model_dump(),
+                _claim("topic_of", "Oskar Brandt", "Contact: Oskar Brandt").model_dump(),
+                _claim("topic_of", "three glaze tests", "three glaze tests").model_dump(),
+                _claim("project_status", "Polish the kiln shelves", "x").model_dump(),
+            ],
+            "commitments": [
+                {
+                    "description": "Polish the kiln shelves.",
+                    "chunk": "C1",
+                    "quote": "Polish the kiln shelves",
+                    "confidence": 0.9,
+                    "owner_confidence": 0.5,
+                }
+            ],
+        }
+    )
+    kept = drop_task_and_person_values(draft)
+    assert [c.value for c in kept.claims] == ["Oskar Brandt", "three glaze tests"]
+    # No commitment and no person: nothing to drop, the same draft back.
+    plain = _draft(COURSE, claims=[_claim("topic_of", "Oskar will fire", "q").model_dump()])
+    assert drop_task_and_person_values(plain) is plain
