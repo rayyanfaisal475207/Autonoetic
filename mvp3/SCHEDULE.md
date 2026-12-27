@@ -53,14 +53,14 @@ A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a sl
 
 | Wave | Module | Starts when merged | Notes |
 |---|---|---|---|
-| 2 | M3-02 Google Tasks | M3-00 | edits `mock-providers`, so it never runs beside M3-03 or M3-04 |
+| 2 | M3-02 Google Tasks | M3-00 | **merged** 2026-12-27 (migration 0043; staging proof listed, not run); edits `mock-providers`, so it never runs beside M3-03 or M3-04 |
 | 2 | M3-05 Goals, milestones, checkpoints | M3-00 | critical path; **merged** (`fb48781`, migration 0040) |
 | 2 | M3-10 Need Detector v1 | M3-00 | critical path; **merged** (`fb48781`, migration 0039) |
 | 2 | M3-12 Timing Engine | M3-00, M3-01 | **merged** 2026-12-26 (migration 0041; v0 stays the default; PROPOSED values in `config/proactive/timing-v1.yaml` wait for the team) |
 | 2 | M3-07 Behaviour observation | M3-00, M3-01 | **merged** 2026-12-27 (migration 0042, `/observations` routes, forbidden-label lint) |
 | 2 | M3-20 Evaluation harness | M3-00, M3-19 | **merged** 2026-12-27 (condition D and three ablations, seven scorers, TC-SAFE-02, evaluator-only tiles, nightly `mvp3` job). For the team: E14 rubric, E18 headline, E20 duplicate target, and timing cases p04, p08, p13 where product and gold disagree |
-| 3 | M3-06 Planning engine | M3-05 | critical path |
-| 3 | M3-11 Generator, ranker, gates | M3-10 | |
+| 3 | M3-06 Planning engine | M3-05 | critical path; **merged** 2026-12-27 (pure `planning/`, no migration; scored in E22) |
+| 3 | M3-11 Generator, ranker, gates | M3-10 | **merged** 2026-12-27 (migration 0044; v0 stays the default; scored in E19) |
 | 3 | M3-15 Feedback handlers | M3-01, M3-12 | |
 | 4 | M3-08 Planning Agent | M3-06 | critical path |
 | 4 | M3-09 Drift and goal needs | M3-01, M3-06, M3-10 | |
@@ -72,6 +72,23 @@ A module starts when its hard dependencies are merged (WORK_PLAN §4.1) and a sl
 | 7 | M3-26 Proactivity Readiness | every other module | the gate |
 
 M3-00 and M3-01 merged on 2026-12-26, and M3-05 and M3-10 started the same day (ports 15442 and 15443). As slots free, the order is M3-12, M3-07, M3-02, then M3-20 once M3-19 merges, then M3-03 and M3-04. M3-02, M3-03 and M3-04 all edit `mock-providers`, so they run one after another.
+
+## 4a. Open for the team (collected 2026-12-27)
+
+None of these blocks a landing; each module ships its value marked PROPOSED, and the team confirms or changes it.
+
+| Module | To confirm |
+|---|---|
+| M3-05 | Deleting a goal's only source document deletes the goal (M3-17 should warn first); goals never complete automatically; editing a completion condition takes the goal out of planning until confirmed; the hourly check-in job and the seven onboarding questions |
+| M3-07 | Suppress keeps an observation visible but unused, delete leaves a liftable rule; Gmail, uploads and the extension are not read in v1; calendar events count only toward calendar load; only the newest Drive version counts; the PROPOSED windows and thresholds |
+| M3-12 | Lead times, the daily interruption budget and confidence bands in `config/proactive/timing-v1.yaml`; "Suggest now" recorded as `in_app_only` with `SUGGEST_NOW` (agreed) |
+| M3-06 | The 15-minute start grid, the 90-day lookahead, the observation ratio clamp 0.5–2.0, the 25 % slack threshold for deadline risk, the three plan strategies and their weights, the reason wording (`config/planning/planning-v1.yaml`) |
+| M3-11 | Action-safety and duplicate-risk values and the per-type template weights (`config/proactive/suggestions-v1.yaml`); a snooze counts under NOT_BLOCKED; `contradiction_detected` is exempt from CONFLICT; an insufficient evidence package caps the band |
+| M3-02 | The 5-minute cursor overlap; 400 and 410 both treated as cursor-invalid (the staging proof records which Google sends); task text searchable but not extracted; a provider deletion cancels the task but leaves a verified milestone done; polling every 15 minutes, reconciled hourly; note and title lengths cut to 300 and 200 |
+| M3-20 | The E14 rubric `e14-rubric-v1`; the E18 headline as the mean F1 over the four delivery decisions; the E20 duplicate target 0 |
+| Gold or product | Timing cases p04, p08, p13 where the Timing Engine and the gold disagree (M3-20); E19 date wording, where the gold wants "27 March" and the product says "tomorrow" (M3-11); the planning gold's maximum shortfall ignores the 15-minute buffer, fixed in the generator on 2026-12-27 (M3-06) |
+| M3-19 | The human audit and kappa, then the `datasets-mvp3-v0.1.0` tag and `dvc push`; how OTH-24's 150–300 case range reads (MVP 3 has 210 cases, all three MVPs 567) |
+| Safety | The email injection detector misses one planted instruction in VAL-04 (INJ-V04-PHN); fix with general rules checked on DEV only |
 
 ## 4. Decisions in force
 
@@ -101,3 +118,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-26 | M3-19 landed (PR #92, 14 checks green). VAL-04 found a gap in the email injection detector, recorded as an open safety finding. M3-20 can start once a slot frees. |
 | 2026-12-26 | M3-12 landed (PR #95, 11 checks green): Timing Engine v1 behind `AUTONOETIC_TIMING_ENGINE`, quiet hours hold across DST (3,000-case property test), snooze re-entry through the scheduler. Wave 2 left: M3-07, M3-02, M3-20, then M3-03 and M3-04. |
 | 2026-12-27 | M3-07 (PR #98) and M3-20 (PR #97) landed together; their API changes merged and the client regenerated. Wave 2 left: M3-02, then M3-03 and M3-04 (one after another, all edit `mock-providers`). |
+| 2026-12-27 | M3-02 (PR #102), M3-06 (PR #100) and M3-11 (PR #101) land together; M3-11's migration renumbered to 0044 on M3-02's 0043, and the MVP 3 run replays one product system with suggestions, timing and planning. The team's open points collected in §4a. |
