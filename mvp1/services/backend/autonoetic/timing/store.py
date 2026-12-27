@@ -4,6 +4,8 @@
   quiet hours and critical opt-in (``user_profiles``), the IANA zone, busy Calendar blocks, and
   the interruptions already delivered (the daily budget).
 * :func:`record` writes one ``TimingDecision`` v1 under the pass's run.
+* :func:`deferrals` reads the timing feedback statistics (M3-15, ``timing_feedback_stats``):
+  :func:`context` passes them on only when ``receptiveness.enabled`` is on (MVP 4).
 
 Both run in the caller's tenant transaction.
 """
@@ -14,17 +16,18 @@ from uuid import UUID
 from autonoetic_contracts.notifications import NotificationMode
 from autonoetic_contracts.proactive import TimingDecision as TimingRecord
 from autonoetic_contracts.proactive import TimingKind
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import CalendarEvent, TimingDecision, User, UserProfile
 from autonoetic.runs.config import register
-from autonoetic.timing.config import TimingConfig
+from autonoetic.timing.config import TimingConfig, default_config
 from autonoetic.timing.engine import TimingContext
 from autonoetic.timing.windows import Busy, QuietHours
 
 BUSY_LOOKAHEAD = timedelta(days=15)  # covers every need type's horizon (needs-v1, 14 days)
 BUDGET_LOOKBACK = timedelta(days=2)  # covers the user's local day in any zone
+FEEDBACK_WINDOW = timedelta(days=28)  # main plan: outcome rates over 28 days
 
 
 def _mode(raw: str | None) -> NotificationMode:
@@ -70,10 +73,27 @@ def interruptions(session: Session, now: datetime) -> list[datetime]:
     )
 
 
-def context(session: Session, user_id: UUID, now: datetime) -> TimingContext:
+def deferrals(session: Session, now: datetime) -> dict[tuple[str, int], int]:
+    """Per (need type, local three-hour bin): the suggestions snoozed or put off in the weeks
+    of the last :data:`FEEDBACK_WINDOW` (the typed feedback's timing statistics)."""
+    since = (now - FEEDBACK_WINDOW).date()
+    rows = session.execute(
+        text(
+            "SELECT rule, hour_bin, sum(snoozed + not_now) FROM timing_feedback_stats"
+            " WHERE week >= :w - 6 GROUP BY rule, hour_bin"
+        ),
+        {"w": since},
+    )
+    return {(rule, int(bin_)): int(n) for rule, bin_, n in rows}
+
+
+def context(
+    session: Session, user_id: UUID, now: datetime, config: TimingConfig | None = None
+) -> TimingContext:
     profile = session.get(UserProfile, user_id)
     user = session.get(User, user_id)
     timezone = user.timezone if user else "UTC"
+    receptive = (config or default_config()).receptiveness_enabled
     return TimingContext(
         now=now,
         timezone=timezone,
@@ -82,6 +102,7 @@ def context(session: Session, user_id: UUID, now: datetime) -> TimingContext:
         critical_opt_in=bool(profile and profile.critical_opt_in),
         busy=Busy.of(busy_blocks(session, now, now + BUSY_LOOKAHEAD)),
         interruptions=interruptions(session, now),
+        deferrals=deferrals(session, now) if receptive else {},
     )
 
 

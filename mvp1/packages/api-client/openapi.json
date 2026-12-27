@@ -5460,7 +5460,9 @@
               "partial",
               "not_convincing",
               "accept",
+              "reject",
               "snooze",
+              "not_now",
               "dismiss"
             ],
             "title": "Feedback Type",
@@ -11483,6 +11485,7 @@
             "enum": [
               "shown",
               "accepted",
+              "rejected",
               "snoozed",
               "dismissed",
               "withdrawn",

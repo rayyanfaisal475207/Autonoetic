@@ -911,6 +911,9 @@ def evidence_of(session: Session, suggestion_id: UUID) -> list[SuggestionEvidenc
     )
 
 
+NOT_NOW = timedelta(hours=3)  # PROPOSED (M3-15): "not now" puts a card off for one timing bin
+
+
 class SuggestionClosedError(Exception):
     """The card was withdrawn or expired; it can't be accepted, snoozed or dismissed."""
 
@@ -924,16 +927,21 @@ def record_outcome(
     snooze_hours: int | None = None,
     reason: str | None = None,
 ) -> dict[str, object]:
-    """accept, snooze (default 24 h) or dismiss ("Don't suggest this": the topic is blocked).
-    Dismissing because there are too many suggestions also switches to Minimal mode."""
+    """accept, reject (not useful: closed, the topic stays open), snooze (default 24 h), not
+    now (put off for :data:`NOT_NOW`, then back through the timing stage like a snooze) or
+    dismiss ("Don't suggest this": the topic is blocked). Dismissing because there are too many
+    suggestions also switches to Minimal mode."""
     if s.status in ("withdrawn", "expired"):
         raise SuggestionClosedError(str(s.id))
     result: dict[str, object] = {}
     if outcome == "accept":
         _set_status(session, s, "accepted", now)
-    elif outcome == "snooze":
-        s.snoozed_until = now + timedelta(hours=snooze_hours or 24)
-        _set_status(session, s, "snoozed", now)
+    elif outcome == "reject":
+        _set_status(session, s, "rejected", now, reason)
+    elif outcome in ("snooze", "not_now"):
+        wait = timedelta(hours=snooze_hours or 24) if outcome == "snooze" else NOT_NOW
+        s.snoozed_until = now + wait
+        _set_status(session, s, "snoozed", now, "not_now" if outcome == "not_now" else None)
         result["snoozed_until"] = s.snoozed_until.isoformat()
     else:
         _set_status(session, s, "dismissed", now, reason)

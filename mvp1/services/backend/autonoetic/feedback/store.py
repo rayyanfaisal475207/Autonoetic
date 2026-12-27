@@ -20,15 +20,25 @@ Only citation ratings move weights: ``relevant``/``not_relevant`` on a cited ite
 "retrieved evidence item within an answer"); a relevance rating of a whole answer is stored only.
 Convincing ratings of an answer or a suggestion count in ``explanation_trust`` only
 (:func:`record_trust`), never in a weight; they are rebuilt and compared with the rest.
-Suggestion outcomes count in ``suggestion_acceptance`` (:func:`record_acceptance`, the acceptance
-statistics of REQ-4.17-06), rebuilt and compared the same way. An undone rating (0037) counts as
-never given on both paths (:func:`undo_rating`).
+Suggestion outcomes are typed by what they are about (MVP3 M3-15, REQ-4.17-03), and each kind
+updates only its own aggregate:
+
+* accept or reject (``accept``, ``reject``, ``dismiss``) → ``suggestion_acceptance``
+  (:func:`record_acceptance`, the acceptance statistics of REQ-4.17-06);
+* timing (``snooze``, ``not_now``) → ``timing_feedback_stats`` (:func:`record_timing`), the
+  Timing Engine's receptiveness records, per need type, week and local three-hour bin;
+* every outcome of a suggestion about a goal → ``plan_suggestion_counts`` (:func:`record_plan`),
+  per goal and day, which drift reads (REQ-4.13-14, :func:`plan_deferrals`).
+
+None of them changes a fact, a need label or a retrieval weight. All three are rebuilt and
+compared nightly with the weights and trust. An undone rating (0037) counts as never given on
+both paths (:func:`undo_rating`).
 """
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -40,7 +50,10 @@ from autonoetic.db.models import FeedbackEvent
 from autonoetic.feedback.model import (
     ACCEPTANCE,
     EXPLANATION_TYPES,
+    OUTCOMES,
+    PLAN,
     RELEVANCE,
+    TIMING,
     TRUST,
     CitedItem,
     Diff,
@@ -49,12 +62,17 @@ from autonoetic.feedback.model import (
     Signature,
     acceptance_rate,
     apply_outcome,
+    apply_plan,
     apply_relevance,
+    apply_suggestion_outcome,
+    apply_timing,
     apply_trust,
     assign_signature,
     beta,
     compare,
+    hour_bin,
     item_key,
+    plan_kind,
     same_row,
     set_relevance,
     set_trust,
@@ -110,6 +128,9 @@ def embedder_questions(embedder: Embedder) -> EmbedQuestions:
 RELEVANCE_PARTS = ("signatures", "examples", "weights")
 TRUST_PARTS = ("trust",)
 ACCEPTANCE_PARTS = ("acceptance",)
+TIMING_PARTS = ("timing",)
+PLAN_PARTS = ("plan",)
+ALL_PARTS = RELEVANCE_PARTS + TRUST_PARTS + ACCEPTANCE_PARTS + TIMING_PARTS + PLAN_PARTS
 
 
 def load_state(
@@ -117,7 +138,7 @@ def load_state(
     user_id: UUID,
     *,
     examples_for: Sequence[UUID] | None = None,
-    parts: Sequence[str] = RELEVANCE_PARTS + TRUST_PARTS + ACCEPTANCE_PARTS,
+    parts: Sequence[str] = ALL_PARTS,
 ) -> FeedbackState:
     """The stored rows of ``parts``; examples only for ``examples_for`` when given (all
     otherwise). A part not read stays empty, so :func:`save` leaves its table alone."""
@@ -161,14 +182,32 @@ def load_state(
         ):
             state.trust[(kind, week)] = (yes, partial, no)
     if "acceptance" in parts:
-        for rule, week, accepted, snoozed, dismissed in session.execute(
+        for rule, week, accepted, rejected, dismissed in session.execute(
             text(
-                "SELECT rule, week, accepted, snoozed, dismissed FROM suggestion_acceptance"
+                "SELECT rule, week, accepted, rejected, dismissed FROM suggestion_acceptance"
                 " WHERE user_id = :u"
             ),
             {"u": user_id},
         ):
-            state.acceptance[(rule, week)] = (accepted, snoozed, dismissed)
+            state.acceptance[(rule, week)] = (accepted, rejected, dismissed)
+    if "timing" in parts:
+        for rule, week, bin_, snoozed, not_now in session.execute(
+            text(
+                "SELECT rule, week, hour_bin, snoozed, not_now FROM timing_feedback_stats"
+                " WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.timing[(rule, week, bin_)] = (snoozed, not_now)
+    if "plan" in parts:
+        for goal, day, *counts in session.execute(
+            text(
+                "SELECT goal_id, day, accepted, rejected, dismissed, deferred"
+                " FROM plan_suggestion_counts WHERE user_id = :u"
+            ),
+            {"u": user_id},
+        ):
+            state.plan[(goal, day)] = tuple(counts)
     return state
 
 
@@ -188,6 +227,57 @@ def save(
     w_up, w_del = _changed(before.weights, after.weights)
     t_up, t_del = _changed(before.trust, after.trust)
     a_up, a_del = _changed(before.acceptance, after.acceptance)
+    tm_up, tm_del = _changed(before.timing, after.timing)
+    p_up, p_del = _changed(before.plan, after.plan)
+    for rule, week, bin_ in tm_del:
+        session.execute(
+            text(
+                "DELETE FROM timing_feedback_stats WHERE user_id = :u AND rule = :r AND week = :w"
+                " AND hour_bin = :b"
+            ),
+            {"u": user_id, "r": rule, "w": week, "b": bin_},
+        )
+    for rule, week, bin_ in tm_up:
+        snoozed, not_now = after.timing[(rule, week, bin_)]
+        session.execute(
+            text(
+                "INSERT INTO timing_feedback_stats (user_id, rule, week, hour_bin, snoozed,"
+                " not_now, updated_at) VALUES (:u, :r, :w, :b, :s, :n, :t)"
+                " ON CONFLICT (user_id, rule, week, hour_bin) DO UPDATE SET"
+                " snoozed = EXCLUDED.snoozed, not_now = EXCLUDED.not_now,"
+                " updated_at = EXCLUDED.updated_at"
+            ),
+            {"u": user_id, "r": rule, "w": week, "b": bin_, "s": snoozed, "n": not_now, "t": now},
+        )
+    for goal, day in p_del:
+        session.execute(
+            text(
+                "DELETE FROM plan_suggestion_counts WHERE user_id = :u AND goal_id = :g"
+                " AND day = :d"
+            ),
+            {"u": user_id, "g": goal, "d": day},
+        )
+    for goal, day in p_up:
+        accepted, rejected, dismissed, deferred = after.plan[(goal, day)]
+        session.execute(
+            text(
+                "INSERT INTO plan_suggestion_counts (user_id, goal_id, day, accepted, rejected,"
+                " dismissed, deferred, updated_at) VALUES (:u, :g, :d, :a, :r, :x, :f, :t)"
+                " ON CONFLICT (user_id, goal_id, day) DO UPDATE SET accepted = EXCLUDED.accepted,"
+                " rejected = EXCLUDED.rejected, dismissed = EXCLUDED.dismissed,"
+                " deferred = EXCLUDED.deferred, updated_at = EXCLUDED.updated_at"
+            ),
+            {
+                "u": user_id,
+                "g": goal,
+                "d": day,
+                "a": accepted,
+                "r": rejected,
+                "x": dismissed,
+                "f": deferred,
+                "t": now,
+            },
+        )
     for rule, week in a_del:
         session.execute(
             text(
@@ -196,13 +286,13 @@ def save(
             {"u": user_id, "r": rule, "w": week},
         )
     for rule, week in a_up:
-        accepted, snoozed, dismissed = after.acceptance[(rule, week)]
+        accepted, rejected, dismissed = after.acceptance[(rule, week)]
         session.execute(
             text(
-                "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed,"
-                " dismissed, updated_at) VALUES (:u, :r, :w, :a, :s, :d, :t)"
+                "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, rejected,"
+                " dismissed, updated_at) VALUES (:u, :r, :w, :a, :j, :d, :t)"
                 " ON CONFLICT (user_id, rule, week) DO UPDATE SET accepted = EXCLUDED.accepted,"
-                " snoozed = EXCLUDED.snoozed, dismissed = EXCLUDED.dismissed,"
+                " rejected = EXCLUDED.rejected, dismissed = EXCLUDED.dismissed,"
                 " updated_at = EXCLUDED.updated_at"
             ),
             {
@@ -210,7 +300,7 @@ def save(
                 "r": rule,
                 "w": week,
                 "a": accepted,
-                "s": snoozed,
+                "j": rejected,
                 "d": dismissed,
                 "t": now,
             },
@@ -301,7 +391,22 @@ def save(
             ),
             {"u": user_id, "s": sid, "c": scope, "k": key, "p": pos, "n": neg, "t": now},
         )
-    changed = (sig_up, sig_del, ex_up, ex_del, w_up, w_del, t_up, t_del, a_up, a_del)
+    changed = (
+        sig_up,
+        sig_del,
+        ex_up,
+        ex_del,
+        w_up,
+        w_del,
+        t_up,
+        t_del,
+        a_up,
+        a_del,
+        tm_up,
+        tm_del,
+        p_up,
+        p_del,
+    )
     return sum(map(len, changed))
 
 
@@ -397,6 +502,7 @@ class Rating:
     id: UUID
     label: str
     given_at: datetime
+    timezone: str | None = None  # the user's zone when it was given (timing feedback)
 
 
 def ratings_of(
@@ -410,7 +516,8 @@ def ratings_of(
     applied (call in the user's tenant transaction, under :func:`lock_feedback`)."""
     rows = session.execute(
         text(
-            "SELECT e.id, e.feedback_type, e.created_at FROM feedback_events e"
+            "SELECT e.id, e.feedback_type, e.created_at, e.payload->>'timezone'"
+            " FROM feedback_events e"
             " WHERE e.target_type = :k AND e.target_id = :i"
             " AND e.citation_ref IS NOT DISTINCT FROM CAST(:r AS uuid)"
             " AND e.feedback_type = ANY(:types)"
@@ -420,7 +527,7 @@ def ratings_of(
         ),
         {"k": target_type, "i": target_id, "r": citation_ref, "types": list(labels)},
     ).all()
-    return [Rating(i, label, at) for i, label, at in rows]
+    return [Rating(i, label, at, zone) for i, label, at, zone in rows]
 
 
 def _latest_relevance(session: Session, answer_id: UUID, ref: UUID) -> str | None:
@@ -518,9 +625,10 @@ def record_acceptance(
     outcome: str,
     now: datetime,
 ) -> bool:
-    """Count one suggestion outcome in the acceptance statistics (before the event is stored,
-    in the same transaction). Measurement only: never a weight, trust or a suggestion's state.
-    False when it changes nothing (the same outcome again)."""
+    """Count one accept or reject outcome (``accept``, ``reject``, ``dismiss``) in the
+    acceptance statistics (before the event is stored, in the same transaction). Measurement
+    only: never a weight, trust, a timing statistic or a suggestion's state. False when it
+    changes nothing (the same outcome again)."""
     lock_feedback(session, user_id)
     before = load_state(session, user_id, parts=ACCEPTANCE_PARTS)
     previous = _standing(ratings_of(session, "suggestion", suggestion_id, None, list(ACCEPTANCE)))
@@ -538,11 +646,11 @@ def acceptance_summary(session: Session, user_id: UUID) -> dict[str, dict[str, A
     out: dict[str, dict[str, Any]] = {}
     for rule in sorted({r for r, _ in state.acceptance}):
         weeks = sorted((w, c) for (r, w), c in state.acceptance.items() if r == rule)
-        accepted, snoozed, dismissed = (sum(c[i] for _, c in weeks) for i in range(3))
+        accepted, rejected, dismissed = (sum(c[i] for _, c in weeks) for i in range(3))
         out[rule] = {
-            "rate": round(acceptance_rate(accepted, snoozed, dismissed), 6),
+            "rate": round(acceptance_rate(accepted, rejected, dismissed), 6),
             "accepted": accepted,
-            "snoozed": snoozed,
+            "rejected": rejected,
             "dismissed": dismissed,
             "weeks": [
                 {"week": w.isoformat(), "rate": round(acceptance_rate(*c), 6), "outcomes": sum(c)}
@@ -550,6 +658,112 @@ def acceptance_summary(session: Session, user_id: UUID) -> dict[str, dict[str, A
             ],
         }
     return out
+
+
+# --- timing statistics and plan-suggestion counts (MVP3 M3-15) ----------------------------------
+
+
+def user_timezone(session: Session, user_id: UUID) -> str:
+    """The user's IANA zone, for the local hour bin of timing feedback."""
+    zone = session.scalar(text("SELECT timezone FROM users WHERE id = :u"), {"u": user_id})
+    return str(zone) if zone else "UTC"
+
+
+def _timing_standing(rated: Sequence[Rating], timezone: str) -> tuple[str, tuple[date, int]] | None:
+    return standing(
+        (r.label, (week_of(r.given_at), hour_bin(r.given_at, r.timezone or timezone)))
+        for r in rated
+    )
+
+
+def record_timing(
+    session: Session,
+    user_id: UUID,
+    *,
+    suggestion_id: UUID,
+    rule: str,
+    label: str,
+    timezone: str,
+    now: datetime,
+) -> bool:
+    """Count timing feedback (``snooze``, ``not_now``) in the Timing Engine's statistics
+    (before the event is stored, in the same transaction), in the local hour bin of
+    ``timezone``. Only ``timing_feedback_stats`` changes: never the acceptance statistics, a
+    need label, fact truth or a weight. False when it changes nothing (the same again)."""
+    lock_feedback(session, user_id)
+    before = load_state(session, user_id, parts=TIMING_PARTS)
+    previous = _timing_standing(
+        ratings_of(session, "suggestion", suggestion_id, None, list(TIMING)), timezone
+    )
+    if previous is not None:
+        before.deferrals[suggestion_id] = previous
+    after = before.copy()
+    changed = apply_timing(after, suggestion_id, rule, label, week_of(now), hour_bin(now, timezone))
+    save(session, user_id, before, after, now)
+    return changed
+
+
+PLAN_GOALS_SQL = (
+    # The goals a suggestion is about: its need's subjects, a goal itself or a milestone's goal.
+    # Goals that no longer exist are left out, so a deleted goal keeps no count.
+    "SELECT DISTINCT s.id, g.id FROM suggestions s"
+    " JOIN suggestion_candidates c ON c.id = s.candidate_id"
+    " JOIN need_predictions n ON n.id = c.need_id"
+    " CROSS JOIN LATERAL jsonb_array_elements(n.subject_refs) r"
+    " LEFT JOIN milestones m ON r->>'kind' = 'milestone' AND m.id::text = r->>'id'"
+    " JOIN goals g ON g.id::text = CASE WHEN r->>'kind' = 'goal' THEN r->>'id'"
+    " ELSE m.goal_id::text END"
+    " WHERE s.id = ANY(:ids) AND r->>'kind' IN ('goal', 'milestone')"
+)
+
+
+def plan_goals(session: Session, suggestion_ids: Sequence[UUID]) -> dict[UUID, tuple[UUID, ...]]:
+    """The goals each suggestion is about (a plan suggestion has at least one), sorted."""
+    if not suggestion_ids:
+        return {}
+    found: dict[UUID, list[UUID]] = {}
+    for suggestion, goal in session.execute(text(PLAN_GOALS_SQL), {"ids": list(suggestion_ids)}):
+        found.setdefault(suggestion, []).append(goal)
+    return {s: tuple(sorted(g, key=str)) for s, g in found.items()}
+
+
+def _plan_standing(rated: Sequence[Rating]) -> tuple[str, date] | None:
+    return standing((plan_kind(r.label), r.given_at.astimezone(UTC).date()) for r in rated)
+
+
+def record_plan(
+    session: Session, user_id: UUID, *, suggestion_id: UUID, label: str, now: datetime
+) -> bool:
+    """Count a suggestion's outcome for the goals it is about (before the event is stored, in
+    the same transaction): the plan-suggestion counts drift reads (REQ-4.13-14). A suggestion
+    about no goal changes nothing. Only ``plan_suggestion_counts`` changes."""
+    goals = plan_goals(session, [suggestion_id]).get(suggestion_id, ())
+    if not goals:
+        return False
+    lock_feedback(session, user_id)
+    before = load_state(session, user_id, parts=PLAN_PARTS)
+    previous = _plan_standing(ratings_of(session, "suggestion", suggestion_id, None, list(PLAN)))
+    if previous is not None:
+        before.plan_outcomes[suggestion_id] = (previous[0], previous[1], goals)
+    after = before.copy()
+    changed = apply_plan(after, suggestion_id, goals, label, now.astimezone(UTC).date())
+    save(session, user_id, before, after, now)
+    return changed
+
+
+def plan_deferrals(session: Session, goal_ids: Sequence[UUID], since: date) -> dict[UUID, int]:
+    """Drift's input (REQ-4.13-14): per goal, the plan suggestions snoozed, put off or
+    dismissed on or after ``since`` (a UTC day)."""
+    if not goal_ids:
+        return {}
+    rows = session.execute(
+        text(
+            "SELECT goal_id, sum(deferred + dismissed) FROM plan_suggestion_counts"
+            " WHERE goal_id = ANY(:g) AND day >= :d GROUP BY goal_id"
+        ),
+        {"g": list(goal_ids), "d": since},
+    )
+    return {goal: int(n) for goal, n in rows}
 
 
 # --- undo ---------------------------------------------------------------------------------------
@@ -677,6 +891,7 @@ class LoggedRating:
     label: str
     given_at: datetime
     rule: str | None  # a suggestion's rule, for its outcomes
+    timezone: str | None  # the user's zone when timing feedback was given
 
 
 def _events(session: Session) -> list[LoggedRating]:
@@ -685,7 +900,8 @@ def _events(session: Session) -> list[LoggedRating]:
     rows = session.execute(
         text(
             "SELECT e.id, e.target_type, e.target_id, e.citation_ref, e.feedback_type,"
-            " e.created_at, s.rule FROM feedback_events e LEFT JOIN suggestions s"
+            " e.created_at, s.rule, e.payload->>'timezone'"
+            " FROM feedback_events e LEFT JOIN suggestions s"
             " ON e.target_type = 'suggestion' AND s.id = e.target_id"
             " WHERE (e.target_type = 'citation' AND e.feedback_type = ANY(:r))"
             " OR (e.target_type = ANY(:e) AND e.feedback_type = ANY(:t))"
@@ -695,7 +911,7 @@ def _events(session: Session) -> list[LoggedRating]:
             "r": list(RELEVANCE),
             "e": list(EXPLANATION_TYPES),
             "t": list(TRUST),
-            "a": list(ACCEPTANCE),
+            "a": sorted(OUTCOMES),
         },
     ).all()
     return [LoggedRating(*row) for row in rows]
@@ -717,6 +933,10 @@ def replay(session: Session, user_id: UUID, embed_questions: EmbedQuestions) -> 
     question to a signature, as it did when it was given."""
     events = _events(session)
     undone = _undone(session)
+    timezone = user_timezone(session, user_id)
+    goals = plan_goals(
+        session, list(dict.fromkeys(e.target_id for e in events if e.label in OUTCOMES))
+    )
     rated = [
         (e.target_id, e.citation_ref)
         for e in events
@@ -727,9 +947,17 @@ def replay(session: Session, user_id: UUID, embed_questions: EmbedQuestions) -> 
     embeddings = embed_questions(questions) if questions else {}
     state = FeedbackState()
     for e in events:
-        if e.label in ACCEPTANCE:
-            if e.rule is not None:
-                apply_outcome(state, e.target_id, e.rule, e.label, week_of(e.given_at))
+        if e.label in OUTCOMES:
+            if e.rule is not None:  # a suggestion that still exists
+                apply_suggestion_outcome(
+                    state,
+                    e.target_id,
+                    e.rule,
+                    goals.get(e.target_id, ()),
+                    e.label,
+                    e.given_at,
+                    e.timezone or timezone,
+                )
             continue
         if e.target_type != "citation":
             if e.id not in undone:

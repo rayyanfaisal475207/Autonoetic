@@ -67,6 +67,8 @@ export function statusText(s: Pick<Suggestion, "status" | "status_reason">): {
   switch (s.status) {
     case "accepted":
       return { text: "Acted on", tone: "good" };
+    case "rejected":
+      return { text: "Not useful", tone: "neutral" };
     case "snoozed":
       return { text: "Not now", tone: "neutral" };
     case "dismissed":

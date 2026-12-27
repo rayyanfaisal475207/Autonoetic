@@ -1,8 +1,8 @@
 """Suggestion API (MVP1 10; generator v1, MVP3 M3-11): the session's card, "Suggest now",
 "Fewer suggestions" and history. Every card carries its Why, built from its stored score
 components and the top evidence per component (REQ-4.10-04), and, when generator v1 kept a
-runner-up, its Why-not (REQ-4.10-05). Outcomes (accept, snooze, dismiss) and trust ("Was this
-convincing?") are typed feedback: ``POST /api/v1/feedback`` with ``target_type:
+runner-up, its Why-not (REQ-4.10-05). Outcomes (accept, reject, snooze, not now, dismiss) and
+trust ("Was this convincing?") are typed feedback: ``POST /api/v1/feedback`` with ``target_type:
 "suggestion"``."""
 
 from datetime import datetime
@@ -129,7 +129,7 @@ class SuggestionOut(BaseModel):
     why_now: str
     action_label: str | None
     action_href: str | None
-    status: Literal["shown", "accepted", "snoozed", "dismissed", "withdrawn", "expired"]
+    status: Literal["shown", "accepted", "rejected", "snoozed", "dismissed", "withdrawn", "expired"]
     status_reason: str | None
     score: float
     components: dict[str, float]

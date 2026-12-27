@@ -53,6 +53,8 @@ WEIGHTS = {
 }
 SILENT_BELOW = 0.50
 SAME_TOPIC = timedelta(hours=24)
+# A card the user accepted or rejected is never shown again for the same state (M3-15).
+ANSWERED = frozenset({"accepted", "rejected"})
 PER_SESSION = 1
 PER_DAY = 10  # the insight feed's daily maximum (spec §8.5)
 MINIMAL_WITHIN = timedelta(hours=24)
@@ -117,7 +119,7 @@ def _duplicate(session: Session, need: Need, d: Delivery) -> bool:
                 return False
             continue  # the snooze is over: it may be shown again
         if s.state_hash == need.state_hash and (
-            s.status == "accepted" or d.now - s.delivered_at < SAME_TOPIC
+            s.status in ANSWERED or d.now - s.delivered_at < SAME_TOPIC
         ):
             return False
     return True
@@ -313,7 +315,7 @@ def gate_facts(
         facts["shown_same_state"] = any(
             s.state_hash == need.state_hash
             and s.status not in ("snoozed", "dismissed")
-            and (s.status == "accepted" or d.now - s.delivered_at < SAME_TOPIC)
+            and (s.status in ANSWERED or d.now - s.delivered_at < SAME_TOPIC)
             for s in earlier
         )
     if DeliveryGate.BUDGET in gates:

@@ -4387,7 +4387,7 @@ export interface components {
              * Feedback Type
              * @enum {string}
              */
-            feedback_type: "correct" | "confirm" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "snooze" | "dismiss";
+            feedback_type: "correct" | "confirm" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "reject" | "snooze" | "not_now" | "dismiss";
             /** Note */
             note?: string | null;
             /** Reason */
@@ -6530,7 +6530,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "shown" | "accepted" | "snoozed" | "dismissed" | "withdrawn" | "expired";
+            status: "shown" | "accepted" | "rejected" | "snoozed" | "dismissed" | "withdrawn" | "expired";
             /** Status Reason */
             status_reason: string | null;
             /** Title */

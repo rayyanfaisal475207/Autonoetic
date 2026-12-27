@@ -13,8 +13,8 @@ PERF-11; TC-4.17-04, TC-4.17-05).
   and finds and repairs a tampered row (TC-4.17-05).
 * "Not convincing" leaves signatures and weights exactly as they were and counts in the trust
   aggregate per explanation type (QA case 3; REQ-4.17-09).
-* Suggestion outcomes count in the acceptance statistics per rule, which the nightly rebuild
-  recomputes and compares like the weights and trust, and repairs (TC-4.17-05).
+* Suggestion outcomes (accept or reject) count in the acceptance statistics per rule, which the
+  nightly rebuild recomputes and compares like the weights and trust, and repairs (TC-4.17-05).
 * Deleting the conversation rebuilds the rest: no example question or rating of it is left.
 * A relevance or convincing rating can be undone within ten minutes: the superseded rating (or
   none) counts again, the weights or trust move back, a repeat is idempotent, and the rebuild
@@ -705,7 +705,7 @@ def acceptance(pipe: Pipeline, tenant: Tenant) -> list[tuple[Any, ...]]:
         tuple(r)
         for r in owner_rows(
             pipe.db,
-            "SELECT rule, accepted, snoozed, dismissed FROM suggestion_acceptance"
+            "SELECT rule, accepted, rejected, dismissed FROM suggestion_acceptance"
             " WHERE user_id = :u ORDER BY rule, week",
             u=tenant.user_id,
         )
@@ -717,7 +717,8 @@ def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
 ) -> None:
     """REQ-4.17-06 / TC-4.17-05: acceptance statistics are rebuilt from the feedback events
     nightly and compared with the live rows, like the weights and trust; drift is repaired.
-    Outcomes never move a weight or trust (REQ-4.17-03)."""
+    Outcomes never move a weight or trust, and a snooze is timing feedback, never an outcome
+    of acceptance (REQ-4.17-03, MVP3 M3-15)."""
     prep = [card(pipe, tenant, "meeting_prep_due") for _ in range(3)]
     due = card(pipe, tenant, "deadline_at_risk")
 
@@ -731,8 +732,8 @@ def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
     outcome("o-2", prep[1], "snooze")
     outcome("o-3", prep[1], "accept")  # a change of mind: the latest outcome counts
     outcome("o-4", prep[2], "dismiss", reason="not_relevant")
-    outcome("o-5", due, "snooze")
-    outcome("o-6", due, "snooze")  # a repeat changes nothing
+    outcome("o-5", due, "reject", reason="not_relevant")
+    outcome("o-6", due, "reject")  # a repeat changes nothing
     assert acceptance(pipe, tenant) == [
         ("deadline_at_risk", 0, 1, 0),
         ("meeting_prep_due", 2, 0, 1),
@@ -741,6 +742,12 @@ def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
         summary = acceptance_summary(session, tenant.user_id)
     assert summary["meeting_prep_due"]["rate"] == pytest.approx((2 + 1) / (3 + 2))
     assert summary["deadline_at_risk"]["rate"] == pytest.approx(1 / 3)
+    timing = owner_rows(
+        pipe.db,
+        "SELECT rule, snoozed FROM timing_feedback_stats WHERE user_id = :u",
+        u=tenant.user_id,
+    )
+    assert [tuple(r) for r in timing] == [("meeting_prep_due", 1)]  # o-2, in timing only
     assert weights(pipe, tenant) == []
     assert owner_rows(
         pipe.db, "SELECT count(*) FROM explanation_trust WHERE user_id = :u", u=tenant.user_id
@@ -749,11 +756,11 @@ def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
     embed = embedder_questions(pipe.embedder)
     with tenant_transaction(pipe.db.sync, tenant.user_id) as session:
         diff = rebuild_and_compare(session, tenant.user_id, embed, pipe.clock.now(), repair=False)
-    assert diff.mismatches == 0 and diff.checked == 2
+    assert diff.mismatches == 0 and diff.checked == 3  # two acceptance rows, one timing row
 
     reconciler = FeedbackReconciler(pipe.db.sync, pipe.embedder)
     clean = reconciler.reconcile(tenant.user_id, pipe.clock.now())
-    assert clean.drift == 0.0 and clean.checked == 2
+    assert clean.drift == 0.0 and clean.checked == 3
     with pipe.db.owner.begin() as conn:
         conn.exec_driver_sql(
             "UPDATE suggestion_acceptance SET accepted = accepted + 3 WHERE user_id = %(u)s"
@@ -761,7 +768,7 @@ def test_acceptance_statistics_are_counted_and_rebuilt_nightly(
             {"u": tenant.user_id},
         )
         conn.exec_driver_sql(
-            "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed,"
+            "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, rejected,"
             " dismissed, updated_at) VALUES (%(u)s, 'commitment_due', DATE '2026-11-30', 1, 0,"
             " 0, now())",
             {"u": tenant.user_id},

@@ -35,7 +35,7 @@ Rule order (main plan, *Timing Engine (C24)*):
 decided moment: the slot for ``schedule_at``, now otherwise.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
@@ -120,6 +120,10 @@ class TimingContext:
     digest_id: UUID | None = None  # the next email digest, when the user has one (M3-14)
     preferred: Sequence[tuple[datetime, datetime]] = ()  # active preferred_work_window (M3-07)
     receptiveness: Receptiveness | None = None
+    # Timing feedback (M3-15): per (need type, local three-hour bin), how many suggestions the
+    # user snoozed or put off there lately. Read only when receptiveness is enabled (MVP 4),
+    # for the receptiveness adjustment; empty otherwise, and no v1 rule reads it yet.
+    deferrals: Mapping[tuple[str, int], int] = field(default_factory=dict)
 
 
 def level_of(item: TimingItem, ctx: TimingContext, config: TimingConfig) -> DeliveryLevel:

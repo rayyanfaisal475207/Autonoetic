@@ -10,11 +10,19 @@
 | citation (``target_id`` = answer, ``citation_ref`` = item) | ``relevant``, |
 |   | ``not_relevant`` | applied at once: the item's relevance weight for the |
 |   |   | question's signature (MVP2 10, ``autonoetic.feedback``) |
-| suggestion | ``accept``, ``snooze`` (``snooze_hours``, default 24), ``dismiss`` |
-|   | (``reason``; the topic is blocked) | applied at once (MVP1 10); counted in the |
-|   |   | acceptance statistics per rule (MVP2 10) |
+| suggestion | accept or reject: ``accept``, ``reject`` (``reason``; closed as not |
+|   | useful), ``dismiss`` (``reason``; the topic is blocked) | applied at once (MVP1 10); |
+|   |   | counted in the acceptance statistics per rule (MVP2 10) only |
+|   | timing: ``snooze`` (``snooze_hours``, default 24), ``not_now`` (3 hours) | applied |
+|   |   | at once; counted in the Timing Engine's statistics per rule, week and local |
+|   |   | three-hour bin only (MVP3 M3-15); back through the timing stage at the end |
 |   | trust: ``convincing``, ``partial``, ``not_convincing`` | applied at once: the |
 |   |   | suggestions' trust aggregate (MVP2 10) |
+
+**Each type updates only its subsystem** (REQ-4.17-03, MVP3 M3-15). Any outcome of a suggestion
+about a goal (or one of its milestones) also counts in that goal's plan-suggestion counts, which
+drift reads (REQ-4.13-14). No suggestion outcome changes a fact, a need label or a retrieval
+weight.
 
 **Idempotent:** a request with an ``Idempotency-Key`` is replayed by the shared idempotency
 layer (``autonoetic.api.idempotency``, MC1): the same request returns the stored response with
@@ -54,16 +62,19 @@ from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ChatMessage, Fact, FeedbackEvent, MessageCitation, Suggestion
-from autonoetic.feedback.model import TRUST, UNDO_WINDOW
+from autonoetic.feedback.model import ACCEPTANCE, OUTCOMES, TIMING, TRUST, UNDO_WINDOW
 from autonoetic.feedback.store import (
     UNDOABLE,
     RatingSupersededError,
     lock_feedback,
     record_acceptance,
+    record_plan,
     record_relevance,
+    record_timing,
     record_trust,
     trust_summary,
     undo_rating,
+    user_timezone,
 )
 from autonoetic.memory.user_actions import (
     FactDeletedError,
@@ -89,16 +100,18 @@ FeedbackType = Literal[
     "partial",
     "not_convincing",
     "accept",
+    "reject",
     "snooze",
+    "not_now",
     "dismiss",
 ]
 TargetType = Literal["fact", "message", "citation", "suggestion"]
-OUTCOMES = {"accept", "snooze", "dismiss"}
+SNOOZES = {"snooze", "not_now"}  # back through the timing stage when they end
 ALLOWED: dict[str, set[str]] = {
     "fact": {"correct", "confirm", "delete"},
     "message": {"relevant", "not_relevant", "convincing", "partial", "not_convincing"},
     "citation": {"relevant", "not_relevant"},
-    "suggestion": {"accept", "snooze", "dismiss", "convincing", "partial", "not_convincing"},
+    "suggestion": set(OUTCOMES) | {"convincing", "partial", "not_convincing"},
 }
 
 
@@ -110,7 +123,8 @@ class FeedbackIn(BaseModel):
     value: Annotated[str, Field(min_length=1, max_length=500)] | None = None  # for correct
     note: Annotated[str, Field(max_length=300)] | None = None
     expected_row_version: int | None = None  # for correct, confirm: refuse if the fact changed
-    # For dismiss ("Don't suggest this"): why. ``too_many`` also switches to Minimal mode.
+    # For dismiss ("Don't suggest this") and reject: why. ``too_many`` also switches a
+    # dismissal to Minimal mode.
     reason: Literal["not_relevant", "wrong_time", "wrong_facts", "too_many"] | None = None
     snooze_hours: Annotated[int, Field(ge=1, le=168)] | None = None  # for snooze
     client_event_id: Annotated[str, Field(min_length=1, max_length=200)] | None = None
@@ -203,22 +217,35 @@ def _apply(
                 409, ErrorCode.CONFLICT, "this suggestion is no longer available"
             ) from exc
         if (
-            body.feedback_type == "snooze"
+            body.feedback_type in SNOOZES
             and target.snoozed_until is not None
             and request.app.state.settings.timing_engine == "v1"
         ):  # REQ-4.16-05: back to the timing stage when the snooze ends
             reentry.schedule(
                 session, scheduling_config(), user_id=user_id, at=target.snoozed_until, now=now
             )
-        # The acceptance statistics (MVP2 10, REQ-4.17-06): measurement only.
-        record_acceptance(
-            session,
-            user_id,
-            suggestion_id=target.id,
-            rule=target.rule,
-            outcome=body.feedback_type,
-            now=now,
-        )
+        # Each kind of outcome updates only its own aggregate (REQ-4.17-03, M3-15).
+        if body.feedback_type in ACCEPTANCE:  # accept or reject: the acceptance statistics
+            record_acceptance(
+                session,
+                user_id,
+                suggestion_id=target.id,
+                rule=target.rule,
+                outcome=body.feedback_type,
+                now=now,
+            )
+        elif body.feedback_type in TIMING:  # timing: the Timing Engine's statistics
+            record_timing(
+                session,
+                user_id,
+                suggestion_id=target.id,
+                rule=target.rule,
+                label=body.feedback_type,
+                timezone=user_timezone(session, user_id),
+                now=now,
+            )
+        # A suggestion about a goal: that goal's plan-suggestion counts (drift, REQ-4.13-14).
+        record_plan(session, user_id, suggestion_id=target.id, label=body.feedback_type, now=now)
         return "applied", result
     if not isinstance(target, Fact):
         return "pending", {}  # a whole answer's relevance: stored only
@@ -309,6 +336,9 @@ def give_feedback(
             },
             exclude_none=True,
         )
+        if body.target_type == "suggestion" and body.feedback_type in TIMING:
+            # The zone it was binned in, so the nightly rebuild bins it the same way.
+            payload["timezone"] = user_timezone(session, ctx.user_id)
         session.add(
             FeedbackEvent(
                 id=event_id,
