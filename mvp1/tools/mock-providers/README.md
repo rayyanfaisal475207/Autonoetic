@@ -1,6 +1,6 @@
 # autonoetic-mock-providers
 
-Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1, Drive v3 and Tasks v1 endpoints the connectors use, and of the Google Sign-In OpenID Connect identity provider (AU1), with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2, Tasks in MVP3 M3-02). It drives:
+Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1, Drive v3, Tasks v1 and People v1 (Contacts) endpoints the connectors use, and of the Google Sign-In OpenID Connect identity provider (AU1), with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2, Tasks in MVP3 M3-02, People in MVP3 M3-03). It drives:
 
 - the connector SDK contract suite (`services/backend/tests/contract`);
 - connector development before real OAuth credentials exist;
@@ -24,9 +24,11 @@ The world generator (F4) renders this layout for every world. `fixtures/smoke/` 
 <world>/tasks/tasks/<list id>.json            # the list's task resources ({"items": [...]})
 <world>/tasks/changes.jsonl                   # later changes, each with the task's whole `resource` (M3-19)
 <world>/tasks/selection.json                  # the lists the user selects (tests only; the mock ignores it)
+<world>/contacts/connections.json             # People connections.list response ({"connections": [...]})
+<world>/contacts/changes.jsonl                # later changes, each with the person's whole `resource` (M3-19)
 ```
 
-The `gmail/`, `drive/` and `tasks/` folders are optional: a world without them has an empty mailbox, Drive or task lists. Fixture files keep LF line endings on every machine (`.gitattributes`), because the mock Drive derives `md5Checksum` and `size` from their bytes.
+The `gmail/`, `drive/`, `tasks/` and `contacts/` folders are optional: a world without them has an empty mailbox, Drive, task lists or contacts. Fixture files keep LF line endings on every machine (`.gitattributes`), because the mock Drive derives `md5Checksum` and `size` from their bytes.
 
 Timeline changes (moved, cancelled or new events) are applied with `POST /_admin/changes` or `MockState.apply_change`. Event `etag` and `updated` come from a change sequence number, never the wall clock.
 
@@ -103,6 +105,16 @@ ID tokens use the mock's clock (`POST /_admin/clock`), so set it near the backen
 - **Changes.** `TasksState.apply_change` or `POST /_admin/changes` with `{"tasks": {...}}`: a world row (with `resource`, served as it is), or `op` `put` (`list_id`, `task`), `patch` (`list_id`, `task_id`, `fields`; a field set to `null` is removed), `delete` (`deleted: true`), `purge` (gone without a trace, as after Google's retention), `delete_list` and `invalidate_cursors`. A change the mock stamps gets `updated` from the mock clock, always after the task's previous `updated`, and an etag from its content.
 - **Refused cursors.** After `invalidate_cursors` (or `POST /_admin/tasks/invalidate-cursors`), an `updatedMin` older than the mock clock at that moment is refused with 400 `invalid` by default, or 410 after `POST /_admin/tasks/cursor-status` with `{"status": 410}` (`TasksState.set_cursor_status`). Google documents neither; the staging proof records which it sends.
 
+## Google Contacts (People API)
+
+`GET /v1/people/me/connections` (`people.connections.list`), read-only (details in `autonoetic_mock_providers/people.py`).
+
+- **Scopes are checked.** A token without `contacts.readonly` or `contacts` gets 403 `PERMISSION_DENIED` (`ACCESS_TOKEN_SCOPE_INSUFFICIENT`). Errors use the People API's `google.rpc.Status` shape (`status`, `details`).
+- **`personFields` is required, and only those fields are served** (plus `resourceName`, `etag`, `metadata`). The smoke contacts carry phone numbers, addresses, birthdays, notes, photos, relations and URLs, so a reader that asks for more than it may keep is visible in the response and in `query_log`.
+- **Paging and sync tokens.** `pageSize` (1 to 1000, default 100), `pageToken`, `requestSyncToken` (the last page carries `nextSyncToken`) and `syncToken` (only contacts changed since; a deleted one as `{resourceName, etag, metadata: {deleted: true}}`; a full listing leaves deleted contacts out).
+- **Expired sync tokens.** A token older than 7 days, or issued before `PeopleState.invalidate_sync_tokens` (`POST /_admin/people/invalidate-sync-tokens`), answers 400 `FAILED_PRECONDITION` with reason `EXPIRED_SYNC_TOKEN`, as Google does.
+- **Changes.** `PeopleState.apply_change` or `POST /_admin/changes` with `{"contacts": {...}}`: a world row (with `resource`, served as it is), or `op` `put` (`person`), `patch` (`resource_name`, `fields`; a field set to `null` is removed), `delete` and `invalidate_sync_tokens`. A stamped change gets a new `etag` and `updateTime` from the mock clock.
+
 ## Fault injection
 
 `POST /_admin/faults` with a list of `{kind, path, method, times, retry_after_s, delay_s}`. Faults are consumed in the order they were added.
@@ -118,8 +130,8 @@ ID tokens use the mock's clock (`POST /_admin/clock`), so set it near the backen
 | `gone` | 410 `fullSyncRequired` |
 | `timeout` | waits `delay_s`, then answers normally |
 | `malformed_body` | 200 with a non-JSON body |
-| `malformed_item` | an event (or task) without an `id` inside a valid page |
-| `duplicate` | the first event (or task) of the page appears twice |
+| `malformed_item` | an event (or task) without an `id`, or a person without a `resourceName`, inside a valid page |
+| `duplicate` | the first event (or task, or person) of the page appears twice |
 | `invalid_grant` | the token endpoint refuses the grant |
 | `export_too_large` | Drive `files.export`: 403 `exportSizeLimitExceeded` |
 
