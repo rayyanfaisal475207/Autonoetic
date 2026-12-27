@@ -131,29 +131,37 @@ function SourceCard({ source }: { source: Source }) {
         </div>
       </CardHeader>
       <CardContent className="overflow-x-auto p-0">
-        <table className="w-full min-w-[34rem] text-sm">
-          <caption className="sr-only">What {type} may be used for</caption>
-          <thead>
-            <tr className="text-left text-caption text-muted-foreground">
-              <th scope="col" className="py-2 pl-5 font-medium">
-                Purpose
-              </th>
-              <th scope="col" className="py-2 font-medium">
-                Your choice
-              </th>
-              <th scope="col" className="py-2 pr-5 font-medium">
-                Effective now
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {PURPOSES.map((purpose) => (
-              <PermissionRow key={purpose.id} source={source} purpose={purpose} />
-            ))}
-          </tbody>
-        </table>
+        <PermissionTable source={source} caption={`What ${type} may be used for`} />
       </CardContent>
     </Card>
+  );
+}
+
+/** A source's per-purpose permissions (SRS 4.2): the user's choice and what the server decides
+ * is effective now. Also shown for each selected Google Tasks list on Connections. */
+export function PermissionTable({ source, caption }: { source: Source; caption: string }) {
+  return (
+    <table className="w-full min-w-[34rem] text-sm">
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr className="text-left text-caption text-muted-foreground">
+          <th scope="col" className="py-2 pl-5 font-medium">
+            Purpose
+          </th>
+          <th scope="col" className="py-2 font-medium">
+            Your choice
+          </th>
+          <th scope="col" className="py-2 pr-5 font-medium">
+            Effective now
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {PURPOSES.map((purpose) => (
+          <PermissionRow key={purpose.id} source={source} purpose={purpose} />
+        ))}
+      </tbody>
+    </table>
   );
 }
 

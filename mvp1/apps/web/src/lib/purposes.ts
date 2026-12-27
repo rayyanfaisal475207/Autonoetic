@@ -12,6 +12,7 @@ export const PURPOSES: readonly { id: SourcePurpose; label: string; description:
 export const SOURCE_TYPES: Record<string, string> = {
   upload: "Uploaded documents",
   gcal_calendar: "Google Calendar",
+  gtasks_list: "Google Tasks",
 };
 
 const BLOCKED: Record<string, string> = {

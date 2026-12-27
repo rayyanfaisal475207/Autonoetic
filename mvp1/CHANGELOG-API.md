@@ -2,6 +2,30 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-27 — MVP 3 M3-02 Google Tasks (REQ-4.6-01 to -03; REQ-4.2-02 to -04)
+
+Google Tasks is added to the Google connection by incremental consent (`tasks.readonly`), like Gmail and Drive. Only the lists the user selects are read, each as its own `gtasks_list` source with its own cursor and per-purpose permissions (`/sources/{id}/permissions/{purpose}`). A date-only due stays a date; a task Google deletes becomes `cancelled`. `Task` is the contract (1.7.0).
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /connections/google_tasks/start` | `{account_id?}` → `StartOut`: the Google consent URL asking for `tasks.readonly` only. The Google callback refuses a grant without it (`precondition_failed`) and stores the account's task lists. |
+| `GET /connections/google_tasks/lists?account_id=` | `TasksAccountOut`: `granted`, the `consent` text and version, and the `lists` (`TaskListOut`: `list_id`, `title`, `selected`, `gone`, `source_id`, `retained_data`, `open_tasks`, `done_tasks`, `sync`). |
+| `PUT /connections/google_tasks/lists` | `{account_id?, list_ids}` sets the selection; nothing is preselected. A newly selected list gets its source, source consent and schedule, and its first sync starts. A list left out stops being collected; what was read stays usable. 403 before Tasks is granted, 422 for a list Google didn't list, 409 while a list is still being deleted. |
+| `POST /connections/google_tasks/disconnect` | `{account_id?, choice}`: `stop_collection`, `stop_and_exclude` or `stop_and_delete` (every task item through the deletion coordinator). The Google grant is shared, so the token stays. 404 when no list is collected. |
+| `GET /tasks?purpose=&status=&goal_id=&limit=` | Canonical tasks (`Task`) usable for `purpose` (default `planning`): open first, then by due date; at most 100. |
+| `GET /tasks/{task_id}?purpose=` | One task; 404 when it isn't the user's or isn't usable for the purpose. |
+| `PUT /tasks/{task_id}/link` | `{goal_id?, milestone_id?}` ties the task to a goal or milestone (a milestone brings its goal; both null unlinks). A task already done at Google finishes its milestone as `provider_verified` at once. 404 for another user's goal or milestone, 422 for a milestone of another goal. |
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `GET /connections`, the Google callback | `ConnectionOut.tasks` (`TasksOut`: `granted`, `consent`, `lists`). |
+
+Every write accepts `Idempotency-Key`. Unknown or another user's IDs are 404, before the body is checked. Events: `task.changed` (`created`, `completed`, `reopened`, `cancelled`, `due_changed`, `updated`) and `source_item.changed` / `source_item.deleted` with `item_kind: task`.
+
 ## 2026-12-26 — MVP 3 M3-07 behaviour observations (REQ-4.14-01 to -11)
 
 Observations are derived from the user's own activity in the approved sources (calendar, Drive revisions, app sessions; tasks and repositories through their connectors), never from content text, a third party or the browser. Each has its confidence and the three parts it is the product of, its state (`candidate`, `active`, `weakening`, `stale`, `expired`, `user_corrected`) and a neutral, time-bounded sentence from a template. Only an `active`, unsuppressed observation is used for scheduling. `Observation` and `BehaviourFeature` are the contracts (1.7.0).

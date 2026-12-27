@@ -1,0 +1,59 @@
+{
+  "kind": "tasks#tasks",
+  "items": [
+    {
+      "kind": "tasks#task",
+      "id": "c21va2UtcmVwb3J0",
+      "title": "Submit the FYP progress report",
+      "notes": "Send the PDF to the supervisor before the review meeting.",
+      "updated": "2025-12-30T09:10:00.000Z",
+      "position": "00000000000000000000",
+      "status": "needsAction",
+      "due": "2026-01-12T00:00:00.000Z",
+      "links": [],
+      "webViewLink": "https://tasks.google.com/task/c21va2UtcmVwb3J0"
+    },
+    {
+      "kind": "tasks#task",
+      "id": "c21va2UtY2hhcHRlcg",
+      "title": "Draft chapter 3",
+      "updated": "2025-12-30T09:11:00.000Z",
+      "parent": "c21va2UtcmVwb3J0",
+      "position": "00000000000000000000",
+      "status": "needsAction",
+      "links": []
+    },
+    {
+      "kind": "tasks#task",
+      "id": "c21va2Utdml2YS1yb29t",
+      "title": "Book the viva room",
+      "updated": "2026-01-03T15:30:00.000Z",
+      "position": "00000000000000000001",
+      "status": "completed",
+      "completed": "2026-01-03T15:30:00.000Z",
+      "due": "2026-01-05T00:00:00.000Z",
+      "links": []
+    },
+    {
+      "kind": "tasks#task",
+      "id": "c21va2UtY2xlYXJlZA",
+      "title": "Renew the library card",
+      "updated": "2025-12-31T10:00:00.000Z",
+      "position": "00000000000000000002",
+      "status": "completed",
+      "completed": "2025-12-31T09:45:00.000Z",
+      "hidden": true,
+      "links": []
+    },
+    {
+      "kind": "tasks#task",
+      "id": "c21va2UtZGVsZXRlZA",
+      "title": "Old idea",
+      "updated": "2025-12-29T08:00:00.000Z",
+      "position": "00000000000000000003",
+      "status": "needsAction",
+      "deleted": true,
+      "links": []
+    }
+  ]
+}

@@ -3435,6 +3435,9 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/TasksOut"
           }
         },
         "required": [
@@ -3450,7 +3453,8 @@
           "selection_consent",
           "drive_granted",
           "drive_files",
-          "gmail"
+          "gmail",
+          "tasks"
         ],
         "title": "ConnectionOut",
         "type": "object"
@@ -10506,6 +10510,38 @@
         "title": "SelectLabels",
         "type": "object"
       },
+      "SelectTaskLists": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "list_ids": {
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "List Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "list_ids"
+        ],
+        "title": "SelectTaskLists",
+        "type": "object"
+      },
       "SessionDecision": {
         "description": "The user's decision on one session (REQ-4.13-11).",
         "enum": [
@@ -11311,7 +11347,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Completed At"
           },
           "created_at": {
@@ -11333,7 +11368,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Due"
           },
           "due_precision": {
@@ -11350,7 +11384,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Goal Id"
           },
           "milestone_id": {
@@ -11363,7 +11396,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Milestone Id"
           },
           "notes": {
@@ -11377,7 +11409,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Notes"
           },
           "provider_task_id": {
@@ -11391,12 +11422,11 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Provider Task Id"
           },
           "row_version": {
             "default": 1,
-            "minimum": 1,
+            "minimum": 1.0,
             "title": "Row Version",
             "type": "integer"
           },
@@ -11410,7 +11440,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Source Item Id"
           },
           "status": {
@@ -11443,6 +11472,113 @@
         "title": "Task",
         "type": "object"
       },
+      "TaskLinkIn": {
+        "additionalProperties": false,
+        "description": "Both left out (or null) unlinks the task. A milestone brings its goal.",
+        "properties": {
+          "goal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Id"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          }
+        },
+        "title": "TaskLinkIn",
+        "type": "object"
+      },
+      "TaskListOut": {
+        "description": "A Google Tasks list. ``selected``: its tasks are collected (connected, or waiting for\nreauthorization). ``gone``: Google no longer lists it, so it can't be selected again.",
+        "properties": {
+          "done_tasks": {
+            "title": "Done Tasks",
+            "type": "integer"
+          },
+          "gone": {
+            "title": "Gone",
+            "type": "boolean"
+          },
+          "list_id": {
+            "title": "List Id",
+            "type": "string"
+          },
+          "open_tasks": {
+            "title": "Open Tasks",
+            "type": "integer"
+          },
+          "retained_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Data"
+          },
+          "selected": {
+            "title": "Selected",
+            "type": "boolean"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncStatusOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "list_id",
+          "title",
+          "selected",
+          "gone",
+          "source_id",
+          "retained_data",
+          "open_tasks",
+          "done_tasks",
+          "sync"
+        ],
+        "title": "TaskListOut",
+        "type": "object"
+      },
       "TaskStatus": {
         "enum": [
           "open",
@@ -11451,6 +11587,105 @@
         ],
         "title": "TaskStatus",
         "type": "string"
+      },
+      "TasksAccountOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/TaskListOut"
+            },
+            "title": "Lists",
+            "type": "array"
+          }
+        },
+        "required": [
+          "granted",
+          "consent",
+          "lists",
+          "account_id"
+        ],
+        "title": "TasksAccountOut",
+        "type": "object"
+      },
+      "TasksDisconnectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/DisconnectChoiceIn",
+            "default": "stop_collection"
+          }
+        },
+        "title": "TasksDisconnectIn",
+        "type": "object"
+      },
+      "TasksOut": {
+        "description": "Google Tasks on this Google connection. Show ``consent`` before lists are chosen; each\nselected list's per-purpose permissions are its source's (``/sources/{id}``).",
+        "properties": {
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/TaskListOut"
+            },
+            "title": "Lists",
+            "type": "array"
+          }
+        },
+        "required": [
+          "granted",
+          "consent",
+          "lists"
+        ],
+        "title": "TasksOut",
+        "type": "object"
+      },
+      "TasksStartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "title": "TasksStartIn",
+        "type": "object"
       },
       "TemporalPrecision": {
         "enum": [
@@ -14433,6 +14668,179 @@
           }
         },
         "summary": "Start Drive"
+      }
+    },
+    "/api/v1/connections/google_tasks/disconnect": {
+      "post": {
+        "operationId": "disconnect_tasks_api_v1_connections_google_tasks_disconnect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TasksDisconnectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasksAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Tasks"
+      }
+    },
+    "/api/v1/connections/google_tasks/lists": {
+      "get": {
+        "operationId": "get_task_lists_api_v1_connections_google_tasks_lists_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasksAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Task Lists"
+      },
+      "put": {
+        "operationId": "select_task_lists_api_v1_connections_google_tasks_lists_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectTaskLists"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasksAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Select Task Lists"
+      }
+    },
+    "/api/v1/connections/google_tasks/start": {
+      "post": {
+        "operationId": "start_tasks_api_v1_connections_google_tasks_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TasksStartIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Tasks"
       }
     },
     "/api/v1/connections/{account_id}": {
@@ -18085,6 +18493,194 @@
           }
         },
         "summary": "Suggest Now"
+      }
+    },
+    "/api/v1/tasks": {
+      "get": {
+        "description": "Tasks usable for ``purpose`` now (REQ-4.2-04: eligibility is computed here, never by\nthe client), open ones first by due date. A task of a list denied for the purpose, excluded\nor deleted at Google is left out.",
+        "operationId": "list_tasks_api_v1_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SourcePurpose",
+              "default": "planning"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TaskStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "goal_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Goal Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  },
+                  "title": "Response List Tasks Api V1 Tasks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tasks"
+      }
+    },
+    "/api/v1/tasks/{task_id}": {
+      "get": {
+        "operationId": "get_task_api_v1_tasks__task_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SourcePurpose",
+              "default": "planning"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Task"
+      }
+    },
+    "/api/v1/tasks/{task_id}/link": {
+      "put": {
+        "operationId": "link_task_api_v1_tasks__task_id__link_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Task"
       }
     },
     "/api/v1/webhooks/google": {

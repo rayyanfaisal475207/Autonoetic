@@ -37,6 +37,7 @@ from autonoetic.api import (
     routes_profile,
     routes_sources,
     routes_suggestions,
+    routes_tasks,
     webhooks,
 )
 from autonoetic.api.csrf import install_csrf_protection
@@ -225,6 +226,7 @@ def create_app(
     # Before routes_connections: /connections/google_drive/... must not be read as an account ID.
     application.include_router(routes_drive.router)
     application.include_router(routes_gmail.router)
+    application.include_router(routes_tasks.router)  # Google Tasks and tasks (M3-02)
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
     application.include_router(routes_identity.router)  # people and review (MVP2 1)

@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-/** Connections: Google Drive (MVP2 4) against a small stateful API mock and a Picker stand-in. */
+/** Connections: Google Drive (MVP2 4), Gmail (MVP2 5) and Google Tasks (MVP3 M3-02) against a small
+ * stateful API mock and a Picker stand-in. */
 
 const ME = { id: "u1", email: "a@example.edu", display_name: "Ayesha", timezone: "Asia/Karachi", data_class: "synthetic" };
 const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
@@ -34,6 +35,11 @@ function driveFile(id: string, name: string, extra: Record<string, unknown> = {}
 }
 
 const GMAIL_CONSENT = "Autonoetic reads only the Gmail messages that carry a label you select here.";
+const TASKS_CONSENT = "Autonoetic may read the tasks in the Google Tasks lists you select here.";
+
+function tasksPart(extra: Record<string, unknown> = {}) {
+  return { granted: false, consent: { version: "1.0", text: TASKS_CONSENT }, lists: [], ...extra };
+}
 
 function gmailPart(extra: Record<string, unknown> = {}) {
   return {
@@ -54,7 +60,7 @@ test("connections: pick Drive files in the Picker, see their status and disconne
   const connection = () => ({
     id: "acc1", provider: "google", display_email: "student@example.edu", status: "connected", oauth_mode: "testing",
     reauth_by: null, scopes: [], selection_consent: { version: "1.0", text: "x" }, calendars: [],
-    drive_granted: true, drive_files: state.files, reauth_warn_from: null, gmail: gmailPart(),
+    drive_granted: true, drive_files: state.files, reauth_warn_from: null, gmail: gmailPart(), tasks: tasksPart(),
   });
 
   // The Picker stand-in answers its opener exactly as the stub does, from its own origin.
@@ -151,7 +157,7 @@ test("connections: Gmail labels, sync status, the expiry warning and disconnect"
     reauth_by: new Date(Date.now() + 20 * 3_600_000).toISOString(),
     reauth_warn_from: new Date(Date.now() - 4 * 3_600_000).toISOString(),
     scopes: [], selection_consent: { version: "1.0", text: "x" }, calendars: [],
-    drive_granted: false, drive_files: [], gmail: state.gmail,
+    drive_granted: false, drive_files: [], gmail: state.gmail, tasks: tasksPart(),
   });
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -203,5 +209,98 @@ test("connections: Gmail labels, sync status, the expiry warning and disconnect"
   await dialog.getByRole("radio", { name: /Stop and exclude/ }).check();
   await dialog.getByRole("button", { name: "Stop and exclude" }).click();
   await expect(gmail.getByText("Collection stopped. What was read is kept but won't be used.")).toBeVisible();
+  expect(state.disconnect).toEqual({ account_id: "acc1", choice: "stop_and_exclude" });
+});
+
+test("connections: Google Tasks lists, their permissions and disconnect", async ({ page }) => {
+  const list = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
+    list_id: id, title, selected: false, gone: false, source_id: null, retained_data: null, open_tasks: 0, done_tasks: 0,
+    sync: null, ...extra,
+  });
+  const source = {
+    id: "s-main", source_type: "gtasks_list", display_name: "My Tasks", connection_status: "connected",
+    retained_data_policy: "usable", retrieval_blocked_reason: "none", collection_started_at: "2026-12-27T08:00:00Z",
+    permissions: { chat: true, proactive: true, planning: true, actions: false, research_export: false },
+    eligible: { chat: true, proactive: true, planning: true, actions: false, research_export: false },
+  };
+  const state = {
+    tasks: tasksPart({ granted: true, lists: [list("main", "My Tasks"), list("errands", "Errands")] }) as Record<string, unknown>,
+    put: null as unknown,
+    denied: null as string | null,
+    disconnect: null as unknown,
+  };
+  const connection = () => ({
+    id: "acc1", provider: "google", display_email: "student@example.edu", status: "connected", oauth_mode: "testing",
+    reauth_by: null, reauth_warn_from: null, scopes: [], selection_consent: { version: "1.0", text: "x" }, calendars: [],
+    drive_granted: false, drive_files: [], gmail: gmailPart(), tasks: state.tasks,
+  });
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const method = request.method();
+    if (path === "/api/v1/me") return json(route, 200, ME);
+    if (path === "/api/v1/consents") return json(route, 200, CONSENTS);
+    if (path === "/api/v1/connections") return json(route, 200, [connection()]);
+    if (path === "/api/v1/sources") return json(route, 200, [source]);
+    if (path === "/api/v1/connections/google_tasks/lists" && method === "PUT") {
+      expect(request.headers()["idempotency-key"]).toBeTruthy();
+      state.put = request.postDataJSON();
+      state.tasks = {
+        ...state.tasks,
+        lists: [
+          list("errands", "Errands"),
+          list("main", "My Tasks", {
+            selected: true, source_id: "s-main", retained_data: "usable", open_tasks: 3, done_tasks: 2, sync: sync("up_to_date"),
+          }),
+        ],
+      };
+      return json(route, 200, { account_id: "acc1", ...state.tasks });
+    }
+    if (path === "/api/v1/sources/s-main/permissions/planning/deny") {
+      state.denied = "planning";
+      source.permissions = { ...source.permissions, planning: false };
+      source.eligible = { ...source.eligible, planning: false };
+      return json(route, 200, source);
+    }
+    if (path === "/api/v1/connections/google_tasks/disconnect") {
+      state.disconnect = request.postDataJSON();
+      state.tasks = {
+        ...state.tasks,
+        lists: (state.tasks.lists as Record<string, unknown>[]).map((l) =>
+          l.source_id ? { ...l, selected: false, retained_data: "excluded" } : l,
+        ),
+      };
+      return json(route, 200, { account_id: "acc1", ...state.tasks });
+    }
+    return json(route, 404, { status: 404, code: "not_found" });
+  });
+
+  await page.goto("/connections");
+  const tasks = page.getByRole("region", { name: /^Google Tasks · / });
+  await expect(tasks.getByRole("checkbox", { name: "My Tasks" })).not.toBeChecked();
+  await expectAccessible(page);
+
+  await tasks.getByRole("checkbox", { name: "My Tasks" }).check();
+  await expect(tasks.getByText(TASKS_CONSENT)).toBeVisible();
+  await tasks.getByRole("button", { name: "Save task lists" }).click();
+  await expect(tasks.getByText("Saved. Reading your lists now.")).toBeVisible();
+  expect(state.put).toEqual({ account_id: "acc1", list_ids: ["main"] });
+  const status = tasks.getByRole("region", { name: "My Tasks" });
+  await expect(status).toContainText("3 open · 2 done");
+  await status.getByText("What this list may be used for").click();
+  await expectAccessible(page);
+  // The switch shows what the server decided, so it changes once the answer arrives.
+  await status.getByRole("switch", { name: "Planning" }).click();
+  await expect(status.getByRole("switch", { name: "Planning" })).not.toBeChecked();
+  await expect(status.getByRole("row", { name: /Planning/ }).getByText(/Not used: you haven.t allowed it/)).toBeVisible();
+  expect(state.denied).toBe("planning");
+
+  await tasks.getByRole("button", { name: "Disconnect Google Tasks" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("radio")).toHaveCount(3);
+  await expectAccessible(page);
+  await dialog.getByRole("radio", { name: /Stop and exclude/ }).check();
+  await dialog.getByRole("button", { name: "Stop and exclude" }).click();
+  await expect(tasks.getByText("Collection stopped. The tasks already read are kept but won't be used.")).toBeVisible();
   expect(state.disconnect).toEqual({ account_id: "acc1", choice: "stop_and_exclude" });
 });

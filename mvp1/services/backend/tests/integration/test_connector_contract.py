@@ -1,16 +1,17 @@
-"""Connector SDK contract suite (Foundation 9; extended to Drive, MVP2 4, and Gmail, MVP2 5).
+"""Connector SDK contract suite (Foundation 9; extended to Drive, MVP2 4, Gmail, MVP2 5, and
+Google Tasks, MVP3 M3-02).
 
 Runs the real SDK, the Google connectors and the real database roles against the mock provider
 on a local port, for every fault scenario the plan requires ("Required scenario tests"). The
 reference Calendar connector has its own scenarios; the ``test_contract_*`` scenarios run the
-same contract for Calendar, Drive and Gmail alike. Sleeping is injected, so retries are
+same contract for Calendar, Drive, Gmail and Tasks alike. Sleeping is injected, so retries are
 verified without waiting.
 """
 
 import base64
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID
@@ -37,6 +38,12 @@ from autonoetic.connectors.google_drive.connector import (
     GoogleDriveConfig,
     GoogleDriveConnector,
     classify_drive,
+)
+from autonoetic.connectors.google_tasks.connector import (
+    TASKS_READONLY_SCOPE,
+    GoogleTasksConfig,
+    GoogleTasksConnector,
+    classify_tasks,
 )
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.http import ProviderHttp
@@ -617,6 +624,8 @@ def test_sync_jobs_are_tenant_isolated(harness: Harness, database: Database) -> 
 # requested (an unselected calendar, an unpicked file, an unselected label).
 
 DRIVE_FILE_ID, DRIVE_UNPICKED = "1PlanDocA", "1BudgetSheetB"
+TASKS_MAIN, TASKS_ERRANDS = "MDk3NTY0MzIxMHNtb2tlLW1haW4", "MDk3NTY0MzIxMHNtb2tlLWVycmFuZHM"
+TASKS_NEWEST = "c21va2Utdml2YS1yb29t"  # the smoke list's most recently updated task
 GMAIL_LABEL, GMAIL_OTHER_LABEL = "Label_1", "Label_2"
 
 
@@ -632,6 +641,8 @@ class Profile:
     def container(self, tenant: Tenant) -> str:
         if self.name == "gmail":
             return str(tenant.account_id)
+        if self.name == "tasks":
+            return TASKS_MAIN
         return DRIVE_FILE_ID if self.name == "drive" else PRIMARY
 
     def prepare(self, mock: MockServer) -> None:
@@ -643,6 +654,16 @@ class Profile:
             mock.state.apply_change(PRIMARY, {"id": "society-meetup", "status": "cancelled"})
         elif self.name == "drive":
             mock.state.drive.apply_change({"op": "edit", "file_id": DRIVE_FILE_ID, "version": 2})
+        elif self.name == "tasks":
+            # Stamped after the list's newest change, so the updated-time cursor moves on.
+            mock.state.tasks.apply_change(
+                {
+                    "op": "patch",
+                    "list_id": TASKS_MAIN,
+                    "task_id": TASKS_NEWEST,
+                    "fields": {"notes": "Room changed to B2."},
+                }
+            )
         else:
             body = base64.urlsafe_b64encode(b"The viva is on 9 January.").decode().rstrip("=")
             mock.state.gmail.apply_change(
@@ -667,6 +688,10 @@ class Profile:
             harness.mock.state.invalidate_sync_tokens()  # 410
         elif self.name == "drive":
             harness.faults(Fault(kind="not_found", path="/drive/v3/changes$"))  # 404
+        elif self.name == "tasks":
+            # Google refuses an updatedMin older than it keeps changes for (400 by default).
+            harness.mock.state.now = datetime(2026, 2, 1, tzinfo=UTC)
+            harness.mock.state.tasks.invalidate_cursors()
         else:
             harness.mock.state.gmail.invalidate_history()  # 404
 
@@ -676,6 +701,8 @@ class Profile:
             return [p for _, p in mock.state.requests if FAMILY in p]
         if self.name == "drive":
             return [p for _, p in mock.state.requests if DRIVE_UNPICKED in p]
+        if self.name == "tasks":
+            return [p for _, p in mock.state.requests if TASKS_ERRANDS in p]
         bad = []
         for _, path, query in mock.state.query_log:
             params = parse_qs(query)
@@ -713,6 +740,14 @@ PROFILES = {
         "/gmail/v1/users/me/history$",
         2,  # the smoke mailbox's two messages with the selected label
     ),
+    "tasks": Profile(
+        "tasks",
+        (TASKS_READONLY_SCOPE,),
+        "gtasks_list",
+        f"/tasks/v1/lists/{TASKS_MAIN}/tasks$",
+        f"/tasks/v1/lists/{TASKS_MAIN}/tasks$",
+        5,  # open, subtask, completed, completed and hidden, deleted
+    ),
 }
 
 
@@ -742,6 +777,18 @@ class ProfiledHarness(Harness):
             )
             return GoogleDriveConnector(
                 http, GoogleDriveConfig(api_base=f"{self.mock.base_url}/drive/v3")
+            )
+        if self.profile.name == "tasks":
+            http = ProviderHttp(
+                self.http,
+                tokens,
+                now=self.clock.now,
+                sleep=self.sleeps.append,
+                classify=classify_tasks,
+                rand=lambda: 0.0,
+            )
+            return GoogleTasksConnector(
+                http, GoogleTasksConfig(api_base=f"{self.mock.base_url}/tasks/v1")
             )
         http = ProviderHttp(
             self.http,

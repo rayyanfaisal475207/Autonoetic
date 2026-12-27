@@ -133,6 +133,9 @@ EMPTY_TENANT_TABLES = (
     "behaviour_observations",
     "behaviour_suppressions",
     "behaviour_preferences",
+    "task_list_candidates",
+    "tasks",
+    "task_versions",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -917,9 +920,23 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "brief_id": _brief(database, owner),  # meeting briefs (MVP2 8)
         **_goal(database, owner),  # goals, milestones and checkpoints (MVP3 M3-05)
         **_observation(database, owner),  # behaviour observations (MVP3 M3-07)
+        "task_id": _task(database, owner),  # tasks (MVP3 M3-02)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
+
+
+def _task(database: Database, owner: Tenant) -> object:
+    """A task of the owner's with no provider link (MVP3 M3-02), written directly."""
+    with database.owner.begin() as conn:
+        return conn.execute(
+            text(
+                "INSERT INTO tasks (id, user_id, title, status, due_precision, created_at,"
+                " updated_at) VALUES (gen_random_uuid(), :u, 'Private task', 'open', 'none',"
+                " now(), now()) RETURNING id"
+            ),
+            {"u": owner.user_id},
+        ).scalar_one()
 
 
 def _chat(database: Database, owner: Tenant) -> dict[str, object]:

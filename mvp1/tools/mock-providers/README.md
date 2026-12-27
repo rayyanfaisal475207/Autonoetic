@@ -1,6 +1,6 @@
 # autonoetic-mock-providers
 
-Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1 and Drive v3 endpoints the connectors use, and of the Google Sign-In OpenID Connect identity provider (AU1), with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2). It drives:
+Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1, Drive v3 and Tasks v1 endpoints the connectors use, and of the Google Sign-In OpenID Connect identity provider (AU1), with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2, Tasks in MVP3 M3-02). It drives:
 
 - the connector SDK contract suite (`services/backend/tests/contract`);
 - connector development before real OAuth credentials exist;
@@ -20,9 +20,13 @@ The world generator (F4) renders this layout for every world. `fixtures/smoke/` 
 <world>/gmail/messages/<message id>.json      # Gmail message resources (format=full)
 <world>/drive/files/<file id>.json            # Drive v3 file resources (picked and unpicked)
 <world>/drive/content/<file id>/v<n>.<ext>    # content per version: an export (txt, csv, ...) or the binary
+<world>/tasks/tasklists.json                  # Tasks tasklists.list response ({"items": [...]})
+<world>/tasks/tasks/<list id>.json            # the list's task resources ({"items": [...]})
+<world>/tasks/changes.jsonl                   # later changes, each with the task's whole `resource` (M3-19)
+<world>/tasks/selection.json                  # the lists the user selects (tests only; the mock ignores it)
 ```
 
-The `gmail/` and `drive/` folders are optional: a world without them has an empty mailbox or Drive. Fixture files keep LF line endings on every machine (`.gitattributes`), because the mock Drive derives `md5Checksum` and `size` from their bytes.
+The `gmail/`, `drive/` and `tasks/` folders are optional: a world without them has an empty mailbox, Drive or task lists. Fixture files keep LF line endings on every machine (`.gitattributes`), because the mock Drive derives `md5Checksum` and `size` from their bytes.
 
 Timeline changes (moved, cancelled or new events) are applied with `POST /_admin/changes` or `MockState.apply_change`. Event `etag` and `updated` come from a change sequence number, never the wall clock.
 
@@ -90,6 +94,15 @@ Google Sign-In (AU1, REQ-4.1-15, ADR 008) uses its **own OAuth client** (`mock-s
 
 ID tokens use the mock's clock (`POST /_admin/clock`), so set it near the backend's clock or every token looks expired.
 
+## Google Tasks
+
+`/tasks/v1`: `tasklists.list` (`GET /users/@me/lists`) and `tasks.list` (`GET /lists/{list}/tasks`), read-only (details in `autonoetic_mock_providers/tasks.py`).
+
+- **Scopes are checked.** A token without `tasks.readonly` or `tasks` gets 403 `insufficientPermissions`. An unknown or deleted list answers 404 `notFound`.
+- **Filters as Google applies them.** `showCompleted` (default true), `showHidden` (default false; a completed task cleared in Google's apps is hidden), `showDeleted` (default false), `updatedMin` (inclusive here; Google doesn't say), `maxResults` (default 20, at most 100) and `pageToken`.
+- **Changes.** `TasksState.apply_change` or `POST /_admin/changes` with `{"tasks": {...}}`: a world row (with `resource`, served as it is), or `op` `put` (`list_id`, `task`), `patch` (`list_id`, `task_id`, `fields`; a field set to `null` is removed), `delete` (`deleted: true`), `purge` (gone without a trace, as after Google's retention), `delete_list` and `invalidate_cursors`. A change the mock stamps gets `updated` from the mock clock, always after the task's previous `updated`, and an etag from its content.
+- **Refused cursors.** After `invalidate_cursors` (or `POST /_admin/tasks/invalidate-cursors`), an `updatedMin` older than the mock clock at that moment is refused with 400 `invalid` by default, or 410 after `POST /_admin/tasks/cursor-status` with `{"status": 410}` (`TasksState.set_cursor_status`). Google documents neither; the staging proof records which it sends.
+
 ## Fault injection
 
 `POST /_admin/faults` with a list of `{kind, path, method, times, retry_after_s, delay_s}`. Faults are consumed in the order they were added.
@@ -105,8 +118,8 @@ ID tokens use the mock's clock (`POST /_admin/clock`), so set it near the backen
 | `gone` | 410 `fullSyncRequired` |
 | `timeout` | waits `delay_s`, then answers normally |
 | `malformed_body` | 200 with a non-JSON body |
-| `malformed_item` | an event without an `id` inside a valid page |
-| `duplicate` | the first event of the page appears twice |
+| `malformed_item` | an event (or task) without an `id` inside a valid page |
+| `duplicate` | the first event (or task) of the page appears twice |
 | `invalid_grant` | the token endpoint refuses the grant |
 | `export_too_large` | Drive `files.export`: 403 `exportSizeLimitExceeded` |
 

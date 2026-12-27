@@ -737,6 +737,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections/google_tasks/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Tasks */
+        post: operations["disconnect_tasks_api_v1_connections_google_tasks_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/google_tasks/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Task Lists */
+        get: operations["get_task_lists_api_v1_connections_google_tasks_lists_get"];
+        /** Select Task Lists */
+        put: operations["select_task_lists_api_v1_connections_google_tasks_lists_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/google_tasks/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Tasks */
+        post: operations["start_tasks_api_v1_connections_google_tasks_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections/{account_id}": {
         parameters: {
             query?: never;
@@ -2296,6 +2348,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tasks
+         * @description Tasks usable for ``purpose`` now (REQ-4.2-04: eligibility is computed here, never by
+         *     the client), open ones first by due date. A task of a list denied for the purpose, excluded
+         *     or deleted at Google is left out.
+         */
+        get: operations["list_tasks_api_v1_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Task */
+        get: operations["get_task_api_v1_tasks__task_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{task_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Link Task */
+        put: operations["link_task_api_v1_tasks__task_id__link_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/google": {
         parameters: {
             query?: never;
@@ -3527,6 +3635,7 @@ export interface components {
             selection_consent: components["schemas"]["ConsentTextOut"];
             /** Status */
             status: string;
+            tasks: components["schemas"]["TasksOut"];
         };
         /**
          * ConsentGrant
@@ -5964,6 +6073,13 @@ export interface components {
             /** Label Ids */
             label_ids: string[];
         };
+        /** SelectTaskLists */
+        SelectTaskLists: {
+            /** Account Id */
+            account_id?: string | null;
+            /** List Ids */
+            list_ids: string[];
+        };
         /**
          * SessionDecision
          * @description The user's decision on one session (REQ-4.13-11).
@@ -6307,52 +6423,31 @@ export interface components {
          *     *Temporal tasks*); ``row_version`` counts them.
          */
         Task: {
-            /**
-             * Completed At
-             * @default null
-             */
+            /** Completed At */
             completed_at?: string | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /**
-             * Due
-             * @default null
-             */
+            /** Due */
             due?: string | null;
             /** @default none */
             due_precision?: components["schemas"]["TemporalPrecision"];
-            /**
-             * Goal Id
-             * @default null
-             */
+            /** Goal Id */
             goal_id?: string | null;
-            /**
-             * Milestone Id
-             * @default null
-             */
+            /** Milestone Id */
             milestone_id?: string | null;
-            /**
-             * Notes
-             * @default null
-             */
+            /** Notes */
             notes?: string | null;
-            /**
-             * Provider Task Id
-             * @default null
-             */
+            /** Provider Task Id */
             provider_task_id?: string | null;
             /**
              * Row Version
              * @default 1
              */
             row_version?: number;
-            /**
-             * Source Item Id
-             * @default null
-             */
+            /** Source Item Id */
             source_item_id?: string | null;
             /** @default open */
             status?: components["schemas"]["TaskStatus"];
@@ -6370,10 +6465,81 @@ export interface components {
             updated_at: string;
         };
         /**
+         * TaskLinkIn
+         * @description Both left out (or null) unlinks the task. A milestone brings its goal.
+         */
+        TaskLinkIn: {
+            /** Goal Id */
+            goal_id?: string | null;
+            /** Milestone Id */
+            milestone_id?: string | null;
+        };
+        /**
+         * TaskListOut
+         * @description A Google Tasks list. ``selected``: its tasks are collected (connected, or waiting for
+         *     reauthorization). ``gone``: Google no longer lists it, so it can't be selected again.
+         */
+        TaskListOut: {
+            /** Done Tasks */
+            done_tasks: number;
+            /** Gone */
+            gone: boolean;
+            /** List Id */
+            list_id: string;
+            /** Open Tasks */
+            open_tasks: number;
+            /** Retained Data */
+            retained_data: string | null;
+            /** Selected */
+            selected: boolean;
+            /** Source Id */
+            source_id: string | null;
+            sync: components["schemas"]["SyncStatusOut"] | null;
+            /** Title */
+            title: string;
+        };
+        /**
          * TaskStatus
          * @enum {string}
          */
         TaskStatus: "open" | "done" | "cancelled";
+        /** TasksAccountOut */
+        TasksAccountOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            consent: components["schemas"]["ConsentTextOut"];
+            /** Granted */
+            granted: boolean;
+            /** Lists */
+            lists: components["schemas"]["TaskListOut"][];
+        };
+        /** TasksDisconnectIn */
+        TasksDisconnectIn: {
+            /** Account Id */
+            account_id?: string | null;
+            /** @default stop_collection */
+            choice?: components["schemas"]["DisconnectChoiceIn"];
+        };
+        /**
+         * TasksOut
+         * @description Google Tasks on this Google connection. Show ``consent`` before lists are chosen; each
+         *     selected list's per-purpose permissions are its source's (``/sources/{id}``).
+         */
+        TasksOut: {
+            consent: components["schemas"]["ConsentTextOut"];
+            /** Granted */
+            granted: boolean;
+            /** Lists */
+            lists: components["schemas"]["TaskListOut"][];
+        };
+        /** TasksStartIn */
+        TasksStartIn: {
+            /** Account Id */
+            account_id?: string | null;
+        };
         /**
          * TemporalPrecision
          * @enum {string}
@@ -8220,6 +8386,136 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["DriveStartIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_tasks_api_v1_connections_google_tasks_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TasksDisconnectIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasksAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_lists_api_v1_connections_google_tasks_lists_get: {
+        parameters: {
+            query?: {
+                account_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasksAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_task_lists_api_v1_connections_google_tasks_lists_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectTaskLists"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasksAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_tasks_api_v1_connections_google_tasks_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TasksStartIn"] | null;
             };
         };
         responses: {
@@ -10931,6 +11227,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentSuggestionOut"];
+                };
+            };
+        };
+    };
+    list_tasks_api_v1_tasks_get: {
+        parameters: {
+            query?: {
+                purpose?: components["schemas"]["SourcePurpose"];
+                status?: components["schemas"]["TaskStatus"] | null;
+                goal_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_api_v1_tasks__task_id__get: {
+        parameters: {
+            query?: {
+                purpose?: components["schemas"]["SourcePurpose"];
+            };
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_task_api_v1_tasks__task_id__link_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

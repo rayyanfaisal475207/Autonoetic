@@ -105,7 +105,7 @@ const pairs = [
     [`--state-${s}`, "--card", TEXT],
     [`--state-${s}`, "--background", TEXT],
   ]),
-  ...["document", "email", "drive", "calendar", "chat"].flatMap((s) => [
+  ...["document", "email", "drive", "calendar", "task", "chat"].flatMap((s) => [
     [`--source-${s}`, "--card", NON_TEXT],
     [`--source-${s}`, "--muted", NON_TEXT],
   ]),
