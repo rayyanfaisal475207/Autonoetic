@@ -49,11 +49,13 @@ pytestmark = pytest.mark.integration
 API = "/api/v1"
 SANA, ALI, NEWS, AYESHA = "people/c1001", "people/c1002", "people/c1003", "people/c1004"
 # Fields the smoke contacts hold that must never be stored (REQ-4.6-04).
+# Each needle has a space or a letter outside hex, so no random token, UUID or timestamp can
+# contain it by chance.
 NEVER_STORED = (
-    "5550101",
+    "300 5550101",
     "Street 9",
-    "1984",
-    "17 April",
+    "17 April 1984",
+    '"year": 1984',
     "prefers calls after six",
     "smoke-photo",
     "Omar Javed",
