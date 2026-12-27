@@ -43,7 +43,7 @@ This file tracks which MVP 3 modules from [WORK_PLAN.md](WORK_PLAN.md) are runni
 | M3-21 Claim recall on new personas | queued: lane A, in the coordinating session | — |
 | M3-22 Conflicts, subjects, briefs and answers | **started** 2026-12-26 in lane A: `supervised_by` in the brief's project resolution (REQ-4.12-04, approved); the graph parity tool (harness writes Neo4j, `graph_parity` part); DEV parity measured: Neo4j equals PostgreSQL in all three worlds, E05 unchanged ([report](../mvp1/eval/reports/m3-22-graph-parity-dev/README.md)). `supervised_by` links no brief yet because extraction splits the supervisor into several person entities; that waits on M3-22b | this branch |
 | M3-22b E04 asks per cluster | queued for the next free slot, as its own session: one ask per person cluster instead of per pair, the parked new-address ask, the number of asks reported beside E04 (decided 2026-12-26). Identity merge code is a sensitive path: Zarsham reviews | — |
-| M3-24 PERF-03 next to the model | approved on 2026-12-26 to run on the model PC: git, gh and uv installed, DEV worlds built and verified there; given the go for Docker and the timed run on 2026-12-26. Lane A | model PC |
+| M3-24 PERF-03 next to the model | **done** 2026-12-27 on the model PC ([report](../mvp1/eval/reports/m3-24-perf03-colocated/README.md)): with no tunnel, first-token p95 is 4.75 s pooled against < 3 s, so **PERF-03 is not met**; PERF-04 is met (full answer 4.96 s, brief 10.41 s). The first token waits for the sufficiency judge, the generation and the grounding judge in sequence. Gate 4 target #4 needs a team decision (§4a) | — |
 
 M3-05 and M3-10 (wave 2) also started on 2026-12-26, so three sessions run: M3-19, M3-05 and M3-10. M3-03 and M3-04 take slots after the wave 2 modules below.
 
@@ -89,6 +89,7 @@ None of these blocks a landing; each module ships its value marked PROPOSED, and
 | Gold or product | Timing cases p04, p08, p13 where the Timing Engine and the gold disagree (M3-20); E19 date wording, where the gold wants "27 March" and the product says "tomorrow" (M3-11); the planning gold's maximum shortfall ignores the 15-minute buffer, fixed in the generator on 2026-12-27 (M3-06) |
 | M3-19 | The human audit and kappa, then the `datasets-mvp3-v0.1.0` tag and `dvc push`; how OTH-24's 150–300 case range reads (MVP 3 has 210 cases, all three MVPs 567) |
 | Safety | The email injection detector misses one planted instruction in VAL-04 (INJ-V04-PHN); fix with general rules checked on DEV only |
+| Gate 4 target #4 (PERF-03) | M3-24 measured 4.75 s first-token p95 with the backend next to the model (target < 3 s). Choose: re-accept #4 as it is; stream before verification (an SRS change); turn off the sufficiency judge; or a faster host or one that serves requests in parallel |
 
 ## 4. Decisions in force
 
@@ -119,3 +120,4 @@ The other rows are the plan's recommended defaults. They apply until the team de
 | 2026-12-26 | M3-12 landed (PR #95, 11 checks green): Timing Engine v1 behind `AUTONOETIC_TIMING_ENGINE`, quiet hours hold across DST (3,000-case property test), snooze re-entry through the scheduler. Wave 2 left: M3-07, M3-02, M3-20, then M3-03 and M3-04. |
 | 2026-12-27 | M3-07 (PR #98) and M3-20 (PR #97) landed together; their API changes merged and the client regenerated. Wave 2 left: M3-02, then M3-03 and M3-04 (one after another, all edit `mock-providers`). |
 | 2026-12-27 | M3-02 (PR #102), M3-06 (PR #100) and M3-11 (PR #101) land together; M3-11's migration renumbered to 0044 on M3-02's 0043, and the MVP 3 run replays one product system with suggestions, timing and planning. The team's open points collected in §4a. |
+| 2026-12-27 | M3-24 done on the model PC (PR #105): PERF-03 not met without the tunnel (4.75 s p95), PERF-04 met; Gate 4 #4 goes to the team. The planning gold's shortfall now counts the buffer between sessions (PR #104); DEV-01 E22 goes from 0.714 to 1.0. |
