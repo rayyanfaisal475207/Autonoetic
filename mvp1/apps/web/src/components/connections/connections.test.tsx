@@ -77,6 +77,16 @@ function connection(overrides: Partial<Connection> = {}): Connection {
       consent: { version: "1.0", text: "Autonoetic may read the tasks in the lists you select here." },
       lists: [],
     },
+    contacts: {
+      granted: false,
+      consent: { version: "1.0", text: "Autonoetic reads your contacts' names, email addresses and organizations." },
+      collecting: false,
+      source_id: null,
+      retained_data: null,
+      contacts: 0,
+      people: 0,
+      sync: null,
+    },
     ...overrides,
   };
 }

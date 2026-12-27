@@ -89,6 +89,7 @@ function connection(part: TasksPart, overrides: Partial<Connection> = {}): Conne
       sync: null,
     },
     tasks: part,
+    contacts: { granted: false, consent: { version: "1.0", text: "c" }, collecting: false, source_id: null, retained_data: null, contacts: 0, people: 0, sync: null },
     ...overrides,
   };
 }

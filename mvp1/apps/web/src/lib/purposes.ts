@@ -13,6 +13,7 @@ export const SOURCE_TYPES: Record<string, string> = {
   upload: "Uploaded documents",
   gcal_calendar: "Google Calendar",
   gtasks_list: "Google Tasks",
+  contacts: "Google Contacts",
 };
 
 const BLOCKED: Record<string, string> = {
