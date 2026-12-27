@@ -304,6 +304,73 @@ def orient_roles(draft: DraftExtraction) -> DraftExtraction:
     return draft.model_copy(update={"claims": claims}) if changed else draft
 
 
+_RELATIONS = frozenset({Predicate.MEMBER_OF, Predicate.WORKS_ON, Predicate.SUPERVISED_BY})
+
+
+def _named_in(quote: str, entities: Sequence[DraftEntity]) -> list[DraftEntity]:
+    """The entities whose name the quote holds as whole words, in the quote's order."""
+    found = []
+    for entity in entities:
+        name = entity.name.strip()
+        if len(name) < 3:
+            continue
+        match = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", quote, re.I)
+        if match is not None:
+            found.append((match.start(), entity))
+    return [e for _, e in sorted(found, key=lambda pair: pair[0])]
+
+
+def fill_missing_objects(draft: DraftExtraction) -> DraftExtraction:
+    """Step "objects" (M3-21, trial): a relation claim the model gave without its other party
+    (``member_of``, ``works_on`` or ``supervised_by`` with no object and no value) takes the
+    party its own quote names, so the verifier does not drop it as empty.
+
+    * A project, organization or event as the subject: one claim for each person the quote
+      names ("Group members: A, B and C" gives three).
+    * A person as the subject: the one project, organization or event the quote names is the
+      object; a ``supervised_by`` is turned round (DS2 rule 2: the project supervised by the
+      person). With none, or more than one, the claim is left as it is.
+
+    A claim that would repeat one already in the draft is not added."""
+    types = {e.ref: e.type for e in draft.entities}
+    have: set[tuple[str, Predicate, str | None]] = {
+        (c.subject, c.predicate, c.object) for c in draft.claims if c.object is not None
+    }
+    claims: list[DraftClaim] = []
+    changed = False
+    for claim in draft.claims:
+        if claim.predicate not in _RELATIONS or claim.object is not None or claim.value:
+            claims.append(claim)
+            continue
+        named = [e for e in _named_in(claim.quote, draft.entities) if e.ref != claim.subject]
+        subject_type = types.get(claim.subject)
+        filled: list[DraftClaim] = []
+        if subject_type in _SUBJECT_TYPES:
+            filled = [
+                claim.model_copy(update={"object": e.ref})
+                for e in named
+                if e.type is EntityType.PERSON
+            ]
+        elif subject_type is EntityType.PERSON:
+            parties = [e for e in named if e.type in _SUBJECT_TYPES]
+            if len(parties) == 1:
+                party = parties[0].ref
+                if claim.predicate is Predicate.SUPERVISED_BY:
+                    update = {"subject": party, "object": claim.subject}
+                else:
+                    update = {"object": party}
+                filled = [claim.model_copy(update=update)]
+        new = [c for c in filled if (c.subject, c.predicate, c.object) not in have]
+        if not filled:
+            claims.append(claim)
+            continue
+        changed = True
+        for c in new:
+            have.add((c.subject, c.predicate, c.object))
+            claims.append(c)
+    return draft.model_copy(update={"claims": claims}) if changed else draft
+
+
 def add_role_claims(
     draft: DraftExtraction, chunks: Sequence[ChunkText], *, title: str = ""
 ) -> DraftExtraction:

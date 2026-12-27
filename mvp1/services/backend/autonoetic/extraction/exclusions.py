@@ -25,12 +25,21 @@ value and quote; a claim it doesn't clearly match is kept.
   email's commitment due dates are also due-date claims (M11).
 
 Email addresses and dates are never dropped here.
+
+``drop_task_and_person_values`` (step "values", M3-21, off by default) adds two more:
+
+* **A task as the value of a word predicate** ("Revise linear models before quiz 2" as a
+  ``topic_of``): the value is a commitment's own description in the same draft, or holds it,
+  so the commitment is the fact.
+* **A sentence about a person as a topic** ("Zara Hussain will build the web client"): a
+  ``topic_of`` whose value starts with a person's name and goes on states a role, which the
+  role predicates carry. A value that is only the name is kept for the roles step.
 """
 
 import re
 from collections.abc import Sequence
 
-from autonoetic_contracts.extraction import Predicate
+from autonoetic_contracts.extraction import EntityType, Predicate
 
 from autonoetic.extraction.draft import DraftClaim, DraftExtraction
 from autonoetic.extraction.roles import POLICY, cue_before_name, opens_with_excluded_cue
@@ -143,6 +152,52 @@ def excluded(
         if _BULLET.match(item) and not _DONE.search(item):
             return "checklist_not_done"
     return None
+
+
+_WORD_RUN = re.compile(r"[\w%£$€]+")
+_TITLES = frozenset({"dr", "prof", "mr", "mrs", "ms", "sir"})
+
+
+def _norm(text: str) -> str:
+    return " ".join(_WORD_RUN.findall(text.lower()))
+
+
+def _starts_with_person(value: str, people: Sequence[str]) -> bool:
+    """``value`` is a sentence about one of ``people``: it opens with their full or first name,
+    as whole words, and goes on for two words or more. A value that is only the name stays: the
+    roles step reads it ("Sponsor: Grace Liu")."""
+    for name in people:
+        parts = [p for p in name.split() if p]
+        # A title ("Dr.", "Prof.") is not the name's first word.
+        while parts and parts[0].rstrip(".").lower() in _TITLES:
+            parts = parts[1:]
+        if not parts:
+            continue
+        for head in (" ".join(parts), parts[0]):
+            match = re.match(rf"{re.escape(head)}\b", value) if len(head) >= 3 else None
+            if match is not None and len(value[match.end() :].split()) >= 2:
+                return True
+    return False
+
+
+def drop_task_and_person_values(draft: DraftExtraction) -> DraftExtraction:
+    """Step "values" (module docstring): a word claim that restates a commitment, or a topic
+    that opens with a person's name, is dropped."""
+    tasks = {_norm(c.description) for c in draft.commitments} - {""}
+    people = [e.name for e in draft.entities if e.type is EntityType.PERSON and e.name.strip()]
+    kept = []
+    for claim in draft.claims:
+        value = (claim.value or "").strip()
+        if value and claim.object is None and not claim.date_text and claim.predicate in _WORDS:
+            norm = _norm(value)
+            if norm and any(norm == t or (len(t.split()) >= 3 and t in norm) for t in tasks):
+                continue
+            if claim.predicate is Predicate.TOPIC_OF and _starts_with_person(value, people):
+                continue
+        kept.append(claim)
+    if len(kept) == len(draft.claims):
+        return draft
+    return draft.model_copy(update={"claims": kept})
 
 
 def _line_of(claim: DraftClaim, chunks: Sequence[ChunkText]) -> str | None:

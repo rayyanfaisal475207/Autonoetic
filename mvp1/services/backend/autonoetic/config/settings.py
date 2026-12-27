@@ -55,8 +55,19 @@ DEFAULT_RATE_LIMITS: dict[str, RateLimitSetting] = {
 
 
 ExtractionStep = Literal[
-    "roles", "spans", "exclusions", "names", "tables", "dates", "dedupe", "status"
+    "roles",
+    "spans",
+    "exclusions",
+    "names",
+    "tables",
+    "dates",
+    "dedupe",
+    "status",
+    "values",
+    "objects",
 ]
+# Steps measured on DEV but not yet adopted: selectable, off unless named (M3-21).
+TRIAL_STEPS: frozenset[str] = frozenset({"values", "objects"})
 
 
 class Settings(BaseSettings):
@@ -305,7 +316,14 @@ class Settings(BaseSettings):
     #   quotes overlap is dropped (one statement, one claim; for the value pass's merge).
     # - "status" (G13, 2026-12-24): a "Status:" line, or in a status report a line starting
     #   with a listed project's name and a colon, gives that project's project_status claim.
-    extraction_steps: frozenset[ExtractionStep] = frozenset(get_args(ExtractionStep))
+    # - "values" (M3-21, trial, off by default): a word claim whose value is a commitment's
+    #   own description (a task, not a topic), or a topic_of whose value starts with a
+    #   person's name (a role statement), is dropped. For the value pass's claims.
+    # - "objects" (M3-21, trial, off by default): a member_of, works_on or supervised_by the
+    #   model gave with no other party takes the one its own quote names.
+    extraction_steps: frozenset[ExtractionStep] = frozenset(
+        s for s in get_args(ExtractionStep) if s not in TRIAL_STEPS
+    )
     # One more extraction call per batch for the value predicates (topic_of, weights, places,
     # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. Off
     # (MC8 team decision, 2026-12-12: -0.019 claim F1 on DEV and 50-80% more extraction time).
