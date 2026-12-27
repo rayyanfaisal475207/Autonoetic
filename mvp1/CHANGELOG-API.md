@@ -2,6 +2,21 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-27 — MVP 3 M3-15 typed feedback handlers (REQ-4.17-02, -03, -06; REQ-4.13-14)
+
+Each suggestion outcome updates only its own aggregate: accept or reject (`accept`, `reject`, `dismiss`) the acceptance statistics, timing feedback (`snooze`, `not_now`) the Timing Engine's statistics, and either the plan-suggestion counts of the goals the suggestion is about (drift). None changes a fact, a need label or a retrieval weight. The new aggregates are rebuilt and compared nightly with the rest.
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `POST /feedback` | `feedback_type` may also be `reject` (a suggestion: closed as not useful, with an optional `reason`; the topic is not blocked) or `not_now` (a suggestion: put off for 3 hours, then back through the timing stage like a snooze; `result.snoozed_until`). |
+| `GET /suggestions`, `GET /suggestions/current` | `SuggestionOut.status` may also be `rejected`; a card put off with `not_now` is `snoozed` with `status_reason` `not_now`. |
+
+**Changed (behaviour)**
+
+A snooze is timing feedback and no longer counts in the acceptance statistics (`suggestion_acceptance.snoozed` is replaced by `rejected`; migration 0046 recounts the rows). The acceptance rate is now `(accepted + 1) / (accepted + rejected + dismissed + 2)`.
+
 ## 2026-12-27 — MVP 3 M3-11 suggestion generator, ranker and delivery gates v1 (REQ-4.15-03 to -08, -17)
 
 With `AUTONOETIC_SUGGESTION_GENERATOR=v1` (default `v0`), each need gets 1 to 3 typed candidates filled only from its evidence package, ranked by the intervention score with every component stored; the winner passes the eight delivery gates in order (`AUTH`, `FRESH`, `CONFLICT`, `UNRESOLVED`, `NOT_DUPLICATE`, `NOT_BLOCKED`, `BUDGET`, and `REVALIDATE_AT_DELIVERY` for a scheduled or re-entered item). Insufficient evidence gives an in-app insight phrased as a question.

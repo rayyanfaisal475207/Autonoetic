@@ -4,8 +4,9 @@ A fresh database is migrated to the revision before 0037 (read from the script),
 with suggestion outcomes over three weeks (a change of mind and a repeat included) and a
 rating, then upgraded:
 
-* the acceptance statistics of the existing outcomes are filled by the same rule the API and
-  the nightly rebuild apply (``model.apply_outcome``), so the first rebuild finds no drift;
+* the acceptance statistics of the existing outcomes are filled by the rule the API and the
+  nightly rebuild applied then, so the first rebuild found no drift (0046 recounts them when a
+  snooze became timing feedback);
 * ``suggestion_acceptance`` has RLS and its checks hold;
 * an undo must name a rating of its own user, once.
 """
@@ -21,7 +22,6 @@ from sqlalchemy import create_engine, make_url, pool, text
 from sqlalchemy.exc import IntegrityError
 
 from autonoetic.db.bootstrap import alembic_config
-from autonoetic.feedback.model import FeedbackState, apply_outcome, week_of
 
 pytestmark = pytest.mark.integration
 
@@ -110,11 +110,9 @@ def test_existing_outcomes_are_counted_and_undo_checks_hold(owner_url: str) -> N
 
         command.upgrade(config, REVISION)
 
-        expected = FeedbackState()
-        rules = {prep: "meeting_prep_due", other: "meeting_prep_due", due: "deadline_at_risk"}
-        for target, outcome, at in log:
-            moment = datetime.fromtimestamp(MONDAY.timestamp() + at, UTC)
-            apply_outcome(expected, target, rules[target], outcome, week_of(moment))
+        # The rule of 0037 (a snooze was then an outcome; since 0046 it is timing feedback, so
+        # the model no longer counts it here): the latest outcome per suggestion, in the week of
+        # the first of its latest outcomes in a row.
         with engine.begin() as conn:
             rows = conn.execute(
                 text(
@@ -123,8 +121,7 @@ def test_existing_outcomes_are_counted_and_undo_checks_hold(owner_url: str) -> N
                 ),
                 {"u": user},
             ).all()
-            assert {(r, w): (a, s, d) for r, w, a, s, d in rows} == expected.acceptance
-            assert expected.acceptance == {
+            assert {(r, w): (a, s, d) for r, w, a, s, d in rows} == {
                 ("meeting_prep_due", date(2026, 11, 30)): (0, 1, 0),
                 ("meeting_prep_due", date(2026, 12, 14)): (1, 0, 0),
                 ("deadline_at_risk", date(2026, 12, 14)): (0, 0, 1),

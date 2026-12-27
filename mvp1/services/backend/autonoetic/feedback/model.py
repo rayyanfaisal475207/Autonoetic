@@ -33,12 +33,27 @@ rating per explanation winning (in the week it was given), and
 (:func:`trust_score`). It never touches a signature or a weight: "not convincing" leaves
 retrieval exactly as it was (main plan QA case 3).
 
-**Acceptance statistics (measurement only).** A suggestion's outcome (``accept``, ``snooze``,
-``dismiss``) counts in ``acceptance[(rule, week)]``, per suggestion rule (the need type) and the
-week it was given, the latest outcome per suggestion winning, like trust; the acceptance rate is
+**Acceptance statistics (measurement only).** A suggestion's accept or reject outcome
+(``accept``, ``reject``, ``dismiss``: "Don't suggest this" is a rejection that also blocks the
+topic) counts in ``acceptance[(rule, week)]``, per suggestion rule (the need type) and the week it
+was given, the latest outcome per suggestion winning, like trust; the acceptance rate is
 ``(accepted + 1) / (n + 2)`` (Beta-smoothed, prior 0.5: the main plan's "Expected usefulness")
 (:func:`acceptance_rate`). Rebuilt and compared nightly with the weights and trust (REQ-4.17-06).
-It never touches a signature, a weight or trust.
+It never touches a signature, a weight or trust. A snooze is timing feedback (MVP3 M3-15) and no
+longer counts here.
+
+**Timing statistics (MVP3 M3-15; REQ-4.17-03).** Timing feedback on a suggestion (``snooze``,
+``not_now``) counts in ``timing[(rule, week, hour_bin)]`` only: the receptiveness records the
+Timing Engine reads (main plan, "Snooze / not now: update timing and receptiveness records"),
+per need type, ISO week and the local three-hour bin it was given in (0 = 00:00–02:59), the
+latest timing feedback per suggestion winning (:func:`apply_timing`). It never touches the
+acceptance statistics, a need label, fact truth or a retrieval weight.
+
+**Plan-suggestion counts (MVP3 M3-15; REQ-4.13-14 drift).** Every outcome of a suggestion about a
+goal (its need's subjects name the goal or one of its milestones) also counts in
+``plan[(goal, day)]`` as accepted, rejected, dismissed or deferred (snooze or not now), per UTC
+day, the latest outcome per suggestion winning (:func:`apply_plan`). Drift reads "at least 3
+snoozed or dismissed plan suggestions in 14 days" from it; nothing else does.
 
 **Undo (within :data:`UNDO_WINDOW`).** A relevance or convincing rating can be undone for ten
 minutes after it was given, by a compensating event (the rating itself is never changed). Only
@@ -52,9 +67,10 @@ import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 from uuid import UUID, uuid5
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from autonoetic_contracts.ids import AUTONOETIC_NAMESPACE
 
@@ -64,7 +80,13 @@ HOP_COSINE = 0.70  # provisional: a signature this similar to the question lends
 SOURCE_SHARE = 0.5  # an item without its own weight takes half its source's
 RELEVANCE = {"relevant": 0, "not_relevant": 1}  # label -> index in (pos, neg)
 TRUST = {"convincing": 0, "partial": 1, "not_convincing": 2}  # label -> index in (yes, partial, no)
-ACCEPTANCE = {"accept": 0, "snooze": 1, "dismiss": 2}  # outcome -> index in (accepted, ...)
+ACCEPTANCE = {"accept": 0, "reject": 1, "dismiss": 2}  # outcome -> (accepted, rejected, dismissed)
+TIMING = {"snooze": 0, "not_now": 1}  # timing feedback -> index in (snoozed, not_now)
+# outcome -> the plan-suggestion count it is: (accepted, rejected, dismissed, deferred)
+PLAN = {"accept": 0, "reject": 1, "dismiss": 2, "snooze": 3, "not_now": 3}
+PLAN_KINDS = ("accepted", "rejected", "dismissed", "deferred")
+OUTCOMES = frozenset(ACCEPTANCE) | frozenset(TIMING)  # every suggestion outcome
+BIN_HOURS = 3  # a timing bin is three local hours (main plan, "notification_receptiveness")
 EXPLANATION_TYPES = {"message": "answer", "suggestion": "suggestion"}  # target type -> type
 SIGNATURE_NAMESPACE = uuid5(AUTONOETIC_NAMESPACE, "query_signature")
 TOLERANCE = 1e-9  # vectors that differ less than this are the same in a rebuild comparison
@@ -73,6 +95,8 @@ UNDO_WINDOW = timedelta(minutes=10)  # a rating can be undone this long after it
 WeightKey = tuple[UUID, str, str]  # (signature, scope "item" | "source", key)
 TrustKey = tuple[str, date]  # (explanation type, ISO week's Monday)
 AcceptanceKey = tuple[str, date]  # (suggestion rule, ISO week's Monday)
+TimingKey = tuple[str, date, int]  # (suggestion rule, ISO week's Monday, local hour bin)
+PlanKey = tuple[UUID, date]  # (goal, UTC day)
 Embed = Callable[[], tuple[Sequence[float], str]]  # the question's embedding and model version
 
 
@@ -128,18 +152,25 @@ def source_key(source_id: UUID | None, source_type: str | None = None) -> str | 
 @dataclass
 class FeedbackState:
     """One user's derived feedback state. ``relevance`` (the latest rating per cited item),
-    ``ratings`` (the latest convincing rating per explanation, with its week) and ``outcomes``
-    (the latest outcome per suggestion, with its week) are read from the feedback log, never
-    stored: only the other maps are compared and saved."""
+    ``ratings`` (the latest convincing rating per explanation, with its week), ``outcomes``
+    (the latest accept or reject outcome per suggestion, with its week), ``deferrals`` (the
+    latest timing feedback per suggestion, with its week and bin) and ``plan_outcomes`` (the
+    latest outcome per plan suggestion, with its day and goals) are read from the feedback
+    log, never stored: only the other maps are compared and saved."""
 
     signatures: dict[UUID, Signature] = field(default_factory=dict)
     examples: dict[UUID, Example] = field(default_factory=dict)
     weights: dict[WeightKey, tuple[int, int]] = field(default_factory=dict)
     trust: dict[TrustKey, tuple[int, int, int]] = field(default_factory=dict)
     acceptance: dict[AcceptanceKey, tuple[int, int, int]] = field(default_factory=dict)
+    timing: dict[TimingKey, tuple[int, ...]] = field(default_factory=dict)  # (snoozed, not_now)
+    # (accepted, rejected, dismissed, deferred)
+    plan: dict[PlanKey, tuple[int, ...]] = field(default_factory=dict)
     relevance: dict[tuple[UUID, UUID], str] = field(default_factory=dict)
     ratings: dict[tuple[str, UUID], tuple[str, date]] = field(default_factory=dict)
     outcomes: dict[UUID, tuple[str, date]] = field(default_factory=dict)
+    deferrals: dict[UUID, tuple[str, tuple[date, int]]] = field(default_factory=dict)
+    plan_outcomes: dict[UUID, tuple[str, date, tuple[UUID, ...]]] = field(default_factory=dict)
 
     def copy(self) -> "FeedbackState":
         return deepcopy(self)
@@ -345,11 +376,11 @@ def set_trust(
     return True
 
 
-def standing(ratings: Iterable[tuple[str, date]]) -> tuple[str, date] | None:
+def standing[T](ratings: Iterable[tuple[str, T]]) -> tuple[str, T] | None:
     """What one target's ratings (label, week given, in the order given) count as: the latest
     label, in the week of the first of the latest ratings in a row with that label (a repeat
     changes nothing, so the count stays where it was). ``None`` without ratings."""
-    out: tuple[str, date] | None = None
+    out: tuple[str, T] | None = None
     for label, week in ratings:
         if out is None or out[0] != label:
             out = (label, week)
@@ -400,9 +431,9 @@ def apply_outcome(
     return True
 
 
-def acceptance_rate(accepted: int, snoozed: int, dismissed: int) -> float:
+def acceptance_rate(accepted: int, rejected: int, dismissed: int) -> float:
     """``(accepted + 1) / (n + 2)``: 0.5 with no outcomes."""
-    return (accepted + 1) / (accepted + snoozed + dismissed + 2)
+    return (accepted + 1) / (accepted + rejected + dismissed + 2)
 
 
 def acceptance_rates(acceptance: Mapping[AcceptanceKey, tuple[int, int, int]]) -> dict[str, float]:
@@ -413,6 +444,116 @@ def acceptance_rates(acceptance: Mapping[AcceptanceKey, tuple[int, int, int]]) -
         for i, n in enumerate(counts):
             total[i] += n
     return {rule: round(acceptance_rate(*t), 6) for rule, t in sorted(totals.items())}
+
+
+# --- timing statistics (MVP3 M3-15) ------------------------------------------------------------
+
+
+def hour_bin(moment: datetime, timezone: str | None) -> int:
+    """The local three-hour bin a moment falls in (0 = 00:00–02:59), in ``timezone`` (an IANA
+    name; UTC when it is missing or unknown)."""
+    try:
+        zone: tzinfo = ZoneInfo(timezone) if timezone else UTC
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = UTC
+    return moment.astimezone(zone).hour // BIN_HOURS
+
+
+def _bump(table: dict[Any, tuple[int, ...]], key: Any, index: int, delta: int, width: int) -> None:
+    counts = list(table.get(key, (0,) * width))
+    counts[index] = max(0, counts[index] + delta)
+    if not any(counts):
+        table.pop(key, None)
+    else:
+        table[key] = tuple(counts)
+
+
+def apply_timing(
+    state: FeedbackState,
+    suggestion_id: UUID,
+    rule: str,
+    label: str,
+    week: date,
+    bin_: int,
+) -> bool:
+    """Count timing feedback (snooze, not now) on a suggestion under its rule, week and local
+    hour bin; the latest per suggestion wins (a repeat changes nothing). Only ``timing``
+    changes. False when it changes nothing."""
+    if label not in TIMING:
+        raise ValueError(f"not timing feedback: {label}")
+    previous = state.deferrals.get(suggestion_id)
+    if previous is not None and previous[0] == label:
+        return False
+    timing = state.timing
+    if previous is not None:
+        old_week, old_bin = previous[1]
+        _bump(timing, (rule, old_week, old_bin), TIMING[previous[0]], -1, 2)
+    _bump(timing, (rule, week, bin_), TIMING[label], +1, 2)
+    state.deferrals[suggestion_id] = (label, (week, bin_))
+    return True
+
+
+def apply_plan(
+    state: FeedbackState,
+    suggestion_id: UUID,
+    goals: Sequence[UUID],
+    label: str,
+    day: date,
+) -> bool:
+    """Count a plan suggestion's outcome for each goal it is about, on the UTC day it was given;
+    the latest outcome per suggestion wins, and snooze and not now are the same count (a
+    deferral), so moving between them changes nothing. Only ``plan`` changes. False when it
+    changes nothing (no goal, or the same count again)."""
+    if label not in PLAN:
+        raise ValueError(f"not a suggestion outcome: {label}")
+    kind = PLAN_KINDS[PLAN[label]]
+    previous = state.plan_outcomes.get(suggestion_id)
+    if not goals and previous is None:
+        return False
+    if previous is not None and previous[0] == kind:
+        return False
+    plan = state.plan
+    if previous is not None:
+        old_kind, old_day, old_goals = previous
+        for goal in old_goals:
+            _bump(plan, (goal, old_day), PLAN_KINDS.index(old_kind), -1, 4)
+    for goal in goals:
+        _bump(plan, (goal, day), PLAN[label], +1, 4)
+    state.plan_outcomes[suggestion_id] = (kind, day, tuple(goals))
+    return True
+
+
+def apply_suggestion_outcome(
+    state: FeedbackState,
+    suggestion_id: UUID,
+    rule: str,
+    goals: Sequence[UUID],
+    label: str,
+    given_at: datetime,
+    timezone: str | None,
+) -> set[str]:
+    """One suggestion outcome, routed to the aggregates its type designates (REQ-4.17-03):
+    accept or reject → acceptance, timing → timing, and either → the plan counts of the goals
+    it is about. The names of the maps it changed."""
+    if label not in OUTCOMES:
+        raise ValueError(f"not a suggestion outcome: {label}")
+    changed: set[str] = set()
+    week = week_of(given_at)
+    if label in ACCEPTANCE and apply_outcome(state, suggestion_id, rule, label, week):
+        changed.add("acceptance")
+    if label in TIMING and apply_timing(
+        state, suggestion_id, rule, label, week, hour_bin(given_at, timezone)
+    ):
+        changed.add("timing")
+    day = given_at.astimezone(UTC).date() if given_at.tzinfo else given_at.date()
+    if apply_plan(state, suggestion_id, goals, label, day):
+        changed.add("plan")
+    return changed
+
+
+def plan_kind(label: str) -> str:
+    """The plan-suggestion count an outcome is (accepted, rejected, dismissed or deferred)."""
+    return PLAN_KINDS[PLAN[label]]
 
 
 # --- rebuild comparison -------------------------------------------------------------------------
@@ -451,14 +592,16 @@ class Diff:
 
 
 def compared_maps(state: FeedbackState) -> dict[str, Mapping[Any, Any]]:
-    """The stored maps, by table (``relevance``, ``ratings`` and ``outcomes`` are the log's,
-    not stored)."""
+    """The stored maps, by table (``relevance``, ``ratings``, ``outcomes``, ``deferrals`` and
+    ``plan_outcomes`` are the log's, not stored)."""
     return {
         "query_signatures": state.signatures,
         "query_signature_examples": state.examples,
         "retrieval_feedback_weights": state.weights,
         "explanation_trust": state.trust,
         "suggestion_acceptance": state.acceptance,
+        "timing_feedback_stats": state.timing,
+        "plan_suggestion_counts": state.plan,
     }
 
 

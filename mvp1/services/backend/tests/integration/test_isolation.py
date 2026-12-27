@@ -119,6 +119,8 @@ EMPTY_TENANT_TABLES = (
     "retrieval_feedback_weights",
     "explanation_trust",
     "suggestion_acceptance",
+    "timing_feedback_stats",
+    "plan_suggestion_counts",
     "scheduled_jobs",
     "scheduled_job_runs",
     "goals",
@@ -544,8 +546,8 @@ def test_relationship_and_conflict_rows_never_cross_users(
 def test_feedback_rerank_rows_never_cross_users(
     database: Database, tenants: tuple[Tenant, Tenant]
 ) -> None:
-    """MVP2 10: a signature, example, weight, trust or acceptance row is its user's only; a
-    weight can't hang on another user's signature."""
+    """MVP2 10 and MVP3 M3-15: a signature, example, weight, trust, acceptance or timing row is
+    its user's only; a weight can't hang on another user's signature."""
     a, b = tenants
     sig = uuid4()
     signature = (
@@ -561,17 +563,22 @@ def test_feedback_rerank_rows_never_cross_users(
         " updated_at) VALUES (:u, 'answer', DATE '2026-12-07', 1, 0, 0, now())"
     )
     accepted = (
-        "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, snoozed, dismissed,"
+        "INSERT INTO suggestion_acceptance (user_id, rule, week, accepted, rejected, dismissed,"
         " updated_at) VALUES (:u, 'meeting_prep_due', DATE '2026-12-07', 1, 0, 0, now())"
     )
+    timing = (
+        "INSERT INTO timing_feedback_stats (user_id, rule, week, hour_bin, snoozed, not_now,"
+        " updated_at) VALUES (:u, 'meeting_prep_due', DATE '2026-12-07', 3, 1, 0, now())"
+    )
     with tenant_transaction(database.app, a.user_id) as session:
-        for statement in (signature, weight, trust, accepted):
+        for statement in (signature, weight, trust, accepted, timing):
             session.execute(text(statement), {"u": a.user_id, "s": sig})
     for statement, params in (
         (weight, {"u": b.user_id, "s": sig}),  # B's weight on A's signature
         (signature, {"u": a.user_id, "s": uuid4()}),  # B writing as A
         (trust, {"u": a.user_id, "s": None}),
         (accepted, {"u": a.user_id, "s": None}),
+        (timing, {"u": a.user_id, "s": None}),
     ):
         with pytest.raises(DBAPIError), tenant_transaction(database.app, b.user_id) as session:
             session.execute(text(statement), params)
@@ -581,6 +588,7 @@ def test_feedback_rerank_rows_never_cross_users(
             "retrieval_feedback_weights",
             "explanation_trust",
             "suggestion_acceptance",
+            "timing_feedback_stats",
         ):
             assert session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
         # ...and can't change or remove A's rows either.
@@ -591,6 +599,7 @@ def test_feedback_rerank_rows_never_cross_users(
         session.execute(text("DELETE FROM explanation_trust"))
         assert session.execute(text("SELECT accepted FROM suggestion_acceptance")).scalar_one() == 1
         session.execute(text("DELETE FROM suggestion_acceptance"))
+        assert session.execute(text("DELETE FROM timing_feedback_stats")).rowcount == 1  # type: ignore[attr-defined]
         assert (
             session.execute(text("SELECT count(*) FROM retrieval_feedback_weights")).scalar_one()
             == 0

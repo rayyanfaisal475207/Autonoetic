@@ -10,10 +10,12 @@ from uuid import UUID
 import pytest
 
 from autonoetic.feedback.model import (
+    ACCEPTANCE,
     ALPHA,
     HOP_COSINE,
     MATCH_COSINE,
     SOURCE_SHARE,
+    TIMING,
     CitedItem,
     Embed,
     FeedbackState,
@@ -21,16 +23,21 @@ from autonoetic.feedback.model import (
     acceptance_rate,
     acceptance_rates,
     apply_outcome,
+    apply_plan,
     apply_relevance,
+    apply_suggestion_outcome,
+    apply_timing,
     apply_trust,
     assign_signature,
     beta,
     compare,
     effective,
     hops,
+    hour_bin,
     item_key,
     multiplier,
     nearest,
+    plan_kind,
     set_relevance,
     set_trust,
     signature_id,
@@ -376,8 +383,8 @@ def test_acceptance_counts_the_latest_outcome_per_suggestion_by_rule_and_week() 
     state = FeedbackState()
     a, b, c = UUID(int=1), UUID(int=2), UUID(int=3)
     assert apply_outcome(state, a, "meeting_prep_due", "accept", w1)
-    assert apply_outcome(state, b, "meeting_prep_due", "snooze", w1)
-    assert not apply_outcome(state, b, "meeting_prep_due", "snooze", w2)  # a repeat
+    assert apply_outcome(state, b, "meeting_prep_due", "reject", w1)
+    assert not apply_outcome(state, b, "meeting_prep_due", "reject", w2)  # a repeat
     assert apply_outcome(state, b, "meeting_prep_due", "accept", w2)  # a change of mind
     assert apply_outcome(state, c, "deadline_at_risk", "dismiss", w2)
     assert state.acceptance == {
@@ -385,6 +392,8 @@ def test_acceptance_counts_the_latest_outcome_per_suggestion_by_rule_and_week() 
         ("meeting_prep_due", w2): (1, 0, 0),
         ("deadline_at_risk", w2): (0, 0, 1),
     }
+    with pytest.raises(ValueError, match="outcome"):  # a snooze is timing feedback (M3-15)
+        apply_outcome(state, a, "meeting_prep_due", "snooze", w2)
     assert acceptance_rate(0, 0, 0) == 0.5
     assert acceptance_rates(state.acceptance) == {
         "deadline_at_risk": pytest.approx(1 / 3),
@@ -415,3 +424,147 @@ def test_a_rating_stays_with_the_version_rated() -> None:
     assert item_key("fact_version", UUID(int=31), doc, v1) == item_key("chunk", chunk, doc, v1)
     assert item_key("calendar_event", UUID(int=41), doc) == f"item:{doc}"
     assert item_key("chunk", chunk, None) == f"chunk:{chunk}"
+
+
+# --- typed handlers for MVP 3 (M3-15; REQ-4.17-03, TC-4.17-02) -----------------------------------
+
+GOAL = UUID(int=900)
+GIVEN = datetime(2026, 12, 9, 7, 30, tzinfo=UTC)  # 12:30 in Karachi: bin 4
+
+
+def _seeded() -> FeedbackState:
+    """A state with something in every aggregate, so a stray change would show."""
+    state = FeedbackState()
+    sid = assign_signature(state, USER, UUID(int=10), fixed([1.0, 0.0]))
+    apply_relevance(state, sid, UUID(int=10), UUID(int=20), "relevant", DOC)
+    apply_trust(state, "message", UUID(int=11), "convincing", week_of(GIVEN))
+    apply_suggestion_outcome(state, UUID(int=12), "commitment_due", [GOAL], "accept", GIVEN, None)
+    apply_suggestion_outcome(state, UUID(int=13), "commitment_due", [GOAL], "snooze", GIVEN, None)
+    return state
+
+
+AGGREGATES = ("signatures", "examples", "weights", "trust", "acceptance", "timing", "plan")
+
+
+@pytest.mark.parametrize(
+    ("label", "goals", "designated"),
+    [
+        ("accept", [], {"acceptance"}),
+        ("reject", [], {"acceptance"}),
+        ("dismiss", [], {"acceptance"}),
+        ("snooze", [], {"timing"}),
+        ("not_now", [], {"timing"}),
+        ("accept", [GOAL], {"acceptance", "plan"}),
+        ("reject", [GOAL], {"acceptance", "plan"}),
+        ("dismiss", [GOAL], {"acceptance", "plan"}),
+        ("snooze", [GOAL], {"timing", "plan"}),
+        ("not_now", [GOAL], {"timing", "plan"}),
+    ],
+)
+def test_each_suggestion_outcome_updates_only_its_designated_aggregates(
+    label: str, goals: list[UUID], designated: set[str]
+) -> None:
+    """TC-4.17-02 (model): a suggestion outcome changes exactly the aggregates its type
+    designates: never a signature, a weight or trust, and timing never acceptance."""
+    before = _seeded()
+    after = before.copy()
+    changed = apply_suggestion_outcome(
+        after, UUID(int=50), "meeting_prep_due", goals, label, GIVEN, "Asia/Karachi"
+    )
+    assert changed == designated
+    moved = {name for name in AGGREGATES if getattr(before, name) != getattr(after, name)}
+    assert moved == designated
+    diff = compare(before, after)
+    tables = {
+        "acceptance": "suggestion_acceptance",
+        "timing": "timing_feedback_stats",
+        "plan": "plan_suggestion_counts",
+    }
+    assert set(diff.tables) == {tables[d] for d in designated}
+
+
+def test_timing_feedback_counts_by_rule_week_and_local_bin_and_the_latest_wins() -> None:
+    state = FeedbackState()
+    a, b = UUID(int=1), UUID(int=2)
+    week = week_of(GIVEN)
+    assert hour_bin(GIVEN, "Asia/Karachi") == 4 and hour_bin(GIVEN, None) == 2
+    assert hour_bin(GIVEN, "Not/AZone") == 2  # an unknown zone falls back to UTC
+    assert apply_timing(state, a, "meeting_prep_due", "snooze", week, 4)
+    assert not apply_timing(state, a, "meeting_prep_due", "snooze", week, 5)  # a repeat
+    assert apply_timing(state, b, "meeting_prep_due", "not_now", week, 4)
+    assert state.timing == {("meeting_prep_due", week, 4): (1, 1)}
+    assert apply_timing(state, a, "meeting_prep_due", "not_now", week, 6)  # a change
+    assert state.timing == {
+        ("meeting_prep_due", week, 4): (0, 1),
+        ("meeting_prep_due", week, 6): (0, 1),
+    }
+    assert state.acceptance == {} and state.plan == {}
+    with pytest.raises(ValueError, match="timing"):
+        apply_timing(state, a, "meeting_prep_due", "accept", week, 4)
+
+
+def test_plan_counts_per_goal_and_day_with_snooze_and_not_now_one_deferral() -> None:
+    state = FeedbackState()
+    s, other = UUID(int=1), UUID(int=2)
+    day, later = date(2026, 12, 9), date(2026, 12, 10)
+    g2 = UUID(int=901)
+    assert apply_plan(state, s, [GOAL, g2], "snooze", day)
+    assert not apply_plan(state, s, [GOAL, g2], "not_now", later)  # still one deferral
+    assert apply_plan(state, other, [GOAL], "dismiss", later)
+    assert state.plan == {
+        (GOAL, day): (0, 0, 0, 1),
+        (g2, day): (0, 0, 0, 1),
+        (GOAL, later): (0, 0, 1, 0),
+    }
+    assert apply_plan(state, s, [GOAL, g2], "accept", later)  # a change of mind moves it
+    assert state.plan == {(GOAL, later): (1, 0, 1, 0), (g2, later): (1, 0, 0, 0)}
+    assert not apply_plan(state, UUID(int=3), [], "dismiss", day)  # not about a goal
+    assert plan_kind("not_now") == plan_kind("snooze") == "deferred"
+
+
+def test_a_log_of_every_suggestion_outcome_rebuilds_to_the_live_state() -> None:
+    """TC-4.17-05 (model): the API's path (stored counts, plus each suggestion's standing read
+    from its earlier events, as ``feedback.store`` does) equals a replay of the log into an
+    empty state, for the acceptance, timing and plan aggregates."""
+    rng = random.Random(15)  # noqa: S311 - a fixed test sequence
+    labels = ["accept", "dismiss", "not_now", "reject", "snooze"]
+    zone = "Asia/Karachi"
+    log = [
+        (
+            UUID(int=rng.randint(1, 6)),
+            rng.choice(labels),
+            GIVEN + timedelta(hours=rng.randint(0, 480)),
+        )
+        for _ in range(200)
+    ]
+    log.sort(key=lambda e: e[2])
+    goals = {UUID(int=i): ([GOAL] if i % 2 else []) for i in range(1, 7)}
+    rule = "deadline_at_risk"
+    stored = FeedbackState()
+    for n, (suggestion, label, at) in enumerate(log):
+        earlier = [(lb, t) for s, lb, t in log[:n] if s == suggestion]
+        before = FeedbackState(
+            acceptance=dict(stored.acceptance), timing=dict(stored.timing), plan=dict(stored.plan)
+        )
+        accepted = standing((lb, week_of(t)) for lb, t in earlier if lb in ACCEPTANCE)
+        if accepted is not None:
+            before.outcomes[suggestion] = accepted
+        deferred = standing(
+            (lb, (week_of(t), hour_bin(t, zone))) for lb, t in earlier if lb in TIMING
+        )
+        if deferred is not None:
+            before.deferrals[suggestion] = deferred
+        planned = standing((plan_kind(lb), t.date()) for lb, t in earlier)
+        if planned is not None and goals[suggestion]:
+            before.plan_outcomes[suggestion] = (*planned, tuple(goals[suggestion]))
+        apply_suggestion_outcome(before, suggestion, rule, goals[suggestion], label, at, zone)
+        stored = FeedbackState(acceptance=before.acceptance, timing=before.timing, plan=before.plan)
+    rebuilt = FeedbackState()
+    for suggestion, label, at in log:
+        apply_suggestion_outcome(rebuilt, suggestion, rule, goals[suggestion], label, at, zone)
+    assert compare(stored, rebuilt).mismatches == 0
+    assert stored.timing and stored.plan and stored.acceptance
+    # Each suggestion counts once per aggregate it is in.
+    assert sum(sum(c) for c in rebuilt.acceptance.values()) == len(rebuilt.outcomes)
+    assert sum(sum(c) for c in rebuilt.timing.values()) == len(rebuilt.deferrals)
+    assert sum(sum(c) for c in rebuilt.plan.values()) == len(rebuilt.plan_outcomes)
