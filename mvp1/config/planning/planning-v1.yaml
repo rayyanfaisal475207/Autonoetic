@@ -1,0 +1,76 @@
+# Planning engine v1 (MVP3 M3-06; REQ-4.13-06 to -10, REQ-4.14-05; SDS 4.3.6 and 4.1.11).
+#
+# Values the SRS fixes are marked SRS. They are provisional (P) in the SRS and frozen at the
+# Configuration Freeze. Every other value is PROPOSED here and needs the team's approval. Each
+# plan records the content-addressed version of the content below (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/planning/config.py).
+#
+# sessions:
+#   min_minutes, max_minutes  SRS (P): a session lasts 45 to 120 minutes (REQ-4.13-08).
+#   max_per_goal_per_day      SRS (P): at most 2 sessions per goal per local day.
+#   buffer_minutes            SRS: at least 15 minutes between a session and any busy event
+#                             or other session.
+#   slot_minutes              PROPOSED: sessions start on this wall-clock grid (:00, :15, ...)
+#                             and last a multiple of it; remaining effort is rounded up to it.
+#
+# lookahead.max_days  PROPOSED: the scheduler places work up to the latest deadline, but never
+#   more than this many days ahead. Only the sessions inside the plan's horizon are proposed;
+#   the rest decides feasibility. A milestone due after this is not judged infeasible.
+#
+# effort: remaining effort = open milestone estimate × the ratio of an active
+#   session_duration_calibration observation, minus the hours already done (REQ-4.13-07).
+#   parameter   PROPOSED: the observation parameter holding actual / planned time. M3-07 has
+#               no rule producing this observation type yet; this is the name it should use.
+#   ratio_min, ratio_max  PROPOSED: the ratio is clamped to this range.
+#
+# risk.deadline_risk_slack_ratio  PROPOSED: a goal whose slack is below this share of its
+#   remaining effort is at risk, and its sessions carry DEADLINE_RISK.
+#
+# strategies: PROPOSED. The scheduler builds one plan per strategy, all earliest-deadline-
+#   first; they differ only in where a milestone's sessions go. The best plan and the runner-up
+#   are the two highest-ranked distinct plans (REQ-4.13-08).
+#   preferred_first  inside the preferred work window first, then any free time;
+#   earliest         every session at the first free time;
+#   spread           one session per goal per day first, then up to the daily limit.
+#   `summary` is the runner-up's plain description (PlanRunnerUp.summary).
+#
+# scoring: PROPOSED. Plans are ranked by unscheduled hours before deadlines (fewer first),
+#   then by the weighted sum of:
+#   preferred_share   share of session time inside the preferred work window;
+#   deadline_margin   mean time between a milestone's last session and its deadline, as a
+#                     share of `margin_cap_days`;
+#   spread            distinct goal-days per session (1.0: one session per goal per day);
+#   then by the strategy order above.
+#
+# reasons: the plain explanation of each reason code (REQ-4.13-09), shown with the session.
+#   PROPOSED wording; neutral, about the plan, never about the person.
+{
+  "config_version": "planning-v1",
+  "sessions": {
+    "min_minutes": 45, "max_minutes": 120, "max_per_goal_per_day": 2,
+    "buffer_minutes": 15, "slot_minutes": 15
+  },
+  "lookahead": {"max_days": 90},
+  "effort": {"parameter": "ratio", "ratio_min": 0.5, "ratio_max": 2.0},
+  "risk": {"deadline_risk_slack_ratio": 0.25},
+  "strategies": {
+    "preferred_first": {"summary": "Sessions in the preferred work window first, then any free time"},
+    "earliest": {"summary": "Every session at the first free time"},
+    "spread": {"summary": "One session per goal per day where possible"}
+  },
+  "scoring": {
+    "weights": {"preferred_share": 0.5, "deadline_margin": 0.3, "spread": 0.2},
+    "margin_cap_days": 7
+  },
+  "reasons": {
+    "EARLIEST_DEADLINE": "Placed in deadline order: this milestone is due before the others still open.",
+    "FREE_TIME": "In free calendar time, outside quiet hours, at least 15 minutes from other events.",
+    "DEADLINE_RISK": "There is little free time left before this goal's deadline.",
+    "PREFERRED_WINDOW": "In the work window observed in recent activity.",
+    "STATED_WORK_TIME": "In the work time set in preferences.",
+    "EFFORT_CALIBRATED": "The estimate is adjusted by the observed ratio of actual to planned session time.",
+    "AFTER_DEPENDENCY": "After the milestones this one depends on."
+  }
+}
