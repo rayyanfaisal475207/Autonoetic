@@ -333,6 +333,25 @@ BEHAVIOUR_EVENTS = frozenset(
 )
 
 
+def _planning_trigger(deps: WorkerDeps, event: EventEnvelope) -> None:
+    """A deadline change or newly free time records a planning trigger (MVP3 M3-08,
+    REQ-4.13-05); the user's ``plan_upkeep`` job then plans once."""
+    from autonoetic.plans.triggers import on_event
+
+    on_event(deps.engine, event, now=deps.clock.now())
+
+
+# Events that can trigger planning (``plans/triggers.py``), on the main queue.
+PLANNING_EVENTS = frozenset(
+    {
+        EventType.MILESTONE_CHANGED,
+        EventType.TASK_CHANGED,
+        EventType.SOURCE_ITEM_CHANGED,
+        EventType.SOURCE_ITEM_DELETED,
+    }
+)
+
+
 def _detect_needs(deps: WorkerDeps, event: EventEnvelope) -> None:
     """The change trigger of Need Detector v1 (MVP3 M3-10): the rules this event can affect."""
     from autonoetic.suggestions.needs.triggers import on_event
@@ -398,6 +417,8 @@ def consumers_for(
     found = (GRAPH_CONSUMERS if graph_queue else CONSUMERS).get(event_type, [])
     if not graph_queue and event_type in BEHAVIOUR_EVENTS:
         found = [*found, ("behaviour_trigger", _behaviour_trigger)]
+    if not graph_queue and event_type in PLANNING_EVENTS:
+        found = [*found, ("planning_trigger", _planning_trigger)]
     if (
         deps.need_detector == "v1"
         and event_type in NEED_EVENTS

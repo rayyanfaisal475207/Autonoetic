@@ -109,7 +109,7 @@ def _goal_card(conn: Connection, user: object) -> tuple[object, object]:
 def test_existing_outcomes_are_recounted_into_their_own_aggregates(owner_url: str) -> None:
     config = alembic_config(owner_url)
     before_rev = ScriptDirectory.from_config(config).get_revision(REVISION).down_revision
-    assert before_rev == "0044_suggestion_generator"
+    assert before_rev == "0045_google_contacts"
     command.upgrade(config, before_rev)
     engine = create_engine(owner_url, poolclass=pool.NullPool)
     try:

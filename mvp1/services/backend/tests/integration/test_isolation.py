@@ -139,6 +139,9 @@ EMPTY_TENANT_TABLES = (
     "tasks",
     "task_versions",
     "contacts",
+    "plan_proposals",
+    "plan_sessions",
+    "plan_triggers",
 )
 DOCUMENT_TABLES = (
     "source_items",
@@ -928,12 +931,34 @@ def _foreign_ids(database: Database, owner: Tenant) -> dict[str, object]:
         "identity_id": _google_identity(database, owner),  # Google Sign-In (AU1)
         **_review(database, owner),  # commitments and conflict cards (MVP2 7)
         "brief_id": _brief(database, owner),  # meeting briefs (MVP2 8)
-        **_goal(database, owner),  # goals, milestones and checkpoints (MVP3 M3-05)
+        **(goal := _goal(database, owner)),  # goals, milestones and checkpoints (MVP3 M3-05)
         **_observation(database, owner),  # behaviour observations (MVP3 M3-07)
         "task_id": _task(database, owner),  # tasks (MVP3 M3-02)
+        **_plan(database, owner, goal["goal_id"]),  # plan proposals (MVP3 M3-08)
         "purpose": "chat",  # not an ID; a valid value so the route reaches its 404 check
         "run_id": uuid4(),  # evaluation runs: A is no evaluator, so every run is a 404
     }
+
+
+def _plan(database: Database, owner: Tenant, goal_id: object) -> dict[str, object]:
+    """A proposed plan of the owner's with one undecided session (MVP3 M3-08), written
+    directly: accepting, rejecting or adding it to a calendar would be allowed to its owner."""
+    params: dict[str, object] = {"u": owner.user_id, "p": uuid4(), "s": uuid4(), "g": goal_id}
+    with database.owner.begin() as conn:
+        for statement in (
+            "INSERT INTO plan_proposals (id, user_id, agent_run_id, trigger, mode, horizon_start,"
+            " horizon_end, goal_ids, proposal, config_version, expires_at, created_at, updated_at)"
+            " VALUES (:p, :u, gen_random_uuid(), 'user_request', 'interactive', now(),"
+            " now() + interval '7 days', ARRAY[CAST(:g AS uuid)], '{}'::jsonb, 'planning-v1',"
+            " now() + interval '1 day', now(), now())",
+            "INSERT INTO plan_sessions (plan_id, id, user_id, goal_id, proposed_start,"
+            " proposed_end, start_at, end_at, reason_codes, evidence_ids, created_at, updated_at)"
+            " VALUES (:p, :s, :u, :g, now() + interval '1 day', now() + interval '26 hours',"
+            " now() + interval '1 day', now() + interval '26 hours', ARRAY['DEADLINE_RISK'],"
+            " ARRAY[gen_random_uuid()], now(), now())",
+        ):
+            conn.execute(text(statement), params)
+    return {"plan_id": params["p"], "plan_session_id": params["s"]}
 
 
 def _task(database: Database, owner: Tenant) -> object:
@@ -1283,6 +1308,13 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         " WHERE g.id = :g",
         g=foreign["goal_id"],
     ) == [("draft", 1, "proposed", 1, "pending")]
+    # ...B's plan session was neither accepted, rejected nor drafted to a calendar (M3-08)...
+    assert owner_rows(
+        database,
+        "SELECT p.status, s.status, s.decision, s.calendar_draft_at FROM plan_proposals p"
+        " JOIN plan_sessions s ON s.plan_id = p.id WHERE p.id = :p",
+        p=foreign["plan_id"],
+    ) == [("proposed", "proposed", None, None)]
     # ...B's observation was neither corrected, suppressed nor deleted, and B's rule that
     # deleted another was not lifted (MVP3 M3-07)...
     assert owner_rows(

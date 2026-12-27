@@ -9,7 +9,8 @@ the item's evidence is removed).
 * A verified completion that rests on the item (a Google Task) goes. The milestone keeps its
   status: deleting the record of finished work does not undo the work.
 
-A later module whose rows rest on a goal (plans, M3-08) removes them here too.
+Plans citing the item's evidence, or considering a goal that goes, are deleted too (M3-08,
+``autonoetic.plans.cleanup``).
 """
 
 from datetime import datetime
@@ -52,6 +53,10 @@ def remove_item_goals(session: Session, *, item_id: UUID, now: datetime) -> int:
     )
     if not gone:
         return count
+    # Plans citing the item's evidence go first (M3-08): they rest on what is being deleted.
+    from autonoetic.plans.cleanup import remove_plans
+
+    count += remove_plans(session, evidence_ids=gone)
     proposals = set(
         session.scalars(
             select(ExtractionProposalRow.id).where(ExtractionProposalRow.evidence_id.in_(gone))
@@ -96,13 +101,16 @@ def remove_item_goals(session: Session, *, item_id: UUID, now: datetime) -> int:
 
 
 def _remove(session: Session, goal: GoalRow, now: datetime) -> int:
+    from autonoetic.plans.cleanup import remove_plans
+
     milestones = goal_milestones(session, goal.id)
+    removed_plans = remove_plans(session, evidence_ids=(), goal_ids=[goal.id])
     withdraw_checkins(session, [goal.id, *(m.id for m in milestones)], now)
     session.flush()
     removed = _rowcount(session.execute(delete(GoalRow).where(GoalRow.id == goal.id)))
     for row in (goal, *milestones):
         session.expunge(row)
-    return removed + len(milestones)
+    return removed + len(milestones) + removed_plans
 
 
 def _forget_source_text(session: Session, goal: GoalRow) -> None:

@@ -64,7 +64,12 @@ class Finding:
 
 @dataclass(frozen=True, slots=True)
 class ToolResult:
+    """What a tool returns. ``findings`` are facts with evidence, for a model to read;
+    ``data`` holds the plain values a deterministic tool hands back to its own workflow (the
+    Planning Agent's inputs and draft plan, M3-08). Neither is ever written by the tool."""
+
     findings: tuple[Finding, ...] = ()
+    data: Mapping[str, Any] = MappingProxyType({})
 
 
 @dataclass(frozen=True, slots=True)

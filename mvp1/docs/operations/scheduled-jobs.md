@@ -14,14 +14,15 @@ Each user has one row per job kind (per-user kinds are created by the scheduler 
 
 | Kind | Default | Grace | Handler (owner) |
 |---|---|---|---|
-| `weekly_planning` | Sunday 18:00 local (P) | 6 h | M3-08 |
-| `daily_check` | 07:30 local, **off** (optional) | 2 h | M3-08 |
+| `weekly_planning` | Sunday 18:00 local (P) | 6 h | M3-08: runs the Planning Agent in the background, once per run ([planning-agent.md](planning-agent.md)) |
+| `daily_check` | 07:30 local, **off** (optional) | 2 h | M3-08: the same, skipped when the last plan is under 20 hours old |
 | `nightly_features` | 03:00 local | 12 h | M3-07: normalizes the user's activity and recomputes features and observations ([behaviour-observations.md](behaviour-observations.md)) |
 | `behaviour_refresh` | every hour; pulled forward to 60 s after a relevant change | – | M3-07: the same pass, run within 5 minutes of a change (REQ-4.14-02) |
 | `need_detection` | every hour; does nothing while `AUTONOETIC_NEED_DETECTOR` is `v0` | – | M3-10 ([need-detector.md](need-detector.md)) |
 | `notification_reconcile` | every hour | – | M3-13 |
 | `daily_briefing` | 08:00 local (the user's configured time) | 2 h | M3-18 |
 | `github_reconcile` | every 6 h, per GitHub connection | – | M3-04 |
+| `plan_upkeep` | every hour; pulled forward to 120 s after a planning trigger | – | M3-08: expires undecided plans, asks about ended sessions, ends paused runs whose plan closed, and plans once for pending event triggers |
 | `goal_checkins` | every hour | – | M3-05: asks about milestones whose date has come and raises a check-in for goals and milestones past their date; changes no status |
 | `job_runs_prune` | 04:00 local; finished runs older than 30 days | – | M3-01 |
 

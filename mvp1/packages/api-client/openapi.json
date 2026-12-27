@@ -1,6 +1,38 @@
 {
   "components": {
     "schemas": {
+      "AcceptIn": {
+        "additionalProperties": false,
+        "description": "Both times, to accept the session at other times than proposed; neither, to accept it\nas proposed.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "title": "AcceptIn",
+        "type": "object"
+      },
       "ActionAffordance": {
         "description": "REQ-4.15-05. Drafts write nothing to a provider; an external write is a separate\nconfirmed action (4.18, MVP 4).",
         "enum": [
@@ -1515,6 +1547,31 @@
           "replaced_by"
         ],
         "title": "BriefSummary",
+        "type": "object"
+      },
+      "CalendarDraftOut": {
+        "properties": {
+          "calendar_draft_at": {
+            "format": "date-time",
+            "title": "Calendar Draft At",
+            "type": "string"
+          },
+          "provider_write": {
+            "title": "Provider Write",
+            "type": "boolean"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "calendar_draft_at",
+          "provider_write"
+        ],
+        "title": "CalendarDraftOut",
         "type": "object"
       },
       "CalendarOut": {
@@ -5370,6 +5427,46 @@
         "title": "FactVersionOut",
         "type": "object"
       },
+      "FactorDifferenceOut": {
+        "properties": {
+          "difference": {
+            "title": "Difference",
+            "type": "number"
+          },
+          "factor": {
+            "title": "Factor",
+            "type": "string"
+          },
+          "sentence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "worse": {
+            "title": "Worse",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "factor",
+          "difference",
+          "unit",
+          "worse",
+          "sentence"
+        ],
+        "title": "FactorDifferenceOut",
+        "type": "object"
+      },
       "FeatureKey": {
         "description": "The feature catalogue (main plan, *Feature schema and catalogue*).",
         "enum": [
@@ -9176,7 +9273,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Shortfall Hours"
           },
           "suggested_resolution": {
@@ -9200,6 +9296,32 @@
         "title": "PlanConflictKind",
         "type": "string"
       },
+      "PlanOut": {
+        "properties": {
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSessionDetailOut"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanProposal"
+          }
+        },
+        "required": [
+          "plan",
+          "expires_at",
+          "details"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
       "PlanProposal": {
         "additionalProperties": false,
         "description": "``PlanProposal v1`` (REQ-4.13-17), stored in ``plan_proposals``.",
@@ -9214,7 +9336,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Agent Run Id"
           },
           "assumptions": {
@@ -9291,8 +9412,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "schema_version": {
             "const": "1.0",
@@ -9325,6 +9445,58 @@
           "config_version"
         ],
         "title": "PlanProposal",
+        "type": "object"
+      },
+      "PlanRunOut": {
+        "description": "The outcome of one \"Plan my week\" run. ``abstained`` with ``NO_ACTIVE_GOAL`` means\nthere was nothing to plan; ``paused`` means the plan waits for the user's decisions.",
+        "properties": {
+          "milestone_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Milestone Ids",
+            "type": "array"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "termination_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termination Reason"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "termination_reason",
+          "plan",
+          "milestone_ids"
+        ],
+        "title": "PlanRunOut",
         "type": "object"
       },
       "PlanRunnerUp": {
@@ -9378,7 +9550,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Decided At"
           },
           "decision": {
@@ -9389,8 +9560,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "end": {
             "format": "date-time",
@@ -9422,7 +9592,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Milestone Id"
           },
           "observation_ids": {
@@ -9470,6 +9639,58 @@
         "title": "PlanSession",
         "type": "object"
       },
+      "PlanSessionDetailOut": {
+        "properties": {
+          "calendar_draft_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Draft At"
+          },
+          "explanation": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explanation",
+            "type": "array"
+          },
+          "goal_title": {
+            "title": "Goal Title",
+            "type": "string"
+          },
+          "milestone_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Title"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "goal_title",
+          "milestone_title",
+          "explanation",
+          "calendar_draft_at"
+        ],
+        "title": "PlanSessionDetailOut",
+        "type": "object"
+      },
       "PlanSessionStatus": {
         "enum": [
           "proposed",
@@ -9508,6 +9729,49 @@
         ],
         "title": "PlanTrigger",
         "type": "string"
+      },
+      "PlanWhyNotOut": {
+        "properties": {
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/FactorDifferenceOut"
+            },
+            "title": "Differences",
+            "type": "array"
+          },
+          "only_in_chosen": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSlotOut"
+            },
+            "title": "Only In Chosen",
+            "type": "array"
+          },
+          "only_in_runner_up": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSlotOut"
+            },
+            "title": "Only In Runner Up",
+            "type": "array"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "runner_up_summary": {
+            "title": "Runner Up Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "runner_up_summary",
+          "differences",
+          "only_in_runner_up",
+          "only_in_chosen"
+        ],
+        "title": "PlanWhyNotOut",
+        "type": "object"
       },
       "PreferenceOut": {
         "properties": {
@@ -10892,6 +11156,51 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionSlotOut": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "goal_id",
+          "milestone_id",
+          "start",
+          "end"
+        ],
+        "title": "SessionSlotOut",
         "type": "object"
       },
       "SignInMethodsOut": {
@@ -18898,6 +19207,324 @@
           }
         },
         "summary": "Submit Onboarding"
+      }
+    },
+    "/api/v1/plans": {
+      "get": {
+        "description": "The user's plans, newest first.",
+        "operationId": "list_plans_api_v1_plans_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PlanStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanOut"
+                  },
+                  "title": "Response List Plans Api V1 Plans Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Plans"
+      },
+      "post": {
+        "description": "Run the Planning Agent now (\"Plan my week\"). A plan the user had not decided yet is\nsuperseded by the new one.",
+        "operationId": "plan_my_week_api_v1_plans_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Plan My Week"
+      }
+    },
+    "/api/v1/plans/{plan_id}": {
+      "get": {
+        "operationId": "get_plan_api_v1_plans__plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Plan"
+      }
+    },
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/accept": {
+      "post": {
+        "description": "Accept one session as proposed, or at the user's own ``start`` and ``end`` (an edit:\ninside the plan's week, in the future, at most 12 hours, not overlapping another session).",
+        "operationId": "accept_session_api_v1_plans__plan_id__sessions__plan_session_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "plan_session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcceptIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Session"
+      }
+    },
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/calendar": {
+      "post": {
+        "description": "The separate calendar-add step. MVP 3 records a draft and writes nothing to a provider.",
+        "operationId": "add_session_to_calendar_api_v1_plans__plan_id__sessions__plan_session_id__calendar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "plan_session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Session To Calendar"
+      }
+    },
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/reject": {
+      "post": {
+        "operationId": "reject_session_api_v1_plans__plan_id__sessions__plan_session_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "plan_session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Session"
+      }
+    },
+    "/api/v1/plans/{plan_id}/why-not": {
+      "get": {
+        "description": "Why the runner-up was not chosen (404 when the plan has none).",
+        "operationId": "plan_why_not_api_v1_plans__plan_id__why_not_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanWhyNotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plan Why Not"
       }
     },
     "/api/v1/profile": {

@@ -380,6 +380,13 @@ license.ignore = true
 effectiveUntil = 2027-06-01
 reason = "MPL-2.0 AND (Apache-2.0 OR MIT): JSON library, used unmodified (file-level copyleft)"
 
+[[PackageOverrides]]
+name = "meteorjson"
+ecosystem = "PyPI"
+license.ignore = true
+effectiveUntil = 2027-06-01
+reason = "MPL-2.0 AND (Apache-2.0 OR MIT): JSON library LangGraph's SDK and LangSmith client pull in (M3-08, reviewed 2026-12-27), used unmodified (file-level copyleft)"
+
 # --- Vulnerabilities with no fixed release (reviewed 2026-12-12) ---
 
 [[IgnoredVulns]]

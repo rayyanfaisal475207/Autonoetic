@@ -35,6 +35,7 @@ from autonoetic.api import (
     routes_notifications,
     routes_observations,
     routes_onboarding,
+    routes_plans,
     routes_profile,
     routes_sources,
     routes_suggestions,
@@ -60,6 +61,7 @@ from autonoetic.observability import configure_logging
 if TYPE_CHECKING:
     from autonoetic.auth.google import GoogleSignIn
     from autonoetic.llm_gateway import LlmGateway
+    from autonoetic.plans.decompose import MilestoneModel
     from autonoetic.projection.graph.repository import GraphRepository
     from autonoetic.push.oidc import OidcVerifier
 
@@ -82,6 +84,7 @@ def create_app(
     google_signin: "GoogleSignIn | None" = None,
     graph: "GraphRepository | None" = None,
     brief_gateway: "LlmGateway | None" = None,
+    planning_model: "MilestoneModel | None" = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own engine and clock; production builds them lazily."""
     resolved = settings or get_settings()
@@ -153,6 +156,18 @@ def create_app(
         return build_gateway(resolved, clock=application.state.clock, engine=lazy_engine())
 
     application.state.brief_gateway = lazy_brief_gateway
+
+    @cache
+    def lazy_planning_model() -> "MilestoneModel | None":
+        """The Planning Agent's milestone model (M3-08): none unless a real model serves the
+        ``planning`` route."""
+        if planning_model is not None:
+            return planning_model
+        from autonoetic.plans.decompose import planning_model as model_for
+
+        return model_for(lazy_brief_gateway())
+
+    application.state.planning_model = lazy_planning_model
 
     @cache
     def lazy_graph() -> "GraphRepository":
@@ -238,6 +253,7 @@ def create_app(
     application.include_router(routes_goals.router)  # goals, milestones, checkpoints (M3-05)
     application.include_router(routes_onboarding.router)  # the onboarding interview (M3-05)
     application.include_router(routes_observations.router)  # behaviour observations (M3-07)
+    application.include_router(routes_plans.router)  # plan proposals (M3-08)
     application.include_router(routes_chat.router)
     application.include_router(routes_eval.router)
     application.include_router(routes_evidence.router)
