@@ -18772,10 +18772,10 @@
         "summary": "Get Plan"
       }
     },
-    "/api/v1/plans/{plan_id}/sessions/{session_id}/accept": {
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/accept": {
       "post": {
         "description": "Accept one session as proposed, or at the user's own ``start`` and ``end`` (an edit:\ninside the plan's week, in the future, at most 12 hours, not overlapping another session).",
-        "operationId": "accept_session_api_v1_plans__plan_id__sessions__session_id__accept_post",
+        "operationId": "accept_session_api_v1_plans__plan_id__sessions__plan_session_id__accept_post",
         "parameters": [
           {
             "in": "path",
@@ -18789,11 +18789,11 @@
           },
           {
             "in": "path",
-            "name": "session_id",
+            "name": "plan_session_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Session Id",
+              "title": "Plan Session Id",
               "type": "string"
             }
           }
@@ -18840,10 +18840,10 @@
         "summary": "Accept Session"
       }
     },
-    "/api/v1/plans/{plan_id}/sessions/{session_id}/calendar": {
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/calendar": {
       "post": {
         "description": "The separate calendar-add step. MVP 3 records a draft and writes nothing to a provider.",
-        "operationId": "add_session_to_calendar_api_v1_plans__plan_id__sessions__session_id__calendar_post",
+        "operationId": "add_session_to_calendar_api_v1_plans__plan_id__sessions__plan_session_id__calendar_post",
         "parameters": [
           {
             "in": "path",
@@ -18857,11 +18857,11 @@
           },
           {
             "in": "path",
-            "name": "session_id",
+            "name": "plan_session_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Session Id",
+              "title": "Plan Session Id",
               "type": "string"
             }
           }
@@ -18891,9 +18891,9 @@
         "summary": "Add Session To Calendar"
       }
     },
-    "/api/v1/plans/{plan_id}/sessions/{session_id}/reject": {
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/reject": {
       "post": {
-        "operationId": "reject_session_api_v1_plans__plan_id__sessions__session_id__reject_post",
+        "operationId": "reject_session_api_v1_plans__plan_id__sessions__plan_session_id__reject_post",
         "parameters": [
           {
             "in": "path",
@@ -18907,11 +18907,11 @@
           },
           {
             "in": "path",
-            "name": "session_id",
+            "name": "plan_session_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Session Id",
+              "title": "Plan Session Id",
               "type": "string"
             }
           }

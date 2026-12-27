@@ -3,10 +3,10 @@
 * ``POST /plans`` — "Plan my week": runs the Planning Agent for the user now (interactive) and
   returns the run's outcome and, when one was made, the proposed plan.
 * ``GET /plans`` and ``GET /plans/{plan_id}`` — plans with their sessions as they stand.
-* ``POST /plans/{plan_id}/sessions/{session_id}/accept`` — accept a session; with ``start``
+* ``POST /plans/{plan_id}/sessions/{plan_session_id}/accept`` — accept a session; with ``start``
   and ``end`` it is accepted at the user's own times (an edit). ``…/reject`` rejects it. Only
   an accepted session is ever scheduled; nothing is scheduled without one of these requests.
-* ``POST /plans/{plan_id}/sessions/{session_id}/calendar`` — the separate calendar-add step
+* ``POST /plans/{plan_id}/sessions/{plan_session_id}/calendar`` — the separate calendar-add step
   for an accepted session. In MVP 3 it records a draft only: nothing is written to any
   calendar provider (WORK_PLAN D-03), and the answer says so.
 * ``GET /plans/{plan_id}/why-not`` — why the runner-up plan was not chosen, from the engine's
@@ -254,13 +254,13 @@ def get_plan(plan_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> PlanOut:
 
 
 @router.post(
-    "/plans/{plan_id}/sessions/{session_id}/accept",
+    "/plans/{plan_id}/sessions/{plan_session_id}/accept",
     response_model=PlanOut,
     dependencies=[IdempotentDep],
 )
 def accept_session(
     plan_id: UUID,
-    session_id: UUID,
+    plan_session_id: UUID,
     request: Request,
     ctx: ConsentedDep,
     engine: EngineDep,
@@ -270,35 +270,37 @@ def accept_session(
     inside the plan's week, in the future, at most 12 hours, not overlapping another session)."""
     edit = body is not None and (body.start is not None or body.end is not None)
     decision = SessionDecision.EDIT if edit else SessionDecision.ACCEPT
-    return _decide(request, ctx, engine, plan_id, session_id, decision, body if edit else None)
+    return _decide(request, ctx, engine, plan_id, plan_session_id, decision, body if edit else None)
 
 
 @router.post(
-    "/plans/{plan_id}/sessions/{session_id}/reject",
+    "/plans/{plan_id}/sessions/{plan_session_id}/reject",
     response_model=PlanOut,
     dependencies=[IdempotentDep],
 )
 def reject_session(
-    plan_id: UUID, session_id: UUID, request: Request, ctx: ConsentedDep, engine: EngineDep
+    plan_id: UUID, plan_session_id: UUID, request: Request, ctx: ConsentedDep, engine: EngineDep
 ) -> PlanOut:
-    return _decide(request, ctx, engine, plan_id, session_id, SessionDecision.REJECT)
+    return _decide(request, ctx, engine, plan_id, plan_session_id, SessionDecision.REJECT)
 
 
 @router.post(
-    "/plans/{plan_id}/sessions/{session_id}/calendar",
+    "/plans/{plan_id}/sessions/{plan_session_id}/calendar",
     response_model=CalendarDraftOut,
     dependencies=[IdempotentDep],
 )
 def add_session_to_calendar(
-    plan_id: UUID, session_id: UUID, request: Request, ctx: ConsentedDep, engine: EngineDep
+    plan_id: UUID, plan_session_id: UUID, request: Request, ctx: ConsentedDep, engine: EngineDep
 ) -> CalendarDraftOut:
     """The separate calendar-add step. MVP 3 records a draft and writes nothing to a provider."""
     now = request.app.state.clock.now()
     with _problems(), tenant_transaction(engine, ctx.user_id) as session:
         _owned(session, plan_id)
-        row = store.calendar_draft(session, plan_id=plan_id, session_id=session_id, now=now)
+        row = store.calendar_draft(session, plan_id=plan_id, session_id=plan_session_id, now=now)
         drafted = row.calendar_draft_at or now
-    return CalendarDraftOut(session_id=session_id, calendar_draft_at=drafted, provider_write=False)
+    return CalendarDraftOut(
+        session_id=plan_session_id, calendar_draft_at=drafted, provider_write=False
+    )
 
 
 @router.get("/plans/{plan_id}/why-not", response_model=PlanWhyNotOut)

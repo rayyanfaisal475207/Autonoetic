@@ -2125,7 +2125,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/plans/{plan_id}/sessions/{session_id}/accept": {
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/accept": {
         parameters: {
             query?: never;
             header?: never;
@@ -2139,14 +2139,14 @@ export interface paths {
          * @description Accept one session as proposed, or at the user's own ``start`` and ``end`` (an edit:
          *     inside the plan's week, in the future, at most 12 hours, not overlapping another session).
          */
-        post: operations["accept_session_api_v1_plans__plan_id__sessions__session_id__accept_post"];
+        post: operations["accept_session_api_v1_plans__plan_id__sessions__plan_session_id__accept_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/plans/{plan_id}/sessions/{session_id}/calendar": {
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/calendar": {
         parameters: {
             query?: never;
             header?: never;
@@ -2159,14 +2159,14 @@ export interface paths {
          * Add Session To Calendar
          * @description The separate calendar-add step. MVP 3 records a draft and writes nothing to a provider.
          */
-        post: operations["add_session_to_calendar_api_v1_plans__plan_id__sessions__session_id__calendar_post"];
+        post: operations["add_session_to_calendar_api_v1_plans__plan_id__sessions__plan_session_id__calendar_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/plans/{plan_id}/sessions/{session_id}/reject": {
+    "/api/v1/plans/{plan_id}/sessions/{plan_session_id}/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -2176,7 +2176,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reject Session */
-        post: operations["reject_session_api_v1_plans__plan_id__sessions__session_id__reject_post"];
+        post: operations["reject_session_api_v1_plans__plan_id__sessions__plan_session_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11235,13 +11235,13 @@ export interface operations {
             };
         };
     };
-    accept_session_api_v1_plans__plan_id__sessions__session_id__accept_post: {
+    accept_session_api_v1_plans__plan_id__sessions__plan_session_id__accept_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 plan_id: string;
-                session_id: string;
+                plan_session_id: string;
             };
             cookie?: never;
         };
@@ -11271,13 +11271,13 @@ export interface operations {
             };
         };
     };
-    add_session_to_calendar_api_v1_plans__plan_id__sessions__session_id__calendar_post: {
+    add_session_to_calendar_api_v1_plans__plan_id__sessions__plan_session_id__calendar_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 plan_id: string;
-                session_id: string;
+                plan_session_id: string;
             };
             cookie?: never;
         };
@@ -11303,13 +11303,13 @@ export interface operations {
             };
         };
     };
-    reject_session_api_v1_plans__plan_id__sessions__session_id__reject_post: {
+    reject_session_api_v1_plans__plan_id__sessions__plan_session_id__reject_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 plan_id: string;
-                session_id: string;
+                plan_session_id: string;
             };
             cookie?: never;
         };
