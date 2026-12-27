@@ -64,8 +64,10 @@ STAGES = (
         "M3-06, M3-08",
         ("E22", "E14"),
         ("autonoetic.planning",),
-        "none",
-        "the planning engine and Planning Agent are not on main",
+        "model_free",
+        "the pure planning engine (M3-06) runs on the gold planning cases"
+        " (mvp3.product_planning); drift check-ins and goal conflicts (M3-09) and the Planning"
+        " Agent (M3-08) are not on main, so check-ins and conflicts come from the gold",
     ),
     Stage(
         "drift",
@@ -92,8 +94,10 @@ MEASURES: dict[str, tuple[str, ...]] = {
     "E18": ("timing",),
     "E19": ("suggestion",),
     "E20": ("timing", "notifications"),
-    "E22": ("planning",),
-    "E23": ("drift", "planning"),
+    # E22's drift and competing cases need M3-09's check-ins and conflicts (the drift stage);
+    # until it is measured the product E22 is partial. E23 is all M3-09's.
+    "E22": ("planning", "drift"),
+    "E23": ("drift",),
 }
 
 

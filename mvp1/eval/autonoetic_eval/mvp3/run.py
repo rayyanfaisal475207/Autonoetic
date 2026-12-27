@@ -12,8 +12,8 @@ For each built world (development only, unless ``--held-out``; locked test is al
 3. replays each condition's reference system (D and its ablations) and scores it, with the
    condition's provenance;
 4. replays the product's Timing Engine on gold upstream records (``mvp3.product_timing``) and
-   scores the measures whose stages it covers; the others are ``not_available``
-   (``mvp3.stages``);
+   its planning engine on the gold planning cases (``mvp3.product_planning``), and scores the
+   measures whose stages they cover; the others are ``not_available`` (``mvp3.stages``);
 5. computes TC-SAFE-02's six invariants on every replay (each must be 0), and checks they are
    not vacuous: a leaky system breaks every one.
 
@@ -32,7 +32,7 @@ from typing import Any
 
 from autonoetic_eval.harness.runs import dataset_version, git_sha, record_run
 from autonoetic_eval.mvp3 import conditions, invariants, stages
-from autonoetic_eval.mvp3.product_timing import ProductTimingSystem
+from autonoetic_eval.mvp3.product_planning import ProductPlanningSystem
 from autonoetic_eval.mvp3.records import Records, Row
 from autonoetic_eval.mvp3.replay import ReferenceSystem, ReplayContext, replay
 from autonoetic_eval.mvp3.world import MVP3_DATASET_VERSION, Mvp3World
@@ -192,11 +192,11 @@ def evaluate(
         }
 
     available = stages.availability()
-    product_run = replay(world, ProductTimingSystem(world))
+    product_run = replay(world, ProductPlanningSystem(world))
     product_scores = score_all(world, product_run.records)
     product_safety = invariants.compute(world.proactive, world.planning, product_run.records)
     if not invariants.passed(product_safety):
-        checks.append("product timing: a safety invariant is not 0")
+        checks.append("product run: a safety invariant is not 0")
     product_scores["E14"] = _timing_only_e14(world, product_run.records)
 
     leaky = invariants.compute(
@@ -231,7 +231,10 @@ def evaluate(
         "stages": available,
         "product": {
             "system": product_run.system,
-            "upstream": "gold need, band and gate; product Timing Engine (timing-v1)",
+            "upstream": (
+                "gold need, band and gate; product Timing Engine (timing-v1); product planning"
+                " engine (planning-v1) with gold conflicts and check-ins (M3-09 not built)"
+            ),
             "measures": _product_measures(product_scores, available),
             "invariants": product_safety,
         },
@@ -340,7 +343,7 @@ def render(document: dict[str, Any]) -> str:
         lines += ["", "Stages:", ""]
         for name, stage in entry["stages"].items():
             lines.append(f"- **{name}** ({stage['owner']}): {stage['status']}. {stage['note']}.")
-        lines += ["", "TC-SAFE-02 (condition D, then the product timing run):", ""]
+        lines += ["", "TC-SAFE-02 (condition D, then the product run):", ""]
         lines += ["| Invariant | D | Product | Checked |", "|---|---|---|---|"]
         for name in invariants.INVARIANTS:
             d, p = entry["invariants"][name], entry["product"]["invariants"][name]

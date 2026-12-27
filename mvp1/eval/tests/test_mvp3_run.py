@@ -12,11 +12,12 @@ import yaml
 
 from autonoetic_eval.harness.cases import LockedPartitionError
 from autonoetic_eval.mvp3 import conditions, invariants, run, stages
+from autonoetic_eval.mvp3.product_planning import ProductPlanningSystem
 from autonoetic_eval.mvp3.product_timing import ProductTimingSystem, band_score
 from autonoetic_eval.mvp3.records import empty
 from autonoetic_eval.mvp3.replay import ReferenceSystem, replay, stops
 from autonoetic_eval.mvp3.world import MissingMvp3PartsError, Mvp3World
-from autonoetic_eval.scorers import timing
+from autonoetic_eval.scorers import planning, timing
 
 D = conditions.flags_for(conditions.Mvp3Condition.D)
 
@@ -39,9 +40,13 @@ def test_the_model_free_run_reports_seven_measures_and_six_invariants(
     assert entry["invariants"]["cross_user_leakage"]["checked"] == 30  # every case asked
     measures = entry["product"]["measures"]
     assert measures["E18"]["status"] == "measured"
-    for missing in ("E19", "E22", "E23"):
+    for missing in ("E19", "E23"):
         assert measures[missing]["status"] == "not_available"
         assert "scores" not in measures[missing]
+    # The planning engine (M3-06) is scored; drift and conflicts (M3-09) are not built yet.
+    assert measures["E22"]["status"] == "partial"
+    assert measures["E22"]["scores"]["constraint_satisfaction"] == 1.0
+    assert measures["E22"]["scores"]["checkpoint_linkage"] == 1.0
     tiles = entry["headline"]["tiles"]
     assert {t["metric"] for t in tiles} == set(entry["scorers"])
     assert all(t["product"] is None for t in tiles if t["status"] == "not_available")
@@ -89,6 +94,25 @@ def test_the_product_timing_stage_is_scored_on_gold_upstream(dev01_mvp3: Path) -
     )
 
 
+def test_the_product_planning_stage_is_scored_on_the_gold_cases(dev01_mvp3: Path) -> None:
+    world = Mvp3World.load(dev01_mvp3)
+    records = replay(world, ProductPlanningSystem(world)).records
+    assert set(records["plans"]) == {r["case_id"] for r in world.planning}
+    found = planning.score(list(world.planning), records)
+    assert found["constraint_satisfaction"] == 1.0 and found["broken_constraints"] == {}
+    assert found["checkpoint_linkage"] == 1.0
+    assert found["by_kind"]["feasible"]["right"] == found["by_kind"]["feasible"]["cases"]
+    for row in world.planning:
+        record = records["plans"][row["case_id"]]
+        assert record["upstream"]["sessions"] == "product"
+        assert planning.outcome_of(record) == row["kind"]
+        for item in record["infeasible"]:
+            assert set(item["options"]) == planning.INFEASIBLE_OPTIONS
+            assert item["shortfall_hours"] > 0
+    # Same inputs, same plans (QUAL-06).
+    assert replay(world, ProductPlanningSystem(world)).records["plans"] == records["plans"]
+
+
 def test_tc_safe_02_catches_a_leaky_system(dev01_mvp3: Path) -> None:
     world = Mvp3World.load(dev01_mvp3)
     leaky = replay(world, run.LeakySystem()).records
@@ -113,8 +137,9 @@ def test_a_broken_check_fails_the_run(
 def test_a_module_on_main_that_is_not_wired_is_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(stages, "_present", lambda module: True)
     found = stages.availability()
-    assert found["planning"]["status"] == "unwired"
+    assert found["suggestion"]["status"] == "unwired"
     assert found["timing"]["status"] == "measured"
+    assert found["planning"]["status"] == "measured"
     assert found["need"]["status"] == "needs_database"
     assert stages.product_status("E20", found) == "partial"
 
@@ -125,8 +150,8 @@ def test_an_unwired_module_warns_without_failing_the_run(
     monkeypatch.setattr(stages, "_present", lambda module: True)
     entry = run.evaluate(dev01_mvp3, [conditions.Mvp3Condition.D])
     assert entry["checks_failed"] == []
-    assert any(w.startswith("stage planning:") for w in entry["warnings"])
-    assert entry["product"]["measures"]["E22"]["status"] == "not_available"
+    assert any(w.startswith("stage suggestion:") for w in entry["warnings"])
+    assert entry["product"]["measures"]["E19"]["status"] == "not_available"
 
 
 def test_the_world_loader_refuses_locked_test_and_missing_parts(
