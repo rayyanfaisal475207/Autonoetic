@@ -1,0 +1,356 @@
+# Suggestion generator v1: typed templates and ranking values (MVP3 M3-11; REQ-4.15-05, -06,
+# -10; main plan "Suggestion generation (C25)").
+#
+# Every value is provisional (P): calibrated on the validation worlds (E19) and frozen at the
+# Configuration Freeze. Each candidate records the version of the content below (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/suggestions/generator.py). A unit test
+# checks every text against M3-07's forbidden labels (config/behaviour/forbidden-labels-v1.yaml).
+#
+# templates.<need type>: 1 to 3 typed templates, in the order they are preferred when their
+#   scores tie. Each has:
+#   type        the candidate type (CandidateType in autonoetic_contracts.proactive).
+#   action      the action affordance: none, open_brief, accept_plan, draft_calendar_event or
+#               draft_task. The two drafts open a draft only and write nothing to a provider
+#               until MVP 4 (4.18).
+#   requires    the evidence-package slots the template needs; without one it is not used.
+#   fields      title, body and why_now. A field is text with {slot} placeholders and nothing
+#               else from the need: every field names at least one slot, and its evidence is
+#               the evidence of the slots it names (REQ-4.15-05).
+#   question    the same fields phrased as a question, used when the evidence package is not
+#               sufficient (REQ-4.15-10). A template marked "ask": true always uses it.
+#   fit         multipliers on the need's usefulness (U) and actionability (A): 1.0 keeps
+#               MVP 1's score for the template MVP 1 had.
+#
+# Slots, filled only from the evidence package (suggestions/package.py):
+#   subject     what the need is about: a deadline's subject, an event or commitment title,
+#               a goal title.
+#   when        the due or start time in the user's time zone; until: how far away it is.
+#   value       a stated value (the deadline as the source states it).
+#   values      the values sources disagree on ("A and B").
+#   documents   the documents linked to a meeting; brief: the brief made ahead for it.
+#   owner       who agreed to a commitment; other: the second item in a clash.
+#
+# components.<need type>: the intervention-score inputs for need types that MVP 1's cards did
+#   not have (evidence and context come from the need's own evidence and entity confidence).
+#   urgency_horizon_h: urgency falls from 1 at the due time to 0 this far ahead.
+# action_safety: how safe each affordance is to offer (stored with each candidate).
+# duplicate_risk: how close a candidate is to what was shown before (stored with each).
+# recorded_only: need types that get no candidate in MVP 3 (catch-up summaries are MVP 4).
+{
+  "config_version": "suggestions-v1",
+  "recorded_only": ["catchup_due"],
+  "action_safety": {
+    "none": 1.0, "open_brief": 1.0, "draft_task": 0.9, "draft_calendar_event": 0.9,
+    "accept_plan": 0.8
+  },
+  "duplicate_risk": {"same_state": 1.0, "same_topic": 0.5, "same_type_today": 0.25},
+  "components": {
+    "deadline_changed": {
+      "relevance": 0.8, "usefulness": 0.8, "actionability": 0.7, "impact": 0.8,
+      "urgency_horizon_h": 336
+    },
+    "contradiction_detected": {
+      "relevance": 0.8, "usefulness": 0.7, "actionability": 0.6, "impact": 0.6,
+      "urgency_horizon_h": 336
+    },
+    "goal_stalled": {
+      "relevance": 0.9, "usefulness": 0.7, "actionability": 0.7, "impact": 0.6,
+      "urgency_horizon_h": 336
+    },
+    "missing_milestone": {
+      "relevance": 0.8, "usefulness": 0.7, "actionability": 0.7, "impact": 0.5,
+      "urgency_horizon_h": 336
+    },
+    "schedule_conflict": {
+      "relevance": 0.9, "usefulness": 0.8, "actionability": 0.8, "impact": 0.7,
+      "urgency_horizon_h": 336
+    },
+    "meeting_prep_due": {
+      "relevance": 0.7, "usefulness": 0.7, "actionability": 0.8, "impact": 0.6,
+      "urgency_horizon_h": 168
+    },
+    "deadline_at_risk": {
+      "relevance": 0.8, "usefulness": 0.7, "actionability": 0.6, "impact": 0.7,
+      "urgency_horizon_h": 336
+    },
+    "commitment_due": {
+      "relevance": 1.0, "usefulness": 0.8, "actionability": 0.8, "impact": 0.7,
+      "urgency_horizon_h": 336
+    }
+  },
+  "templates": {
+    "meeting_prep_due": [
+      {
+        "type": "prepare_brief", "action": "open_brief",
+        "requires": ["subject", "when", "until", "brief"],
+        "fields": {
+          "title": "Your brief for “{subject}” is ready ({when})",
+          "body": "{brief} for {subject}: what changed, open commitments and questions to raise, each with its sources.",
+          "why_now": "Why now: it starts {until}."
+        },
+        "question": {
+          "title": "Do you want the brief for “{subject}” ({when})?",
+          "body": "Some of what {brief} rests on is uncertain. Open it and check?",
+          "why_now": "Why now: it starts {until}."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "review_documents", "action": "none",
+        "requires": ["subject", "when", "until", "documents"],
+        "fields": {
+          "title": "Prepare for “{subject}” ({when})",
+          "body": "{documents} look related to {subject}.",
+          "why_now": "Why now: it starts {until}."
+        },
+        "question": {
+          "title": "Are these related to “{subject}” ({when})?",
+          "body": "{documents} may be related to {subject}. Are they?",
+          "why_now": "Why now: it starts {until}."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "schedule_session", "action": "draft_calendar_event",
+        "requires": ["subject", "when", "until"],
+        "fields": {
+          "title": "Block time to prepare for “{subject}” ({when})",
+          "body": "A draft calendar block before {subject}; nothing is added until you confirm it.",
+          "why_now": "Why now: it starts {until}."
+        },
+        "question": {
+          "title": "Block time to prepare for “{subject}” ({when})?",
+          "body": "Would a draft calendar block before {subject} help? Nothing is added until you confirm it.",
+          "why_now": "Why now: it starts {until}."
+        },
+        "fit": {"usefulness": 0.7, "actionability": 0.9}
+      }
+    ],
+    "deadline_at_risk": [
+      {
+        "type": "schedule_session", "action": "draft_calendar_event",
+        "requires": ["subject", "when", "until", "value"],
+        "fields": {
+          "title": "{subject} is due {when}",
+          "body": "Your sources state the deadline as {value}. Block time for it? A draft is made; nothing is added until you confirm it.",
+          "why_now": "Why now: it is due {until}."
+        },
+        "question": {
+          "title": "Is {subject} due {when}?",
+          "body": "A source states the deadline as {value}, but it is not certain. Is that right?",
+          "why_now": "Why now: it may be due {until}."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "confirm_deadline", "action": "draft_task",
+        "requires": ["subject", "when", "until", "value"],
+        "fields": {
+          "title": "{subject} is due {when}",
+          "body": "Your sources state the deadline as {value}. Add it as a task? A draft is made; nothing is added until you confirm it.",
+          "why_now": "Why now: it is due {until}."
+        },
+        "question": {
+          "title": "Is {subject} due {when}?",
+          "body": "A source states the deadline as {value}, but it is not certain. Is that right?",
+          "why_now": "Why now: it may be due {until}."
+        },
+        "fit": {"usefulness": 0.9, "actionability": 0.9}
+      }
+    ],
+    "deadline_changed": [
+      {
+        "type": "confirm_deadline", "action": "draft_task",
+        "requires": ["subject", "value", "until"],
+        "fields": {
+          "title": "{subject} moved to {value}",
+          "body": "Your sources now state {value}. Update your task for it? A draft is made; nothing changes until you confirm it.",
+          "why_now": "Why now: the date changed, and it is due {until}."
+        },
+        "question": {
+          "title": "Did {subject} move to {value}?",
+          "body": "A source now states {value}, but it is not certain. Is that right?",
+          "why_now": "Why now: the date may have changed; it would be due {until}."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "schedule_session", "action": "none",
+        "requires": ["subject", "value", "until"],
+        "fields": {
+          "title": "{subject} moved to {value}",
+          "body": "Your sources now state {value}. Review your plan for it.",
+          "why_now": "Why now: the date changed, and it is due {until}."
+        },
+        "question": {
+          "title": "Did {subject} move to {value}?",
+          "body": "A source now states {value}, but it is not certain. Review your plan if it did.",
+          "why_now": "Why now: the date may have changed; it would be due {until}."
+        },
+        "fit": {"usefulness": 0.85, "actionability": 0.8}
+      }
+    ],
+    "commitment_due": [
+      {
+        "type": "follow_up_commitment", "action": "draft_task",
+        "requires": ["subject", "when", "until", "owner"],
+        "fields": {
+          "title": "{subject} — due {when}",
+          "body": "{owner} agreed to this. Add it as a task, or mark it done? A draft is made; nothing is added until you confirm it.",
+          "why_now": "Why now: it is due {until}."
+        },
+        "question": {
+          "title": "Is “{subject}” still due {when}?",
+          "body": "{owner} may have agreed to this. Is it still open?",
+          "why_now": "Why now: it may be due {until}."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "schedule_session", "action": "draft_calendar_event",
+        "requires": ["subject", "when", "until"],
+        "fields": {
+          "title": "Make time for: {subject} (due {when})",
+          "body": "A draft calendar block before {when}; nothing is added until you confirm it.",
+          "why_now": "Why now: it is due {until}."
+        },
+        "question": {
+          "title": "Make time for: {subject} (due {when})?",
+          "body": "Would a draft calendar block before {when} help? Nothing is added until you confirm it.",
+          "why_now": "Why now: it may be due {until}."
+        },
+        "fit": {"usefulness": 0.8, "actionability": 0.9}
+      }
+    ],
+    "contradiction_detected": [
+      {
+        "type": "resolve_conflict", "action": "none", "ask": true,
+        "requires": ["subject", "values", "until"],
+        "fields": {
+          "title": "Which is right for {subject}: {values}?",
+          "body": "Your sources disagree about {subject}: {values}. Which one is right?",
+          "why_now": "Why now: something {until} depends on it."
+        },
+        "question": {
+          "title": "Which is right for {subject}: {values}?",
+          "body": "Your sources disagree about {subject}: {values}. Which one is right?",
+          "why_now": "Why now: something {until} depends on it."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "review_documents", "action": "none", "ask": true,
+        "requires": ["subject", "values", "until"],
+        "fields": {
+          "title": "Check your sources on {subject}?",
+          "body": "They state {values}. Do you want to check which is current?",
+          "why_now": "Why now: something {until} depends on it."
+        },
+        "question": {
+          "title": "Check your sources on {subject}?",
+          "body": "They state {values}. Do you want to check which is current?",
+          "why_now": "Why now: something {until} depends on it."
+        },
+        "fit": {"usefulness": 0.7, "actionability": 0.8}
+      }
+    ],
+    "goal_stalled": [
+      {
+        "type": "schedule_session", "action": "none", "ask": true,
+        "requires": ["subject"],
+        "fields": {
+          "title": "“{subject}” has had no progress",
+          "body": "Keep {subject}, adjust it or archive it?",
+          "why_now": "Why now: nothing linked to {subject} has moved for a while."
+        },
+        "question": {
+          "title": "“{subject}” has had no progress",
+          "body": "Keep {subject}, adjust it or archive it?",
+          "why_now": "Why now: nothing linked to {subject} has moved for a while."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "confirm_deadline", "action": "none", "ask": true,
+        "requires": ["subject", "when"],
+        "fields": {
+          "title": "Is {when} still the date for “{subject}”?",
+          "body": "Nothing linked to {subject} has moved for a while. Is {when} still right?",
+          "why_now": "Why now: nothing linked to {subject} has moved for a while."
+        },
+        "question": {
+          "title": "Is {when} still the date for “{subject}”?",
+          "body": "Nothing linked to {subject} has moved for a while. Is {when} still right?",
+          "why_now": "Why now: nothing linked to {subject} has moved for a while."
+        },
+        "fit": {"usefulness": 0.8, "actionability": 0.8}
+      }
+    ],
+    "missing_milestone": [
+      {
+        "type": "schedule_session", "action": "draft_task",
+        "requires": ["subject"],
+        "fields": {
+          "title": "“{subject}” has no next step",
+          "body": "Add a next step for {subject}? A draft is made; nothing is added until you confirm it.",
+          "why_now": "Why now: {subject} has no open milestone."
+        },
+        "question": {
+          "title": "Does “{subject}” need a next step?",
+          "body": "{subject} may have no open milestone. Add one?",
+          "why_now": "Why now: {subject} may have no open milestone."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "confirm_deadline", "action": "draft_task",
+        "requires": ["subject", "when"],
+        "fields": {
+          "title": "Is {when} still the target for “{subject}”?",
+          "body": "{subject} has no next step before {when}. Add one? A draft is made; nothing is added until you confirm it.",
+          "why_now": "Why now: {subject} has no open milestone."
+        },
+        "question": {
+          "title": "Is {when} still the target for “{subject}”?",
+          "body": "{subject} may have no next step before {when}. Add one?",
+          "why_now": "Why now: {subject} may have no open milestone."
+        },
+        "fit": {"usefulness": 0.8, "actionability": 0.9}
+      }
+    ],
+    "schedule_conflict": [
+      {
+        "type": "resolve_conflict", "action": "draft_calendar_event",
+        "requires": ["subject", "other", "when"],
+        "fields": {
+          "title": "{subject} clashes with {other}",
+          "body": "{subject} and {other} overlap ({when}). Move one of them? A draft is made; nothing changes until you confirm it.",
+          "why_now": "Why now: they overlap {when}."
+        },
+        "question": {
+          "title": "Do {subject} and {other} clash?",
+          "body": "{subject} and {other} may overlap ({when}). Move one of them?",
+          "why_now": "Why now: they may overlap {when}."
+        },
+        "fit": {"usefulness": 1.0, "actionability": 1.0}
+      },
+      {
+        "type": "schedule_session", "action": "none",
+        "requires": ["subject", "other", "when"],
+        "fields": {
+          "title": "Replan around {subject}",
+          "body": "{subject} overlaps {other} ({when}). Review your plan?",
+          "why_now": "Why now: they overlap {when}."
+        },
+        "question": {
+          "title": "Replan around {subject}?",
+          "body": "{subject} may overlap {other} ({when}). Review your plan?",
+          "why_now": "Why now: they may overlap {when}."
+        },
+        "fit": {"usefulness": 0.8, "actionability": 0.8}
+      }
+    ]
+  }
+}

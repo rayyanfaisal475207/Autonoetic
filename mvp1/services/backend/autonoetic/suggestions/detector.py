@@ -110,6 +110,11 @@ class Need:
     conflict: bool = False  # sources disagree (a disputed fact)
     open: bool = True  # not done, cancelled or otherwise resolved
     notes: list[str] = field(default_factory=list)
+    # The evidence package's slots (generator v1, MVP3 M3-11): name → (text, evidence refs).
+    # Each text is taken only from the cited items whose refs it lists.
+    slots: dict[str, tuple[str, tuple[UUID, ...]]] = field(default_factory=dict)
+    # Cited items that are earlier or disputed values: their source must be usable, not they.
+    history_refs: frozenset[tuple[str, UUID]] = frozenset()
 
     @property
     def state_hash(self) -> str:
@@ -239,10 +244,17 @@ def _ready_briefs(session: Session) -> dict[UUID, ReadyBrief]:
 def _brief_need(event: tuple[Any, ...], brief: ReadyBrief, now: datetime, timezone: str) -> Need:
     event_id, event_item, title, start_at, status, _version = event
     when = when_text(start_at, now, timezone)
+    ev = (event_id,)
     return Need(
         rule="meeting_prep_due",
         topic_key=f"meeting_prep_due:{event_id}",
         state={"start": start_at.isoformat(), "status": status, "brief": str(brief.brief_id)},
+        slots={
+            "subject": (title, ev),
+            "when": (when, ev),
+            "until": (until_text(start_at, now), ev),
+            "brief": ("The brief", tuple(e.ref for e in brief.evidence)),
+        },
         title=f"Your brief for “{title}” is ready ({when})",
         body="What changed, open commitments and questions to raise, each with its sources.",
         why_now=f"Why now: it starts {until_text(start_at, now)}.",
@@ -317,10 +329,17 @@ def meeting_prep_due(session: Session, now: datetime, until: datetime, timezone:
         names = " and ".join(f"“{t}”" for _, t in chosen)
         when = when_text(start_at, now, timezone)
         overlap = max(len(terms & _distinctive(t)) for _, t in chosen)
+        ev = (event_id,)
         needs.append(
             Need(
                 rule="meeting_prep_due",
                 topic_key=f"meeting_prep_due:{event_id}",
+                slots={
+                    "subject": (title, ev),
+                    "when": (when, ev),
+                    "until": (until_text(start_at, now), ev),
+                    "documents": (names, tuple(e.ref for e in evidence[1:])),
+                },
                 state={
                     "start": start_at.isoformat(),
                     "status": status,
@@ -393,10 +412,17 @@ def deadline_at_risk(session: Session, now: datetime, until: datetime, timezone:
             AUTHORITY_RELIABILITY.get(authority, 0.6),
             1.0 if verification == "user_confirmed" else 0.0,
         )
+        cited = (version_id,)
         needs.append(
             Need(
                 rule="deadline_at_risk",
                 topic_key=f"deadline_at_risk:{fact_id}",
+                slots={
+                    "subject": (what, cited),
+                    "when": (when, cited),
+                    "until": (until_text(due_at, now), cited),
+                    "value": (value, cited),
+                },
                 state={"version": str(version_id), "due": due_at.isoformat(), "group": group},
                 title=f"{what} is due {when}",
                 body=f"Your sources state the deadline as {value}.",
@@ -452,10 +478,17 @@ def commitment_due(session: Session, now: datetime, until: datetime, timezone: s
         when = when_text(due if due_at else due - timedelta(seconds=1), now, timezone,
                          has_time=due_at is not None)  # fmt: skip
         who = "You" if me else (owner or "Someone")
+        cited = tuple(e.ref for e in evidence)
         needs.append(
             Need(
                 rule="commitment_due",
                 topic_key=f"commitment_due:{cid}",
+                slots={
+                    "subject": (description, cited),
+                    "when": (when, cited),
+                    "until": (until_text(due, now), cited),
+                    "owner": (who, cited),
+                },
                 state={"due": due.isoformat(), "status": status, "version": version},
                 title=f"{description} — due {when}",
                 body=f"{who} agreed to this. You confirmed it as a commitment.",
