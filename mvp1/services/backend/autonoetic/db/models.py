@@ -1135,6 +1135,12 @@ class Suggestion(Base):
     updated_at: Mapped[datetime]
     row_version: Mapped[int] = mapped_column(Integer, default=1)
     run_id: Mapped[UUID | None] = mapped_column(default=None)  # migration 0020
+    # Generator v1 (migration 0044): the candidate it was delivered from, and how.
+    candidate_id: Mapped[UUID | None] = mapped_column(default=None)
+    generator: Mapped[str] = mapped_column(Text, default="v0")
+    delivery_band: Mapped[str | None] = mapped_column(Text, default=None)
+    action_affordance: Mapped[str | None] = mapped_column(Text, default=None)
+    as_question: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class SuggestionEvidence(Base):
@@ -1284,6 +1290,27 @@ class SuggestionCandidate(Base):
     gate: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime]
+    # SuggestionCandidate v1 (migration 0044; suggestions/generator.py, ranker.py).
+    generator: Mapped[str] = mapped_column(Text, default="v0")
+    candidate_type: Mapped[str | None] = mapped_column(Text, default=None)
+    fields: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    action_affordance: Mapped[str | None] = mapped_column(Text, default=None)
+    action_target: Mapped[dict[str, Any] | None] = mapped_column(JSONB, default=None)
+    rank: Mapped[int | None] = mapped_column(Integer, default=None)
+    runner_up_of: Mapped[UUID | None] = mapped_column(default=None)
+    losing_factors: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    need_confidence: Mapped[float | None] = mapped_column(Float, default=None)
+    duplicate_risk: Mapped[float | None] = mapped_column(Float, default=None)
+    action_safety_confidence: Mapped[float | None] = mapped_column(Float, default=None)
+    timing_confidence: Mapped[float | None] = mapped_column(Float, default=None)
+    package_status: Mapped[str | None] = mapped_column(Text, default=None)
+    delivery_band: Mapped[str | None] = mapped_column(Text, default=None)
+    component_evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    source_item_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
+    reason_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    delivery_of: Mapped[UUID | None] = mapped_column(default=None)
+    config_version: Mapped[str | None] = mapped_column(Text, default=None)
+    redacted_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class TimingDecision(Base):

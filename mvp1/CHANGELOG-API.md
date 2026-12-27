@@ -2,6 +2,17 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-27 — MVP 3 M3-11 suggestion generator, ranker and delivery gates v1 (REQ-4.15-03 to -08, -17)
+
+With `AUTONOETIC_SUGGESTION_GENERATOR=v1` (default `v0`), each need gets 1 to 3 typed candidates filled only from its evidence package, ranked by the intervention score with every component stored; the winner passes the eight delivery gates in order (`AUTH`, `FRESH`, `CONFLICT`, `UNRESOLVED`, `NOT_DUPLICATE`, `NOT_BLOCKED`, `BUDGET`, and `REVALIDATE_AT_DELIVERY` for a scheduled or re-entered item). Insufficient evidence gives an in-app insight phrased as a question.
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `GET /suggestions/current`, `POST /suggestions/suggest-now`, `GET /suggestions` | `SuggestionOut.why` (`SuggestionWhyOut`, on every card, v0 too): the stored score and its components (`SuggestionWhyComponentOut`: `name`, `label`, `weight`, `value`, `contribution`, top `evidence` with `info_type` and `markers`), most contributing first, and on v1 `need_confidence`, `timing_confidence`, `duplicate_risk`, `action_safety_confidence`, `delivery_band`. `why_not` (`SuggestionWhyNotOut`, v1, or `null`): the runner-up's `candidate_type`, `action_affordance`, `score`, `title` and `losing_factors`. Also `action_affordance` (`none`, `open_brief`, `accept_plan`, `draft_calendar_event`, `draft_task`; drafts open a draft only until MVP 4), `delivery_band` (`silent`, `insight`, `normal`, `high`, `critical`) and `as_question`. A withdrawn card keeps no evidence in `why` and has no `why_not`. |
+| same | `rule` may also be `deadline_changed`, `contradiction_detected`, `goal_stalled`, `missing_milestone`, `schedule_conflict` or `catchup_due` (v1); `reason` may also be `blocked` (a dismissed or snoozed topic) or `changed` (the item no longer held when it came due). |
+
 ## 2026-12-27 — MVP 3 M3-02 Google Tasks (REQ-4.6-01 to -03; REQ-4.2-02 to -04)
 
 Google Tasks is added to the Google connection by incremental consent (`tasks.readonly`), like Gmail and Drive. Only the lists the user selects are read, each as its own `gtasks_list` source with its own cursor and per-purpose permissions (`/sources/{id}/permissions/{purpose}`). A date-only due stays a date; a task Google deletes becomes `cancelled`. `Task` is the contract (1.7.0).

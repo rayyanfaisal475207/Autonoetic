@@ -213,6 +213,15 @@ class Settings(BaseSettings):
     # the snooze end. v0 stays the default until the full pipeline is available (REQ-4.15-13).
     # v1's values: config/proactive/timing-v1.yaml (AUTONOETIC_TIMING_CONFIG).
     timing_engine: Literal["v0", "v1"] = "v0"
+    # Suggestion generator (MVP3 M3-11): "v0" is MVP 1's one card per need; "v1"
+    # (suggestions/generator.py, ranker.py) drafts 1 to 3 typed candidates per need from its
+    # evidence package, ranks them by the intervention score with every component stored, keeps
+    # the runner-up with its losing factors (Why-not), applies the v1 gates in order (AUTH ...
+    # BUDGET, and REVALIDATE_AT_DELIVERY when a scheduled or re-entered item comes due) and the
+    # delivery bands, and asks a question when the evidence is not sufficient. v0 stays the
+    # default until the full pipeline is available (REQ-4.15-13). v1's templates and values:
+    # config/proactive/suggestions-v1.yaml (AUTONOETIC_SUGGESTION_TEMPLATES).
+    suggestion_generator: Literal["v0", "v1"] = "v0"
     # "ollama" (POST /api/embed), "openai" (an OpenAI-compatible /embeddings, e.g. Gemini),
     # or "http" (Hugging Face text-embeddings-inference). "openai" sends text off the machine,
     # so it is refused while real data is allowed.

@@ -19,6 +19,10 @@ export function noCardText(reason: CurrentSuggestion["reason"]): string {
       return "Your sources disagree about what's due, so it isn't suggested. Check Memory.";
     case "unresolved":
       return "What was due is already done or waiting for your decision.";
+    case "blocked":
+      return "You asked not to be reminded about this for now.";
+    case "changed":
+      return "What was due changed before it could be suggested.";
     case "timing":
       return "Something is coming up, but now isn't a good time. It will be suggested later.";
     case "nothing_due":
@@ -32,7 +36,21 @@ export const RULE_TEXT: Record<Suggestion["rule"], string> = {
   meeting_prep_due: "Meeting preparation",
   deadline_at_risk: "Deadline",
   commitment_due: "Commitment",
+  deadline_changed: "Changed deadline",
+  contradiction_detected: "Sources disagree",
+  goal_stalled: "Goal",
+  missing_milestone: "Milestone",
+  schedule_conflict: "Schedule clash",
+  catchup_due: "Catch-up",
 };
+
+/** The card's three largest score components, for its "Why this suggestion" line. */
+export function topReasons(why: Suggestion["why"] | undefined): string[] {
+  return (why?.components ?? [])
+    .filter((c) => c.contribution > 0)
+    .slice(0, 3)
+    .map((c) => c.label);
+}
 
 export const DISMISS_REASONS = [
   { id: "not_relevant", label: "Not relevant" },

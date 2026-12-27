@@ -40,8 +40,9 @@ STAGES = (
         "M3-11",
         ("E19",),
         ("autonoetic.suggestions.generator", "autonoetic.suggestions.ranker"),
-        "none",
-        "generator, ranker and MVP 3 gates are not on main",
+        "model_free",
+        "the pure generator and ranker run on gold upstream records (mvp3.product_suggestions);"
+        " the gates read the user's tables and are tested on the database",
     ),
     Stage(
         "timing",

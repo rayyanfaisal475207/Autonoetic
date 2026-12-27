@@ -3634,7 +3634,9 @@
               "conflict",
               "unresolved",
               "duplicate",
-              "timing"
+              "timing",
+              "blocked",
+              "changed"
             ],
             "title": "Reason",
             "type": "string"
@@ -11026,8 +11028,44 @@
         "title": "SuggestionCitationOut",
         "type": "object"
       },
+      "SuggestionLosingFactorOut": {
+        "properties": {
+          "difference": {
+            "title": "Difference",
+            "type": "number"
+          },
+          "factor": {
+            "title": "Factor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "factor",
+          "difference"
+        ],
+        "title": "SuggestionLosingFactorOut",
+        "type": "object"
+      },
       "SuggestionOut": {
         "properties": {
+          "action_affordance": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "open_brief",
+                  "accept_plan",
+                  "draft_calendar_event",
+                  "draft_task"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Affordance"
+          },
           "action_href": {
             "anyOf": [
               {
@@ -11049,6 +11087,10 @@
               }
             ],
             "title": "Action Label"
+          },
+          "as_question": {
+            "title": "As Question",
+            "type": "boolean"
           },
           "body": {
             "title": "Body",
@@ -11073,6 +11115,24 @@
             "title": "Delivered At",
             "type": "string"
           },
+          "delivery_band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "silent",
+                  "insight",
+                  "normal",
+                  "high",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Band"
+          },
           "due_at": {
             "format": "date-time",
             "title": "Due At",
@@ -11091,7 +11151,13 @@
             "enum": [
               "meeting_prep_due",
               "deadline_at_risk",
-              "commitment_due"
+              "commitment_due",
+              "deadline_changed",
+              "contradiction_detected",
+              "goal_stalled",
+              "missing_milestone",
+              "schedule_conflict",
+              "catchup_due"
             ],
             "title": "Rule",
             "type": "string"
@@ -11139,6 +11205,19 @@
             "title": "Title",
             "type": "string"
           },
+          "why": {
+            "$ref": "#/components/schemas/SuggestionWhyOut"
+          },
+          "why_not": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestionWhyNotOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "why_now": {
             "title": "Why Now",
             "type": "string"
@@ -11160,9 +11239,253 @@
           "due_at",
           "delivered_at",
           "snoozed_until",
-          "citations"
+          "citations",
+          "action_affordance",
+          "delivery_band",
+          "as_question",
+          "why",
+          "why_not"
         ],
         "title": "SuggestionOut",
+        "type": "object"
+      },
+      "SuggestionWhyComponentOut": {
+        "properties": {
+          "contribution": {
+            "title": "Contribution",
+            "type": "number"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionWhyEvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "evidence",
+              "context",
+              "relevance",
+              "usefulness",
+              "actionability",
+              "urgency",
+              "impact"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "weight",
+          "value",
+          "contribution",
+          "evidence"
+        ],
+        "title": "SuggestionWhyComponentOut",
+        "type": "object"
+      },
+      "SuggestionWhyEvidenceOut": {
+        "properties": {
+          "evidence_kind": {
+            "enum": [
+              "chunk",
+              "fact_version",
+              "calendar_event"
+            ],
+            "title": "Evidence Kind",
+            "type": "string"
+          },
+          "evidence_ref": {
+            "format": "uuid",
+            "title": "Evidence Ref",
+            "type": "string"
+          },
+          "info_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Info Type"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "markers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Markers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label",
+          "evidence_kind",
+          "evidence_ref",
+          "info_type",
+          "markers"
+        ],
+        "title": "SuggestionWhyEvidenceOut",
+        "type": "object"
+      },
+      "SuggestionWhyNotOut": {
+        "description": "The runner-up and the recorded differences it lost by (never generated text).",
+        "properties": {
+          "action_affordance": {
+            "enum": [
+              "none",
+              "open_brief",
+              "accept_plan",
+              "draft_calendar_event",
+              "draft_task"
+            ],
+            "title": "Action Affordance",
+            "type": "string"
+          },
+          "candidate_type": {
+            "title": "Candidate Type",
+            "type": "string"
+          },
+          "losing_factors": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionLosingFactorOut"
+            },
+            "title": "Losing Factors",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "candidate_type",
+          "action_affordance",
+          "score",
+          "title",
+          "losing_factors"
+        ],
+        "title": "SuggestionWhyNotOut",
+        "type": "object"
+      },
+      "SuggestionWhyOut": {
+        "description": "Why this card: its stored score and components, most contributing first.",
+        "properties": {
+          "action_safety_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Safety Confidence"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionWhyComponentOut"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "delivery_band": {
+            "anyOf": [
+              {
+                "enum": [
+                  "silent",
+                  "insight",
+                  "normal",
+                  "high",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Band"
+          },
+          "duplicate_risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Risk"
+          },
+          "need_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Need Confidence"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "timing_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timing Confidence"
+          }
+        },
+        "required": [
+          "score",
+          "components",
+          "need_confidence",
+          "timing_confidence",
+          "duplicate_risk",
+          "action_safety_confidence",
+          "delivery_band"
+        ],
+        "title": "SuggestionWhyOut",
         "type": "object"
       },
       "SupportOut": {

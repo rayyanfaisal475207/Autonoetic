@@ -320,7 +320,10 @@ def pregenerate_briefs_task(self: Any, user_id: str) -> list[str]:
 
 @cache
 def job_registry() -> JobRegistry:
-    return default_registry(worker_deps().detection, get_settings().timing_engine)
+    settings = get_settings()
+    return default_registry(
+        worker_deps().detection, settings.timing_engine, settings.suggestion_generator
+    )
 
 
 @celery_app.task(name=JOB_TASK, bind=True)  # type: ignore[untyped-decorator]

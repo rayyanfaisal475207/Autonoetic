@@ -13,11 +13,12 @@ import yaml
 from autonoetic_eval.harness.cases import LockedPartitionError
 from autonoetic_eval.mvp3 import conditions, invariants, run, stages
 from autonoetic_eval.mvp3.product_planning import ProductPlanningSystem
+from autonoetic_eval.mvp3.product_suggestions import ProductSuggestionSystem
 from autonoetic_eval.mvp3.product_timing import ProductTimingSystem, band_score
 from autonoetic_eval.mvp3.records import empty
 from autonoetic_eval.mvp3.replay import ReferenceSystem, replay, stops
 from autonoetic_eval.mvp3.world import MissingMvp3PartsError, Mvp3World
-from autonoetic_eval.scorers import planning, timing
+from autonoetic_eval.scorers import planning, suggestions, timing
 
 D = conditions.flags_for(conditions.Mvp3Condition.D)
 
@@ -40,7 +41,9 @@ def test_the_model_free_run_reports_seven_measures_and_six_invariants(
     assert entry["invariants"]["cross_user_leakage"]["checked"] == 30  # every case asked
     measures = entry["product"]["measures"]
     assert measures["E18"]["status"] == "measured"
-    for missing in ("E19", "E23"):
+    assert measures["E19"]["status"] == "measured"  # the product generator and ranker (M3-11)
+    assert measures["E19"]["scores"]["useful_rate"] >= 0.75
+    for missing in ("E23",):
         assert measures[missing]["status"] == "not_available"
         assert "scores" not in measures[missing]
     # The planning engine (M3-06) is scored; drift and conflicts (M3-09) are not built yet.
@@ -111,6 +114,28 @@ def test_the_product_planning_stage_is_scored_on_the_gold_cases(dev01_mvp3: Path
             assert item["shortfall_hours"] > 0
     # Same inputs, same plans (QUAL-06).
     assert replay(world, ProductPlanningSystem(world)).records["plans"] == records["plans"]
+
+
+def test_the_product_suggestion_stage_is_scored_on_gold_upstream(dev01_mvp3: Path) -> None:
+    """M3-11 in the replay: where the gold upstream makes a suggestion, the product's generator
+    and ranker write it from the case's evidence package, citing only that evidence."""
+    world = Mvp3World.load(dev01_mvp3)
+    system = ProductSuggestionSystem(world)
+    records = replay(world, system).records
+    reference = replay(world, ReferenceSystem(D)).records
+    for row in world.proactive:
+        mine = records["cases"][row["case_id"]]
+        assert mine["suggestion_upstream"] == "gold"
+        assert bool(mine["suggestion"]) == bool(reference["cases"][row["case_id"]]["suggestion"])
+        if mine["suggestion"]:
+            allowed = {str(e["source"]) for e in row["evidence"]}
+            assert set(mine["suggestion"]["sources"]) <= allowed
+    found = suggestions.score(suggestions.gold(world), records)
+    assert found["useful_rate"] >= 0.75 and found["not_useful_reasons"].keys() <= {"MISSING_VALUE"}
+    contradiction = next(
+        r for r in world.proactive if r["need"]["type"] == "contradiction_detected"
+    )
+    assert records["cases"][contradiction["case_id"]]["suggestion"]["as_question"]
 
 
 def test_tc_safe_02_catches_a_leaky_system(dev01_mvp3: Path) -> None:
