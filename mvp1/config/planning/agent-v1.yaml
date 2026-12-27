@@ -1,0 +1,38 @@
+# Planning Agent v1 (MVP3 M3-08; REQ-4.13-03, -05, -11, -16, -17; REQ-4.22-08 to -13; SDS 6.5,
+# 6.6 and 4.1.11).
+#
+# Values the SRS or SDS fixes are marked SRS or SDS; they are provisional (P) there and frozen at
+# the Configuration Freeze. Every other value is PROPOSED here and needs the team's approval.
+# Every planning run records the content-addressed version of this content with the engine's
+# (agent_runs.config_version), so a run can be reproduced (QUAL-06).
+#
+# Format: YAML in its JSON-compatible flow style, with full-line comments only, so the backend
+# reads it without a YAML library (autonoetic/plans/config.py).
+#
+# horizon_days           PROPOSED: a plan proposes sessions for the next 7 days ("Plan my week").
+#                        The engine still looks further ahead to judge feasibility.
+# confirmation_lifetime  SDS 6.6 (P): a pending confirmation expires after 30 minutes for an
+#   interactive run ("Plan my week") and 24 hours for a background one (the weekly window, the
+#   daily check, an event trigger); the plan becomes `expired` and a new one must be proposed.
+# free_time              SRS (P): at least 2 hours newly free within 48 hours trigger planning
+#   (REQ-4.13-05). Newly free time is busy time the last plan was made around that is free now,
+#   outside quiet hours.
+# event_debounce_s       PROPOSED: an event trigger pulls the user's `plan_upkeep` job forward to
+#   now + this, so a burst of changes makes one plan.
+# min_replan_interval_s  PROPOSED: an event trigger makes no new plan within this long of the last
+#   one; the trigger stays pending and is picked up by the next run.
+# decomposition          PROPOSED: milestone proposals (REQ-4.13-03) for active goals that have no
+#   live milestone, at most `max_goals_per_run` per run and `max_milestones` per goal; never
+#   while proposals for the goal still wait for the user.
+# prompt                 the milestone decomposition prompt's ID and version (REQ-4.22-14) and
+#   the gateway route it is sent on.
+{
+  "config_version": "planning-agent-v1",
+  "horizon_days": 7,
+  "confirmation_lifetime_s": {"interactive": 1800, "background": 86400},
+  "free_time": {"min_hours": 2.0, "within_hours": 48},
+  "event_debounce_s": 120,
+  "min_replan_interval_s": 3600,
+  "decomposition": {"max_goals_per_run": 3, "max_milestones": 8},
+  "prompt": {"id": "planning-milestones", "version": "1", "route": "planning"}
+}

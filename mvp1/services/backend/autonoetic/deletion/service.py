@@ -57,6 +57,7 @@ from autonoetic.feedback.store import remove_item_weights, weight_residue
 from autonoetic.goals.cleanup import goal_residue, remove_item_goals
 from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.memory.cleanup import memory_residue, remove_item_memory
+from autonoetic.plans.cleanup import plan_residue
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.context import AuthContext
 from autonoetic.projection.graph.repository import GraphRepository
@@ -244,6 +245,7 @@ def residue(
             + suggestion_residue(session, item_id)
             + brief_residue(session, item_id)
             + goal_residue(session, item_id)
+            + plan_residue(session, item_id)
             + behaviour_residue(session, item_id)
             + task_residue(session, item_id)
             + weight_residue(session, item_id, [UUID(c) for c in chunk_ids])

@@ -52,6 +52,11 @@
 #                          (config/behaviour/behaviour-v1.yaml refresh.debounce_s). The hourly
 #                          sweep, so an event whose end passes is seen within the hour, is
 #                          proposed, not in SRS.
+#   plan_upkeep            MVP3 M3-08: expires plans past their confirmation lifetime, opens
+#                          session-end checkpoints, and plans once for pending event triggers
+#                          (a deadline change, newly free time, a goal need). An event trigger
+#                          pulls the next run forward to now + 120 s (config/planning/agent-v1.yaml
+#                          event_debounce_s); the hourly sweep is proposed, not in SRS.
 #   job_runs_prune         this module's own maintenance: finished runs older than `keep_days`
 #                          (30, proposed) are removed. The schedules themselves are kept.
 {
@@ -105,6 +110,10 @@
     "behaviour_refresh": {
       "per": "user", "recurrence": "interval", "interval_s": 3600,
       "enabled": true, "misfire_grace_s": null, "owner": "M3-07"
+    },
+    "plan_upkeep": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-08"
     },
     "job_runs_prune": {
       "per": "user", "recurrence": "daily", "local_time": "04:00",

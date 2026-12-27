@@ -48,6 +48,9 @@ DEFAULT_ROUTES: dict[str, ModelRoute] = {
     # registry's 2048 tokens, and the brief judge (judge_brief v1) used by the eval.
     "brief": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=2048)),
     "brief_judge": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1024)),
+    # MVP 3 Planning Agent (M3-08): milestone proposals (prompt planning-milestones v1). On the
+    # stub the agent plans and proposes no milestones (``plans.decompose.planning_model``).
+    "planning": ModelRoute("stub", "stub-v1", GenerationParams(max_tokens=1024)),
 }
 
 

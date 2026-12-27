@@ -2083,6 +2083,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans
+         * @description The user's plans, newest first.
+         */
+        get: operations["list_plans_api_v1_plans_get"];
+        put?: never;
+        /**
+         * Plan My Week
+         * @description Run the Planning Agent now ("Plan my week"). A plan the user had not decided yet is
+         *     superseded by the new one.
+         */
+        post: operations["plan_my_week_api_v1_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_v1_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{plan_id}/sessions/{session_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Session
+         * @description Accept one session as proposed, or at the user's own ``start`` and ``end`` (an edit:
+         *     inside the plan's week, in the future, at most 12 hours, not overlapping another session).
+         */
+        post: operations["accept_session_api_v1_plans__plan_id__sessions__session_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{plan_id}/sessions/{session_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Session To Calendar
+         * @description The separate calendar-add step. MVP 3 records a draft and writes nothing to a provider.
+         */
+        post: operations["add_session_to_calendar_api_v1_plans__plan_id__sessions__session_id__calendar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{plan_id}/sessions/{session_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Session */
+        post: operations["reject_session_api_v1_plans__plan_id__sessions__session_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{plan_id}/why-not": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Why Not
+         * @description Why the runner-up was not chosen (404 when the plan has none).
+         */
+        get: operations["plan_why_not_api_v1_plans__plan_id__why_not_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile": {
         parameters: {
             query?: never;
@@ -2467,6 +2587,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcceptIn
+         * @description Both times, to accept the session at other times than proposed; neither, to accept it
+         *     as proposed.
+         */
+        AcceptIn: {
+            /** End */
+            end?: string | null;
+            /** Start */
+            start?: string | null;
+        };
         /**
          * ActionAffordance
          * @description REQ-4.15-05. Drafts write nothing to a provider; an external write is a separate
@@ -2973,6 +3104,21 @@ export interface components {
             title: string;
             /** Trigger */
             trigger: string;
+        };
+        /** CalendarDraftOut */
+        CalendarDraftOut: {
+            /**
+             * Calendar Draft At
+             * Format: date-time
+             */
+            calendar_draft_at: string;
+            /** Provider Write */
+            provider_write: boolean;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
         };
         /** CalendarOut */
         CalendarOut: {
@@ -4193,6 +4339,19 @@ export interface components {
             value_display: string | null;
             /** Verification */
             verification: string;
+        };
+        /** FactorDifferenceOut */
+        FactorDifferenceOut: {
+            /** Difference */
+            difference: number;
+            /** Factor */
+            factor: string;
+            /** Sentence */
+            sentence: string | null;
+            /** Unit */
+            unit: string;
+            /** Worse */
+            worse: boolean;
         };
         /**
          * FeatureKey
@@ -5492,10 +5651,7 @@ export interface components {
             kind: components["schemas"]["PlanConflictKind"];
             /** Session Ids */
             session_ids?: string[];
-            /**
-             * Shortfall Hours
-             * @default null
-             */
+            /** Shortfall Hours */
             shortfall_hours?: number | null;
             suggested_resolution: components["schemas"]["ResolutionOption"];
         };
@@ -5504,15 +5660,23 @@ export interface components {
          * @enum {string}
          */
         PlanConflictKind: "goal_competition" | "session_overlap";
+        /** PlanOut */
+        PlanOut: {
+            /** Details */
+            details: components["schemas"]["PlanSessionDetailOut"][];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            plan: components["schemas"]["PlanProposal"];
+        };
         /**
          * PlanProposal
          * @description ``PlanProposal v1`` (REQ-4.13-17), stored in ``plan_proposals``.
          */
         PlanProposal: {
-            /**
-             * Agent Run Id
-             * @default null
-             */
+            /** Agent Run Id */
             agent_run_id?: string | null;
             /** Assumptions */
             assumptions?: components["schemas"]["PlanAssumption"][];
@@ -5539,7 +5703,6 @@ export interface components {
              * Format: uuid
              */
             proposal_id: string;
-            /** @default null */
             runner_up?: components["schemas"]["PlanRunnerUp"] | null;
             /**
              * Schema Version
@@ -5552,6 +5715,25 @@ export interface components {
             /** @default proposed */
             status?: components["schemas"]["PlanStatus"];
             trigger: components["schemas"]["PlanTrigger"];
+        };
+        /**
+         * PlanRunOut
+         * @description The outcome of one "Plan my week" run. ``abstained`` with ``NO_ACTIVE_GOAL`` means
+         *     there was nothing to plan; ``paused`` means the plan waits for the user's decisions.
+         */
+        PlanRunOut: {
+            /** Milestone Ids */
+            milestone_ids: string[];
+            plan: components["schemas"]["PlanOut"] | null;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Termination Reason */
+            termination_reason: string | null;
         };
         /**
          * PlanRunnerUp
@@ -5572,12 +5754,8 @@ export interface components {
          * @description ``plan_sessions``: one proposed work session (REQ-4.13-08, -09, -11).
          */
         PlanSession: {
-            /**
-             * Decided At
-             * @default null
-             */
+            /** Decided At */
             decided_at?: string | null;
-            /** @default null */
             decision?: components["schemas"]["SessionDecision"] | null;
             /**
              * End
@@ -5591,10 +5769,7 @@ export interface components {
              * Format: uuid
              */
             goal_id: string;
-            /**
-             * Milestone Id
-             * @default null
-             */
+            /** Milestone Id */
             milestone_id?: string | null;
             /** Observation Ids */
             observation_ids?: string[];
@@ -5613,6 +5788,22 @@ export interface components {
             /** @default proposed */
             status?: components["schemas"]["PlanSessionStatus"];
         };
+        /** PlanSessionDetailOut */
+        PlanSessionDetailOut: {
+            /** Calendar Draft At */
+            calendar_draft_at: string | null;
+            /** Explanation */
+            explanation: string[];
+            /** Goal Title */
+            goal_title: string;
+            /** Milestone Title */
+            milestone_title: string | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+        };
         /**
          * PlanSessionStatus
          * @enum {string}
@@ -5629,6 +5820,22 @@ export interface components {
          * @enum {string}
          */
         PlanTrigger: "weekly_window" | "daily_check" | "deadline_changed" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "free_time" | "user_request";
+        /** PlanWhyNotOut */
+        PlanWhyNotOut: {
+            /** Differences */
+            differences: components["schemas"]["FactorDifferenceOut"][];
+            /** Only In Chosen */
+            only_in_chosen: components["schemas"]["SessionSlotOut"][];
+            /** Only In Runner Up */
+            only_in_runner_up: components["schemas"]["SessionSlotOut"][];
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Runner Up Summary */
+            runner_up_summary: string;
+        };
         /** PreferenceOut */
         PreferenceOut: {
             /** Observation Id */
@@ -6110,6 +6317,31 @@ export interface components {
              * Format: date-time
              */
             last_seen_at: string;
+        };
+        /** SessionSlotOut */
+        SessionSlotOut: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /** Milestone Id */
+            milestone_id: string | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
         };
         /** SignInMethodsOut */
         SignInMethodsOut: {
@@ -10908,6 +11140,219 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OnboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_plans_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PlanStatus"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_my_week_api_v1_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanRunOut"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_session_api_v1_plans__plan_id__sessions__session_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_session_to_calendar_api_v1_plans__plan_id__sessions__session_id__calendar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_session_api_v1_plans__plan_id__sessions__session_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_why_not_api_v1_plans__plan_id__why_not_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanWhyNotOut"];
                 };
             };
             /** @description Validation Error */

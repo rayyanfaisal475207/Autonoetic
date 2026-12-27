@@ -79,6 +79,7 @@ from autonoetic.metrics import (
     serve,
 )
 from autonoetic.observability import ContextFilter, JsonFormatter, configure_logging
+from autonoetic.plans.decompose import planning_model
 from autonoetic.projection.embeddings import Embedder, embedder_from
 from autonoetic.projection.graph.drain import GraphDrainSchedule, drain_user, pending_listing
 from autonoetic.projection.graph.repository import graph_repository_from
@@ -321,8 +322,12 @@ def pregenerate_briefs_task(self: Any, user_id: str) -> list[str]:
 @cache
 def job_registry() -> JobRegistry:
     settings = get_settings()
+    deps = worker_deps()
     return default_registry(
-        worker_deps().detection, settings.timing_engine, settings.suggestion_generator
+        deps.detection,
+        settings.timing_engine,
+        settings.suggestion_generator,
+        planning_model(deps.gateway),
     )
 
 

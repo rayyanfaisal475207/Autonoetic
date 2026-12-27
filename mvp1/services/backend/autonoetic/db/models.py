@@ -1843,3 +1843,72 @@ class TaskVersionRow(Base):
     completed_at: Mapped[datetime | None] = mapped_column(default=None)
     etag: Mapped[str | None] = mapped_column(Text, default=None)
     observed_at: Mapped[datetime]
+
+
+class PlanProposalRow(Base):
+    """A plan the Planning Agent proposed (migration 0047; REQ-4.13-17): ``proposal`` is the
+    ``PlanProposal`` v1 as proposed, runner-up included; decisions live in ``plan_sessions``."""
+
+    __tablename__ = "plan_proposals"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    agent_run_id: Mapped[UUID]
+    trigger: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, default="proposed")
+    mode: Mapped[str] = mapped_column(Text)
+    horizon_start: Mapped[datetime]
+    horizon_end: Mapped[datetime]
+    goal_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    proposal: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    evidence_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
+    busy_basis: Mapped[list[list[str]]] = mapped_column(JSONB, default=list)
+    config_version: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime]
+    superseded_by: Mapped[UUID | None] = mapped_column(default=None)
+    decided_at: Mapped[datetime | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class PlanSessionRow(Base):
+    """One session of a proposed plan (migration 0047; REQ-4.13-11): only accepted or edited
+    sessions are ``scheduled``."""
+
+    __tablename__ = "plan_sessions"
+
+    plan_id: Mapped[UUID] = mapped_column(primary_key=True)
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    goal_id: Mapped[UUID]
+    milestone_id: Mapped[UUID | None] = mapped_column(default=None)
+    proposed_start: Mapped[datetime]
+    proposed_end: Mapped[datetime]
+    start_at: Mapped[datetime]
+    end_at: Mapped[datetime]
+    reason_codes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    evidence_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)))
+    observation_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
+    status: Mapped[str] = mapped_column(Text, default="proposed")
+    decision: Mapped[str | None] = mapped_column(Text, default=None)
+    decided_at: Mapped[datetime | None] = mapped_column(default=None)
+    calendar_draft_at: Mapped[datetime | None] = mapped_column(default=None)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class PlanTriggerRow(Base):
+    """An event trigger waiting for the planning job (migration 0047; REQ-4.13-05)."""
+
+    __tablename__ = "plan_triggers"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    trigger: Mapped[str] = mapped_column(Text)
+    subject_id: Mapped[UUID | None] = mapped_column(default=None)
+    dedup_key: Mapped[str] = mapped_column(Text)
+    requested_at: Mapped[datetime]
+    consumed_at: Mapped[datetime | None] = mapped_column(default=None)
+    plan_id: Mapped[UUID | None] = mapped_column(default=None)

@@ -153,6 +153,7 @@ def test_a_trace_id_follows_an_upload_through_the_outbox_to_the_worker(
         "chroma_projector",
         "extractor",
         "parser",
+        "planning_trigger",  # an upload is no calendar event: it plans nothing
     ]
     # The worker logs each event it handled under the request's trace.
     assert {line["trace_id"] for line in worker} == {sent}

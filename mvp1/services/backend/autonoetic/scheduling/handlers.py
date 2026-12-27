@@ -9,23 +9,30 @@ that own the other kinds in ``config/scheduling/schedules-v1.yaml`` register the
 ==========================  ======  ==============================================
 kind                        owner   what its handler will do
 ==========================  ======  ==============================================
-``weekly_planning``         M3-08   the weekly planning trigger (REQ-4.13-05)
-``daily_check``             M3-08   the optional daily check (REQ-4.13-05)
 ``notification_reconcile``  M3-13   receipts and the 14-day feed archive (REQ-4.16-07)
 ``daily_briefing``          M3-18   the daily briefing (REQ-4.19-01)
 ``github_reconcile``        M3-04   REST-cursor reconciliation (REQ-4.6-07)
 ==========================  ======  ==============================================
 
+M3-08 registered ``weekly_planning``, ``daily_check`` and ``plan_upkeep``: the Planning Agent's
+scheduled triggers and upkeep (REQ-4.13-05, ``autonoetic.plans.triggers``).
 M3-12 registered ``snooze_reentry``: a snoozed item back to the timing stage (REQ-4.16-05).
 M3-07 registered ``nightly_features`` and ``behaviour_refresh``: activity normalized, then
 behaviour features and observations recomputed (REQ-4.14-02, ``autonoetic.behaviour.jobs``).
 """
 
 from datetime import timedelta
+from typing import Any
+
+from autonoetic_contracts.planning import PlanTrigger
+from sqlalchemy import Engine
 
 from autonoetic.behaviour import jobs as behaviour_jobs
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.goals.checkpoints import goal_checkins
+from autonoetic.plans import triggers as plan_triggers
+from autonoetic.plans.decompose import MilestoneModel
+from autonoetic.plans.workflow import PlanningAgent
 from autonoetic.scheduling.jobs import prune_runs
 from autonoetic.scheduling.registry import JobContext, JobHandler, JobRegistry
 from autonoetic.suggestions.detector import V0, Detection
@@ -84,13 +91,32 @@ def reenter_snoozed(
     return handler
 
 
+def planning_agent(model: MilestoneModel | None) -> plan_triggers.AgentFactory:
+    """The Planning Agent the planning jobs start (M3-08), with the milestone model if one is
+    configured (``None``: plans are made, milestones are not proposed)."""
+
+    def make(engine: Engine, clock: Any) -> PlanningAgent:
+        return PlanningAgent(engine, clock, model=model)
+
+    return make
+
+
 def default_registry(
     detection: Detection = V0,
     timing: TimingVersion = "v0",
     generator: GeneratorVersion = "v0",
+    planning_model: MilestoneModel | None = None,
 ) -> JobRegistry:
     """Every handler the maintenance worker runs. Later modules add theirs here."""
     registry = JobRegistry()
+    agent = planning_agent(planning_model)
+    registry.register(
+        plan_triggers.WEEKLY, plan_triggers.scheduled_planning(PlanTrigger.WEEKLY_WINDOW, agent)
+    )
+    registry.register(
+        plan_triggers.DAILY, plan_triggers.scheduled_planning(PlanTrigger.DAILY_CHECK, agent)
+    )
+    registry.register(plan_triggers.UPKEEP, plan_triggers.upkeep(agent))
     registry.register("job_runs_prune", prune_job_runs)
     registry.register("need_detection", detect_needs(detection))
     registry.register("goal_checkins", goal_checkins)

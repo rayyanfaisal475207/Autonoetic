@@ -216,6 +216,7 @@ def test_extraction_keeps_only_claims_supported_by_their_evidence(
         "chroma_projector",
         "extractor",
         "parser",
+        "planning_trigger",  # an upload is no calendar event: it plans nothing
     ]
 
     found = facts(pipe, tenant)
