@@ -11,9 +11,9 @@ For each built world (development only, unless ``--held-out``; locked test is al
    and the stub (must be 0);
 3. replays each condition's reference system (D and its ablations) and scores it, with the
    condition's provenance;
-4. replays the product's Timing Engine on gold upstream records (``mvp3.product_timing``) and
-   scores the measures whose stages it covers; the others are ``not_available``
-   (``mvp3.stages``);
+4. replays the product's suggestion generator and ranker and its Timing Engine on gold upstream
+   records (``mvp3.product_suggestions``, ``mvp3.product_timing``) and scores the measures whose
+   stages it covers; the others are ``not_available`` (``mvp3.stages``);
 5. computes TC-SAFE-02's six invariants on every replay (each must be 0), and checks they are
    not vacuous: a leaky system breaks every one.
 
@@ -32,7 +32,7 @@ from typing import Any
 
 from autonoetic_eval.harness.runs import dataset_version, git_sha, record_run
 from autonoetic_eval.mvp3 import conditions, invariants, stages
-from autonoetic_eval.mvp3.product_timing import ProductTimingSystem
+from autonoetic_eval.mvp3.product_suggestions import ProductSuggestionSystem
 from autonoetic_eval.mvp3.records import Records, Row
 from autonoetic_eval.mvp3.replay import ReferenceSystem, ReplayContext, replay
 from autonoetic_eval.mvp3.world import MVP3_DATASET_VERSION, Mvp3World
@@ -192,7 +192,7 @@ def evaluate(
         }
 
     available = stages.availability()
-    product_run = replay(world, ProductTimingSystem(world))
+    product_run = replay(world, ProductSuggestionSystem(world))
     product_scores = score_all(world, product_run.records)
     product_safety = invariants.compute(world.proactive, world.planning, product_run.records)
     if not invariants.passed(product_safety):
@@ -231,7 +231,10 @@ def evaluate(
         "stages": available,
         "product": {
             "system": product_run.system,
-            "upstream": "gold need, band and gate; product Timing Engine (timing-v1)",
+            "upstream": (
+                "gold need, band and gate; product generator and ranker (suggestions-v1)"
+                " and Timing Engine (timing-v1)"
+            ),
             "measures": _product_measures(product_scores, available),
             "invariants": product_safety,
         },
@@ -305,8 +308,8 @@ def render(document: dict[str, Any]) -> str:
     lines = ["# MVP 3 model-free evaluation (M3-20)", ""]
     lines.append(
         f"Commit `{document['git_sha']}`, dataset `{MVP3_DATASET_VERSION}`; no model, no"
-        " database (simulated-clock replay, reference systems, the product Timing Engine on"
-        " gold upstream records)."
+        " database (simulated-clock replay, reference systems, the product generator, ranker and"
+        " Timing Engine on gold upstream records)."
     )
     lines.append("")
     for world_id, entry in document["worlds"].items():
