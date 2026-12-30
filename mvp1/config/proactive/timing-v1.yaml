@@ -58,9 +58,9 @@
 #                  meeting_prep_due: start − 30 min (main plan); the others PROPOSED.
 #   quiet_fallback "previous_evening" (meeting briefs, main plan) or "after" (the end of quiet
 #                  hours).
-#   channel        "interrupt" (may notify) or "in_app" (never interrupts). PROPOSED:
-#                  catchup_due is read at session start (main plan), goal_stalled is a check-in
-#                  (REQ-4.15-11).
+#   channel        "interrupt" (may notify), "in_app" (never interrupts) or "record" (recorded,
+#                  never delivered). goal_stalled is a check-in (REQ-4.15-11); catchup_due is
+#                  recorded only in MVP 3 (team decision 2026-12-27, its summary is MVP 4).
 {
   "config_version": "timing-v1",
   "need": {"suppress_below": 0.4, "in_app_only_below": 0.6},
@@ -100,7 +100,7 @@
       "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"
     },
     "catchup_due": {
-      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "in_app"
+      "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "record"
     },
     "contradiction_detected": {
       "lead_min": null, "latest_before_min": 0, "quiet_fallback": "after", "channel": "interrupt"

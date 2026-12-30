@@ -196,7 +196,9 @@ def test_a_used_budget_bundles_or_stays_in_app() -> None:
         ({"p_score": 0.55}, TimingKind.IN_APP_ONLY, "INSIGHT_BAND"),
         ({"need_confidence": 0.5}, TimingKind.IN_APP_ONLY, "UNCERTAIN_NEED"),
         ({"evidence_sufficient": False}, TimingKind.IN_APP_ONLY, "INSUFFICIENT_EVIDENCE"),
-        ({"need_type": "catchup_due"}, TimingKind.IN_APP_ONLY, "IN_APP_TYPE"),
+        ({"need_type": "goal_stalled"}, TimingKind.IN_APP_ONLY, "IN_APP_TYPE"),
+        # Recorded only in MVP 3 (decision 2026-12-27): never delivered.
+        ({"need_type": "catchup_due"}, TimingKind.SUPPRESS, "RECORDED_ONLY"),
     ],
 )
 def test_weak_needs_low_bands_and_in_app_channels(

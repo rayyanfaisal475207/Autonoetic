@@ -23,7 +23,9 @@ ENV_PATH = "AUTONOETIC_TIMING_CONFIG"
 
 TimingVersion = Literal["v0", "v1"]  # AUTONOETIC_TIMING_ENGINE: v0 is MVP 1's fixed lead windows
 QuietFallback = Literal["previous_evening", "after"]
-Channel = Literal["interrupt", "in_app"]
+# "record": the need is recorded and never delivered in this MVP (catchup_due, decided
+# 2026-12-27: its summary is MVP 4).
+Channel = Literal["interrupt", "in_app", "record"]
 
 
 class TimingConfigError(ValueError):
@@ -117,7 +119,7 @@ def _need(need_type: NeedType, data: Any) -> NeedTiming:
         quiet_fallback=cast(
             QuietFallback, _choice(data, "quiet_fallback", ("previous_evening", "after"), where)
         ),
-        channel=cast(Channel, _choice(data, "channel", ("interrupt", "in_app"), where)),
+        channel=cast(Channel, _choice(data, "channel", ("interrupt", "in_app", "record"), where)),
     )
 
 
