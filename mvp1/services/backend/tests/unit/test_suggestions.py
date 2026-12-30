@@ -61,8 +61,8 @@ def test_urgency_rises_as_the_due_time_nears() -> None:
 
 def test_times_are_said_in_the_users_zone() -> None:
     zone = "Asia/Karachi"
-    assert when_text(NOW + timedelta(hours=1), NOW, zone) == "today 15:00"
-    assert when_text(NOW + timedelta(days=1), NOW, zone) == "tomorrow 14:00"
+    assert when_text(NOW + timedelta(hours=1), NOW, zone) == "today, 5 January 15:00"
+    assert when_text(NOW + timedelta(days=1), NOW, zone) == "tomorrow, 6 January 14:00"
     assert when_text(NOW + timedelta(days=3), NOW, zone) == "Thursday 8 January 14:00"
     assert when_text(NOW + timedelta(days=3), NOW, zone, has_time=False) == "Thursday 8 January"
     assert until_text(NOW + timedelta(minutes=20), NOW) == "in under an hour"

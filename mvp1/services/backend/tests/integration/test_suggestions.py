@@ -211,7 +211,7 @@ def test_a_meeting_with_a_linked_document_gets_one_cited_card(
     got = current(client)
     card = got["suggestion"]
     assert got["reason"] == "shown" and card["rule"] == "meeting_prep_due"
-    assert card["title"].startswith("Prepare for “FYP proposal review” (tomorrow 14:00)")
+    assert card["title"].startswith("Prepare for “FYP proposal review” (tomorrow, 6 January 14:00)")
     assert card["why_now"] == "Why now: it starts in 24 h."
     assert [c["evidence_kind"] for c in card["citations"]] == ["calendar_event", "chunk"]
     assert card["citations"][1]["label"] == "FYP proposal.txt"
