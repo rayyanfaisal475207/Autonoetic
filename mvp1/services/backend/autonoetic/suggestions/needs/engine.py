@@ -30,6 +30,7 @@ from autonoetic.suggestions.needs import catchup as _catchup  # noqa: F401
 from autonoetic.suggestions.needs import commitments as _commitments  # noqa: F401
 from autonoetic.suggestions.needs import contradictions as _contradictions  # noqa: F401
 from autonoetic.suggestions.needs import deadlines as _deadlines  # noqa: F401
+from autonoetic.suggestions.needs import goal_needs as _goal_needs  # noqa: F401
 from autonoetic.suggestions.needs import meetings
 from autonoetic.suggestions.needs.base import (
     PURPOSE,
@@ -72,7 +73,7 @@ class Evaluated:
 
 def _permitted(ctx: RuleContext, signals: list[Signal]) -> bool:
     for s in signals:
-        if s.kind == "app_session":
+        if s.kind in ("app_session", "app_record"):
             continue  # the app's own record, not a source
         allowed = ctx.session.execute(
             text("SELECT retrieval_eligible(:k, :i, :p, :h, :t)"),

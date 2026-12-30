@@ -16,6 +16,7 @@ kind                        owner   what its handler will do
 
 M3-08 registered ``weekly_planning``, ``daily_check`` and ``plan_upkeep``: the Planning Agent's
 scheduled triggers and upkeep (REQ-4.13-05, ``autonoetic.plans.triggers``).
+M3-09 registered ``goal_drift``: the drift check-in (REQ-4.13-14, ``autonoetic.goals.drift``).
 M3-12 registered ``snooze_reentry``: a snoozed item back to the timing stage (REQ-4.16-05).
 M3-07 registered ``nightly_features`` and ``behaviour_refresh``: activity normalized, then
 behaviour features and observations recomputed (REQ-4.14-02, ``autonoetic.behaviour.jobs``).
@@ -30,8 +31,10 @@ from sqlalchemy import Engine
 from autonoetic.behaviour import jobs as behaviour_jobs
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.goals.checkpoints import goal_checkins
+from autonoetic.goals.drift import goal_drift
 from autonoetic.plans import triggers as plan_triggers
 from autonoetic.plans.decompose import MilestoneModel
+from autonoetic.plans.requests import UPKEEP
 from autonoetic.plans.workflow import PlanningAgent
 from autonoetic.scheduling.jobs import prune_runs
 from autonoetic.scheduling.registry import JobContext, JobHandler, JobRegistry
@@ -116,10 +119,11 @@ def default_registry(
     registry.register(
         plan_triggers.DAILY, plan_triggers.scheduled_planning(PlanTrigger.DAILY_CHECK, agent)
     )
-    registry.register(plan_triggers.UPKEEP, plan_triggers.upkeep(agent))
+    registry.register(UPKEEP, plan_triggers.upkeep(agent))
     registry.register("job_runs_prune", prune_job_runs)
     registry.register("need_detection", detect_needs(detection))
     registry.register("goal_checkins", goal_checkins)
+    registry.register("goal_drift", goal_drift)
     registry.register("snooze_reentry", reenter_snoozed(detection, timing, generator))
     registry.register(behaviour_jobs.NIGHTLY, behaviour_jobs.run)
     registry.register(behaviour_jobs.REFRESH, behaviour_jobs.run)

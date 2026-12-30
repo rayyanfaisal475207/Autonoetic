@@ -27,6 +27,7 @@ from autonoetic_contracts.proactive import (
     NeedPrediction,
     NeedStatus,
     NeedType,
+    SubjectKind,
     SubjectRef,
 )
 from sqlalchemy import select, text
@@ -34,9 +35,13 @@ from sqlalchemy.orm import Session
 
 from autonoetic.db.models import NeedPrediction as NeedRow
 from autonoetic.db.outbox import add_event
+from autonoetic.suggestions.needs.base import Finding
 from autonoetic.suggestions.needs.engine import BEYOND_LEAD, Evaluated
 
 V1 = "v1"
+PLANNING_NEEDS = frozenset(
+    {NeedType.GOAL_STALLED, NeedType.MISSING_MILESTONE, NeedType.SCHEDULE_CONFLICT}
+)  # the goal needs that trigger the Planning Agent (M3-08)
 OPEN_NEED = (NeedStatus.DETECTED.value, NeedStatus.UNCERTAIN.value)
 
 
@@ -181,7 +186,28 @@ def apply(
         ids[row.topic_key] = row.id
         if row.status in OPEN_NEED:
             add_event(session, _event(row, now), created_at=now)
+        if row.status == NeedStatus.DETECTED.value and not e.finding.check_in_only:
+            _request_planning(session, row, e.finding, now)
     return ids
+
+
+def _request_planning(session: Session, row: NeedRow, finding: Finding, now: datetime) -> None:
+    """A new detected goal need (``goal_stalled``, ``missing_milestone``, ``schedule_conflict``)
+    is a planning trigger (REQ-4.13-05): M3-08's hook, once per need record. A check-in-only
+    need is not: the goal is waiting for the user's decision, not for a plan."""
+    if finding.need_type not in PLANNING_NEEDS:
+        return
+    goal = next((s.id for s in finding.subjects if s.kind is SubjectKind.GOAL), None)
+    if goal is None:
+        return
+    from autonoetic_contracts.planning import PlanTrigger
+
+    # Imported here, as the goal store does: the planning package loads its agent's
+    # configuration, which the need detector has no other use for.
+    from autonoetic.plans.requests import goal_need
+
+    trigger = PlanTrigger(finding.need_type.value)
+    goal_need(session, user_id=row.user_id, need=trigger, goal_id=goal, need_id=row.id, now=now)
 
 
 def to_contract(row: NeedRow) -> NeedPrediction:

@@ -6,14 +6,15 @@
 * deadline change: a milestone's or linked task's due date changed (``milestone.changed``,
   ``task.changed``) or a goal's target date changed (``goals.store``); background.
 * ``goal_stalled``, ``missing_milestone``, ``schedule_conflict``: M3-09's goal needs, through
-  :func:`goal_need` (M3-09 is not built yet); background.
+  ``plans.requests.goal_need`` (called by the need store); background.
 * 2 hours or more newly free within 48 hours: a calendar event changed or was removed
   (``source_item.*``), measured by :func:`newly_free_hours`; background.
 * "Plan my week": ``POST /plans``; interactive.
 
-Event triggers do not plan at once: :func:`request_planning` records a ``plan_triggers`` row
-(one per deduplication key) and pulls the user's ``plan_upkeep`` job forward by the debounce,
-so a burst of changes makes one plan. ``plan_upkeep`` (hourly, and when pulled forward):
+Event triggers do not plan at once: ``plans.requests.request_planning`` records a
+``plan_triggers`` row (one per deduplication key) and pulls the user's ``plan_upkeep`` job
+forward by the debounce, so a burst of changes makes one plan. ``plan_upkeep`` (hourly, and
+when pulled forward):
 
 1. expires plans whose confirmation lifetime passed and ends their runs (SDS 6.6);
 2. ends runs whose plan was closed while the run was not resumed (a crash after a decision);
@@ -31,7 +32,6 @@ from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from autonoetic_contracts.enums import SourcePurpose
 from autonoetic_contracts.events import EventEnvelope, EventType, MilestoneChange, TaskChange
 from autonoetic_contracts.goals import CheckpointTrigger
 from autonoetic_contracts.ids import uuid7
@@ -47,7 +47,6 @@ from autonoetic.db.models import (
     PlanProposalRow,
     PlanSessionRow,
     PlanTriggerRow,
-    ScheduledJob,
     Source,
     SourceItem,
     User,
@@ -57,23 +56,18 @@ from autonoetic.planning import availability as av
 from autonoetic.plans import store
 from autonoetic.plans.config import PlanAgentConfig
 from autonoetic.plans.config import default_config as agent_config
+from autonoetic.plans.requests import (
+    deadline_changed,
+    planning_calendar_sources,
+    request_planning,
+)
 from autonoetic.plans.tools import busy_from_calendar, read_quiet
 from autonoetic.plans.workflow import WORKFLOW, PlanningAgent, PlanRun
-from autonoetic.policy.context import AuthContext
-from autonoetic.policy.enforcer import PolicyEnforcer
-from autonoetic.scheduling.config import SchedulingConfig
-from autonoetic.scheduling.config import default_config as scheduling_config
-from autonoetic.scheduling.jobs import ensure_job
 from autonoetic.scheduling.registry import JobContext
 
 WEEKLY = "weekly_planning"
 DAILY = "daily_check"
-UPKEEP = "plan_upkeep"
 
-GOAL_NEEDS = frozenset(
-    {PlanTrigger.GOAL_STALLED, PlanTrigger.MISSING_MILESTONE, PlanTrigger.SCHEDULE_CONFLICT}
-)
-EVENT_TRIGGERS = GOAL_NEEDS | {PlanTrigger.DEADLINE_CHANGED, PlanTrigger.FREE_TIME}
 # Which pending trigger a plan is recorded under when several wait together.
 PRIORITY = (
     PlanTrigger.DEADLINE_CHANGED,
@@ -94,97 +88,6 @@ RELEVANT = frozenset(
 AgentFactory = Callable[[Engine, Any], PlanningAgent]
 
 
-# --- recording a trigger ------------------------------------------------------------------------
-
-
-def request_planning(
-    session: Session,
-    *,
-    user_id: UUID,
-    trigger: PlanTrigger,
-    dedup_key: str,
-    now: datetime,
-    subject_id: UUID | None = None,
-    config: PlanAgentConfig | None = None,
-    scheduling: SchedulingConfig | None = None,
-) -> bool:
-    """Record an event trigger (once per ``dedup_key``) and pull the user's ``plan_upkeep``
-    forward. Under the user's tenant. True when the trigger is new."""
-    if trigger not in EVENT_TRIGGERS:
-        raise ValueError(f"{trigger.value} is not an event trigger")
-    config = config or agent_config()
-    inserted = session.execute(
-        insert(PlanTriggerRow)
-        .values(
-            id=uuid7(now),
-            user_id=user_id,
-            trigger=trigger.value,
-            subject_id=subject_id,
-            dedup_key=dedup_key[:300],
-            requested_at=now,
-        )
-        .on_conflict_do_nothing(index_elements=["user_id", "dedup_key"])
-        .returning(PlanTriggerRow.id)
-    ).scalar_one_or_none()
-    if inserted is None:
-        return False
-    user = session.get(User, user_id)
-    if user is None or user.status != "active":
-        return True
-    job: ScheduledJob = ensure_job(
-        session,
-        scheduling or scheduling_config(),
-        user_id=user_id,
-        kind=UPKEEP,
-        time_zone=user.timezone,
-        now=now,
-    )
-    if job.enabled:
-        at = now + config.event_debounce
-        if job.next_run_at is None or at < job.next_run_at:
-            job.next_run_at = at
-            job.updated_at = now
-    return True
-
-
-def deadline_changed(
-    session: Session, *, user_id: UUID, subject_id: UUID, version: str, now: datetime
-) -> bool:
-    """A goal's, milestone's or linked task's due date changed."""
-    return request_planning(
-        session,
-        user_id=user_id,
-        trigger=PlanTrigger.DEADLINE_CHANGED,
-        dedup_key=f"deadline:{subject_id}:{version}",
-        subject_id=subject_id,
-        now=now,
-    )
-
-
-def goal_need(
-    session: Session,
-    *,
-    user_id: UUID,
-    need: PlanTrigger,
-    goal_id: UUID,
-    need_id: UUID,
-    now: datetime,
-) -> bool:
-    """The hook for M3-09's goal needs (``goal_stalled``, ``missing_milestone``,
-    ``schedule_conflict``): one planning trigger per need prediction. For
-    ``missing_milestone`` the goal is the first one the agent proposes milestones for."""
-    if need not in GOAL_NEEDS:
-        raise ValueError(f"{need.value} is not a goal need")
-    return request_planning(
-        session,
-        user_id=user_id,
-        trigger=need,
-        dedup_key=f"need:{need_id}",
-        subject_id=goal_id,
-        now=now,
-    )
-
-
 # --- newly free time ----------------------------------------------------------------------------
 
 
@@ -194,20 +97,6 @@ def _intervals(raw: Iterable[Iterable[str]]) -> list[tuple[datetime, datetime]]:
         start, end = (datetime.fromisoformat(v) for v in pair)
         out.append((start, end))
     return out
-
-
-def planning_calendar_sources(session: Session, user_id: UUID) -> set[UUID]:
-    enforcer = PolicyEnforcer(session, AuthContext(user_id, user_id, _data_class(session, user_id)))
-    if not enforcer.product_consent_active():
-        return set()
-    return enforcer.eligible_source_ids(SourcePurpose.PLANNING)
-
-
-def _data_class(session: Session, user_id: UUID) -> Any:
-    from autonoetic_contracts.enums import DataClass
-
-    user = session.get(User, user_id)
-    return DataClass(user.data_class) if user is not None else DataClass.SYNTHETIC
 
 
 def latest_plan(session: Session) -> PlanProposalRow | None:

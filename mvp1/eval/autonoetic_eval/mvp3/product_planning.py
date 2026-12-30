@@ -8,10 +8,11 @@ hours, planning hours, the horizon and the user's zone. Its best plan becomes a
 checkpoint M3-05 opens for it, and ``adapters.plan_record`` turns that into the record E22
 scores.
 
-Drift check-ins and cross-goal conflicts are M3-09's, which is not built: the record takes
-them from the gold (``conflicts`` and ``check_in``), as the timing stage takes its upstream
-from the gold. Sessions and infeasible milestones are the engine's, so E22's constraint
-satisfaction, checkpoint linkage and the feasible and infeasible outcomes are product numbers.
+Drift check-ins and cross-goal conflicts are M3-09's: this record takes them from the gold
+(``conflicts`` and ``check_in``), and ``product_drift.ProductDriftSystem`` (what the product run
+uses) replaces them with the product's. Sessions and infeasible milestones are the engine's, so
+E22's constraint satisfaction, checkpoint linkage and the feasible and infeasible outcomes are
+product numbers.
 """
 
 import uuid

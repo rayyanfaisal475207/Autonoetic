@@ -28,7 +28,8 @@ updates only its own aggregate:
 * timing (``snooze``, ``not_now``) → ``timing_feedback_stats`` (:func:`record_timing`), the
   Timing Engine's receptiveness records, per need type, week and local three-hour bin;
 * every outcome of a suggestion about a goal → ``plan_suggestion_counts`` (:func:`record_plan`),
-  per goal and day, which drift reads (REQ-4.13-14, :func:`plan_deferrals`).
+  per goal and day, which drift reads (REQ-4.13-14, :func:`plan_deferrals`, in
+  ``feedback.plan_counts``).
 
 None of them changes a fact, a need label or a retrieval weight. All three are rebuilt and
 compared nightly with the weights and trust. An undone rating (0037) counts as never given on
@@ -749,21 +750,6 @@ def record_plan(
     changed = apply_plan(after, suggestion_id, goals, label, now.astimezone(UTC).date())
     save(session, user_id, before, after, now)
     return changed
-
-
-def plan_deferrals(session: Session, goal_ids: Sequence[UUID], since: date) -> dict[UUID, int]:
-    """Drift's input (REQ-4.13-14): per goal, the plan suggestions snoozed, put off or
-    dismissed on or after ``since`` (a UTC day)."""
-    if not goal_ids:
-        return {}
-    rows = session.execute(
-        text(
-            "SELECT goal_id, sum(deferred + dismissed) FROM plan_suggestion_counts"
-            " WHERE goal_id = ANY(:g) AND day >= :d GROUP BY goal_id"
-        ),
-        {"g": list(goal_ids), "d": since},
-    )
-    return {goal: int(n) for goal, n in rows}
 
 
 # --- undo ---------------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
-"""The goal need types' interface. M3-09 fills it; until then these types have no rule and are
-never detected.
+"""The goal need types' interface. M3-09's rules fill it (``goal_needs.py``, on the state
+``goals.drift`` reads and the pure rules of ``planning.drift``).
 
 =====================  =================================================  =================
 type                   rule (main plan, "Need Detector (C23)")            ``margin``

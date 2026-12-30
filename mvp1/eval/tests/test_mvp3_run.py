@@ -1,6 +1,6 @@
 """M3-20: the model-free MVP 3 run on DEV-01: the multi-week replay on the simulated clock,
-condition D and its ablations, the product Timing Engine, TC-SAFE-02, and the alert when a
-check breaks. Also the world loader's refusals and its calendar."""
+condition D and its ablations, the product Timing Engine, planning engine and drift rules,
+TC-SAFE-02, and the alert when a check breaks. Also the world loader's refusals and its calendar."""
 
 import json
 import shutil
@@ -12,13 +12,14 @@ import yaml
 
 from autonoetic_eval.harness.cases import LockedPartitionError
 from autonoetic_eval.mvp3 import conditions, invariants, run, stages
+from autonoetic_eval.mvp3.product_drift import ProductDriftSystem
 from autonoetic_eval.mvp3.product_planning import ProductPlanningSystem
 from autonoetic_eval.mvp3.product_suggestions import ProductSuggestionSystem
 from autonoetic_eval.mvp3.product_timing import ProductTimingSystem, band_score
 from autonoetic_eval.mvp3.records import empty
 from autonoetic_eval.mvp3.replay import ReferenceSystem, replay, stops
 from autonoetic_eval.mvp3.world import MissingMvp3PartsError, Mvp3World
-from autonoetic_eval.scorers import planning, suggestions, timing
+from autonoetic_eval.scorers import drift, planning, suggestions, timing
 
 D = conditions.flags_for(conditions.Mvp3Condition.D)
 
@@ -43,13 +44,12 @@ def test_the_model_free_run_reports_seven_measures_and_six_invariants(
     assert measures["E18"]["status"] == "measured"
     assert measures["E19"]["status"] == "measured"  # the product generator and ranker (M3-11)
     assert measures["E19"]["scores"]["useful_rate"] >= 0.75
-    for missing in ("E23",):
-        assert measures[missing]["status"] == "not_available"
-        assert "scores" not in measures[missing]
-    # The planning engine (M3-06) is scored; drift and conflicts (M3-09) are not built yet.
-    assert measures["E22"]["status"] == "partial"
+    # The planning engine (M3-06) with M3-09's check-ins and conflicts, and M3-09's drift.
+    assert measures["E22"]["status"] == "measured"
     assert measures["E22"]["scores"]["constraint_satisfaction"] == 1.0
     assert measures["E22"]["scores"]["checkpoint_linkage"] == 1.0
+    assert measures["E23"]["status"] == "measured"
+    assert measures["E23"]["scores"]["f1"] == 1.0
     tiles = entry["headline"]["tiles"]
     assert {t["metric"] for t in tiles} == set(entry["scorers"])
     assert all(t["product"] is None for t in tiles if t["status"] == "not_available")
@@ -116,6 +116,39 @@ def test_the_product_planning_stage_is_scored_on_the_gold_cases(dev01_mvp3: Path
     assert replay(world, ProductPlanningSystem(world)).records["plans"] == records["plans"]
 
 
+def test_the_product_drift_stage_finds_check_ins_and_conflicts_from_the_world(
+    dev01_mvp3: Path,
+) -> None:
+    """M3-09 in the replay: check-ins, goal competitions and the goal_stalled and goal-pair
+    schedule_conflict needs come from the drift rules on the world, not from the gold."""
+    world = Mvp3World.load(dev01_mvp3)
+    records = replay(world, ProductDriftSystem(world)).records
+    for row in world.planning:
+        record = records["plans"][row["case_id"]]
+        assert record["upstream"] == {
+            "conflicts": "product",
+            "check_in": "product",
+            "sessions": "product",
+        }
+        assert planning.outcome_of(record) == row["kind"]
+        if row["kind"] == "drift":
+            assert record["check_in"]["goal"] == row["expected"]["check_in"]["goal"]
+            assert record["check_in"]["options"] == ["archive", "adjust", "recommit"]
+            assert record["check_in"]["signals"] == row["expected"]["check_in"]["signals"]
+        if row["kind"] == "competing":
+            (conflict,) = record["conflicts"]
+            assert set(conflict["goals"]) == set(row["expected"]["conflicts"][0]["goals"])
+            assert conflict["resolution"] in row["expected"]["conflicts"][0]["resolutions"]
+            assert conflict["shortfall_hours"] > 0
+    gold = drift.gold(world)
+    proactive = [r for r in gold if r["source"] == "proactive"]
+    assert proactive  # goal_stalled (both ways) and a goal-pair schedule_conflict
+    for row in proactive:
+        assert records["cases"][row["case_id"]]["need_upstream"] == "product"
+    result = drift.score(gold, records)
+    assert result["f1"] == 1.0 and result["missed"] == [] and result["false_positives"] == []
+
+
 def test_the_product_suggestion_stage_is_scored_on_gold_upstream(dev01_mvp3: Path) -> None:
     """M3-11 in the replay: where the gold upstream makes a suggestion, the product's generator
     and ranker write it from the case's evidence package, citing only that evidence."""
@@ -162,7 +195,8 @@ def test_a_broken_check_fails_the_run(
 def test_a_module_on_main_that_is_not_wired_is_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(stages, "_present", lambda module: True)
     found = stages.availability()
-    assert found["drift"]["status"] == "unwired"  # M3-09: not built, so not wired
+    assert found["notifications"]["status"] == "unwired"  # M3-13: not wired yet
+    assert found["drift"]["status"] == "measured"
     assert found["suggestion"]["status"] == "measured"
     assert found["timing"]["status"] == "measured"
     assert found["planning"]["status"] == "measured"
@@ -176,8 +210,8 @@ def test_an_unwired_module_warns_without_failing_the_run(
     monkeypatch.setattr(stages, "_present", lambda module: True)
     entry = run.evaluate(dev01_mvp3, [conditions.Mvp3Condition.D])
     assert entry["checks_failed"] == []
-    assert any(w.startswith("stage drift:") for w in entry["warnings"])
-    assert entry["product"]["measures"]["E23"]["status"] == "not_available"
+    assert any(w.startswith("stage notifications:") for w in entry["warnings"])
+    assert entry["product"]["measures"]["E20"]["status"] == "partial"
 
 
 def test_the_world_loader_refuses_locked_test_and_missing_parts(

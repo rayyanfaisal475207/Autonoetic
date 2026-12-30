@@ -24,6 +24,7 @@ Each user has one row per job kind (per-user kinds are created by the scheduler 
 | `github_reconcile` | every 6 h, per GitHub connection | – | M3-04 |
 | `plan_upkeep` | every hour; pulled forward to 120 s after a planning trigger | – | M3-08: expires undecided plans, asks about ended sessions, ends paused runs whose plan closed, and plans once for pending event triggers |
 | `goal_checkins` | every hour | – | M3-05: asks about milestones whose date has come and raises a check-in for goals and milestones past their date; changes no status |
+| `goal_drift` | every hour | – | M3-09: raises one "Still on track?" check-in per drifting goal (10 days idle, a milestone date passed, 3 plan suggestions put off in 14 days) and withdraws an unread one whose drift is gone; changes no status ([goal-drift.md](goal-drift.md)) |
 | `job_runs_prune` | 04:00 local; finished runs older than 30 days | – | M3-01 |
 
 Values not given by the SRS are proposed, not in SRS, and listed as such in the configuration file. Until a kind's owner registers its handler, its runs are recorded `skipped` with outcome `no_handler`.

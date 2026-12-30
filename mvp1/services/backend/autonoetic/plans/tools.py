@@ -15,7 +15,8 @@ sends anything; storing the plan is the workflow's step, after the hard-constrai
   not marked free), the sessions the user already accepted (as busy, so a new plan never
   double-books them), quiet hours, the observations scheduling may use, and stated work times.
 * ``draft_plan``: M3-06's engine on the request, then its hard-constraint checker on the best
-  plan and the runner-up, then the ``PlanProposal`` v1 conversion. Pure: no session at all.
+  plan and the runner-up, then the ``PlanProposal`` v1 conversion, with the goals that compete
+  for the same free time as its ``conflicts`` (M3-09). Pure: no session at all.
 """
 
 from collections import defaultdict
@@ -52,6 +53,7 @@ from autonoetic.db.models import (
 from autonoetic.planning.check import violations
 from autonoetic.planning.config import PlanningConfig
 from autonoetic.planning.config import default_config as planning_config
+from autonoetic.planning.drift import plan_conflicts
 from autonoetic.planning.model import (
     BusyBlock,
     Deadline,
@@ -158,11 +160,15 @@ def _deadline(due: datetime | date | None, recorded_at: datetime) -> tuple[Deadl
     return () if due is None else (Deadline(due=due, recorded_at=recorded_at),)
 
 
-def read_goals(session: Session, sources: frozenset[UUID]) -> list[GoalInput]:
+def read_goals(
+    session: Session, sources: frozenset[UUID], *, statuses: Iterable[str] = READ_GOAL_STATUSES
+) -> list[GoalInput]:
+    """The goals of these statuses as the engine's input (M3-09 also reads abandoned goals, to
+    record that they get no deadline-risk nudge)."""
     goals = list(
         session.scalars(
             select(GoalRow)
-            .where(GoalRow.status.in_(READ_GOAL_STATUSES))
+            .where(GoalRow.status.in_(tuple(statuses)))
             .order_by(GoalRow.id)
             .limit(MAX_GOALS)
         )
@@ -318,6 +324,7 @@ def _draft_plan(call: ToolCall) -> ToolResult:
         trigger=PlanTrigger(call.args["trigger"]),
         generated_at=request.now,
         agent_run_id=call.ctx.run_id,
+        conflicts=plan_conflicts(request, config),
     )
     return ToolResult(
         data={

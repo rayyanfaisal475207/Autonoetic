@@ -2411,6 +2411,54 @@
         "title": "ChatSessionRename",
         "type": "object"
       },
+      "CheckInAnswerIn": {
+        "additionalProperties": false,
+        "description": "The answer to a drift check-in. ``archive`` abandons the goal; ``adjust`` changes the\ntarget date (when sent) and the milestones listed; ``recommit`` keeps the plan (a changed\ngoal is confirmed again).",
+        "properties": {
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneAdjustIn"
+            },
+            "maxItems": 100,
+            "title": "Milestones",
+            "type": "array"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckInOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "title": "CheckInAnswerIn",
+        "type": "object"
+      },
+      "CheckInOption": {
+        "description": "What a drift check-in offers (REQ-4.13-14).",
+        "enum": [
+          "archive",
+          "adjust",
+          "recommit"
+        ],
+        "title": "CheckInOption",
+        "type": "string"
+      },
       "CheckOut": {
         "properties": {
           "comparator": {
@@ -7756,6 +7804,49 @@
           "title"
         ],
         "title": "Milestone",
+        "type": "object"
+      },
+      "MilestoneAdjustIn": {
+        "additionalProperties": false,
+        "description": "A milestone's new date or estimate, for ``adjust``. Only the fields sent change.",
+        "properties": {
+          "due": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "estimate_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate Hours"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "milestone_id"
+        ],
+        "title": "MilestoneAdjustIn",
         "type": "object"
       },
       "MilestoneIn": {
@@ -17624,6 +17715,73 @@
           }
         },
         "summary": "Update Goal"
+      }
+    },
+    "/api/v1/goals/{goal_id}/check-in": {
+      "post": {
+        "description": "Answer a drift check-in (REQ-4.13-14): archive, adjust or re-commit. 409 for a goal that\nis neither active nor changed, or an option not offered for it (a changed goal cannot be\narchived from its check-in; abandon it by its status); 422 for an adjustment with nothing\nto change.",
+        "operationId": "answer_goal_checkin_api_v1_goals__goal_id__check_in_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Goal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Goal Checkin"
       }
     },
     "/api/v1/goals/{goal_id}/confirm": {

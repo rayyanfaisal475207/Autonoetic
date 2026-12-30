@@ -310,7 +310,11 @@ def test_an_event_runs_only_the_rules_it_can_affect() -> None:
         NeedType.CONTRADICTION_DETECTED,
     }
     calendar = event(EventType.SOURCE_ITEM_CHANGED, item_kind="calendar_event")
-    assert types_for(calendar) == {NeedType.MEETING_PREP_DUE, NeedType.CONTRADICTION_DETECTED}
+    assert types_for(calendar) == {
+        NeedType.MEETING_PREP_DUE,
+        NeedType.CONTRADICTION_DETECTED,
+        NeedType.SCHEDULE_CONFLICT,  # M3-09: a session that now overlaps an event
+    }
     assert types_for(event(EventType.SOURCE_ITEM_CHANGED, item_kind="document")) == set()
     assert types_for(event(EventType.CHUNKS_CREATED)) == set()
 

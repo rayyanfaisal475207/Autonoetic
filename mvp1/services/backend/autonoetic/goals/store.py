@@ -504,7 +504,7 @@ def _change_target(
     withdraw_checkins(session, [goal.id], now)  # the old date no longer holds
     if GoalStatus(goal.status) is GoalStatus.ACTIVE:
         # A deadline change triggers planning (REQ-4.13-05; M3-08).
-        from autonoetic.plans.triggers import deadline_changed
+        from autonoetic.plans.requests import deadline_changed
 
         deadline_changed(
             session,

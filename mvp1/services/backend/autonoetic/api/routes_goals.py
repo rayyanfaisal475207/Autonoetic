@@ -5,6 +5,8 @@
 * ``POST /goals/{goal_id}/confirm`` — the only way a goal becomes active from a draft: the user
   confirms it and its completion condition (409 while either is missing).
 * ``POST /goals/{goal_id}/status`` — pause, resume, complete, mark changed or abandon.
+* ``POST /goals/{goal_id}/check-in`` — the answer to a drift check-in (M3-09, REQ-4.13-14):
+  archive, adjust (a new target date or milestone dates and estimates) or re-commit.
 * ``GET /goals/proposals``, ``POST /goals/proposals/{proposal_id}/accept`` and ``/reject`` —
   goals found in the user's sources, with the text they came from.
 * ``GET/POST /goals/{goal_id}/milestones``; ``PUT/DELETE /milestones/{milestone_id}`` and
@@ -44,7 +46,7 @@ from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.api.routes_memory import EvidenceOut, _etag, _evidence_out, _expected
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import CheckpointRow, GoalEvent, GoalRow, MilestoneRow
-from autonoetic.goals import checkpoints, milestones, offers, store
+from autonoetic.goals import checkpoints, drift, milestones, offers, store
 from autonoetic.goals.errors import (
     GoalNotFoundError,
     GoalStateError,
@@ -52,6 +54,7 @@ from autonoetic.goals.errors import (
     StaleGoalError,
 )
 from autonoetic.goals.rules import OPEN, REASONS, Draft, Rejection, is_past
+from autonoetic.planning.drift import CheckInOption
 
 router = APIRouter(prefix="/api/v1")
 
@@ -171,6 +174,30 @@ class GoalStatusIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: GoalStatus | None = None
+
+
+class MilestoneAdjustIn(BaseModel):
+    """A milestone's new date or estimate, for ``adjust``. Only the fields sent change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    milestone_id: UUID
+    due: AwareDatetime | date | None = None
+    estimate_hours: float | None = None
+
+
+class CheckInAnswerIn(BaseModel):
+    """The answer to a drift check-in. ``archive`` abandons the goal; ``adjust`` changes the
+    target date (when sent) and the milestones listed; ``recommit`` keeps the plan (a changed
+    goal is confirmed again)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    option: CheckInOption | None = None
+    target_date: date | None = None
+    milestones: Annotated[list[MilestoneAdjustIn], Field(max_length=100)] = Field(
+        default_factory=list
+    )
 
 
 class ProposalAcceptIn(BaseModel):
@@ -530,6 +557,49 @@ def change_goal_status(
             goal_id=goal_id,
             status=body.status,
             now=now,
+            expected=_expected(if_match),
+        )
+        out = _detail(session, goal, now)
+    response.headers["ETag"] = _etag(out.goal.row_version)
+    return out
+
+
+@router.post(
+    "/goals/{goal_id}/check-in", response_model=GoalDetailOut, dependencies=[IdempotentDep]
+)
+def answer_goal_checkin(
+    goal_id: UUID,
+    body: CheckInAnswerIn,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    response: Response,
+    if_match: IfMatch = None,
+) -> GoalDetailOut:
+    """Answer a drift check-in (REQ-4.13-14): archive, adjust or re-commit. 409 for a goal that
+    is neither active nor changed, or an option not offered for it (a changed goal cannot be
+    archived from its check-in; abandon it by its status); 422 for an adjustment with nothing
+    to change."""
+    now = clock.now()
+    fields = body.model_dump(exclude_unset=True)
+    with _problems("goal"), tenant_transaction(engine, ctx.user_id) as session:
+        _owned(session, goal_id)
+        if body.option is None:
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "option is required")
+        adjustments = [
+            drift.MilestoneAdjustment(
+                milestone_id=item.milestone_id,
+                fields=item.model_dump(exclude_unset=True, exclude={"milestone_id"}),
+            )
+            for item in body.milestones
+        ]
+        goal = drift.answer_checkin(
+            session,
+            goal_id=goal_id,
+            option=body.option,
+            now=now,
+            target_date=fields.get("target_date", drift.UNSET),
+            adjustments=adjustments,
             expected=_expected(if_match),
         )
         out = _detail(session, goal, now)

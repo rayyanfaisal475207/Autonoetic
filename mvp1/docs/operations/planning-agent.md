@@ -96,7 +96,7 @@ Errors: 409 `ALREADY_DECIDED`, `PLAN_EXPIRED`, `PLAN_CLOSED`, `SESSION_OVERLAP` 
 | weekly window | `weekly_planning` job | background |
 | daily check | `daily_check` job (off by default; skipped when the last plan is under 20 h old) | background |
 | deadline change | `milestone.changed` / `task.changed` with `due_changed` (task linked to a goal or milestone); a goal's target date | background |
-| goal needs | `plans.triggers.goal_need` (the interface for M3-09) | background |
+| goal needs | `plans.requests.goal_need`, called by M3-09 for each detected `goal_stalled`, `missing_milestone` or `schedule_conflict` need that is not check-in only | background |
 | ≥ 2 h newly free within 48 h | `source_item.*` of a calendar item, against the busy basis of the last plan | background |
 | "Plan my week" | `POST /plans` | interactive |
 

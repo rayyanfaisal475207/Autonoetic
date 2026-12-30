@@ -1,0 +1,51 @@
+# Drift, cross-goal conflicts and goal needs v1 (MVP3 M3-09; REQ-4.13-13 to -15, REQ-4.15-01,
+# REQ-4.15-11).
+#
+# Values the SRS fixes are marked SRS. They are provisional (P) in the SRS and frozen at the
+# Configuration Freeze. Every other value is PROPOSED here and needs the team's approval. Each
+# drift check-in and goal need records the content-addressed version of the content below
+# (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/planning/drift.py).
+#
+# drift (REQ-4.13-14): an active goal with an open milestone drifts on any of
+#   inactive_days    SRS (P): no linked activity for this many days (INACTIVE_10_DAYS);
+#                    a milestone due date passed without completion (MILESTONE_DATE_PASSED);
+#   deferrals_min    SRS (P): at least this many plan suggestions snoozed, put off or
+#   deferrals_days   dismissed within this many days (SUGGESTIONS_REFUSED), counted by
+#                    feedback.plan_counts.plan_deferrals (M3-15).
+#   changed_wait_days  PROPOSED: a goal the user changed (its completion condition awaits
+#                    confirmation) gets a check-in only after this many days with no activity,
+#                    so editing a goal does not ask about it at once (REQ-4.15-11).
+#
+# check_in (REQ-4.13-14): the options a drift check-in offers. SRS: archive, adjust and
+#   re-commit. PROPOSED meanings (goals/drift.py): archive closes the goal as abandoned (its
+#   history is kept); adjust applies a new target date or milestone dates and estimates;
+#   recommit keeps the goal as it is and counts as activity. Every answer acknowledges the drift
+#   found so far: dates passed and suggestions put off before it are not counted again.
+#
+# conflicts (REQ-4.13-15):
+#   competition: two active goals whose next dated milestones together need more hours than the
+#     free time before the earlier of the two deadlines (COMBINED_EFFORT_OVER_FREE_TIME). The
+#     later milestone needs before that deadline only what the free time between the two
+#     deadlines cannot hold, and the pair competes only when it needs some (otherwise the
+#     earlier milestone is short on its own: an infeasible milestone, not a conflict). Free time
+#     is the planning engine's: planning hours (or the whole day) minus quiet hours and busy
+#     blocks.
+#   overlap: a scheduled session overlapping a busy calendar event or another scheduled session
+#     (SESSION_OVERLAPS_EVENT, SESSIONS_OVERLAP); the resolution is always move_session.
+#   PROPOSED resolution of a competition: defer_other when the goals' priorities differ (the
+#   lower one waits) or their deadlines differ (the later one waits); otherwise extend when the
+#   shortfall is at most reduce_scope_share of the combined effort, else reduce_scope.
+{
+  "config_version": "drift-v1",
+  "drift": {
+    "inactive_days": 10,
+    "deferrals_min": 3,
+    "deferrals_days": 14,
+    "changed_wait_days": 10
+  },
+  "check_in": {"options": ["archive", "adjust", "recommit"]},
+  "conflicts": {"reduce_scope_share": 0.5}
+}
