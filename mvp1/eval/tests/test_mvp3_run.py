@@ -167,7 +167,8 @@ def test_a_module_on_main_that_is_not_wired_is_flagged(monkeypatch: pytest.Monke
     assert found["timing"]["status"] == "measured"
     assert found["planning"]["status"] == "measured"
     assert found["need"]["status"] == "needs_database"
-    assert stages.product_status("E20", found) == "partial"
+    assert found["notifications"]["status"] == "measured"  # M3-13's delivery policy
+    assert stages.product_status("E20", found) == "measured"
 
 
 def test_an_unwired_module_warns_without_failing_the_run(

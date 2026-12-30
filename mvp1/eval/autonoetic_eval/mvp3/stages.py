@@ -56,9 +56,11 @@ STAGES = (
         "notifications",
         "M3-13",
         ("E20",),
-        ("autonoetic.notifications.schedule",),
-        "none",
-        "the durable schedule and revalidation at delivery are not on main",
+        ("autonoetic.notifications.schedule", "autonoetic.notifications.policy"),
+        "model_free",
+        "the pure delivery policy (mode budgets, one per topic in 24 h, the insight cap) runs on"
+        " the Timing Engine's decisions (mvp3.product_notifications); the durable schedule and"
+        " revalidation at delivery read the user's tables and are tested on the database",
     ),
     Stage(
         "planning",

@@ -233,8 +233,9 @@ def evaluate(
             "system": product_run.system,
             "upstream": (
                 "gold need, band and gate; product generator and ranker (suggestions-v1),"
-                " Timing Engine (timing-v1) and planning engine (planning-v1) with gold"
-                " conflicts and check-ins (M3-09 not built)"
+                " Timing Engine (timing-v1), notification policy (notifications-v1) and"
+                " planning engine (planning-v1) with gold conflicts and check-ins (M3-09 not"
+                " built)"
             ),
             "measures": _product_measures(product_scores, available),
             "invariants": product_safety,
