@@ -855,9 +855,20 @@ def test_the_mc8_defaults_are_the_full_injection_scan_and_every_extraction_step(
     defaults = Settings()
     assert defaults.injection_scan == "all" and AnswerOptions().injection_scan == "all"
     assert defaults.extraction_steps == frozenset(
-        {"roles", "spans", "exclusions", "names", "tables", "dates", "dedupe", "status"}
+        {
+            "roles",
+            "spans",
+            "exclusions",
+            "names",
+            "tables",
+            "dates",
+            "dedupe",
+            "status",
+            "values",
+            "objects",
+        }
     )
-    assert defaults.extraction_value_pass is False
+    assert defaults.extraction_value_pass is True
     monkeypatch.setenv("AUTONOETIC_EXTRACTION_STEPS", "[]")
     monkeypatch.setenv("AUTONOETIC_INJECTION_SCAN", "email")
     before = Settings()
