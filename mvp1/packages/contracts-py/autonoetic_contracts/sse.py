@@ -88,6 +88,18 @@ class NotificationsBadge(_SseEvent):
     unread: Annotated[int, Field(ge=0)]
 
 
+class NotificationCreated(_SseEvent):
+    """A new insight-feed item reached this client (REQ-4.16-01; MVP 3, M3-13). IDs and flags
+    only, never its text: the client reads the item from the feed. ``interrupt``: it was
+    delivered as an interruption (the client may announce it), not as a quiet feed item."""
+
+    event: Literal["notification.created"] = "notification.created"
+    notification_id: UUID
+    kind: Annotated[str, Field(pattern=r"^[a-z][a-z_]{0,31}$")]
+    need_type: Annotated[str, Field(pattern=r"^[a-z][a-z_]{0,63}$")]
+    interrupt: bool
+
+
 SseEvent = Annotated[
     RunStarted
     | RunStatus
@@ -97,6 +109,7 @@ SseEvent = Annotated[
     | AnswerAbstained
     | RunError
     | JobProgress
-    | NotificationsBadge,
+    | NotificationsBadge
+    | NotificationCreated,
     Field(discriminator="event"),
 ]

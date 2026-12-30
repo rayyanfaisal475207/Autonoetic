@@ -137,6 +137,45 @@
       "title": "JobProgress",
       "type": "object"
     },
+    "NotificationCreated": {
+      "additionalProperties": false,
+      "description": "A new insight-feed item reached this client (REQ-4.16-01; MVP 3, M3-13). IDs and flags\nonly, never its text: the client reads the item from the feed. ``interrupt``: it was\ndelivered as an interruption (the client may announce it), not as a quiet feed item.",
+      "properties": {
+        "event": {
+          "const": "notification.created",
+          "default": "notification.created",
+          "title": "Event",
+          "type": "string"
+        },
+        "interrupt": {
+          "title": "Interrupt",
+          "type": "boolean"
+        },
+        "kind": {
+          "pattern": "^[a-z][a-z_]{0,31}$",
+          "title": "Kind",
+          "type": "string"
+        },
+        "need_type": {
+          "pattern": "^[a-z][a-z_]{0,63}$",
+          "title": "Need Type",
+          "type": "string"
+        },
+        "notification_id": {
+          "format": "uuid",
+          "title": "Notification Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "notification_id",
+        "kind",
+        "need_type",
+        "interrupt"
+      ],
+      "title": "NotificationCreated",
+      "type": "object"
+    },
     "NotificationsBadge": {
       "additionalProperties": false,
       "description": "The insight feed's unread count, sent when the stream opens and whenever it changes.",
@@ -257,7 +296,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:sse-event",
+  "$id": "urn:autonoetic:contracts:1.8.0:sse-event",
   "discriminator": {
     "mapping": {
       "answer.abstained": "#/$defs/AnswerAbstained",
@@ -265,6 +304,7 @@
       "answer.completed": "#/$defs/AnswerCompleted",
       "answer.delta": "#/$defs/AnswerDelta",
       "job.progress": "#/$defs/JobProgress",
+      "notification.created": "#/$defs/NotificationCreated",
       "notifications.badge": "#/$defs/NotificationsBadge",
       "run.error": "#/$defs/RunError",
       "run.started": "#/$defs/RunStarted",
@@ -299,6 +339,9 @@
     },
     {
       "$ref": "#/$defs/NotificationsBadge"
+    },
+    {
+      "$ref": "#/$defs/NotificationCreated"
     }
   ]
 }

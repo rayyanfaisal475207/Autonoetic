@@ -33,7 +33,13 @@
 #                          proposed, not in SRS.
 #   nightly_features       REQ-4.14-02, "nightly": 03:00 local is proposed, not in SRS.
 #   notification_reconcile REQ-4.16-07, hourly; the 24 h unknown and 14-day archive rules are
-#                          the handler's (M3-13).
+#                          the handler's (M3-13, config/notifications/notifications-v1.yaml).
+#   notification_delivery  REQ-4.16-04, PERF-05 (MVP3 M3-13): the background delivery pass.
+#                          Every scheduled notification pulls the next run forward to its time,
+#                          and the scheduler claims it within one claim interval (60 s). The
+#                          hourly sweep, which also delivers what became due without an event,
+#                          is proposed, not in SRS. Nothing unless AUTONOETIC_TIMING_ENGINE and
+#                          AUTONOETIC_SUGGESTION_GENERATOR are both v1.
 #   daily_briefing         REQ-4.19-01, the user's configured time, default 08:00.
 #   github_reconcile       REQ-4.6-07, "on a configured interval": 6 hours is proposed, not in
 #                          SRS.
@@ -84,6 +90,10 @@
       "enabled": true, "misfire_grace_s": 43200, "owner": "M3-07"
     },
     "notification_reconcile": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "M3-13"
+    },
+    "notification_delivery": {
       "per": "user", "recurrence": "interval", "interval_s": 3600,
       "enabled": true, "misfire_grace_s": null, "owner": "M3-13"
     },

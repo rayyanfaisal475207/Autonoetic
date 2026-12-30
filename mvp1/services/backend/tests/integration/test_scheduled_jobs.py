@@ -65,7 +65,7 @@ KARACHI = "Asia/Karachi"  # make_tenant's zone, UTC+5 and no DST
 NEW_YORK = "America/New_York"  # DST from 2026-03-08 02:00 local
 PER_USER = {"weekly_planning", "daily_check", "nightly_features", "notification_reconcile"}
 PER_USER |= {"daily_briefing", "need_detection", "job_runs_prune", "goal_checkins"}
-PER_USER |= {"snooze_reentry", "behaviour_refresh", "plan_upkeep"}
+PER_USER |= {"snooze_reentry", "behaviour_refresh", "plan_upkeep", "notification_delivery"}
 
 
 def utc(*parts: int) -> datetime:
@@ -385,7 +385,7 @@ def test_a_kind_without_a_handler_is_recorded_skipped(database: Database, tenant
     clock = SimulatedClock(START + timedelta(hours=1, seconds=1))
     sched.tick(clock.now())
     (d,) = [d for d in sent if d.user_id == tenant.user_id]
-    registry = default_registry()  # M3-13 has not registered notification_reconcile yet
+    registry = JobRegistry()  # a kind whose owner has not registered its handler
     assert execute_run(
         database.sync, registry, clock, CONFIG, user_id=d.user_id, run_id=d.run_id
     ) == ("skipped")
@@ -422,7 +422,9 @@ def test_the_prune_job_removes_old_finished_runs(database: Database, tenant: Ten
         execute_run(
             database.sync, default_registry(), clock, CONFIG, user_id=d.user_id, run_id=d.run_id
         )
-    assert [r.status for r in runs_of(database, tenant)] == ["skipped"]
+    assert [(r.status, r.outcome) for r in runs_of(database, tenant)] == [
+        ("succeeded", "unknown_0.archived_0.expired_0.overdue_0")  # M3-13's reconciliation
+    ]
     # 31 days later the prune runs at 04:00 local and removes that run, not its own.
     sent.clear()
     with tenant_transaction(database.app, tenant.user_id) as session:

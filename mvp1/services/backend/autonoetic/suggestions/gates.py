@@ -12,8 +12,10 @@ The score is used only after every gate passes, and below 0.50 the state is upda
 * **duplicate**: the topic is not blocked ("Don't suggest this"), not snoozed (the card, or a
   scoped snooze of an item it cites, its topic or its need type), and not shown in the last
   24 h for the same state.
-* **budget**: at most one card per signed-in session and ten per day; Minimal mode shows only
-  what is due within 24 h.
+* **budget**: at most one card per signed-in session, and the mode's new feed items per rolling
+  24 hours (Balanced 10, Minimal 5, High 15; REQ-4.16-02, ``config/notifications``); Minimal
+  mode shows only what is due within 24 h. A background delivery (no session, MVP3 M3-13) has
+  no session limit.
 
 "Suggest now" bypasses timing (the lead windows in ``detector.py``) but never a gate.
 """
@@ -29,6 +31,8 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import Suggestion
+from autonoetic.notifications.config import default_config as notification_config
+from autonoetic.notifications.policy import insight_allowed
 from autonoetic.notifications.service import snoozed
 from autonoetic.suggestions.detector import Need
 
@@ -56,8 +60,9 @@ SAME_TOPIC = timedelta(hours=24)
 # A card the user accepted or rejected is never shown again for the same state (M3-15).
 ANSWERED = frozenset({"accepted", "rejected"})
 PER_SESSION = 1
-PER_DAY = 10  # the insight feed's daily maximum (spec §8.5)
+PER_DAY = 10  # the insight feed's daily maximum in Balanced (spec §8.5; per mode: REQ-4.16-02)
 MINIMAL_WITHIN = timedelta(hours=24)
+NO_SESSION = UUID(int=0)  # a background pass (re-entry, scheduled delivery) has no session
 
 
 @dataclass(frozen=True)
@@ -128,19 +133,20 @@ def _duplicate(session: Session, need: Need, d: Delivery) -> bool:
 def _budget(session: Session, need: Need, d: Delivery) -> bool:
     if d.mode == "minimal" and need.due_at - d.now > MINIMAL_WITHIN:
         return False
-    this_session = session.scalar(
-        select(func.count())
-        .select_from(Suggestion)
-        .where(Suggestion.auth_session_id == d.auth_session_id)
-    )
-    if (this_session or 0) >= PER_SESSION:
-        return False
+    if d.auth_session_id != NO_SESSION:
+        this_session = session.scalar(
+            select(func.count())
+            .select_from(Suggestion)
+            .where(Suggestion.auth_session_id == d.auth_session_id)
+        )
+        if (this_session or 0) >= PER_SESSION:
+            return False
     today = session.scalar(
         select(func.count())
         .select_from(Suggestion)
         .where(Suggestion.delivered_at > d.now - timedelta(days=1))
     )
-    return (today or 0) < PER_DAY
+    return insight_allowed(d.mode, int(today or 0), notification_config())
 
 
 def first_failure(
@@ -178,8 +184,8 @@ def first_failure(
 # * NOT_DUPLICATE: the same state was not shown in the last 24 h, nor accepted;
 # * NOT_BLOCKED: the user has not blocked the topic ("Don't suggest this") and no snooze holds
 #   it (the card, an item it cites, its topic or its need type);
-# * BUDGET: at most one card per signed-in session and ten per day; Minimal mode shows only what
-#   is due within 24 h;
+# * BUDGET: at most one card per signed-in session and the mode's feed items per rolling 24 h
+#   (Balanced 10, Minimal 5, High 15); Minimal mode shows only what is due within 24 h;
 # * REVALIDATE_AT_DELIVERY, for scheduled items only (a ``schedule_at`` decision or a snoozed
 #   item re-entering timing, when it comes due): the need still holds in the state it was
 #   scheduled in, and everything it cited is still usable.

@@ -9,7 +9,6 @@ that own the other kinds in ``config/scheduling/schedules-v1.yaml`` register the
 ==========================  ======  ==============================================
 kind                        owner   what its handler will do
 ==========================  ======  ==============================================
-``notification_reconcile``  M3-13   receipts and the 14-day feed archive (REQ-4.16-07)
 ``daily_briefing``          M3-18   the daily briefing (REQ-4.19-01)
 ``github_reconcile``        M3-04   REST-cursor reconciliation (REQ-4.6-07)
 ==========================  ======  ==============================================
@@ -17,6 +16,9 @@ kind                        owner   what its handler will do
 M3-08 registered ``weekly_planning``, ``daily_check`` and ``plan_upkeep``: the Planning Agent's
 scheduled triggers and upkeep (REQ-4.13-05, ``autonoetic.plans.triggers``).
 M3-12 registered ``snooze_reentry``: a snoozed item back to the timing stage (REQ-4.16-05).
+M3-13 registered ``notification_delivery`` (the background delivery pass, pulled forward to each
+scheduled notification's time, REQ-4.16-04) and ``notification_reconcile`` (receipts to
+``unknown``, the 14-day archive, expired items; REQ-4.16-07; ``autonoetic.notifications``).
 M3-07 registered ``nightly_features`` and ``behaviour_refresh``: activity normalized, then
 behaviour features and observations recomputed (REQ-4.14-02, ``autonoetic.behaviour.jobs``).
 """
@@ -52,18 +54,63 @@ def prune_job_runs(ctx: JobContext) -> str:
     return f"pruned:{removed}"
 
 
-def detect_needs(detection: Detection) -> JobHandler:
-    """The schedule tick of Need Detector v1 (MVP3 M3-10); nothing while v0 is selected."""
+def detect_needs(
+    detection: Detection, timing: TimingVersion = "v0", generator: GeneratorVersion = "v0"
+) -> JobHandler:
+    """The schedule tick of Need Detector v1 (MVP3 M3-10); nothing while v0 is selected. A
+    pass that changed a need delivers what is due now (M3-13, PERF-05)."""
 
     def handler(ctx: JobContext) -> str:
         if not detection.v1:
             return "detector_v0"
         # Imported here: v0 needs none of it.
+        from autonoetic.notifications.delivery import after_detection
         from autonoetic.suggestions.needs.triggers import run_pass
 
-        return run_pass(ctx.engine, user_id=ctx.user_id, now=ctx.clock.now(), graph=detection.graph)
+        now = ctx.clock.now()
+        outcome = run_pass(ctx.engine, user_id=ctx.user_id, now=now, graph=detection.graph)
+        after_detection(
+            ctx.engine,
+            user_id=ctx.user_id,
+            now=now,
+            outcome=outcome,
+            detection=detection,
+            timing=timing,
+            generator=generator,
+        )
+        return outcome
 
     return handler
+
+
+def deliver_notifications(
+    detection: Detection, timing: TimingVersion, generator: GeneratorVersion
+) -> JobHandler:
+    """The background delivery pass (MVP3 M3-13, REQ-4.16-04): due scheduled notifications,
+    gated again, and what may be delivered now. Idempotent: a delivered item is ``sent`` with
+    its feed item in one transaction, and its ID is derived, so a second run delivers nothing."""
+
+    def handler(ctx: JobContext) -> str:
+        from autonoetic.notifications.delivery import run_delivery
+
+        return run_delivery(
+            ctx.engine,
+            user_id=ctx.user_id,
+            now=ctx.clock.now(),
+            detection=detection,
+            timing=timing,
+            generator=generator,
+        )
+
+    return handler
+
+
+def reconcile_notifications(ctx: JobContext) -> str:
+    """The hourly receipt reconciliation and feed archive (MVP3 M3-13, REQ-4.16-07)."""
+    from autonoetic.notifications.schedule import reconcile
+
+    with tenant_transaction(ctx.engine, ctx.user_id) as session:
+        return reconcile(session, user_id=ctx.user_id, now=ctx.clock.now()).outcome
 
 
 def reenter_snoozed(
@@ -118,7 +165,9 @@ def default_registry(
     )
     registry.register(plan_triggers.UPKEEP, plan_triggers.upkeep(agent))
     registry.register("job_runs_prune", prune_job_runs)
-    registry.register("need_detection", detect_needs(detection))
+    registry.register("need_detection", detect_needs(detection, timing, generator))
+    registry.register("notification_delivery", deliver_notifications(detection, timing, generator))
+    registry.register("notification_reconcile", reconcile_notifications)
     registry.register("goal_checkins", goal_checkins)
     registry.register("snooze_reentry", reenter_snoozed(detection, timing, generator))
     registry.register(behaviour_jobs.NIGHTLY, behaviour_jobs.run)

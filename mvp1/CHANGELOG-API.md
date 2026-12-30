@@ -2,6 +2,27 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-31 — MVP 3 M3-13 Notification service v1 (REQ-4.16-02 to -04, -06 to -08; PERF-05)
+
+What the Timing Engine schedules is kept in PostgreSQL (`scheduled_notifications`) and delivered by a background pass within one 60-second claim of its time. Every gate runs again at delivery, and so does the Timing Engine. The mode budgets apply when an item is delivered. A pending item is cancelled with `STATE_CHANGED` when what it rests on changes. Notification IDs are derived from the suggestion, the channel and the scheduled time. All of this needs `AUTONOETIC_TIMING_ENGINE` and `AUTONOETIC_SUGGESTION_GENERATOR` both set to `v1`; both still default to `v0`.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /notifications/scheduled` | `ScheduledOut[]`: the durable schedule, pending items soonest first, then the latest sent or cancelled ones (at most 50). Each has `notification_id`, `suggestion_id`, `channel`, `need_type`, `topic_key`, `scheduled_for`, `status` (`pending`, `sent`, `cancelled` or `failed`), `interrupt`, `cancel_reason` (for example `STATE_CHANGED`, `RESCHEDULED`, `EXPIRED`), `failed_gate`, `created_at`, `sent_at` and `cancelled_at`. No text: that is written only when the item is sent. |
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `GET /notifications` | `NotificationOut.interrupt` (delivered as an interruption, not a quiet feed item) and `NotificationOut.scheduled_for` (the time its ID was derived from). Listing an item records its `delivered` receipt, once. Items older than 14 days are archived: no longer listed or counted. |
+| `GET /notifications/stream` | Also sends `notification.created` (contracts 1.8.0, `NotificationCreated`: `notification_id`, `kind`, `need_type` and `interrupt`) for each new feed item. Streaming an item counts as delivering it. |
+| `POST /notifications/{notification_id}/read` | Records an `opened` receipt (MVP 1 recorded `read`). |
+| Notification IDs | `notification_id_for(suggestion_id, "in_app", scheduled_for or delivered_at)`, a UUIDv5. A card shown in a session uses its delivery time. |
+
+Receipts (`delivery_receipts`, not exposed) now use `queued`, `sent`, `delivered`, `opened`, `acted`, `cancelled`, `failed` and `unknown`, at most one per notification, channel and status. Events: `notification.scheduled` and `notification.cancelled`, from the schedule.
+
 ## 2026-12-27 — MVP 3 M3-03 Google Contacts (REQ-4.6-04; REQ-4.8-01, -03; REQ-4.2-02 to -04)
 
 Google Contacts is added to the Google connection by incremental consent (`contacts.readonly`), like Gmail, Drive and Tasks. Only names, email addresses and organization names are read and stored (`personFields=names,emailAddresses,organizations`); nothing else is kept. The user's contacts are one `contacts` source with its own sync token and per-purpose permissions (`/sources/{id}/permissions/{purpose}`). A contact is authoritative alias evidence for identity resolution: its addresses are one person.

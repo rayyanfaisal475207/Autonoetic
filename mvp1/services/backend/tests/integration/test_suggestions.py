@@ -7,7 +7,7 @@ Times: the tenant is in Asia/Karachi (UTC+5) and the clock starts on Monday 5 Ja
 
 import json
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -532,7 +532,9 @@ def test_a_delivered_card_reaches_the_feed_with_a_live_badge_and_read_state(
         feed = client.get("/api/v1/notifications").json()
         [item] = feed["items"]
         assert feed["unread"] == 1 and item["status"] == "unread"
-        assert item["id"] == str(notification_id(UUID(card["id"])))
+        # REQ-4.16-08: derived from the suggestion, the channel and its time (M3-13).
+        delivered_at = datetime.fromisoformat(card["delivered_at"])
+        assert item["id"] == str(notification_id(UUID(card["id"]), delivered_at))
         assert (item["suggestion_id"], item["title"], item["need_type"]) == (
             card["id"],
             card["title"],
@@ -552,7 +554,7 @@ def test_a_delivered_card_reaches_the_feed_with_a_live_badge_and_read_state(
             pipe.db,
             "SELECT status FROM delivery_receipts WHERE notification_id = :n ORDER BY at, status",
             n=item["id"],
-        ) == [("delivered",), ("read",)]
+        ) == [("delivered",), ("opened",), ("sent",)]  # REQ-4.16-07's names (M3-13)
         # The same card read again later is not delivered twice.
         assert suggest_now(client)["suggestion"]["id"] == card["id"]
         assert len(client.get("/api/v1/notifications").json()["items"]) == 1

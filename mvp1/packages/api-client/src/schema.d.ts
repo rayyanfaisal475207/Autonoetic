@@ -1922,7 +1922,8 @@ export interface paths {
         };
         /**
          * List Notifications
-         * @description The insight feed, newest first (at most 50), and the unread count.
+         * @description The insight feed, newest first (at most 50), and the unread count. Listing an item
+         *     is its delivery to this client (its ``delivered`` receipt, once).
          */
         get: operations["list_notifications_api_v1_notifications_get"];
         put?: never;
@@ -1950,6 +1951,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scheduled
+         * @description The durable schedule: pending items soonest first, then the latest others (at most 50).
+         */
+        get: operations["list_scheduled_api_v1_notifications_scheduled_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/stream": {
         parameters: {
             query?: never;
@@ -1959,7 +1980,8 @@ export interface paths {
         };
         /**
          * Badge Stream
-         * @description ``notifications.badge`` events with the unread count (REQ-4.16-01).
+         * @description ``notifications.badge`` events with the unread count and ``notification.created`` for
+         *     each new feed item (REQ-4.16-01).
          */
         get: operations["badge_stream_api_v1_notifications_stream_get"];
         put?: never;
@@ -5492,6 +5514,11 @@ export interface components {
              */
             id: string;
             /**
+             * Interrupt
+             * @default false
+             */
+            interrupt?: boolean;
+            /**
              * Items
              * @default []
              */
@@ -5505,6 +5532,8 @@ export interface components {
             need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due") | ("identity_review" | "goal_checkin");
             /** Read At */
             read_at: string | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
             /**
              * Status
              * @enum {string}
@@ -6431,6 +6460,56 @@ export interface components {
          * @enum {string}
          */
         ScheduleStatus: "pending" | "sent" | "cancelled" | "failed";
+        /**
+         * ScheduledOut
+         * @description One durable scheduled delivery (``NotificationSchedule``): no text until it is sent.
+         */
+        ScheduledOut: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "in_app" | "email";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failed Gate */
+            failed_gate: string | null;
+            /** Interrupt */
+            interrupt: boolean;
+            /** Need Type */
+            need_type: string;
+            /**
+             * Notification Id
+             * Format: uuid
+             */
+            notification_id: string;
+            /**
+             * Scheduled For
+             * Format: date-time
+             */
+            scheduled_for: string;
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "sent" | "cancelled" | "failed";
+            /**
+             * Suggestion Id
+             * Format: uuid
+             */
+            suggestion_id: string;
+            /** Topic Key */
+            topic_key: string;
+        };
         /** SelectCalendars */
         SelectCalendars: {
             /**
@@ -11148,6 +11227,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnreadOut"];
+                };
+            };
+        };
+    };
+    list_scheduled_api_v1_notifications_scheduled_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledOut"][];
                 };
             };
         };

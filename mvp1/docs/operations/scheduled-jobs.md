@@ -19,7 +19,8 @@ Each user has one row per job kind (per-user kinds are created by the scheduler 
 | `nightly_features` | 03:00 local | 12 h | M3-07: normalizes the user's activity and recomputes features and observations ([behaviour-observations.md](behaviour-observations.md)) |
 | `behaviour_refresh` | every hour; pulled forward to 60 s after a relevant change | – | M3-07: the same pass, run within 5 minutes of a change (REQ-4.14-02) |
 | `need_detection` | every hour; does nothing while `AUTONOETIC_NEED_DETECTOR` is `v0` | – | M3-10 ([need-detector.md](need-detector.md)) |
-| `notification_reconcile` | every hour | – | M3-13 |
+| `notification_reconcile` | every hour | – | M3-13: `unknown` receipts for items sent but not delivered within 24 h, the 14-day feed archive, expired pending items ([notifications.md](notifications.md)) |
+| `notification_delivery` | every hour; pulled forward to each scheduled notification's time | – | M3-13: the background delivery pass, which gates due items again and writes them to the feed; does nothing unless the timing engine and the suggestion generator are both `v1` ([notifications.md](notifications.md)) |
 | `daily_briefing` | 08:00 local (the user's configured time) | 2 h | M3-18 |
 | `github_reconcile` | every 6 h, per GitHub connection | – | M3-04 |
 | `plan_upkeep` | every hour; pulled forward to 120 s after a planning trigger | – | M3-08: expires undecided plans, asks about ended sessions, ends paused runs whose plan closed, and plans once for pending event triggers |
@@ -39,7 +40,7 @@ A run found later than its kind's grace (the scheduler was down) is recorded `mi
 
 | Lost | What happens |
 |---|---|
-| Redis (restart, flush) | The run is still `queued` in PostgreSQL and is sent again after `redispatch_after_s`. |
+| Redis (restart, flush) | The run is still `queued` in PostgreSQL and is sent again after `redispatch_after_s`. If Redis is down when a `notification_delivery` run is sent, the scheduler runs it itself from PostgreSQL (M3-13). |
 | A worker mid-run | The run stays `running` until its lease (`lease_s`, 10 min) ends, then is sent again; the handler runs again (handlers are idempotent by run ID). |
 | The scheduler | Due jobs wait in PostgreSQL; the next scheduler claims them. Each missed slot of an interval job is one run, not a burst; a daily job past its grace is `missed`. |
 
