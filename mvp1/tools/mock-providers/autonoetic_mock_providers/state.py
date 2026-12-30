@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic_mock_providers.drive import DriveState
+from autonoetic_mock_providers.github import GitHubState
 from autonoetic_mock_providers.gmail import GmailState
 from autonoetic_mock_providers.oidc import OidcState
 from autonoetic_mock_providers.people import PeopleState
@@ -38,6 +39,7 @@ FAULT_KINDS = frozenset(
         "duplicate",  # the first event of the page appears twice
         "invalid_grant",  # token endpoint refuses the grant
         "export_too_large",  # Drive files.export: 403 exportSizeLimitExceeded
+        "with_code",  # GitHub listings carry diffs and code a reader must drop (M3-04)
     }
 )
 
@@ -92,6 +94,7 @@ class MockState:
     drive: DriveState = field(default_factory=DriveState)
     tasks: TasksState = field(default_factory=TasksState)  # Google Tasks (MVP3 M3-02)
     people: PeopleState = field(default_factory=PeopleState)  # Google Contacts (MVP3 M3-03)
+    github: GitHubState = field(default_factory=GitHubState)  # the GitHub App (MVP3 M3-04)
     # Google Sign-In (AU1): its own OAuth client, separate from the connector client above.
     oidc: OidcState = field(default_factory=OidcState)
     push_post: Post = http_post  # how push deliveries are sent; tests may capture them
@@ -103,14 +106,15 @@ class MockState:
     def __post_init__(self) -> None:
         self.tasks.now = lambda: self.now  # the mock's clock stamps Tasks changes
         self.people.now = lambda: self.now  # and Contacts changes and sync-token ages
+        self.github.now = lambda: self.now  # and GitHub token and App JWT lifetimes
 
     # --- fixtures -----------------------------------------------------------------------
 
     @classmethod
     def from_world(cls, world_dir: Path) -> "MockState":
         """Load ``calendar/calendar_list.json`` and ``calendar/events/<calendar id>.json``, and
-        the world's ``gmail/``, ``drive/``, ``tasks/`` and ``contacts/`` folders when it has
-        them."""
+        the world's ``gmail/``, ``drive/``, ``tasks/``, ``contacts/`` and ``github/`` folders
+        when it has them."""
         calendar_dir = world_dir / "calendar"
         listing = json.loads((calendar_dir / "calendar_list.json").read_text(encoding="utf-8"))
         events: dict[str, list[dict[str, Any]]] = {}
@@ -121,6 +125,7 @@ class MockState:
             drive=DriveState.from_world(world_dir),
             tasks=TasksState.from_world(world_dir),
             people=PeopleState.from_world(world_dir),
+            github=GitHubState.from_world(world_dir),
         )
         state.drive.account = state.gmail.address  # one Google account
         state._fixture = (listing["items"], events)
@@ -142,6 +147,7 @@ class MockState:
         self.drive.reset()
         self.tasks.reset()
         self.people.reset()
+        self.github.reset()
         self.oidc.reset()
         self.oauth.granted_scopes = None
         for calendar_id, items in events.items():

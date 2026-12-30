@@ -326,7 +326,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:candidate-set",
+  "$id": "urn:autonoetic:contracts:1.8.0:candidate-set",
   "additionalProperties": false,
   "description": "One need's candidates: 1 to 3, ranked 1..n, the runner-ups pointing at rank 1.",
   "properties": {

@@ -2,6 +2,25 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-30 — MVP 3 M3-04 GitHub App (REQ-4.6-05 to -07; REQ-4.8-01, -02; REQ-4.2-02 to -04)
+
+A GitHub App with read-only permissions (metadata, issues, pull requests, contents) is installed by the user at GitHub on the repositories they pick there; back in Autonoetic they choose which of those to collect. Each chosen repository is one `github_repo` source with its own REST cursor, consent and per-purpose permissions. Only issues, pull request titles, descriptions and states, commit messages and times, and releases are stored, never diffs, files or code. Authors' and assignees' GitHub logins are alias evidence for identity resolution. A repository's activity, or its absence, never feeds a behaviour, need or suggestion.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /connections/github` | `GitHubConnectionOut`: `configured` (the App is set up here), `webhooks` (GitHub notifies changes; otherwise a 15-minute poll), the `consent` text and version, and `installations` (`GitHubInstallationOut`: `account_id`, `account_login`, `account_type`, `repository_selection`, the granted `permissions`, `suspended`, `status`, `error_code` and `repositories`, each `GitHubRepositoryOut`: `repository_id`, `full_name`, `private`, `in_installation`, `source_id`, `collecting`, `retained_data`, `items` and `sync`). |
+| `POST /connections/github/start` | `StartOut`: GitHub's install page for the App. 503 when the deployment has no GitHub App. |
+| `GET /connections/github/callback` | GitHub's return from the install (`installation_id`, `setup_action`, `code`, `state`). The user token from `code` is used once to check the installation is the user's, then dropped; an installation granted more than read is refused (`precondition_failed`), as is someone else's. With `connections_return_url` set the browser is sent back with `?github_account_id=` or `?provider=github&error=<code>`. Nothing is read yet. |
+| `PUT /connections/github/{account_id}/repositories` | `{repository_ids}` (at most 200, from the installation): the repositories to collect. A newly chosen one gets a source, its consent, its schedule (poll or webhook, plus the 6-hourly `github_reconcile` job) and a first sync; one left out stops collecting, and what was read stays usable. → `GitHubInstallationOut`. |
+| `POST /connections/github/{account_id}/sync` | 202: every collected repository syncs now. 409 while the installation needs the user. |
+| `POST /connections/github/{account_id}/disconnect` | `{choice}`: `stop_collection`, `stop_and_exclude` or `stop_and_delete` (every record through the deletion coordinator) for every repository of the installation. → `GitHubDisconnectOut` (`installation`, `note`: the App is uninstalled at GitHub, not here). |
+| `GET /github/items?purpose=&kind=&source_id=&cursor=&limit=` | `GitHubItemPage`: records usable for `purpose` (default `chat`), `GitHubItemOut` (`id`, `source_id`, `repository`, `kind` — `issue`, `pull_request`, `commit` or `release` —, `key`, `title`, `body`, `message`, `state`, `state_reason`, `draft`, `prerelease`, `author_login`, `assignee_logins`, the provider times and `html_url`), at most 100 a page. |
+| `POST /webhooks/github` | GitHub App deliveries. 404 unless the deployment is reachable (`AUTONOETIC_PUSH_WEBHOOK_BASE_URL`) and has the webhook secret. `X-Hub-Signature-256` is checked over the raw body in constant time: a missing or wrong one is 401 and a `webhook.rejected` security audit event. A delivery already handled (`X-GitHub-Delivery`) is 204 and ignored. A verified one only asks for the usual incremental sync; nothing in it is stored. |
+
+Every write accepts `Idempotency-Key`. Unknown or another user's IDs are 404, before the body is checked. Events: `source_item.changed` / `source_item.deleted` with `item_kind` `issue`, `pull_request`, `commit` or `release` (new). Identity decisions a login makes carry `reason_code` `GITHUB_LOGIN_EXACT`.
+
 ## 2026-12-27 — MVP 3 M3-03 Google Contacts (REQ-4.6-04; REQ-4.8-01, -03; REQ-4.2-02 to -04)
 
 Google Contacts is added to the Google connection by incremental consent (`contacts.readonly`), like Gmail, Drive and Tasks. Only names, email addresses and organization names are read and stored (`personFields=names,emailAddresses,organizations`); nothing else is kept. The user's contacts are one `contacts` source with its own sync token and per-purpose permissions (`/sources/{id}/permissions/{purpose}`). A contact is authoritative alias evidence for identity resolution: its addresses are one person.

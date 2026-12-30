@@ -100,7 +100,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:observation",
+  "$id": "urn:autonoetic:contracts:1.8.0:observation",
   "additionalProperties": false,
   "description": "``behaviour_observations``: a neutral, time-bounded description of a pattern.",
   "properties": {

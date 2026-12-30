@@ -203,6 +203,7 @@ def test_the_default_registry_has_the_handlers_built_so_far() -> None:
             "weekly_planning",
             "daily_check",
             "plan_upkeep",
+            "github_reconcile",
         }
     )
 

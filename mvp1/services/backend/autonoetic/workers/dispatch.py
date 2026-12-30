@@ -28,6 +28,7 @@ from autonoetic.drive.service import DriveRuntime, source_type
 from autonoetic.drive.service import sync_source as sync_drive_source
 from autonoetic.extraction.prompt import PROMPT_VERSION as EXTRACTION_PROMPT_VERSION
 from autonoetic.extraction.service import extract_document_version
+from autonoetic.github.service import GitHubRuntime, sync_github_source
 from autonoetic.gmail.service import GmailRuntime
 from autonoetic.gmail.service import sync_source as sync_gmail_source
 from autonoetic.ingestion.objects import ObjectStore
@@ -68,6 +69,7 @@ class WorkerDeps:
     gmail: GmailRuntime | None = None  # None where Google isn't configured
     tasks: TasksRuntime | None = None  # None where Google isn't configured (MVP3 M3-02)
     contacts: ContactsRuntime | None = None  # None where Google isn't configured (MVP3 M3-03)
+    github: GitHubRuntime | None = None  # None where the GitHub App isn't configured (M3-04)
     push: PushConfig | None = None  # None: push is off (no public webhook URL), polling only
     graph: GraphRepository | None = None  # None or disabled: capability.graph is off
     injection_scan: str = "email"  # AUTONOETIC_INJECTION_SCAN: "all" checks every chunk
@@ -176,10 +178,13 @@ def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
     """Google sync requests (schedule, selection or pick, manual refresh, push), push channel
     upkeep, and disconnect revocations. The consumer keeps its MVP 1 name; it runs every Google
     connector, routed by the source's type (a picked Drive file, a Gmail mailbox, a task list,
-    the contacts or a calendar)."""
+    the contacts or a calendar). A GitHub repository's sync (MVP3 M3-04) comes the same way
+    and needs only the GitHub App configured."""
+    action = event.payload.get("action")
+    if action == "sync" and _github_sync(deps, event):
+        return
     if deps.calendar is None:
         raise ConnectorNotConfiguredError("set the Google OAuth client and token keys")
-    action = event.payload.get("action")
     if action == "sync":
         source_id, kind = event.payload.get("source_id"), event.payload.get("kind", "poll")
         if not (isinstance(source_id, str) and isinstance(kind, str)):
@@ -236,6 +241,26 @@ def _calendar(deps: WorkerDeps, event: EventEnvelope) -> None:
             revoke_account(
                 deps.engine, deps.calendar, user_id=event.user_id, account_id=UUID(account_id)
             )
+
+
+def _github_sync(deps: WorkerDeps, event: EventEnvelope) -> bool:
+    """Run the request if it is a GitHub repository's; False for any other source."""
+    source_id, kind = event.payload.get("source_id"), event.payload.get("kind", "poll")
+    if not (isinstance(source_id, str) and isinstance(kind, str)):
+        return False
+    if source_type(deps.engine, event.user_id, UUID(source_id)) != "github_repo":
+        return False
+    if deps.github is None:
+        raise ConnectorNotConfiguredError("set the GitHub App ID, slug, private key and client")
+    sync_github_source(
+        deps.engine,
+        deps.github,
+        deps.clock,
+        user_id=event.user_id,
+        source_id=UUID(source_id),
+        kind=kind,
+    )
+    return True
 
 
 def _sync(deps: WorkerDeps, user_id: UUID, source_id: UUID, kind: str) -> SyncOutcome | None:

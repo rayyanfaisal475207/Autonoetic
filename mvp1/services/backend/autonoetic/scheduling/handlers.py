@@ -11,8 +11,10 @@ kind                        owner   what its handler will do
 ==========================  ======  ==============================================
 ``notification_reconcile``  M3-13   receipts and the 14-day feed archive (REQ-4.16-07)
 ``daily_briefing``          M3-18   the daily briefing (REQ-4.19-01)
-``github_reconcile``        M3-04   REST-cursor reconciliation (REQ-4.6-07)
 ==========================  ======  ==============================================
+
+M3-04 registered ``github_reconcile``: a repository's REST-cursor reconciliation, asked of
+the sync worker (REQ-4.6-07, ``autonoetic.github.jobs``).
 
 M3-08 registered ``weekly_planning``, ``daily_check`` and ``plan_upkeep``: the Planning Agent's
 scheduled triggers and upkeep (REQ-4.13-05, ``autonoetic.plans.triggers``).
@@ -29,6 +31,7 @@ from sqlalchemy import Engine
 
 from autonoetic.behaviour import jobs as behaviour_jobs
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.github import jobs as github_jobs
 from autonoetic.goals.checkpoints import goal_checkins
 from autonoetic.plans import triggers as plan_triggers
 from autonoetic.plans.decompose import MilestoneModel
@@ -123,4 +126,5 @@ def default_registry(
     registry.register("snooze_reentry", reenter_snoozed(detection, timing, generator))
     registry.register(behaviour_jobs.NIGHTLY, behaviour_jobs.run)
     registry.register(behaviour_jobs.REFRESH, behaviour_jobs.run)
+    registry.register(github_jobs.RECONCILE, github_jobs.run)
     return registry

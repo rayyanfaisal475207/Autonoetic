@@ -610,6 +610,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Github Connection */
+        get: operations["get_github_connection_api_v1_connections_github_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/github/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Github Callback
+         * @description Completes the install. With ``connections_return_url`` set, the browser always goes
+         *     back to the web app: ``?github_account_id=…`` on success, ``?provider=github&error=<problem
+         *     code>`` otherwise. ``setup_action=update`` (the user changed the repositories at GitHub) is
+         *     handled like an install: the repository list is read again.
+         */
+        get: operations["github_callback_api_v1_connections_github_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/github/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Github
+         * @description The GitHub page that installs the App (read permissions only) on the repositories the
+         *     user picks there.
+         */
+        post: operations["start_github_api_v1_connections_github_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/github/{account_id}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Github */
+        post: operations["disconnect_github_api_v1_connections_github__account_id__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/github/{account_id}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Select Repositories
+         * @description Collect from exactly these repositories of the installation (REQ-4.2-02).
+         */
+        put: operations["select_repositories_api_v1_connections_github__account_id__repositories_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/github/{account_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Github Now */
+        post: operations["sync_github_now_api_v1_connections_github__account_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections/gmail/disconnect": {
         parameters: {
             query?: never;
@@ -1368,6 +1483,27 @@ export interface paths {
          *     it (MVP2 10): the target's previous rating (or none) counts again.
          */
         post: operations["undo_feedback_api_v1_feedback__feedback_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/github/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Github Items
+         * @description Records usable for ``purpose`` now (REQ-4.2-04: eligibility is computed here, never by
+         *     the client), in a stable order. ``cursor`` is the last ID of the previous page.
+         */
+        get: operations["list_github_items_api_v1_github_items_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2592,6 +2728,27 @@ export interface paths {
         /** Link Task */
         put: operations["link_task_api_v1_tasks__task_id__link_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * GitHub App webhook delivery
+         * @description GitHub posts here when a repository the App can read changes. A verified delivery only
+         *     asks for the usual incremental sync; nothing in it is stored.
+         */
+        post: operations["github_delivery_api_v1_webhooks_github_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4620,6 +4777,138 @@ export interface components {
          * @enum {string}
          */
         GenerationMode: "model" | "structured_only" | "template" | "minimal";
+        /** GitHubConnectionOut */
+        GitHubConnectionOut: {
+            /** Configured */
+            configured: boolean;
+            consent: components["schemas"]["ConsentTextOut"];
+            /** Installations */
+            installations: components["schemas"]["GitHubInstallationOut"][];
+            /** Webhooks */
+            webhooks: boolean;
+        };
+        /** GitHubDisconnectIn */
+        GitHubDisconnectIn: {
+            /** @default stop_collection */
+            choice?: components["schemas"]["DisconnectChoiceIn"];
+        };
+        /** GitHubDisconnectOut */
+        GitHubDisconnectOut: {
+            installation: components["schemas"]["GitHubInstallationOut"];
+            /** Note */
+            note: string;
+        };
+        /** GitHubInstallationOut */
+        GitHubInstallationOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Login */
+            account_login: string;
+            /** Account Type */
+            account_type: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Permissions */
+            permissions: {
+                [key: string]: string;
+            };
+            /** Repositories */
+            repositories: components["schemas"]["GitHubRepositoryOut"][];
+            /** Repository Selection */
+            repository_selection: string;
+            /** Status */
+            status: string;
+            /** Suspended */
+            suspended: boolean;
+        };
+        /**
+         * GitHubItemKind
+         * @enum {string}
+         */
+        GitHubItemKind: "issue" | "pull_request" | "commit" | "release";
+        /**
+         * GitHubItemOut
+         * @description An issue, pull request, commit or release as read: no diff or code (REQ-4.6-05).
+         */
+        GitHubItemOut: {
+            /** Assignee Logins */
+            assignee_logins: string[];
+            /** Author Login */
+            author_login: string | null;
+            /** Body */
+            body: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Committed At */
+            committed_at: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Draft */
+            draft: boolean;
+            /** Html Url */
+            html_url: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            kind: components["schemas"]["GitHubItemKind"];
+            /** Merged At */
+            merged_at: string | null;
+            /** Message */
+            message: string | null;
+            /** Prerelease */
+            prerelease: boolean;
+            /** Published At */
+            published_at: string | null;
+            /** Repository */
+            repository: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** State */
+            state: string;
+            /** State Reason */
+            state_reason: string | null;
+            /** Title */
+            title: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** GitHubItemPage */
+        GitHubItemPage: {
+            /** Items */
+            items: components["schemas"]["GitHubItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** GitHubRepositoryOut */
+        GitHubRepositoryOut: {
+            /** Collecting */
+            collecting: boolean;
+            /** Full Name */
+            full_name: string;
+            /** In Installation */
+            in_installation: boolean;
+            /** Items */
+            items: number;
+            /** Private */
+            private: boolean;
+            /** Repository Id */
+            repository_id: number;
+            /** Retained Data */
+            retained_data: string | null;
+            /** Source Id */
+            source_id: string | null;
+            sync: components["schemas"]["SyncStatusOut"] | null;
+        };
         /** GmailAccountOut */
         GmailAccountOut: {
             /**
@@ -6447,6 +6736,11 @@ export interface components {
             attachments_enabled?: boolean | null;
             /** Label Ids */
             label_ids: string[];
+        };
+        /** SelectRepositories */
+        SelectRepositories: {
+            /** Repository Ids */
+            repository_ids: number[];
         };
         /** SelectTaskLists */
         SelectTaskLists: {
@@ -8651,6 +8945,181 @@ export interface operations {
             };
         };
     };
+    get_github_connection_api_v1_connections_github_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubConnectionOut"];
+                };
+            };
+        };
+    };
+    github_callback_api_v1_connections_github_callback_get: {
+        parameters: {
+            query?: {
+                installation_id?: number | null;
+                setup_action?: string | null;
+                code?: string | null;
+                state?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_github_api_v1_connections_github_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartOut"];
+                };
+            };
+        };
+    };
+    disconnect_github_api_v1_connections_github__account_id__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GitHubDisconnectIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubDisconnectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_repositories_api_v1_connections_github__account_id__repositories_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectRepositories"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubInstallationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_github_now_api_v1_connections_github__account_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubInstallationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     disconnect_gmail_api_v1_connections_gmail_disconnect_post: {
         parameters: {
             query?: never;
@@ -10115,6 +10584,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_github_items_api_v1_github_items_get: {
+        parameters: {
+            query?: {
+                purpose?: components["schemas"]["SourcePurpose"];
+                kind?: components["schemas"]["GitHubItemKind"] | null;
+                source_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubItemPage"];
                 };
             };
             /** @description Validation Error */
@@ -12197,6 +12701,52 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    github_delivery_api_v1_webhooks_github_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1,0 +1,94 @@
+[
+  {
+    "sha": "3f1c2a9b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a",
+    "commit": {
+      "author": {
+        "name": "Omar Haddad",
+        "email": "omar@acme-labs.example",
+        "date": "2026-01-09T09:40:00Z"
+      },
+      "committer": {
+        "name": "Omar Haddad",
+        "email": "omar@acme-labs.example",
+        "date": "2026-01-09T09:45:00Z"
+      },
+      "message": "Accept + in sign-in addresses\n\nThe validator now follows RFC 5322 for the local part."
+    },
+    "author": {
+      "login": "omar-dev",
+      "id": 5200002,
+      "type": "User"
+    },
+    "committer": {
+      "login": "omar-dev",
+      "id": 5200002,
+      "type": "User"
+    },
+    "html_url": "https://github.com/acme-labs/web-portal/commit/3f1c2a9b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a",
+    "parents": [
+      {
+        "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ]
+  },
+  {
+    "sha": "9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d",
+    "commit": {
+      "author": {
+        "name": "Nadia Karim",
+        "email": "5200001+nadia-k@users.noreply.github.com",
+        "date": "2026-01-07T15:00:00Z"
+      },
+      "committer": {
+        "name": "Nadia Karim",
+        "email": "5200001+nadia-k@users.noreply.github.com",
+        "date": "2026-01-07T15:00:00Z"
+      },
+      "message": "Add a failing test for the + address"
+    },
+    "author": {
+      "login": "nadia-k",
+      "id": 5200001,
+      "type": "User"
+    },
+    "committer": {
+      "login": "nadia-k",
+      "id": 5200001,
+      "type": "User"
+    },
+    "html_url": "https://github.com/acme-labs/web-portal/commit/9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d",
+    "parents": [
+      {
+        "sha": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+    ]
+  },
+  {
+    "sha": "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+    "commit": {
+      "author": {
+        "name": "dependabot[bot]",
+        "email": "49699333+dependabot[bot]@users.noreply.github.com",
+        "date": "2026-01-05T08:00:00Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-01-05T08:00:00Z"
+      },
+      "message": "Bump the test runner"
+    },
+    "author": {
+      "login": "dependabot[bot]",
+      "id": 5299999,
+      "type": "Bot"
+    },
+    "committer": null,
+    "html_url": "https://github.com/acme-labs/web-portal/commit/1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+    "parents": [
+      {
+        "sha": "dddddddddddddddddddddddddddddddddddddddd"
+      }
+    ]
+  }
+]

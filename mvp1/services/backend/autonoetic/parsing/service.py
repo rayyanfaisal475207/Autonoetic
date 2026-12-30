@@ -10,7 +10,9 @@
 * An email (an ``.eml`` upload or a stored Gmail message) also gets its identity observations
   from its headers, in the same transaction, by the same code for both inputs (A17). Its
   chunks are ``provenance = email`` and each is checked by the injection detector
-  (``safety/injection.py``); a flagged chunk records the rule (SAFE-07).
+  (``safety/injection.py``); a flagged chunk records the rule (SAFE-07). So is a GitHub
+  issue's, pull request's, commit's or release's text (``provenance = repository``, MVP3
+  M3-04): anyone who can open an issue writes it.
 """
 
 from collections import Counter
@@ -41,6 +43,9 @@ from autonoetic.ingestion.objects import ObjectStore
 from autonoetic.parsing.chunker import Chunk, chunk_document
 from autonoetic.parsing.parsers import EMAIL_KINDS, ParseError, parse, read_email
 from autonoetic.safety.injection import scan
+
+# Text anyone outside the user can write: scanned for injection and wrapped as untrusted.
+UNTRUSTED_PROVENANCE = frozenset({"email", "repository"})
 
 KIND_BY_MIME = {
     PDF_MIME: FileKind.PDF,
@@ -94,7 +99,7 @@ def record_parse_result(
     M3-02) leaves out ``document_version.parsed``, so the version is searchable and citable but
     not sent to extraction: a task is already a structured record."""
     for chunk in chunks:
-        finding = scan(chunk.text) if provenance == "email" else None
+        finding = scan(chunk.text) if provenance in UNTRUSTED_PROVENANCE else None
         session.add(
             ChunkRow(
                 id=chunk.id,

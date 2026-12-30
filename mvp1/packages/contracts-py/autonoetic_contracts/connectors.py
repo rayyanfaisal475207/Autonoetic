@@ -33,6 +33,7 @@ class ItemKind(StrEnum):
     ISSUE = "issue"
     PULL_REQUEST = "pull_request"
     COMMIT = "commit"
+    RELEASE = "release"  # a GitHub release (MVP3 M3-04)
     CONTACT = "contact"
     BROWSER_VISIT = "browser_visit"
 

@@ -542,7 +542,7 @@ def hydrate_chunks(session: Session, candidates: Sequence[Candidate]) -> list[Ca
             "doc_start": row[5],
             "doc_end": row[6],
             "added_at": row[7].isoformat(),
-            "provenance": row[8],  # document | email (email is untrusted input, SAFE-07)
+            "provenance": row[8],  # document | email | repository (both untrusted, SAFE-07)
             "injection": row[9],  # the detector's rule when it flagged the chunk, else None
         }
         merged = {**c.meta, **meta}  # fusion's retrievers and graph paths stay

@@ -2,6 +2,10 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.8.0 — 2026-12-30 (MVP 3, M3-04) — minor, additive
+
+- `connectors.ItemKind.RELEASE` (`release`): a GitHub release, beside the `issue`, `pull_request` and `commit` kinds reserved since 1.0.0 (REQ-4.6-05). Every existing envelope validates unchanged.
+
 ## 1.7.0 — 2026-12-26 (MVP 3, M3-00) — minor, additive
 
 Contracts and the event catalogue for MVP 3 (mvp3/WORK_PLAN.md §3 M3-00). Fields from SRS v1.4 (4.6, 4.13 to 4.16), SDS v1.1 (5.1.11 to 5.1.14, 7.2, 8.3.2) and the main plan (*Output — PlanProposal v1*, *Canonical activity event schema*, *Observation schema*, *Proactivity and Notification Architecture*, *Goals, planning, time*). Nothing that exists changes meaning; every MVP 1 and MVP 2 model and event validates unchanged.
