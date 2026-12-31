@@ -10,6 +10,7 @@ export const NEED_TEXT: Record<Insight["need_type"], string> = {
   ...RULE_TEXT,
   identity_review: "Identity review",
   goal_checkin: "Goal check-in",
+  daily_briefing: "Daily briefing",
 };
 
 export const BADGE_EVENT = "notifications.badge";

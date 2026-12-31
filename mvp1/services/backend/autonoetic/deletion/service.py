@@ -33,6 +33,8 @@ from sqlalchemy.orm import Session
 
 from autonoetic.answers.cleanup import citation_residue, redact_item_answers
 from autonoetic.behaviour.cleanup import behaviour_residue, remove_item_activity
+from autonoetic.briefing.service import briefing_residue
+from autonoetic.briefing.service import forget_item as forget_item_briefings
 from autonoetic.briefs.store import brief_residue
 from autonoetic.briefs.store import redact_item as redact_item_briefs
 from autonoetic.contacts.cleanup import contact_residue, remove_item_contacts
@@ -246,6 +248,7 @@ def residue(
             + citation_residue(session, item_id)
             + suggestion_residue(session, item_id)
             + brief_residue(session, item_id)
+            + briefing_residue(session, item_id)
             + goal_residue(session, item_id)
             + plan_residue(session, item_id)
             + behaviour_residue(session, item_id)
@@ -457,6 +460,7 @@ def _delete_rows(
         count = redact_item_answers(session, item_id=item_id)
         count += withdraw_item(session, item_id=item_id, now=now)
         count += redact_item_briefs(session, item_id, now)
+        count += forget_item_briefings(session, item_id)  # daily briefings (MVP3 M3-18)
         count += remove_item_weights(session, item_id, ids)
         # Goals resting on the item go before its evidence does (REQ-4.21-06).
         count += remove_item_goals(session, item_id=item_id, now=now)

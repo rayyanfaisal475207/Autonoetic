@@ -134,7 +134,14 @@ class Counting:
 
 
 def registry_with(kind: str, handler: Counting) -> JobRegistry:
-    registry = default_registry()
+    """The default handlers, with ``handler`` in place of the kind's own (M3-18 registers
+    ``daily_briefing``; these tests count runs, not briefings)."""
+    default = default_registry()
+    registry = JobRegistry()
+    for other in sorted(default.kinds() - {kind}):
+        found = default.handler(other)
+        if found is not None:
+            registry.register(other, found)
     registry.register(kind, handler)
     return registry
 

@@ -111,6 +111,13 @@ def deliver_notifications(
     return handler
 
 
+def daily_briefing(ctx: JobContext) -> str:
+    """The daily briefing at the user's configured time (MVP3 M3-18, REQ-4.19-01)."""
+    from autonoetic.briefing.service import daily_briefing as run
+
+    return run(ctx)
+
+
 def reconcile_notifications(ctx: JobContext) -> str:
     """The hourly receipt reconciliation and feed archive (MVP3 M3-13, REQ-4.16-07)."""
     from autonoetic.notifications.schedule import reconcile
@@ -173,6 +180,7 @@ def default_registry(
     registry.register("job_runs_prune", prune_job_runs)
     registry.register("need_detection", detect_needs(detection, timing, generator))
     registry.register("notification_delivery", deliver_notifications(detection, timing, generator))
+    registry.register("daily_briefing", daily_briefing)
     registry.register("notification_reconcile", reconcile_notifications)
     registry.register("goal_checkins", goal_checkins)
     registry.register("goal_drift", goal_drift)

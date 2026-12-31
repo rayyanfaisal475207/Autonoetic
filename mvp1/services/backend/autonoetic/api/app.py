@@ -13,6 +13,7 @@ from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api import health as health_routes
 from autonoetic.api import (
     routes_auth,
+    routes_briefing,
     routes_briefs,
     routes_chat,
     routes_commitments,
@@ -262,6 +263,7 @@ def create_app(
     application.include_router(routes_memory.router)
     application.include_router(routes_identity.router)  # people and review (MVP2 1)
     application.include_router(routes_commitments.router)  # commitments (MVP2 7)
+    application.include_router(routes_briefing.router)  # daily briefing (MVP3 M3-18)
     application.include_router(routes_conflicts.router)  # conflict cards (MVP2 7)
     application.include_router(routes_briefs.router)  # meeting briefs (MVP2 8)
     application.include_router(routes_goals.router)  # goals, milestones, checkpoints (M3-05)

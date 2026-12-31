@@ -53,8 +53,8 @@ NeedType = Literal["meeting_prep_due", "deadline_at_risk", "commitment_due"]
 # the insight budget; their text names nobody.
 # Goal check-ins (MVP3 M3-05, REQ-4.13-13) say that a goal's or milestone's date has passed;
 # their topic is "goal:<goal or milestone ID>".
-FeedKind = Literal["suggestion", "identity_review", "goal_checkin"]
-FeedNeedType = NeedType | Literal["identity_review", "goal_checkin"]
+FeedKind = Literal["suggestion", "identity_review", "goal_checkin", "daily_briefing"]
+FeedNeedType = NeedType | Literal["identity_review", "goal_checkin", "daily_briefing"]
 
 
 class CitedItemOut(BaseModel):

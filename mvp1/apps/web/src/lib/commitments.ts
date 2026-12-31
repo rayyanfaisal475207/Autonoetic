@@ -99,3 +99,47 @@ export async function setStatus(c: CommitmentView, status: "open" | "done" | "ca
     }),
   );
 }
+
+/** Link it to a goal (MVP3 M3-18); `null` clears the link. A task linked here settles it when done. */
+export async function linkCommitment(c: CommitmentView, links: { goal_id?: string | null; task_id?: string | null }) {
+  return unwrap(
+    api().PUT("/api/v1/commitments/{commitment_id}/links", {
+      params: { path: { commitment_id: c.id }, header: ifMatch(c) },
+      body: {
+        goal_id: links.goal_id ?? null,
+        project_entity_id: c.project_entity_id ?? null,
+        task_id: links.task_id === undefined ? (c.task_id ?? null) : links.task_id,
+      },
+    }),
+  );
+}
+
+/** The user's Delete: no longer listed, briefed or reminded of. */
+export async function deleteCommitment(c: CommitmentView) {
+  await unwrap(
+    api().DELETE("/api/v1/commitments/{commitment_id}", {
+      params: { path: { commitment_id: c.id }, header: ifMatch(c) },
+    }),
+  );
+}
+
+/** The goals a commitment can be linked to: the user's active ones. */
+export async function fetchLinkableGoals(): Promise<{ id: string; title: string }[]> {
+  const goals = await unwrap(api().GET("/api/v1/goals", { params: { query: { status: "active" } } }));
+  return goals.map((g) => ({ id: g.goal.goal_id, title: g.goal.title }));
+}
+
+/** What a closed status rests on, in words (REQ-4.19-04: status from evidence). */
+export function statusEvidenceText(c: Pick<CommitmentView, "status" | "status_evidence">): string | null {
+  if (c.status === "open") return null;
+  switch (c.status_evidence) {
+    case "task_completed":
+      return "Done because its linked task was completed.";
+    case "reply_sent":
+      return "Done because you replied in that email thread.";
+    case "user_mark":
+      return c.status === "done" ? "You marked it done." : "You cancelled it.";
+    default:
+      return null;
+  }
+}
