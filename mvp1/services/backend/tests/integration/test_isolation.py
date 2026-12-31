@@ -146,6 +146,7 @@ EMPTY_TENANT_TABLES = (
     "plan_proposals",
     "plan_sessions",
     "plan_triggers",
+    "digest_settings",
 )
 DOCUMENT_TABLES = (
     "source_items",

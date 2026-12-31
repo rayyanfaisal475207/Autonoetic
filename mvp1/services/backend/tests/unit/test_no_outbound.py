@@ -50,6 +50,7 @@ CALLS_OUT = (
     "autonoetic.connectors",
     "autonoetic.calendar",
     "autonoetic.drive",
+    "autonoetic.email.digest",
     "autonoetic.gmail",
     "autonoetic.push",
     "autonoetic.llm_gateway.gateway",

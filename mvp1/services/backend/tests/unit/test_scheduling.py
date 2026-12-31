@@ -159,6 +159,7 @@ def test_the_configuration_has_the_schedules_m3_01_lists() -> None:
         "snooze_reentry",
         "behaviour_refresh",
         "plan_upkeep",
+        "email_digest",
     }
     weekly = config.spec("weekly_planning").recurrence
     assert (weekly.kind, weekly.weekday, weekly.local_time) == ("weekly", 7, time(18, 0))
@@ -171,6 +172,7 @@ def test_the_configuration_has_the_schedules_m3_01_lists() -> None:
     assert config.spec("behaviour_refresh").recurrence.interval == timedelta(hours=1)  # M3-07
     assert config.spec("plan_upkeep").recurrence.interval == timedelta(hours=1)  # M3-08
     assert config.spec("goal_drift").recurrence.interval == timedelta(hours=1)  # M3-09
+    assert config.spec("email_digest").recurrence.local_time == time(18, 0)  # M3-14
     assert config.spec("job_runs_prune").params == {"keep_days": 30}
     assert {s.kind for s in config.per_user()} == set(config.kinds) - {"github_reconcile"}
 
@@ -210,6 +212,7 @@ def test_the_default_registry_has_the_handlers_built_so_far() -> None:
             "notification_delivery",
             "notification_reconcile",
             "github_reconcile",
+            "email_digest",
         }
     )
 
