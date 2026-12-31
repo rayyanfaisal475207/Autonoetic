@@ -40,7 +40,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.8.0:goal",
+  "$id": "urn:autonoetic:contracts:1.9.0:goal",
   "additionalProperties": false,
   "description": "``goals``: a user's goal and its completion condition (REQ-4.13-01, -02).",
   "properties": {

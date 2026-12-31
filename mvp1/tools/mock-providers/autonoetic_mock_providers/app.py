@@ -13,6 +13,8 @@ Endpoints:
 * ``/drive/v3/*``: see :mod:`autonoetic_mock_providers.drive`.
 * ``/tasks/v1/*``: see :mod:`autonoetic_mock_providers.tasks`.
 * ``/v1/people/me/connections``: see :mod:`autonoetic_mock_providers.people`.
+* ``/github/api/*`` and ``/github/web/*``: the GitHub App, see
+  :mod:`autonoetic_mock_providers.github` (errors in GitHub's own shape).
 * Gmail and Drive writes for the world generator's seeding tool: see
   :mod:`autonoetic_mock_providers.writes`.
 * ``GET  /picker``: the Picker stub, see :mod:`autonoetic_mock_providers.picker`.
@@ -36,6 +38,8 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 
 from autonoetic_mock_providers.drive import add_drive_routes
+from autonoetic_mock_providers.github import add_github_routes, github_delivery
+from autonoetic_mock_providers.github import fault_response as github_fault_response
 from autonoetic_mock_providers.gmail import add_gmail_routes
 from autonoetic_mock_providers.oidc import add_oidc_routes
 from autonoetic_mock_providers.people import add_people_routes
@@ -133,7 +137,11 @@ def create_app(state: MockState) -> FastAPI:
             if fault is not None:
                 if fault.delay_s:
                     await asyncio.sleep(fault.delay_s)
-                response = _fault_response(fault)
+                response = (
+                    github_fault_response(fault.kind, fault.retry_after_s, state.now)
+                    if path.startswith("/github/")
+                    else _fault_response(fault)
+                )
                 if response is not None:
                     return response
         result: Response = await call_next(request)
@@ -347,6 +355,10 @@ def create_app(state: MockState) -> FastAPI:
 
     add_people_routes(app, lambda: state.people, _granted_scopes, state.take_fault)
 
+    # --- GitHub App -----------------------------------------------------------------------
+
+    add_github_routes(app, lambda: state.github, state.take_fault)
+
     # Writes only the seeding tool uses (A27); the product reads only.
     add_write_routes(app, lambda: state.gmail, lambda: state.drive, _granted_scopes, google_error)
 
@@ -382,6 +394,8 @@ def create_app(state: MockState) -> FastAPI:
                 state.tasks.apply_change(change["tasks"])
             elif "contacts" in change:
                 state.people.apply_change(change["contacts"])
+            elif "github" in change:
+                state.github.apply_change(change["github"])
             else:
                 state.apply_change(change["calendar_id"], change["event"])
         return {
@@ -402,6 +416,48 @@ def create_app(state: MockState) -> FastAPI:
         """Expire every People sync token issued so far (``EXPIRED_SYNC_TOKEN`` from now)."""
         state.people.invalidate_sync_tokens()
         return {"epoch": state.people.epoch}
+
+    @app.post("/_admin/github/changes")
+    async def admin_github_changes(request: Request) -> Response:
+        """Apply GitHub changes and deliver the webhook GitHub sends for each to ``url``,
+        signed with the App's webhook secret. Options: ``drop`` (no delivery: a lost one),
+        ``replay`` (each delivery twice, same delivery ID) and ``forged`` (a wrong
+        signature). Without ``url`` the changes are applied and nothing is sent."""
+        spec = await request.json()
+        statuses: list[list[int]] = []
+        for change in spec["changes"]:
+            state.github.apply_change(change)
+            event = state.github.webhook_for(change)
+            if event is None or not spec.get("url") or spec.get("drop"):
+                statuses.append([])
+                continue
+            headers, body = github_delivery(
+                state.github.webhook_secret, event[0], event[1], forged=bool(spec.get("forged"))
+            )
+            times = 2 if spec.get("replay") else 1
+            statuses.append(await _send(spec["url"], headers, body, times))
+        return JSONResponse({"statuses": statuses})
+
+    @app.post("/_admin/github/app")
+    async def admin_github_app(request: Request) -> Response:
+        """Configure the mock App as its owner does on GitHub: ``setup_url`` (where the install
+        flow returns). Answers the App's ID, slug, OAuth client, webhook secret and private key
+        PEM, the values the backend is configured with."""
+        spec = await request.json() if (await request.body()) else {}
+        if isinstance(spec.get("setup_url"), str):
+            state.github.setup_url = spec["setup_url"]
+        gh = state.github
+        return JSONResponse(
+            {
+                "app_id": gh.app_id,
+                "app_slug": gh.app_slug,
+                "client_id": gh.client_id,
+                "client_secret": gh.client_secret,
+                "webhook_secret": gh.webhook_secret,
+                "private_key": gh.private_key_pem(),
+                "setup_url": gh.setup_url,
+            }
+        )
 
     @app.post("/_admin/tasks/cursor-status")
     async def admin_tasks_cursor_status(request: Request) -> Response:

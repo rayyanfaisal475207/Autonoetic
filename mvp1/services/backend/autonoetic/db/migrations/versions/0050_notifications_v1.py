@@ -4,9 +4,8 @@ Revision ID: 0050_notifications_v1
 Revises: 0049_goal_drift
 Create Date: 2026-12-30
 
-REQ-4.16-04, -06, -07, -08; OTH-08; REQ-4.15-12. The revision number is provisional: M3-04
-(0048) and M3-09 (0049) run at the same time, and this file is renumbered onto whichever lands
-last.
+REQ-4.16-04, -06, -07, -08; OTH-08; REQ-4.15-12. Follows M3-09's 0049; M3-04's 0051 follows
+it (landed together on 2026-12-31).
 
 * ``scheduled_notifications``: the ``NotificationSchedule`` contract (contracts 1.7.0), one
   row per scheduled delivery. PostgreSQL is its only home (OTH-08): Redis carries at most the

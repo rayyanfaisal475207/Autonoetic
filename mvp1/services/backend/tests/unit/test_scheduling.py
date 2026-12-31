@@ -209,6 +209,7 @@ def test_the_default_registry_has_the_handlers_built_so_far() -> None:
             "plan_upkeep",
             "notification_delivery",
             "notification_reconcile",
+            "github_reconcile",
         }
     )
 

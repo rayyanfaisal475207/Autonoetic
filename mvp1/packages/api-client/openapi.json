@@ -5809,6 +5809,451 @@
         "title": "GenerationMode",
         "type": "string"
       },
+      "GitHubConnectionOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentTextOut"
+          },
+          "installations": {
+            "items": {
+              "$ref": "#/components/schemas/GitHubInstallationOut"
+            },
+            "title": "Installations",
+            "type": "array"
+          },
+          "webhooks": {
+            "title": "Webhooks",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configured",
+          "webhooks",
+          "consent",
+          "installations"
+        ],
+        "title": "GitHubConnectionOut",
+        "type": "object"
+      },
+      "GitHubDisconnectIn": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/DisconnectChoiceIn",
+            "default": "stop_collection"
+          }
+        },
+        "title": "GitHubDisconnectIn",
+        "type": "object"
+      },
+      "GitHubDisconnectOut": {
+        "properties": {
+          "installation": {
+            "$ref": "#/components/schemas/GitHubInstallationOut"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "installation",
+          "note"
+        ],
+        "title": "GitHubDisconnectOut",
+        "type": "object"
+      },
+      "GitHubInstallationOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "account_login": {
+            "title": "Account Login",
+            "type": "string"
+          },
+          "account_type": {
+            "title": "Account Type",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "permissions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "object"
+          },
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/GitHubRepositoryOut"
+            },
+            "title": "Repositories",
+            "type": "array"
+          },
+          "repository_selection": {
+            "title": "Repository Selection",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "suspended": {
+            "title": "Suspended",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account_id",
+          "account_login",
+          "account_type",
+          "repository_selection",
+          "permissions",
+          "suspended",
+          "status",
+          "error_code",
+          "repositories"
+        ],
+        "title": "GitHubInstallationOut",
+        "type": "object"
+      },
+      "GitHubItemKind": {
+        "enum": [
+          "issue",
+          "pull_request",
+          "commit",
+          "release"
+        ],
+        "title": "GitHubItemKind",
+        "type": "string"
+      },
+      "GitHubItemOut": {
+        "description": "An issue, pull request, commit or release as read: no diff or code (REQ-4.6-05).",
+        "properties": {
+          "assignee_logins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assignee Logins",
+            "type": "array"
+          },
+          "author_login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Login"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "draft": {
+            "title": "Draft",
+            "type": "boolean"
+          },
+          "html_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Html Url"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GitHubItemKind"
+          },
+          "merged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged At"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "prerelease": {
+            "title": "Prerelease",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "repository": {
+            "title": "Repository",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "state_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Reason"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "repository",
+          "kind",
+          "key",
+          "title",
+          "body",
+          "message",
+          "state",
+          "state_reason",
+          "draft",
+          "prerelease",
+          "author_login",
+          "assignee_logins",
+          "created_at",
+          "updated_at",
+          "closed_at",
+          "merged_at",
+          "committed_at",
+          "published_at",
+          "html_url"
+        ],
+        "title": "GitHubItemOut",
+        "type": "object"
+      },
+      "GitHubItemPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GitHubItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "GitHubItemPage",
+        "type": "object"
+      },
+      "GitHubRepositoryOut": {
+        "properties": {
+          "collecting": {
+            "title": "Collecting",
+            "type": "boolean"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "in_installation": {
+            "title": "In Installation",
+            "type": "boolean"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          },
+          "repository_id": {
+            "title": "Repository Id",
+            "type": "integer"
+          },
+          "retained_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Data"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncStatusOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "repository_id",
+          "full_name",
+          "private",
+          "in_installation",
+          "source_id",
+          "collecting",
+          "retained_data",
+          "items",
+          "sync"
+        ],
+        "title": "GitHubRepositoryOut",
+        "type": "object"
+      },
       "GmailAccountOut": {
         "properties": {
           "account_id": {
@@ -11305,6 +11750,28 @@
         "title": "SelectLabels",
         "type": "object"
       },
+      "SelectRepositories": {
+        "additionalProperties": false,
+        "properties": {
+          "repository_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Ids"
+          }
+        },
+        "title": "SelectRepositories",
+        "type": "object"
+      },
       "SelectTaskLists": {
         "additionalProperties": false,
         "properties": {
@@ -15471,6 +15938,288 @@
         "summary": "Pick Files"
       }
     },
+    "/api/v1/connections/github": {
+      "get": {
+        "operationId": "get_github_connection_api_v1_connections_github_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubConnectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Github Connection"
+      }
+    },
+    "/api/v1/connections/github/callback": {
+      "get": {
+        "description": "Completes the install. With ``connections_return_url`` set, the browser always goes\nback to the web app: ``?github_account_id=…`` on success, ``?provider=github&error=<problem\ncode>`` otherwise. ``setup_action=update`` (the user changed the repositories at GitHub) is\nhandled like an install: the repository list is read again.",
+        "operationId": "github_callback_api_v1_connections_github_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "installation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Installation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "setup_action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Setup Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Github Callback"
+      }
+    },
+    "/api/v1/connections/github/start": {
+      "post": {
+        "description": "The GitHub page that installs the App (read permissions only) on the repositories the\nuser picks there.",
+        "operationId": "start_github_api_v1_connections_github_start_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start Github"
+      }
+    },
+    "/api/v1/connections/github/{account_id}/disconnect": {
+      "post": {
+        "operationId": "disconnect_github_api_v1_connections_github__account_id__disconnect_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GitHubDisconnectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubDisconnectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Github"
+      }
+    },
+    "/api/v1/connections/github/{account_id}/repositories": {
+      "put": {
+        "description": "Collect from exactly these repositories of the installation (REQ-4.2-02).",
+        "operationId": "select_repositories_api_v1_connections_github__account_id__repositories_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectRepositories"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubInstallationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Select Repositories"
+      }
+    },
+    "/api/v1/connections/github/{account_id}/sync": {
+      "post": {
+        "operationId": "sync_github_now_api_v1_connections_github__account_id__sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubInstallationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Github Now"
+      }
+    },
     "/api/v1/connections/gmail/disconnect": {
       "post": {
         "operationId": "disconnect_gmail_api_v1_connections_gmail_disconnect_post",
@@ -17489,6 +18238,107 @@
           }
         },
         "summary": "Undo Feedback"
+      }
+    },
+    "/api/v1/github/items": {
+      "get": {
+        "description": "Records usable for ``purpose`` now (REQ-4.2-04: eligibility is computed here, never by\nthe client), in a stable order. ``cursor`` is the last ID of the previous page.",
+        "operationId": "list_github_items_api_v1_github_items_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SourcePurpose",
+              "default": "chat"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/GitHubItemKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubItemPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Github Items"
       }
     },
     "/api/v1/goals": {
@@ -20492,6 +21342,33 @@
           }
         },
         "summary": "Link Task"
+      }
+    },
+    "/api/v1/webhooks/github": {
+      "post": {
+        "description": "GitHub posts here when a repository the App can read changes. A verified delivery only\nasks for the usual incremental sync; nothing in it is stored.",
+        "operationId": "github_delivery_api_v1_webhooks_github_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "GitHub App webhook delivery",
+        "tags": [
+          "webhooks"
+        ]
       }
     },
     "/api/v1/webhooks/google": {

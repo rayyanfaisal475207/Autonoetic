@@ -1,6 +1,6 @@
 # autonoetic-mock-providers
 
-Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1, Drive v3, Tasks v1 and People v1 (Contacts) endpoints the connectors use, and of the Google Sign-In OpenID Connect identity provider (AU1), with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2, Tasks in MVP3 M3-02, People in MVP3 M3-03). It drives:
+Stateful mock of the Google OAuth 2.0, Calendar v3, Gmail v1, Drive v3, Tasks v1 and People v1 (Contacts) endpoints the connectors use, of the Google Sign-In OpenID Connect identity provider (AU1), and of a read-only GitHub App (REST v3 and webhooks), with deterministic fault injection (Foundation 9; Gmail and Drive added in F11 for MVP 2, Tasks in MVP3 M3-02, People in MVP3 M3-03, GitHub in MVP3 M3-04). It drives:
 
 - the connector SDK contract suite (`services/backend/tests/contract`);
 - connector development before real OAuth credentials exist;
@@ -26,9 +26,14 @@ The world generator (F4) renders this layout for every world. `fixtures/smoke/` 
 <world>/tasks/selection.json                  # the lists the user selects (tests only; the mock ignores it)
 <world>/contacts/connections.json             # People connections.list response ({"connections": [...]})
 <world>/contacts/changes.jsonl                # later changes, each with the person's whole `resource` (M3-19)
+<world>/github/installation.json              # the GitHub App installation (id, account, read-only permissions)
+<world>/github/repositories.json              # the repositories it covers ({"repositories": [...]})
+<world>/github/repos/<owner>/<repo>/*.json    # issues.json, pulls.json, commits.json, releases.json
+<world>/github/changes.jsonl                  # later changes, each with the record's whole `resource`
+<world>/github/selection.json                 # the repositories the user chooses (tests only; the mock ignores it)
 ```
 
-The `gmail/`, `drive/`, `tasks/` and `contacts/` folders are optional: a world without them has an empty mailbox, Drive, task lists or contacts. Fixture files keep LF line endings on every machine (`.gitattributes`), because the mock Drive derives `md5Checksum` and `size` from their bytes.
+The `gmail/`, `drive/`, `tasks/`, `contacts/` and `github/` folders are optional: a world without them has an empty mailbox, Drive, task lists, contacts or GitHub installation. Fixture files keep LF line endings on every machine (`.gitattributes`), because the mock Drive derives `md5Checksum` and `size` from their bytes.
 
 Timeline changes (moved, cancelled or new events) are applied with `POST /_admin/changes` or `MockState.apply_change`. Event `etag` and `updated` come from a change sequence number, never the wall clock.
 
@@ -115,6 +120,16 @@ ID tokens use the mock's clock (`POST /_admin/clock`), so set it near the backen
 - **Expired sync tokens.** A token older than 7 days, or issued before `PeopleState.invalidate_sync_tokens` (`POST /_admin/people/invalidate-sync-tokens`), answers 400 `FAILED_PRECONDITION` with reason `EXPIRED_SYNC_TOKEN`, as Google does.
 - **Changes.** `PeopleState.apply_change` or `POST /_admin/changes` with `{"contacts": {...}}`: a world row (with `resource`, served as it is), or `op` `put` (`person`), `patch` (`resource_name`, `fields`; a field set to `null` is removed), `delete` and `invalidate_sync_tokens`. A stamped change gets a new `etag` and `updateTime` from the mock clock.
 
+## GitHub App
+
+Two hosts, as at GitHub: the API under `/github/api` (`https://api.github.com`) and the web under `/github/web` (`https://github.com`). Details are in `autonoetic_mock_providers/github.py`.
+
+- **App authentication.** `POST /app/installations/{id}/access_tokens` takes the App's RS256 JWT (`iss` = the App ID, at most 10 minutes, checked on the mock clock) and returns an installation token valid one hour. Its `permissions` may narrow the token; asking for more than was granted is 422. A suspended installation is 403, an uninstalled one 404. The App's private key is generated per run: `GitHubState.private_key_pem()`, or `POST /_admin/github/app` (which also sets `setup_url`) returns it with the App ID, slug, client ID and secrets.
+- **Install flow.** `GET /github/web/apps/{slug}/installations/new?state=` installs at once and redirects to `setup_url` with `installation_id`, `setup_action=install`, an OAuth `code` and the `state`; `POST /github/web/login/oauth/access_token` exchanges the code, and `GET /user/installations` lists the user's installations.
+- **Reading.** `GET /installation/repositories`; `GET /repos/{owner}/{repo}` and its `/issues` (pull requests included, as GitHub does), `/pulls`, `/commits` and `/releases`, with `state`, `since`, `sort`, `direction`, `per_page` (default 30, at most 100), `page` and `Link` pagination. A repository the installation doesn't cover is 404. Draft releases are hidden.
+- **Faults.** On `/github/` paths, `rate_limit_403` is GitHub's primary rate limit (403, `x-ratelimit-remaining: 0`) and `rate_limit_429` the secondary one; `with_code` adds a commit's `files` (with `patch`) and `stats`, and a pull request's `diff`, to the next listing, so a reader that keeps them is caught.
+- **Changes and webhooks.** `GitHubState.apply_change` takes a world row (`container`, `kind` — `issue`, `pull`, `commit` or `release` —, `item_id`, `resource`) or an `op`: `remove_repository`, `add_repository`, `delete_item`, `suspend`, `unsuspend`, `uninstall`. `webhook_for(change)` gives the event GitHub would send, and `github_delivery(secret, event, payload, forged=, unsigned=)` signs it with `X-Hub-Signature-256`. `POST /_admin/github/changes` applies changes and delivers their webhooks to a URL, drops them (a lost delivery) or sends them twice (a duplicate).
+
 ## Fault injection
 
 `POST /_admin/faults` with a list of `{kind, path, method, times, retry_after_s, delay_s}`. Faults are consumed in the order they were added.
@@ -131,6 +146,7 @@ ID tokens use the mock's clock (`POST /_admin/clock`), so set it near the backen
 | `timeout` | waits `delay_s`, then answers normally |
 | `malformed_body` | 200 with a non-JSON body |
 | `malformed_item` | an event (or task) without an `id`, or a person without a `resourceName`, inside a valid page |
+| `with_code` | GitHub listings only: code fields added (see [GitHub App](#github-app)) |
 | `duplicate` | the first event (or task, or person) of the page appears twice |
 | `invalid_grant` | the token endpoint refuses the grant |
 | `export_too_large` | Drive `files.export`: 403 `exportSizeLimitExceeded` |

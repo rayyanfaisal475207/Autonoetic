@@ -296,7 +296,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.8.0:sse-event",
+  "$id": "urn:autonoetic:contracts:1.9.0:sse-event",
   "discriminator": {
     "mapping": {
       "answer.abstained": "#/$defs/AnswerAbstained",

@@ -62,7 +62,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.8.0:activity-event-created-payload",
+  "$id": "urn:autonoetic:contracts:1.9.0:activity-event-created-payload",
   "additionalProperties": false,
   "description": "``activity_event.created`` (reserved since 1.0.0, typed in 1.7.0): consumed by the\nfeature service (C21) to recompute within 5 minutes (REQ-4.14-02).",
   "properties": {

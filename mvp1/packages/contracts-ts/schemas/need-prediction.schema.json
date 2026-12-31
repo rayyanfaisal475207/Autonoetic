@@ -93,7 +93,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.8.0:need-prediction",
+  "$id": "urn:autonoetic:contracts:1.9.0:need-prediction",
   "additionalProperties": false,
   "description": "``NeedPrediction`` v1 (``need_predictions``).",
   "properties": {

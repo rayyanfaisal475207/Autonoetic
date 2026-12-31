@@ -62,7 +62,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.8.0:activity-event",
+  "$id": "urn:autonoetic:contracts:1.9.0:activity-event",
   "additionalProperties": false,
   "description": "``activity_events``: one normalized activity, without content text (REQ-4.14-01).",
   "properties": {

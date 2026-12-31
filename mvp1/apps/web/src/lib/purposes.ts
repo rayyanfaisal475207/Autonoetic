@@ -14,6 +14,7 @@ export const SOURCE_TYPES: Record<string, string> = {
   gcal_calendar: "Google Calendar",
   gtasks_list: "Google Tasks",
   contacts: "Google Contacts",
+  github_repo: "GitHub repository",
 };
 
 const BLOCKED: Record<string, string> = {

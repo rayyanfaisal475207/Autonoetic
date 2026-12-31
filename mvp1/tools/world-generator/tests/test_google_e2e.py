@@ -17,6 +17,8 @@ from uuid import UUID
 import httpx
 import pytest
 import yaml
+from autonoetic.connectors.github.app_auth import InstallationTokens, load_private_key
+from autonoetic.connectors.github.connector import GitHubConfig, GitHubConnector, classify_github
 from autonoetic.connectors.gmail.connector import (
     GMAIL_READONLY_SCOPE,
     GmailConfig,
@@ -52,6 +54,7 @@ from autonoetic.connectors.sdk.http import Classifier, ProviderHttp
 from autonoetic.connectors.sdk.types import Cursor, SourceRef, SyncBudget, SyncResult
 from autonoetic.contacts.normalize import ContactFields, from_structured, minimize_person
 from autonoetic.email import from_gmail
+from autonoetic.github.normalize import RepoFormatError, minimize
 from autonoetic.tasks.normalize import normalize_task
 from autonoetic_mock_providers import MockServer, MockState
 
@@ -61,8 +64,8 @@ from autonoetic_worldgen.mvp3_build import build_mvp3
 
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02", "val-03", "val-04")
-# VAL-03 and VAL-04 are held out while MVP 3 modules are built: Tasks and Contacts run on the
-# others.
+# VAL-03 and VAL-04 are held out while MVP 3 modules are built: Tasks, Contacts and GitHub run
+# on the others.
 TASKS_WORLDS = ("dev-02", "dev-01", "val-01", "dev-03", "val-02")
 USER = UUID("01890000-0000-7000-8000-0000000000e2")
 
@@ -452,3 +455,101 @@ def test_contacts_connector_syncs_the_address_book(tasks_world: Path) -> None:
     asked = [parse_qs(q) for _, path, q in state.query_log if path == "/v1/people/me/connections"]
     assert asked
     assert all(query["personFields"] == [PERSON_FIELDS] for query in asked)
+
+
+KINDS = {"issue": "issue", "pull": "pull_request", "commit": "commit", "release": "release"}
+FILES = {"issues.json": "issue", "pulls.json": "pull_request", "commits.json": "commit",
+         "releases.json": "release"}  # fmt: skip
+
+
+def _record(kind: str, raw: dict[str, Any]) -> tuple[str, str, str] | None:
+    """What the GitHub record should say: its key, state and title; None when never read (a pull
+    request listed among issues, a draft release)."""
+    if kind == "issue" and "pull_request" in raw:
+        return None
+    try:
+        item = minimize(kind, raw)
+    except RepoFormatError:
+        return None
+    return item.provider_item_id, item.state, item.title
+
+
+def test_github_connector_syncs_the_selected_repositories(tasks_world: Path) -> None:
+    """MVP3 M3-04: every chosen repository through the mock GitHub App, each change read by the
+    REST cursor (the poll or the reconciliation after a dropped delivery); the repository not
+    chosen is never read, and nothing beyond the allow-list is kept."""
+    world = tasks_world
+    root = world / "github"
+    selection = json.loads((root / "selection.json").read_text("utf-8"))
+    installation = json.loads((root / "installation.json").read_text("utf-8"))
+    steps = jsonl(root / "changes.jsonl")
+    selected = list(selection["selected"])
+    assert selected and steps
+    # The expected end state, from the world's own files: the records at connection, then each
+    # change in order.
+    expected: dict[str, dict[str, tuple[str, str]]] = {repo: {} for repo in selected}
+    for repo in selected:
+        for name, kind in FILES.items():
+            path = root / "repos" / repo / name
+            for raw in json.loads(path.read_text("utf-8")) if path.exists() else []:
+                found = _record(kind, raw)
+                if found:
+                    expected[repo][found[0]] = found[1:]
+    for step in steps:
+        found = _record(KINDS[step["kind"]], step["resource"])
+        if step["container"] in expected and found:
+            expected[step["container"]][found[0]] = found[1:]
+
+    with MockServer(MockState.from_world(world)) as mock, httpx.Client(timeout=10) as client:
+        state = mock.state
+        state.now = at(str(selection["connected_at"]))  # the persona installs the App
+        app = state.github
+        api_base = f"{mock.base_url}/github/api"
+        tokens = InstallationTokens(
+            http=client,
+            api_base=api_base,
+            app_id=str(app.app_id),
+            key=load_private_key(app.private_key_pem()),
+            installation_id=int(installation["id"]),
+            now=lambda: state.now,
+        )
+        http = ProviderHttp(
+            client, tokens, now=lambda: state.now, sleep=lambda _s: None,
+            classify=classify_github, rand=lambda: 0.0,
+        )  # fmt: skip
+        connector = GitHubConnector(http, GitHubConfig(api_base=api_base))
+        listed = {s.provider_container_id for s in connector.list_selectable_sources()}
+        assert set(selected) <= listed
+        store: dict[str, dict[str, tuple[str, str]]] = {repo: {} for repo in selected}
+        cursors: dict[str, Cursor] = {}
+
+        def apply(repo: str, result: SyncResult) -> None:
+            assert result.complete and not result.item_failures
+            for item in result.items:
+                structured = dict(item.structured or {})
+                assert "patch" not in json.dumps(structured) and "files" not in structured
+                store[repo][item.provider_item_id] = (structured["state"], structured["title"])
+            assert result.next_cursor is not None
+            cursors[repo] = result.next_cursor
+
+        for repo in selected:
+            apply(repo, connector.initial_sync(SourceRef(USER, USER, repo), SyncBudget()))
+        for step in steps:  # each change at GitHub, then the next read by cursor
+            state.now = at(step["at"])
+            state.github.apply_change(step)
+            repo = step["container"]
+            if repo not in cursors:
+                continue
+            result = connector.reconcile_from(
+                SourceRef(USER, USER, repo), cursors[repo], SyncBudget()
+            )
+            apply(repo, result)
+            found = _record(KINDS[step["kind"]], step["resource"])
+            if found:
+                assert found[0] in {i.provider_item_id for i in result.items}
+
+    assert store == expected
+    # The repositories not chosen are never read (REQ-4.6-01).
+    for repo in selection["not_selected"]:
+        assert not any(f"/repos/{repo}" in path for _, path in state.requests)
+    assert {KINDS[step["kind"]] for step in steps} >= {"issue", "pull_request", "commit"}

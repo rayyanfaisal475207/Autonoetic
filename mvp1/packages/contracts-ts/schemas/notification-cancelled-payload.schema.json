@@ -24,7 +24,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.8.0:notification-cancelled-payload",
+  "$id": "urn:autonoetic:contracts:1.9.0:notification-cancelled-payload",
   "additionalProperties": false,
   "description": "``notification.cancelled``: e.g. ``STATE_CHANGED`` (REQ-4.16-06) or a gate that failed\nat delivery (REQ-4.15-07, ``REVALIDATE_AT_DELIVERY``).",
   "properties": {
