@@ -30,9 +30,12 @@ from autonoetic.scheduling.config import default_config as schedules
 from autonoetic.scheduling.handlers import default_registry
 from autonoetic.scheduling.jobs import execute_run, provision_user, request_run_now
 from autonoetic.suggestions.detector import Detection
+from autonoetic.suggestions.generator import default_config as generator_config
+from autonoetic.suggestions.generator import generate
 from autonoetic.suggestions.needs.engine import Evaluated, context, evaluate
 from autonoetic.suggestions.needs.store import open_needs
 from autonoetic.suggestions.needs.triggers import run_pass
+from autonoetic.suggestions.package import need_of
 from tests.integration.graph_helpers import GraphPipeline, unreachable_graph
 from tests.integration.helpers import Database, Tenant, make_tenant, owner_rows
 from tests.integration.test_briefs import (
@@ -426,6 +429,30 @@ def test_a_deadline_is_at_risk_within_72_hours(
     assert weak.status is NeedStatus.NO_NEED and "NOT_INDEPENDENT" in weak.reasons
 
 
+def test_a_moved_deadlines_card_states_only_the_new_date(
+    plain: GraphPipeline,
+    tenant: Tenant,  # noqa: F811
+    script: Script,  # noqa: F811
+) -> None:
+    """The card is filled from the current version alone: "moved to" the new date, never the
+    superseded one, and every field cites only the current version."""
+    item_id = with_plan(plain, tenant, script)
+    revise(plain, tenant, script, item_id)
+    [need] = found(plain, tenant, NeedType.DEADLINE_CHANGED)
+    current = need.finding.signals[0].ref
+    with tenant_transaction(plain.db.app, tenant.user_id) as session:
+        packed = need_of(session, need, plain.clock.now(), "Asia/Karachi", generator_config())
+    assert packed is not None
+    assert [e.ref for e in packed.need.evidence] == [current]
+    drafts = generate(packed.package)
+    assert drafts
+    for d in drafts:
+        title = next(f.text for f in d.fields if f.name == "title")
+        assert "moved to" in title and "12 January" in title, title
+        for f in d.fields:
+            assert "Friday 9" not in f.text and "9 January" not in f.text, f.text
+
+
 @pytest.mark.parametrize(("predicate", "need"), [("event_time", True), ("event_location", False)])
 def test_a_moved_exam_or_review_date_is_a_changed_deadline_too(
     plain: GraphPipeline,
@@ -469,7 +496,20 @@ def test_a_deadline_that_moved_by_a_day_or_more_is_a_need(
     revise(plain, tenant, script, item_id)
     [need] = found(plain, tenant, kind)
     assert need.finding.margin == 3 and need.status is NeedStatus.DETECTED
-    assert [s.history for s in need.finding.signals] == [False, True]
+    # Only the current version is evidence; what changed is the need's state.
+    assert [(s.kind, s.history) for s in need.finding.signals] == [("fact_version", False)]
+    assert owner_rows(
+        plain.db,
+        "SELECT superseded_by_version_id FROM fact_versions WHERE id = ANY(:ids)",
+        ids=[s.ref for s in need.finding.signals],
+    ) == [(None,)]
+    state = need.finding.state
+    assert (state["previous_date"], state["date"], state["moved_days"]) == (
+        "2026-01-09",
+        "2026-01-12",
+        3,
+    )
+    assert state["previous"] != state["version"]
 
     # The same change with another earlier value (versions are append-only for the app).
     rewrite_versions(

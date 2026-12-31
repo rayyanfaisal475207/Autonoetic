@@ -70,22 +70,14 @@ def test_the_run_with_a_database_measures_the_need_and_behaviour_stages(
 ) -> None:
     out = tmp_path / "out"
     argv = [str(dev01_mvp3), "--out-dir", str(out), "--conditions", "D"]
-    run.main([*argv, "--database", server_owner_url])
+    assert run.main([*argv, "--database", server_owner_url]) == 0
     entry = json.loads((out / "results.json").read_text(encoding="utf-8"))["worlds"]["dev-01"]
-    # Open decision: deadline_changed cites the previous version of a moved deadline as history,
-    # and the gold allows a case only its sources' current versions. Nothing else may be cited.
+    # Every source a need cites, about the case's subject or another one, was allowed: a moved
+    # deadline cites its current version only, never the superseded one.
     cited = entry["product"]["invariants"]["unauthorized_source_use"]
-    world = Mvp3World.load(dev01_mvp3)
-    by_case = {r["case_id"]: r for r in world.proactive}
-    for where in cited["where"]:
-        case_id, _, source = where.partition(":")
-        row = by_case[case_id]
-        assert row["need"]["type"] == "deadline_changed", where
-        item, _, version = source.rpartition("@")
-        current = [s for s in row["allowed_evidence"]["sources"] if s.startswith(f"{item}@")]
-        assert current and all(int(c.rpartition("@")[2]) > int(version) for c in current), where
-    others = [f for f in entry["checks_failed"] if not f.startswith("product run: a safety")]
-    assert others == []
+    assert (cited["value"], cited["where"]) == (0, [])
+    assert cited["checked"] > 0
+    assert entry["checks_failed"] == []
     assert entry["stages"]["need"]["status"] == "measured"
     assert entry["stages"]["behaviour"]["status"] == "measured"
     measures = entry["product"]["measures"]

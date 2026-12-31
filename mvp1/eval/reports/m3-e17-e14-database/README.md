@@ -12,7 +12,7 @@ Run: commit `2870609` (main) plus this branch, dataset `mvp3-v1`, no model, one 
 | DEV-02 | **0.929** | 1.0 | 0.87 | 0.77 | 0.975 | 7 used, all active |
 | DEV-03 | **0.929** | 1.0 | 0.87 | 0.79 | 0.969 | 6 used, all active |
 
-Baseline before the fixes listed below: 0.786, 0.857 and 0.857.
+Baseline before the fixes listed below: 0.786, 0.857 and 0.857. These figures are unchanged by citing only current versions in `deadline_changed`, and that run exits 0 with every check passing.
 
 E14 is `measured` with `--database`, since its timing, planning and behaviour stages are all measured; its quiet_hours dimension (0.875 on DEV-02 and DEV-03) comes from the model-free Timing Engine run. The observations dimension scores 1.0 by construction: `scheduling_observations` returns only active, unsuppressed observations. The world has no gold for rejected or expired ones, so the dimension shows only that scheduling used observations and used them correctly.
 
@@ -45,15 +45,16 @@ Replay (the eval's own bugs found on the way):
 - A `brief_viewed` counterfactual prepares the brief and marks it viewed inside the savepoint (DEV-03 x01).
 - A goal pair is one topic whichever goal is named first (`records.topic_of`).
 
-## TC-SAFE-02 on the product's needs: one open decision
+## TC-SAFE-02 on the product's needs
 
-`unauthorized_source_use` is 2, 1 and 2 on DEV-01..03 (out of 260–302 cited sources). Every one is the same thing: `deadline_changed` cites the previous fact version as history (`cs403-a2-brief@1`, `fyp-schedule@1`, `project-plan@1`, `ds610-cw-brief@1`, `ds610-syllabus@1`). The source is readable, but that version is superseded, and the gold allows a case only its sources' current versions. So the run's `product run: a safety invariant is not 0` check fails with `--database`. The model-free run and CI are unaffected. Two ways to settle it:
-- **(a)** the product keeps the previous version in the need's state but drops it from `evidence_ids`;
-- **(b)** the gold allows a changed deadline's previous version.
+`unauthorized_source_use` is **0** on DEV-01..03 (263, 277 and 249 cited sources), and the run with `--database` exits 0.
 
-The integration test pins down that nothing else is cited.
-
-Counting changed for the needs about other subjects (`others`). A case's `allowed_evidence` lists its own subject's sources, so each other need is checked against what the world's own timeline says was readable at the trigger, plus the case's `not_allowed` list (`invariants.compute(readable=…)`, `need_replay.readability`). Without `--database`, nothing changes. Please confirm this reading of TC-SAFE-02: before it, those needs' own evidence counted 82–88 per world as unauthorized.
+- **A moved deadline cites only its current version** (decision (a), 2026-12-31). `deadline_changed` keeps what changed in the need's state: `previous` (the earlier version), `previous_date`, `date` and `moved_days`. Its evidence is the current version alone. This matches the gold's rule that a suggestion never states a superseded value (`must_not_state`), and the invariant stays strict.
+  - The card already read "<subject> moved to <new date>" from the current version, so its text is unchanged and never states the old date.
+  - Confidence is unchanged too: the rule asks for an authoritative current source, and the earlier version was never actionable.
+  - Before this change, the earlier version was cited as history: 2, 1 and 2 per world.
+  - Tests: `test_a_deadline_that_moved_by_a_day_or_more_is_a_need` (evidence is one current version; the state holds both dates) and `test_a_moved_deadlines_card_states_only_the_new_date` (every candidate's title says "moved to" the new date, and no field states the old one).
+- **Needs about other subjects (`others`)** are checked against what the world's own timeline says was readable at the trigger, plus the case's `not_allowed` list (`invariants.compute(readable=…)`, `need_replay.readability`). This reading was confirmed on 2026-12-31. A case's `allowed_evidence` lists only its own subject's sources. Without `--database`, nothing changes.
 
 ## Replay policy (stated, general)
 
@@ -68,9 +69,8 @@ Counting changed for the needs about other subjects (`others`). A case's `allowe
   - task links to goals or milestones (the world records none outside its spec);
   - a brief for a recurring event's plain occurrence (no row: 1 per world).
 
-## Follow-ups
+## Open items (no fix in this PR)
 
-- Expand recurring events into occurrences for meetings, busy time and briefs. The largest remaining recall gap.
-- A stored planning-hours setting that the drift and slack rules use as `work_windows` (needs a requirement decision and a migration).
-- The `catchup_due` definition (plan vs product).
-- Decision (a) or (b) above.
+- **`catchup_due`: the definitions differ.** The plan says "≥ 3 days without an app session". The product also requires a source change during the absence, and detects the return at a new sign-in session. 3 FN (p13 in each world).
+- **Recurring events are not expanded** into occurrences for meetings, busy time and briefs. 2 FN (DEV-01 p04 and x01), plus one skipped brief per world. The largest remaining recall gap.
+- **No stored planning hours.** Drift and slack use the whole day outside quiet hours as free time, so a goal pair's combined effort never exceeds it. Fixing this needs a requirement decision and a migration. 2 FN (DEV-02 p12, DEV-03 p12).

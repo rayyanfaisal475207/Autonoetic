@@ -7,9 +7,10 @@
   check-in only (REQ-4.15-11).
 * ``deadline_changed``: the current value replaced one that differs by at least a day, came from
   an authoritative source, not from the user, and is still ahead. It holds for a week, or until
-  the new deadline if that is sooner. The dated predicates are the ones a brief lists as
-  deadlines (``briefs.slots.DEADLINES``): a moved exam or review (``event_time``) is a changed
-  date the user plans around, like a moved due date.
+  the new deadline if that is sooner. Its evidence is the current version only; the earlier
+  version and both dates are its state (``previous``, ``previous_date``, ``date``). The dated
+  predicates are the ones a brief lists as deadlines (``briefs.slots.DEADLINES``): a moved exam
+  or review (``event_time``) is a changed date the user plans around, like a moved due date.
 """
 
 from datetime import date, datetime
@@ -118,13 +119,19 @@ def deadline_changed(ctx: RuleContext) -> list[Finding]:
         signals = fact_signals(ctx, [version_id])
         if not signals or signals[0].authority not in ctx.config.authorities:
             continue  # the rule itself asks for an authoritative source
-        # The earlier value is cited as history: it is not evidence for the new one.
-        signals += fact_signals(ctx, [previous_id], history=True, actionable=False)
+        # Only the current version is evidence. What changed (the earlier version and both
+        # dates) is the need's state: a superseded value is never cited, nor stated as current.
         out.append(
             Finding(
                 need_type=CHANGED,
                 topic_key=f"{CHANGED.value}:{fact_id}",
-                state={"version": str(version_id), "previous": str(previous_id)},
+                state={
+                    "version": str(version_id),
+                    "previous": str(previous_id),
+                    "previous_date": old.isoformat(),
+                    "date": new.isoformat(),
+                    "moved_days": moved,
+                },
                 subjects=[subject(SubjectKind.FACT, fact_id)],
                 signals=signals,
                 entity_confidence=subject_confidence(ctx, owner),
