@@ -1035,6 +1035,12 @@ class Commitment(Base):
     due_confirmed_at: Mapped[datetime | None] = mapped_column(default=None)
     status_set_by: Mapped[str] = mapped_column(Text, default="extraction")
     status_changed_at: Mapped[datetime | None] = mapped_column(default=None)
+    # Links and the evidence of its status (migration 0053, MVP3 M3-18).
+    goal_id: Mapped[UUID | None] = mapped_column(default=None)
+    project_entity_id: Mapped[UUID | None] = mapped_column(default=None)
+    task_id: Mapped[UUID | None] = mapped_column(default=None)
+    status_evidence: Mapped[str | None] = mapped_column(Text, default=None)
+    status_evidence_ref: Mapped[UUID | None] = mapped_column(default=None)
 
 
 class CommitmentEvidence(Base):
@@ -2057,3 +2063,23 @@ class GitHubDelivery(Base):
     user_id: Mapped[UUID]
     event: Mapped[str] = mapped_column(Text)
     received_at: Mapped[datetime]
+
+
+# --- Daily briefing (migration 0053, MVP3 M3-18) ------------------------------------------------
+
+
+class DailyBriefingRow(Base):
+    __tablename__ = "daily_briefings"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    local_date: Mapped[date] = mapped_column(Date)
+    time_zone: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(Text)  # scheduled | on_demand
+    scope: Mapped[str] = mapped_column(Text)  # full | goals_only
+    disclosure: Mapped[str | None] = mapped_column(Text, default=None)
+    sections: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    source_item_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
+    notification_id: Mapped[UUID | None] = mapped_column(default=None)
+    config_version: Mapped[str] = mapped_column(Text)
+    generated_at: Mapped[datetime]

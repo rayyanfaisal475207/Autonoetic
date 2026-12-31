@@ -1549,6 +1549,261 @@
         "title": "BriefSummary",
         "type": "object"
       },
+      "BriefingCitation": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Item Id"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "BriefingCitation",
+        "type": "object"
+      },
+      "BriefingItem": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "citations",
+          "detail"
+        ],
+        "title": "BriefingItem",
+        "type": "object"
+      },
+      "BriefingOut": {
+        "properties": {
+          "commitments": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "title": "Commitments",
+            "type": "array"
+          },
+          "config_version": {
+            "title": "Config Version",
+            "type": "string"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "deadlines": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "title": "Deadlines",
+            "type": "array"
+          },
+          "demonstration": {
+            "default": true,
+            "title": "Demonstration",
+            "type": "boolean"
+          },
+          "disclosure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disclosure"
+          },
+          "focus": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "title": "Focus",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "notification_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notification Id"
+          },
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "title": "Priorities",
+            "type": "array"
+          },
+          "schedule": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "title": "Schedule",
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "full",
+              "goals_only"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "time_zone": {
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "trigger": {
+            "enum": [
+              "scheduled",
+              "on_demand"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "local_date",
+          "time_zone",
+          "trigger",
+          "scope",
+          "disclosure",
+          "schedule",
+          "priorities",
+          "deadlines",
+          "commitments",
+          "conflicts",
+          "focus",
+          "generated_at",
+          "notification_id",
+          "config_version"
+        ],
+        "title": "BriefingOut",
+        "type": "object"
+      },
+      "BriefingSettingsIn": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "local_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Time"
+          }
+        },
+        "title": "BriefingSettingsIn",
+        "type": "object"
+      },
+      "BriefingSettingsOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "local_time": {
+            "title": "Local Time",
+            "type": "string"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          }
+        },
+        "required": [
+          "local_time",
+          "enabled",
+          "next_run_at"
+        ],
+        "title": "BriefingSettingsOut",
+        "type": "object"
+      },
       "CalendarDraftOut": {
         "properties": {
           "calendar_draft_at": {
@@ -2835,6 +3090,48 @@
         "title": "CommitmentConfirmIn",
         "type": "object"
       },
+      "CommitmentLinksIn": {
+        "properties": {
+          "goal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Id"
+          },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Entity Id"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "title": "CommitmentLinksIn",
+        "type": "object"
+      },
       "CommitmentNotMineIn": {
         "properties": {
           "owner_entity_id": {
@@ -2980,6 +3277,11 @@
               }
             ]
           },
+          "demonstration": {
+            "default": true,
+            "title": "Demonstration",
+            "type": "boolean"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -3022,6 +3324,18 @@
             "title": "Evidence",
             "type": "array"
           },
+          "goal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Id"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3052,6 +3366,18 @@
             "title": "Owner Confirmed",
             "type": "boolean"
           },
+          "project_entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Entity Id"
+          },
           "reminders": {
             "title": "Reminders",
             "type": "boolean"
@@ -3073,6 +3399,34 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "status_evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Evidence"
+          },
+          "status_set_by": {
+            "default": "extraction",
+            "title": "Status Set By",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
           },
           "uncertain": {
             "title": "Uncertain",
@@ -8815,7 +9169,8 @@
             "enum": [
               "suggestion",
               "identity_review",
-              "goal_checkin"
+              "goal_checkin",
+              "daily_briefing"
             ],
             "title": "Kind",
             "type": "string"
@@ -8833,7 +9188,8 @@
               {
                 "enum": [
                   "identity_review",
-                  "goal_checkin"
+                  "goal_checkin",
+                  "daily_briefing"
                 ],
                 "type": "string"
               }
@@ -14744,6 +15100,94 @@
         ]
       }
     },
+    "/api/v1/briefing": {
+      "get": {
+        "operationId": "latest_briefing_api_v1_briefing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Latest Briefing"
+      },
+      "post": {
+        "operationId": "briefing_now_api_v1_briefing_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Briefing Now"
+      }
+    },
+    "/api/v1/briefing/settings": {
+      "get": {
+        "operationId": "briefing_settings_api_v1_briefing_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Briefing Settings"
+      },
+      "put": {
+        "operationId": "change_briefing_settings_api_v1_briefing_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefingSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Briefing Settings"
+      }
+    },
     "/api/v1/briefs": {
       "get": {
         "operationId": "list_briefs_api_v1_briefs_get",
@@ -15474,6 +15918,54 @@
       }
     },
     "/api/v1/commitments/{commitment_id}": {
+      "delete": {
+        "description": "Delete it: no longer listed, briefed or reminded of. Nobody is told.",
+        "operationId": "delete_commitment_api_v1_commitments__commitment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commitment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Commitment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Commitment"
+      },
       "patch": {
         "description": "Mark done, cancelled or open again; later evidence never changes it back.",
         "operationId": "set_status_api_v1_commitments__commitment_id__patch",
@@ -15612,6 +16104,80 @@
           }
         },
         "summary": "Confirm Commitment"
+      }
+    },
+    "/api/v1/commitments/{commitment_id}/links": {
+      "put": {
+        "description": "Link it to a goal, a project (an entity of type project) and a task; ``null`` clears a\nlink. A task resting on a goal links that goal too unless one is given. 422 for a goal,\nproject or task that isn't the user's.",
+        "operationId": "link_commitment_api_v1_commitments__commitment_id__links_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commitment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Commitment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CommitmentLinksIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitmentView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Commitment"
       }
     },
     "/api/v1/commitments/{commitment_id}/not-mine": {

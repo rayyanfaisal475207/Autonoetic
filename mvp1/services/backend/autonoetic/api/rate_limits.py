@@ -79,6 +79,8 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/commitments/{commitment_id}/confirm"): FEEDBACK,
     ("POST", "/api/v1/commitments/{commitment_id}/not-mine"): FEEDBACK,
     ("PATCH", "/api/v1/commitments/{commitment_id}"): FEEDBACK,
+    ("PUT", "/api/v1/commitments/{commitment_id}/links"): FEEDBACK,
+    ("DELETE", "/api/v1/commitments/{commitment_id}"): FEEDBACK,
     ("POST", "/api/v1/conflicts/{conflict_id}/resolve"): FEEDBACK,
     # Identity review answers, merges, unmerges and person deletion (MVP2 1).
     ("POST", "/api/v1/identity-review/{candidate_id}"): IDENTITY,
@@ -87,6 +89,8 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     ("DELETE", "/api/v1/entities/{entity_id}"): IDENTITY,
     # Meeting briefs (MVP2 8): generating runs the pipeline; feedback is the user's answer.
     ("POST", "/api/v1/briefs"): BRIEF,
+    # The daily briefing on demand (MVP3 M3-18): no model call, but a full read of the day.
+    ("POST", "/api/v1/briefing"): FEEDBACK,
     ("POST", "/api/v1/briefs/{brief_id}/feedback"): FEEDBACK,
     # Counted per channel (Calendar, Drive) or per client IP (Pub/Sub); never per user.
     ("POST", "/api/v1/webhooks/google"): WEBHOOK,

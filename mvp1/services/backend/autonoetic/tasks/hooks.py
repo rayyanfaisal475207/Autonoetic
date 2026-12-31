@@ -4,6 +4,8 @@
   ``provider_verified``, citing the evidence of the completion (REQ-4.13-02, -12). Nothing else
   does: an open task past its due date never completes anything (REQ-4.13-13), and the goal
   itself stays the user's to complete.
+* **Commitments (M3-18).** A completed task settles the open commitments linked to it as
+  ``done`` from evidence (``task_completed``), unless the user set their status.
 * **Behaviour (M3-07).** A completion is the user's activity: it goes through
   ``behaviour.ingest.record``, which refuses it when Tasks is not eligible for planning or the
   user's product consent is off, and the user's behaviour refresh is pulled forward.
@@ -21,6 +23,7 @@ from autonoetic.behaviour.config import default_config
 from autonoetic.behaviour.ingest import SourceNotApprovedError, record
 from autonoetic.behaviour.jobs import request_refresh
 from autonoetic.behaviour.normalize import task_completed
+from autonoetic.commitments.evidence import task_completed as settle_commitments
 from autonoetic.db.models import TaskRow, User
 from autonoetic.goals.checkpoints import complete_from_provider
 from autonoetic.goals.errors import GoalStateError
@@ -85,3 +88,4 @@ def after_change(session: Session, row: TaskRow, change: TaskChange, now: dateti
     ):
         verify_milestone(session, row, now)
         record_completion(session, row, now)
+        settle_commitments(session, row, now)

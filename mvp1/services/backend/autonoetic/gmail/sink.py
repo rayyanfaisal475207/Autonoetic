@@ -34,6 +34,7 @@ from autonoetic_contracts.ids import uuid7
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from autonoetic.commitments.evidence import reply_sent
 from autonoetic.connectors.gmail.connector import AttachmentContent, FetchedMessage
 from autonoetic.db.models import (
     Artifact,
@@ -139,6 +140,8 @@ class GmailSink:
         )
         for attachment in fetched.attachments:
             self._attachment(session, row, attachment)
+        # A reply the user sent settles their commitments from that thread (MVP3 M3-18).
+        reply_sent(session, message, self.now)
         return row, message
 
     def _item(

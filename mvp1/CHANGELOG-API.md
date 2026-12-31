@@ -2,6 +2,28 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-31 — MVP 3 M3-18 Daily briefing and commitment tracking (REQ-4.19-01, -04, -05; SAFE-06)
+
+Both workflows are demonstrations (BR-11): every `BriefingOut` and `CommitmentView` carries `demonstration: true`. A daily briefing is composed at the user's briefing time (the M3-01 `daily_briefing` job, default 08:00 local) and on demand. It holds today's schedule, at most three priorities, deadlines, open commitments, conflicts and a focus recommendation; every item cites the user's own records, and an item that can't be cited is left out. With no calendar connected it lists goals only, with a `disclosure`. In notification mode Off the scheduled briefing is skipped; on demand still works. A commitment's status can now rest on evidence: a linked task completed, or a reply the user sent in the same email thread. A status the user set is never changed by evidence.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /briefing` | `BriefingOut`: the latest briefing (`id`, `local_date`, `time_zone`, `trigger` — `scheduled` or `on_demand` —, `scope` — `full` or `goals_only` —, `disclosure`, the sections `schedule`, `priorities`, `deadlines`, `commitments`, `conflicts` and `focus`, each a list of `BriefingItem` (`id`, `text`, `citations`: `BriefingCitation` `kind`, `id`, `source_item_id`; `detail`), `generated_at`, `notification_id`, `config_version`, `demonstration`). 404 when there is none yet. |
+| `POST /briefing` | 201 `BriefingOut`: a briefing now. It is stored but not delivered to the feed. |
+| `GET /briefing/settings` | `BriefingSettingsOut`: `local_time` (`HH:MM`), `enabled`, `next_run_at`. |
+| `PUT /briefing/settings` | `{local_time?, enabled?}`: the daily briefing's time and whether it runs. → `BriefingSettingsOut`. |
+| `PUT /commitments/{commitment_id}/links` | `{goal_id, project_entity_id, task_id}` (each nullable; `If-Match`): link a commitment to one of the user's goals, a project (an entity of type `project`) and a task. A task resting on a goal links that goal too unless one is given. A linked task already completed settles the commitment at once. 422 for a goal, project or task that isn't the user's. → `CommitmentView`. |
+| `DELETE /commitments/{commitment_id}` | 204 (`If-Match`): the user's Delete. The commitment's confirmation becomes `rejected`; it is no longer listed, briefed or reminded of. |
+
+**Changed (additive)**
+
+* `CommitmentView` gains `goal_id`, `project_entity_id`, `task_id`, `status_set_by` (`extraction`, `user` or `evidence`), `status_evidence` (`task_completed`, `reply_sent`, `user_mark` or null) and `demonstration`.
+* Feed items (`GET /notifications`) may have `kind` and `need_type` `daily_briefing`: a delivered scheduled briefing, titled "Your daily briefing", with counts only in its body. It never interrupts and isn't counted against the insight budget.
+
+Every write accepts `Idempotency-Key`. Unknown or another user's IDs are 404, before the body is checked. Deleting a source item a briefing cites deletes that briefing (E12).
+
 ## 2026-12-31 — MVP 3 M3-22b identity asks per cluster (REQ-4.8-03, REQ-4.8-05)
 
 Open review pairs that join the same people, directly or through one another, are now one question: the insight feed holds one `identity_review` item per question, not one per pair. A first name or initials beside a known full name with shared context, and a known full name from an address new to that person, can now reach review. They are only ever asked about, never merged.
