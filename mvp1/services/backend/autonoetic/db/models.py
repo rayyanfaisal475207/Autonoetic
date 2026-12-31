@@ -1295,7 +1295,10 @@ class SuggestionCandidate(Base):
     candidate_type: Mapped[str | None] = mapped_column(Text, default=None)
     fields: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     action_affordance: Mapped[str | None] = mapped_column(Text, default=None)
-    action_target: Mapped[dict[str, Any] | None] = mapped_column(JSONB, default=None)
+    # SQL NULL, not JSON null, for no target: the v1 check allows only that with affordance none.
+    action_target: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), default=None
+    )
     rank: Mapped[int | None] = mapped_column(Integer, default=None)
     runner_up_of: Mapped[UUID | None] = mapped_column(default=None)
     losing_factors: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
@@ -1358,6 +1361,43 @@ class Notification(Base):
     created_at: Mapped[datetime]
     read_at: Mapped[datetime | None] = mapped_column(default=None)
     withdrawn_at: Mapped[datetime | None] = mapped_column(default=None)
+    # MVP3 M3-13 (migration 0050): delivered as an interruption or a quiet feed item; the time
+    # its ID was derived from; when its client first received it; archived after 14 days.
+    interrupt: Mapped[bool] = mapped_column(default=False)
+    scheduled_for: Mapped[datetime | None] = mapped_column(default=None)
+    delivered_at: Mapped[datetime | None] = mapped_column(default=None)
+    archived_at: Mapped[datetime | None] = mapped_column(default=None)
+    reason_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+
+
+class ScheduledNotification(Base):
+    """A durable scheduled delivery (migration 0050; REQ-4.16-04, -08; ``NotificationSchedule``)."""
+
+    __tablename__ = "scheduled_notifications"
+
+    notification_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    suggestion_id: Mapped[UUID]
+    timing_decision_id: Mapped[UUID]
+    channel: Mapped[str] = mapped_column(Text)
+    scheduled_for: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text)
+    cancel_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    failed_gate: Mapped[str | None] = mapped_column(Text, default=None)
+    topic_key: Mapped[str] = mapped_column(Text)
+    need_type: Mapped[str] = mapped_column(Text)
+    state_hash: Mapped[str] = mapped_column(Text)
+    interrupt: Mapped[bool]
+    critical: Mapped[bool] = mapped_column(default=False)
+    latest_useful_at: Mapped[datetime | None] = mapped_column(default=None)
+    subject_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+    config_version: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    sent_at: Mapped[datetime | None] = mapped_column(default=None)
+    cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class DeliveryReceipt(Base):

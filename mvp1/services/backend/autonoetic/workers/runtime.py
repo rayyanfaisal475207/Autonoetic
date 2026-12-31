@@ -55,7 +55,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.briefs.triggers import BriefSchedule, pregenerate_due
 from autonoetic.calendar.schedule import claim_and_request
-from autonoetic.clock import system_clock
+from autonoetic.clock import Clock, system_clock
 from autonoetic.config import Settings, get_settings
 from autonoetic.connectors.config import (
     calendar_runtime_from,
@@ -95,11 +95,12 @@ from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
 from autonoetic.push.channels import PushConfig, claim_and_request_renewals
 from autonoetic.scheduling.config import default_config as scheduling_config
-from autonoetic.scheduling.handlers import default_registry
+from autonoetic.scheduling.handlers import default_registry, deliver_notifications
 from autonoetic.scheduling.jobs import Dispatch, execute_run
 from autonoetic.scheduling.registry import JobRegistry
 from autonoetic.scheduling.scheduler import JobScheduler, sync_user_ids
 from autonoetic.scheduling.status import instance_name
+from autonoetic.suggestions.detector import Detection
 from autonoetic.workers.dispatch import GRAPH_EVENTS, WorkerDeps, dispatch, dispatch_graph
 
 TASK = "autonoetic.handle_event"
@@ -147,6 +148,8 @@ def worker_deps() -> WorkerDeps:
         extraction_commitments=settings.extraction_commitments,
         graph=graph_repository_from(settings),
         need_detector=settings.need_detector,
+        timing_engine=settings.timing_engine,
+        suggestion_generator=settings.suggestion_generator,
     )
 
 
@@ -348,18 +351,71 @@ def run_scheduled_job(self: Any, user_id: str, run_id: str) -> str:
     )
 
 
-def send_job_run(send_task: Any) -> Callable[[Dispatch], None]:
+# Kinds the scheduler runs itself when the broker is down (MVP3 M3-13): the insight feed is
+# the guaranteed channel, and its delivery needs only PostgreSQL (REQ-4.16-04, OTH-08).
+INLINE_WHEN_BROKER_DOWN = frozenset({"notification_delivery"})
+
+
+def send_job_run(
+    send_task: Any, inline: Callable[[Dispatch], object] | None = None
+) -> Callable[[Dispatch], None]:
+    """Send a run to the ``maintenance`` queue. With ``inline``, a run of a kind in
+    :data:`INLINE_WHEN_BROKER_DOWN` whose send fails (Redis is down) is executed here, from
+    its PostgreSQL row; it stays at most once by the run row and the derived IDs."""
+
     def send(item: Dispatch) -> None:
-        send_task(JOB_TASK, args=[str(item.user_id), str(item.run_id)], queue=MAINTENANCE_QUEUE)
+        try:
+            send_task(JOB_TASK, args=[str(item.user_id), str(item.run_id)], queue=MAINTENANCE_QUEUE)
+        except Exception:
+            if inline is None or item.job_kind not in INLINE_WHEN_BROKER_DOWN:
+                raise
+            logging.getLogger(__name__).warning(
+                "broker unavailable: %s run executed by the scheduler", item.job_kind
+            )
+            inline(item)
 
     return send
 
 
-def job_scheduler_from(engine: Engine, send_task: Any) -> JobScheduler:
+def notification_registry(settings: Settings) -> JobRegistry:
+    """The scheduler's own registry: only the kinds it may run when the broker is down."""
+    registry = JobRegistry()
+    registry.register(
+        "notification_delivery",
+        deliver_notifications(
+            Detection(settings.need_detector, None),
+            settings.timing_engine,
+            settings.suggestion_generator,
+        ),
+    )
+    return registry
+
+
+def run_inline(
+    engine: Engine, registry: JobRegistry, clock: Clock = system_clock
+) -> Callable[[Dispatch], object]:
+    """Execute a claimed run here, from its PostgreSQL row (the scheduler's fallback)."""
+
+    def inline(item: Dispatch) -> object:
+        return execute_run(
+            engine,
+            registry,
+            clock,
+            scheduling_config(),
+            user_id=item.user_id,
+            run_id=item.run_id,
+        )
+
+    return inline
+
+
+def job_scheduler_from(
+    engine: Engine, send_task: Any, inline: Callable[[Dispatch], object] | None = None
+) -> JobScheduler:
     return JobScheduler(
         engine=engine,
         config=scheduling_config(),
-        send=send_job_run(send_task),
+        send=send_job_run(send_task, inline),
         instance=instance_name(),
         user_ids=lambda: sync_user_ids(engine),
     )
@@ -448,7 +504,9 @@ def run_scheduler(poll_s: float = 30.0) -> None:
     )
     briefs = BriefSchedule(SyncUserDirectory(engine).user_ids, request_briefs)
     jobs = (
-        job_scheduler_from(engine, celery_app.send_task)
+        job_scheduler_from(
+            engine, celery_app.send_task, run_inline(engine, notification_registry(settings))
+        )
         if settings.scheduled_jobs_enabled
         else None
     )

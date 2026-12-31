@@ -50,7 +50,9 @@ from autonoetic.push.channels import (
     stop_channel,
 )
 from autonoetic.suggestions.detector import Detection, DetectorVersion
+from autonoetic.suggestions.generator import GeneratorVersion
 from autonoetic.tasks.service import TasksRuntime, sync_tasks_source
+from autonoetic.timing.config import TimingVersion
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +80,9 @@ class WorkerDeps:
     extraction_relations: str = "off"  # AUTONOETIC_EXTRACTION_RELATIONS
     extraction_commitments: str = "1"  # AUTONOETIC_EXTRACTION_COMMITMENTS
     need_detector: DetectorVersion = "v0"  # AUTONOETIC_NEED_DETECTOR
+    # The background delivery after a detection pass (MVP3 M3-13) needs both v1.
+    timing_engine: TimingVersion = "v0"  # AUTONOETIC_TIMING_ENGINE
+    suggestion_generator: GeneratorVersion = "v0"  # AUTONOETIC_SUGGESTION_GENERATOR
 
     @property
     def detection(self) -> Detection:
@@ -353,10 +358,22 @@ PLANNING_EVENTS = frozenset(
 
 
 def _detect_needs(deps: WorkerDeps, event: EventEnvelope) -> None:
-    """The change trigger of Need Detector v1 (MVP3 M3-10): the rules this event can affect."""
+    """The change trigger of Need Detector v1 (MVP3 M3-10): the rules this event can affect.
+    A pass that changed a need delivers what is due now (M3-13, PERF-05)."""
+    from autonoetic.notifications.delivery import after_detection
     from autonoetic.suggestions.needs.triggers import on_event
 
-    on_event(deps.engine, event, now=deps.clock.now(), graph=deps.graph)
+    now = deps.clock.now()
+    outcome = on_event(deps.engine, event, now=now, graph=deps.graph)
+    after_detection(
+        deps.engine,
+        user_id=event.user_id,
+        now=now,
+        outcome=outcome,
+        detection=deps.detection,
+        timing=deps.timing_engine,
+        generator=deps.suggestion_generator,
+    )
 
 
 # Added while AUTONOETIC_NEED_DETECTOR is "v1" (suggestions/needs/triggers.py says which need

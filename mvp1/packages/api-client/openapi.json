@@ -8353,6 +8353,11 @@
             "title": "Id",
             "type": "string"
           },
+          "interrupt": {
+            "default": false,
+            "title": "Interrupt",
+            "type": "boolean"
+          },
           "items": {
             "default": [],
             "items": {
@@ -8401,6 +8406,18 @@
               }
             ],
             "title": "Read At"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
           },
           "status": {
             "enum": [
@@ -11109,6 +11126,124 @@
         ],
         "title": "ScheduleStatus",
         "type": "string"
+      },
+      "ScheduledOut": {
+        "description": "One durable scheduled delivery (``NotificationSchedule``): no text until it is sent.",
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "channel": {
+            "enum": [
+              "in_app",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failed_gate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Gate"
+          },
+          "interrupt": {
+            "title": "Interrupt",
+            "type": "boolean"
+          },
+          "need_type": {
+            "title": "Need Type",
+            "type": "string"
+          },
+          "notification_id": {
+            "format": "uuid",
+            "title": "Notification Id",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "sent",
+              "cancelled",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion_id": {
+            "format": "uuid",
+            "title": "Suggestion Id",
+            "type": "string"
+          },
+          "topic_key": {
+            "title": "Topic Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notification_id",
+          "suggestion_id",
+          "channel",
+          "need_type",
+          "topic_key",
+          "scheduled_for",
+          "status",
+          "interrupt",
+          "cancel_reason",
+          "failed_gate",
+          "created_at",
+          "sent_at",
+          "cancelled_at"
+        ],
+        "title": "ScheduledOut",
+        "type": "object"
       },
       "SelectCalendars": {
         "additionalProperties": false,
@@ -18907,7 +19042,7 @@
     },
     "/api/v1/notifications": {
       "get": {
-        "description": "The insight feed, newest first (at most 50), and the unread count.",
+        "description": "The insight feed, newest first (at most 50), and the unread count. Listing an item\nis its delivery to this client (its ``delivered`` receipt, once).",
         "operationId": "list_notifications_api_v1_notifications_get",
         "responses": {
           "200": {
@@ -18942,9 +19077,32 @@
         "summary": "Read All Notifications"
       }
     },
+    "/api/v1/notifications/scheduled": {
+      "get": {
+        "description": "The durable schedule: pending items soonest first, then the latest others (at most 50).",
+        "operationId": "list_scheduled_api_v1_notifications_scheduled_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledOut"
+                  },
+                  "title": "Response List Scheduled Api V1 Notifications Scheduled Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Scheduled"
+      }
+    },
     "/api/v1/notifications/stream": {
       "get": {
-        "description": "``notifications.badge`` events with the unread count (REQ-4.16-01).",
+        "description": "``notifications.badge`` events with the unread count and ``notification.created`` for\neach new feed item (REQ-4.16-01).",
         "operationId": "badge_stream_api_v1_notifications_stream_get",
         "responses": {
           "200": {

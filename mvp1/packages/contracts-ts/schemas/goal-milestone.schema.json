@@ -31,7 +31,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:goal-milestone",
+  "$id": "urn:autonoetic:contracts:1.8.0:goal-milestone",
   "additionalProperties": false,
   "description": "``milestones``: one step of a goal (REQ-4.13-03).",
   "properties": {

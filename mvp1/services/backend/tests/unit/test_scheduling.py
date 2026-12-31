@@ -149,6 +149,7 @@ def test_the_configuration_has_the_schedules_m3_01_lists() -> None:
         "daily_check",
         "nightly_features",
         "notification_reconcile",
+        "notification_delivery",
         "daily_briefing",
         "github_reconcile",
         "need_detection",
@@ -206,6 +207,8 @@ def test_the_default_registry_has_the_handlers_built_so_far() -> None:
             "weekly_planning",
             "daily_check",
             "plan_upkeep",
+            "notification_delivery",
+            "notification_reconcile",
         }
     )
 

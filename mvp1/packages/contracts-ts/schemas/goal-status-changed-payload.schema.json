@@ -23,7 +23,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:goal-status-changed-payload",
+  "$id": "urn:autonoetic:contracts:1.8.0:goal-status-changed-payload",
   "additionalProperties": false,
   "description": "``goal.status_changed`` (reserved since 1.0.0, typed in 1.7.0): only the user or\nverified provider state changes a goal's status (REQ-4.13-02). Consumed by the Need\nDetector and by notification cancellation (REQ-4.16-06).",
   "properties": {

@@ -65,7 +65,13 @@ KARACHI = "Asia/Karachi"  # make_tenant's zone, UTC+5 and no DST
 NEW_YORK = "America/New_York"  # DST from 2026-03-08 02:00 local
 PER_USER = {"weekly_planning", "daily_check", "nightly_features", "notification_reconcile"}
 PER_USER |= {"daily_briefing", "need_detection", "job_runs_prune", "goal_checkins"}
-PER_USER |= {"snooze_reentry", "behaviour_refresh", "plan_upkeep", "goal_drift"}
+PER_USER |= {
+    "snooze_reentry",
+    "behaviour_refresh",
+    "plan_upkeep",
+    "goal_drift",
+    "notification_delivery",
+}
 
 
 def utc(*parts: int) -> datetime:
@@ -385,7 +391,7 @@ def test_a_kind_without_a_handler_is_recorded_skipped(database: Database, tenant
     clock = SimulatedClock(START + timedelta(hours=1, seconds=1))
     sched.tick(clock.now())
     (d,) = [d for d in sent if d.user_id == tenant.user_id]
-    registry = default_registry()  # M3-13 has not registered notification_reconcile yet
+    registry = JobRegistry()  # a kind whose owner has not registered its handler
     assert execute_run(
         database.sync, registry, clock, CONFIG, user_id=d.user_id, run_id=d.run_id
     ) == ("skipped")
@@ -411,18 +417,34 @@ def test_a_run_found_past_its_grace_is_missed_not_run(database: Database, tenant
     assert (missed.status, missed.outcome) == ("missed", "late")
 
 
+def claim_until_mine(sched: JobScheduler, tenant: Tenant, now: datetime) -> None:
+    """Scheduler rounds at `now` until this tenant's due run is sent. Claims and sends are
+    oldest first and capped per round, and the database is shared with the other test
+    modules: their users' older due jobs (M3-13's notification_delivery among them) can fill
+    the first rounds, as a backlog would in production until it is worked off."""
+    for _ in range(20):
+        sched.last_claim = None  # claim in this round, not one claim interval later
+        result = sched.tick(now)
+        if any(d.user_id == tenant.user_id for d in result.sent):
+            return
+        if len(result.claimed) < CONFIG.claim_limit and len(result.sent) < CONFIG.dispatch_limit:
+            return
+
+
 def test_the_prune_job_removes_old_finished_runs(database: Database, tenant: Tenant) -> None:
     sent: list[Dispatch] = []
     sched = scheduler(database, [tenant], send=sent.append)
     sched.provision(START)
     only(database, tenant, "notification_reconcile", "job_runs_prune", now=START)
     clock = SimulatedClock(START + timedelta(hours=1, seconds=1))
-    sched.tick(clock.now())
+    claim_until_mine(sched, tenant, clock.now())
     for d in [d for d in sent if d.user_id == tenant.user_id]:
         execute_run(
             database.sync, default_registry(), clock, CONFIG, user_id=d.user_id, run_id=d.run_id
         )
-    assert [r.status for r in runs_of(database, tenant)] == ["skipped"]
+    assert [(r.status, r.outcome) for r in runs_of(database, tenant)] == [
+        ("succeeded", "unknown_0.archived_0.expired_0.overdue_0")  # M3-13's reconciliation
+    ]
     # 31 days later the prune runs at 04:00 local and removes that run, not its own.
     sent.clear()
     with tenant_transaction(database.app, tenant.user_id) as session:
@@ -434,7 +456,7 @@ def test_the_prune_job_removes_old_finished_runs(database: Database, tenant: Ten
             enabled=False,
         )
     clock.set(utc(2026, 2, 6, 23, 0, 5))  # 04:00 on 7 February in Karachi
-    sched.tick(clock.now())
+    claim_until_mine(sched, tenant, clock.now())
     (d,) = [d for d in sent if d.user_id == tenant.user_id]
     assert d.job_kind == "job_runs_prune"
     assert execute_run(

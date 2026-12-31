@@ -59,7 +59,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:behaviour-feature",
+  "$id": "urn:autonoetic:contracts:1.8.0:behaviour-feature",
   "additionalProperties": false,
   "description": "``behaviour_features``: one windowed feature value (REQ-4.14-02).",
   "properties": {

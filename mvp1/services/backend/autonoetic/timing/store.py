@@ -2,7 +2,7 @@
 
 * :func:`context` reads what a decision needs from the user's state: the notification mode,
   quiet hours and critical opt-in (``user_profiles``), the IANA zone, busy Calendar blocks, and
-  the interruptions already delivered (the daily budget).
+  the interruptions already delivered (the daily budget; M3-13's feed items).
 * :func:`record` writes one ``TimingDecision`` v1 under the pass's run.
 * :func:`deferrals` reads the timing feedback statistics (M3-15, ``timing_feedback_stats``):
   :func:`context` passes them on only when ``receptiveness.enabled`` is on (MVP 4).
@@ -60,17 +60,23 @@ def busy_blocks(
 
 
 def interruptions(session: Session, now: datetime) -> list[datetime]:
-    """The interruptions v1 delivered lately: ``deliver_now`` decisions whose card was shown."""
-    return list(
-        session.scalars(
-            select(TimingDecision.decided_at).where(
-                TimingDecision.engine == "v1",
-                TimingDecision.decision == TimingKind.DELIVER_NOW.value,
-                TimingDecision.suggestion_id.is_not(None),
-                TimingDecision.decided_at > now - BUDGET_LOOKBACK,
-            )
-        )
+    """The interruptions delivered lately: feed items delivered as interruptions (M3-13), and
+    v1 ``deliver_now`` decisions whose card was shown before the feed recorded that (rows from
+    before migration 0050)."""
+    rows = session.execute(
+        text(
+            "SELECT n.created_at FROM notifications n"
+            " WHERE n.interrupt AND n.created_at > :since"
+            " UNION ALL"
+            " SELECT t.decided_at FROM timing_decisions t"
+            " WHERE t.engine = 'v1' AND t.decision = :kind AND t.suggestion_id IS NOT NULL"
+            "   AND t.decided_at > :since"
+            "   AND NOT EXISTS (SELECT 1 FROM notifications n"
+            "                   WHERE n.suggestion_id = t.suggestion_id AND n.interrupt)"
+        ),
+        {"since": now - BUDGET_LOOKBACK, "kind": TimingKind.DELIVER_NOW.value},
     )
+    return [r[0] for r in rows]
 
 
 def deferrals(session: Session, now: datetime) -> dict[tuple[str, int], int]:
