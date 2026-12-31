@@ -14,7 +14,7 @@ Covers REQ-4.17-02, REQ-4.17-03 and REQ-4.17-06 for the MVP 3 feedback types, an
 | `snooze` (`snooze_hours`, default 24) | `snoozed` until then | `timing_feedback_stats.snoozed` |
 | `not_now` | `snoozed` for 3 hours, `status_reason` `not_now` | `timing_feedback_stats.not_now` |
 
-A suggestion whose need is about a goal (its `subject_refs` name the goal or one of its milestones) also counts in `plan_suggestion_counts` for that goal: `accepted`, `rejected`, `dismissed`, or `deferred` for a snooze or not now. Drift reads it with `feedback.store.plan_deferrals(session, goal_ids, since)`: the snoozed, put-off or dismissed plan suggestions per goal since a day (REQ-4.13-14: at least 3 in 14 days).
+A suggestion whose need is about a goal (its `subject_refs` name the goal or one of its milestones) also counts in `plan_suggestion_counts` for that goal: `accepted`, `rejected`, `dismissed`, or `deferred` for a snooze or not now. Drift reads it with `feedback.plan_counts.plan_deferrals(session, goal_ids, since)`: the snoozed, put-off or dismissed plan suggestions per goal since a day (REQ-4.13-14: at least 3 in 14 days).
 
 No suggestion outcome changes a fact, a need label (`need_predictions`, `suggestion_candidates`) or a retrieval weight. TC-4.17-02 submits every feedback type the API takes and compares every subsystem before and after.
 

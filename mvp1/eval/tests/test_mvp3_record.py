@@ -33,5 +33,6 @@ def test_a_recorded_mvp3_run_shows_as_tiles_in_the_view(dev01_mvp3: Path, databa
     assert view is not None and view.invariants_passed is True
     assert {t.metric for t in view.tiles} == {"E14", "E17", "E18", "E19", "E20", "E22", "E23"}
     statuses = {t.metric: t.status for t in view.tiles}
-    assert statuses["E18"] == "measured" and statuses["E22"] == "partial"
+    assert statuses["E18"] == "measured" and statuses["E22"] == "measured"
+    assert statuses["E23"] == "measured"
     assert len(view.invariants) == 6

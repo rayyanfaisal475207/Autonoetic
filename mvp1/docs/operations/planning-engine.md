@@ -171,8 +171,8 @@ Two cases are listed as `unscheduled` instead, not as infeasible:
 ## Not here
 
 - **Cross-goal conflicts and drift check-ins** (REQ-4.13-14, -15) are M3-09's
-  (`planning/drift.py`). It can build on `PlanResult.slack` and
-  `planning.availability`.
+  (`planning/drift.py`, [goal-drift.md](goal-drift.md)), on the same `planning.availability`
+  and `planning.state`.
 - **Triggers, proposals storage, accept/edit/reject, and the calendar step** are M3-08's.
 
 ## Values to approve

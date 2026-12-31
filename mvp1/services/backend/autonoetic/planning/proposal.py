@@ -15,6 +15,7 @@ from uuid import UUID
 from autonoetic_contracts.planning import (
     InfeasibleMilestone,
     PlanAssumption,
+    PlanConflict,
     PlanProposal,
     PlanRunnerUp,
     PlanSession,
@@ -52,9 +53,11 @@ def to_proposal(
     generated_at: datetime,
     agent_run_id: UUID | None = None,
     assumptions: list[PlanAssumption] | None = None,
+    conflicts: list[PlanConflict] | None = None,
 ) -> PlanProposal:
     """The best plan as a proposal, with the runner-up kept for "Why not X". Every active
-    goal the engine considered is listed, whether or not it got a session."""
+    goal the engine considered is listed, whether or not it got a session. ``conflicts``
+    (M3-09's goal competitions) are kept when every goal they name was considered."""
     goals = sorted({s.goal_id for s in result.slack}, key=str)
     if not goals:
         raise ValueError("there is no active goal to propose a plan for")
@@ -83,6 +86,7 @@ def to_proposal(
         ],
         runner_up=runner_up,
         assumptions=assumptions or [],
+        conflicts=[c for c in conflicts or [] if set(c.goal_ids) <= set(goals)],
         generated_at=generated_at,
         agent_run_id=agent_run_id,
         config_version=result.config_version,

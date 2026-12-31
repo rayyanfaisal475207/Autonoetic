@@ -25,7 +25,9 @@ from autonoetic_contracts.proactive import NeedStatus
 
 from autonoetic.suggestions.needs.config import NeedsConfig, NeedSpec
 
-EvidenceKind = Literal["chunk", "fact_version", "calendar_event", "app_session"]
+# ``app_session`` and ``app_record`` are the app's own records (a sign-in session; a goal's
+# history record or an accepted plan session, M3-09): not sources, so never permission-checked.
+EvidenceKind = Literal["chunk", "fact_version", "calendar_event", "app_session", "app_record"]
 DECIMALS = 6  # components are stored rounded; the product is taken from the rounded values
 
 

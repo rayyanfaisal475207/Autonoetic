@@ -12,7 +12,8 @@ For each built world (development only, unless ``--held-out``; locked test is al
 3. replays each condition's reference system (D and its ablations) and scores it, with the
    condition's provenance;
 4. replays the product's stages that are on ``main`` (``mvp3.product``: the suggestion generator
-   and ranker, the Timing Engine and the planning engine) on gold upstream records, and scores the
+   and ranker, the Timing Engine, the planning engine and the drift rules) on gold upstream
+   records (the drift rules on the world's own goals and activity), and scores the
    measures whose stages they cover; the others are ``not_available`` (``mvp3.stages``);
 5. computes TC-SAFE-02's six invariants on every replay (each must be 0), and checks they are
    not vacuous: a leaky system breaks every one.
@@ -233,8 +234,9 @@ def evaluate(
             "system": product_run.system,
             "upstream": (
                 "gold need, band and gate; product generator and ranker (suggestions-v1),"
-                " Timing Engine (timing-v1) and planning engine (planning-v1) with gold"
-                " conflicts and check-ins (M3-09 not built)"
+                " Timing Engine (timing-v1), planning engine (planning-v1) and drift rules"
+                " (drift-v1: check-ins, conflicts and the goal_stalled and goal-pair"
+                " schedule_conflict needs, from the world's goals and activity)"
             ),
             "measures": _product_measures(product_scores, available),
             "invariants": product_safety,

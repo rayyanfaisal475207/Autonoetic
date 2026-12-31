@@ -25,10 +25,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.feedback.plan_counts import plan_deferrals
 from autonoetic.feedback.store import (
     FeedbackReconciler,
     embedder_questions,
-    plan_deferrals,
     rebuild_and_compare,
 )
 from tests.integration.helpers import Tenant, owner_rows

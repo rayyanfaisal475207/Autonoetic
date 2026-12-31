@@ -67,16 +67,19 @@ STAGES = (
         ("autonoetic.planning",),
         "model_free",
         "the pure planning engine (M3-06) runs on the gold planning cases"
-        " (mvp3.product_planning); drift check-ins and goal conflicts (M3-09) and the Planning"
-        " Agent (M3-08) are not on main, so check-ins and conflicts come from the gold",
+        " (mvp3.product_planning), with M3-09's check-ins and conflicts (mvp3.product_drift);"
+        " the Planning Agent's tools (M3-08) read the user's tables and are tested on the"
+        " database",
     ),
     Stage(
         "drift",
         "M3-09",
         ("E23",),
-        ("autonoetic.goals.drift",),
-        "none",
-        "drift and goal needs are not on main",
+        ("autonoetic.planning.drift", "autonoetic.goals.drift"),
+        "model_free",
+        "the pure drift rules and goal competitions run on the world's goals, activity and"
+        " refused plan suggestions (mvp3.product_drift); the need rules, check-in job and"
+        " answers read the user's tables and are tested on the database",
     ),
     Stage(
         "behaviour",
@@ -95,8 +98,8 @@ MEASURES: dict[str, tuple[str, ...]] = {
     "E18": ("timing",),
     "E19": ("suggestion",),
     "E20": ("timing", "notifications"),
-    # E22's drift and competing cases need M3-09's check-ins and conflicts (the drift stage);
-    # until it is measured the product E22 is partial. E23 is all M3-09's.
+    # E22's drift and competing cases need M3-09's check-ins and conflicts (the drift stage).
+    # E23 is all M3-09's.
     "E22": ("planning", "drift"),
     "E23": ("drift",),
 }

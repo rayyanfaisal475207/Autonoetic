@@ -2,6 +2,25 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-30 — MVP 3 M3-09 drift, cross-goal conflicts and goal needs (REQ-4.13-14, -15; REQ-4.15-11)
+
+A goal drifts when it has an open milestone and no linked activity for 10 days, when one of its milestone dates passes without completion, or when 3 or more plan suggestions about it are snoozed or dismissed within 14 days. The hourly `goal_drift` job then asks once, in the app, "Still on track?" (`kind: goal_checkin`, `topic: goal:{goal_id}`), with the reasons and the options. A changed goal is asked only after 10 days without a decision, and only to adjust or re-commit. Values are in `config/planning/drift-v1.yaml`.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /goals/{goal_id}/check-in` | `{option, target_date?, milestones?: [{milestone_id, due?, estimate_hours?}]}` → `GoalDetailOut`. `archive` abandons the goal; `adjust` changes the target date (when sent) and the listed milestones' dates and estimates (422 `NOTHING_TO_ADJUST` with neither); `recommit` keeps the plan and confirms a changed goal again. 409 `NOT_ASKED` for a goal that is neither active nor changed, `OPTION_NOT_OFFERED` for `archive` on a changed goal. The answer is a `checkin_answered` history event; dates passed and plan suggestions refused before it no longer count. Accepts `If-Match` and `Idempotency-Key`. |
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `GET /plans/{plan_id}` | `plan.conflicts` lists goals whose next milestones together need more hours than the free time before the earlier deadline (`kind: goal_competition`), with `shortfall_hours` and `suggested_resolution` (`defer_other`, `extend` or `reduce_scope`). |
+| `GET /goals/{goal_id}` | `history` may hold `checkin_answered` events (`after.option`, `after.signals`). |
+
+Need Detector v1 adds the `goal_stalled`, `missing_milestone`, `schedule_conflict` and goal-slack `deadline_at_risk` rules. A changed, abandoned or past-deadline goal gets a check-in only: its deadline risk is recorded `CHECK_IN_ONLY`, never raised as a nudge (REQ-4.15-11). A detected goal need asks the Planning Agent for a plan (`goal_need` trigger).
+
 ## 2026-12-27 — MVP 3 M3-03 Google Contacts (REQ-4.6-04; REQ-4.8-01, -03; REQ-4.2-02 to -04)
 
 Google Contacts is added to the Google connection by incremental consent (`contacts.readonly`), like Gmail, Drive and Tasks. Only names, email addresses and organization names are read and stored (`personFields=names,emailAddresses,organizations`); nothing else is kept. The user's contacts are one `contacts` source with its own sync token and per-purpose permissions (`/sources/{id}/permissions/{purpose}`). A contact is authoritative alias evidence for identity resolution: its addresses are one person.

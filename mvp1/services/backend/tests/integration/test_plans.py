@@ -47,7 +47,7 @@ from autonoetic.db.engine import tenant_transaction
 from autonoetic.goals.rules import Draft
 from autonoetic.llm_gateway import LlmGateway, ModelRoute
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
-from autonoetic.plans import store, triggers
+from autonoetic.plans import requests, store, triggers
 from autonoetic.plans.cleanup import remove_plans
 from autonoetic.plans.config import default_config as agent_config
 from autonoetic.plans.decompose import (
@@ -884,10 +884,10 @@ def test_goal_needs_are_planning_triggers(world: World) -> None:
     need_id = uuid4()
     with tenant_transaction(world.database.app, world.user_id) as session:
         for _ in range(2):
-            triggers.goal_need(session, user_id=world.user_id, need=PlanTrigger.GOAL_STALLED,
+            requests.goal_need(session, user_id=world.user_id, need=PlanTrigger.GOAL_STALLED,
                                goal_id=UUID(goal_id), need_id=need_id, now=world.clock.now())  # fmt: skip
         with pytest.raises(ValueError):
-            triggers.goal_need(session, user_id=world.user_id, need=PlanTrigger.WEEKLY_WINDOW,
+            requests.goal_need(session, user_id=world.user_id, need=PlanTrigger.WEEKLY_WINDOW,
                                goal_id=UUID(goal_id), need_id=uuid4(), now=world.clock.now())  # fmt: skip
     (row,) = world.rows("SELECT trigger, subject_id FROM plan_triggers WHERE user_id = :u")
     assert (row.trigger, str(row.subject_id)) == ("goal_stalled", goal_id)

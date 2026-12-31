@@ -1485,6 +1485,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/{goal_id}/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Goal Checkin
+         * @description Answer a drift check-in (REQ-4.13-14): archive, adjust or re-commit. 409 for a goal that
+         *     is neither active nor changed, or an option not offered for it (a changed goal cannot be
+         *     archived from its check-in; abandon it by its status); 422 for an adjustment with nothing
+         *     to change.
+         */
+        post: operations["answer_goal_checkin_api_v1_goals__goal_id__check_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/{goal_id}/confirm": {
         parameters: {
             query?: never;
@@ -3506,6 +3529,25 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /**
+         * CheckInAnswerIn
+         * @description The answer to a drift check-in. ``archive`` abandons the goal; ``adjust`` changes the
+         *     target date (when sent) and the milestones listed; ``recommit`` keeps the plan (a changed
+         *     goal is confirmed again).
+         */
+        CheckInAnswerIn: {
+            /** Milestones */
+            milestones?: components["schemas"]["MilestoneAdjustIn"][];
+            option?: components["schemas"]["CheckInOption"] | null;
+            /** Target Date */
+            target_date?: string | null;
+        };
+        /**
+         * CheckInOption
+         * @description What a drift check-in offers (REQ-4.13-14).
+         * @enum {string}
+         */
+        CheckInOption: "archive" | "adjust" | "recommit";
         /** CheckOut */
         CheckOut: {
             /**
@@ -5317,6 +5359,21 @@ export interface components {
             status?: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * MilestoneAdjustIn
+         * @description A milestone's new date or estimate, for ``adjust``. Only the fields sent change.
+         */
+        MilestoneAdjustIn: {
+            /** Due */
+            due?: string | null;
+            /** Estimate Hours */
+            estimate_hours?: number | null;
+            /**
+             * Milestone Id
+             * Format: uuid
+             */
+            milestone_id: string;
         };
         /** MilestoneIn */
         MilestoneIn: {
@@ -10363,6 +10420,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_goal_checkin_api_v1_goals__goal_id__check_in_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailOut"];
+                };
             };
             /** @description Validation Error */
             422: {

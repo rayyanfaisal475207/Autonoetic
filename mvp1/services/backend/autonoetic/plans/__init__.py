@@ -9,5 +9,7 @@
   user decides each session; the calendar add as a draft only (WORK_PLAN D-03);
 * :mod:`~autonoetic.plans.whynot`: Why-not on the runner-up plan from recorded differences;
 * :mod:`~autonoetic.plans.triggers`: when planning runs (REQ-4.13-05);
+* :mod:`~autonoetic.plans.requests`: recording a planning trigger, for the goal store and the
+  need detector (M3-09's goal needs);
 * :mod:`~autonoetic.plans.cleanup`: plans resting on deleted sources (REQ-4.21-06).
 """
