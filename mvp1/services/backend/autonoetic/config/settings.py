@@ -66,8 +66,9 @@ ExtractionStep = Literal[
     "values",
     "objects",
 ]
-# Steps measured on DEV but not yet adopted: selectable, off unless named (M3-21).
-TRIAL_STEPS: frozenset[str] = frozenset({"values", "objects"})
+# Steps measured on DEV but not yet adopted: selectable, off unless named. None at present:
+# "values" and "objects" were adopted with the value pass (M3-21, team decision 2026-12-30).
+TRIAL_STEPS: frozenset[str] = frozenset()
 
 
 class Settings(BaseSettings):
@@ -316,18 +317,20 @@ class Settings(BaseSettings):
     #   quotes overlap is dropped (one statement, one claim; for the value pass's merge).
     # - "status" (G13, 2026-12-24): a "Status:" line, or in a status report a line starting
     #   with a listed project's name and a colon, gives that project's project_status claim.
-    # - "values" (M3-21, trial, off by default): a word claim whose value is a commitment's
+    # - "values" (M3-21, on since 2026-12-30): a word claim whose value is a commitment's
     #   own description (a task, not a topic), or a topic_of whose value starts with a
     #   person's name (a role statement), is dropped. For the value pass's claims.
-    # - "objects" (M3-21, trial, off by default): a member_of, works_on or supervised_by the
+    # - "objects" (M3-21, on since 2026-12-30): a member_of, works_on or supervised_by the
     #   model gave with no other party takes the one its own quote names.
     extraction_steps: frozenset[ExtractionStep] = frozenset(
         s for s in get_args(ExtractionStep) if s not in TRIAL_STEPS
     )
     # One more extraction call per batch for the value predicates (topic_of, weights, places,
-    # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. Off
-    # (MC8 team decision, 2026-12-12: -0.019 claim F1 on DEV and 50-80% more extraction time).
-    extraction_value_pass: bool = False
+    # statuses, titles), prompt memory-extraction-values v1, merged into the main answer. On
+    # (team decision 2026-12-30, reversing MC8 of 2026-12-12): with the steps "values" and
+    # "objects", live claim F1 over three runs per DEV world went from 0.721 / 0.697 / 0.748 to
+    # 0.744 / 0.748 / 0.765, at about 70% more extraction time (eval report m3-21-dev-live-repeats).
+    extraction_value_pass: bool = True
     # Email-aware extraction (M11), each selectable so earlier results can be reproduced:
     # - email section "off": the MVP 1 prompt for every document; "1": an email's prompt also
     #   says who "I" is (the From line), that the subject, header lines, greeting and sign-off
