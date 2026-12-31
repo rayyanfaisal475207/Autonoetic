@@ -20,6 +20,7 @@ from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.ids import uuid7
 from autonoetic_contracts.proactive import NeedType
 from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import User
@@ -89,68 +90,82 @@ def run_pass(
     config: NeedsConfig | None = None,
 ) -> str:
     """One background detection pass; its outcome code, such as ``detected_1.uncertain_2``."""
+    with tenant_transaction(engine, user_id) as session:
+        return detect(session, user_id=user_id, now=now, graph=graph, types=types, config=config)
+
+
+def detect(
+    session: Session,
+    *,
+    user_id: UUID,
+    now: datetime,
+    graph: GraphRepository | None = None,
+    types: Collection[NeedType] = ALL_TYPES,
+    config: NeedsConfig | None = None,
+) -> str:
+    """:func:`run_pass` in the caller's tenant transaction (the evaluation runs a
+    counterfactual case's pass inside a savepoint it then rolls back)."""
     chosen = config or default_config()
     started = time.perf_counter()
     steps = Steps()
-    with tenant_transaction(engine, user_id) as session:
-        user = session.get(User, user_id)
-        if user is None or user.status != "active":
-            return "no_user"
-        lock_user(session, user_id)
-        ctx = context(
-            session,
+    user = session.get(User, user_id)
+    if user is None or user.status != "active":
+        return "no_user"
+    lock_user(session, user_id)
+    ctx = context(
+        session,
+        user_id=user_id,
+        now=now,
+        timezone=user.timezone,
+        graph=graph,
+        config=chosen,
+    )
+    with steps.step("detect"):
+        evaluated = evaluate(ctx, types)
+    changes = compare(
+        session,
+        evaluated,
+        types=types,
+        config_version=chosen.version,
+        now=now,
+        requested=False,
+    )
+    if not changes:
+        return UNCHANGED
+    counts = Counter(e.status.value for e in evaluated)
+    run = record_run(
+        session,
+        RunSpec(
+            run_id=uuid7(now),
             user_id=user_id,
-            now=now,
-            timezone=user.timezone,
-            graph=graph,
-            config=chosen,
-        )
-        with steps.step("detect"):
-            evaluated = evaluate(ctx, types)
-        changes = compare(
-            session,
-            evaluated,
-            types=types,
+            workflow=WORKFLOW,
+            trigger="system",
             config_version=chosen.version,
-            now=now,
-            requested=False,
-        )
-        if not changes:
-            return UNCHANGED
-        counts = Counter(e.status.value for e in evaluated)
-        run = record_run(
-            session,
-            RunSpec(
-                run_id=uuid7(now),
-                user_id=user_id,
-                workflow=WORKFLOW,
-                trigger="system",
-                config_version=chosen.version,
-                config=chosen.content,
-                limits={},
-            ),
-            status="succeeded",
-            termination_reason="recorded",
-            steps=steps.items,
-            usage=None,
-            latency_ms=round((time.perf_counter() - started) * 1000, 3),
-            trace={
-                "types": sorted(t.value for t in types),
-                "statuses": dict(sorted(counts.items())),
-                "opened": len(changes.insert),
-                "closed": len(changes.close),
-            },
-            started_at=now,
-            now=now,
-        )
-        apply(
-            session,
-            changes,
-            user_id=user_id,
-            run_id=run.id,
-            config_version=chosen.version,
-            now=now,
-        )
+            config=chosen.content,
+            limits={},
+        ),
+        status="succeeded",
+        termination_reason="recorded",
+        steps=steps.items,
+        usage=None,
+        latency_ms=round((time.perf_counter() - started) * 1000, 3),
+        trace={
+            "types": sorted(t.value for t in types),
+            "statuses": dict(sorted(counts.items())),
+            "opened": len(changes.insert),
+            "closed": len(changes.close),
+        },
+        started_at=now,
+        now=now,
+    )
+    apply(
+        session,
+        changes,
+        user_id=user_id,
+        run_id=run.id,
+        config_version=chosen.version,
+        now=now,
+    )
     return ".".join(f"{k}_{counts[k]}" for k in sorted(counts)) or "closed"
 
 
