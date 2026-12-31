@@ -28,8 +28,8 @@ afterEach(() => {
 describe("navigation model", () => {
   it("groups every section and adds Identity review under Review, keeping routes and labels", () => {
     expect(items.map((i) => i.href)).toEqual([
-      "/chat", "/memory", "/people", "/conflicts", "/commitments", "/people/review", "/suggestions", "/insights",
-      "/briefs", "/documents", "/connections", "/calendar", "/sources", "/settings",
+      "/chat", "/memory", "/people", "/observations", "/conflicts", "/commitments", "/people/review", "/suggestions",
+      "/insights", "/briefs", "/goals", "/plans", "/documents", "/connections", "/calendar", "/sources", "/settings",
     ]);
     for (const section of SECTIONS) expect(items.find((i) => i.href === section.href)?.label).toBe(section.label);
     expect(navItems([...SECTIONS, EVALUATION_SECTION]).at(-1)?.href).toBe("/evaluation");

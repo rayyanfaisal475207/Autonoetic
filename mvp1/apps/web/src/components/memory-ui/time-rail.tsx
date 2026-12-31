@@ -10,6 +10,9 @@ export interface TimeRailItem {
   state: MemoryState;
   /** Badge text when the default word is not enough ("Earlier · until 14 Mar"). */
   stateText?: ReactNode;
+  /** A badge in place of the state badge, for rails that are not about memory (a milestone's
+   * status, wireframe §18c). `state` still draws the node. */
+  badge?: ReactNode;
   /** When this value started or was recorded. */
   when?: ReactNode;
   /** Who or what changed it, its citations, its reason. */
@@ -47,7 +50,7 @@ export function TimeRail({ items, label, className }: { items: TimeRailItem[]; l
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn("font-medium", current ? "text-foreground" : "text-muted-foreground")}>{item.value}</span>
-                <StateBadge state={item.state}>{item.stateText}</StateBadge>
+                {item.badge ?? <StateBadge state={item.state}>{item.stateText}</StateBadge>}
               </div>
               {item.when ? <span className="text-small text-muted-foreground tabular">{item.when}</span> : null}
               {item.meta ? <div className="text-small text-muted-foreground">{item.meta}</div> : null}

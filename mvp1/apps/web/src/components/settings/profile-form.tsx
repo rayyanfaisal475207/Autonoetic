@@ -15,12 +15,22 @@ const FORMATS = [
   { id: "detailed", label: "Detailed" },
   { id: "bullets", label: "Bullet points" },
 ] as const;
+// Mode hints in words (REQ-4.16-02, MVP 3): the daily limits are provisional values the
+// server holds (config/notifications), so they are not repeated here.
 const NOTIFICATIONS = [
-  { id: "off", label: "Off", hint: "No suggestions or reminders" },
-  { id: "minimal", label: "Minimal", hint: "Only what is due soon" },
-  { id: "balanced", label: "Balanced", hint: "At most one suggestion per session" },
-  { id: "high", label: "High", hint: "Everything Autonoetic finds useful" },
+  { id: "off", label: "Off", hint: "No suggestions, reminders or briefings" },
+  { id: "minimal", label: "Minimal", hint: "In the app only, the most useful items; never interrupts" },
+  { id: "balanced", label: "Balanced", hint: "A few interruptions a day; the rest wait in your feed" },
+  { id: "high", label: "High", hint: "More interruptions and insights a day, when they are useful" },
 ] as const;
+// When the user likes to do focused work (M3-05): planning uses it until an observation of
+// their own work time is active, and a correction on Observations sets it too (M3-07).
+const WORK_TIMES = [
+  { id: "morning", label: "Mornings" },
+  { id: "afternoon", label: "Afternoons" },
+  { id: "evening", label: "Evenings" },
+] as const;
+type WorkTime = (typeof WORK_TIMES)[number]["id"];
 // English only (SDS review): Roman Urdu is no longer offered. A profile that already lists
 // it keeps it until the user changes languages.
 const LANGUAGES = [{ id: "en", label: "English" }] as const;
@@ -46,6 +56,7 @@ type Draft = {
   quiet_end: string;
   critical_opt_in: boolean;
   language_prefs: string[];
+  work_times: WorkTime[];
 };
 
 function draftOf(profile: Profile): Draft {
@@ -59,6 +70,7 @@ function draftOf(profile: Profile): Draft {
     quiet_end: profile.quiet_hours?.end ?? "07:00",
     critical_opt_in: profile.critical_opt_in,
     language_prefs: [...profile.language_prefs],
+    work_times: [...(profile.preferred_work_times ?? [])],
   };
 }
 
@@ -80,6 +92,9 @@ export function changesBetween(before: Draft, after: Draft): ProfileUpdate {
   if (after.critical_opt_in !== before.critical_opt_in) changes.critical_opt_in = after.critical_opt_in;
   if ([...after.language_prefs].sort().join() !== [...before.language_prefs].sort().join()) {
     changes.language_prefs = after.language_prefs;
+  }
+  if ([...after.work_times].sort().join() !== [...before.work_times].sort().join()) {
+    changes.preferred_work_times = after.work_times;
   }
   return changes;
 }
@@ -184,6 +199,7 @@ function ProfileFields({ profile, save }: { profile: Profile; save: ReturnType<t
           />
           No notifications during quiet hours
         </label>
+        <p className="-mt-1 pl-6 text-small text-muted-foreground">During these hours, items wait or go to your feed.</p>
         {draft.quiet ? (
           <div className="flex flex-wrap items-end gap-4">
             <div className="flex flex-col gap-2">
@@ -205,6 +221,28 @@ function ProfileFields({ profile, save }: { profile: Profile; save: ReturnType<t
           />
           Allow critical alerts during quiet hours
         </label>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2" aria-describedby="work-times-help">
+        <legend className="mb-1 text-sm font-medium">When you like to do focused work</legend>
+        <div className="flex flex-wrap gap-4">
+          {WORK_TIMES.map((w) => (
+            <label key={w.id} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={draft.work_times.includes(w.id)}
+                onChange={(e) =>
+                  set("work_times", e.target.checked ? [...draft.work_times, w.id] : draft.work_times.filter((t) => t !== w.id))
+                }
+              />
+              {w.label}
+            </label>
+          ))}
+        </div>
+        <p id="work-times-help" className="text-sm text-muted-foreground">
+          Plans use this until Autonoetic has observed when you usually work.
+        </p>
       </fieldset>
 
       <fieldset className="flex flex-col gap-2" aria-describedby="language-help">
