@@ -16,6 +16,8 @@ tests:
         values: "0 0 0 180x15"
       - series: 'autonoetic_dead_letters_total{event_type="chunks.created"}'
         values: "0 0 0 0 1 1 1 1 1 1"
+      - series: 'autonoetic_feedback_dead_letters_total{feedback_type="correct"}'
+        values: "0 0 0 0 0 1 1 1 1 1"
       - series: 'autonoetic_eval_regressions{world="DEV-01"}'
         values: "0 0 2"
     alert_rule_test:
@@ -40,6 +42,14 @@ tests:
         exp_alerts:
           - exp_labels: { severity: page }
             exp_annotations: { summary: "An event failed for the last time; its work was not done" }
+      - eval_time: 4m
+        alertname: FeedbackDeadLetters
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: FeedbackDeadLetters
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "A feedback event was dead-lettered: every attempt of its handler failed" }
       - eval_time: 1m
         alertname: EvaluationRegression
         exp_alerts: []
@@ -60,9 +70,14 @@ tests:
         values: "0+10x30"
       - series: 'autonoetic_answer_stage_seconds_bucket{stage="first_token",trigger="user",le="+Inf"}'
         values: "0+10x30"
+      - series: 'autonoetic_feedback_dead_letters_total{feedback_type="correct"}'
+        values: "0x30"
     alert_rule_test:
       - eval_time: 30m
         alertname: ApiServerErrors
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: FeedbackDeadLetters
         exp_alerts: []
       - eval_time: 30m
         alertname: OutboxBacklog

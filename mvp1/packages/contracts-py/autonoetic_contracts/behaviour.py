@@ -84,6 +84,10 @@ class ActivityType(StrEnum):
     APP_SUGGESTION_DISMISSED = "app.suggestion_dismissed"
     APP_SUGGESTION_SNOOZED = "app.suggestion_snoozed"
     APP_SUGGESTION_IGNORED = "app.suggestion_ignored"
+    # 1.10.0: the action outcomes of a suggestion the user reports (REQ-4.17-02).
+    APP_SUGGESTION_ACTED = "app.suggestion_acted"
+    APP_SUGGESTION_COMPLETED = "app.suggestion_completed"
+    APP_SUGGESTION_NOT_COMPLETED = "app.suggestion_not_completed"
     APP_NOTIFICATION_DELIVERED = "app.notification_delivered"
     APP_NOTIFICATION_OPENED = "app.notification_opened"
     APP_FORMAT_PREFERENCE_STATED = "app.format_preference_stated"

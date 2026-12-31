@@ -22,7 +22,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.9.0:task-changed-payload",
+  "$id": "urn:autonoetic:contracts:1.10.0:task-changed-payload",
   "additionalProperties": false,
   "description": "``task.changed``: a new version of a canonical task. A completion cancels pending\nnotifications about it (REQ-4.16-06).",
   "properties": {

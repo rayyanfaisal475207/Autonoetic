@@ -8,6 +8,8 @@ TC-4.17-02, TC-4.17-05).
   (snooze, not now) only the timing statistics, accept and reject only the acceptance
   statistics, and on a suggestion about a goal also that goal's plan-suggestion counts; none of
   them a fact, a need label or a weight.
+* R2 (REQ-4.17-02): ``save`` on a fact, ``ignore`` and the action outcomes (``acted``,
+  ``completed``, ``not_completed``) on a suggestion are in the table too.
 * **TC-4.17-05** for the new aggregates: the timing statistics and plan-suggestion counts are
   rebuilt nightly from the feedback events and compared with the live rows; a tampered,
   missing or orphaned row is logged and repaired. A change of the user's zone after the
@@ -59,6 +61,7 @@ SUBSYSTEMS: dict[str, tuple[str, ...]] = {
     "timing": ("timing_feedback_stats",),
     "plan": ("plan_suggestion_counts",),
     "suggestion": ("suggestions",),
+    "behaviour": ("activity_events",),
 }
 
 
@@ -225,6 +228,14 @@ CASES: list[Case] = [
     ("dismiss", World.plan, {"acceptance", "plan", "suggestion"}),
     ("snooze", World.plan, {"timing", "plan", "suggestion"}),
     ("not_now", lambda w: w.plan("milestone"), {"timing", "plan", "suggestion"}),
+    # R2: ignore and the action outcomes change the suggestion's engagement and write one
+    # behaviour input, nothing else (no status, statistics, plan count, label, fact or weight).
+    ("ignore", World.card, {"suggestion", "behaviour"}),
+    ("acted", World.card, {"suggestion", "behaviour"}),
+    ("completed", World.plan, {"suggestion", "behaviour"}),
+    ("not_completed", World.card, {"suggestion", "behaviour"}),
+    # "confirm or save": save is confirm's synonym on a fact.
+    ("save", lambda w: {"target_type": "fact", "target_id": w.facts[1]}, {"facts"}),
     ("delete", lambda w: {"target_type": "fact", "target_id": w.facts[1]}, {"facts"}),
 ]
 

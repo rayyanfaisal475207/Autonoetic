@@ -105,10 +105,11 @@ def test_correct_and_delete_apply_at_once_and_replay_idempotently(
         " ORDER BY created_at",
         u=tenant.user_id,
     )
-    assert rows == [("correct", "applied"), ("delete", "applied")]
+    # The stale correction was stored too, as rejected with its reason (REQ-4.17-04).
+    assert rows == [("correct", "rejected"), ("correct", "applied"), ("delete", "applied")]
 
 
-def test_answer_and_citation_feedback_is_stored_for_later_handlers(
+def test_answer_and_citation_feedback_is_stored_and_checked(
     pipe: Pipeline, tenant: Tenant, script: Script, answers: Answers, chat: TestClient
 ) -> None:
     script.on("CS-401 Machine Learning", outline_draft())
@@ -123,7 +124,7 @@ def test_answer_and_citation_feedback_is_stored_for_later_handlers(
     useful = feedback(
         chat, "k-useful", target_type="message", target_id=answer["id"], feedback_type="relevant"
     )
-    assert useful.json()["handler_status"] == "pending"
+    assert useful.json()["handler_status"] == "applied"  # stored only: storing is its effect
     chip = feedback(
         chat,
         "k-chip",

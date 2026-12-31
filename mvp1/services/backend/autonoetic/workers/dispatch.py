@@ -336,6 +336,30 @@ def _project_graph(deps: WorkerDeps, event: EventEnvelope) -> None:
     drain_user(deps.engine, deps.graph, user_id=event.user_id, now=deps.clock.now())
 
 
+class FeedbackHandlerFailedError(Exception):
+    """A feedback event's handler failed and it is still pending: delivered again with backoff
+    (the task's retries) until it is applied, rejected or dead-lettered."""
+
+
+def _feedback(deps: WorkerDeps, event: EventEnvelope) -> None:
+    """``feedback.accepted`` (REQ-4.17-07): one attempt at the event's typed handler, outside
+    the event's own transaction. An event already applied, rejected or dead is left as it is.
+    Still pending after a failed attempt raises, so the delivery is retried with backoff; the
+    event counts its own attempts and is dead-lettered after its last, which ends the retries."""
+    from autonoetic.feedback.handlers import HandlerContext, MissingFeedbackError, attempt
+
+    feedback_id = event.payload.get("feedback_id")
+    if not isinstance(feedback_id, str):
+        return
+    ctx = HandlerContext(embedder=deps.embedder, timing_engine=deps.timing_engine)
+    try:
+        done = attempt(deps.engine, event.user_id, UUID(feedback_id), ctx, deps.clock.now())
+    except MissingFeedbackError:
+        return  # deleted with its conversation: nothing left to apply
+    if done.status == "pending":
+        raise FeedbackHandlerFailedError(feedback_id)
+
+
 CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     EventType.SOURCE_ITEM_CHANGED: [("parser", _parse)],
     EventType.CHUNKS_CREATED: [("chroma_projector", _project)],
@@ -346,6 +370,7 @@ CONSUMERS: dict[EventType, list[tuple[str, Consumer]]] = {
     ],
     EventType.DELETION_REQUESTED: [("deletion_coordinator", _delete)],
     EventType.SOURCE_CONNECTION_CHANGED: [("calendar_connector", _calendar)],
+    EventType.FEEDBACK_ACCEPTED: [("feedback_handler", _feedback)],
 }
 
 

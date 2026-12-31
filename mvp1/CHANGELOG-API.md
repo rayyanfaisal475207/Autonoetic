@@ -2,6 +2,28 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2027-01-01 — MVP 1–3 completion R2 Feedback pipeline (REQ-4.17-02, REQ-4.17-04, REQ-4.17-07)
+
+Feedback is stored first and applied by a typed handler afterwards. `FeedbackOut.handler_status` is one of `pending`, `applied`, `rejected` and `dead`. Before, it was `applied` or `pending`, and `pending` meant "stored only".
+
+- `POST /feedback` makes the first attempt at once. Applied answers 200, as before. If the handler fails, the event stays `pending` and the answer is **202**; the worker retries it 5 times with backoff, and after that it is `dead` (nothing changed). The client polls `GET /feedback/{feedback_id}` while it is pending.
+- Invalid feedback is **stored as `rejected`** with `reason` (new on `FeedbackOut`): `type_not_allowed`, `citation_ref_mismatch`, `value_required`, `target_not_found`, `target_closed`, `target_changed`, `target_deleted` or `nothing_to_confirm`. The status codes and details are as before (422, 404, 409, 412). A repeat of the same Idempotency-Key answers the stored rejection again.
+- A target owned by another user answers 404 "no such fact" (or "suggestion", "answer"), the same as a missing one, and writes the security audit event `feedback.foreign_target`.
+- New feedback types:
+  - `save` on a fact: the same as `confirm`.
+  - `ignore`, `acted`, `completed` and `not_completed` on a suggestion. Each sets the suggestion's engagement and records one behaviour input (`app.suggestion_*`). They change nothing else until MVP 4 actions exist.
+- Whole-answer relevance (`relevant` and `not_relevant` on a message) is `applied` once stored. Before, it was `pending`.
+- Undo of a rating that isn't `applied` is 409 "this rating was not saved, so there is nothing to undo".
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /feedback/{feedback_id}` | The caller's feedback event as `FeedbackOut`, with its `handler_status` and `reason`. 404 if it isn't the caller's. |
+| `POST /feedback/{feedback_id}/retry` | Retries a `dead` event, the user's "Try again". This starts a new round, applied at once (200) or `pending` again (202). Any other status is 409. Needs an Idempotency-Key. |
+
+The new event `feedback.accepted` (contracts 1.10.0) queues a pending event for the worker. The dead-letter counter `autonoetic_feedback_dead_letters_total` pages through the `FeedbackDeadLetters` alert.
+
 ## 2026-12-31 — MVP 3 Snooze by need type, citations on need cards, recurring events (REQ-4.15-01; fix)
 
 `POST /snoozes` with `scope: need_type` now accepts any of the nine need types of Need Detector v1 (`deadline_changed`, `deadline_at_risk`, `commitment_due`, `meeting_prep_due`, `contradiction_detected`, `goal_stalled`, `missing_milestone`, `schedule_conflict`, `catchup_due`) and `goal_checkin`. Before, only the three Need Detector v0 rules and `goal_checkin` were accepted, so a v1 card's type couldn't be snoozed. Anything else is still 422 "unknown need type". The field is still a string; no schema change.

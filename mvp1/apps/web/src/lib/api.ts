@@ -130,6 +130,7 @@ export function isConsentRequired(error: unknown): boolean {
 
 /** A short, user-facing sentence for any error a panel shows. */
 export function describeError(error: unknown): string {
+  if (error instanceof FeedbackNotSavedError) return error.message;
   if (error instanceof NetworkError) return "Can't reach Autonoetic. Check your connection and try again.";
   if (error instanceof ApiError) {
     switch (error.code) {
@@ -155,9 +156,64 @@ export function isUnauthenticated(error: unknown): boolean {
 
 export { ApiError, NetworkError, csrfHeaders, toApiError, unwrap };
 
-/** Typed feedback (`POST /feedback`); the client adds the Idempotency-Key. */
-export async function sendFeedback(body: FeedbackIn) {
-  return unwrap(api().POST("/api/v1/feedback", { body }));
+/**
+ * Feedback that was stored but not saved (REQ-4.17-07): every attempt of its handler failed
+ * (`dead`), or it is still being retried after the wait. Nothing changed. Sending the same
+ * feedback again retries this event rather than storing another.
+ */
+export class FeedbackNotSavedError extends Error {
+  constructor(readonly feedbackId: string) {
+    super("Your feedback couldn't be saved. Try again.");
+    this.name = "FeedbackNotSavedError";
+  }
+}
+
+/** How long to wait between looks at a `pending` event: about 15 s in all. */
+export const FEEDBACK_POLL_MS = [500, 1000, 2000, 4000, 8000];
+
+const unsaved = new Map<string, string>(); // the feedback, as sent -> its unsaved event's ID
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function settle(out: FeedbackOut, key: string, pollMs: readonly number[]): Promise<FeedbackOut> {
+  let current = out;
+  for (const wait of pollMs) {
+    if (current.handler_status !== "pending") break;
+    await sleep(wait);
+    current = await unwrap(
+      api().GET("/api/v1/feedback/{feedback_id}", { params: { path: { feedback_id: current.id } } }),
+    );
+  }
+  if (current.handler_status === "applied") {
+    unsaved.delete(key);
+    return current;
+  }
+  unsaved.set(key, current.id);
+  throw new FeedbackNotSavedError(current.id);
+}
+
+/**
+ * Typed feedback (`POST /feedback`); the client adds the Idempotency-Key. While the event is
+ * `pending` the caller's mutation stays pending ("Saving…"): this polls `GET /feedback/{id}`
+ * until it is applied, or throws {@link FeedbackNotSavedError} (shown as an error; trying
+ * again sends `POST /feedback/{id}/retry` for a dead event). A refusal is an `ApiError`.
+ */
+export async function sendFeedback(body: FeedbackIn, pollMs: readonly number[] = FEEDBACK_POLL_MS) {
+  const key = JSON.stringify(body);
+  const earlier = unsaved.get(key);
+  if (earlier) {
+    const now = await unwrap(
+      api().GET("/api/v1/feedback/{feedback_id}", { params: { path: { feedback_id: earlier } } }),
+    );
+    const again =
+      now.handler_status === "dead"
+        ? await unwrap(
+            api().POST("/api/v1/feedback/{feedback_id}/retry", { params: { path: { feedback_id: earlier } } }),
+          )
+        : now;
+    return settle(again, key, pollMs);
+  }
+  return settle(await unwrap(api().POST("/api/v1/feedback", { body })), key, pollMs);
 }
 
 /** Undo a relevance or convincing rating within ten minutes of giving it (MVP2 10). */

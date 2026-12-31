@@ -2,6 +2,18 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.10.0 — 2027-01-01 (MVP 1–3 completion, R2) — minor, additive
+
+- `feedback` (new):
+  - `FeedbackTargetType` and `FeedbackType`, with the new types `save`, `ignore`, `acted`, `completed` and `not_completed` (REQ-4.17-02).
+  - `FeedbackHandlerStatus`: `pending`, `applied`, `rejected` and `dead`.
+  - `FEEDBACK_STATUS_MOVES`: pending → applied, rejected or dead; dead → pending, which is the user's retry; applied and rejected are final.
+  - `FeedbackRejectReason` (REQ-4.17-04).
+  - `FEEDBACK_HANDLER_RETRIES = 5` (REQ-4.17-07).
+- `events`: the typed payload `FeedbackAcceptedPayload` for `feedback.accepted`, which has been reserved since 1.0.0 and was never produced until now. It holds IDs, enums and the round only, never the value or the note. The envelope stays at schema version 1.1, and every existing envelope validates unchanged (N/N−1).
+- `behaviour.ActivityType`: `app.suggestion_acted`, `app.suggestion_completed` and `app.suggestion_not_completed`. These are the behaviour inputs of the action outcomes.
+- `schema_export`: the new `feedback-accepted-payload` schema.
+
 ## 1.9.0 — 2026-12-31 (MVP 3, M3-04) — minor, additive
 
 - `connectors.ItemKind.RELEASE` (`release`): a GitHub release, beside the `issue`, `pull_request` and `commit` kinds reserved since 1.0.0 (REQ-4.6-05). Every existing envelope validates unchanged.

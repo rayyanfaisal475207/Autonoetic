@@ -427,6 +427,7 @@ def confirm_fact(
                 handler_status="applied",
                 response={"result": result},
                 created_at=now,
+                handled_at=now,
             )
         )
         out = _fact_out(session, fact, include_history=True, now=now)

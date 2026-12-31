@@ -284,6 +284,9 @@
           "app.suggestion_dismissed",
           "app.suggestion_snoozed",
           "app.suggestion_ignored",
+          "app.suggestion_acted",
+          "app.suggestion_completed",
+          "app.suggestion_not_completed",
           "app.notification_delivered",
           "app.notification_opened",
           "app.format_preference_stated",
@@ -6007,6 +6010,7 @@
             "enum": [
               "correct",
               "confirm",
+              "save",
               "delete",
               "relevant",
               "not_relevant",
@@ -6017,7 +6021,11 @@
               "reject",
               "snooze",
               "not_now",
-              "dismiss"
+              "dismiss",
+              "ignore",
+              "acted",
+              "completed",
+              "not_completed"
             ],
             "title": "Feedback Type",
             "type": "string"
@@ -6109,8 +6117,10 @@
           },
           "handler_status": {
             "enum": [
+              "pending",
               "applied",
-              "pending"
+              "rejected",
+              "dead"
             ],
             "title": "Handler Status",
             "type": "string"
@@ -6119,6 +6129,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "replayed": {
             "default": false,
@@ -18819,6 +18840,7 @@
     },
     "/api/v1/feedback": {
       "post": {
+        "description": "Store one typed feedback event, then apply its handler (REQ-4.17-01, -04, -07). 200 when\napplied; 202 when stored but not applied yet (``pending``: retried in the background, poll\n``GET /feedback/{id}``); a refusal is stored as rejected and answered with its problem.",
         "operationId": "give_feedback_api_v1_feedback_post",
         "parameters": [
           {
@@ -18859,6 +18881,16 @@
             },
             "description": "Successful Response"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Stored; its handler is retrying"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -18890,6 +18922,98 @@
           }
         },
         "summary": "Read Trust"
+      }
+    },
+    "/api/v1/feedback/{feedback_id}": {
+      "get": {
+        "description": "One of the caller's feedback events as it stands: the web app polls a ``pending`` one\nuntil it is applied, or dead (REQ-4.17-07: saving, then an error with retry).",
+        "operationId": "read_feedback_api_v1_feedback__feedback_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedback_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feedback Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Feedback"
+      }
+    },
+    "/api/v1/feedback/{feedback_id}/retry": {
+      "post": {
+        "description": "Retry a dead-lettered feedback event (REQ-4.17-07): pending again with a new round of\nattempts, the first made now. 409 for an event that isn't dead.",
+        "operationId": "retry_feedback_api_v1_feedback__feedback_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedback_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feedback Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Queued again; still retrying"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Feedback"
       }
     },
     "/api/v1/feedback/{feedback_id}/undo": {

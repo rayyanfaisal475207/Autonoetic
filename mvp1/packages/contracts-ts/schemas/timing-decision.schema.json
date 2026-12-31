@@ -43,7 +43,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.9.0:timing-decision",
+  "$id": "urn:autonoetic:contracts:1.10.0:timing-decision",
   "additionalProperties": false,
   "description": "``TimingDecision`` v1 (``timing_decisions``).\n\nThe receptiveness adjustment is MVP 4 (REQ-4.15-09); its hook is\n``receptiveness_applied``, false until then.",
   "properties": {
