@@ -149,7 +149,7 @@ SCHEDULER_DUE_LAG = Gauge(
 )
 WEBHOOK_DELIVERIES = Counter(
     "autonoetic_webhook_deliveries",
-    "Push deliveries by webhook (google or pubsub) and outcome (sync_requested, accepted,"
+    "Push deliveries by webhook (google, pubsub or github) and outcome (sync_requested, accepted,"
     " duplicate, unknown, rejected, invalid, disabled).",
     ["webhook", "outcome"],
 )

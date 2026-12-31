@@ -1,0 +1,41 @@
+[
+  {
+    "id": 9100001,
+    "tag_name": "v1.4.0",
+    "name": "Sign-in fixes",
+    "body": "Addresses with + now sign in.",
+    "draft": false,
+    "prerelease": false,
+    "author": {
+      "login": "omar-dev",
+      "id": 5200002,
+      "type": "User"
+    },
+    "created_at": "2026-01-09T11:00:00Z",
+    "published_at": "2026-01-09T11:30:00Z",
+    "html_url": "https://github.com/acme-labs/web-portal/releases/tag/v1.4.0",
+    "assets": [
+      {
+        "id": 1,
+        "name": "portal.zip",
+        "browser_download_url": "https://github.com/acme-labs/web-portal/releases/download/v1.4.0/portal.zip"
+      }
+    ]
+  },
+  {
+    "id": 9100002,
+    "tag_name": "v1.5.0",
+    "name": "Next",
+    "body": "Draft notes.",
+    "draft": true,
+    "prerelease": false,
+    "author": {
+      "login": "omar-dev",
+      "id": 5200002,
+      "type": "User"
+    },
+    "created_at": "2026-01-10T11:00:00Z",
+    "published_at": null,
+    "html_url": "https://github.com/acme-labs/web-portal/releases/tag/untagged-1"
+  }
+]

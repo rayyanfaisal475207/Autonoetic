@@ -234,9 +234,10 @@ def evaluate(
             "system": product_run.system,
             "upstream": (
                 "gold need, band and gate; product generator and ranker (suggestions-v1),"
-                " Timing Engine (timing-v1), planning engine (planning-v1) and drift rules"
-                " (drift-v1: check-ins, conflicts and the goal_stalled and goal-pair"
-                " schedule_conflict needs, from the world's goals and activity)"
+                " Timing Engine (timing-v1), notification policy (notifications-v1),"
+                " planning engine (planning-v1) and drift rules (drift-v1: check-ins,"
+                " conflicts and the goal_stalled and goal-pair schedule_conflict needs, from"
+                " the world's goals and activity)"
             ),
             "measures": _product_measures(product_scores, available),
             "invariants": product_safety,

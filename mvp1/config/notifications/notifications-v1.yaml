@@ -1,0 +1,55 @@
+# Notification service v1 (MVP3 M3-13; REQ-4.16-02, -03, -04, -06, -07, -08; PERF-05; SAFE-09).
+#
+# The mode budgets are the SRS's (REQ-4.16-02, marked P there), so they are PROPOSED values of
+# the SRS: calibrated on the validation worlds (E20) and frozen at the Configuration Freeze. The
+# values the SRS does not give are PROPOSED here and need the team's approval. Each delivery
+# records the content-addressed version of this file (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/notifications/config.py).
+#
+# modes (REQ-4.16-02, P):
+#   interruptions_per_day  deliveries that interrupt the user (a `deliver_now` timing decision,
+#                          or a `schedule_at` one at its slot), per local day. Balanced 3, High 5;
+#                          Off and Minimal never interrupt. The Timing Engine reads the same
+#                          numbers from config/proactive/timing-v1.yaml; a unit test keeps the
+#                          two files equal.
+#   insights_per_day       new insight-feed items per day (rolling 24 hours, as MVP 1's
+#                          ten-a-day rule): Balanced 10, Minimal 5, High 15. An item past it is
+#                          not delivered (the BUDGET gate).
+#   min_score              the intervention score a candidate needs at all. Minimal: in-app only
+#                          with P ≥ 0.65; the other modes rely on the delivery bands
+#                          (REQ-4.15-08, below 0.50 silent).
+# same_topic_h             at most one interruption per topic in this many hours, unless the
+#                          state materially changes (a new state hash): REQ-4.16-02, 24 h (P).
+# schedule (REQ-4.16-04, OTH-08):
+#   claim_interval_s       the scheduler claims due deliveries this often: 60 s (SRS). Here it
+#                          is only read to report the delivery lag; config/scheduling owns it.
+#   fallback_sweep_s       the per-user `notification_delivery` job runs at least this often,
+#                          even when no item is pending: PROPOSED, 3600 (the job is pulled
+#                          forward to each pending item's time, so the sweep is a safety net).
+#   overdue_after_s        the hourly reconciliation pulls the delivery job forward when a
+#                          pending item is overdue by this much: PROPOSED, 300.
+#   max_attempts           a pending item whose delivery failed this many times is `failed`:
+#                          PROPOSED, 5 (as the scheduler's runs).
+# receipts (REQ-4.16-07):
+#   unknown_after_h        a `sent` notification with no `delivered` receipt becomes `unknown`
+#                          at the hourly reconciliation after this long: 24 h (SRS).
+#   archive_after_d        feed items older than this are archived: 14 days (SRS).
+# latency (PERF-05, P): what TC-PERF-05 checks, from the qualifying trigger to the feed.
+#   normal_s 300 (5 minutes), critical_s 60 (1 minute) where connector and settings permit.
+{
+  "config_version": "notifications-v1",
+  "modes": {
+    "off": {"interruptions_per_day": 0, "insights_per_day": 0, "min_score": 1.0},
+    "minimal": {"interruptions_per_day": 0, "insights_per_day": 5, "min_score": 0.65},
+    "balanced": {"interruptions_per_day": 3, "insights_per_day": 10, "min_score": 0.0},
+    "high": {"interruptions_per_day": 5, "insights_per_day": 15, "min_score": 0.0}
+  },
+  "same_topic_h": 24,
+  "schedule": {
+    "claim_interval_s": 60, "fallback_sweep_s": 3600, "overdue_after_s": 300, "max_attempts": 5
+  },
+  "receipts": {"unknown_after_h": 24, "archive_after_d": 14},
+  "latency": {"normal_s": 300, "critical_s": 60}
+}

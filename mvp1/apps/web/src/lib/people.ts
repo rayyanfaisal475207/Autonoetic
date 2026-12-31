@@ -46,6 +46,7 @@ const DECISION_TEXT: Record<string, string> = {
   USER_MERGE: "you merged them",
   USER_UNMERGE: "you separated them",
   EMAIL_EXACT: "the same email address",
+  GITHUB_LOGIN_EXACT: "the same GitHub login",
 };
 
 export function historyText(entry: PersonDetail["history"][number]): string {

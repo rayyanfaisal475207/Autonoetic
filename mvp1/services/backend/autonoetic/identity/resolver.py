@@ -8,6 +8,9 @@ lock (``identity.lock``) until it ends, so two workers never create the same new
    of one document naming "Ali Khan" are one mention).
 2. **The user** — "I"/"me" in the user's notes, the user's name as extraction found it, or one
    of the user's addresses: the ``is_self`` entity (REQ-4.8-04).
+2a. **The same GitHub login** (MVP3 M3-04) — a login already known links to the entity that
+   holds it (``GITHUB_LOGIN_EXACT``): one login is one GitHub account. A login is never scored
+   against names, so a login alone never joins a person known only by name or address.
 3. **The same address** — an exact address already known links to the entity that holds it
    (``link``, ``EMAIL_EXACT``), when the source's policy row allows it; the same shared
    mailbox address links to that mailbox (``ROLE_MAILBOX_SAME_ADDRESS``), never to a person.
@@ -83,6 +86,8 @@ def _hashes(mention: Mention) -> list[tuple[str, str]]:
         found.append(("email", alias_hash("email", mention.email)))
     if mention.name_key:
         found.append(("name", alias_hash("name", mention.name_key)))
+    if mention.login:
+        found.append(("github_login", alias_hash("github_login", mention.login)))
     return found
 
 
@@ -125,6 +130,8 @@ def add_aliases(
         values.append(("name", mention.name, mention.name_key))
     if mention.email:
         values.append(("email", mention.email, mention.email))
+    if mention.login:
+        values.append(("github_login", mention.login, mention.login))
     new = []
     for alias_type, display, normalized in values:
         digest = alias_hash(alias_type, normalized)
@@ -227,14 +234,33 @@ def _by_address(session: Session, mention: Mention) -> UUID | None:
     return None
 
 
+def _by_login(session: Session, mention: Mention) -> UUID | None:
+    """The entity (not following redirects) that holds the mention's GitHub login."""
+    if not mention.login:
+        return None
+    found = session.scalar(
+        select(EntityAlias.entity_id)
+        .join(Entity, Entity.id == EntityAlias.entity_id)
+        .where(
+            EntityAlias.alias_type == "github_login",
+            EntityAlias.value_hash == alias_hash("github_login", mention.login),
+            Entity.status != "deleted",
+            Entity.entity_type == mention.entity_type,
+        )
+        .order_by(EntityAlias.created_at)
+        .limit(1)
+    )
+    return UUID(str(found)) if found is not None else None
+
+
 def _new_entity(session: Session, user_id: UUID, mention: Mention, now: datetime) -> Entity:
-    display = mention.name or mention.email or "Unknown person"
+    display = mention.name or mention.email or mention.login or "Unknown person"
     entity = Entity(
         id=uuid7(now),
         user_id=user_id,
         entity_type=mention.entity_type,
         display_name=display[:300],
-        name_key=mention.name_key or (mention.email or "unknown")[:300],
+        name_key=mention.name_key or (mention.email or mention.login or "unknown")[:300],
         email_key=mention.email,
         is_self=False,
         status="active",
@@ -496,6 +522,14 @@ def resolve_mention(
         mine = frozenset({mention.email}) if mention.email else frozenset()
         add_aliases(session, user_id, me.id, mention, now, verified_emails=mine)
         return Resolution(me.id, "IS_SELF")
+
+    login_holder = _by_login(session, mention)
+    if login_holder is not None:
+        new = add_aliases(session, user_id, login_holder, mention, now)
+        if new:
+            decide(session, user_id, "link", [login_holder], "GITHUB_LOGIN_EXACT", now,
+                   policy_version=policy.version)  # fmt: skip
+        return Resolution(login_holder, "GITHUB_LOGIN_EXACT")
 
     _, rule = policy.rule_for(mention.source_type)
     holder = _by_address(session, mention)

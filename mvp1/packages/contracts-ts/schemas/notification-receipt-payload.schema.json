@@ -34,7 +34,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:notification-receipt-payload",
+  "$id": "urn:autonoetic:contracts:1.9.0:notification-receipt-payload",
   "additionalProperties": false,
   "description": "``notification.receipt``: a delivery receipt was recorded (REQ-4.16-07).",
   "properties": {

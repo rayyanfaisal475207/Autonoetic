@@ -522,6 +522,8 @@ class IdentityObservation(Base):
     # Email only (migration 0026): the exact header, and a shared or automated mailbox.
     header: Mapped[str | None] = mapped_column(Text, default=None)  # from|sender|reply_to|to|cc
     role_account: Mapped[bool] = mapped_column(Boolean, default=False)
+    # GitHub only (migration 0051): the author's or assignee's login (REQ-4.8-01, -02).
+    github_login: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class DriveFile(Base):
@@ -1295,7 +1297,10 @@ class SuggestionCandidate(Base):
     candidate_type: Mapped[str | None] = mapped_column(Text, default=None)
     fields: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     action_affordance: Mapped[str | None] = mapped_column(Text, default=None)
-    action_target: Mapped[dict[str, Any] | None] = mapped_column(JSONB, default=None)
+    # SQL NULL, not JSON null, for no target: the v1 check allows only that with affordance none.
+    action_target: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), default=None
+    )
     rank: Mapped[int | None] = mapped_column(Integer, default=None)
     runner_up_of: Mapped[UUID | None] = mapped_column(default=None)
     losing_factors: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
@@ -1358,6 +1363,43 @@ class Notification(Base):
     created_at: Mapped[datetime]
     read_at: Mapped[datetime | None] = mapped_column(default=None)
     withdrawn_at: Mapped[datetime | None] = mapped_column(default=None)
+    # MVP3 M3-13 (migration 0050): delivered as an interruption or a quiet feed item; the time
+    # its ID was derived from; when its client first received it; archived after 14 days.
+    interrupt: Mapped[bool] = mapped_column(default=False)
+    scheduled_for: Mapped[datetime | None] = mapped_column(default=None)
+    delivered_at: Mapped[datetime | None] = mapped_column(default=None)
+    archived_at: Mapped[datetime | None] = mapped_column(default=None)
+    reason_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+
+
+class ScheduledNotification(Base):
+    """A durable scheduled delivery (migration 0050; REQ-4.16-04, -08; ``NotificationSchedule``)."""
+
+    __tablename__ = "scheduled_notifications"
+
+    notification_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    suggestion_id: Mapped[UUID]
+    timing_decision_id: Mapped[UUID]
+    channel: Mapped[str] = mapped_column(Text)
+    scheduled_for: Mapped[datetime]
+    status: Mapped[str] = mapped_column(Text)
+    cancel_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    failed_gate: Mapped[str | None] = mapped_column(Text, default=None)
+    topic_key: Mapped[str] = mapped_column(Text)
+    need_type: Mapped[str] = mapped_column(Text)
+    state_hash: Mapped[str] = mapped_column(Text)
+    interrupt: Mapped[bool]
+    critical: Mapped[bool] = mapped_column(default=False)
+    latest_useful_at: Mapped[datetime | None] = mapped_column(default=None)
+    subject_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+    config_version: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    sent_at: Mapped[datetime | None] = mapped_column(default=None)
+    cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class DeliveryReceipt(Base):
@@ -1933,3 +1975,85 @@ class PlanTriggerRow(Base):
     requested_at: Mapped[datetime]
     consumed_at: Mapped[datetime | None] = mapped_column(default=None)
     plan_id: Mapped[UUID | None] = mapped_column(default=None)
+
+
+# --- GitHub App read (migration 0051, MVP3 M3-04) ----------------------------------------------
+
+
+class GitHubInstallation(Base):
+    """A GitHub App installation the user connected; no token is ever stored (REQ-4.6-05)."""
+
+    __tablename__ = "github_installations"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    account_id: Mapped[UUID]
+    installation_id: Mapped[int] = mapped_column(BigInteger)
+    account_login: Mapped[str] = mapped_column(Text)
+    account_type: Mapped[str] = mapped_column(Text)
+    repository_selection: Mapped[str] = mapped_column(Text)
+    permissions: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    suspended: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class GitHubRepoCandidate(Base):
+    """A repository the installation covers, as last listed."""
+
+    __tablename__ = "github_repo_candidates"
+
+    installation_row_id: Mapped[UUID] = mapped_column(primary_key=True)
+    repository_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[UUID]
+    full_name: Mapped[str] = mapped_column(Text)
+    private: Mapped[bool] = mapped_column(Boolean, default=True)
+    in_installation: Mapped[bool] = mapped_column(Boolean, default=True)
+    listed_at: Mapped[datetime]
+
+
+class GitHubItemRow(Base):
+    """An issue, pull request, commit or release: titles, bodies, states, commit messages and
+    times only, never a diff or code (migration 0051; REQ-4.6-05)."""
+
+    __tablename__ = "github_items"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
+    source_id: Mapped[UUID]
+    source_item_id: Mapped[UUID]
+    kind: Mapped[str] = mapped_column(Text)
+    item_key: Mapped[str] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(Text, default=None)
+    body: Mapped[str | None] = mapped_column(Text, default=None)
+    message: Mapped[str | None] = mapped_column(Text, default=None)
+    state: Mapped[str] = mapped_column(Text)
+    state_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    draft: Mapped[bool] = mapped_column(Boolean, default=False)
+    prerelease: Mapped[bool] = mapped_column(Boolean, default=False)
+    author_login: Mapped[str | None] = mapped_column(Text, default=None)
+    assignee_logins: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    provider_created_at: Mapped[datetime | None] = mapped_column(default=None)
+    provider_updated_at: Mapped[datetime | None] = mapped_column(default=None)
+    closed_at: Mapped[datetime | None] = mapped_column(default=None)
+    merged_at: Mapped[datetime | None] = mapped_column(default=None)
+    committed_at: Mapped[datetime | None] = mapped_column(default=None)
+    published_at: Mapped[datetime | None] = mapped_column(default=None)
+    html_url: Mapped[str | None] = mapped_column(Text, default=None)
+    content_hash: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime]
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class GitHubDelivery(Base):
+    """A webhook delivery already handled (``X-GitHub-Delivery``), per installation."""
+
+    __tablename__ = "github_deliveries"
+
+    installation_row_id: Mapped[UUID] = mapped_column(primary_key=True)
+    delivery_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[UUID]
+    event: Mapped[str] = mapped_column(Text)
+    received_at: Mapped[datetime]
