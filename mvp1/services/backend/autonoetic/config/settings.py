@@ -395,8 +395,12 @@ class Settings(BaseSettings):
     brief_prompt_version: Literal["meeting-brief-v1", "1", "2"] = "2"
     brief_judge_prompt_version: Literal["1", "2"] = "1"
 
-    # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
-    # machine and nothing costs money.
+    # Model gateway (F5; MVP3 R1). Routes come from the model registry
+    # (config/models/registry.yaml, AUTONOETIC_MODEL_REGISTRY) for this profile: "stub" (the
+    # default: every route on the deterministic stub, nothing leaves the machine, nothing costs
+    # money) or "local" (the recorded champions and fallbacks on the evaluation PC's Ollama).
+    # AUTONOETIC_LLM_ROUTES overrides a route's champion; the route keeps its fallback.
+    llm_profile: str = Field(default="stub", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
     llm_routes: dict[str, LlmRouteSetting] = Field(default_factory=dict)
     # An Ollama server on our own machines, native API (adapter "ollama"): the server root,
     # e.g. http://localhost:11434 or the evaluation PC's tunnel address.
@@ -550,6 +554,24 @@ class Settings(BaseSettings):
         if self.cookie_secure is not None:
             return self.cookie_secure
         return self.environment not in ("local", "test")
+
+    def secret_values(self) -> list[str]:
+        """Every secret setting's value (8 characters or more), for the model gateway's check
+        that no secret reaches a prompt (REQ-4.22-07, TC-4.22-03)."""
+        from urllib.parse import unquote, urlsplit
+
+        values = []
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if isinstance(value, SecretStr):
+                values.append(value.get_secret_value().strip())
+            elif isinstance(value, str) and name.endswith("_url") and "@" in value:
+                password = urlsplit(value).password  # a database or broker URL's password
+                if password:
+                    values.append(unquote(password))
+            elif name == "google_picker_api_key" and isinstance(value, str):
+                values.append(value.strip())
+        return sorted({v for v in values if len(v) >= 8})
 
     def login_role_passwords(self) -> "dict[LoginRole, str]":
         from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, RELAY_LOGIN, SYNC_LOGIN

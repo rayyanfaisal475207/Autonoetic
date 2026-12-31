@@ -60,6 +60,13 @@ jobs:
       # repository wording is neutral and time-bounded; a forbidden label fails the build.
       - name: Behaviour template lint
         run: uv run python -m autonoetic.behaviour.template_lint
+      # MVP3 R1 (REQ-4.22-14): prompt files match their manifest, and no prompt version on
+      # main sends different wording now (a wording change is a new version).
+      - name: Prompt versions
+        run: |
+          base="$RUNNER_TEMP/prompts-main.json"
+          if git fetch --depth=1 origin main && git show FETCH_HEAD:mvp1/prompts/manifest.json > "$base" 2>/dev/null; then :; else : > "$base"; fi
+          (cd services/backend && uv run python -m autonoetic.llm_gateway.prompt_catalog check --base "$base")
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)

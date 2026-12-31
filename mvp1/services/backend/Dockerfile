@@ -26,6 +26,9 @@ COPY config/identity config/identity
 COPY config/authority config/authority
 COPY config/scheduling config/scheduling
 COPY config/proactive config/proactive
+# The model registry and the versioned prompt files (MVP3 R1: REQ-4.22-02, REQ-4.22-14).
+COPY config/models config/models
+COPY prompts prompts
 RUN uv sync --frozen --no-dev --package autonoetic-backend --no-editable
 
 FROM python:3.12-slim
@@ -37,10 +40,13 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 RUN useradd --create-home --uid 10001 app && mkdir -p /data/objects && chown app:app /data/objects
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /app/config /app/config
+COPY --from=build /app/prompts /app/prompts
 ENV AUTONOETIC_IDENTITY_POLICY=/app/config/identity/policy-v1.yaml
 ENV AUTONOETIC_AUTHORITY_MAP=/app/config/authority/map-v1.yaml
 ENV AUTONOETIC_SCHEDULING_CONFIG=/app/config/scheduling/schedules-v1.yaml
 ENV AUTONOETIC_NEEDS_CONFIG=/app/config/proactive/needs-v1.yaml
+ENV AUTONOETIC_MODEL_REGISTRY=/app/config/models/registry.yaml
+ENV AUTONOETIC_PROMPTS_DIR=/app/prompts
 WORKDIR /app
 USER app
 

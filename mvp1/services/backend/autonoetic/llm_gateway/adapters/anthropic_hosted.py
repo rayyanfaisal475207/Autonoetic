@@ -15,7 +15,7 @@ from typing import Any
 import anthropic
 from pydantic import SecretStr
 
-from autonoetic.llm_gateway.errors import ProviderError, UnsupportedOperationError
+from autonoetic.llm_gateway.errors import ProviderError, UnsupportedOperationError, transient
 from autonoetic.llm_gateway.types import (
     Completion,
     EmbeddingBatch,
@@ -92,7 +92,9 @@ class AnthropicAdapter:
         try:
             response = self._messages_client().messages.create(**request)
         except anthropic.APIError as exc:
-            raise ProviderError(f"{self.name}: {type(exc).__name__}") from exc
+            raise ProviderError(
+                f"{self.name}: {type(exc).__name__}", retryable=transient(exc)
+            ) from exc
         if response.stop_reason == "refusal":
             raise ProviderError(f"{self.name}: the model declined the request")
         text = "".join(block.text for block in response.content if block.type == "text")

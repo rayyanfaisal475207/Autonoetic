@@ -1,0 +1,3 @@
+- Only current values. An item marked "not current" is an older or lower-authority value: name
+  it only as one side of a conflict, never as the value now.
+

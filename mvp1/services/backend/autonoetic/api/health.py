@@ -7,6 +7,8 @@
   :mod:`autonoetic.scheduling.status`). ``unavailable`` with 503 when the database is down,
   since nothing can be served; ``degraded`` with 200 when Redis is down or the scheduler is
   stale or lagging, since requests are still served and the jobs wait in PostgreSQL.
+  ``model`` (MVP3 R1, REQ-4.22-05): ``degraded`` while a model route target's circuit is open
+  or half-open; answers then come from the fallback chain (fallback, template or abstention).
 
 Both sit at the root, like ``/metrics``: not under ``/api``, so the web app's proxy never
 forwards them, and not in the OpenAPI description. They carry no user data: the scheduler's
@@ -21,6 +23,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
 from autonoetic import __version__
+from autonoetic.llm_gateway.breaker import model_health
 from autonoetic.scheduling.config import default_config
 from autonoetic.scheduling.status import scheduler_status
 
@@ -102,10 +105,12 @@ def readyz(request: Request, response: Response) -> Readiness:
     except Exception:  # noqa: BLE001 - a down broker is a degraded component
         redis_ok = False
     components["redis"] = Component(status="ok" if redis_ok else "unavailable")
+    model = model_health()
+    components["model"] = Component(status=model.status, detail=model.detail())
     if components["database"].status != "ok":
         overall: Literal["ok", "degraded", "unavailable"] = "unavailable"
         response.status_code = 503
-    elif scheduler_degraded or not redis_ok:
+    elif scheduler_degraded or not redis_ok or model.status != "ok":
         overall = "degraded"
     else:
         overall = "ok"

@@ -70,6 +70,16 @@ def main() -> int:
     passwords = settings.login_role_passwords()
     bootstrap(settings.owner_database_url, passwords)
     print("migrations applied; login roles ensured")
+    # The prompt versions this deployment sends (REQ-4.22-14, MVP3 R1), once per manifest.
+    from autonoetic.clock import SystemClock
+    from autonoetic.llm_gateway.prompt_catalog import record_deployment
+
+    engine = create_engine(settings.owner_database_url, poolclass=pool.NullPool)
+    try:
+        if record_deployment(engine, SystemClock().now()):
+            print("prompt versions recorded")
+    finally:
+        engine.dispose()
     return 0
 
 

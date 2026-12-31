@@ -15,3 +15,6 @@ mvp1/tools/mock-providers/fixtures/** text eol=lf
 mvp1/datasets/audit/gold-sizes.md text eol=lf
 # openapi-typescript --check compares the generated client byte for byte, so it keeps LF everywhere.
 mvp1/packages/api-client/src/schema.d.ts text eol=lf
+# Prompt files are hashed (mvp1/prompts/manifest.json, REQ-4.22-14): LF on every machine.
+mvp1/prompts/** text eol=lf
+mvp1/config/models/** text eol=lf

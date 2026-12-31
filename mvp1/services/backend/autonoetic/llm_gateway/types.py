@@ -30,6 +30,24 @@ class Outcome(StrEnum):
     BLOCKED = "blocked"  # refused by the data-class policy or the hosted opt-in
     OVER_BUDGET = "over_budget"  # refused by the spend cap
     ERROR = "error"  # the provider failed
+    CIRCUIT_OPEN = "circuit_open"  # skipped: the target's circuit is open (REQ-4.22-04)
+    TEMPLATE = "template"  # every model step failed; the caller's template answered
+    UNAVAILABLE = "unavailable"  # every step failed and there was no template: abstain
+
+
+ChainStepName = Literal["champion", "fallback", "template", "abstain"]
+
+
+@dataclass(frozen=True, slots=True)
+class ChainStep:
+    """One step of a route's fallback chain (REQ-4.22-06), as codes only: which step, the
+    adapter and model it used, how it ended, and a short reason code when it did not."""
+
+    step: ChainStepName
+    adapter: str
+    model: str
+    outcome: str
+    reason: str | None = None
 
 
 Role = Literal["system", "user", "assistant"]
@@ -139,6 +157,12 @@ class Provenance:
     prompt_id: str
     prompt_version: str
     params: dict[str, Any] = field(default_factory=dict)
+    # The fallback chain as it ran (REQ-4.22-06): one step for a champion that answered.
+    steps: tuple[ChainStep, ...] = ()
+
+    @property
+    def fallback_used(self) -> bool:
+        return any(s.step != "champion" and s.outcome in ("ok", "repaired") for s in self.steps)
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,6 +188,7 @@ class CallRecord:
     cost_usd: float
     reason: str | None = None  # short code for blocked, over-budget and failed calls
     timings: dict[str, float] | None = None  # the server's own time (``Completion.timings``)
+    step: ChainStepName = "champion"  # the fallback chain's step (REQ-4.22-06)
 
 
 @dataclass(frozen=True, slots=True)

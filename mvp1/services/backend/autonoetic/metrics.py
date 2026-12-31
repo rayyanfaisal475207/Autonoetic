@@ -82,6 +82,19 @@ MODEL_TOKENS = Counter(
     "Model tokens by route and direction (input or output).",
     ["route", "direction"],
 )
+# REQ-4.22-04/-06 (MVP3 R1): each route target's circuit (0 closed, 1 half-open, 2 open) and
+# the fallback chain's steps (champion, fallback, template, abstain) by outcome.
+MODEL_BREAKER_STATE = Gauge(
+    "autonoetic_model_breaker_state",
+    "Model gateway circuit per route target: 0 closed, 1 half-open, 2 open.",
+    ["route", "target"],
+    multiprocess_mode="max",
+)
+MODEL_CHAIN_STEPS = Counter(
+    "autonoetic_model_chain_steps",
+    "Model gateway fallback-chain steps by route, step and outcome.",
+    ["route", "step", "outcome"],
+)
 WORKER_EVENTS = Counter(
     "autonoetic_worker_events",
     "Outbox events handled by a consumer, by event type and outcome.",

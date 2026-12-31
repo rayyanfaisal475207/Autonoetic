@@ -1,0 +1,20 @@
+
+More rules for claims:
+- Every person named with a role word gets a claim: the role word decides the predicate
+  (supervised_by for authority roles), and the person is the object, with that person's name
+  inside the quote.
+- One claim per value: a list of three percentages is three claims; the same fact stated in
+  two places of the document is two claims, each with its own quote.
+- A value is copied whole and exactly: "10% per day", "£2,400 a month", "Two nights",
+  "unit, integration and regression testing".
+- Not claims: who wrote, issued or prepared the document ("Prepared by", "Issued by"),
+  greetings, attendance and address lines ("Present:", "To:"; but a team, group or
+  member list, such as "Group members: A, B and C", gives each person a member_of claim), headings and column labels,
+  policy wording ("rules apply to all work"), a sentence that only describes a change ("moved
+  one week": the new value is the claim), and checklist items that do not say they are done.
+- Dates come first: every date or time stated for an event, exam, meeting, deadline,
+  milestone or due item is its own claim with date_text copied exactly (weekday, day, month,
+  year and time as written), also in a table row or list, and also when the same item has a
+  weight, status or room in the same line. A due date inside a commitment is also a due_date
+  claim. Only a slot that repeats with no single date ("Wednesdays 15:00-16:00") takes value
+  instead of date_text.
