@@ -73,7 +73,11 @@ def decision_of(record: Row | None) -> str | None:
 
 
 def topic_of(subject: Row) -> str:
-    """A stable topic key for a gold or recorded subject (what duplicates are counted on)."""
+    """A stable topic key for a gold or recorded subject (what duplicates are counted on). A
+    goal pair is one topic whichever goal is named first."""
+    if "goal" in subject and "other_goal" in subject:
+        pair = sorted([str(subject["goal"]), str(subject["other_goal"])])
+        subject = {**subject, "goal": pair[0], "other_goal": pair[1]}
     return json.dumps(subject, sort_keys=True, separators=(",", ":"))
 
 
