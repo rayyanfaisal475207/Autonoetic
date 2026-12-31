@@ -3,6 +3,13 @@
 # Provisional: calibrated on the VAL worlds' identity gold in MVP2 9 and frozen at MVP 5. Every
 # candidate pair records `policy_version`, so a later version can be compared with this one.
 #
+# Versions. The weights and bands below are unchanged since v1, so the file keeps its name; the
+# version changes when the rules in code change, and pairs and decisions record the version that
+# produced them (rows written earlier keep theirs):
+#   * identity-policy-v1   MVP2 1 (2026-12): the per-source table and the hard rules below.
+#   * identity-policy-v1.1 M3-22b (2026-12-31): the two name-only asks and one question per
+#     cluster, below.
+#
 # Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
 # backend reads it without a YAML library (autonoetic/identity/policy.py strips the comment
 # lines and parses the rest as JSON; a unit test checks PyYAML reads the same values).
@@ -34,7 +41,7 @@
 # "ask" is the review band [ask_min, ask_max]; "ask_requires_context" demands context_overlap
 # for a name-only pair; below ask_min (or outside the rules) the two are kept separate.
 {
-  "policy_version": "identity-policy-v1",
+  "policy_version": "identity-policy-v1.1",
   "weights": {
     "email_exact": 3.0,
     "name_jw_high": 1.5,
