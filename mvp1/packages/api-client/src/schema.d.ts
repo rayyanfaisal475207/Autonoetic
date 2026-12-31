@@ -6740,7 +6740,7 @@ export interface components {
         /** SelectRepositories */
         SelectRepositories: {
             /** Repository Ids */
-            repository_ids: number[];
+            repository_ids?: number[] | null;
         };
         /** SelectTaskLists */
         SelectTaskLists: {

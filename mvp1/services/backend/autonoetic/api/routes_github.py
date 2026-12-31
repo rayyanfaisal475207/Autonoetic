@@ -158,7 +158,8 @@ class GitHubConnectionOut(BaseModel):
 class SelectRepositories(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    repository_ids: Annotated[list[int], Field(max_length=200)]
+    # Optional so that an unknown or foreign account is a 404 before the body is checked.
+    repository_ids: Annotated[list[int], Field(max_length=200)] | None = None
 
 
 class GitHubDisconnectIn(BaseModel):
@@ -496,9 +497,11 @@ def select_repositories(
 ) -> GitHubInstallationOut:
     """Collect from exactly these repositories of the installation (REQ-4.2-02)."""
     now = clock.now()
-    wanted = set(body.repository_ids)
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _github_account(session, account_id)
+        if body.repository_ids is None:
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "repository_ids is required")
+        wanted = set(body.repository_ids)
         if account.status != "connected":
             raise ProblemError(
                 409, ErrorCode.CONFLICT, "reconnect GitHub before choosing repositories"

@@ -11528,17 +11528,21 @@
         "additionalProperties": false,
         "properties": {
           "repository_ids": {
-            "items": {
-              "type": "integer"
-            },
-            "maxItems": 200,
-            "title": "Repository Ids",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Ids"
           }
         },
-        "required": [
-          "repository_ids"
-        ],
         "title": "SelectRepositories",
         "type": "object"
       },
