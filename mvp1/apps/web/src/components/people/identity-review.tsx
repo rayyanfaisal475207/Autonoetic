@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleHelp, Mail, Merge, Split } from "lucide-react";
+import { ArrowLeft, CircleHelp, Mail, Merge, Split, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -13,7 +13,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { api, describeError, queryKeys, type ReviewItem, unwrap } from "@/lib/api";
-import { fetchReview, reviewReasons, sourceText } from "@/lib/people";
+import { fetchReview, groupByQuestion, namesText, type ReviewQuestion, reviewReasons, sourceText } from "@/lib/people";
 
 type Choice = "same" | "different" | "not_sure";
 
@@ -54,14 +54,15 @@ const KEYS: Record<string, Choice> = { m: "same", s: "different", n: "not_sure" 
 function Pair({
   item,
   onAnswered,
-  position,
-  total,
+  positionText,
+  level,
   shortcuts,
 }: {
   item: ReviewItem;
   onAnswered: (text: string) => void;
-  position: number;
-  total: number;
+  positionText: string;
+  /** A pair on its own is the question (h2); inside a question of several it is one part (h3). */
+  level: 2 | 3;
   shortcuts: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -98,16 +99,15 @@ function Pair({
   }, [shortcuts, mutate, isPending]);
   if (!item.first || !item.second) return null;
   const titleId = `pair-${item.id}`;
+  const Heading = level === 2 ? "h2" : "h3";
   return (
     <li>
       <article aria-labelledby={titleId} className="flex flex-col gap-4 rounded-xl border bg-surface-sunken/60 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id={titleId} className="text-h3">
+          <Heading id={titleId} className="text-h3">
             Is {item.first.display_name} the same person as {item.second.display_name}?
-          </h2>
-          <span className="text-caption text-muted-foreground tabular">
-            {position} of {total}
-          </span>
+          </Heading>
+          <span className="text-caption text-muted-foreground tabular">{positionText}</span>
         </div>
         <div className="relative flex flex-col gap-3 sm:flex-row">
           <Person person={item.first} label="Seen more recently" />
@@ -149,11 +149,64 @@ function Pair({
   );
 }
 
+/**
+ * One question of several pairs (M3-22b): the pairs that join the same people, each answered as
+ * on its own. The question stays until its last pair is answered, as its feed item does.
+ */
+function Question({
+  question,
+  position,
+  total,
+  onAnswered,
+  shortcuts,
+}: {
+  question: ReviewQuestion;
+  position: number;
+  total: number;
+  onAnswered: (text: string) => void;
+  shortcuts: boolean;
+}) {
+  const titleId = `question-${question.id}`;
+  const count = question.pairs.length;
+  return (
+    <li>
+      <section aria-labelledby={titleId} className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id={titleId} className="flex items-center gap-2 text-h3">
+            <Users aria-hidden className="size-4 shrink-0 text-state-possible" />
+            Are any of {namesText(question.people)} the same person?
+          </h2>
+          <span className="text-caption text-muted-foreground tabular">
+            {position} of {total}
+          </span>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          These {count} pairs join the same people, so they are one question. Answer each pair; the question stays until its
+          last pair is answered.
+        </p>
+        <ul className="flex flex-col gap-3" aria-label={`Pairs in this question, ${count}`}>
+          {question.pairs.map((item, index) => (
+            <Pair
+              key={item.id}
+              item={item}
+              onAnswered={onAnswered}
+              positionText={`Pair ${index + 1} of ${count}`}
+              level={3}
+              shortcuts={shortcuts && index === 0}
+            />
+          ))}
+        </ul>
+      </section>
+    </li>
+  );
+}
+
 /** Identity review (REQ-4.8-05): Same person, Different people or Not sure. Nothing is merged
- * on a name alone; these are the pairs the policy could not decide. */
+ * on a name alone; these are the pairs the policy could not decide, one card per question. */
 export function IdentityReview() {
   const review = useQuery({ queryKey: queryKeys.identityReview, queryFn: fetchReview });
   const [done, setDone] = useState<string | null>(null);
+  const questions = groupByQuestion(review.data ?? []);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -175,16 +228,27 @@ export function IdentityReview() {
       ) : null}
       {review.isSuccess && review.data.length > 0 ? (
         <ul className="flex flex-col gap-4" aria-label="Possible duplicates">
-          {review.data.map((item, index) => (
-            <Pair
-              key={item.id}
-              item={item}
-              onAnswered={setDone}
-              position={index + 1}
-              total={review.data.length}
-              shortcuts={index === 0}
-            />
-          ))}
+          {questions.map((question, index) =>
+            question.pairs.length === 1 ? (
+              <Pair
+                key={question.id}
+                item={question.pairs[0]!}
+                onAnswered={setDone}
+                positionText={`${index + 1} of ${questions.length}`}
+                level={2}
+                shortcuts={index === 0}
+              />
+            ) : (
+              <Question
+                key={question.id}
+                question={question}
+                position={index + 1}
+                total={questions.length}
+                onAnswered={setDone}
+                shortcuts={index === 0}
+              />
+            ),
+          )}
         </ul>
       ) : null}
     </div>

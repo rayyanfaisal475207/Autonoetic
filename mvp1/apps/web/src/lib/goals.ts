@@ -1,6 +1,7 @@
 import type { components } from "@autonoetic/api-client";
 
 import { api, unwrap } from "@/lib/api";
+import { formatDue } from "@/lib/due";
 
 /** Goals, milestones, checkpoints and the onboarding interview (MVP3 M3-05, M3-09, M3-17). */
 export type Goal = components["schemas"]["Goal"];
@@ -119,31 +120,6 @@ export const STATUS_CONFIRM: Partial<Record<GoalStatus, { title: string; text: s
   paused: { title: "Pause this goal?", text: "It is not planned while paused. Resume it at any time." },
   active: { title: "Resume this goal?", text: "It is planned again from the next plan on." },
 };
-
-/** "Due 15 Mar" from a date or date-time, in the browser's zone. Date-only values stay dates. */
-export function formatDue(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const d = dateOnly ? new Date(`${value}T00:00:00`) : new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    day: "numeric",
-    month: "short",
-    ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}),
-    ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit" }),
-  }).format(d);
-}
-
-/** A due chip's tone: past is a conflict, within two days needs attention, otherwise neutral. */
-export function dueTone(value: string | null | undefined, overdue: boolean, now: number = Date.now()): "bad" | "warning" | "neutral" {
-  if (overdue) return "bad";
-  if (!value) return "neutral";
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const at = (dateOnly ? new Date(`${value}T23:59:59`) : new Date(value)).getTime();
-  if (Number.isNaN(at)) return "neutral";
-  if (at - now <= 2 * 24 * 3600 * 1000) return "warning";
-  return "neutral";
-}
 
 /** Hours of open work: the estimates of milestones not yet done, skipped or obsolete. */
 export function hoursNeeded(milestones: readonly MilestoneRow[]): number {

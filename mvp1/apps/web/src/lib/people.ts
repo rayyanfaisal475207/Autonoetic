@@ -74,3 +74,37 @@ export async function fetchPerson(id: string) {
 export async function fetchReview() {
   return unwrap(api().GET("/api/v1/identity-review"));
 }
+
+/** One identity question (M3-22b): the open pairs that join the same people, directly or through
+ * one another. The feed holds one item per question; a pair with no question is one on its own. */
+export interface ReviewQuestion {
+  id: string;
+  pairs: ReviewItem[];
+  /** Everyone the question is about, once each, in the order they first appear. */
+  people: NonNullable<ReviewItem["first"]>[];
+}
+
+/** Groups review pairs by ``question_id``, keeping the API's order of first appearance. */
+export function groupByQuestion(items: readonly ReviewItem[]): ReviewQuestion[] {
+  const questions = new Map<string, ReviewQuestion>();
+  for (const item of items) {
+    const id = item.question_id ?? item.id;
+    let question = questions.get(id);
+    if (!question) {
+      question = { id, pairs: [], people: [] };
+      questions.set(id, question);
+    }
+    question.pairs.push(item);
+    for (const person of [item.first, item.second]) {
+      if (person && !question.people.some((p) => p.id === person.id)) question.people.push(person);
+    }
+  }
+  return [...questions.values()];
+}
+
+/** "Ali Khan, A. Khan and Ali": the names a question is about. */
+export function namesText(people: readonly { display_name: string }[]): string {
+  const names = people.map((p) => p.display_name);
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}

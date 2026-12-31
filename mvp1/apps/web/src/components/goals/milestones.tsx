@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
 import { CheckpointCard } from "@/components/goals/checkpoint-card";
-import { DueChip } from "@/components/goals/due-chip";
+import { DueChip } from "@/components/ui/due-chip";
 import type { MemoryState } from "@/components/memory-ui/state-badge";
 import { TimeRail, type TimeRailItem } from "@/components/memory-ui/time-rail";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
