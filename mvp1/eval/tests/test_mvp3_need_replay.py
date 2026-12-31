@@ -34,10 +34,10 @@ def test_the_replay_applies_every_kind_of_change_in_time_order(dev01_mvp3: Path)
 
 @pytest.mark.integration
 def test_need_detection_on_the_replayed_world_meets_its_target(
-    dev01_mvp3: Path, server_owner_url: str
+    dev01_mvp3: Path, replay_server_url: str
 ) -> None:
     world = Mvp3World.load(dev01_mvp3)
-    with fresh_database(server_owner_url, prefix="mvp3_needs_test") as db:
+    with fresh_database(replay_server_url, prefix="mvp3_needs_test") as db:
         out = replay_needs(world, db.app)
     gold = needs.gold(world)
     assert set(out["cases"]) == {r["case_id"] for r in gold}
@@ -66,11 +66,11 @@ def test_need_detection_on_the_replayed_world_meets_its_target(
 
 @pytest.mark.integration
 def test_the_run_with_a_database_measures_the_need_and_behaviour_stages(
-    dev01_mvp3: Path, server_owner_url: str, tmp_path: Path
+    dev01_mvp3: Path, replay_server_url: str, tmp_path: Path
 ) -> None:
     out = tmp_path / "out"
     argv = [str(dev01_mvp3), "--out-dir", str(out), "--conditions", "D"]
-    assert run.main([*argv, "--database", server_owner_url]) == 0
+    assert run.main([*argv, "--database", replay_server_url]) == 0
     entry = json.loads((out / "results.json").read_text(encoding="utf-8"))["worlds"]["dev-01"]
     # Every source a need cites, about the case's subject or another one, was allowed: a moved
     # deadline cites its current version only, never the superseded one.

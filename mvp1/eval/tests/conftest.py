@@ -2,7 +2,8 @@
 
 Mirrors the backend's integration fixtures: a fresh database per session with every migration
 and the login roles, and a throwaway Chroma server. ``AUTONOETIC_TEST_OWNER_URL`` and
-``AUTONOETIC_TEST_CHROMA_URL`` point at existing servers instead.
+``AUTONOETIC_TEST_CHROMA_URL`` point at existing servers instead. Tests that create their own
+databases get a separate server (``replay_server_url``, ``AUTONOETIC_TEST_REPLAY_URL``).
 
 ``dev01`` is DEV-01 built with its MVP 2 parts, once per session (no Docker); ``dev01_mvp3``
 adds its MVP 3 parts.
@@ -20,9 +21,8 @@ from autonoetic_eval.harness.database import Database, fresh_database, wait_for_
 DATASETS = Path(__file__).resolve().parents[2] / "datasets"
 
 
-@pytest.fixture(scope="session")
-def server_owner_url() -> Iterator[str]:
-    configured = os.environ.get("AUTONOETIC_TEST_OWNER_URL")
+def _postgres(env: str) -> Iterator[str]:
+    configured = os.environ.get(env)
     if configured:
         yield configured
         return
@@ -35,6 +35,23 @@ def server_owner_url() -> Iterator[str]:
         yield container.get_connection_url()
     finally:
         container.stop()
+
+
+@pytest.fixture(scope="session")
+def server_owner_url() -> Iterator[str]:
+    """The server of the shared ``database`` fixture only. Creating a database resets the
+    server-wide login roles' passwords, so a test that makes its own database must use
+    ``replay_server_url`` instead, or every later test's ``database`` logins fail."""
+    yield from _postgres("AUTONOETIC_TEST_OWNER_URL")
+
+
+@pytest.fixture(scope="session")
+def replay_server_url() -> Iterator[str]:
+    """A second server for tests that create their own databases (``fresh_database``, a run
+    with ``--database``). Never ``AUTONOETIC_TEST_OWNER_URL``: sharing it with the ``database``
+    fixture is the problem this server avoids. ``AUTONOETIC_TEST_REPLAY_URL`` points at an
+    existing one."""
+    yield from _postgres("AUTONOETIC_TEST_REPLAY_URL")
 
 
 @pytest.fixture(scope="session")
