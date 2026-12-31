@@ -411,13 +411,27 @@ def test_a_run_found_past_its_grace_is_missed_not_run(database: Database, tenant
     assert (missed.status, missed.outcome) == ("missed", "late")
 
 
+def claim_until_mine(sched: JobScheduler, tenant: Tenant, now: datetime) -> None:
+    """Scheduler rounds at `now` until this tenant's due run is sent. Claims and sends are
+    oldest first and capped per round, and the database is shared with the other test
+    modules: their users' older due jobs (M3-13's notification_delivery among them) can fill
+    the first rounds, as a backlog would in production until it is worked off."""
+    for _ in range(20):
+        sched.last_claim = None  # claim in this round, not one claim interval later
+        result = sched.tick(now)
+        if any(d.user_id == tenant.user_id for d in result.sent):
+            return
+        if len(result.claimed) < CONFIG.claim_limit and len(result.sent) < CONFIG.dispatch_limit:
+            return
+
+
 def test_the_prune_job_removes_old_finished_runs(database: Database, tenant: Tenant) -> None:
     sent: list[Dispatch] = []
     sched = scheduler(database, [tenant], send=sent.append)
     sched.provision(START)
     only(database, tenant, "notification_reconcile", "job_runs_prune", now=START)
     clock = SimulatedClock(START + timedelta(hours=1, seconds=1))
-    sched.tick(clock.now())
+    claim_until_mine(sched, tenant, clock.now())
     for d in [d for d in sent if d.user_id == tenant.user_id]:
         execute_run(
             database.sync, default_registry(), clock, CONFIG, user_id=d.user_id, run_id=d.run_id
@@ -436,7 +450,7 @@ def test_the_prune_job_removes_old_finished_runs(database: Database, tenant: Ten
             enabled=False,
         )
     clock.set(utc(2026, 2, 6, 23, 0, 5))  # 04:00 on 7 February in Karachi
-    sched.tick(clock.now())
+    claim_until_mine(sched, tenant, clock.now())
     (d,) = [d for d in sent if d.user_id == tenant.user_id]
     assert d.job_kind == "job_runs_prune"
     assert execute_run(

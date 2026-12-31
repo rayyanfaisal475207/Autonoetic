@@ -41,7 +41,7 @@ from autonoetic.notifications.schedule import reconcile
 from autonoetic.projections.relay import relay_once
 from autonoetic.scheduling.config import load_config as schedules
 from autonoetic.scheduling.handlers import default_registry
-from autonoetic.scheduling.jobs import claim_due, execute_run
+from autonoetic.scheduling.jobs import ClaimedRun, Dispatch, claim_due, execute_run
 from autonoetic.scheduling.scheduler import JobScheduler
 from autonoetic.suggestions.detector import V0
 from autonoetic.workers.dispatch import dispatch
@@ -137,9 +137,12 @@ def tick(pipe: Pipeline, tenant: Tenant) -> list[tuple[str, str]]:
     maintenance worker would: (kind, outcome)."""
     registry = default_registry(V0, "v1", "v1")
     out = []
-    for claimed in claim_due(pipe.db.sync, CONFIG, now=pipe.clock.now()):
-        if claimed.user_id != tenant.user_id:
-            continue  # another test's user in the same database
+    for _ in range(20):  # claims are oldest first and capped: other tests' jobs may come first
+        batch = claim_due(pipe.db.sync, CONFIG, now=pipe.clock.now())
+        mine = [c for c in batch if c.user_id == tenant.user_id]
+        if mine or len(batch) < CONFIG.claim_limit:
+            break
+    for claimed in mine:
         status = execute_run(
             pipe.db.sync,
             registry,
@@ -312,15 +315,41 @@ def live_broker(redis_url: str) -> Iterator[tuple[Celery, Redis]]:
 
 
 def _scheduler(pipe: Pipeline, tenant: Tenant, send_task: Any, instance: str) -> JobScheduler:
+    """M3-01's scheduler with the production send. The database is shared by every test module,
+    so other tests' users have due jobs too: theirs are left alone, as another scheduler's."""
     settings = Settings(environment="test", **V1)
     inline = run_inline(pipe.db.sync, notification_registry(settings), pipe.clock)
+    real = send_job_run(send_task, inline)
+
+    def send(item: Dispatch) -> None:
+        if item.user_id == tenant.user_id:
+            real(item)
+
     return JobScheduler(
         engine=pipe.db.sync,
         config=CONFIG,
-        send=send_job_run(send_task, inline),
+        send=send,
         instance=instance,
         user_ids=lambda: [tenant.user_id],
     )
+
+
+def _round(sched: JobScheduler, tenant: Tenant, now: datetime) -> tuple[list[ClaimedRun], int]:
+    """Scheduler rounds at `now` until this tenant's due run is sent: (its claimed runs, failed
+    sends). Claims and sends are oldest first and capped per round, so other tests' older due
+    jobs may come first, as a backlog would in production."""
+    failed = 0
+    mine: list[ClaimedRun] = []
+    for _ in range(20):
+        sched.last_claim = None  # claim in this round
+        result = sched.tick(now)
+        failed += result.send_failed
+        mine += [c for c in result.claimed if c.user_id == tenant.user_id]
+        if any(d.user_id == tenant.user_id for d in result.sent):
+            break
+        if len(result.claimed) < CONFIG.claim_limit and len(result.sent) < CONFIG.dispatch_limit:
+            break
+    return mine, failed
 
 
 def test_tc_4_16_03_with_redis_and_the_workers_down_the_schedule_delivers_once(
@@ -333,11 +362,10 @@ def test_tc_4_16_03_with_redis_and_the_workers_down_the_schedule_delivers_once(
     only(pipe.db, tenant, "notification_delivery", now=pipe.clock.now())
 
     pipe.clock.set(SLOT + timedelta(seconds=20))
-    result = sched.tick(pipe.clock.now())
-    mine = [c for c in result.claimed if c.user_id == tenant.user_id]
+    mine, failed = _round(sched, tenant, pipe.clock.now())
     assert [c.job_kind for c in mine] == ["notification_delivery"]
     # The send failed (Redis is down), so the scheduler ran the delivery from PostgreSQL.
-    assert result.send_failed == 0
+    assert failed == 0
     [item] = feed(pipe, tenant)
     assert item["id"] == row["notification_id"]
     assert item["id"] == notification_id_for(row["suggestion_id"], IN_APP, SLOT)
@@ -379,8 +407,7 @@ def test_tc_4_16_03_after_a_redis_and_worker_restart_the_run_is_sent_again_and_d
     only(pipe.db, tenant, "notification_delivery", now=pipe.clock.now())
 
     pipe.clock.set(SLOT + timedelta(seconds=20))
-    result = sched.tick(pipe.clock.now())
-    [claimed] = [c for c in result.claimed if c.user_id == tenant.user_id]
+    [claimed], _ = _round(sched, tenant, pipe.clock.now())
     run_id = str(claimed.run_id)
     assert (str(tenant.user_id), run_id) in _messages(redis, MAINTENANCE_QUEUE)
     # Redis restarts and loses the queue; the workers were stopped and took nothing.
